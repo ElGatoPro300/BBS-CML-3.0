@@ -619,12 +619,12 @@ Documentation in G1: `how-to-modifier.md` gets the rule ("above: the source, eva
 
 ### G2 design: Limb Shake after a Trail on baked copies (planned, nothing implemented)
 
-**Words.** "Before the Trail" / "after the Trail" mean the **evaluation order**, which the stack panel shows from the bottom up (the first modifier evaluated is the lowest row). G0 and G1 used "above" and "below" for the same thing and read the other way round from the panel; the how-to is reworded in G2-1.
+**Words.** "Before the Trail" / "after the Trail" mean the **evaluation order**. The panel runs **from the top row to the bottom row**, as in Blender, so a modifier before the Trail is a row **above** it and one after it a row **below** it, which is how G0 and G1 already used "above" and "below". (An earlier version of this note and of the how-to said the lowest row ran first; that was wrong and is corrected in the docs and code comments.)
 
 **The two cases, as the user reads the panel.**
 
-1. **Shake evaluated before the Trail** (Shake in a lower row than the Trail): each copy carries the shake of its own moment. This is the designed behavior and stays; the baked pose is right for it.
-2. **Shake evaluated after the Trail** (Shake in a higher row): the shake acts on the generated result, at the current tick, **identical for the original and every copy**. G1 does it for Form scope. **For Limb (pose) scope it does not work**, which is what is reported.
+1. **Shake evaluated before the Trail** (Shake in a row above the Trail): each copy carries the shake of its own moment. This is the designed behavior and stays; the baked pose is right for it.
+2. **Shake evaluated after the Trail** (Shake in a row below the Trail): the shake acts on the generated result, at the current tick, **identical for the original and every copy**. G1 does it for Form scope. **For Limb (pose) scope it does not work**, which is what is reported.
 
 **Why Limb scope fails (read in the code).** A copy of a model form does not solve its pose again: `ModelFormWorldDraw` reads the `BakedPose` of its time (`baked.apply`). The bake is recorded by the original's draw **after** `ModelFormRenderer#getPose`, and `getPose` already includes the Limb Shake (`applyModifiersToPose`). So a Shake after the Trail is baked into every copy with the tick of the moment it was recorded, in any spacing mode (time or distance), and only a copy that falls back to re-evaluation (the bake has no entry for its time, for example after pausing and playing) shakes at the current tick. G1 only moved the Form-scope transform, which is not part of the bake.
 
@@ -652,7 +652,7 @@ Paths 2 and 3 are the same kind of gap with a different mechanism (the values li
 
 **Limits to record when implemented.** Nested Trails keep the limit of D-G3; the delta is additive per bone (a Shake that relies on the animation of the bone before it is applied, such as one overwritten by IK, reads the final pose instead of the pose before IK); mob forms have no bones and are not affected.
 
-**Verification (in game).** `[Shake (Limb), Trail]` in the panel from the bottom up, then the reverse, with "freeze", time spacing and distance spacing, playing from the start and after pausing: bottom Shake, copies show the shake of their moment; top Shake, all copies and the original shake in unison and nothing changes when the film is paused and resumed.
+**Verification (in game).** `[Shake (Limb), Trail]` in evaluation order (Shake in the row above the Trail), then the reverse, with "freeze", time spacing and distance spacing, playing from the start and after pausing: Shake above the Trail, copies show the shake of their moment; Shake below the Trail, all copies and the original shake in unison and nothing changes when the film is paused and resumed.
 
 ### G2-0 implementation notes ✅
 
@@ -711,3 +711,15 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - Side effect, as decided (D-G12): the Variables rules of the copy's instance now reach the Replay overlays; a modifier after the Trail shakes identically in all copies only while its rules do not read instance variables.
 - Checks: `check_replay_order.py`, `check_result_pose_deltas.py`, `check_trail_phases.py`, `check_outline.py` pass; `compileClientJava` builds. **Not verified in game**: use the verification paragraph of the G3 design.
 - **Still out:** a form-value binding aimed at the pose property (baked like before G2), the Limb Shake on mob forms (the mob pose never goes through the pose modifiers), and nested Trails (D-G3).
+
+## Fix: a limb rotated by a delta spun (cubic groups)
+
+- **Symptom.** With a Limb Shake after a Trail (G2), an animated arm spun constantly and did not repeat when rewinding; a limb without rotation (the head) was fine. Only with the Trail, because without it the Shake goes through the pose and not through `composeOrient`.
+- **Cause.** The rotation of a cubic group is stored in **degrees** (`Model#applyPose` adds degrees, `ICubicRenderer#rotateGroup` converts them), but `ModelGroup#evaluatedRotation` turned it into a quaternion as if it were radians. `composeOrient` starts from that value, so a group rotated 30 degrees became 278.87 degrees (30 rad mod 360). The per-limb rotation deltas of a Trail copy (L1) had the same latent error on animated cubic limbs.
+- **Fix.** `evaluatedRotation` converts the degrees (Euler mode) or reads the quaternion (quaternion mode). `ResultPoseDeltasCheck` covers a delta composed on a rotated group and on a group at rest. Side effect: the IK blend (`CubicRenderer`, `ModelRotationBlender`) now starts from the true rotation of a group that had no `orient` yet.
+
+## Fix: "enabled" listed twice in the dope sheet of the Trail and the Outline
+
+- **Symptom.** Dragging a Trail keyframe to tick 0 duplicated it and the key could not be left at tick 0; Shake did not do it.
+- **Probable cause (not reproduced in the interface).** `IModifierType#getDopeTrackParams` defaults to `getAnimatableParams`, which for the Trail and the Outline includes `enabled`, the package row. The same channel was built as the package row and as a child row, and the column sync (`ModifierKeyframeColumnSync`) treated `enabled` as its own child. Shake and Variables already override it.
+- **Fix.** `TrailModifierType` and `OutlineModifierType` override `getDopeTrackParams` without `enabled`. To confirm in game; if a duplicate remains, add a logger in `onModifierDopeKeyMovedCommitted`.

@@ -44,7 +44,7 @@ Blender does **not** make each modifier query sibling types. It runs a
 BBS equivalent:
 
 1. Start from a **base** transform/pose copy (already includes timeline pose, etc.).
-2. Walk the resolved stack **bottom → top** (index 0 first).
+2. Walk the resolved stack **top → bottom** (index 0, the top row, first).
 3. Each DATA modifier samples its params (keys / defaults) and **writes into the
   running state** via a shared compose API — not a blind global `+=` that
    ignores prior deltas’ frames.
@@ -98,8 +98,8 @@ Pure translate + **identity** running rotation still **commute as compose math**
 Keep evaluate-from-source ownership:
 
 ```text
-1) form.modifiers          (bottom → top)
-2) contextModifiers        (bottom → top), skipping instanceIds already in form
+1) form.modifiers          (top → bottom)
+2) contextModifiers        (top → bottom), skipping instanceIds already in form
 ```
 
 Sequential compose applies **within** each walk. Cross-stack order is

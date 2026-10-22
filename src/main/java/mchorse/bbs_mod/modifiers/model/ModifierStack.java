@@ -10,8 +10,8 @@ import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
 /**
- * Ordered, polymorphic list of modifiers. Index 0 is the bottom of the stack
- * and is evaluated first. Elements are serialized with a type key through
+ * Ordered, polymorphic list of modifiers. Index 0 is the top of the stack
+ * (the first row of the panel) and is evaluated first, as in Blender. Elements are serialized with a type key through
  * {@link ModifierRegistry}, so use the modifier methods below instead of
  * {@code add(...)} to keep ids and instance ids consistent.
  */

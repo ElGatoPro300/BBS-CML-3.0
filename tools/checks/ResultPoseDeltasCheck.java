@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -12,6 +13,8 @@ import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+
+import org.joml.Quaternionf;
 
 import java.io.File;
 import java.util.HashSet;
@@ -97,6 +100,20 @@ public class ResultPoseDeltasCheck
         TrailLimbDeltas.Bone fromQuaternion = TrailLimbDeltas.fromPose(quaternionPose).bones().get("q");
 
         check(fromQuaternion != null && near(fromQuaternion.rotate(2), 40D), "a quaternion rotation is read as Euler angles");
+
+        /* The rotation of a cubic group is in degrees: composing a delta keeps it */
+        ModelGroup rotated = new ModelGroup("arm");
+
+        rotated.current.rotate.set(30F, 0F, 0F);
+        rotated.composeOrient(new Quaternionf().rotationX((float) Math.toRadians(10D)));
+
+        check(near(Math.toDegrees(rotated.getOrient().angle()), 40D), "a delta composed on a group rotated 30 degrees gives 40 degrees");
+
+        ModelGroup resting = new ModelGroup("head");
+
+        resting.composeOrient(new Quaternionf());
+
+        check(near(resting.getOrient().angle(), 0D), "a group without rotation stays at rest");
 
         /* The walk of the side after the Trail */
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "result-pose-deltas-check.json")));

@@ -320,7 +320,7 @@ Replay/State.modifierKeyframes → keys sparse por instanceId (igual)
 ```
 
 UI timeline: concat `form.modifiers` + `contextModifiers` (badge Form / Film /
-State). **Evaluate v1:** form bottom→top, luego context bottom→top.
+State). **Evaluate v1:** form de arriba a abajo, luego context de arriba a abajo.
 
 #### Contratos (borrador)
 

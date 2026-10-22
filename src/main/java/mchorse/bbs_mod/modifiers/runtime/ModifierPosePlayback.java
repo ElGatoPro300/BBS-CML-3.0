@@ -25,7 +25,7 @@ import java.util.function.Predicate;
  *
  * <p>Evaluate order (4i): ancestors' {@code form.modifiers} (outermost first),
  * the form's own {@code form.modifiers}, then the optional context stack, each
- * bottom→top. Composition within a target uses sequential local-frame
+ * top→bottom. Composition within a target uses sequential local-frame
  * compose (4l). StructuralWalk (4l-d): one ordered pass dispatches by
  * {@link ModifierScope} to whichever targets are non-null — Form and Limb stay
  * independent matrices; this unifies the walk for future Array/RENDER types.

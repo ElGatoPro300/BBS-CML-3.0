@@ -268,7 +268,7 @@ Mirror Forms/Clips:
 
 When wiring tracks, respect the architecture doc:
 
-* Stack order = track list order (bottom → top evaluation).
+* Stack order = track list order (**top → bottom** evaluation, as in Blender: index 0, the top row, runs first; "Move up" makes a modifier run earlier).
 * Reorder: drag handle, context **move track up/down**, form editor list.
 * Per track: hover-only **drag** handle; **fold chevron** for package vs nested tracks
   ([modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md)).
@@ -327,6 +327,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Each capability method respects `enabled`, `muted`, `envelope` and `ModifierTargetFilter`.
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
+- [ ] `getDopeTrackParams()` overridden when `enabled` is in `getAnimatableParams()` (the package row must not also be a child row; Shake and Variables do it).
 - [ ] Order decided: time and frame before and after a generator, and no path that ignores the order (or the gap is listed in the notes).
 - [ ] No forbidden imports in domain.
 
@@ -401,9 +402,11 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ## Modifiers and generators: what each side of a Trail sees
 
-**Words.** "Before the Trail" and "after the Trail" mean the **evaluation order**: the first modifier evaluated is the lowest row of
-the stack panel and the last one is the highest, so a modifier *after* the Trail is in a higher row. ("Above" and "below" are
-avoided because they read the other way round from the panel.)
+**Direction.** The stack is evaluated **from the top row to the bottom row**, as in Blender: each modifier works on the result of the
+ones above it. (Older notes said "bottom → top"; that was wrong, "Move up" has always moved a modifier earlier in the evaluation.)
+
+**Words.** "Before the Trail" and "after the Trail" mean the **evaluation order**, so a modifier *before* the Trail is in a row **above**
+it in the panel and one *after* it is **below** it. "Above" and "below" are used for the same thing in the Trail notes.
 
 A Trail splits the stack. Both sides reach every copy; the order decides *when* and *where*, as in Blender, where a modifier after an
 Array acts on the whole generated result (every copy) and one before it is part of what is copied:
@@ -504,4 +507,5 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |
 | 2026-10-22 | Design step: decide the variables a rule could want (parameters, instance and context variables, limb set) |
 | 2026-10-22 | What each side of a Trail sees (time and frame) |
-| 2026-10-22 | Order: "before / after the Trail" wording, what is implemented per path, and the design step "Decide the order" |
+| 2026-10-22 | Order direction corrected: the stack runs top → bottom (was documented bottom → top); "before / after the Trail" wording, what is implemented per path, and the design step "Decide the order" |
+| 2026-10-22 | Checklist: dope track params must exclude the package row "enabled" |

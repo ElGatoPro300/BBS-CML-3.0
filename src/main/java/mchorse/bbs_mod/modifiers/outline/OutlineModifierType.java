@@ -41,6 +41,13 @@ public class OutlineModifierType implements IModifierType
     }
 
     @Override
+    public List<String> getDopeTrackParams()
+    {
+        /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
+        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale");
+    }
+
+    @Override
     public List<ModifierScope> getSupportedScopes()
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);

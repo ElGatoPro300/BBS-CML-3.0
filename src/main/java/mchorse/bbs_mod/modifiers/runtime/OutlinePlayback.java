@@ -19,7 +19,7 @@ import java.util.Map;
 /**
  * Collects the Outline modifiers that reach a form into its {@link OutlineTable}. It walks the same stacks, in the same
  * order, as {@link ModifierPosePlayback}: the ancestors' stacks (outermost first), the form's own, then the context
- * stack, each bottom to top; each modifier is evaluated at its own tick. Nothing is written onto the form.
+ * stack, each top to bottom; each modifier is evaluated at its own tick. Nothing is written onto the form.
  */
 public final class OutlinePlayback
 {

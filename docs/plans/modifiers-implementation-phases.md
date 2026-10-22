@@ -325,8 +325,8 @@ Replay/State.modifierKeyframes  → sparse keys by instanceId (unchanged maps)
 
 Timeline UI builds a **read model**: `form.modifiers` then `contextModifiers`
 (ownership badge Form / Film / State). Visual order within each group = stack
-order. **Default evaluate order:** form stack bottom→top, then context stack
-bottom→top (no auto-interleave in v1).
+order. **Default evaluate order:** form stack top→bottom, then context stack
+top→bottom (no auto-interleave in v1).
 
 ```mermaid
 flowchart LR

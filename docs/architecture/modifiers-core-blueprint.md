@@ -112,7 +112,7 @@ public abstract class Modifier extends ValueGroup
 ```java
 public class ModifierStack extends ValueList<Modifier>
 {
-    public void evaluateAll(ModifierContext ctx) { /* bottom → top, enabled only */ }
+    public void evaluateAll(ModifierContext ctx) { /* top → bottom, enabled only */ }
 }
 ```
 
@@ -201,7 +201,7 @@ public final class ModifierEvaluator
 
 1. Existing replay/form property evaluation produces base transforms.
 2. Build `ModifierEvaluationRequest` with `FILM_REPLAY` + `replay.modifierKeyframes`.
-3. Evaluator walks `form.modifiers` then context stack, bottom → top; each
+3. Evaluator walks `form.modifiers` then context stack, top → bottom; each
    `evaluate(ctx)` (transform types compose onto running state).
 4. Adapter consumes the running transform/pose plus any resolved numeric
    context for morph/render input.

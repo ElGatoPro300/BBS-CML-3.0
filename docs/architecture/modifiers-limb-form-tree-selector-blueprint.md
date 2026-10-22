@@ -27,7 +27,7 @@
 | D3 | `LIMB` stays available on **every** form/replay; availability is decided by the modifier type only. A form without a pose exposes its **base transform as a single pseudo-bone `self`** in the bone tree. `self` is also shown for forms that do have a pose. |
 | D4 | Pose support is decided from the form type the replay uses *at that moment*. |
 | D5 | A parent modifier that targets a bone of a nested form moves that bone with **the same wave** as the same bone of the parent (same angle, applied in each bone's own local frame — it does not copy the other bone's position). |
-| D6 | Modifier **order is respected**: outer forms first, then the form's own modifiers, then the context stack; bottom → top inside each stack; sequential local-frame composition (4l). A later modifier on the same target composes on top of what earlier ones produced. |
+| D6 | Modifier **order is respected**: outer forms first, then the form's own modifiers, then the context stack; top → bottom inside each stack; sequential local-frame composition (4l). A later modifier on the same target composes on top of what earlier ones produced. |
 | D7 | The left tree is rooted at the **owner form** of the modifier (base form + its body-part descendants, no ancestors). For context modifiers in film the owner is the replay's root form. |
 | D8 | **One path grammar**, no migration (nobody used this version). Legacy formats and compatibility branches are deleted. |
 | D9 | Body-part ids are not stable under reorder — accepted limitation (document it). |

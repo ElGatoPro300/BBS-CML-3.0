@@ -45,8 +45,8 @@ The proposed runtime evaluation order is:
 2. Evaluate global and local variable tracks when in a **film** context.
 3. Resolve each form's modifier stack: form defaults + **context keyframes**
    (replay in films; animation state only outside the film evaluation path).
-4. Evaluate modifiers bottom-to-top as a sequential overlay (form stack, then
-   context stack): each DATA step updates running pipeline state for steps above.
+4. Evaluate modifiers top-to-bottom as a sequential overlay (form stack, then
+   context stack): each DATA step updates running pipeline state for the steps below it.
 5. Send the final runtime state to forms, actors, renderers, and export.
 
 ```mermaid
@@ -547,8 +547,8 @@ strings), for example:
 
 | Action | Behavior |
 |---|---|
-| **Move track up** | Swaps this track with the one above (toward the top of the list / later in evaluation). Disabled when the track is already at the top. |
-| **Move track down** | Swaps with the track below (toward the bottom / earlier in evaluation). Disabled when already at the bottom. |
+| **Move track up** | Swaps this track with the one above (toward the top of the list / earlier in evaluation). Disabled when the track is already at the top. |
+| **Move track down** | Swaps with the track below (toward the bottom / later in evaluation). Disabled when already at the bottom. |
 
 Other standard timeline actions (copy/paste keyframes, remove modifier, etc.)
 remain on the same menu as implemented for other timelines.
@@ -650,7 +650,7 @@ Default mental model — **non-destructive** relative to stored base keyframes:
 
 ```text
 running = copy(base)
-for each enabled modifier (bottom → top, per stack walk):
+for each enabled modifier (top → bottom, per stack walk):
     running = apply(modifier, running)   // type-specific
 final = running
 ```
@@ -681,7 +681,7 @@ compose or fork the same target.
 * Reordering tracks in the Modifiers timeline (or in the form editor stack list)
   must change evaluation order 1:1.
 
-**Single pass, bottom → top**
+**Single pass, top → bottom**
 
 Evaluation walks the resolved stack **once**, in list order. Each enabled modifier
 calls `evaluate(ModifierContext ctx)` (and, for render-integrated types, may
@@ -691,10 +691,10 @@ ignores stack position.
 
 ```text
 base state
-  → modifier[0] (bottom)
+  → modifier[0] (top)
   → modifier[1]
   → …
-  → modifier[n-1] (top)
+  → modifier[n-1] (bottom)
   → final numeric state + final render graph / instances
 ```
 
@@ -721,7 +721,7 @@ When multiple **DATA** modifiers affect the same scoped target/components:
 
 **Order-dependent pairs (examples)**
 
-| Stack (bottom → top) | Typical visual outcome |
+| Stack (top → bottom, evaluation order) | Typical visual outcome |
 |---|---|
 | **Shake → Array** | One shaken transform (or deformed pose) is **duplicated**; copies share the same shake phase/offset unless Array randomizes per instance. |
 | **Array → Shake** | Base pose is duplicated first; **each instance** is shaken independently (different phase/offset per copy when the shake modifier supports instance index). |
@@ -1132,7 +1132,7 @@ public abstract class Modifier extends ValueGroup
 ```java
 public class ModifierStack extends ValueList<Modifier>
 {
-    /** Bottom-to-top evaluation (index 0 applied first). */
+    /** Top-to-bottom evaluation (index 0, the top row, applied first). */
     public void evaluate(ModifierContext ctx) { /* enabled modifiers only */ }
 }
 ```
@@ -1330,7 +1330,7 @@ sequenceDiagram
     Form->>Stack: Load modifier slots/defaults
     Replay->>Stack: Overlay replay-local parameter keyframes
 
-    loop Each enabled modifier in stack order (bottom → top)
+    loop Each enabled modifier in stack order (top → bottom)
         Stack->>Stack: Filter by scope/selection
         alt DATA modifier
             Stack->>Stack: evaluate() updates running transform/pose and/or deltaBuffer
