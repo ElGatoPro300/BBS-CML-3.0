@@ -15,6 +15,7 @@
         "GameRendererMixin",
         "HeldItemRendererMixin",
         "MouseMixin",
+        "MouseAccessor",
         "EntityRendererDispatcherInvoker",
         "PlayerEntityRendererMixin",
         "RenderTickCounterMixin",
