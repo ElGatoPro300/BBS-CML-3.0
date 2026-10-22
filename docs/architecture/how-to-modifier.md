@@ -451,8 +451,12 @@ contract. **Before writing code**, answer these in the proposal (the "Order" lin
    modifiers), and some overlays write straight into form values or into the entity (Replay form-value bindings and entity
    channels) with one tick. Anything recorded or written outside the walk ignores the order: either route it through the walk with
    the filter, or list the gap in the notes and the blueprint. This is the usual place for an order bug.
-5. **How do two modifiers of its own type compose?** (Same question as in *Decide the variables*, item 5.)
-6. **Test both orders.** A pure check that the result side is what the order says (as `TrailPhasesCheck`), and in game the two
+5. **Does it run for the copies of a generator?** Then the Variables rules it reads must be prepared with `ModifierRuleHost#prepareForInstance`
+   (you hold the time the copy shows) or `#prepareAtPresent` (you hold the present), never with the time of the copy as if it were the present:
+   `var.tick` is the present and the same for every copy, `var.copy.time` is the time the copy shows. The overload that took an instance and a
+   bare tick no longer exists, so the wrong call does not compile.
+6. **How do two modifiers of its own type compose?** (Same question as in *Decide the variables*, item 5.)
+7. **Test both orders.** A pure check that the result side is what the order says (as `TrailPhasesCheck`), and in game the two
    stacks with the Trail in "freeze", time and distance spacing, playing from the start and after pausing.
 
 ## Decide the variables when you design the modifier

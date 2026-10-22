@@ -21,6 +21,11 @@ public final class ModifierRuleHost
     {
     }
 
+    /**
+     * Rules for the original form (the root instance, no copy). A walk that runs for the copies of a generator (a Trail, a
+     * future Array) must use {@link #prepareForInstance} or {@link #prepareAtPresent}: there is no overload that takes an
+     * instance and a bare tick, so the time of a copy cannot be passed by mistake.
+     */
     public static void prepare(
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext keyContext,
@@ -28,7 +33,7 @@ public final class ModifierRuleHost
         List<Modifier> ordered
     )
     {
-        prepare(maps, keyContext, tick, ordered, InstanceContext.ROOT);
+        prepareAtPresent(maps, keyContext, tick, ordered, InstanceContext.ROOT);
     }
 
     /**
@@ -46,16 +51,19 @@ public final class ModifierRuleHost
         InstanceContext instance
     )
     {
-        prepare(maps, keyContext, (float) (copyTick + instance.getTimeOffset()), ordered, instance);
+        prepareAtPresent(maps, keyContext, (float) (copyTick + instance.getTimeOffset()), ordered, instance);
     }
 
     /**
+     * Same, for a caller that already holds the present time of the host (the tick the Trail planner works at).
+     *
+     * @param present  the present time of the host, the same for every copy
      * @param instance the instance of a generator (a Trail copy) the rules are evaluated for
      */
-    public static void prepare(
+    public static void prepareAtPresent(
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext keyContext,
-        float tick,
+        float present,
         List<Modifier> ordered,
         InstanceContext instance
     )
@@ -65,6 +73,6 @@ public final class ModifierRuleHost
             return;
         }
 
-        maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, instance, keyContext, maps, tick));
+        maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, instance, keyContext, maps, present));
     }
 }
