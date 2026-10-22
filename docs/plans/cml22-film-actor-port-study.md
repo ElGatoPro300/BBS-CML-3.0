@@ -1,0 +1,234 @@
+# CML 2.2 → CML 3.0: film editor, actors and non-actors — port study
+
+> **Status:** study only (Phase 0–1 of the planning protocol). No 3.0 code was changed for this document.
+> **Baselines:** 2.2 `master` at `da1132744` (2026-10-09, 4381 commits); 3.0 `master` at `fbe6d6c6`.
+> **Scope asked for:** the film editor with actors and non-actors in 2.2 — "Enable actor control" (also with emoticon/BOBJ models), the
+> *Actor* replay mode (stub vs real entity), relative mode off for actor replays, the "pause animations with the timeline" settings and
+> everything around them. Companion docs in 2.2: `docs/architecture/actor-mode.md`, `keyframes.md`, `replays.md`.
+> **Evidence rule:** a claim about 3.0 says *absent* only when the symbol was searched in `src/` and not found; otherwise it says
+> *different mechanism* or *unknown — test in game*.
+
+## 1. The finding that shapes the whole port
+
+2.2 and 3.0 do **not** share an actor implementation. They come from different lineages:
+
+| | 2.2 (CML) | 3.0 |
+|---|---|---|
+| Dual representation | Client-only `StubEntity` **and** server `ActorEntity`, kept in sync on the client (`ActorReplayStateSync`, `BaseFilmController.syncActor…`), see `actor-mode.md` | Same two entities, but the actor is **server-authoritative**: `ActorReplayAdapter` samples the keyframes on the server (`ActorPlaybackState`, `ActorInventory`), the client only forces angles and calls `ActorAnimationAdapter.applyReplay` |
+| Player pose / action state | Many new `IEntity` / `MCEntity` / `StubEntity` flags (swimming, crawling, sleeping, using item, mount targets, fire ticks…) | A single `PlayerAnimationState` (`IEntity#getPlayerAnimationState`, `PlayerAnimationChannels`) |
+| Size of the core files | `ActorEntity` 1278 lines, `ActionPlayer` 1129, `BaseFilmController` 2583, `UIFilmController` 2612 | 301, 482, 672, 777 (control peeled into `FilmActorControl`, `FilmRecordingSession`, `FilmPickingController`, `FilmPovController`) |
+| CML actor mechanisms | ~35 methods/fields (list in §3) | **none present**: `syncFromSource`, `setPauseNaturalAnimations`, `isCameraRelative`, `ActionState.PUPPET`, `EditorSpectatorHelper`, `centerCursor`, `setupActorControlPlayer`, `invulnerable`, `death_time`… all return 0 files in `src/` |
+
+Consequences:
+
+1. **Port behaviors, not code.** Most of the ~200 actor commits of 2.2 (2026-08-04 → 2026-09-17) fix defects *of the 2.2 pipeline*
+   (desyncs, ice-sliding, snapping, stale death visuals). 3.0's design may not have them, so each item below needs a **baseline
+   reproduction in 3.0 before porting** (§6, phase P0). Several of the "Actor mode" bugs the 3.0 branch showed this week
+   (no walking in a film, control stuck in place) were 3.0-side and are already fixed on `feature/modifiers-and-variables`.
+2. The **settings** are the cleanest, most user-visible port: they do not exist in 3.0 at all (§4).
+3. `FilmActorControl` (3.0) is the upstream "replace the player with the replay entity" design. The 2.2 control improvements are layered
+   on that same idea (they changed *how* the player is set up, kept grounded and mirrored), so they map onto `FilmActorControl` well.
+
+## 2. How 2.2's actor pipeline works (the parts that matter)
+
+- **Spawn / bind:** `ActionPlayer` spawns an `ActorEntity` per `actor` (or `fp`) replay; the client learns the entity ids through
+  `ServerNetwork.sendActors` and resolves them each tick (`BaseFilmController.getActors()`).
+- **Per tick (client, `BaseFilmController.updateEntities`)** for a living actor: copy angles from the stub; `ActorReplayStateSync.syncFromSource`
+  (pose flags, sprint, sneaking, hurt/death, item use, limbs); `syncActorEquipmentFromStub`; one-shot `syncActorWorldPositionFromStub`
+  when the entity just bound (`lastSeenActorEntityIds`); paused/controlled/playing branches (see §D); name tag and shadow sync;
+  `replay.applyClientActions` unless the entity is being controlled.
+- **Per tick (server, `ActionPlayer`):** teleports the actor to the sampled keyframe, `ActorReplayStateSync.applyFromKeyframes`, applies
+  action clips, combat/death/HP bookkeeping (`combatFinishedIds`, `computeSilentHealth`, `discardFinishedActors`), respawn of missing
+  actors (`ensureMissingActors`), and the **new action states** `PUPPET` (skip the replay the client is controlling) and `SYNC` (move
+  the tick without re-firing clips). `controlledReplay` and `exception` are the two "do not snap this one" switches.
+- **Draw:** the stub body is skipped for actor replays except for stencil/gizmo (`physicalActor` flag in `FilmControllerContext`,
+  `getPhysicalActorEntity` / `getRenderEntity` / `renderActorModeEntity`); `ActorEntityRenderer` draws the real entity, forms render
+  death tilt through `FormDeathTilt`; `ShadowRendererMixin` skips stub bodies of actor replays (Iris).
+
+## 3. Catalogue by theme
+
+Legend for "3.0 today": **absent** = symbol not found; **diff** = a different mechanism exists; **?** = unknown, verify in game.
+Risk: **L** low, **M** medium, **H** high (touches the actor lifecycle or the server/client contract).
+
+### A. "Enable actor control" (puppeteering a replay)
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| A1 | Control starts from a **neutral vanilla player**, not a copy of the replay's physics (no keyframed velocity / flying / sprint / swimming / crawling / climbing / riptide leaking into the puppet); form is set from the replay | `UIFilmController#setupActorControlPlayer`, `toggleControl` (`09aecc044`, `b85d8c16c`) | diff: `FilmActorControl#toggleControl` does `player.copy(controlled)` for every replay | Add the actor branch to `toggleControl` (only when the replay is an actor) | M |
+| A2 | **Creative flight is dropped to grounded** on entering control and restored on leaving | `applyGroundControlFlight`, `restoreControlFlight` (`b85d8c16c`) | absent | Needs the Host to expose the abilities save/restore | L |
+| A3 | **Soft stop** when WASD is released (coast velocity with decay, no ice slide) | `dampenActorControlDrift`, `actorControlCoastVelocity`, `KeyboardInputMixin` (`4f08b400e`, `09aecc044`) | absent | Mixin hook already exists in 3.0 (`KeyboardInputMixin`); must be re-read before porting | M |
+| A4 | **Server is told which actor is puppeted** so `ActionPlayer` stops snapping it to keyframes | `notifyActorPuppet` → `ClientNetwork.sendActionState(PUPPET, replayIndex)`; `ActionState.PUPPET`; `ServerNetwork` handler; `ActionPlayer.controlledReplay` (`38614b828`) | absent (`ActionState` has only SEEK/PLAY/PAUSE/RESTART/STOP) | Protocol change: new enum values on both sides | H |
+| A5 | **Spectator handling:** the editor puts the player in spectator; control suspends it (swipe, shield, damage, break/place blocks work) and resumes after | `EditorSpectatorHelper#suspendForControl`, `resumeAfterControl`, `ensurePlayableForControl`, `MinecraftClientInvoker`, `UIBaseMenu` mouse capture, `UIDashboard` (`9130ae45d`, `5dbde6835`); setting **`auto_spectator_in_editors`** | absent (and the setting) | Decide first whether 3.0 should auto-spectate at all; if not, only the "playable for control" part is needed | M |
+| A6 | **Clicks while controlling** are routed to vanilla attack/use from the *player's* eye (not the film camera crosshair): attack entity/block, interact, break blocks over time; the visible actor mirrors the swing / item use | `handleControlMousePress/Release`, `performControlAttack`, `performControlUse`, `raycastControlTarget`, `updateControlBlockBreaking`, `finishControlUse`, `swingVisibleActor`, `ClientPlayerInteractionManagerMixin` (`9130ae45d`, `5dbde6835`, `ddf195f32`) | absent | Large (≈ 400 lines in 2.2); needs recording interplay | M |
+| A7 | **Item-use animation** (bow pull, eating) reaches the visible actor: live remaining use time is copied | `BaseFilmController#syncActorItemUseFromSource`, `LivingEntityItemAccessor` (`ddf195f32`) | absent | Accessor mixin + sync | M |
+| A8 | **Sprint particles** are suppressed on the actor body while controlling (they were drawn at the replay position) | `ActorEntity#setSuppressSprintParticles`, `FilmEditorController` (`4fa254192`) | absent | Tiny once the `ActorEntity` hook exists | L |
+| A9 | **Procedural / emoticon jump & fall** work while controlling: the live velocity is passed as an *animation hint* around `Form#update` while the physical velocity stays zero | `ActorEntity#setAnimationVelocityHint` (`8334a54c5`, and `5a9829306`, `7b076fa0c`, `4e2465457` for limb synchronisation) | absent | Needed for the "also with emoticon models" part of the request | M |
+| A10 | **Mouse capture:** cursor is *centered* before `GLFW_CURSOR_DISABLED`; the first look/stick delta is skipped (`controlLookPrimed`); a deferred second grab on the next client tick (`regrabControlMouse`); deltas come from Minecraft's `Mouse.getX/Y` (not `glfwGetCursorPos`); `Window.centerCursor` also force-syncs `Mouse` through `MouseAccessor`; hand-off to flight free-look without a NORMAL flash; record/insert overlays unlock the cursor but keep `canControl()` false | `UIFilmController#toggleMousePointer`, `regrabControlMouse`, `syncLastMouseFromGrabbedCursor`; `Window#centerCursor`; `MouseAccessor`; `UIFilmPanel#captureFreeFlightMouse` (`56cbdec99`, `c5deaa1da`, `09b95413b`) | absent (`FilmActorControl#toggleMousePointer` only switches the GLFW mode) | Fixes "actor rotation jumps when enabling control"; needs `MouseAccessor` mixin | M |
+| A11 | `PlayerUtils#teleport` **seeds the previous yaw/head/body/pitch** to the teleported pose (otherwise the first look delta lerps from the old look and snaps the procedural head) | `PlayerUtils` (`c5deaa1da`) | ? (3.0 calls `PlayerUtils.teleport`; whether it seeds prev values was not checked) | One-line check | L |
+| A12 | Control while **recording** (viewport recording): only record when controlled, `recordingCountdown` / `countdownControl` rules, `canControlWithKeyboard` excludes the countdown | `UIFilmController#isCountdownControlEnabled`, `toggleCountdownControl` | diff: `FilmActorControl#canControlWithKeyboard` is the upstream version | See §F | M |
+
+### B. The *Actor* replay mode (stub ⇄ real entity)
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| B1 | **Toggle order** on the *Actor* switch: `notifyServer(SEEK)` before `actor.set` (HP matches the cursor), `updateChannelsList(true)`, `createEntities()` at the **current tick** (tick 0 wipes later equipment), preserve the active editor tab, do not steal Properties | `UIReplaysOverlayPanel` actor toggle; `actor-mode.md` | diff: `UIReplaysOverlayPanel` / `UIReplayPropertiesPanel` only call `replay.actor.set` | Adapt to the two 3.0 panels | M |
+| B2 | One-shot **world-position snap** when the actor body binds or respawns (low-end PCs desynced); one-shot, never every tick | `lastSeenActorEntityIds`, `syncActorWorldPositionFromStub` (`a470790b3`, `8340f8cb5`, `0d3b57ce3`) | ? 3.0 server teleports from keyframes each tick, so this may be N/A | Verify in P0 | L |
+| B3 | **Undo/redo of the film re-syncs actors** (full-film undo respawns, stale poses avoided) | `UIFilmUndoHandler` recognises `Film`, `ActionPlayer` respawn, `syncFilmUndo` (`0d3b57ce3`, `8340f8cb5`) | ? | Verify (Ctrl+Z with *Actor* on) | M |
+| B4 | **Equipment** keyframes are copied to the visible actor; enchanted stacks no longer vanish when toggling with keyframes ahead of the timeline | `syncActorEquipmentFromStub`, `ReplayKeyframes` equipment interpolation, `ItemStackKeyframeFactory` encode/decode (`2f42dd52d`, `2474ee3b2`) | diff: 3.0 has `ActorInventory#seedEquipment` | Verify with enchanted items | L |
+| B5 | Name tag and shadow **follow the replay while editing**; nametag always shown for custom names; shadow radius adapts to shader packs; shadow disappears with the visibility track | `ActorEntity#syncNameTag`, `syncShadow`, `ActorEntityRenderer#updateShadowRadius`, `BaseFilmController#resolveShadowSettings…` (`acf0757b6`, `f0ff886c1`, `d02041c49`, `c606b72c4`, `0b99923f8`) | absent (`syncNameTag`, `syncShadow` not found) | Depends on the 3.0 shadow track support | M |
+| B6 | **Gizmo / picking** come from the live actor, are hidden while it dies, and picking is blocked for dead/dying actors (also for a keyframed `death_time`) | `getPhysicalActorEntity`, `isActorPickingBlocked`, `FilmEditorController#renderActorModeEntity`, `canShowGizmo` (`60c81caff`…`c0b9bd5dd`, `82243a11a`, `e1e8fec2a`) | diff: `BaseFilmController` has `context.replayGizmo && replay.actor` | Verify gizmo with *Actor* on first | M |
+| B7 | Actor toggle **keeps the `physicalActor` render path**: never draw/pick the stub as fallback after combat death (standing ghost) | `actor-mode.md`, `FilmControllerContext#physicalActor` | absent | Part of B6 | M |
+| B8 | `fp` (first person) replays use the real player, treated as actor-like only in spawn/ensure paths | `ActionPlayer#shouldUseServerPlayer`, `shouldTrackActor` | diff: `ActionPlayer` has `isActor = actor \|\| fp` | OK | L |
+
+### C. Relative mode off for actor replays
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| C1 | `Replay#isCameraRelative()` = `relative && !actor`; every render path (`BaseFilmController`, `UIFilmController`, `ShadowRendererMixin`) uses it instead of `relative.get()` | `Replay` (`bc46d989e`) | absent: 3.0 still reads `replay.relative.get()` in `BaseFilmController#getFilmControllerContext` | Replace the reads; add the helper | **L** |
+| C2 | Turning *Actor* on **clears `relative`** (and the relative offsets), and the *Relative* toggle + offsets are **disabled with an explanatory tooltip** while Actor is on; turning it off restores the stored value | `UIReplaysOverlayPanel#updateRelativeAvailability`; `UIKeys.FILM_REPLAY_RELATIVE_ACTOR_DISABLED_TOOLTIP`; en/es strings (`bc46d989e`) | absent | Both 3.0 panels (`UIReplaysOverlayPanel`, `UIReplayPropertiesPanel`) have the toggle; one new string in 22 languages | **L** |
+
+### D. "Pause animations with the timeline" and the paused-actor behavior
+
+Settings (all `replays` category in 2.2, all default **off** except the two damage ones):
+
+| Setting key | Field | What it does |
+|---|---|---|
+| `actor_pause_animations` | `editorActorPauseAnimations` | When on, an actor's natural limb swing and its emoticon/BOBJ animations **pause with the film timeline**; scrubbing advances them one natural step per tick from the move between keyframe positions (like non-actor replays). Off: they keep running in real time from the live body |
+| `actor_paused_run_in_place` | `editorActorPausedRunInPlace` | Only when the above is off: paused emoticon/BOBJ forms **keep looping run/walk** from the keyframe at the playhead; otherwise they settle like a stopped player (idle) |
+| `actor_paused_swipe_loop` | `editorActorPausedSwipeLoop` | Pausing on a swipe clip tick keeps repeating the arm swing; off (default) plays it once until the cursor leaves the tick |
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| D1 | `ActorEntity#setPauseNaturalAnimations(pause)` skips real-time `LivingEntity` limb/age ticks and form animator updates so the timeline drives them; `WorldFilmController#syncPausedActorAnimationFreeze` applies it for world films (the UPDATE loop is skipped while paused) | `ActorEntity`, `BaseFilmController`, `WorldFilmController` (`8bc5f5168`, `eca0c858c`, `a43a35a3b`, `43caa837f`) | absent | Core of the feature; needs the 3.0 `ActorEntity#tick` hook | H |
+| D2 | Deterministic **limb phase per film tick** (scrub lands on the same walk pose): `applyTimelineLimbPhase`, `ActorReplayStateSync#applyTimelineLimbs`, `limbSpeedAt`, `limbPosUntil`; form clock advances only when the timeline tick changes (`syncTimelineFormTick`, `advanceFormAnimationTicks`, `anchorTimelinePauseState`) without dropping `age` (that restarted the emoticon animator) | `ActorEntity`, `ActorReplayStateSync` (`a43a35a3b`, `43caa837f`, `260ac459f`) | absent | The most intricate part; port after D1 | H |
+| D3 | **Settle natural stop** when paused with freeze off (`ActorReplayStateSync#settleNaturalStop`, `BBSSettings#shouldSettleActorNaturalStopWhenPaused`): clear sprint and limb cadence so emoticon/BOBJ leave run for idle | (`2699e97c9`, `6103acf43`) | absent | Needs setting `actor_paused_run_in_place` | M |
+| D4 | **Resume blend:** after unpausing, walk velocity ramps in over a few ticks (`playbackVelocityBlendTicks`, `markPlaybackResumed`, `consumePlaybackVelocityScale`) so limbs do not jump | (`75230ec45`) | absent | Server-side in `ActionPlayer` | M |
+| D5 | **Swipe once while parked** unless `actor_paused_swipe_loop`; client-side swipes key by `clientSwipeKey` so stubs also work if a second swipe clip is 6 ticks before | `SwipeActionClip`, `CLIENT_ONE_SHOT_AT_TICK` (`8f6de9f29`, `ffa2cb15b`) | absent | Needs the setting + `SwipeActionClip` change | L |
+| D6 | **Step sounds** evaluated once per film tick while parked (no spam) | `BaseFilmController#spawnReplayStepSound`, last-evaluated tick map (`540844c62`) | ? | Verify: pause the film while a replay walks | L |
+| D7 | Non-actor **stubs**: finished hand swing is settled when paused so idle does not freeze (`StubEntity#settleFinishedHandSwing`, `FilmEditorController`); `swingArm` restarts swings like `LivingEntity#swingHand`; `isHandSwinging` prevents redundant swings | `StubEntity`, `FilmEditorController` (`e7c8bf538`, `3f2d72d2b`, `b0105f958`, `7c0d7381f`) | absent in `StubEntity` | Small, self-contained | L |
+
+### E. Damage, death and invulnerability
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| E1 | Settings **`actor_damage_flash`** (default on: red flash on live hits, in addition to damage keyframes) and **`actor_damage_animation`** (default on: hurt action for emoticon/BOBJ, limb-swing boost for player forms); `gateLiveDamageReaction`, `shouldPreserveLiveHurtLimbSwing`, `consumePendingHurtAnimation`, `setKeyframeHurtActive`; `Animator` honours the setting | `ActorEntity`, `BBSSettings`, `Animator` (`dcc503649`, `c373c13de`) | absent (3.0: `setRecordedHurtTimer`) | Pair with 3.0's recorded hurt timer | M |
+| E2 | **Invulnerability** keyframe track (actor-only on the timeline) + a *film invulnerability* toggle in the general form panel used when there are no keyframes | `ReplayKeyframes#isInvulnerableAt`, `ActorEntity#isInvulnerableTo`, `UIGeneralFormPanel`, `Form` property (`5d6650a59`, `403cf45e5`) | absent | New keyframe channel + UI + migration of tracks | M |
+| E3 | **Death handling parts 1–4:** combat-death session sync, `ensureMissingActors`, dead actors do not revive when scrubbing/refreshing (`combatFinishedIds`, `syncPlaybackTick`), death burst particles, knockback not applied on lethal hits, dead actors stop attacking, `clearStaleCombatDeathIfAlive` | `ActionPlayer`, `ActorEntity`, `AttackActionClip`, `LivingEntityMixin` (`7ab35313f`, `8d0b37c44`, `c752e43dc`, `51dc7a27c`, `d3ccdbe29`, `989dceb4c`, `99a7c1736`) | diff: `ACTOR_REPLAYS.md` describes real death without revival | Verify the 3.0 behavior first; port only the gaps | H |
+| E4 | Setting **`sync_death_timeline`** (default on): scrubbing before a combat death brings the actor back; off keeps dead actors removed until Restart (Alt+R) | `ActionPlayer#isReplayDeathTimelineSyncEnabled` (`6a28d645c`) | absent | Depends on E3 | M |
+| E5 | **`death_time` track** for non-actors and non-mob forms through `FormDeathTilt` (no direct `ActorEntity.deathTime` writes; mob forms get the roll) | `FormDeathTilt`, `ActorEntityRenderer`, `MobFormRenderer#resolveDeathTimeForRender` (`10afc1928`, `b8bb7d311`, `159074740`) | absent (`death_time` not found) | New keyframe channel | M |
+| E6 | First-person playback keeps the **vanilla hurt/death tilt** merged with the film roll (`GameRendererMixin`) | (`9c5d24a60`) | ? | Only if `fp` is in scope | M |
+
+### F. Recording (viewport recording, re-recording)
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| F1 | **Viewport action recording**: the film-editor `ActionPlayer` is kept (`recorderOnly`), `recordingReplayIndex`, `startViewportActionRecording/stop…`; client actions are skipped on controlled entities while recording; `SYNC` state restores the cursor without re-firing clips | `UIFilmController`, `ClientNetwork.sendActionRecording`, `ActionManager`, `ServerNetwork` (`f382816c1`, `14313ce8b`, `eaeb0d720`, `75b1086db`, `6614b3fb6`, `0d905a945`) | diff: `FilmRecordingSession` (upstream shape) | Protocol change (`recorderOnly`, `SYNC`) | H |
+| F2 | **Re-recording an existing replay**: leftover keyframes at/after the cursor are cleared (`KeyframeChannel#removeFrom`, `ReplayKeyframes#clearFrom`), a **bridge** snapshots the interpolated values at the resume tick (`bridgeRecordingFrom`), position hard cut (`sealPositionRecordingCut`), riding/ridden links cleaned, pose/action captured only for "all groups", **idle-zero restoration policy** (no re-seeding legacy tick-0 zeros) | `ReplayKeyframes`, `KeyframeChannel`, `keyframes.md` (`5a291ec1b`, `4cf75ed05`, `80b30e8da`, `037210c6c`, `33b19e7a9`, `1aa6387ae`, `306cefc2e`) | absent (`bridgeRecordingFrom`, `restoreVanillaPoseAction` not found) | Largely domain code; testable as pure Java | M |
+| F3 | **Ctrl+Z/Y after recording** with the individual groups ("only rotation"…): explicit keyframe snapshots in the undo handler, raw GLFW cursor handling | `UIFilmUndoHandler`, `Window` (`09b95413b`) | ? | Verify | M |
+| F4 | Copy/paste of replays **remaps `AttackActionClip` targets** to the duplicated replay | `UIReplayList`, `AttackActionClip#remapTargets` | ? | Small | L |
+| F5 | Mob capture while recording (`auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`, `mob_capture_on_alt`, `mob_capture_conditions_summary`, `RecorderMobCapture`…) | many files, ~15 | absent (a whole feature) | **Out of scope here** unless requested | — |
+
+### G. Non-actor replays (stubs)
+
+| # | Behavior in 2.2 | 2.2 source | 3.0 today | Port notes | Risk |
+|---|---|---|---|---|---|
+| G1 | **Displacement-based limb swing:** `ProceduralAnimator` derives the swing from the previous position for `StubEntity` and `ActorEntity`, so `vX/vY/vZ` keyframes no longer produce ghost limbs while standing still | `ProceduralAnimator` (`a7b33f17a`) | ? 3.0's animator already reads `getPrevX…` for yaw lerps; the swing source was not compared | Compare `StubEntity#update` limb math | L |
+| G2 | Chopped procedural animations while **rendering** a film | `ProceduralAnimator`, `StubEntity` (`23152c7ab`) | ? (3.0 contains `ProceduralAnimator`) | Verify when rendering | L |
+| G3 | Sprint particles and step sound for stubs are **settings**: `replay_sprint_particles`, `replay_step_sound` (both default off) | `BBSSettings`, `BaseFilmController#spawnSprintParticles`, `spawnReplayStepSound` | absent | Two booleans + strings | L |
+
+### H. First-person (`fp`) replay playback
+
+Commits `1a8a48224`, `3f63f0a79`, `a658c217f`, `9c5d24a60` add item-use sync for the real player during first-person playback (`syncFirstPersonItemUse`,
+`ItemUseRenderState`, release on finish/change in `Films`), eating particles (`spawnReplayItemUseParticles`) and mixin guards. Settings
+`replay_fp_bobbing_intensity` / `replay_fp_bobbing_frequency` (default 0.25) scale the view/hand bobbing. 3.0 has `HandBobbingTimeline`
+(`film/replays/runtime`) — a **different mechanism** for hand bobbing — so only the item-use part is a candidate. Risk M; defer.
+
+### I. Cross-cutting infrastructure used by the above
+
+| # | Item | 2.2 source | 3.0 today | Note |
+|---|---|---|---|---|
+| I1 | **Settings robustness:** backups and quarantine of corrupt files when loading/saving (`b85d8c16c`) | `SettingsManager`, `IOUtils`, `Settings` | ? | Independent of actors; cheap and valuable |
+| I2 | `Window#centerCursor`, `MouseAccessor`, `MinecraftClientInvoker` mixins | see A10 | absent | Needed by A5/A10 |
+| I3 | `ActionState.PUPPET` and `SYNC`; `ActionPlayer#controlledReplay`, `syncPlaybackTick` | see A4, F1 | absent | Protocol; do once for A4/E3/F1 together |
+| I4 | NeoForge lighting fixes for actors (`e061aa2de`, `43396cbbb`, `e29c6e177`) | `BaseFilmController`, `ActorEntityRenderer` | N/A (3.0 targets Fabric 1.21.1) | Skip |
+| I5 | Iris: `ShadowRendererMixin` skips stub bodies of actor replays | mixin | absent | Part of B7 |
+
+## 4. Settings found in 2.2 and absent in 3.0 (film editor / replays)
+
+All 52 below were searched in 3.0's `BBSSettings`; none is registered. Strings exist in 20 of the 21 language files of 2.2 (`az_az` has none),
+so 19 translations can be reused after review; 3.0 requires every supported language in the same change.
+
+**Actor / replay behavior (this study's core):** `actor_pause_animations`, `actor_paused_run_in_place`, `actor_paused_swipe_loop`,
+`actor_damage_flash`, `actor_damage_animation`, `sync_death_timeline`, `replay_sprint_particles`, `replay_step_sound`,
+`replay_fp_bobbing_intensity`, `replay_fp_bobbing_frequency`, `auto_spectator_in_editors`.
+
+**Film-editor camera / orbit / flight (adjacent, small):** `flight_free_look`, `orbit_without_flight` (3.0 has the inverse
+`orbit_movement_requires_flight`), `orbit_restrict_to_viewport`, `orbit_smooth_transition`, `orbit_transition_duration`,
+`orbit_smooth_default_migrated`, `camera_preview_player_sync`, `camera_preview_future_count`, `film_overlay_visible`.
+
+**Timeline / keyframes editing:** `realtime_keyframes`, `auto_keyframes`, `time_mode`, `default_camera_keyframe_interpolation`,
+`default_keyframe_shape` (3.0 has `keyframe_default_shape`), `keyframe_preview_color`, `keyframe_preview_opacity`,
+`embedded_keyframe_side_panel`.
+
+**Replay list / panels / preview:** `replay_marked_bones_only`, `replay_editor_title_limit`, `replay_hud`, `replay_hud_position`,
+`replay_hud_display_name`, `anchored_replays_panel`, `anchored_replays_panel_height`, `separate_replay_properties_panel`,
+`compacted_options`, `pose_bones_filter_marked`, `preview_equipment`, `model_editor_hover_color/opacity`, `model_editor_alt_hover_*`,
+`presets_grid_*`, `block_picker_default_mode`, `auto_morph`.
+
+**Recording / mob capture (a separate feature):** `auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`,
+`mob_capture_on_alt`, `mob_capture_conditions_summary`.
+
+## 5. What this study did not cover (deliberately)
+
+The 2.2 timeline toolbar (`ui/film/toolbar/*`), cross-world film browser, video/image clips, framebuffer/lighting forms, IK/physics UI and the
+mob-capture recorder exist only in 2.2 but are separate features from "film editor with actors and non-actors". They are listed in
+`cml2-to-cml3-port-roadmap.md` territory and were not analysed here.
+
+## 6. Proposed order (for approval — nothing implemented)
+
+Each phase is one request; verify in game, then commit (project rule: one phase per request).
+
+| Phase | Content | Level |
+|---|---|---|
+| **P0** | **Baseline checklist in 3.0** (no code): reproduce on current 3.0 the symptoms behind B2, B3, B4, B6, D6, E3, F3, G1, G2 and A11; mark which 2.2 fixes are already unnecessary. Output: update this document's "3.0 today" column | Low |
+| **P1** | **Relative vs Actor (C1, C2)** | Low |
+| **P2** | **Settings skeleton:** register the actor/replay settings of §4 (core list only) with their 22-language strings and the settings UI entries; nothing reads them yet | Low–Medium |
+| **P3** | **Control polish without protocol changes:** A1, A2, A8, A10, A11 (mouse capture, neutral player, grounded flight, sprint dust) | Medium |
+| **P4** | **Control input:** A6, A7 (attack/use routing, item-use sync) and A3 (soft stop), A9 (animation velocity hint for emoticons) | Medium |
+| **P5** | **Pause animations:** D1–D5 with the three settings (server hook in `ActorEntity#tick`, `WorldFilmController`, `SwipeActionClip`) | High |
+| **P6** | **Protocol:** `PUPPET` / `SYNC` action states, `controlledReplay`, spectator helper (A4, A5, F1 part) | High |
+| **P7** | **Damage / death / invulnerability:** E1–E5 | High |
+| **P8** | **Recording domain:** F2 (pure `ReplayKeyframes` logic with checks), F3, F4 | Medium |
+| **P9** | **Stub fixes:** D7, G1–G3 | Low |
+| **P10** | First-person item use (H) — optional | Medium |
+
+## 7. Decisions needed from the developer
+
+1. **Strategy:** adapt each behavior onto 3.0's server-authoritative actors (recommended), or re-introduce 2.2's dual-sync pipeline
+   (large, and it would collide with `ActorPlaybackState`/`ActorInventory`).
+2. **Spectator:** should the 3.0 film editor auto-spectate the player (A5)? If not, only the "playable while controlling" part is needed.
+3. **Protocol changes** (`PUPPET`, `SYNC`, `recorderOnly`): acceptable for 3.0, or must the control work without new server states?
+4. **Mob capture and the rest of §5:** confirm they stay out of this port.
+5. **Strings:** reuse the 2.2 translations (19 languages) after review, and who supplies the missing ones (`az_az`, plus any 3.0-only language).
+
+## Appendix: 2.2 commits by theme (hash, date, title)
+
+**Actor control:** `09aecc044` 08-08 slide/slip (mixin removal, KeyboardInput) · `b85d8c16c` 08-08 slide/slip + settings backups · `4f08b400e` 08-08 stop smoothly ·
+`9130ae45d` 08-08 swipe/shield (spectator helper) · `5dbde6835` 08-08 attack/break/place · `5a9829306` 08-10 procedural walk/stop · `4fa254192` 08-08 sprint particles ·
+`38614b828` 08-08 freezes on the same place (PUPPET) · `ddf195f32` 08-14 right-click animation · `8334a54c5` 09-05 jump with emoticons ·
+`56cbdec99` 09-16 / `c5deaa1da` 09-17 body rotation jumps (mouse capture) · `09b95413b` 09-16 Ctrl+Z after recording.
+
+**Actor mode:** `8340f8cb5`, `0d3b57ce3` (undo desync) · `a470790b3` (low-end desync) · `2f42dd52d` (enchanted items) · `bc46d989e` (relative off) · `acf0757b6`, `d02041c49`,
+`f0ff886c1`, `c606b72c4` (name tag, shadow) · `82243a11a`, `e1e8fec2a`, `60c81caff`…`c0b9bd5dd` (gizmo and picking) · `2474ee3b2` (pose sync).
+
+**Pause animations:** `8bc5f5168`, `eca0c858c`, `a43a35a3b`, `43caa837f`, `2699e97c9`, `6103acf43`, `260ac459f`, `4e8d09b4`-series, `75230ec45`, `c1a75b3d6`, `7b076fa0c`,
+`4e2465457`, `540844c62` · swipe: `8f6de9f29`, `ffa2cb15b`, `b0105f958`, `7c0d7381f`, `3f2d72d2b`, `e7c8bf538`.
+
+**Damage / death:** `dcc503649`, `270397508`/`2af11c157`/`c373c13de`, `5d6650a59`, `403cf45e5`, `7ab35313f`, `8d0b37c44`, `c752e43dc`, `51dc7a27c`, `d3ccdbe29`, `989dceb4c`,
+`99a7c1736`, `159074740`, `6a28d645c`, `10afc1928`, `b8bb7d311`, `9c5d24a60`.
+
+**Recording:** `f382816c1`, `14313ce8b`, `eaeb0d720`, `75b1086db`, `6614b3fb6`, `0d905a945`, `5a291ec1b`, `4cf75ed05`, `80b30e8da`, `037210c6c`, `33b19e7a9`, `1aa6387ae`, `306cefc2e`.
+
+**Stubs / procedural:** `a7b33f17a` (vX/vY/vZ ghost limbs) · `23152c7ab` (chopped animations) · `69c2c5479` (vanilla pose keyframe generation).
+
+**First person:** `1a8a48224`, `3f63f0a79`, `a658c217f`.
