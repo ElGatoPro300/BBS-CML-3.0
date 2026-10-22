@@ -10,7 +10,6 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -18,7 +17,6 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -85,43 +83,10 @@ public final class TrailCopies
         return trails;
     }
 
-    /**
-     * Factor on the opacity of every copy of a Trail: 1 when it is enabled, 0
-     * when it is not, and the fade of the transition for a few ticks after a
-     * keyed {@code enabled} changed. A Trail that is disabled but still fading
-     * out counts as active, so the adapters keep drawing it.
-     */
+    /** Factor on the opacity of every copy of a Trail (the enabled fade times the envelope); see {@link TrailFactors#master}. */
     public static double master(TrailModifier trail, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        String id = trail.instanceId.get();
-
-        /* The eye button wins over the keys of enabled, with no fade. */
-        if (trail.muted.get())
-        {
-            return 0D;
-        }
-
-        boolean enabled = ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, trail.enabled.get());
-
-        if (maps == null)
-        {
-            return enabled ? 1D : 0D;
-        }
-
-        KeyframeChannel<?> keys = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "enabled"));
-
-        if (keys == null || keys.isEmpty())
-        {
-            return enabled ? 1D : 0D;
-        }
-
-        TrailSettings settings = trail.settings(context, maps, tick);
-        double length = ModifierParamResolver.resolveFloatHost(context, maps, id, "enabled_transition", tick, trail.enabledTransition.get());
-
-        return TrailTransition.enabledFactor(
-            (t) -> ModifierParamResolver.resolveBoolean(context, maps, null, id, "enabled", (float) t, trail.enabled.get()),
-            tick, length, settings.entryCurve(), settings.exitCurve()
-        );
+        return TrailFactors.master(trail, context, maps, tick);
     }
 
     /** Gives the axis a Trail is spaced on; {@code null} means plain time. */

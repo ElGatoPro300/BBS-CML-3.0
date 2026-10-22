@@ -724,7 +724,7 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Probable cause (not reproduced in the interface).** `IModifierType#getDopeTrackParams` defaults to `getAnimatableParams`, which for the Trail and the Outline includes `enabled`, the package row. The same channel was built as the package row and as a child row, and the column sync (`ModifierKeyframeColumnSync`) treated `enabled` as its own child. Shake and Variables already override it.
 - **Fix.** `TrailModifierType` and `OutlineModifierType` override `getDopeTrackParams` without `enabled`. To confirm in game; if a duplicate remains, add a logger in `onModifierDopeKeyMovedCommitted`.
 
-## Plan: the Envelope control that most types ignore (E0 ✅, E1 for the Trail planned)
+## Plan: the Envelope control that most types ignore (E0 ✅, E1 ✅ for the Trail)
 
 **Finding (from reading the code, not yet seen in the interface).** `Modifier` carries an `envelope` value (0 to 1, default 1) and the shared inspector `UIModifierPanel` mounts an **Envelope** row for every modifier whose panel uses the common target chrome (`usesTargetChrome()`, true by default). Only the **Shake** reads it (`ModifierChannelOverlay`, `ShakePoseApplier`) and lists it as animatable. The **Trail** and the **Outline** show the row and ignore it: moving it changes nothing. The **Variables** panel overrides `usesTargetChrome()` to false, so it does not show the row (an earlier note listed it by mistake). The contract in `how-to-modifier.md` says every type must "honour `envelope`", but nothing says what a type that has no use for it does, and `ModifierTypeContractCheck` does not look at it.
 
@@ -738,7 +738,7 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 | Phase | Level | Content | Done when |
 |---|---|---|---|
 | **E0** ✅ | **Low** | `IModifierType#supportsEnvelope()` (default false, Shake true) with its javadoc; `UIModifierPanel` mounts `envelopeRow` only when the type supports it (the `remountFilterChrome` code that places the scope row after it keeps working without the row); the check of D-E2; contract item and checklist line in `how-to-modifier.md`. | The check passes and `compileClientJava` builds; in game the Trail and Outline inspectors show no Envelope row and the Shake still does. |
-| **E1** | **Medium, Trail only (decided)** | Optional. Honour the envelope in the Outline and/or the Trail as in D-E3, with the compatibility look of D-E4, strings reused from the existing Envelope label, and a pure check (envelope 0 draws nothing, 0.5 halves the alpha, 1 changes nothing). | Moving the Envelope changes the outline or the copies, keyed and driven by a rule like the other parameters. |
+| **E1** ✅ | **Medium, Trail only (decided)** | Optional. Honour the envelope in the Outline and/or the Trail as in D-E3, with the compatibility look of D-E4, strings reused from the existing Envelope label, and a pure check (envelope 0 draws nothing, 0.5 halves the alpha, 1 changes nothing). | Moving the Envelope changes the outline or the copies, keyed and driven by a rule like the other parameters. |
 
 **Order of work.** E0 first: it is small, touches no saved data and removes a control that lies. E1 only if the product wants a universal strength control on those types; if not, the Envelope stays a Shake-only feature.
 
@@ -748,3 +748,11 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - `IModifierType#supportsEnvelope()` (default false; the Shake returns true). `UIModifierPanel#syncEnvelopeRow` mounts or removes the Envelope row when a modifier is bound, by the type; `remountFilterChrome` places the scope row after the envelope row or, without it, after the enabled toggle. The stored value is untouched.
 - `ModifierTypeContractCheck` also fails when `envelope` is animatable without `supportsEnvelope()` or the reverse, or when a type that supports it does not list it as a child row.
 - Until E1 lands the Trail inspector shows no Envelope row either. **Not verified in game**: Shake still shows and moves the row; Trail and Outline do not show it; the scope row and the rest of the column keep their place.
+
+### E1 implementation notes ✅ (Trail)
+
+- The envelope is one more factor on the opacity of every copy, next to the fade of the enabled switch. The code that computed that factor (`TrailCopies#master`) moved to the new zero-UI `TrailFactors#master` (main side, so it can be checked) and became `enabled fade x envelope`; `TrailCopies#master` delegates to it. Every adapter already goes through `master`, through `TrailCopies#active` (a Trail whose factor is 0 is not active) and through `TrailSettings#withMaster` (the planner multiplies it into the final alpha of each copy), so the film, the form editor preview and live entities pick it up with no change.
+- `TrailModifierType`: `supportsEnvelope()` is true and `envelope` is listed as animatable and as a child row, so it is keyable in the timeline and a target of the Variables rules like the other parameters; the existing Envelope label is reused (no new strings). The inspector shows the Envelope row again for the Trail (E0).
+- Behavior to know: an envelope of 0 makes the Trail inactive, like disabling it, so the recorded baked history is dropped and the copies start again when the envelope rises; use a small value to keep them. The envelope does not fade through the enabled transition curves.
+- Compatibility (D-E4): the stored envelope of a Trail was never read, so a saved Trail with a value other than 1 now takes effect. Not migrated.
+- `tools/check_trail_factors.py` / `TrailFactorsCheck.java`: full strength by default, the envelope scales, 0 leaves no copy, the eye button and a disabled Trail still win, and a keyed envelope reads its keys. Passes with the other checks; `compileClientJava` builds. **Not verified in game.**
