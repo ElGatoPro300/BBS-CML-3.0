@@ -132,7 +132,9 @@ comment in the type class) covering:
    plus an author **Phase** param and optional limb/binding extras — see
    [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md).
 7. **Stack examples:** at least two orderings when behavior changes (e.g. Shake→Array vs Array→Shake).
-8. **Keyframes:** which parameters are animatable; booleans use **hold** until next keyframe.
+8. **Keyframes:** which parameters are animatable; booleans use **hold** until next keyframe. `enabled` is the package row: list it in
+   `getAnimatableParams()` but **override `getDopeTrackParams()` without it**, or it becomes a child row too and the column sync breaks
+   (`tools/check_modifier_type_contract.py` fails for it, and checks the other lists the same way for every built-in type).
 9. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
 10. **Compatibility:** old films without this modifier; missing fields → safe defaults.
 11. **Menu presentation:** `getMenuAccentColor()`; picker shows disabled row + red tooltip when form type mismatches.
@@ -509,3 +511,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | What each side of a Trail sees (time and frame) |
 | 2026-10-22 | Order direction corrected: the stack runs top → bottom (was documented bottom → top); "before / after the Trail" wording, what is implemented per path, and the design step "Decide the order" |
 | 2026-10-22 | Checklist: dope track params must exclude the package row "enabled" |
+| 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |

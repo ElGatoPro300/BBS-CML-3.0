@@ -1,0 +1,25 @@
+package mchorse.bbs_mod.modifiers.registry;
+
+import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
+
+/**
+ * The modifier types that ship with the mod. Registering them in one place lets the contract check walk exactly
+ * the types the game has, so a new built-in type is covered by adding it here and nowhere else.
+ */
+public final class BuiltInModifierTypes
+{
+    private BuiltInModifierTypes()
+    {
+    }
+
+    public static void register(ModifierRegistry registry)
+    {
+        registry.register(new ShakeModifierType());
+        registry.register(new VariablesModifierType());
+        registry.register(new TrailModifierType());
+        registry.register(new OutlineModifierType());
+    }
+}

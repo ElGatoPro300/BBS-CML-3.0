@@ -72,6 +72,10 @@ public interface IModifierType
      * Shake {@code amount}, {@code speed}, {@code phase}). Package parent uses {@code enabled}.
      * Mask/scope/targets and nested {@code phase/…} extras are never listed here.
      * Default: {@link #getAnimatableParams()}.
+     *
+     * <p><b>Override it when {@code enabled} is animatable</b> (it almost always is): {@code enabled} is the package
+     * row, and listing it here as well builds the same channel twice and breaks the column sync (a key dragged to tick 0
+     * duplicated). {@code ModifierTypeContractCheck} fails for a type that does not.
      */
     public default List<String> getDopeTrackParams()
     {
