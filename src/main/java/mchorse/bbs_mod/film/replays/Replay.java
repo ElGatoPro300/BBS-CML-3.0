@@ -35,6 +35,7 @@ import java.util.Map;
 
 public class Replay extends ValueGroup
 {
+    public final ValueString stableId = new ValueString("stable_id", "");
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
@@ -82,6 +83,7 @@ public class Replay extends ValueGroup
     {
         super(id);
 
+        this.add(this.stableId);
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);

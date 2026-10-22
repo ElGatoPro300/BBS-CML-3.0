@@ -175,6 +175,7 @@ public class ReplayListActions
 
             BaseValue.edit(replay, (r) -> r.fromData(replayType));
             replay.category.set("");
+            replay.stableId.set("");
 
             last = replay;
         }
@@ -530,6 +531,7 @@ public class ReplayListActions
             Replay newReplay = film.replays.addReplay();
 
             newReplay.copy(replay);
+            newReplay.stableId.set("");
 
             last = newReplay;
         }
