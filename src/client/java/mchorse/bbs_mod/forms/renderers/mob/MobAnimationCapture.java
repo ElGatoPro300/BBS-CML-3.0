@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 
@@ -20,11 +21,11 @@ public final class MobAnimationCapture
     /** @param delta the partial tick the entity is being drawn with */
     public static MobAnimationState capture(LivingEntity entity, float delta)
     {
-        return capture(entity, delta, 0F);
+        return capture(entity, delta, EntityAngleOffsets.NONE);
     }
 
-    /** @param bodyYawOffset the Replay offset of the body yaw of the film entity in this draw (degrees) */
-    public static MobAnimationState capture(LivingEntity entity, float delta, float bodyYawOffset)
+    /** @param offsets what the film modifiers added to the angles of the film entity in this draw */
+    public static MobAnimationState capture(LivingEntity entity, float delta, EntityAngleOffsets offsets)
     {
         return new MobAnimationState(
             entity.limbAnimator.getPos(delta),
@@ -35,7 +36,7 @@ public final class MobAnimationCapture
             MathHelper.lerp(delta, entity.prevPitch, entity.getPitch()),
             entity.isSneaking(),
             entity.getPose().ordinal(),
-            bodyYawOffset
+            offsets
         );
     }
 

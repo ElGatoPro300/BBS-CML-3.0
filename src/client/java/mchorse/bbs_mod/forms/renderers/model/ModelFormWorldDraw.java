@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.HeadYawCompensation;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
@@ -83,10 +84,10 @@ public final class ModelFormWorldDraw
         this.host = host;
     }
 
-    /** The Replay offset of the body yaw the entity of this draw has (degrees); 0 without one. */
-    public static float bodyYawOffset(FormRenderingContext context)
+    /** What the film modifiers added to the angles of the entity of this draw; none without one. */
+    public static EntityAngleOffsets angleOffsets(FormRenderingContext context)
     {
-        return context.entity == null || context.entity.getForm() == null ? 0F : context.entity.getForm().modifierPlayback.getReplayBodyYawOffset();
+        return context.entity == null || context.entity.getForm() == null ? EntityAngleOffsets.NONE : context.entity.getForm().modifierPlayback.getReplayAngleOffsets();
     }
 
     public void render3D(FormRenderingContext context)
@@ -115,8 +116,8 @@ public final class ModelFormWorldDraw
 
                 if (animator.drivesHeadFromYaw())
                 {
-                    /* The head holds the body yaw offset of the original at that time: turn it by what this copy has more or less */
-                    HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), bodyYawOffset(context) - baked.bodyYawOffset());
+                    /* The head holds the angle offsets of the original at that time: turn it by what this copy has more or less */
+                    HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), model.model.isFacingFlipped(), angleOffsets(context).minus(baked.offsets()));
                 }
             }
             else
@@ -130,7 +131,7 @@ public final class ModelFormWorldDraw
 
                 if (bake != null)
                 {
-                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), bodyYawOffset(context));
+                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), angleOffsets(context));
                 }
             }
 

@@ -30,8 +30,8 @@ public final class BakedPose
     private final Quaternionf[] orient;
     private final Vector3f[] offset;
     private final Map<String, Integer> index = new HashMap<>();
-    /** The Replay offset of the body yaw the original had in the draw this was baked from, in degrees (0 when there was none). */
-    private float bodyYawOffset;
+    /** What the film modifiers added to the angles of the entity in the draw this was baked from (none when there was nothing). */
+    private EntityAngleOffsets offsets = EntityAngleOffsets.NONE;
 
     private BakedPose(int size)
     {
@@ -55,18 +55,18 @@ public final class BakedPose
      */
     public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
     {
-        return capture(groups, bones, 0F);
+        return capture(groups, bones, EntityAngleOffsets.NONE);
     }
 
     /**
-     * @param bodyYawOffset the Replay offset of the body yaw the original had in this draw (degrees): the head of a model that turns it
-     *                      from {@code headYaw - bodyYaw} holds it, so a copy that has another offset has to correct the head
+     * @param offsets what the film modifiers added to the angles of the entity in this draw: the head of a model that turns it from
+     *                {@code headYaw - bodyYaw} and the pitch holds them, so a copy that has others has to correct the head
      */
-    public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones, float bodyYawOffset)
+    public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones, EntityAngleOffsets offsets)
     {
         BakedPose pose = new BakedPose(groups.size() + bones.size());
 
-        pose.bodyYawOffset = bodyYawOffset;
+        pose.offsets = offsets;
         int i = 0;
 
         for (ModelGroup group : groups)
@@ -103,9 +103,9 @@ public final class BakedPose
         return this.ids.length;
     }
 
-    public float bodyYawOffset()
+    public EntityAngleOffsets offsets()
     {
-        return this.bodyYawOffset;
+        return this.offsets;
     }
 
     /**
@@ -226,7 +226,7 @@ public final class BakedPose
         BakedPose pose = new BakedPose(a.ids.length);
         float x = (float) t;
 
-        pose.bodyYawOffset = a.bodyYawOffset + (b.bodyYawOffset - a.bodyYawOffset) * x;
+        pose.offsets = EntityAngleOffsets.lerp(a.offsets, b.offsets, x);
 
         for (int i = 0; i < a.ids.length; i++)
         {

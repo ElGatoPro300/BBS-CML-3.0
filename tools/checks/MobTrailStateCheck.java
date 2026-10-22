@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 
@@ -22,7 +23,7 @@ public class MobTrailStateCheck
 
     private static MobAnimationState state(float pos, float swing, float yaw, boolean sneaking, int pose)
     {
-        return new MobAnimationState(pos, 1F, swing, pos * 10F, yaw, 0F, sneaking, pose, 0F);
+        return new MobAnimationState(pos, 1F, swing, pos * 10F, yaw, 0F, sneaking, pose, EntityAngleOffsets.NONE);
     }
 
     public static void main(String[] args)
@@ -38,11 +39,11 @@ public class MobTrailStateCheck
         check(near(half.headYaw() % 360F, 0F) || near(half.headYaw(), 360F), "an angle goes the short way round");
         check(MobAnimationState.blend(a, b, 0.4D).pose() == 0 && !MobAnimationState.blend(a, b, 0.4D).sneaking() && MobAnimationState.blend(a, b, 0.6D).pose() == 3 && MobAnimationState.blend(a, b, 0.6D).sneaking(), "the pose and sneaking come from the nearer state");
 
-        MobAnimationState turned = new MobAnimationState(1F, 1F, 0F, 5F, 10F, 0F, false, 0, 0F).withBodyYawOffset(4F);
+        MobAnimationState turned = new MobAnimationState(1F, 1F, 0F, 5F, 10F, 2F, false, 0, EntityAngleOffsets.NONE).withOffsets(new EntityAngleOffsets(4F, 1F, 3F));
 
-        check(turned.headYaw() == 6F && turned.bodyYawOffset() == 4F, "a state baked with another body yaw offset turns its relative head yaw the opposite way");
+        check(turned.headYaw() == 7F && turned.pitch() == 5F && turned.offsets().bodyYaw() == 4F, "a state baked with other angle offsets turns its relative head yaw against the body yaw and with the head yaw, and its pitch with its own");
 
-        MobAnimationState aged = new MobAnimationState(1F, 1F, 0F, 12.75F, 0F, 0F, false, 0, 0F);
+        MobAnimationState aged = new MobAnimationState(1F, 1F, 0F, 12.75F, 0F, 0F, false, 0, EntityAngleOffsets.NONE);
 
         check(aged.wholeAge() == 12 && near(aged.delta(), 0.75F) && near(aged.wholeAge() + aged.delta(), aged.age()), "the age splits into the whole ticks the entity holds and the partial tick to draw with");
 

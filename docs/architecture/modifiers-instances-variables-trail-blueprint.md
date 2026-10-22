@@ -863,7 +863,7 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 |---|---|---|
 | `x`, `y`, `z` | render matrix only (prev = current, so no animation velocity) | follows the present (D-G11) |
 | `bodyYaw` | render matrix **and** the baked head (`headYaw - bodyYaw`) | a normal track again since H1: the head is corrected by the difference of offsets |
-| `headYaw`, `pitch`, `yaw` | baked pose only | the value of the copy's moment; the present value has no effect |
+| `headYaw`, `pitch`, `yaw` | baked pose only (`yaw`: read by nothing visible) | `headYaw` and `pitch` are corrected like `bodyYaw` since H2 (rules per copy work); `yaw` has no visible effect |
 | sticks, `sneaking`, `fall`, `damage`, velocity | not written to copies | the value baked at the copy's time |
 | form properties (transform, color…) | written to the form and read at draw time | follow the order as in G3 (the `pose` property is baked) |
 
@@ -913,3 +913,10 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - Mobs: `MobAnimationState` has a `bodyYawOffset` (captured with the state, blended) and `withBodyYawOffset(offset)` turns its relative head yaw the opposite way; `MobFormRenderer#render3D` applies it to a baked state.
 - `BAKE_COUPLED_TRACKS` and the special case in `resolveNumericTrackDelta` are gone: `bodyYaw` follows the per-modifier ticks and the rules of the copy like the position. `applyEntityTransformOverlays` keeps `bodyYaw` first only to write the offset; nothing depends on that order now.
 - Checks: `ReplayOrderCheck` (the body yaw follows the ticks and a rule over `var.index` / `var.tick` stops it for a copy only), `HeadYawCompensationCheck`, `MobTrailStateCheck` (the state turns its head the opposite way); all eight pass and `compileClientJava` builds. **Not verified in game**: the sign of the head turn and the verification paragraph of the plan.
+
+### H2 implementation notes ✅ (head yaw and pitch per copy)
+
+- `EntityAngleOffsets(bodyYaw, headYaw, pitch)` (zero-UI, `cubic`) replaces the single body offset: `BakedPose`, `ModifierPlaybackFrame` (`replayAngleOffsets`), `TrailPoseBake#record`, `MobAnimationState` (`offsets`) and `MobAnimationCapture#capture` carry it. `applyEntityTransformOverlays` writes the three (modified minus keyed) on the entity form's frame; `TrailFilmRenderer#renderCopies` saves and restores the original's around the copies.
+- `HeadYawCompensation#apply(head, flipped, delta)`: the head yaw turns by `delta.bodyYaw - delta.headYaw` (the yaw it gets is `headYaw - bodyYaw`), the pitch by `delta.pitch` with the sign `VanillaPlayerAnimator` uses (`-pitch`, `+pitch` for a rig that faces the other way), on the Euler angles, the orientation (IK) or the quaternion. A mob state turns `headYaw + delta.headYaw - delta.bodyYaw` and `pitch + delta.pitch` (`MobAnimationState#withOffsets`).
+- `yaw` is not compensated: nothing visible reads it (the matrix uses `bodyYaw`, the vanilla animator `headYaw`, `bodyYaw` and `pitch`).
+- Checks: `HeadYawCompensationCheck` (yaw against the body offset and with the head one, the pitch and its flipped sign, the offsets kept and blended), `MobTrailStateCheck`; all nine pass and `compileClientJava` builds. **Not verified in game**: the signs of the head yaw and pitch turns, and a rule per copy over `headYaw` and `pitch`.

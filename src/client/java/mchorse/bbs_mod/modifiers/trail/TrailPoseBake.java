@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 
 import java.util.Collection;
@@ -50,15 +51,15 @@ public final class TrailPoseBake
     /** Same for a model with bones instead of groups (BOBJ). */
     public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
     {
-        this.record(groups, bones, 0F);
+        this.record(groups, bones, EntityAngleOffsets.NONE);
     }
 
-    /** @param bodyYawOffset the Replay offset of the body yaw the original has in this draw (degrees) */
-    public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones, float bodyYawOffset)
+    /** @param offsets what the film modifiers added to the angles of the entity in this draw */
+    public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones, EntityAngleOffsets offsets)
     {
         if (this.isArmed())
         {
-            this.history.record(this.armedTime, BakedPose.capture(groups, bones, bodyYawOffset));
+            this.history.record(this.armedTime, BakedPose.capture(groups, bones, offsets));
             this.armedTime = Double.NaN;
         }
     }

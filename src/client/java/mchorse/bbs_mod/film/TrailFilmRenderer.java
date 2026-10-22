@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -95,8 +96,8 @@ public final class TrailFilmRenderer
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
-        /* The copies write their own body yaw offset on the frame; the original's is put back afterwards, for its bake */
-        float originalBodyYawOffset = form.modifierPlayback.getReplayBodyYawOffset();
+        /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
+        EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
 
         try
         {
@@ -116,7 +117,7 @@ public final class TrailFilmRenderer
             saved.restore(entity);
             replay.properties.applyProperties(form, now);
             FilmModifierPlayback.apply(form, replay, now);
-            form.modifierPlayback.setReplayBodyYawOffset(originalBodyYawOffset);
+            form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
             TrailCopies.armBake(form, now, TrailNesting.window(levels));
             TrailCopies.armPoseResultSide(form, trail, ordered);
         }

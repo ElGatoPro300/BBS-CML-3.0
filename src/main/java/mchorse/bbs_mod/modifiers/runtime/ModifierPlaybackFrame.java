@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -31,8 +32,8 @@ public final class ModifierPlaybackFrame
     private Set<Modifier> resultSide;
     /* The modifiers after the Trail, for the pose path: kept out of the solved pose and applied on top of it, in the original and in every copy; reset by set / clear. */
     private Set<Modifier> poseResultSide;
-    /* The Replay offset of the body yaw applied to the entity this frame, in degrees: a bake records it, a copy corrects its head by the difference. */
-    private float replayBodyYawOffset;
+    /* What the Replay modifiers added to the angles of the entity this frame: a bake records it, a copy corrects its head by the difference. */
+    private EntityAngleOffsets replayAngleOffsets = EntityAngleOffsets.NONE;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
@@ -102,15 +103,15 @@ public final class ModifierPlaybackFrame
         return this.poseResultSide;
     }
 
-    /** The Replay offset of the body yaw applied to the entity this frame (degrees). Not reset by {@link #set}: the original's survives the re-arming that follows the copies. */
-    public void setReplayBodyYawOffset(float degrees)
+    /** What the Replay modifiers added to the angles of the entity this frame. Not reset by {@link #set}: the original's survives the re-arming that follows the copies. */
+    public void setReplayAngleOffsets(EntityAngleOffsets offsets)
     {
-        this.replayBodyYawOffset = degrees;
+        this.replayAngleOffsets = offsets == null ? EntityAngleOffsets.NONE : offsets;
     }
 
-    public float getReplayBodyYawOffset()
+    public EntityAngleOffsets getReplayAngleOffsets()
     {
-        return this.replayBodyYawOffset;
+        return this.replayAngleOffsets;
     }
 
     public void setInstance(InstanceContext instance)

@@ -16,6 +16,48 @@ public final class HeadYawCompensation
     }
 
     /**
+     * Corrects the head for what a copy has more than its baked pose had: the yaw by {@code bodyYaw - headYaw} (the head turns by
+     * {@code headYaw - bodyYaw} against the body) and the pitch by its own, with the sign {@code VanillaPlayerAnimator} gives it.
+     *
+     * @param flipped whether the rig faces the other way ({@code IModel#isFacingFlipped}), which flips the sign of the pitch
+     */
+    public static void apply(RigBone head, boolean flipped, EntityAngleOffsets delta)
+    {
+        if (head == null || delta == null || delta.isNone())
+        {
+            return;
+        }
+
+        apply(head, delta.bodyYaw() - delta.headYaw());
+        applyPitch(head, flipped ? delta.pitch() : -delta.pitch());
+    }
+
+    /** Turns the head about its own X by {@code degrees}, as the pitch of the animator does (the innermost turn of Z, Y, X). */
+    private static void applyPitch(RigBone head, float degrees)
+    {
+        if (degrees == 0F)
+        {
+            return;
+        }
+
+        Quaternionf orient = head.getOrient();
+        Transform transform = head.getBoneTransform();
+
+        if (orient != null)
+        {
+            head.setOrient(new Quaternionf(orient).mul(new Quaternionf().rotationX((float) Math.toRadians(degrees))));
+        }
+        else if (transform.isModeQuaternion())
+        {
+            transform.quat.set(new Quaternionf(transform.quat).mul(new Quaternionf().rotationX((float) Math.toRadians(degrees))));
+        }
+        else
+        {
+            transform.rotate.x += degrees * head.fromDegrees();
+        }
+    }
+
+    /**
      * @param head    the head bone (may be {@code null}: nothing happens)
      * @param degrees how much more body yaw the copy has than the baked pose had; the head turns by the same angle
      *                (its yaw is {@code -(headYaw - bodyYaw)}, so a larger body yaw adds to its {@code rotate.y})

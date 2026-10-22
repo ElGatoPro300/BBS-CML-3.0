@@ -459,6 +459,27 @@ contract. **Before writing code**, answer these in the proposal (the "Order" lin
 7. **Test both orders.** A pure check that the result side is what the order says (as `TrailPhasesCheck`), and in game the two
    stacks with the Trail in "freeze", time and distance spacing, playing from the start and after pausing.
 
+## Values that reach a Trail copy by two routes
+
+A copy of a Trail gets what it shows from two places: the **draw** (the render matrix, the form values and the entity, read again for the
+copy, so they can use the time of the copy, the present and the rules of its instance) and the **baked pose** (what the animator, the IK
+and the physics produced when the original was drawn, fixed to that moment and read back without being solved again). A value is
+consistent on a copy when it enters through **one** route. When the **same value enters through both**, the copy shows a mismatch (the
+case that was found: `bodyYaw` turns the matrix *and* the baked head, which holds `headYaw - bodyYaw`) and needs a **compensation**.
+
+Before adding a modifier that writes an entity channel or a form value, say which route it takes, and if it is both, how the copy is
+corrected. What the film modifiers add to the angles of the entity is kept with the bake (`EntityAngleOffsets`) and the head of a copy is
+corrected by the difference (`HeadYawCompensation`, only for an animator that turns the head from the yaw, `IAnimator#drivesHeadFromYaw`).
+
+| Replay target | Route | On a copy |
+|---|---|---|
+| `x`, `y`, `z` | matrix | follows the present and the rules of the copy (an IK or physics anchored to the world is not checked) |
+| `bodyYaw`, `headYaw`, `pitch` | matrix (`bodyYaw`) and the baked head | follow the rules of the copy; the head is corrected by the difference |
+| `yaw` | neither the matrix nor the vanilla animator reads it | no visible effect |
+| sticks, `sneaking`, `fall`, `damage`, velocity | the baked pose | not written to copies: the baked value |
+| pose bindings | the pose walk, as a delta on top of the final pose | consistent (G2) |
+| form-value bindings | the draw, except the properties the solve reads (`pose` and its layers, IK targets) | consistent for the draw ones; the others are baked |
+
 ## Decide the variables when you design the modifier
 
 Every new modifier must consider, **before writing code**, what a rule of the Variables modifier could want from it, and say so in
@@ -523,3 +544,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
+| 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |

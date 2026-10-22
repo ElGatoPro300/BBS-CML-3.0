@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
+
 /**
  * What decides how a vanilla mob looks at one moment, apart from where it is: the walk cycle (position and speed of the
  * limb animator), the swing of the arm, its age (idle animations), where the head looks, and whether it sneaks or has
@@ -23,14 +25,19 @@ public record MobAnimationState(
     float pitch,
     boolean sneaking,
     int pose,
-    float bodyYawOffset
+    EntityAngleOffsets offsets
 )
 {
-    /** The same state for a draw whose body yaw has another Replay offset: the head yaw (relative to the body) turns the opposite way. */
-    public MobAnimationState withBodyYawOffset(float offset)
+    /**
+     * The same state for a draw whose angles have other Replay offsets: the head yaw is relative to the body, so it turns with the head
+     * yaw offset and against the body yaw one, and the pitch follows its own.
+     */
+    public MobAnimationState withOffsets(EntityAngleOffsets other)
     {
+        EntityAngleOffsets delta = other.minus(this.offsets);
+
         return new MobAnimationState(
-            this.limbPos, this.limbSpeed, this.handSwing, this.age, this.headYaw - (offset - this.bodyYawOffset), this.pitch, this.sneaking, this.pose, offset
+            this.limbPos, this.limbSpeed, this.handSwing, this.age, this.headYaw + delta.headYaw() - delta.bodyYaw(), this.pitch + delta.pitch(), this.sneaking, this.pose, other
         );
     }
 
@@ -71,7 +78,7 @@ public record MobAnimationState(
             lerp(a.pitch, b.pitch, x),
             nearer.sneaking,
             nearer.pose,
-            lerp(a.bodyYawOffset, b.bodyYawOffset, x)
+            EntityAngleOffsets.lerp(a.offsets, b.offsets, x)
         );
     }
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -184,12 +185,16 @@ public final class FilmModifierPlayback
         InstanceContext instance = entityForm == null ? InstanceContext.ROOT : entityForm.modifierPlayback.getInstance();
 
         float keyedBodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
+        float keyedHeadYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
+        float keyedPitch = replay.keyframes.pitch.interpolate(tick).floatValue();
         float bodyYaw = overlayEntityChannel("bodyYaw", keyedBodyYaw, replay, tick, ticks, stack, instance);
+        float headYaw = overlayEntityChannel("headYaw", keyedHeadYaw, replay, tick, ticks, stack, instance);
+        float pitch = overlayEntityChannel("pitch", keyedPitch, replay, tick, ticks, stack, instance);
 
         if (entityForm != null)
         {
-            /* What the body yaw got from the modifiers: a bake records it for the original, a copy corrects the head of its baked pose by the difference. */
-            entityForm.modifierPlayback.setReplayBodyYawOffset(bodyYaw - keyedBodyYaw);
+            /* What the modifiers added to the angles that turn the head: a bake records it for the original, a copy corrects the head of its baked pose by the difference. */
+            entityForm.modifierPlayback.setReplayAngleOffsets(new EntityAngleOffsets(bodyYaw - keyedBodyYaw, headYaw - keyedHeadYaw, pitch - keyedPitch));
         }
 
         double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
@@ -203,12 +208,6 @@ public final class FilmModifierPlayback
 
         float yaw = overlayEntityChannel(
             "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
-        );
-        float pitch = overlayEntityChannel(
-            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
-        );
-        float headYaw = overlayEntityChannel(
-            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
         );
 
         entity.setYaw(yaw);

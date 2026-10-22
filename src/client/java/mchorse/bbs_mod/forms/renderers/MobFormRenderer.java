@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -311,17 +312,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         boolean picking = context.isPicking();
         float delta = context.getTransition();
         MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
-        float bodyYawOffset = ModelFormWorldDraw.bodyYawOffset(context);
+        EntityAngleOffsets offsets = ModelFormWorldDraw.angleOffsets(context);
 
         if (mob != null && baked == null && this.stateBake.isArmed())
         {
-            this.stateBake.record(MobAnimationCapture.capture(mob, delta, bodyYawOffset));
+            this.stateBake.record(MobAnimationCapture.capture(mob, delta, offsets));
         }
 
         if (baked != null)
         {
-            /* The head of the baked state holds the body yaw offset of the original at that time: correct it by what this copy has more or less */
-            baked = baked.withBodyYawOffset(bodyYawOffset);
+            /* The head of the baked state holds the angle offsets of the original at that time: correct it by what this copy has more or less */
+            baked = baked.withOffsets(offsets);
         }
 
         /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
