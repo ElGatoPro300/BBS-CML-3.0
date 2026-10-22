@@ -30,11 +30,13 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Collectors;
 
 /**
  * Additive Replay/Properties overlays for Shake (and future types via the same
@@ -191,6 +193,7 @@ public final class ModifierReplayOverlay
 
         ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, seen);
         walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, coupled ? null : ticks, seen);
+        debugDelta(trackId, instance, seen, tick, total[0]);
 
         return total[0];
     }
@@ -716,6 +719,37 @@ public final class ModifierReplayOverlay
         }
 
         return total;
+    }
+
+    /* Diagnostic (BBS_DEBUG_RULES=true): prints when the offset of a track for an instance becomes zero or non-zero. */
+    private static final boolean DEBUG_DELTAS = Boolean.getBoolean("bbs.debug.rules") || "true".equalsIgnoreCase(System.getenv("BBS_DEBUG_RULES"));
+    private static final Map<String, Boolean> DEBUG_ZERO = new HashMap<>();
+
+    private static void debugDelta(String trackId, InstanceContext asked, InstanceContext seen, float tick, float delta)
+    {
+        if (!DEBUG_DELTAS)
+        {
+            return;
+        }
+
+        boolean zero = Math.abs(delta) < APPLY_EPSILON;
+        String key = trackId + "@" + asked.getIndex() + "/" + asked.getCount();
+
+        Boolean previous = DEBUG_ZERO.put(key, zero);
+
+        if (previous != null && previous == zero)
+        {
+            return;
+        }
+
+        String caller = StackWalker.getInstance().walk((frames) -> frames
+            .map((frame) -> frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1) + "." + frame.getMethodName())
+            .filter((name) -> !name.startsWith("ModifierReplayOverlay"))
+            .limit(2)
+            .collect(Collectors.joining(" < ")));
+
+        System.out.println("[rules] track " + trackId + " for instance " + asked.getIndex() + "/" + asked.getCount() + " (rules saw "
+            + seen.getIndex() + "/" + seen.getCount() + ") at tick " + tick + " -> offset " + (zero ? "ZERO" : delta) + "  (from " + caller + ")");
     }
 
     private static void walkNumericTrackDeltas(

@@ -63,6 +63,8 @@ Copies come from a history of the real evaluated state (including IK and physics
 
 **Live values.** The Variables panel shows the current `index`, `count`, `t`, the declared variables and the result of each rule at the playhead.
 
+**Debugging a rule that does not see the instance you expect.** Start the game with the environment variable `BBS_DEBUG_RULES=true` (or the JVM property `bbs.debug.rules`): every time the result of a rule changes for an instance it prints one line to the console, `[rules] instance <index>/<count> lag <ticks> tick <present> -> rule <target> MATCH|NO_MATCH <value> (from <walk>)`, with the walk that asked for it. A second kind of line, `[rules] track <id> for instance <i>/<n> (rules saw <j>/<m>) at tick <t> -> offset ZERO|<value>`, appears when the Replay offset of a track for an instance becomes zero or non-zero. Nothing else is printed and it costs nothing when the variable is not set.
+
 **Where rules apply.** Rules need keyframe maps, so they work in films and animation states. Live entities and the form-editor preview draw their copies without rules.
 
 ## 4. The "?" catalog

@@ -13,9 +13,11 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Turns the rules of the Variables modifiers of a host into the
@@ -186,11 +188,13 @@ public final class ModifierRuleEvaluator
                 if (!matches(rule, runtime, context, tick, value))
                 {
                     record(trace, isTraced, rule, Status.NO_MATCH, 0D);
+                    debug(rule, context, tick, Status.NO_MATCH, 0D);
 
                     continue;
                 }
 
                 record(trace, isTraced, rule, Status.MATCH, value[0]);
+                debug(rule, context, tick, Status.MATCH, value[0]);
 
                 if (overrides == null)
                 {
@@ -223,6 +227,38 @@ public final class ModifierRuleEvaluator
         }
 
         return overrides;
+    }
+
+    /*
+     * Diagnostic for "a rule does not see the instance I expect": with the environment variable BBS_DEBUG_RULES=true (or the JVM
+     * property bbs.debug.rules) every change of the result of a rule for an instance is printed once, with the walk that asked for it.
+     */
+    private static final boolean DEBUG = Boolean.getBoolean("bbs.debug.rules") || "true".equalsIgnoreCase(System.getenv("BBS_DEBUG_RULES"));
+    private static final Map<String, String> DEBUG_LAST = new HashMap<>();
+
+    private static void debug(VariableRule rule, InstanceContext context, float tick, Status status, double value)
+    {
+        if (!DEBUG)
+        {
+            return;
+        }
+
+        String key = rule.ruleId.get() + "@" + context.getIndex() + "/" + context.getCount();
+        String result = status + " " + (float) value;
+
+        if (result.equals(DEBUG_LAST.put(key, result)))
+        {
+            return;
+        }
+
+        String caller = StackWalker.getInstance().walk((frames) -> frames
+            .map((frame) -> frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1) + "." + frame.getMethodName())
+            .filter((name) -> !name.startsWith("ModifierRule"))
+            .limit(2)
+            .collect(Collectors.joining(" < ")));
+
+        System.out.println("[rules] instance " + context.getIndex() + "/" + context.getCount() + " lag " + context.getTimeOffset() + " tick " + tick
+            + " -> rule " + rule.targetParam.get() + " " + result + "  (from " + caller + ")");
     }
 
     private static void record(List<RuleTrace> trace, boolean isTraced, VariableRule rule, Status status, double value)
