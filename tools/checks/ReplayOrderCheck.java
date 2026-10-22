@@ -106,6 +106,19 @@ public class ReplayOrderCheck
         check(near(ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, form.modifiers, null, null), plain), "no ticks is the old behavior");
         check(near(ModifierReplayOverlay.overlayNumericTrack("x", 5F, ModifierKeyframeContext.FILM_REPLAY, maps, 3F, form.modifiers, null, ticks), 5D + ordered), "the overlay of a channel adds the ordered offset to the base");
 
+        /* The body yaw is tied to the baked head of a copy: it reads the time the copy shows, before or after the Trail */
+        ShakeModifier bodyBefore = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
+        ShakeModifier bodyAfter = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
+        Form bodyForm = stackOf(bodyBefore, new TrailModifier(), bodyAfter);
+        Map<Modifier, Float> bodyTicks = new IdentityHashMap<>();
+
+        bodyTicks.put(bodyAfter, 10F);
+
+        float bodyPlain = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, bodyForm.modifiers, null);
+        float bodyOrdered = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, bodyForm.modifiers, null, bodyTicks);
+
+        check(Math.abs(bodyPlain) > 1.0E-4F && near(bodyOrdered, bodyPlain), "the body yaw of a copy ignores the per-modifier ticks (its head is baked at the time the copy shows)");
+
         /* A form value, through the frame of the form */
         ShakeModifier valueBefore = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");
         ShakeModifier valueAfter = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");

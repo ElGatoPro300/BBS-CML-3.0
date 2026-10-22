@@ -61,6 +61,14 @@ public final class ModifierReplayOverlay
 
     private static final String[] POSE_LEAVES = {"pose", "pose_overlay"};
 
+    /**
+     * Tracks that a Trail copy always reads at the time it shows, whatever side of the Trail the modifier is on. The body yaw turns
+     * the whole entity (the render matrix) while the head turns by {@code headYaw - bodyYaw}, and a copy takes that head rotation from
+     * the baked pose of its time, which holds the body shake of that time: a body shake at the present would move the head with the
+     * body, which the original never does.
+     */
+    private static final Set<String> BAKE_COUPLED_TRACKS = Set.of("bodyYaw");
+
     private ModifierReplayOverlay()
     {
     }
@@ -179,7 +187,7 @@ public final class ModifierReplayOverlay
         List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
 
         ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance);
-        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks, instance);
+        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, BAKE_COUPLED_TRACKS.contains(trackId) ? null : ticks, instance);
 
         return total[0];
     }

@@ -430,7 +430,7 @@ Array acts on the whole generated result (every copy) and one before it is part 
 | Any modifier (`TrailTiming#modifierTicks`) | ✅ | |
 | Shake, Form scope (root transform) | ✅ | ✅ group frame (`TrailPhases`, `CopyRenderer#applyGroupPose`) |
 | Shake, Limb scope and Replay pose bindings | ✅ | ✅ applied on top of the final pose of the original and every copy (`TrailLimbDeltas#fromPose`, never baked; G2 of [the Trail blueprint](modifiers-instances-variables-trail-blueprint.md)) |
-| Shake, Replay form-value bindings and entity channels | ✅ per-modifier ticks (G3), Variables rules see the copy (R0 / R1) | ✅ the same offset in the original and every copy (position and angles: the copies keep their delayed places); a binding aimed at the `pose` property is still baked |
+| Shake, Replay form-value bindings and entity channels | ✅ per-modifier ticks (G3; `bodyYaw` always at the time the copy shows, see the fix in the Trail blueprint), Variables rules see the copy (R0 / R1) | ✅ the same offset in the original and every copy (position and angles: the copies keep their delayed places); a binding aimed at the `pose` property is still baked |
 | Outline | ✅ | not applicable (no matrices); it reaches the copies from either side, only its time differs |
 | Shake, body-part transform | ✅ | not applicable to the group (it is local to the part) |
 
