@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
@@ -47,6 +48,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -62,6 +67,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -73,6 +79,8 @@ public abstract class BaseFilmController
 
     public boolean paused;
     public int exception = -1;
+
+    private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
 
     /* Rendering helpers */
 
@@ -319,6 +327,7 @@ public abstract class BaseFilmController
     public void createEntities()
     {
         this.entities.clear();
+        this.lastMotionFxTicks.clear();
 
         if (this.film == null)
         {
@@ -426,10 +435,85 @@ public abstract class BaseFilmController
                         }
                     }
                 }
+
+                if (!replay.actor.get() && !replay.fp.get() && this.shouldEmitReplayMotionFx(entity))
+                {
+                    this.emitStubMotionFx(replay, localTick);
+                }
             }
         }
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    /**
+     * Whether keyframe sprint dust and step sounds may be emitted for this replay
+     * entity. The film editor turns it off for the entity under actor control.
+     */
+    protected boolean shouldEmitReplayMotionFx(IEntity entity)
+    {
+        return true;
+    }
+
+    /**
+     * Sprint dust and step sounds for non-actor replays, driven by the keyframes.
+     * Evaluated once per film tick, so a parked playhead stays silent.
+     */
+    private void emitStubMotionFx(Replay replay, int ticks)
+    {
+        boolean sprint = BBSSettings.replaySprintParticles.get();
+        boolean step = BBSSettings.replayStepSound.get();
+        World world = MinecraftClient.getInstance().world;
+
+        if ((!sprint && !step) || this.paused || world == null || !replay.enabled.get())
+        {
+            return;
+        }
+
+        String id = replay.getId();
+        Integer last = this.lastMotionFxTicks.get(id);
+
+        if (last != null && last == ticks)
+        {
+            return;
+        }
+
+        this.lastMotionFxTicks.put(id, ticks);
+
+        if (replay.keyframes.grounded.interpolate(ticks) <= 0D)
+        {
+            return;
+        }
+
+        double vX = replay.keyframes.vX.interpolate(ticks);
+        double vZ = replay.keyframes.vZ.interpolate(ticks);
+        double speed = vX * vX + vZ * vZ;
+        double xPos = replay.keyframes.x.interpolate(ticks);
+        double yPos = replay.keyframes.y.interpolate(ticks);
+        double zPos = replay.keyframes.z.interpolate(ticks);
+        BlockPos pos = BlockPos.ofFloored(xPos, yPos - 0.2D, zPos);
+
+        if (world.isAir(pos))
+        {
+            return;
+        }
+
+        if (step && (ticks & 7) == 0 && speed >= 0.01D)
+        {
+            BlockSoundGroup group = world.getBlockState(pos).getSoundGroup();
+
+            world.playSound(xPos, yPos, zPos, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+        }
+
+        if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D)
+        {
+            Form form = replay.form.get();
+            double width = form != null ? form.hitboxWidth.get() : 0.6D;
+            double x = xPos + (world.random.nextDouble() - 0.5D) * width;
+            double z = zPos + (world.random.nextDouble() - 0.5D) * width;
+
+            world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
+        }
     }
 
     public void updateEndWorld()

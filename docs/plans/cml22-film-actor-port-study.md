@@ -199,7 +199,7 @@ Each phase is one request; verify in game, then commit (project rule: one phase 
 | **P6** | **Protocol:** `PUPPET` / `SYNC` action states, `controlledReplay`, spectator helper (A4, A5, F1 part) | High |
 | **P7** | **Damage / death / invulnerability:** E1–E5 | High |
 | **P8** | **Recording domain:** F2 (pure `ReplayKeyframes` logic with checks), F3, F4 | Medium |
-| **P9** | **Stub fixes:** D7, G1–G3 | Low |
+| **P9** ✅ | **Stub fixes:** D7 (`StubEntity` hand swing: restart window, no progress wipe, `settleFinishedHandSwing` called by `FilmEditorController` while parked), G3 (`replay_sprint_particles` / `replay_step_sound` now read: `BaseFilmController#emitStubMotionFx` for non-actor, non-fp replays, once per film tick, silent while parked/paused, skipped for the controlled entity; visibility uses `replay.enabled` only, simpler than the 2.2 group/visible/render check). G1 and G2 need no code: limb swing already derives from displacement, and 3.0's `ProceduralAnimator` has no `age + transition` swim term. Pending: in-game verification | Low |
 | **P10** | First-person item use (H) — optional | Medium |
 
 ### 6.1 Revised effort (reasoning level) per phase

@@ -55,6 +55,19 @@ public class FilmEditorController extends BaseFilmController
 
         super.updateEntities(ticks);
 
+        /* Stubs do not update while paused. After a swipe ends, settle the stale hand
+         * swing so the wrapped progress cannot block the procedural idle */
+        if (!this.controller.isPlaying())
+        {
+            for (IEntity entity : this.getEntities().values())
+            {
+                if (entity instanceof StubEntity stub)
+                {
+                    stub.settleFinishedHandSwing();
+                }
+            }
+        }
+
         this.lastTick = ticks;
     }
 
@@ -115,6 +128,12 @@ public class FilmEditorController extends BaseFilmController
                 diff -= 1;
             }
         }
+    }
+
+    @Override
+    protected boolean shouldEmitReplayMotionFx(IEntity entity)
+    {
+        return !this.controller.isControlling() || entity != this.controller.getControlled();
     }
 
     @Override
