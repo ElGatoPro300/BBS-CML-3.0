@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
@@ -116,8 +117,26 @@ public class FilmEditorController extends BaseFilmController
 
             int diff = Math.abs(this.lastTick - ticks);
 
+            /* With "Pause actor animations with timeline" off, actor replays keep
+             * animating in real time while the timeline is parked: one step per tick */
+            boolean live = replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
+            boolean runInPlace = live && BBSSettings.replayActorPausedRunInPlace.get();
+
+            if (live)
+            {
+                diff = Math.max(diff, 1);
+            }
+
             while (diff > 0)
             {
+                if (runInPlace)
+                {
+                    /* Feed the keyframed velocity as displacement, so the limb swing
+                     * keeps looping the run/walk of the keyframe under the playhead */
+                    entity.setPrevX(entity.getX() - entity.getVelocity().x);
+                    entity.setPrevZ(entity.getZ() - entity.getVelocity().z);
+                }
+
                 entity.update();
 
                 if (entity.getForm() != null)
