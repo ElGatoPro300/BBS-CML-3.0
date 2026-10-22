@@ -69,12 +69,30 @@ public final class ModifierPosePlayback
         ModifierStack contextModifiers
     )
     {
+        applyToPose(pose, form, context, maps, tick, contextModifiers, null);
+    }
+
+    /**
+     * Same as above, restricted to the modifiers {@code accept} lets through
+     * ({@code null} lets every one through): a Trail walks the ones after it
+     * apart from the ones before it.
+     */
+    public static void applyToPose(
+        Pose pose,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        Predicate<Modifier> accept
+    )
+    {
         if (pose == null || pose.transforms.isEmpty())
         {
             return;
         }
 
-        applyOrdered(null, pose, null, null, form, context, maps, tick, contextModifiers);
+        applyOrdered(null, pose, null, null, form, context, maps, tick, contextModifiers, accept);
     }
 
     /**

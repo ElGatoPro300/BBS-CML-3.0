@@ -5,9 +5,12 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -76,6 +79,44 @@ public final class TrailLimbDeltas
     public boolean isEmpty()
     {
         return this.bones.isEmpty();
+    }
+
+    /**
+     * The deltas a pose of changes stands for: per bone, the translation as it is, the rotation in
+     * degrees (a quaternion rotation is read as Euler angles, Z then Y then X) and the scale as a
+     * factor. Bones the pose leaves untouched are not in the result. The modifiers after a Trail
+     * are walked onto an empty pose and applied to the final pose of the original and every copy
+     * with this.
+     */
+    public static TrailLimbDeltas fromPose(Pose pose)
+    {
+        if (pose == null || pose.transforms.isEmpty())
+        {
+            return NONE;
+        }
+
+        Map<String, Bone> bones = new LinkedHashMap<>();
+        Vector3f euler = new Vector3f();
+
+        for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
+        {
+            PoseTransform transform = entry.getValue();
+
+            transform.getEulerRotation(euler);
+
+            Bone bone = new Bone(new double[] {
+                transform.translate.x, transform.translate.y, transform.translate.z,
+                Math.toDegrees(euler.x), Math.toDegrees(euler.y), Math.toDegrees(euler.z),
+                transform.scale.x, transform.scale.y, transform.scale.z
+            });
+
+            if (!bone.isIdentity())
+            {
+                bones.put(entry.getKey(), bone);
+            }
+        }
+
+        return bones.isEmpty() ? NONE : new TrailLimbDeltas(bones);
     }
 
     /**
