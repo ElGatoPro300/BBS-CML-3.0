@@ -397,6 +397,14 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ---
 
+## Modifiers and generators: what each side of a Trail sees
+
+A Trail splits the stack. Both sides reach every copy; the order decides *when* and *where*:
+
+- **Above the Trail** (the source): evaluated at the **time of each copy** and applied **inside the copy**, so a Shake there moves each copy along its own axes.
+- **Below the Trail** (the result): evaluated at the **current tick** (unless the Trail asks for "later modifiers use the copy's time") and, for a Form-scope pose modifier, applied to the **group**, outside the rotation and scale of each copy (`TrailPhases`, `CopyRenderer#applyGroupPose`). Limb and body-part Shake keeps the frame of its limb.
+- An Outline reaches the copies from either side; only its time differs.
+
 ## Decide the variables when you design the modifier
 
 Every new modifier must consider, **before writing code**, what a rule of the Variables modifier could want from it, and say so in
@@ -454,3 +462,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-19 | Trail / Variables operator and author guide linked (D0) |
 | 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |
 | 2026-10-22 | Design step: decide the variables a rule could want (parameters, instance and context variables, limb set) |
+| 2026-10-22 | What each side of a Trail sees (time and frame) |

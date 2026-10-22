@@ -92,6 +92,7 @@ public final class TrailPreviewRenderer
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now);
 
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
+        TrailCopies.setResultSide(form, trail, ordered);
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = TrailCopies.copyOf(context);
@@ -108,6 +109,7 @@ public final class TrailPreviewRenderer
         stack.push();
         stack.translate(state.translateX(), state.translateY(), state.translateZ());
 
+        CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
 
         try

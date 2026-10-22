@@ -144,6 +144,7 @@ public final class TrailFilmRenderer
         replay.properties.applyProperties(form, time);
         FilmModifierPlayback.apply(form, replay, time);
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
+        TrailCopies.setResultSide(form, trail, ordered);
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time);
 
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
@@ -195,6 +196,7 @@ public final class TrailFilmRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
+        CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
 
         FormRenderingContext formContext = new FormRenderingContext()

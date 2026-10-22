@@ -11,9 +11,11 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
+import mchorse.bbs_mod.modifiers.trail.TrailPhases;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -40,6 +42,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public abstract class FormRenderer <T extends Form>
@@ -210,9 +214,38 @@ public abstract class FormRenderer <T extends Form>
 
     /**
      * Ephemeral Form-scope Shake (and future DATA modifiers) on the root
-     * transform copy — never mutates persisted {@link Form#transform}.
+     * transform copy — never mutates persisted {@link Form#transform}. While a
+     * Trail copy is drawn, the modifiers below the Trail are left out: they
+     * act on the group ({@link #applyGroupPose}).
      */
     private void applyModifiersToFormTransform(Transform transform)
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getResultSide();
+
+        this.applyModifiers(transform, resultSide == null ? null : TrailPhases.sourceOnly(resultSide));
+    }
+
+    /**
+     * The transform of the modifiers below a Trail, in the frame of the group:
+     * multiplied onto the stack before the local transform of the copy, so it
+     * wraps the rotation and scale of the copy instead of turning with them.
+     */
+    public void applyGroupPose(MatrixStack stack)
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getResultSide();
+
+        if (resultSide == null)
+        {
+            return;
+        }
+
+        Transform transform = new Transform();
+
+        this.applyModifiers(transform, TrailPhases.resultOnly(resultSide));
+        MatrixStackUtils.applyTransform(stack, transform);
+    }
+
+    private void applyModifiers(Transform transform, Predicate<Modifier> accept)
     {
         if (!ModifiersFeatures.isEnabled())
         {
@@ -234,7 +267,8 @@ public abstract class FormRenderer <T extends Form>
                 frame.getContext(),
                 frame.getMaps(),
                 frame.getTick(),
-                frame.getContextModifiers()
+                frame.getContextModifiers(),
+                accept
             );
         }
         else
@@ -244,7 +278,9 @@ public abstract class FormRenderer <T extends Form>
                 this.form,
                 ModifierKeyframeContext.FORM_DEFAULTS,
                 null,
-                this.clientTick()
+                this.clientTick(),
+                null,
+                accept
             );
         }
     }

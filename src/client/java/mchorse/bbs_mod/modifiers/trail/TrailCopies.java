@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pieces shared by the Trail render adapters (film view, form editor, live
@@ -194,6 +195,25 @@ public final class TrailCopies
             if (part.getForm() != null)
             {
                 setModifierTicks(part.getForm(), ticks, instance);
+            }
+        }
+    }
+
+    /** The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form. */
+    public static void setResultSide(Form root, TrailModifier trail, List<Modifier> ordered)
+    {
+        applyResultSide(root, TrailPhases.resultSide(ordered, trail));
+    }
+
+    private static void applyResultSide(Form form, Set<Modifier> resultSide)
+    {
+        form.modifierPlayback.setResultSide(resultSide);
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                applyResultSide(part.getForm(), resultSide);
             }
         }
     }

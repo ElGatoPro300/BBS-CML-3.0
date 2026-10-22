@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
@@ -103,6 +104,16 @@ public final class CopyRenderer
         }
 
         return state;
+    }
+
+    /**
+     * The modifiers below the Trail, applied to the group: call it after the
+     * position of the copy and before {@link #applyLocalTransform}, with the
+     * result side armed (see {@code TrailCopies#setResultSide}).
+     */
+    public static void applyGroupPose(MatrixStack stack, Form form)
+    {
+        FormUtilsClient.getRenderer(form).applyGroupPose(stack);
     }
 
     /**

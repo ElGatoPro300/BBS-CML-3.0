@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Ephemeral per-form evaluation request for the current render/update frame.
@@ -26,6 +27,8 @@ public final class ModifierPlaybackFrame
     private boolean explicit;
     /* Trail copies: modifiers that run at a tick other than {@link #tick}; reset by set / clear. */
     private Map<Modifier, Float> modifierTicks;
+    /* Trail copies: the modifiers below the Trail, applied in the frame of the group instead of inside the form; reset by set / clear. */
+    private Set<Modifier> resultSide;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
@@ -49,6 +52,7 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = contextModifiers;
         this.explicit = true;
         this.modifierTicks = null;
+        this.resultSide = null;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -60,6 +64,7 @@ public final class ModifierPlaybackFrame
         this.tick = 0F;
         this.explicit = false;
         this.modifierTicks = null;
+        this.resultSide = null;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -67,6 +72,17 @@ public final class ModifierPlaybackFrame
     public void setModifierTicks(Map<Modifier, Float> modifierTicks)
     {
         this.modifierTicks = modifierTicks == null || modifierTicks.isEmpty() ? null : modifierTicks;
+    }
+
+    /** The modifiers below the Trail of the copy being drawn (identity keys); {@code null} for none. */
+    public void setResultSide(Set<Modifier> resultSide)
+    {
+        this.resultSide = resultSide == null || resultSide.isEmpty() ? null : resultSide;
+    }
+
+    public Set<Modifier> getResultSide()
+    {
+        return this.resultSide;
     }
 
     public void setInstance(InstanceContext instance)
