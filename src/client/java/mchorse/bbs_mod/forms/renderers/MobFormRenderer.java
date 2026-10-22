@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
@@ -310,10 +311,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         boolean picking = context.isPicking();
         float delta = context.getTransition();
         MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
+        float bodyYawOffset = ModelFormWorldDraw.bodyYawOffset(context);
 
         if (mob != null && baked == null && this.stateBake.isArmed())
         {
-            this.stateBake.record(MobAnimationCapture.capture(mob, delta));
+            this.stateBake.record(MobAnimationCapture.capture(mob, delta, bodyYawOffset));
+        }
+
+        if (baked != null)
+        {
+            /* The head of the baked state holds the body yaw offset of the original at that time: correct it by what this copy has more or less */
+            baked = baked.withBodyYawOffset(bodyYawOffset);
         }
 
         /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */

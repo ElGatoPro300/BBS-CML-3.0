@@ -16,4 +16,13 @@ public interface IAnimator
     public void playAnimation(String name);
 
     public void update(IEntity entity);
+
+    /**
+     * Whether the animator turns the head bone by {@code headYaw - bodyYaw}. A copy of a Trail that has another body yaw offset than
+     * the original had when the pose was baked has to correct that head ({@link mchorse.bbs_mod.cubic.HeadYawCompensation}).
+     */
+    public default boolean drivesHeadFromYaw()
+    {
+        return false;
+    }
 }

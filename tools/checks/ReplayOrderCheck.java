@@ -110,7 +110,7 @@ public class ReplayOrderCheck
         check(near(ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, form.modifiers, null, null), plain), "no ticks is the old behavior");
         check(near(ModifierReplayOverlay.overlayNumericTrack("x", 5F, ModifierKeyframeContext.FILM_REPLAY, maps, 3F, form.modifiers, null, ticks), 5D + ordered), "the overlay of a channel adds the ordered offset to the base");
 
-        /* The body yaw is tied to the baked head of a copy: it reads the time the copy shows, before or after the Trail */
+        /* The body yaw is a normal track: the head of a baked copy is corrected by the difference (HeadYawCompensation), so it follows the ticks */
         ShakeModifier bodyBefore = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
         ShakeModifier bodyAfter = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
         Form bodyForm = stackOf(bodyBefore, new TrailModifier(), bodyAfter);
@@ -121,9 +121,9 @@ public class ReplayOrderCheck
         float bodyPlain = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, bodyForm.modifiers, null);
         float bodyOrdered = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, bodyForm.modifiers, null, bodyTicks);
 
-        check(Math.abs(bodyPlain) > 1.0E-4F && near(bodyOrdered, bodyPlain), "the body yaw of a copy ignores the per-modifier ticks (its head is baked at the time the copy shows)");
+        check(Math.abs(bodyPlain) > 1.0E-4F && !near(bodyOrdered, bodyPlain), "the body yaw follows the per-modifier ticks like any track");
 
-        /* ... and a rule over the Shake, even one that sees the copy, does not change it: the same value the original had */
+        /* ... and a rule over the Shake that sees the copy changes it for that copy only */
         Form ruledBody = new LabelForm();
         ShakeModifier bodyShake = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
         VariablesModifier bodyRules = new VariablesModifier();
@@ -150,8 +150,8 @@ public class ReplayOrderCheck
         float copyBody = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 7F, ruledBody.modifiers, null, null, oddCopy);
         float copyPosition = ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, maps, 7F, ruledBody.modifiers, null, null, oddCopy);
 
-        check(Math.abs(rootBody) > 1.0E-4F && near(copyBody, rootBody), "the body yaw of a copy repeats what the original had, whatever the rules say about the copy");
-        check(copyPosition == 0F, "while a track that is not tied to the bake does see the copy's rules");
+        check(Math.abs(rootBody) > 1.0E-4F && copyBody == 0F, "a rule over var.index or var.tick stops the body yaw shake of a copy and not the original's");
+        check(copyPosition == 0F, "as it does for any other track");
 
         /* A form value, through the frame of the form */
         ShakeModifier valueBefore = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");

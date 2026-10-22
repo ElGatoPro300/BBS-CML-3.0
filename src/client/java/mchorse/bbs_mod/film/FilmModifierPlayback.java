@@ -183,11 +183,14 @@ public final class FilmModifierPlayback
         /* ... and the Variables rules see the copy: its index and count, and the present time */
         InstanceContext instance = entityForm == null ? InstanceContext.ROOT : entityForm.modifierPlayback.getInstance();
 
-        /* First: the body yaw is evaluated as the original did (root instance), which leaves the rules of the Variables modifiers prepared
-         * for that; the channels after it prepare them again for the copy, so the draw that follows sees the copy's. */
-        float bodyYaw = overlayEntityChannel(
-            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
-        );
+        float keyedBodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
+        float bodyYaw = overlayEntityChannel("bodyYaw", keyedBodyYaw, replay, tick, ticks, stack, instance);
+
+        if (entityForm != null)
+        {
+            /* What the body yaw got from the modifiers: a bake records it for the original, a copy corrects the head of its baked pose by the difference. */
+            entityForm.modifierPlayback.setReplayBodyYawOffset(bodyYaw - keyedBodyYaw);
+        }
 
         double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
         double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);

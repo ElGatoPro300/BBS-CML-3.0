@@ -20,6 +20,12 @@ public final class MobAnimationCapture
     /** @param delta the partial tick the entity is being drawn with */
     public static MobAnimationState capture(LivingEntity entity, float delta)
     {
+        return capture(entity, delta, 0F);
+    }
+
+    /** @param bodyYawOffset the Replay offset of the body yaw of the film entity in this draw (degrees) */
+    public static MobAnimationState capture(LivingEntity entity, float delta, float bodyYawOffset)
+    {
         return new MobAnimationState(
             entity.limbAnimator.getPos(delta),
             entity.limbAnimator.getSpeed(delta),
@@ -28,7 +34,8 @@ public final class MobAnimationCapture
             MathHelper.lerpAngleDegrees(delta, entity.prevHeadYaw, entity.getHeadYaw()),
             MathHelper.lerp(delta, entity.prevPitch, entity.getPitch()),
             entity.isSneaking(),
-            entity.getPose().ordinal()
+            entity.getPose().ordinal(),
+            bodyYawOffset
         );
     }
 

@@ -22,9 +22,18 @@ public record MobAnimationState(
     float headYaw,
     float pitch,
     boolean sneaking,
-    int pose
+    int pose,
+    float bodyYawOffset
 )
 {
+    /** The same state for a draw whose body yaw has another Replay offset: the head yaw (relative to the body) turns the opposite way. */
+    public MobAnimationState withBodyYawOffset(float offset)
+    {
+        return new MobAnimationState(
+            this.limbPos, this.limbSpeed, this.handSwing, this.age, this.headYaw - (offset - this.bodyYawOffset), this.pitch, this.sneaking, this.pose, offset
+        );
+    }
+
     /** The whole ticks of the age: what the entity holds. */
     public int wholeAge()
     {
@@ -61,7 +70,8 @@ public record MobAnimationState(
             lerpAngle(a.headYaw, b.headYaw, x),
             lerp(a.pitch, b.pitch, x),
             nearer.sneaking,
-            nearer.pose
+            nearer.pose,
+            lerp(a.bodyYawOffset, b.bodyYawOffset, x)
         );
     }
 

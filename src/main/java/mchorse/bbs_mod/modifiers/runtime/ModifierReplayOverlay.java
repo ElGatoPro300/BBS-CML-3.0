@@ -63,15 +63,6 @@ public final class ModifierReplayOverlay
 
     private static final String[] POSE_LEAVES = {"pose", "pose_overlay"};
 
-    /**
-     * Tracks that a Trail copy must evaluate <em>exactly as the original did when its pose was baked</em>: the time the copy shows, the
-     * root instance, no per-modifier ticks. The body yaw turns the whole entity (the render matrix) while the head turns by
-     * {@code headYaw - bodyYaw}, and a copy takes that head rotation from the baked pose of its time, which holds the body yaw the
-     * original had then, rules included. Any difference (the present instead of that time, a rule that sees the copy's index) turns the
-     * body and not the head's baked share, and the head moves with the body, which the original never does.
-     */
-    private static final Set<String> BAKE_COUPLED_TRACKS = Set.of("bodyYaw");
-
     private ModifierReplayOverlay()
     {
     }
@@ -188,12 +179,9 @@ public final class ModifierReplayOverlay
 
         float[] total = new float[] {0F};
         List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
-        boolean coupled = BAKE_COUPLED_TRACKS.contains(trackId);
-        InstanceContext seen = coupled ? InstanceContext.ROOT : instance;
-
-        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, seen);
-        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, coupled ? null : ticks, seen);
-        debugDelta(trackId, instance, seen, tick, total[0]);
+        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance);
+        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks, instance);
+        debugDelta(trackId, instance, instance, tick, total[0]);
 
         return total[0];
     }

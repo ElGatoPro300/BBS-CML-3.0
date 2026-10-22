@@ -58,7 +58,6 @@ public final class ModifierPlaybackFrame
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
-        this.replayBodyYawOffset = 0F;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -72,7 +71,6 @@ public final class ModifierPlaybackFrame
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
-        this.replayBodyYawOffset = 0F;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -104,7 +102,7 @@ public final class ModifierPlaybackFrame
         return this.poseResultSide;
     }
 
-    /** The Replay offset of the body yaw applied to the entity this frame (degrees); reset by {@link #set} and {@link #clear}. */
+    /** The Replay offset of the body yaw applied to the entity this frame (degrees). Not reset by {@link #set}: the original's survives the re-arming that follows the copies. */
     public void setReplayBodyYawOffset(float degrees)
     {
         this.replayBodyYawOffset = degrees;

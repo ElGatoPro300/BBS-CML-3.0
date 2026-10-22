@@ -50,9 +50,15 @@ public final class TrailPoseBake
     /** Same for a model with bones instead of groups (BOBJ). */
     public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
     {
+        this.record(groups, bones, 0F);
+    }
+
+    /** @param bodyYawOffset the Replay offset of the body yaw the original has in this draw (degrees) */
+    public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones, float bodyYawOffset)
+    {
         if (this.isArmed())
         {
-            this.history.record(this.armedTime, BakedPose.capture(groups, bones));
+            this.history.record(this.armedTime, BakedPose.capture(groups, bones, bodyYawOffset));
             this.armedTime = Double.NaN;
         }
     }

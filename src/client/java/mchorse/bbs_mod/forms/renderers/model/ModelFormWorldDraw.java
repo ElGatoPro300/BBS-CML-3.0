@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.cubic.HeadYawCompensation;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -82,6 +83,12 @@ public final class ModelFormWorldDraw
         this.host = host;
     }
 
+    /** The Replay offset of the body yaw the entity of this draw has (degrees); 0 without one. */
+    public static float bodyYawOffset(FormRenderingContext context)
+    {
+        return context.entity == null || context.entity.getForm() == null ? 0F : context.entity.getForm().modifierPlayback.getReplayBodyYawOffset();
+    }
+
     public void render3D(FormRenderingContext context)
     {
         this.host.ensureAnimator(context.getTransition());
@@ -105,6 +112,12 @@ public final class ModelFormWorldDraw
             {
                 /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
                 baked.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
+
+                if (animator.drivesHeadFromYaw())
+                {
+                    /* The head holds the body yaw offset of the original at that time: turn it by what this copy has more or less */
+                    HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), bodyYawOffset(context) - baked.bodyYawOffset());
+                }
             }
             else
             {
@@ -117,7 +130,7 @@ public final class ModelFormWorldDraw
 
                 if (bake != null)
                 {
-                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones());
+                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), bodyYawOffset(context));
                 }
             }
 
