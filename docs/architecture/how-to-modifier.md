@@ -218,8 +218,8 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 * Muted, enabled, envelope and scope are **your** business: check them inside
   the method (resolve `enabled` with `ModifierParamResolver`, honour `muted` and
   `envelope`).
-  Honour `envelope` only if you declare it: the shared inspector shows the Envelope row for every type today, and the Trail and the
-  Outline ignore it (a control that does nothing; see "the Envelope control that most types ignore" in the Trail blueprint).
+  Honour `envelope` only if you declare it with `IModifierType#supportsEnvelope()`; the inspector shows the Envelope row only for those
+  types (see "the Envelope control that most types ignore" in the Trail blueprint).
 * Order is the contract: two effects that do not commute (a scale before a
   rotation) depend on the stack order, as in Blender.
 * An `ICopyModifier` is evaluated for the copies, not for the original form.
@@ -332,7 +332,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] `getDopeTrackParams()` overridden when `enabled` is in `getAnimatableParams()` (the package row must not also be a child row; Shake and Variables do it).
-- [ ] Envelope decided: the type either honours `envelope` (and lists it as animatable) or reports `supportsEnvelope() == false` so the inspector does not show a control that does nothing (planned: E0 of the Trail blueprint).
+- [ ] Envelope decided: the type either honours `envelope` (`supportsEnvelope() == true`, listed as animatable and as a child row) or keeps the default `false`, and the inspector then shows no Envelope row. `ModifierTypeContractCheck` checks both.
 - [ ] Order decided: time and frame before and after a generator, and no path that ignores the order (or the gap is listed in the notes).
 - [ ] No forbidden imports in domain.
 

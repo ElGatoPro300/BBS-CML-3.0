@@ -83,6 +83,17 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type reads {@link Modifier#envelope} (a 0 to 1 strength factor). The inspector shows the Envelope
+     * row only for a type that does, so no control that does nothing is on screen. A type that returns true also lists
+     * {@code envelope} in {@link #getAnimatableParams()} (and in {@link #getDopeTrackParams()}); the stored value stays in
+     * the data either way. Default: false.
+     */
+    public default boolean supportsEnvelope()
+    {
+        return false;
+    }
+
+    /**
      * Component ids that may be keyed as {@code mask/<id>} float weights.
      * Default: same as {@link #getComponentMaskOptions(ModifierScope)} for FORM.
      */

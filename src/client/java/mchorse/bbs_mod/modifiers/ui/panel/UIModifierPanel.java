@@ -237,6 +237,36 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
+     * The Envelope row is shown only for a type that reads the envelope ({@link IModifierType#supportsEnvelope()}); the
+     * others would show a control that does nothing. The stored value is not touched.
+     */
+    private void syncEnvelopeRow()
+    {
+        if (this.envelopeRow == null || this.modifier == null || !this.usesTargetChrome())
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+        boolean show = type != null && type.supportsEnvelope();
+        boolean mounted = this.envelopeRow.getParent() == this;
+
+        if (show == mounted)
+        {
+            return;
+        }
+
+        if (show)
+        {
+            this.addAfter(this.enabled, this.envelopeRow);
+        }
+        else
+        {
+            this.envelopeRow.removeFromParent();
+        }
+    }
+
+    /**
      * Parent multi-track inspector: common mask/scope/limbs only (no amount/speed rows).
      */
     public void setCommonChromeOnly(boolean commonChromeOnly)
@@ -287,14 +317,17 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        if (this.envelopeRow == null || this.envelopeRow.getParent() != this)
+        /* The row after which the rest is placed: the envelope, or the enabled toggle for a type that has no envelope */
+        UIElement anchor = this.envelopeRow != null && this.envelopeRow.getParent() == this ? this.envelopeRow : this.enabled;
+
+        if (anchor.getParent() != this)
         {
             return;
         }
 
         boolean clipScope = this.modifier != null
             && this.modifier.targetFilter.getScope() == ModifierScope.CLIP;
-        UIElement after = this.envelopeRow;
+        UIElement after = anchor;
 
         if (clipScope)
         {
@@ -307,7 +340,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             if (this.scopeRow.getParent() != this)
             {
-                this.addAfter(this.envelopeRow, this.scopeRow);
+                this.addAfter(anchor, this.scopeRow);
             }
 
             this.scopeRow.setVisible(true);
@@ -633,6 +666,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.enabled.setValue(this.readEnabled());
             this.envelope.setValue(this.readEnvelope());
+            this.syncEnvelopeRow();
             this.refreshScopeChrome();
             this.fillTypeFields();
         }

@@ -49,6 +49,12 @@ public class ShakeModifierType implements IModifierType
     }
 
     @Override
+    public boolean supportsEnvelope()
+    {
+        return true;
+    }
+
+    @Override
     public List<String> getDopeTrackParams()
     {
         return DOPE_TRACKS;

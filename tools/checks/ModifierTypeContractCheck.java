@@ -55,6 +55,8 @@ public class ModifierTypeContractCheck
                 check(modifier.get(id) instanceof BaseKeyframeFactoryValue<?>, name + ": animatable '" + id + "' is a keyable value of the instance");
             }
 
+            check(animatable.contains("envelope") == type.supportsEnvelope(), name + ": envelope is animatable exactly when the type supports it (supportsEnvelope)");
+            check(!type.supportsEnvelope() || dope.contains("envelope"), name + ": a type that supports the envelope lists it as a child row");
             check(!type.getSupportedScopes().isEmpty(), name + ": it supports at least one scope");
 
             for (ModifierScope scope : type.getSupportedScopes())
