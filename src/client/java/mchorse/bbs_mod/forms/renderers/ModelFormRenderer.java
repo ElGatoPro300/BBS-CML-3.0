@@ -24,8 +24,11 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.TrailPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -48,6 +51,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -143,6 +148,40 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public Pose getPose()
     {
+        return this.buildPose(null);
+    }
+
+    /**
+     * The pose to solve while a Trail is armed: the modifiers after it are left out (see {@link #getResultPoseDeltas}).
+     */
+    public Pose getSolvePose()
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
+
+        return this.buildPose(resultSide == null ? null : TrailPhases.sourceOnly(resultSide));
+    }
+
+    /**
+     * What the modifiers after a Trail add to the final pose: walked onto an empty pose at the current tick.
+     */
+    public TrailLimbDeltas getResultPoseDeltas()
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
+
+        if (resultSide == null)
+        {
+            return TrailLimbDeltas.NONE;
+        }
+
+        Pose pose = new Pose();
+
+        this.applyModifiersToPose(pose, TrailPhases.resultOnly(resultSide));
+
+        return TrailLimbDeltas.fromPose(pose);
+    }
+
+    private Pose buildPose(Predicate<Modifier> accept)
+    {
         Pose pose = this.form.pose.get().copy();
         Pose overlay = this.form.poseOverlay.get();
 
@@ -153,7 +192,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             this.applyPose(pose, newPose.get());
         }
 
-        this.applyModifiersToPose(pose);
+        this.applyModifiersToPose(pose, accept);
 
         return pose;
     }
@@ -163,7 +202,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
      * empty at rest) then apply the armed {@link Form#modifierPlayback} frame,
      * or form defaults when nothing explicit was set.
      */
-    private void applyModifiersToPose(Pose pose)
+    private void applyModifiersToPose(Pose pose, Predicate<Modifier> accept)
     {
         if (!ModifiersFeatures.isEnabled())
         {
@@ -195,7 +234,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 frame.getContext(),
                 frame.getMaps(),
                 frame.getTick(),
-                frame.getContextModifiers()
+                frame.getContextModifiers(),
+                accept
             );
         }
         else
@@ -205,7 +245,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 this.form,
                 ModifierKeyframeContext.FORM_DEFAULTS,
                 null,
-                this.clientTick()
+                this.clientTick(),
+                null,
+                accept
             );
         }
     }
@@ -510,6 +552,18 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         public TrailPoseBake getPoseBake()
         {
             return ModelFormRenderer.this.poseBake;
+        }
+
+        @Override
+        public Pose getSolvePose()
+        {
+            return ModelFormRenderer.this.getSolvePose();
+        }
+
+        @Override
+        public TrailLimbDeltas getResultPoseDeltas()
+        {
+            return ModelFormRenderer.this.getResultPoseDeltas();
         }
 
         @Override

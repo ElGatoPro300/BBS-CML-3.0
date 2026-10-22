@@ -75,6 +75,7 @@ public final class TrailPreviewRenderer
         }
 
         TrailCopies.armBake(form, now, TrailNesting.window(levels));
+        TrailCopies.armPoseResultSide(form, trail, ordered);
     }
 
     private static void draw(

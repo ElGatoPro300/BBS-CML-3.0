@@ -202,18 +202,45 @@ public final class TrailCopies
     /** The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form. */
     public static void setResultSide(Form root, TrailModifier trail, List<Modifier> ordered)
     {
-        applyResultSide(root, TrailPhases.resultSide(ordered, trail));
+        applyResultSide(root, TrailPhases.resultSide(ordered, trail), true);
     }
 
-    private static void applyResultSide(Form form, Set<Modifier> resultSide)
+    /**
+     * The original: the modifiers after the Trail leave its solved pose and go on top of it, like in the copies, so the bake never
+     * holds them. Its Form-scope transform keeps them inside (no group frame for the original).
+     */
+    public static void armPoseResultSide(Form root, TrailModifier trail, List<Modifier> ordered)
     {
-        form.modifierPlayback.setResultSide(resultSide);
+        applyResultSide(root, TrailPhases.resultSide(ordered, trail), false);
+    }
+
+    private static void applyResultSide(Form form, Set<Modifier> resultSide, boolean group)
+    {
+        if (group)
+        {
+            form.modifierPlayback.setResultSide(resultSide);
+        }
+
+        form.modifierPlayback.setPoseResultSide(resultSide);
 
         for (BodyPart part : form.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                applyResultSide(part.getForm(), resultSide);
+                applyResultSide(part.getForm(), resultSide, group);
+            }
+        }
+    }
+
+    private static void clearPoseResultSide(Form form)
+    {
+        form.modifierPlayback.setPoseResultSide(null);
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                clearPoseResultSide(part.getForm());
             }
         }
     }
@@ -320,6 +347,8 @@ public final class TrailCopies
     /** Forgets every baked pose and state of the tree: the form has no Trail to feed. */
     public static void clearBake(Form root)
     {
+        clearPoseResultSide(root);
+
         List<ModelFormRenderer> renderers = new ArrayList<>();
         List<MobFormRenderer> mobs = new ArrayList<>();
 

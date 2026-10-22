@@ -58,6 +58,18 @@ public final class ModelFormWorldDraw
             return null;
         }
 
+        /** The pose to solve: without the modifiers after a Trail, which go on top as {@link #getResultPoseDeltas}. */
+        default Pose getSolvePose()
+        {
+            return this.getPose();
+        }
+
+        /** What the modifiers after a Trail add to the final pose, at the current tick; the same for the original and every copy. */
+        default TrailLimbDeltas getResultPoseDeltas()
+        {
+            return TrailLimbDeltas.NONE;
+        }
+
         ModelFormDrawPipeline getDrawPipeline();
 
         Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
@@ -97,7 +109,7 @@ public final class ModelFormWorldDraw
             else
             {
                 animator.applyActions(context.entity, model, context.getTransition());
-                model.model.applyPose(this.host.getPose());
+                model.model.applyPose(this.host.getSolvePose());
                 ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
                 ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
 
@@ -117,6 +129,12 @@ public final class ModelFormWorldDraw
                 limbs.applyTo(model.model.getAllGroups());
                 limbs.applyToBones(model.model.getAllBOBJBones());
             }
+
+            /* The modifiers after a Trail: on top of the final pose (solved or baked), identical in the original and the copies. */
+            TrailLimbDeltas result = this.host.getResultPoseDeltas();
+
+            result.applyTo(model.model.getAllGroups());
+            result.applyToBones(model.model.getAllBOBJBones());
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
 

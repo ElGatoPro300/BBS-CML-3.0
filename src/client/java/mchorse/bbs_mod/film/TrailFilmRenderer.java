@@ -114,6 +114,7 @@ public final class TrailFilmRenderer
             replay.properties.applyProperties(form, now);
             FilmModifierPlayback.apply(form, replay, now);
             TrailCopies.armBake(form, now, TrailNesting.window(levels));
+            TrailCopies.armPoseResultSide(form, trail, ordered);
         }
     }
 

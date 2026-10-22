@@ -120,6 +120,7 @@ public final class TrailLiveRenderer
         }
 
         TrailCopies.armBake(form, clock, window);
+        TrailCopies.armPoseResultSide(form, trail, ordered);
     }
 
     private static TrailAxis constantDensity(TrailModifier trail)

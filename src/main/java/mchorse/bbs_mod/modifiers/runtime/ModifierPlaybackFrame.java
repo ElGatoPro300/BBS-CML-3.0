@@ -29,6 +29,8 @@ public final class ModifierPlaybackFrame
     private Map<Modifier, Float> modifierTicks;
     /* Trail copies: the modifiers below the Trail, applied in the frame of the group instead of inside the form; reset by set / clear. */
     private Set<Modifier> resultSide;
+    /* The modifiers after the Trail, for the pose path: kept out of the solved pose and applied on top of it, in the original and in every copy; reset by set / clear. */
+    private Set<Modifier> poseResultSide;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
@@ -53,6 +55,7 @@ public final class ModifierPlaybackFrame
         this.explicit = true;
         this.modifierTicks = null;
         this.resultSide = null;
+        this.poseResultSide = null;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -65,6 +68,7 @@ public final class ModifierPlaybackFrame
         this.explicit = false;
         this.modifierTicks = null;
         this.resultSide = null;
+        this.poseResultSide = null;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -83,6 +87,17 @@ public final class ModifierPlaybackFrame
     public Set<Modifier> getResultSide()
     {
         return this.resultSide;
+    }
+
+    /** The modifiers after the Trail as the pose path reads them (the original included); {@code null} for none. */
+    public void setPoseResultSide(Set<Modifier> poseResultSide)
+    {
+        this.poseResultSide = poseResultSide == null || poseResultSide.isEmpty() ? null : poseResultSide;
+    }
+
+    public Set<Modifier> getPoseResultSide()
+    {
+        return this.poseResultSide;
     }
 
     public void setInstance(InstanceContext instance)
