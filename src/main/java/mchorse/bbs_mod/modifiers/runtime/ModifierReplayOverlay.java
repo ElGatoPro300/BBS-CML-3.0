@@ -80,8 +80,26 @@ public final class ModifierReplayOverlay
         ModifierStack contextModifiers
     )
     {
+        return overlayNumericTrack(trackId, base, context, maps, tick, formModifiers, contextModifiers, null);
+    }
+
+    /**
+     * Same as above, with the tick each modifier is evaluated at ({@code ticks}, identity keys; the
+     * modifiers it lacks use {@code tick}): the ones after a Trail read the current tick.
+     */
+    public static float overlayNumericTrack(
+        String trackId,
+        float base,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks
+    )
+    {
         return base + resolveNumericTrackDelta(
-            trackId, context, maps, tick, formModifiers, contextModifiers
+            trackId, context, maps, tick, formModifiers, contextModifiers, ticks
         );
     }
 
@@ -98,6 +116,23 @@ public final class ModifierReplayOverlay
         ModifierStack contextModifiers
     )
     {
+        return resolveNumericTrackDelta(trackId, context, maps, tick, formModifiers, contextModifiers, null);
+    }
+
+    /**
+     * Same as above, with the tick each modifier is evaluated at ({@code ticks}, identity keys; the
+     * modifiers it lacks use {@code tick}).
+     */
+    public static float resolveNumericTrackDelta(
+        String trackId,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks
+    )
+    {
         if (!ModifiersFeatures.isEnabled() || trackId == null || trackId.isEmpty() || context == null)
         {
             return 0F;
@@ -107,7 +142,7 @@ public final class ModifierReplayOverlay
         List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
 
         ModifierRuleHost.prepare(maps, context, tick, ordered);
-        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total);
+        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks);
 
         return total[0];
     }
@@ -372,12 +407,14 @@ public final class ModifierReplayOverlay
     )
     {
         ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
+        /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
+        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                effect.overlayFormProperties(form, env);
+                effect.overlayFormProperties(form, ticks == null ? env : env.withTick(ticks.getOrDefault(modifier, tick)));
             }
         }
     }
@@ -639,7 +676,8 @@ public final class ModifierReplayOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick,
-        float[] total
+        float[] total,
+        Map<Modifier, Float> ticks
     )
     {
         if (stack.isEmpty() || !ENTITY_SCALAR_TRACKS.contains(trackId))
@@ -653,7 +691,7 @@ public final class ModifierReplayOverlay
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                total[0] += (float) effect.replayTrackDelta(trackId, env);
+                total[0] += (float) effect.replayTrackDelta(trackId, ticks == null ? env : env.withTick(ticks.getOrDefault(modifier, tick)));
             }
         }
     }
