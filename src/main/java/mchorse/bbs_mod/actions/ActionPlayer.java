@@ -137,13 +137,18 @@ public class ActionPlayer
                 continue;
             }
 
-            if (replay.fp.get() && this.serverPlayer != null)
+            /* Only a normal playback binds the first person replay to the player */
+            boolean boundToPlayer = replay.fp.get() && this.serverPlayer != null && this.type == PlayerType.NORMAL;
+
+            if (boundToPlayer)
             {
-                if (this.type == PlayerType.NORMAL)
-                {
-                    previousActors.remove(replay.getId());
-                    this.actors.put(replay.getId(), this.serverPlayer);
-                }
+                previousActors.remove(replay.getId());
+                this.actors.put(replay.getId(), this.serverPlayer);
+            }
+            else if (replay.fp.get() && !replay.actor.get() && this.serverPlayer != null)
+            {
+                /* The editor does not give a body to a first person replay that is not an Actor */
+                continue;
             }
             else
             {
