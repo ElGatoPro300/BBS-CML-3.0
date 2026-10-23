@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
+import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
@@ -636,6 +637,11 @@ public abstract class BaseFilmController
                             }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(localTick).floatValue();
+
+                            if (replay.fp.get() && player instanceof ClientPlayerEntity local)
+                            {
+                                ItemUseRenderState.syncLocalPlayer(local, entity);
+                            }
                         }
                     }
                 }

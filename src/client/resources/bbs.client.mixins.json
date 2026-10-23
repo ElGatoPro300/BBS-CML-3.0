@@ -25,6 +25,8 @@
         "LanguageManagerMixin",
         "LivingEntityMixin",
         "LivingEntityUpdateMixin",
+        "LivingEntityItemAccessor",
+        "ClientPlayerInteractionManagerMixin",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
