@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -176,6 +177,7 @@ public class FilmActorControl
             this.actorReplay = false;
             this.coastVelocity = null;
             this.restoreControlFlight();
+            EditorSpectatorHelper.resumeAfterControl();
         }
         else if (this.host.panel().replayEditor.replaysList.replays.isSelected())
         {
@@ -211,6 +213,9 @@ public class FilmActorControl
                 this.controlled = player;
                 this.applyGroundControlFlight();
             }
+
+            /* Spectator cannot attack, use a shield or take damage: leave it while controlling */
+            EditorSpectatorHelper.suspendForControl();
         }
 
         this.setMouseMode(this.mouseMode);

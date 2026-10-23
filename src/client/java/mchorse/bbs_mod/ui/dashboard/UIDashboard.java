@@ -429,6 +429,8 @@ public class UIDashboard extends UIBaseMenu
 
         if (nextMenu != this)
         {
+            /* Any way of leaving (Escape, another screen) restores the game mode */
+            EditorSpectatorHelper.restore();
             this.panels.close();
         }
 
@@ -441,6 +443,7 @@ public class UIDashboard extends UIBaseMenu
     @Override
     protected void closeMenu()
     {
+        EditorSpectatorHelper.restore();
         super.closeMenu();
 
         if (!this.main.isVisible())

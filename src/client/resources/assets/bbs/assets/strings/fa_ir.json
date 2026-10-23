@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "اعمال فیلترهای استخوان مدل",
     "bbs.config.appearance.apply_model_bone_filters-comment": "در صورت فعال بودن، پیکربندی مدل disabledBones را در ویرایشگر فرم پنهان می‌کند و picking_overrides را اعمال می‌کند (مثلاً torso بازیکن به low_body). برای انتخاب همه استخوان‌ها از جمله body و torso خاموش کنید.",
+    "bbs.config.appearance.auto_spectator_in_editors": "حالت تماشاگر خودکار در ویرایشگر فیلم",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "تا زمانی که ویرایشگر فیلم باز است به حالت تماشاگر می‌روید تا بدنتان با بازپخش‌ها برخورد نکند. خروج از ویرایشگر یا BBS حالت بازی قبلی را بازمی‌گرداند. کنترل یک بازیگر موقتاً به حالت قابل‌بازی برمی‌گردد. منوهای دیگر هرگز حالت بازی را تغییر نمی‌دهند.",
     "bbs.config.appearance.click_sound": "صداهای کلیک",
     "bbs.config.appearance.click_sound-comment": "با فعال کردن این گزینه، کلیک دکمه‌ها صدای افکت کلیک سفارشی BBS Studio را پخش می‌کند",
     "bbs.config.appearance.clip_auto_name": "نام کلیپ خودکار",

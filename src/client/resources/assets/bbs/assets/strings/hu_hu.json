@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "Modellcsont-szűrők alkalmazása",
     "bbs.config.appearance.apply_model_bone_filters-comment": "Ha be van kapcsolva, a modell config elrejti a disabledBones listát, és alkalmazza a picking_overrides értékeket a form szerkesztőben (pl. játékos torso → low_body). Kapcsold ki, ha minden csontot ki akarsz választani, body-t és torso-t is.",
+    "bbs.config.appearance.auto_spectator_in_editors": "Automatikus megfigyelő mód a film szerkesztőben",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "Amíg a film szerkesztő nyitva van, Megfigyelő módba kerülsz, így a tested nem ütközik a visszajátszásokkal. A szerkesztő vagy a BBS elhagyása visszaállítja az előző játékmódodat. Egy színész irányítása átmenetileg játszható módra vált. A többi menü soha nem változtat játékmódot.",
     "bbs.config.appearance.click_sound": "Kattintási hang",
     "bbs.config.appearance.click_sound-comment": "Ha ez az opció be van kapcsolva, a gombkattintások a BBS Studio egyedi kattintási hangeffektjét fogják lejátszani",
     "bbs.config.appearance.clip_auto_name": "Automatikus klipnév",

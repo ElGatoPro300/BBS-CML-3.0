@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "Áp dụng bộ lọc xương mô hình",
     "bbs.config.appearance.apply_model_bone_filters-comment": "Khi bật, cấu hình mô hình ẩn disabledBones và áp dụng picking_overrides trong trình sửa form (ví dụ torso người chơi → low_body). Tắt để chọn mọi xương, gồm body và torso.",
+    "bbs.config.appearance.auto_spectator_in_editors": "Tự động chế độ quan sát trong trình chỉnh sửa phim",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "Khi trình chỉnh sửa phim đang mở, bạn được chuyển sang chế độ Quan sát để cơ thể không va chạm với các bản phát lại. Thoát trình chỉnh sửa hoặc BBS sẽ khôi phục chế độ chơi trước đó. Điều khiển diễn viên tạm thời quay lại chế độ có thể chơi. Các menu khác không bao giờ đổi chế độ chơi.",
     "bbs.config.appearance.click_sound": "Âm thanh nhấp chuột",
     "bbs.config.appearance.click_sound-comment": "Khi bật, âm thanh nhấp chuột trong giao diện sẽ được thay thế bằng âm thanh của BBS",
     "bbs.config.appearance.clip_auto_name": "Tên đoạn phim tự động",

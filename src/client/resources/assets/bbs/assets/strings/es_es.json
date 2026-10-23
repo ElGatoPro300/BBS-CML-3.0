@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "Aplicar filtros de huesos del modelo",
     "bbs.config.appearance.apply_model_bone_filters-comment": "Si está activado, la config del modelo oculta disabledBones y remapea picking_overrides en el editor de formas (por ejemplo torso del jugador a low_body). Desactívalo para seleccionar todos los huesos, incluidos body y torso.",
+    "bbs.config.appearance.auto_spectator_in_editors": "Espectador automático en el editor de films",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "Mientras el editor de films está abierto pasas a modo Espectador, para que tu cuerpo no colisione con los replays. Salir del editor o de BBS restaura tu modo de juego previo. Controlar un actor vuelve temporalmente a un modo jugable. Los demás menús nunca cambian el modo de juego.",
     "bbs.config.appearance.click_sound": "Sonidos de click",
     "bbs.config.appearance.click_sound-comment": "Al habilitar esta opción, los clicks de los botones reproducirán el efecto de sonido de click personalizado de BBS Studio.",
     "bbs.config.appearance.clip_auto_name": "Nombre automático de clips",

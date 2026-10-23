@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "Terapkan filter tulang model",
     "bbs.config.appearance.apply_model_bone_filters-comment": "Jika aktif, konfigurasi model menyembunyikan disabledBones dan menerapkan picking_overrides di editor form (mis. torso pemain → low_body). Matikan untuk memilih setiap tulang, termasuk body dan torso.",
+    "bbs.config.appearance.auto_spectator_in_editors": "Mode penonton otomatis di editor film",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "Selama editor film terbuka, Anda dialihkan ke mode Penonton agar tubuh Anda tidak bertabrakan dengan replay. Keluar dari editor atau BBS mengembalikan mode permainan sebelumnya. Mengendalikan aktor sementara kembali ke mode yang bisa dimainkan. Menu lain tidak pernah mengubah mode permainan.",
     "bbs.config.appearance.click_sound": "Suara klik",
     "bbs.config.appearance.click_sound-comment": "Mengaktifkan efek suara klik khas BBS Studio saat tombol diklik.",
     "bbs.config.appearance.clip_auto_name": "Nama klip otomatis",

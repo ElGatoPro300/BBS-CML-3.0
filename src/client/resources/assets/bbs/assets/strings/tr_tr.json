@@ -1,6 +1,8 @@
 {
     "bbs.config.appearance.apply_model_bone_filters": "Model kemik filtrelerini uygula",
     "bbs.config.appearance.apply_model_bone_filters-comment": "Açıkken model yapılandırması form düzenleyicide disabledBones’u gizler ve picking_overrides uygular (ör. oyuncu torso → low_body). Body ve torso dahil tüm kemikleri seçmek için kapatın.",
+    "bbs.config.appearance.auto_spectator_in_editors": "Film düzenleyicisinde otomatik izleyici",
+    "bbs.config.appearance.auto_spectator_in_editors-comment": "Film düzenleyicisi açıkken İzleyici moduna geçersiniz, böylece bedeniniz kayıtlarla çarpışmaz. Düzenleyiciden veya BBS’den çıkmak önceki oyun modunuzu geri yükler. Bir aktörü kontrol etmek geçici olarak oynanabilir bir moda döner. Diğer menüler oyun modunu asla değiştirmez.",
     "bbs.config.appearance.click_sound": "Tıklama sesleri",
     "bbs.config.appearance.click_sound-comment": "Bu seçenek etkinleştirildiğinde, butonlara tıklandığında BBS Studio'nun özel tıklama ses efekti çalacaktır",
     "bbs.config.appearance.clip_auto_name": "Otomatik klip adı",

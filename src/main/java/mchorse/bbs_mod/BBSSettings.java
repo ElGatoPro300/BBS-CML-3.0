@@ -65,6 +65,8 @@ public class BBSSettings {
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
 	public static ValueBoolean clickSound;
+	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
+	public static ValueBoolean autoSpectatorInEditors;
 	public static ValueBoolean gizmos;
 	/** Keep form-editor gizmos / bone picking while model-block F7 world rendering is on (2.2). */
 	public static ValueBoolean gizmosWorldRendering;
@@ -459,6 +461,7 @@ public class BBSSettings {
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
+		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
