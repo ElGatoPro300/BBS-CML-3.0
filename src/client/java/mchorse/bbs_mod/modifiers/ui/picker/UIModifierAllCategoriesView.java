@@ -24,14 +24,17 @@ public class UIModifierAllCategoriesView extends UIScrollView
     public static final int MAX_VISIBLE_ROWS = 12;
 
     private static final int COLUMN_WIDTH = 72;
-    private static final int COMPACT_COLUMN_WIDTH = 52;
+    private static final int TEXT_OFFSET = 22;
+    private static final int COMPACT_PADDING = 4;
     private static final int COMPACT_LETTERS = 2;
 
     private final List<Column> columns;
     private final List<UIElement> boxes = new ArrayList<>();
     private final List<UIActionList> lists = new ArrayList<>();
     private final int rowHeight;
-    private final int columnWidth;
+    private final boolean compact;
+
+    private int columnWidth = COLUMN_WIDTH;
 
     private int contentHeight;
 
@@ -46,7 +49,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
         this.rowHeight = rowHeight;
         this.columns = columns;
-        this.columnWidth = compact ? COMPACT_COLUMN_WIDTH : COLUMN_WIDTH;
+        this.compact = compact;
 
         for (Column column : columns)
         {
@@ -72,6 +75,32 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
 
         return compact;
+    }
+
+    private static String compactLabel(String name)
+    {
+        return name.length() > COMPACT_LETTERS ? name.substring(0, COMPACT_LETTERS) + "..." : name;
+    }
+
+    /** Compact columns are as wide as their longest short label, without spare margin. */
+    public void measure(FontRenderer font)
+    {
+        if (!this.compact)
+        {
+            return;
+        }
+
+        int widest = 0;
+
+        for (Column column : this.columns)
+        {
+            for (ContextAction action : column.actions)
+            {
+                widest = Math.max(widest, font.getWidth(compactLabel(action.label.get())));
+            }
+        }
+
+        this.columnWidth = TEXT_OFFSET + widest + COMPACT_PADDING;
     }
 
     /** Lays columns under their tabs. */
@@ -136,7 +165,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
 
         context.batcher.box(this.hoveredX, this.hoveredY, this.hoveredX + width, this.hoveredY + this.rowHeight, Colors.A90);
-        shown.render(context, font, this.hoveredX, this.hoveredY, width, this.rowHeight, false, false);
+        shown.render(context, font, this.hoveredX, this.hoveredY, width, this.rowHeight, true, false);
     }
 
     private void updateHovered(UIContext context)
@@ -195,10 +224,10 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
             int color = this.enabled ? Colors.WHITE : 0x80ffffff;
             String name = this.label.get();
-            String text = name.length() > COMPACT_LETTERS ? name.substring(0, COMPACT_LETTERS) + "..." : name;
+            String text = compactLabel(name);
 
             context.batcher.icon(this.icon, color, x + 2, y + h / 2, 0, 0.5F);
-            context.batcher.text(font.limitToWidth(text, w - 22), x + 22, y + (h - font.getHeight()) / 2 + 1, color, false);
+            context.batcher.text(font.limitToWidth(text, w - TEXT_OFFSET), x + TEXT_OFFSET, y + (h - font.getHeight()) / 2 + 1, color, false);
         }
     }
 

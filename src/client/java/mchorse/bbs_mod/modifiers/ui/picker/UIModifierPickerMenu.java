@@ -165,6 +165,8 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
     @Override
     protected int calculateWidth(UIContext context)
     {
+        this.allView.measure(context.batcher.getFont());
+
         if (this.activeTab == this.allTab)
         {
             this.allView.layout();
