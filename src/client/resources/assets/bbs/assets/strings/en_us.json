@@ -1266,6 +1266,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Limb tracks",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "When enabled, separate keyframe tracks for each limb are shown in pose keyframe editor and replays",
     "bbs.ui.forms.editors.general.display": "Display name",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Film invulnerability",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Only for actor replays. Used as the default of the Invulnerable track when it has no keyframes; keyframes on that track override it.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox eye height",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox height",

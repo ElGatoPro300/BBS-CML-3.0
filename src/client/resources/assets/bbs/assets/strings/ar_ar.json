@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "مسارات الأطراف",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "مفعل: تظهر مسارات منفصلة لكل طرف في محرر الوضعيات والتسجيلات.",
     "bbs.ui.forms.editors.general.display": "اسم العرض",
+    "bbs.ui.forms.editors.general.film_invulnerable": "المناعة في الفيلم",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "لإعادات تشغيل الممثل فقط. تُستخدم كقيمة افتراضية لمسار \"منيع ضد الضرر\" عندما لا يحتوي على إطارات رئيسية؛ وتتجاوزها الإطارات الرئيسية في ذلك المسار.",
     "bbs.ui.forms.editors.general.hitbox": "صندوق الاصطدام",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ارتفاع عين صندوق الاصطدام",
     "bbs.ui.forms.editors.general.hitbox_height": "ارتفاع صندوق الاصطدام",

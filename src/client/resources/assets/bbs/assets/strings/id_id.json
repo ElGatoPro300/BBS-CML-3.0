@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Trek anggota tubuh",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Aktif: trek terpisah untuk setiap anggota tubuh ditampilkan di editor pose dan rekaman.",
     "bbs.ui.forms.editors.general.display": "Nama tampilan",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Kekebalan dalam film",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Hanya untuk replay aktor. Dipakai sebagai nilai bawaan trek Kebal saat tidak memiliki keyframe; keyframe pada trek itu menimpanya.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Tinggi mata hitbox",
     "bbs.ui.forms.editors.general.hitbox_height": "Tinggi hitbox",

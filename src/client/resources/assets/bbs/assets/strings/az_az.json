@@ -1251,6 +1251,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Əza izləri",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Aktivləşdirildikdə, hər bir hissə üçün ayrı-ayrı əsas kadr trekləri əsas kadr redaktorunda və təkrar oxutmalarda göstərilir",
     "bbs.ui.forms.editors.general.display": "Görünən ad",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Filmdə zədələnməzlik",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Yalnız aktyor qeydləri üçün. \"Zədələnməz\" izinin açar kadrları olmadıqda standart dəyər kimi istifadə olunur; həmin izdəki açar kadrlar bunu əvəz edir.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox göz səviyyəsi",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox hündürlüyü",

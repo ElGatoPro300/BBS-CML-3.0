@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Végtagsávok",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Bekapcsolva: külön sávok jelennek meg minden végtaghoz a póz- és visszajátszás-szerkesztőben.",
     "bbs.ui.forms.editors.general.display": "Név megjelenítése",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Sebezhetetlenség a filmben",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Csak színész-visszajátszásokhoz. A Sebezhetetlen sáv alapértéke, ha annak nincsenek kulcskockái; a sáv kulcskockái felülírják.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox szemmagasság",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox magassága",

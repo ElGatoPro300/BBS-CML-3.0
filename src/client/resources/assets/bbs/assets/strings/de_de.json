@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Gliedmaßen-Spuren",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Zeigt separate Keyframe-Spuren für jede Gliedmaße an.",
     "bbs.ui.forms.editors.general.display": "Anzeigename",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Film-Unverwundbarkeit",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Nur für Schauspieler-Aufnahmen. Dient als Standardwert der Spur „Unverwundbar“, wenn sie keine Keyframes hat; Keyframes dieser Spur haben Vorrang.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox Augenhöhe",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox Höhe",

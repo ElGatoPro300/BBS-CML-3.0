@@ -1266,6 +1266,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Pistas de extremidades",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Activado: se muestran pistas de fotogramas clave separadas para cada extremidad en el editor de poses y replays",
     "bbs.ui.forms.editors.general.display": "Mostrar nombre",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Invulnerabilidad en el film",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Solo para replays de actor. Se usa como valor por defecto de la pista Invulnerable cuando no tiene keyframes; los keyframes de esa pista lo sustituyen.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox (Caja de Colisiones)",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Altura de los ojos de la hitbox",
     "bbs.ui.forms.editors.general.hitbox_height": "Altura de la hitbox",

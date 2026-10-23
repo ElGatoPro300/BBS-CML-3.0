@@ -1251,6 +1251,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "מסלולי גפיים",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "כאשר מופעלת, רצועות מפתח נפרדות עבור כל איבר מוצגות בעורך ה-keyframe של התנוחה ובהשמעות חוזרות",
     "bbs.ui.forms.editors.general.display": "שם תצוגה",
+    "bbs.ui.forms.editors.general.film_invulnerable": "חסינות בסרט",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "לשידורים חוזרים של שחקן בלבד. משמש כברירת מחדל של המסלול \"בלתי פגיע\" כשאין בו מסגרות מפתח; מסגרות מפתח במסלול זה גוברות עליו.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "גובה עיניים של Hitbox",
     "bbs.ui.forms.editors.general.hitbox_height": "גובה Hitbox",

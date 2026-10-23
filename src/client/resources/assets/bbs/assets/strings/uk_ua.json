@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Доріжки кінцівок",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Увімкнено: окремі доріжки для кожної кінцівки відображаються у редакторі поз та записів.",
     "bbs.ui.forms.editors.general.display": "Показувати ім'я",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Невразливість у фільмі",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Лише для записів-акторів. Використовується як значення за замовчуванням для доріжки «Невразливий», якщо на ній немає ключових кадрів; ключові кадри доріжки мають пріоритет.",
     "bbs.ui.forms.editors.general.hitbox": "Хітбокс",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Висота хітбоксу очей",
     "bbs.ui.forms.editors.general.hitbox_height": "Висота хітбоксу",

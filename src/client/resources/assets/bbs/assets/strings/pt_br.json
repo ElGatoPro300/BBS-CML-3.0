@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Trilhas de membros",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Ativado: trilhas separadas para cada membro são exibidas no editor de poses e replays.",
     "bbs.ui.forms.editors.general.display": "Nome de exibição",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Invulnerabilidade no filme",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Somente para replays de ator. Usada como padrão da trilha Invulnerável quando ela não tem quadros-chave; os quadros-chave dessa trilha têm prioridade.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Altura dos olhos na Hitbox",
     "bbs.ui.forms.editors.general.hitbox_height": "Altura da hitbox",

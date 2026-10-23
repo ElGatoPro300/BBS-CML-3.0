@@ -37,6 +37,7 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UITrackpad hitboxSneakMultiplier;
     public UITrackpad hitboxEyeHeight;
 
+    public UIToggle filmInvulnerable;
     public UITrackpad hp;
     public UITrackpad speed;
     public UITrackpad stepHeight;
@@ -94,6 +95,8 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.speed.limit(0F);
         this.stepHeight = new UITrackpad((v) -> this.form.stepHeight.set(v.floatValue()));
         this.stepHeight.limit(0F);
+        this.filmInvulnerable = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE, (b) -> this.form.filmInvulnerable.set(b.getValue()));
+        this.filmInvulnerable.tooltip(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP);
 
         UIElement displayContent = UI.column(5, 0,
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY),
@@ -129,7 +132,8 @@ public class UIGeneralFormPanel extends UIFormPanel
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED),
             this.speed.tooltip(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP),
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_STEP_HEIGHT),
-            this.stepHeight
+            this.stepHeight,
+            this.filmInvulnerable.marginTop(4)
         );
         this.statsSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_HP, statsContent);
 
@@ -176,5 +180,6 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.hp.setValue(form.hp.get());
         this.speed.setValue(form.speed.get());
         this.stepHeight.setValue(form.stepHeight.get());
+        this.filmInvulnerable.setValue(form.filmInvulnerable.get());
     }
 }

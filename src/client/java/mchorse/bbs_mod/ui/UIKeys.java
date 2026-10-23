@@ -552,6 +552,8 @@ public class UIKeys
     public static final IKey FILM_REPLAY_RELATIVE_TOOLTIP = L10n.lang("bbs.ui.film.replay.relative-tooltip");
     public static final IKey FILM_REPLAY_RELATIVE_ACTOR_DISABLED_TOOLTIP = L10n.lang("bbs.ui.film.replay.relative-actor-disabled-tooltip");
     public static final IKey FILM_REPLAY_TRACK_INVULNERABLE = L10n.lang("bbs.ui.film.replay.track.invulnerable");
+    public static final IKey FORMS_EDITORS_GENERAL_FILM_INVULNERABLE = L10n.lang("bbs.ui.forms.editors.general.film_invulnerable");
+    public static final IKey FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.film_invulnerable-tooltip");
     public static final IKey FILM_REPLAY_REPLAY = L10n.lang("bbs.ui.film.replay.replay");
     public static final IKey FILM_REPLAY_SHADOW = L10n.lang("bbs.ui.film.replay.shadow");
     public static final IKey FILM_REPLAY_SHADOW_SIZE = L10n.lang("bbs.ui.film.replay.shadow_size");

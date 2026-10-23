@@ -206,12 +206,28 @@ Each phase is one request; verify in game, then commit (project rule: one phase 
 
 | Phase | Content | Reasoning | Depends on |
 |---|---|---|---|
-| **P12** | **Invulnerability toggle** in the General form panel (`filmInvulnerable`, as in 2.2) next to the existing `bbs:invulnerable` track: a form property + `UIGeneralFormPanel` toggle + tooltip, 22 languages, applied to the actor when the track has no keyframes (the track wins when present) | Low | nothing |
+| **P12** ✅ (pending in-game check; toggle sits in the General panel's stats section; `ActorInvulnerabilityTrack#applyDefault` applies it from `ActorReplayAdapter` when the track is empty) | **Invulnerability toggle** in the General form panel (`filmInvulnerable`, as in 2.2) next to the existing `bbs:invulnerable` track: a form property + `UIGeneralFormPanel` toggle + tooltip, 22 languages, applied to the actor when the track has no keyframes (the track wins when present) | Low | nothing |
 | **P13** | **Control parity A7 / A8 / A9** (item-use animation, sprint dust, emoticon jump under actor control). Step 1: reproduce each in 3.0 (the controlled body is the real player, so some may already work); step 2: port only what fails (`setAnimationVelocityHint`-like velocity hint, sprint-particle gate, item-use sync) | Low–Medium | in-game results |
 | **P10a–d** | First-person playback (see P10 above) | Low → Medium | nothing |
-| **P11** | **`sync_death_timeline` as an optional setting.** Default **off** in 3.0 so the documented behavior (a real death is not revived by seeking) stays the default; when on, moving the playhead before a combat death brings the actor replay back and dead actors stay removed otherwise (2.2 semantics). Needs: server respawn / death bookkeeping in `ActionPlayer` + `ActorReplayAdapter`, client refresh, and rewriting the death paragraph of `docs/ACTOR_REPLAYS.md` to describe both modes | High | design pass first |
+| **P11** | **`sync_death_timeline`, default ON (2.2 behavior).** Decision: rewinding the timeline is expected to show the actors that died again, so the setting defaults to on and the 2.2 semantics become the 3.0 default; with the setting off, dead actors stay removed until playback is restarted (Alt+R), which is the current 3.0 behavior. Change `BBSSettings.replaySyncDeathTimeline` (and the registered default) to true, port the 2.2 server logic from `ActionPlayer` (`combatFinishedIds`, `syncPlaybackTick`, `ensureMissingActors`, `isReplayDeathTimelineSyncEnabled`) onto 3.0's `ActionPlayer` / `ActorReplayAdapter` / `ActorPlaybackState`, refresh the client binding, and **rewrite the death paragraph of `docs/ACTOR_REPLAYS.md`** to describe both modes. Remove the "string says default" caveat from the setting comments (the strings already state "default" for the on state) | High | design pass first |
 
-Suggested order: P12, P13 (after testing), P10a, P10c, P10b, P10d, P11.
+Suggested order: P12, P13 (after the test list below), P10a, P10c, P10b, P10d, P11.
+
+#### P13 pre-test list (run before starting P13; report ✅/❌ per line)
+
+Use an **actor** replay (Actor on) with a player form, then repeat each line with an **emoticon/BOBJ** form. Enable control (the actor-control key) in each case.
+
+1. **A9 jump:** press Space while controlling. Does the form play its jump/air animation (emoticon) or lift the legs (player form)? Does it land cleanly?
+2. **A9 fall:** walk off a ledge. Does the fall animation play and does landing play the land animation?
+3. **A7 bow:** hold a bow and keep right mouse pressed. Does the arm pull and the use pose appear on the controlled form, and does releasing shoot?
+4. **A7 eating:** hold food and right-click. Does the eating pose play for the whole use time, and does it stop on release or on finishing?
+5. **A7 shield:** right-click with a shield. Does the blocking pose appear on the form?
+6. **A8 sprint:** hold Ctrl+W (sprint) on solid ground. Do sprint dust particles appear at the **controlled body**, and **not** at the replay's parked keyframe position?
+7. **A8 after control:** leave control while the film plays a sprinting keyframe. Do the dust particles follow the replay again?
+8. **Swing:** left-click in the air. Does the form swing its arm once per click?
+9. Repeat 1, 3 and 6 with `fp` playback if you use it.
+
+For every ❌ note: form type (player / emoticon / BOBJ), whether the replay was Actor on or off, and what you saw instead. Lines that pass need no work.
 
 ### 6.3 Remaining work and status of the open items
 

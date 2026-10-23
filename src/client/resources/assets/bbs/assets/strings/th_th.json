@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "แทร็กส่วนของร่างกาย",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "เปิด: แสดงแทร็กแยกสำหรับแต่ละส่วนของร่างกายในตัวแก้ไขท่าทางและรีเพลย์",
     "bbs.ui.forms.editors.general.display": "การแสดงชื่อ",
+    "bbs.ui.forms.editors.general.film_invulnerable": "ความคงกระพันในฟิล์ม",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "ใช้กับรีเพลย์นักแสดงเท่านั้น ใช้เป็นค่าเริ่มต้นของแทร็กคงกระพันเมื่อแทร็กนั้นไม่มีคีย์เฟรม โดยคีย์เฟรมของแทร็กนั้นจะมีผลก่อน",
     "bbs.ui.forms.editors.general.hitbox": "ฮิตบ็อกซ์",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ความสูงจากสายตาของฮิตบ็อกซ์",
     "bbs.ui.forms.editors.general.hitbox_height": "ความสูงของฮิตบ็อกซ์",

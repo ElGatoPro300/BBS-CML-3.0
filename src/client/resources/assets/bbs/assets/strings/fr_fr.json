@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Pistes de membres",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Affiche des pistes séparées pour chaque membre.",
     "bbs.ui.forms.editors.general.display": "Nom",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Invulnérabilité dans le film",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Uniquement pour les replays d’acteur. Sert de valeur par défaut à la piste Invulnérable quand elle n’a aucune image clé ; les images clés de cette piste la remplacent.",
     "bbs.ui.forms.editors.general.hitbox": "Boîte de collision",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hauteur des yeux de la boite de collision",
     "bbs.ui.forms.editors.general.hitbox_height": "Hauteur de la boîte de collision",

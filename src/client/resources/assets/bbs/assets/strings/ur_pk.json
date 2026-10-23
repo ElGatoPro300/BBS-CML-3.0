@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "اعضاء کے ٹریکس",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "فعال: پوز اور ری پلے ایڈیٹر میں ہر عضو کے لیے الگ ٹریک ظاہر ہوتے ہیں۔",
     "bbs.ui.forms.editors.general.display": "ڈسپلے نام",
+    "bbs.ui.forms.editors.general.film_invulnerable": "فلم میں زخم ناپذیری",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "صرف اداکار ری پلے کے لیے۔ جب \"زخم ناپذیر\" ٹریک میں کی فریمز نہ ہوں تو یہ ڈیفالٹ کے طور پر استعمال ہوتی ہے؛ اس ٹریک کے کی فریمز اس پر فوقیت رکھتے ہیں۔",
     "bbs.ui.forms.editors.general.hitbox": "ہِٹ باکس",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ہِٹ باکس آنکھ کی اونچائی",
     "bbs.ui.forms.editors.general.hitbox_height": "ہِٹ باکس کی اونچائی",

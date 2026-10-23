@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Uzuv izleri",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Açık: poz ve replay düzenleyicide her uzuv için ayrı izler gösterilir.",
     "bbs.ui.forms.editors.general.display": "Görünen isim",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Filmde yaralanmazlık",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Yalnızca aktör kayıtları için. Yaralanmaz izinde anahtar kare yokken varsayılan değer olarak kullanılır; o izdeki anahtar kareler bunu geçersiz kılar.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox göz hizası",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox yüksekliği",

@@ -1257,6 +1257,8 @@
     "bbs.ui.forms.editors.general.bone_tracks": "Rãnh chi thể",
     "bbs.ui.forms.editors.general.bone_tracks-tooltip": "Bật: các rãnh riêng biệt cho từng chi thể sẽ hiển thị trong trình chỉnh sửa tư thế và bản ghi.",
     "bbs.ui.forms.editors.general.display": "Tên hiển thị",
+    "bbs.ui.forms.editors.general.film_invulnerable": "Miễn nhiễm sát thương trong phim",
+    "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Chỉ dành cho bản phát lại diễn viên. Dùng làm giá trị mặc định của track Miễn nhiễm sát thương khi track không có khung hình chính; khung hình chính của track đó sẽ được ưu tiên.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "chiều cao của mắt hitbox",
     "bbs.ui.forms.editors.general.hitbox_height": "Chiều cao hitbox",
