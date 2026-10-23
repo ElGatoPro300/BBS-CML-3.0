@@ -709,6 +709,7 @@ public class ServerNetwork
     private static void handleSetGameModePacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         int modeId = buf.readVarInt();
+        int flying = buf.isReadable() ? buf.readVarInt() : -1;
 
         if (!PermissionUtils.arePanelsAllowed(server, player))
         {
@@ -727,6 +728,12 @@ public class ServerNetwork
             if (player.interactionManager.getGameMode() != mode)
             {
                 player.changeGameMode(mode);
+            }
+
+            if (flying >= 0)
+            {
+                player.getAbilities().flying = flying == 1 && player.getAbilities().allowFlying;
+                player.sendAbilitiesUpdate();
             }
         });
     }

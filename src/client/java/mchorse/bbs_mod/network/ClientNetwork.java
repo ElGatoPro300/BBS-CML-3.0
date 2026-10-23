@@ -562,6 +562,14 @@ public class ClientNetwork
      */
     public static void sendSetGameMode(GameMode mode)
     {
+        sendSetGameMode(mode, -1);
+    }
+
+    /**
+     * @param flying 1 or 0 to set the flying flag once the mode changed, -1 to leave it
+     */
+    public static void sendSetGameMode(GameMode mode, int flying)
+    {
         if (mode == null || MinecraftClient.getInstance().player == null)
         {
             return;
@@ -570,6 +578,7 @@ public class ClientNetwork
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeVarInt(mode.getId());
+        buf.writeVarInt(flying);
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_SET_GAME_MODE)));
     }
 

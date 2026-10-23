@@ -20,6 +20,8 @@ public final class EditorSpectatorHelper
     private static GameMode savedMode;
     private static boolean spectatorApplied;
     private static boolean controlSuspended;
+    /** Whether the player was flying before the editor, as spectator leaves the flying flag on. */
+    private static boolean savedFlying;
 
     private EditorSpectatorHelper()
     {}
@@ -77,6 +79,7 @@ public final class EditorSpectatorHelper
         if (!spectatorApplied)
         {
             savedMode = current;
+            savedFlying = MinecraftClient.getInstance().player.getAbilities().flying;
         }
 
         spectatorApplied = true;
@@ -150,7 +153,7 @@ public final class EditorSpectatorHelper
 
         /* Always re-assert it on the client and on the server, as the local manager may
          * already match while the server (and the invisible flag) is still in spectator */
-        applyGameMode(restoreTo);
+        applyGameMode(restoreTo, savedFlying ? 1 : 0);
     }
 
     private static GameMode playableMode()
@@ -163,6 +166,15 @@ public final class EditorSpectatorHelper
      */
     private static void applyGameMode(GameMode mode)
     {
+        applyGameMode(mode, -1);
+    }
+
+    /**
+     * @param flying 1 or 0 sets the flying flag after the change, -1 leaves it as it is. Leaving
+     *               spectator keeps the flag on, so the real state is given back explicitly.
+     */
+    private static void applyGameMode(GameMode mode, int flying)
+    {
         ClientPlayerInteractionManager interactions = MinecraftClient.getInstance().interactionManager;
 
         if (interactions != null && interactions.getCurrentGameMode() != mode)
@@ -170,6 +182,11 @@ public final class EditorSpectatorHelper
             interactions.setGameMode(mode);
         }
 
-        ClientNetwork.sendSetGameMode(mode);
+        if (flying >= 0 && MinecraftClient.getInstance().player != null)
+        {
+            MinecraftClient.getInstance().player.getAbilities().flying = flying == 1 && MinecraftClient.getInstance().player.getAbilities().allowFlying;
+        }
+
+        ClientNetwork.sendSetGameMode(mode, flying);
     }
 }
