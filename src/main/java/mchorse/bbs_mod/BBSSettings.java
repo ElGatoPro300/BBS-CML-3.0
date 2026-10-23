@@ -194,6 +194,10 @@ public class BBSSettings {
 	public static ValueBoolean replaySprintParticles;
 	/** Replays emit step sounds while driven by replay data. */
 	public static ValueBoolean replayStepSound;
+	/** Scales the amplitude of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingIntensity;
+	/** Scales the speed of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingFrequency;
 
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
@@ -599,6 +603,8 @@ public class BBSSettings {
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
 		replayStepSound = builder.getBoolean("replay_step_sound", false);
+		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
+		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

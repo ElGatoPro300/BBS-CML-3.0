@@ -399,7 +399,6 @@ public abstract class BaseFilmController
 
                 this.updateEntityAndForm(entity, localTick);
                 this.applyReplay(replay, localTick, entity);
-                ReplayDiag.entity("stub", replay, localTick, entity);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -424,7 +423,6 @@ public abstract class BaseFilmController
                             /* The film draws the dust from the keyframes, so the body must not spray its own */
                             actor.setSuppressSprintParticles(true);
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
-                            ReplayDiag.entity("actorBody", replay, localTick, actor.getEntity());
                             replay.applyClientActions(localTick, actor.getEntity(), this.film);
                         }
                         else if (anEntity instanceof PlayerEntity player)

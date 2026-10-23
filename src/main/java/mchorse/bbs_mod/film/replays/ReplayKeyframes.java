@@ -689,11 +689,6 @@ public class ReplayKeyframes extends ValueGroup
         BBSMod.getReplayTracks().apply(this, tick, entity, groups);
     }
 
-    public boolean hasPlayerAnimation()
-    {
-        return !this.playerAnimation.isEmpty();
-    }
-
     public void applyPlayerAnimation(int tick, IEntity entity)
     {
         this.playerAnimation.apply(tick, entity);

@@ -64,14 +64,7 @@ public final class ActorReplayPresentation
 
         if (sample == null)
         {
-            ReplayDiag.path("actor-fallback", "no film sample, the entity renderer draws the actor body");
-
             return false;
-        }
-
-        if (ReplayDiag.ON)
-        {
-            ReplayDiag.path("actor-sample", "the film stub draws the actor, stub=" + (sample.entity() instanceof StubEntity));
         }
 
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
