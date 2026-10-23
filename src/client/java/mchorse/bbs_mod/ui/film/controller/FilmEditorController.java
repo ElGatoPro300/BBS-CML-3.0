@@ -150,6 +150,12 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    protected boolean isFirstPersonReplay(Replay replay)
+    {
+        return false;
+    }
+
+    @Override
     protected boolean shouldEmitReplayMotionFx(IEntity entity)
     {
         return !this.controller.isControlling() || entity != this.controller.getControlled();

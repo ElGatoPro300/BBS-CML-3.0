@@ -450,7 +450,7 @@ public abstract class BaseFilmController
                     }
                 }
 
-                if (!replay.fp.get() && this.shouldEmitReplayMotionFx(entity))
+                if (!this.isFirstPersonReplay(replay) && this.shouldEmitReplayMotionFx(entity))
                 {
                     this.emitStubMotionFx(replay, localTick);
                 }
@@ -463,6 +463,15 @@ public abstract class BaseFilmController
         }
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    /**
+     * Whether the replay is the first person one of this playback: the bound player moves
+     * itself then. Only a playback by command has one; the film editor ignores the option.
+     */
+    protected boolean isFirstPersonReplay(Replay replay)
+    {
+        return replay.fp.get();
     }
 
     /**

@@ -130,25 +130,20 @@ public class ActionPlayer
         for (int i = 0; i < list.size(); i++)
         {
             Replay replay = list.get(i);
-            boolean isActor = replay.actor.get() || replay.fp.get();
+            /* The first person option only matters for a normal playback (commands); in the
+             * film editor and the recording the replay is a regular one */
+            boolean firstPerson = replay.fp.get() && this.type == PlayerType.NORMAL;
+            boolean isActor = replay.actor.get() || firstPerson;
 
             if (i == this.exception || !isActor || !replay.enabled.get())
             {
                 continue;
             }
 
-            /* Only a normal playback binds the first person replay to the player */
-            boolean boundToPlayer = replay.fp.get() && this.serverPlayer != null && this.type == PlayerType.NORMAL;
-
-            if (boundToPlayer)
+            if (firstPerson && this.serverPlayer != null)
             {
                 previousActors.remove(replay.getId());
                 this.actors.put(replay.getId(), this.serverPlayer);
-            }
-            else if (replay.fp.get() && !replay.actor.get() && this.serverPlayer != null)
-            {
-                /* The editor does not give a body to a first person replay that is not an Actor */
-                continue;
             }
             else
             {
