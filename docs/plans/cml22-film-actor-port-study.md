@@ -330,3 +330,10 @@ Phase outcome: P9 loses G1; D6 moves to P2 (optional setting); every ❌ in the 
 **Stubs / procedural:** `a7b33f17a` (vX/vY/vZ ghost limbs) · `23152c7ab` (chopped animations) · `69c2c5479` (vanilla pose keyframe generation).
 
 **First person:** `1a8a48224`, `3f63f0a79`, `a658c217f`.
+
+### 6.4 Fixes found while testing P10
+
+- **fp + Actor in the editor** produced no body: `ActionPlayer#updateReplayEntities` skipped every first person replay in a non-`NORMAL` playback, even with Actor on. Now only a `NORMAL` playback binds the replay to the player; the editor spawns an `ActorEntity` when Actor is on.
+- **Stopping an fp playback** left the player's last sampled state running (sprint, sneak, item use, fall distance). `ActionPlayer#stop` now clears it, and `Films#stop(id)` releases the driven item use on the client.
+- **Arrows** an actor shot are collected into its inventory (`ActorInventory#pickupProjectiles`; stuck arrows are detected by speed because the projectile's stuck flag is not public).
+- **Eating / drinking sounds** are played with the recorded use ticks (`BaseFilmController#emitItemUseParticles`, vanilla cadence: from tick 7, every 4 remaining ticks), because the fp player no longer ticks its own item use while driven and stubs never had one.

@@ -498,7 +498,7 @@ public abstract class BaseFilmController
         World world = MinecraftClient.getInstance().world;
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        if (this.paused || world == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() <= 0 || state.useTicks() % 4 != 0)
+        if (this.paused || world == null || MinecraftClient.getInstance().player == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
         {
             return;
         }
@@ -507,6 +507,15 @@ public abstract class BaseFilmController
         ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
 
         if (stack.isEmpty() || (action != UseAction.EAT && action != UseAction.DRINK))
+        {
+            return;
+        }
+
+        /* Vanilla spawns the consumption effects every 4 ticks of the remaining use time,
+         * from the seventh tick of the use on */
+        int remaining = stack.getMaxUseTime(MinecraftClient.getInstance().player) - state.useTicks();
+
+        if (remaining < 0 || remaining % 4 != 0)
         {
             return;
         }
@@ -520,6 +529,17 @@ public abstract class BaseFilmController
         }
 
         this.lastItemUseTicks.put(id, ticks);
+
+        double soundY = entity.getY() + entity.getEyeHeight();
+
+        if (action == UseAction.DRINK)
+        {
+            world.playSound(entity.getX(), soundY, entity.getZ(), stack.getDrinkSound(), SoundCategory.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
+        }
+        else
+        {
+            world.playSound(entity.getX(), soundY, entity.getZ(), stack.getEatSound(), SoundCategory.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
+        }
 
         ItemStackParticleEffect effect = new ItemStackParticleEffect(ParticleTypes.ITEM, stack.copy());
 

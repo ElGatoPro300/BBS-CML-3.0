@@ -244,6 +244,7 @@ public class Films
             {
                 next.shutdown();
                 it.remove();
+                ItemUseRenderState.releaseLocalPlayerUse();
 
                 return next.film;
             }

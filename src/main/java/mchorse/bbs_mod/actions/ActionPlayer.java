@@ -430,6 +430,13 @@ public class ActionPlayer
         for (LivingEntity value : this.actors.values())
         {
             this.releaseActor(value, true);
+
+            /* The player bound to a first person replay keeps whatever state the last
+             * sample left on it, which would go on running after the film is stopped */
+            if (value == this.serverPlayer)
+            {
+                this.releasePlayerState(this.serverPlayer);
+            }
         }
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && this.film.getFirstPersonReplay() != null)
@@ -453,6 +460,15 @@ public class ActionPlayer
                 this.serverPlayer.addStatusEffect(new StatusEffectInstance(effect));
             }
         }
+    }
+
+    private void releasePlayerState(ServerPlayerEntity player)
+    {
+        player.clearActiveItem();
+        player.stopUsingItem();
+        player.setSprinting(false);
+        player.setSneaking(false);
+        player.fallDistance = 0F;
     }
 
     public void returnCollectedItems()
