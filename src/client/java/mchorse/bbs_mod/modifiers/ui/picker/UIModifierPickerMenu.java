@@ -38,6 +38,9 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
     /** Width of the "All" tab slot to the left of the panel. */
     private static final int ALL_TAB_WIDTH = 20;
 
+    /** Height of the tab row, above the separator line. */
+    private static final int TAB_HEIGHT = 20;
+
     private final Area panelArea = new Area();
 
     private final boolean compact = BBSSettings.modifiersCompactPicker == null || BBSSettings.modifiersCompactPicker.get();
@@ -69,11 +72,18 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         this.setupTabs();
 
         /* The menu element also covers the "All" tab slot, the panel is the rest */
-        this.tabRow.xy(ALL_TAB_WIDTH, 0).w(1F, -ALL_TAB_WIDTH);
+        this.tabRow.xy(ALL_TAB_WIDTH, 0).w(1F, -ALL_TAB_WIDTH).h(TAB_HEIGHT);
+
+        /* Same explicit height as the "All" tab, so no category tab falls short of the separator */
+        for (Tab tab : this.tabs)
+        {
+            tab.button.h(TAB_HEIGHT);
+        }
+
         this.separator.xy(ALL_TAB_WIDTH, 20).w(1F, -ALL_TAB_WIDTH);
         this.actions.xy(ALL_TAB_WIDTH, 21).w(1F, -ALL_TAB_WIDTH).h(1F, -21);
         this.allView.relative(this).xy(ALL_TAB_WIDTH, 21).w(1F, -ALL_TAB_WIDTH).h(1F, -21);
-        this.allButton.relative(this).xy(0, 0).wh(ALL_TAB_WIDTH, 20);
+        this.allButton.relative(this).xy(0, 0).wh(ALL_TAB_WIDTH, TAB_HEIGHT);
         this.add(this.allView, this.allButton);
 
         if (!this.allTab.actions.isEmpty())
