@@ -473,6 +473,23 @@ public abstract class BaseFilmController
     }
 
     /**
+     * The vanilla hurt camera and overlay read the local player's hurt time, and first
+     * person hides the replay body, so the keyframed damage goes onto the bound player.
+     * A live hit is kept only when the actor damage settings allow it.
+     */
+    private void syncFirstPersonHurt(ClientPlayerEntity player, IEntity entity)
+    {
+        int hurt = entity.getHurtTimer();
+
+        player.hurtTime = BBSSettings.replayActorDamageFlash.get() || BBSSettings.replayActorDamageAnimation.get() ? Math.max(player.hurtTime, hurt) : hurt;
+
+        if (player.hurtTime > 0 && player.maxHurtTime < player.hurtTime)
+        {
+            player.maxHurtTime = Math.max(10, player.hurtTime);
+        }
+    }
+
+    /**
      * Crumbs and splashes while a replay eats or drinks, like the vanilla item particles.
      * The recorded use ticks drive them, once per film tick.
      */
@@ -641,6 +658,7 @@ public abstract class BaseFilmController
                             if (replay.fp.get() && player instanceof ClientPlayerEntity local)
                             {
                                 ItemUseRenderState.syncLocalPlayer(local, entity);
+                                this.syncFirstPersonHurt(local, entity);
                             }
                         }
                     }
