@@ -70,6 +70,8 @@ public class BBSSettings {
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
 	public static ValueBoolean clickSound;
+	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
+	public static ValueBoolean autoSpectatorInEditors;
 	public static ValueBoolean gizmos;
 	/** Keep form-editor gizmos / bone picking while model-block F7 world rendering is on (2.2). */
 	public static ValueBoolean gizmosWorldRendering;
@@ -182,6 +184,27 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
+
+	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
+	public static ValueBoolean replayActorPauseAnimations;
+	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
+	public static ValueBoolean replayActorPausedRunInPlace;
+	/** Parking the film on a swipe tick keeps repeating the actor arm swing. */
+	public static ValueBoolean replayActorPausedSwipeLoop;
+	/** Actor replays flash red when hit during film playback. */
+	public static ValueBoolean replayActorDamageFlash;
+	/** Actor replays play their damage reaction when hit during world playback. */
+	public static ValueBoolean replayActorDamageAnimation;
+	/** Moving the playhead before a combat death brings the actor replay back. */
+	public static ValueBoolean replaySyncDeathTimeline;
+	/** Non-actor replays emit sprint particles while sprinting. */
+	public static ValueBoolean replaySprintParticles;
+	/** Replays emit step sounds while driven by replay data. */
+	public static ValueBoolean replayStepSound;
+	/** Scales the amplitude of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingIntensity;
+	/** Scales the speed of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingFrequency;
 
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
@@ -445,6 +468,7 @@ public class BBSSettings {
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
+		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
@@ -585,6 +609,18 @@ public class BBSSettings {
 		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, false);
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
+
+		builder.category("replays");
+		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
+		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
+		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
+		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
+		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
+		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
+		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
+		replayStepSound = builder.getBoolean("replay_step_sound", false);
+		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
+		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

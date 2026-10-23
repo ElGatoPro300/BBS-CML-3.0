@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -17,6 +18,8 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Mouse;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
@@ -62,8 +65,14 @@ public class FilmActorControl
     private int mouseMode;
     private final Vector2f mouseStick = new Vector2f();
 
+    private boolean lookPrimed;
+
     private IEntity previousEntity;
     private Form playerForm;
+
+    private boolean flightModified;
+    private boolean wasAllowFlying;
+    private boolean wasFlying;
 
     public FilmActorControl(Host host)
     {
@@ -119,9 +128,17 @@ public class FilmActorControl
     {
         Window window = MinecraftClient.getInstance().getWindow();
 
+        this.lookPrimed = false;
+
         if (disable)
         {
+            /* Center before DISABLED so look deltas are not relative to the UI click */
+            mchorse.bbs_mod.graphics.window.Window.centerCursor();
             GLFW.glfwSetInputMode(window.getHandle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
+
+            Mouse mouse = MinecraftClient.getInstance().mouse;
+
+            this.lastMouse.set((int) mouse.getX(), (int) mouse.getY());
         }
         else
         {
@@ -146,12 +163,15 @@ public class FilmActorControl
             if (replacePlayer && this.previousEntity != null)
             {
                 this.controlled.setForm(this.playerForm);
+                this.controlled.setPlayerAnimationState(null);
 
                 entities.put(CollectionUtils.getKey(entities, this.controlled), this.previousEntity);
                 this.previousEntity = null;
             }
 
             this.controlled = null;
+            this.restoreControlFlight();
+            EditorSpectatorHelper.resumeAfterControl();
         }
         else if (this.host.panel().replayEditor.replaysList.replays.isSelected())
         {
@@ -160,25 +180,89 @@ public class FilmActorControl
             if (replacePlayer && this.controlled != null)
             {
                 MCEntity player = Morph.getMorph(MinecraftClient.getInstance().player).entity;
-
                 this.playerForm = player.getForm();
                 this.previousEntity = this.controlled;
 
+                /* Actor and normal replays start the same way: the control continues from the state of the
+                 * replay at that tick (running, falling), so taking over, or recording again, has no jump.
+                 * The recorded animation state is dropped, as it would pin the swing, bow, shield and eating
+                 * poses while controlling */
                 player.copy(this.controlled);
+                player.setPlayerAnimationState(null);
+
                 PlayerUtils.teleport(this.controlled.getX(), this.controlled.getY(), this.controlled.getZ(), this.controlled.getHeadYaw(), this.controlled.getBodyYaw(), this.controlled.getPitch());
                 entities.put(CollectionUtils.getKey(entities, this.controlled), player);
 
                 this.controlled = player;
+                this.applyGroundControlFlight();
             }
+
+            /* Spectator cannot attack, use a shield or take damage: leave it while controlling */
+            EditorSpectatorHelper.suspendForControl();
         }
 
         this.setMouseMode(this.mouseMode);
         this.toggleMousePointer(this.controlled != null);
 
+        if (this.controlled != null)
+        {
+            /* A second grab on the next client tick re-centers and re-primes after the
+             * UI click that toggled control, in case a stale Mouse frame follows the warp */
+            MinecraftClient.getInstance().execute(this::regrabControlMouse);
+        }
+
         if (this.controlled == null && this.host.isRecording())
         {
             this.host.stopRecording();
         }
+    }
+
+    private void regrabControlMouse()
+    {
+        if (this.controlled != null)
+        {
+            this.toggleMousePointer(true);
+        }
+    }
+
+    /**
+     * Remember and clear creative flight so the first control tick is grounded.
+     */
+    private void applyGroundControlFlight()
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        if (this.flightModified || player == null)
+        {
+            return;
+        }
+
+        this.wasAllowFlying = player.getAbilities().allowFlying;
+        this.wasFlying = player.getAbilities().flying;
+        this.flightModified = true;
+
+        player.getAbilities().allowFlying = false;
+        player.getAbilities().flying = false;
+        player.sendAbilitiesUpdate();
+    }
+
+    private void restoreControlFlight()
+    {
+        if (!this.flightModified)
+        {
+            return;
+        }
+
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        if (player != null)
+        {
+            player.getAbilities().allowFlying = this.wasAllowFlying;
+            player.getAbilities().flying = this.wasFlying;
+            player.sendAbilitiesUpdate();
+        }
+
+        this.flightModified = false;
     }
 
     public boolean canControl()
@@ -210,6 +294,14 @@ public class FilmActorControl
     {
         IEntity controller = this.controlled;
 
+        /* The controlled player is a wrapped real entity that the film never updates, so its previous
+         * velocity would stay at the one copied from the replay and keep the run animation going
+         * after the player stopped or hit a wall */
+        if (controller instanceof MCEntity)
+        {
+            controller.update();
+        }
+
         if (!this.isMouseLookMode())
         {
             int index = this.getMouseMode() - 1;
@@ -232,7 +324,12 @@ public class FilmActorControl
     {
         if (this.canControl())
         {
-            if (this.isMouseLookMode() && ClientNetwork.isIsBBSModOnServer())
+            if (!this.lookPrimed)
+            {
+                /* First frame after the grab: arm the baseline and apply no delta */
+                this.lookPrimed = true;
+            }
+            else if (this.isMouseLookMode() && ClientNetwork.isIsBBSModOnServer())
             {
                 float cursorDeltaX = (x - this.lastMouse.x) / 2F;
                 float cursorDeltaY = (y - this.lastMouse.y) / 2F;

@@ -197,7 +197,7 @@ public class BBSRendering
 
     public static void setCustomSize(boolean customSize, int w, int h)
     {
-        LOGGER.info("[BBS film] setCustomSize customSize={} w={} h={} (stored width/height will be {})",
+        LOGGER.debug("[BBS film] setCustomSize customSize={} w={} h={} (stored width/height will be {})",
             customSize, w, h, customSize ? w + "/" + h : "0/0");
         BBSRendering.customSize = customSize;
 

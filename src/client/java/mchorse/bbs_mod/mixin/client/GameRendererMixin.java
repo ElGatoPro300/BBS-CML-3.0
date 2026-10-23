@@ -14,6 +14,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -139,19 +141,50 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     /**
-     * This injection replaces the camera roll when camera controller takes over
+     * This injection replaces the camera roll when camera controller takes over. The vanilla
+     * hurt and death tilt of the camera entity stays on top of it, so the damage shake is not
+     * lost in first person playback.
      */
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(MatrixStack matrices, float tickDelta, CallbackInfo info)
     {
         CameraController controller = BBSModClient.getCameraController();
 
-        if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
+        if (controller.getCurrent() == null || BBSRendering.isIrisShadowPass())
         {
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
-
-            info.cancel();
+            return;
         }
+
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.getCameraEntity() instanceof LivingEntity living)
+        {
+            float hurt = living.hurtTime - tickDelta;
+
+            if (living.isDead())
+            {
+                float deathTilt = Math.min(living.deathTime + tickDelta, 20F);
+
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(40F - 8000F / (deathTilt + 200F)));
+            }
+
+            if (hurt >= 0F && living.maxHurtTime > 0)
+            {
+                hurt /= living.maxHurtTime;
+                hurt = MathHelper.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
+
+                float yaw = living.getDamageTiltYaw();
+                float strength = (float) (-hurt * 14D * client.options.getDamageTiltStrength().getValue());
+
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(strength));
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+            }
+        }
+
+        info.cancel();
     }
 
     @Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)

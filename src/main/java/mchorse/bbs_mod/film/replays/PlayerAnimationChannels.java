@@ -71,10 +71,15 @@ public final class PlayerAnimationChannels
         this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold);
     }
 
+    public boolean isEmpty()
+    {
+        return this.pose.isEmpty() && this.actions.getChannels().stream().allMatch(KeyframeChannel::isEmpty);
+    }
+
     public void apply(int tick, IEntity entity)
     {
         /* Old recordings keep the previous locomotion and action-clip behavior. */
-        if (this.pose.isEmpty() && this.actions.getChannels().stream().allMatch(KeyframeChannel::isEmpty))
+        if (this.isEmpty())
         {
             entity.setPlayerAnimationState(null);
 

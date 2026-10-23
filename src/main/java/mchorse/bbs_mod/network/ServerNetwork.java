@@ -54,6 +54,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
@@ -99,6 +100,7 @@ public class ServerNetwork
     public static final Identifier SERVER_ZOOM = Identifier.of(BBSMod.MOD_ID, "s12");
     public static final Identifier SERVER_PAUSE_FILM = Identifier.of(BBSMod.MOD_ID, "s13");
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.of(BBSMod.MOD_ID, "s14");
+    public static final Identifier SERVER_SET_GAME_MODE = Identifier.of(BBSMod.MOD_ID, "s15");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -138,6 +140,7 @@ public class ServerNetwork
         registerC2S(SERVER_ZOOM);
         registerC2S(SERVER_PAUSE_FILM);
         registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
+        registerC2S(SERVER_SET_GAME_MODE);
 
         registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
         registerS2C(CLIENT_PLAYER_FORM_PACKET);
@@ -171,6 +174,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
     public record BufPayload(byte[] data, CustomPayload.Id<BufPayload> id) implements CustomPayload
@@ -697,6 +701,41 @@ public class ServerNetwork
         {
             sendPauseFilm(playerEntity, filmId);
         }
+    }
+
+    /**
+     * The Film editor changes the game mode of its player without chat feedback
+     */
+    private static void handleSetGameModePacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    {
+        int modeId = buf.readVarInt();
+        int flying = buf.isReadable() ? buf.readVarInt() : -1;
+
+        if (!PermissionUtils.arePanelsAllowed(server, player))
+        {
+            return;
+        }
+
+        GameMode mode = GameMode.byId(modeId);
+
+        if (mode == null)
+        {
+            return;
+        }
+
+        server.execute(() ->
+        {
+            if (player.interactionManager.getGameMode() != mode)
+            {
+                player.changeGameMode(mode);
+            }
+
+            if (flying >= 0)
+            {
+                player.getAbilities().flying = flying == 1 && player.getAbilities().allowFlying;
+                player.sendAbilitiesUpdate();
+            }
+        });
     }
 
     private static void handleApplyFilmPlayerSettings(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)

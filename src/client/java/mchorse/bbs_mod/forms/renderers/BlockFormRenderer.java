@@ -68,7 +68,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         Color tint = new Color().set(context.color);
         BlockState state = this.form.blockState.get();
         int light = picking ? 0 : context.light;
-        int overlay = context.overlay;
+        int overlay = OverlayTexture.DEFAULT_UV;
 
         tint.mul(this.form.color.get());
 

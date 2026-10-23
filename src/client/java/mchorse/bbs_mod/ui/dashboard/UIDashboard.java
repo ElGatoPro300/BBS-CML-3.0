@@ -372,6 +372,26 @@ public class UIDashboard extends UIBaseMenu
     }
 
     @Override
+    protected boolean handleControlCaptureMouse(int button, boolean pressed)
+    {
+        if (!(this.panels.panel instanceof UIFilmPanel filmPanel))
+        {
+            return false;
+        }
+
+        return pressed
+            ? filmPanel.getController().handleControlMousePress(button)
+            : filmPanel.getController().handleControlMouseRelease(button);
+    }
+
+    @Override
+    protected boolean shouldParkMouseWhileControlling()
+    {
+        return this.panels.panel instanceof UIFilmPanel filmPanel
+            && filmPanel.getController().shouldParkUiMouse();
+    }
+
+    @Override
     public boolean canPause()
     {
         return this.panels.panel != null && this.panels.panel.canPause();
@@ -409,6 +429,8 @@ public class UIDashboard extends UIBaseMenu
 
         if (nextMenu != this)
         {
+            /* Any way of leaving (Escape, another screen) restores the game mode */
+            EditorSpectatorHelper.restore();
             this.panels.close();
         }
 
@@ -421,6 +443,7 @@ public class UIDashboard extends UIBaseMenu
     @Override
     protected void closeMenu()
     {
+        EditorSpectatorHelper.restore();
         super.closeMenu();
 
         if (!this.main.isVisible())

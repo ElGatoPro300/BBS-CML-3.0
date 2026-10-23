@@ -64,6 +64,12 @@ public abstract class Form extends ValueGroup
     public final ValueFloat speed = new ValueFloat("movement_speed", 0.1F);
     public final ValueFloat stepHeight = new ValueFloat("step_height", 0.5F);
 
+    /**
+     * Default actor invulnerability when the replay's invulnerable track has no
+     * keyframes. Keyframes on that track override it.
+     */
+    public final ValueBoolean filmInvulnerable = new ValueBoolean("film_invulnerable", false);
+
     public final ValueInt hotkey = new ValueInt("keybind", 0);
 
     public final BodyPartManager parts = new BodyPartManager("parts");
@@ -130,10 +136,12 @@ public abstract class Form extends ValueGroup
         this.hp.invisible();
         this.speed.invisible();
         this.stepHeight.invisible();
+        this.filmInvulnerable.invisible();
 
         this.add(this.hp);
         this.add(this.speed);
         this.add(this.stepHeight);
+        this.add(this.filmInvulnerable);
 
         this.hotkey.invisible();
 

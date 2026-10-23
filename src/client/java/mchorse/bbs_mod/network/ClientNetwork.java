@@ -39,6 +39,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -554,6 +555,31 @@ public class ClientNetwork
         buf.writeString(filmId);
 
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PAUSE_FILM)));
+    }
+
+    /**
+     * Ask the server to change this client's game mode without chat feedback
+     */
+    public static void sendSetGameMode(GameMode mode)
+    {
+        sendSetGameMode(mode, -1);
+    }
+
+    /**
+     * @param flying 1 or 0 to set the flying flag once the mode changed, -1 to leave it
+     */
+    public static void sendSetGameMode(GameMode mode, int flying)
+    {
+        if (mode == null || MinecraftClient.getInstance().player == null)
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeVarInt(mode.getId());
+        buf.writeVarInt(flying);
+        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_SET_GAME_MODE)));
     }
 
     public static void sendApplyFilmPlayerSettingsToPlayer(Film film)

@@ -22,9 +22,18 @@ public final class HandBobbingTimeline
 
     public static Transform transform(Frame previous, Frame current, float transition)
     {
+        return transform(previous, current, transition, 1F, 1F);
+    }
+
+    /**
+     * @param intensity scales the amplitude of the bobbing, 1 is vanilla
+     * @param frequency scales the speed of the bobbing, 1 is vanilla
+     */
+    public static Transform transform(Frame previous, Frame current, float transition, float intensity, float frequency)
+    {
         float delta = Float.isFinite(transition) ? Math.max(0F, Math.min(1F, transition)) : 0F;
-        float phase = -(current.distance() + (current.distance() - previous.distance()) * delta);
-        float stride = previous.stride() + (current.stride() - previous.stride()) * delta;
+        float phase = -(current.distance() + (current.distance() - previous.distance()) * delta) * frequency;
+        float stride = (previous.stride() + (current.stride() - previous.stride()) * delta) * intensity;
         double angle = phase * (float) Math.PI;
         float sin = (float) Math.sin(angle);
         float cos = (float) Math.cos(angle);
