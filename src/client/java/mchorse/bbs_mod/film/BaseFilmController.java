@@ -89,6 +89,7 @@ public abstract class BaseFilmController
 
     private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
     private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
+    private final Map<String, Float> stepDistances = new HashMap<>();
 
     /* Rendering helpers */
 
@@ -337,6 +338,7 @@ public abstract class BaseFilmController
         this.entities.clear();
         this.lastMotionFxTicks.clear();
         this.lastItemUseTicks.clear();
+        this.stepDistances.clear();
 
         if (this.film == null)
         {
@@ -564,7 +566,7 @@ public abstract class BaseFilmController
     {
         /* Actor replays always get the sprint dust; the setting is for the other replays */
         boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
-        boolean step = !replay.actor.get() && BBSSettings.replayStepSound.get();
+        boolean step = BBSSettings.replayStepSound.get();
         World world = MinecraftClient.getInstance().world;
 
         if ((!sprint && !step) || this.paused || world == null || !replay.enabled.get())
@@ -582,8 +584,13 @@ public abstract class BaseFilmController
 
         this.lastMotionFxTicks.put(id, ticks);
 
+        /* Step distance only accumulates while the film advances one tick at a time */
+        boolean consecutive = last != null && last == ticks - 1;
+
         if (replay.keyframes.grounded.interpolate(ticks) <= 0D)
         {
+            this.stepDistances.remove(id);
+
             return;
         }
 
@@ -600,11 +607,22 @@ public abstract class BaseFilmController
             return;
         }
 
-        if (step && (ticks & 7) == 0 && speed >= 0.01D)
+        if (step)
         {
-            BlockSoundGroup group = world.getBlockState(pos).getSoundGroup();
+            /* Same rule as a walking entity: a step every 1 / 0.6 blocks walked on the ground. It uses
+             * the distance between the keyframes, so it does not depend on the recorded velocity */
+            double moved = Math.hypot(xPos - replay.keyframes.x.interpolate(ticks - 1), zPos - replay.keyframes.z.interpolate(ticks - 1));
+            float walked = consecutive && moved <= 8D ? this.stepDistances.getOrDefault(id, 0F) + (float) moved * 0.6F : 0F;
 
-            world.playSound(xPos, yPos, zPos, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+            if (walked >= 1F)
+            {
+                BlockSoundGroup group = world.getBlockState(pos).getSoundGroup();
+
+                walked -= 1F;
+                world.playSound(xPos, yPos, zPos, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+            }
+
+            this.stepDistances.put(id, walked);
         }
 
         if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D)

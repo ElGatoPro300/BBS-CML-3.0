@@ -399,6 +399,11 @@ public class ActionPlayer
             }
         }
 
+        if (tick < from)
+        {
+            this.forgetEventsFrom(tick);
+        }
+
         if (from != tick)
         {
             this.tick = from;
@@ -411,6 +416,24 @@ public class ActionPlayer
             }
 
             this.currentTickActionApplied = this.tick >= 0;
+        }
+    }
+
+    /**
+     * After rewinding, the frames from the new position on are not executed any more in the
+     * eyes of the session, so playing forward again repeats their actions (a shot arrow is
+     * shot again). Pausing or stepping on a frame still does not repeat it.
+     */
+    private void forgetEventsFrom(int tick)
+    {
+        this.eventClocks.values().forEach(clock -> clock.forgetFrom(tick));
+
+        for (LivingEntity entity : this.actors.values())
+        {
+            if (entity instanceof ActorEntity actor)
+            {
+                actor.getPlaybackState().forgetFrom(tick);
+            }
         }
     }
 

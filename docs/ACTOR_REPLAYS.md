@@ -34,9 +34,12 @@ camera-relative or anchored form does not relocate the server hitbox.
 
 - Scrubbing the timeline does not execute Actor world actions. Playing an
   unplayed destination frame can execute its actions.
-- Each global playback tick executes its Actor actions once per session.
-  Returning to an executed frame does not repeat drops or other world effects.
-  A subsequent loop has new global ticks and can execute its actions again.
+- Each global playback tick executes its Actor actions once per session, so
+  pausing or stepping on an executed frame does not repeat drops or other world
+  effects. Moving the playhead backwards forgets the executed frames from the new
+  position on, so playing forward again runs their actions again (a shot arrow is
+  shot again). A subsequent loop has new global ticks and can execute its
+  actions again.
 - Actors collect eligible nearby items into a 36-slot inventory. Pickup delay,
   item ownership, stack components and capacity are respected. Partial pickups
   leave their remainder in the world. Paused and dead Actors do not collect.
