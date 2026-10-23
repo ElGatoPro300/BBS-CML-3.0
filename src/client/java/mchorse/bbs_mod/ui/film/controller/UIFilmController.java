@@ -282,11 +282,6 @@ public class UIFilmController extends UIElement
         return this.actorControl.canControl();
     }
 
-    public void dampenActorControlDrift(boolean moving)
-    {
-        this.actorControl.dampenDrift(moving);
-    }
-
     /**
      * While control has the OS cursor disabled, route LMB/RMB to the vanilla attack/use
      * from the controlled player instead of the editor under the invisible cursor
