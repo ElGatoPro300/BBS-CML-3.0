@@ -316,7 +316,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
         Vec3i size = this.data.size;
         BakedStructure baked = this.baked;
-        int overlay = context.overlay;
+        int overlay = OverlayTexture.DEFAULT_UV;
         Runnable blockEntities = () -> this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor);
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
@@ -403,7 +403,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
 
             this.baked.render(context.stack.peek(), consumers, light, tint, isPicking);
-            this.renderBlockEntities(context.stack, consumers, light, context.overlay, tintColor);
+            this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor);
 
             consumers.draw();
         }

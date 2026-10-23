@@ -13,6 +13,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -26,6 +27,7 @@ import net.minecraft.world.World;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class ActorEntity extends LivingEntity implements IEntityFormProvider
 {
@@ -40,6 +42,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     private boolean replayInteractions;
     private boolean suppressSprintParticles;
     private boolean keepItemsOnRemove;
+    private Consumer<Float> damageListener;
 
     private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
 
@@ -85,6 +88,29 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     {
         this.keepItemsOnRemove = true;
         this.discard();
+    }
+
+    /**
+     * Receives the health lost by every hit, so a playback can remember the damage by film tick
+     */
+    public void setDamageListener(Consumer<Float> listener)
+    {
+        this.damageListener = listener;
+    }
+
+    @Override
+    protected void applyDamage(DamageSource source, float amount)
+    {
+        float before = this.getHealth();
+
+        super.applyDamage(source, amount);
+
+        float lost = before - this.getHealth();
+
+        if (lost > 0F && this.damageListener != null)
+        {
+            this.damageListener.accept(lost);
+        }
     }
 
     public void setSuppressSprintParticles(boolean suppress)

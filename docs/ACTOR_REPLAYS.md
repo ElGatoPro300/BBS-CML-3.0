@@ -23,8 +23,23 @@ option on a replay to use this behavior; existing films require no migration.
   synchronization. This fallback still depends on network delivery.
 - Real damage appears over the replay presentation. Real death switches to the
   entity's death animation and stops that Actor's movement and world actions.
-  Seeking, looping or editor synchronization cannot revive it. Restart playback
-  to create a new Actor.
+  The playback remembers the film tick at which each Actor died.
+- Health follows the playhead. After a seek or a restart (Alt+R), each Actor gets
+  its maximum health minus the damage that the recorded attack and damage clips
+  deal before that tick, worked out from the recorded poses (the target position
+  of an attack, or the ray from the attacker's eyes against the other Actors) and
+  honoring the Invulnerable track, plus the other damage it took before that tick
+  (live hits, projectiles). Replaying one hit again and again cannot add up to a
+  death, and a restart a few ticks before the killing blow still ends in that
+  death. An Actor that the clips had already killed by the target tick is removed.
+  The estimate uses the raw damage of the clips, without armor.
+- **Sync deaths with timeline** (setting `sync_death_timeline`, on by default):
+  moving the playhead to a tick before that death brings the Actor back as a new
+  Actor in the state of that tick, and moving it to or past the death keeps it
+  dead. Actions of the frames from the new position on run again when playing
+  forward. With the setting off, a dead Actor stays removed until playback is
+  restarted (Alt+R), and seeking, looping or editor synchronization cannot
+  revive it.
 
 Relative transforms and form anchors affect presentation, just as they do for
 normal replays. Physical interactions use the recorded world coordinates; a

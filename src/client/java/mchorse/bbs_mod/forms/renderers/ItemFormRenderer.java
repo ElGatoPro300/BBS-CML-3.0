@@ -71,7 +71,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         ModelTransformationMode mode = this.form.modelTransform.get();
         World world = context.entity.getWorld();
         int light = picking ? 0 : context.light;
-        int overlay = context.overlay;
+        /* An item is never tinted by the hurt overlay of the entity carrying it */
+        int overlay = OverlayTexture.DEFAULT_UV;
 
         tint.mul(this.form.color.get());
 
