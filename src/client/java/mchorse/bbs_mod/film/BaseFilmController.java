@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -46,13 +48,17 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
+import net.minecraft.util.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
@@ -81,6 +87,7 @@ public abstract class BaseFilmController
     public int exception = -1;
 
     private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
+    private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
 
     /* Rendering helpers */
 
@@ -328,6 +335,7 @@ public abstract class BaseFilmController
     {
         this.entities.clear();
         this.lastMotionFxTicks.clear();
+        this.lastItemUseTicks.clear();
 
         if (this.film == null)
         {
@@ -443,6 +451,11 @@ public abstract class BaseFilmController
                 {
                     this.emitStubMotionFx(replay, localTick);
                 }
+
+                if (this.shouldEmitReplayMotionFx(entity))
+                {
+                    this.emitItemUseParticles(replay, localTick, entity);
+                }
             }
         }
 
@@ -456,6 +469,53 @@ public abstract class BaseFilmController
     protected boolean shouldEmitReplayMotionFx(IEntity entity)
     {
         return true;
+    }
+
+    /**
+     * Crumbs and splashes while a replay eats or drinks, like the vanilla item particles.
+     * The recorded use ticks drive them, once per film tick.
+     */
+    private void emitItemUseParticles(Replay replay, int ticks, IEntity entity)
+    {
+        World world = MinecraftClient.getInstance().world;
+        PlayerAnimationState state = entity.getPlayerAnimationState();
+
+        if (this.paused || world == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() <= 0 || state.useTicks() % 4 != 0)
+        {
+            return;
+        }
+
+        UseAction action = PlayerAnimationAdapter.getUseAction(entity);
+        ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+
+        if (stack.isEmpty() || (action != UseAction.EAT && action != UseAction.DRINK))
+        {
+            return;
+        }
+
+        String id = replay.getId();
+        Integer last = this.lastItemUseTicks.get(id);
+
+        if (last != null && last == ticks)
+        {
+            return;
+        }
+
+        this.lastItemUseTicks.put(id, ticks);
+
+        ItemStackParticleEffect effect = new ItemStackParticleEffect(ParticleTypes.ITEM, stack.copy());
+
+        for (int i = 0; i < 5; i++)
+        {
+            /* Same local offset and velocity as LivingEntity.spawnItemParticles, rotated by the look */
+            Vec3d velocity = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
+                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()));
+            Vec3d position = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
+                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()))
+                .add(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+
+            world.addParticle(effect, position.x, position.y, position.z, velocity.x, velocity.y + 0.05D, velocity.z);
+        }
     }
 
     /**
