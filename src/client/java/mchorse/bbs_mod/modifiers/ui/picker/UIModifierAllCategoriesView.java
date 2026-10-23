@@ -5,10 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.context.UIActionList;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -17,30 +15,18 @@ import java.util.function.Consumer;
 
 /**
  * Shared "All" view of the Add modifier menu. Each category column sits under its
- * category tab icon and is as wide as that tab; the first tab ("All") has no column
- * and shows the number of available modifiers on a single line.
+ * category tab icon and is as wide as that tab.
  */
 public class UIModifierAllCategoriesView extends UIScrollView
 {
     public static final int MAX_VISIBLE_ROWS = 12;
 
-    private static final int COLUMN_WIDTH = 64;
-    private static final int ICON_SIZE = 16;
-    private static final int ICON_GAP = 2;
+    private static final int COLUMN_WIDTH = 72;
 
     private final List<Column> columns;
     private final List<UIElement> boxes = new ArrayList<>();
     private final List<UIActionList> lists = new ArrayList<>();
-    private final UIElement info = new UIElement()
-    {
-        @Override
-        public void render(UIContext context)
-        {
-            UIModifierAllCategoriesView.this.renderInfo(context, this.area);
-        }
-    };
     private final int rowHeight;
-    private final int available;
 
     private int contentHeight;
 
@@ -49,15 +35,12 @@ public class UIModifierAllCategoriesView extends UIScrollView
     private int hoveredY;
     private int hoveredW;
 
-    public UIModifierAllCategoriesView(int rowHeight, List<Column> columns, int available, Consumer<List<ContextAction>> pick)
+    public UIModifierAllCategoriesView(int rowHeight, List<Column> columns, Consumer<List<ContextAction>> pick)
     {
         super(ScrollDirection.HORIZONTAL);
 
         this.rowHeight = rowHeight;
         this.columns = columns;
-        this.available = available;
-
-        this.add(this.info);
 
         for (Column column : columns)
         {
@@ -73,7 +56,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
     }
 
-    /** Lays columns under their tabs; the first tab slot holds the count on one row. */
+    /** Lays columns under their tabs. */
     public void layout()
     {
         int rows = 1;
@@ -86,32 +69,19 @@ public class UIModifierAllCategoriesView extends UIScrollView
         int listHeight = rows * this.rowHeight;
 
         this.contentHeight = listHeight;
-        this.info.relative(this).x(0).y(0).w(COLUMN_WIDTH).h(this.rowHeight);
 
         for (int i = 0; i < this.columns.size(); i++)
         {
-            this.boxes.get(i).relative(this).x((i + 1) * COLUMN_WIDTH).y(0).w(COLUMN_WIDTH).h(listHeight);
+            this.boxes.get(i).relative(this).x(i * COLUMN_WIDTH).y(0).w(COLUMN_WIDTH).h(listHeight);
             this.lists.get(i).relative(this.boxes.get(i)).x(0).y(0).w(1F).h(listHeight);
         }
 
         this.resize();
     }
 
-    private void renderInfo(UIContext context, Area area)
-    {
-        FontRenderer font = context.batcher.getFont();
-        String count = "+ " + this.available;
-        int total = ICON_SIZE + ICON_GAP + font.getWidth(count);
-        int x = area.mx() - total / 2;
-        int cy = area.y + this.rowHeight / 2;
-
-        context.batcher.icon(Icons.WRENCH, Colors.WHITE, x + ICON_SIZE / 2, cy, 0.5F, 0.5F);
-        context.batcher.text(count, x + ICON_SIZE + ICON_GAP, cy - font.getHeight() / 2, Colors.WHITE, false);
-    }
-
     public int getContentWidth()
     {
-        return (this.columns.size() + 1) * COLUMN_WIDTH;
+        return this.columns.size() * COLUMN_WIDTH;
     }
 
     public int getContentHeight()

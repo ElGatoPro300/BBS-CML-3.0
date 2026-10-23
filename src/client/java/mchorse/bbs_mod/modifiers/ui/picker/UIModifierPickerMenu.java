@@ -12,6 +12,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ColorfulContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -27,11 +28,19 @@ import java.util.function.Predicate;
 
 /**
  * Shared Add-modifier menu (camera-style tabs + colorful rows). Used by the form
- * stack panel and the film Modifiers timeline context menu.
+ * stack panel and the film Modifiers timeline context menu. The "All" tab hangs off
+ * the left edge of the panel, so the category tabs span the full panel width and
+ * line up with the columns of the "All" view.
  */
 public class UIModifierPickerMenu extends UITabbedContextMenu
 {
+    /** Width of the "All" tab slot to the left of the panel. */
+    private static final int ALL_TAB_WIDTH = 20;
+
+    private final Area panelArea = new Area();
+
     private Tab allTab;
+    private UITabButton allButton;
     private UIModifierAllCategoriesView allView;
     private ContextAction pending;
 
@@ -56,8 +65,18 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         );
         this.setupTabs();
 
-        this.allView.relative(this).xy(0, 21).w(1F).h(1F, -21);
-        this.add(this.allView);
+        /* The menu element also covers the "All" tab slot, the panel is the rest */
+        this.tabRow.xy(ALL_TAB_WIDTH, 0).w(1F, -ALL_TAB_WIDTH);
+        this.separator.xy(ALL_TAB_WIDTH, 20).w(1F, -ALL_TAB_WIDTH);
+        this.actions.xy(ALL_TAB_WIDTH, 21).w(1F, -ALL_TAB_WIDTH).h(1F, -21);
+        this.allView.relative(this).xy(ALL_TAB_WIDTH, 21).w(1F, -ALL_TAB_WIDTH).h(1F, -21);
+        this.allButton.relative(this).xy(0, 0).wh(ALL_TAB_WIDTH, 20);
+        this.add(this.allView, this.allButton);
+
+        if (!this.allTab.actions.isEmpty())
+        {
+            this.setTab(this.allTab);
+        }
     }
 
     private void buildGroups(
@@ -78,7 +97,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             buckets.computeIfAbsent(type.getUiCategory(), (c) -> new ArrayList<>()).add(type);
         }
 
-        this.allTab = this.tab(UIKeys.MODIFIER_CATEGORY_ALL, Icons.LIST);
+        /* Not part of the tab row: its button is placed outside the panel */
+        this.allTab = new Tab(UIKeys.MODIFIER_CATEGORY_ALL, Icons.LIST);
+        this.allButton = new UITabButton(IKey.EMPTY, this.allTab.tooltip, this.allTab.icon, (b) -> this.setTab(this.allTab));
+        this.allTab.button = this.allButton;
 
         List<UIModifierAllCategoriesView.Column> columns = new ArrayList<>();
 
@@ -103,17 +125,11 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             this.allTab.actions.addAll(tab.actions);
         }
 
-        int available = 0;
-
-        for (List<IModifierType> types : buckets.values())
-        {
-            available += types.size();
-        }
+        this.allButton.setEnabled(!this.allTab.actions.isEmpty());
 
         this.allView = new UIModifierAllCategoriesView(
             this.actions.scroll.scrollItemSize,
             columns,
-            available,
             this::pickFromAllView
         );
     }
@@ -127,6 +143,19 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
 
         this.actions.setVisible(!all);
         this.allView.setVisible(all);
+        this.allButton.setActive(all);
+    }
+
+    @Override
+    protected void renderBackground(UIContext context)
+    {
+        this.panelArea.set(this.area.x + ALL_TAB_WIDTH, this.area.y, this.area.w - ALL_TAB_WIDTH, this.area.h);
+
+        /* Shadows first, so one does not darken the other's surface */
+        this.renderShadow(context, this.panelArea);
+        this.renderShadow(context, this.allButton.area);
+        this.renderSurface(context, this.panelArea);
+        this.renderSurface(context, this.allButton.area);
     }
 
     @Override
@@ -136,10 +165,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         {
             this.allView.layout();
 
-            return this.allView.getContentWidth();
+            return ALL_TAB_WIDTH + this.allView.getContentWidth();
         }
 
-        return super.calculateWidth(context);
+        return ALL_TAB_WIDTH + super.calculateWidth(context);
     }
 
     @Override
