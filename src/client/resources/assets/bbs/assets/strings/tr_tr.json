@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Model bloklarıyla ilgili seçenekler",
     "bbs.config.modifiers.auto_fold_companion_groups": "Kapsama göre companion gruplarını otomatik katla",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion track’ler görünürken kapsam değişince Maskeler, Limbs ve Bağlantılar alt grupları otomatik açılır veya kapanır. Kapatırsanız kendi katlama durumunuz korunur.",
+    "bbs.config.modifiers.compact_picker": "Sıkıştırılmış değiştirici menüsü",
+    "bbs.config.modifiers.compact_picker-comment": "Değiştirici ekleme menüsünde Tümü görünümü, her değiştiricinin yalnızca simgesini ve adının ilk iki harfini gösterir; böylece tüm kategorilerde menü genişliği aynı kalır. Tam adı görmek için bir satırın üzerine gelin.",
     "bbs.config.modifiers.enabled": "Deneysel form değiştiricilerini etkinleştir",
     "bbs.config.modifiers.enabled-comment": "Formlarda Blender tarzı değiştirici yığını (WIP). Değiştirdikten sonra form düzenleyiciyi yeniden açın.",
     "bbs.config.modifiers.show_companion_tracks": "Companion track'leri göster",

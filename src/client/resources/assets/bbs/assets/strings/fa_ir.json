@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "گزینه‌های مربوط به بلوک‌های مدل",
     "bbs.config.modifiers.auto_fold_companion_groups": "جمع‌کردن خودکار گروه‌های companion بر اساس محدوده",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "وقتی ترک‌های companion دیده می‌شوند، زیر‌گروه‌های ماسک، Limb و پیوند با تغییر محدوده باز یا بسته می‌شوند. خاموش کنید تا وضعیت جمع‌بودن خودتان حفظ شود.",
+    "bbs.config.modifiers.compact_picker": "منوی فشرده تغییردهنده‌ها",
+    "bbs.config.modifiers.compact_picker-comment": "در منوی افزودن تغییردهنده، نمای «همه» فقط نماد و دو حرف اول نام هر تغییردهنده را نشان می‌دهد تا همه دسته‌ها عرض منوی یکسانی داشته باشند. برای دیدن نام کامل، نشانگر را روی یک ردیف ببرید.",
     "bbs.config.modifiers.enabled": "فعال‌سازی اصلاح‌گرهای آزمایشی فرم",
     "bbs.config.modifiers.enabled-comment": "پشته اصلاح‌گر به سبک Blender (WIP) روی فرم‌ها. پس از تغییر، ویرایشگر فرم را دوباره باز کنید.",
     "bbs.config.modifiers.show_companion_tracks": "نمایش ترک‌های companion",

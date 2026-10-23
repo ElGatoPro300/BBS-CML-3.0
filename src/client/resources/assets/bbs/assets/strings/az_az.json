@@ -248,6 +248,8 @@
     "bbs.config.model_blocks.tooltip": "Model blokları ilə bağlı seçimlər",
     "bbs.config.modifiers.auto_fold_companion_groups": "Əhatəyə görə companion qruplarını avtomatik yığ",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion treklər görünəndə əhatə dəyişəndə Maskalar, Limbs və Bağlantılar altqrupları avtomatik açılır və ya bağlanır. Öz yığılma vəziyyətinizi saxlamaq üçün söndürün.",
+    "bbs.config.modifiers.compact_picker": "Yığcam dəyişdirici menyusu",
+    "bbs.config.modifiers.compact_picker-comment": "Dəyişdirici əlavə et menyusunda Hamısı görünüşü hər dəyişdiricinin yalnız ikonunu və adının ilk iki hərfini göstərir, beləliklə bütün kateqoriyalarda menyunun eni eyni qalır. Tam adı görmək üçün sətrin üzərinə gətirin.",
     "bbs.config.modifiers.enabled": "Eksperimental form modifikatorlarını aktiv et",
     "bbs.config.modifiers.enabled-comment": "Formalarda Blender üslublu modifikator steki (WIP). Dəyişəndən sonra form redaktorunu yenidən açın.",
     "bbs.config.modifiers.show_companion_tracks": "Companion trekləri göstər",

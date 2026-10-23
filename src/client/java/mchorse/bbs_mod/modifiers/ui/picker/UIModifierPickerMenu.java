@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.picker;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -38,6 +39,8 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
     private static final int ALL_TAB_WIDTH = 20;
 
     private final Area panelArea = new Area();
+
+    private final boolean compact = BBSSettings.modifiersCompactPicker == null || BBSSettings.modifiersCompactPicker.get();
 
     private Tab allTab;
     private UITabButton allButton;
@@ -130,6 +133,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         this.allView = new UIModifierAllCategoriesView(
             this.actions.scroll.scrollItemSize,
             columns,
+            this.compact,
             this::pickFromAllView
         );
     }
@@ -164,7 +168,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         if (this.activeTab == this.allTab)
         {
             this.allView.layout();
+        }
 
+        if (this.activeTab == this.allTab || this.compact)
+        {
             return ALL_TAB_WIDTH + this.allView.getContentWidth();
         }
 

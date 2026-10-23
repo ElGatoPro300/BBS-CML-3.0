@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Параметри, пов'язані з блоками моделі",
     "bbs.config.modifiers.auto_fold_companion_groups": "Автозгортати групи companion за областю",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Коли companion-треки видимі, підгрупи «Маски», Limbs і «Прив’язки» відкриваються або закриваються при зміні області. Вимкніть, щоб зберегти свій стан згортання.",
+    "bbs.config.modifiers.compact_picker": "Компактне меню модифікаторів",
+    "bbs.config.modifiers.compact_picker-comment": "У меню додавання модифікатора вигляд «Усі» показує лише значок і перші дві літери назви кожного модифікатора, щоб усі категорії мали однакову ширину меню. Наведіть курсор на рядок, щоб побачити повну назву.",
     "bbs.config.modifiers.enabled": "Увімкнути експериментальні модифікатори форм",
     "bbs.config.modifiers.enabled-comment": "Стек модифікаторів у стилі Blender (WIP) для форм. Після зміни знову відкрийте редактор форм.",
     "bbs.config.modifiers.show_companion_tracks": "Показувати companion-треки",

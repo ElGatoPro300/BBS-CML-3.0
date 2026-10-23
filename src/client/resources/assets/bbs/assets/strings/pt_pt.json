@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Opções relacionadas aos blocos de modelo",
     "bbs.config.modifiers.auto_fold_companion_groups": "Recolher grupos companion conforme o âmbito",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Com tracks companion visíveis, Máscaras, Limbs e Ligações abrem ou fecham automaticamente ao mudar o âmbito. Desative para manter os seus recolhimentos.",
+    "bbs.config.modifiers.compact_picker": "Menu de modificadores compacto",
+    "bbs.config.modifiers.compact_picker-comment": "No menu de adicionar modificador, a vista Todos mostra apenas o ícone e as duas primeiras letras de cada modificador, para que todas as categorias tenham a mesma largura de menu. Passe o cursor sobre uma linha para ver o nome completo.",
     "bbs.config.modifiers.enabled": "Ativar modificadores de form experimentais",
     "bbs.config.modifiers.enabled-comment": "Pilha de modificadores estilo Blender (WIP) em forms. Reabra o editor de form após alterar.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks companion",

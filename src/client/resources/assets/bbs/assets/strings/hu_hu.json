@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "A modellblokkokkal kapcsolatos beállítások",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion csoportok automatikus összecsukása hatókör szerint",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Ha a companion sávok látszanak, a Maszkok, Limbs és Kötések alcsoportok a hatókör váltásakor automatikusan nyílnak vagy záródnak. Kapcsold ki, ha meg akarod tartani a saját összecsukást.",
+    "bbs.config.modifiers.compact_picker": "Kompakt módosítómenü",
+    "bbs.config.modifiers.compact_picker-comment": "A módosító hozzáadása menüben a Mind nézet csak az egyes módosítók ikonját és nevük első két betűjét mutatja, így minden kategória menüszélessége azonos marad. Vigye az egérmutatót egy sor fölé a teljes név megtekintéséhez.",
     "bbs.config.modifiers.enabled": "Kísérleti form módosítók engedélyezése",
     "bbs.config.modifiers.enabled-comment": "Blender-stílusú módosító verem (WIP) formokon. Változtatás után nyisd meg újra a form szerkesztőt.",
     "bbs.config.modifiers.show_companion_tracks": "Companion sávok megjelenítése",

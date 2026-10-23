@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Optionen zu Modell-Blöcken",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion-Gruppen nach Scope automatisch einklappen",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Wenn Companion-Tracks sichtbar sind, öffnen oder schließen sich die Untergruppen Masken, Limbs und Bindungen automatisch beim Scope-Wechsel. Ausschalten, um den eigenen Klappzustand zu behalten.",
+    "bbs.config.modifiers.compact_picker": "Kompaktes Modifikator-Menü",
+    "bbs.config.modifiers.compact_picker-comment": "Im Menü „Modifikator hinzufügen“ zeigt die Ansicht „Alle“ nur das Symbol und die ersten zwei Buchstaben jedes Modifikators, damit alle Kategorien dieselbe Menübreite haben. Fahre über eine Zeile, um den vollständigen Namen zu sehen.",
     "bbs.config.modifiers.enabled": "Experimentelle Form-Modifikatoren aktivieren",
     "bbs.config.modifiers.enabled-comment": "WIP-Modifikatorstapel im Blender-Stil für Formen. Form-Editor nach Änderung erneut öffnen.",
     "bbs.config.modifiers.show_companion_tracks": "Companion-Tracks anzeigen",

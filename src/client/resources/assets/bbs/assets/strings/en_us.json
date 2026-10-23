@@ -264,6 +264,8 @@
     "bbs.config.model_blocks.tooltip": "Options related to model blocks",
     "bbs.config.modifiers.auto_fold_companion_groups": "Auto-fold companion groups by scope",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "When companion tracks are shown, Masks, Limbs, and Bindings subgroups open or close automatically when you change scope. Turn off to keep your fold choices.",
+    "bbs.config.modifiers.compact_picker": "Compact modifier menu",
+    "bbs.config.modifiers.compact_picker-comment": "In the Add modifier menu, the All view shows only each modifier's icon and the first two letters of its name, so every category keeps the same menu width. Hover a row to read the full name.",
     "bbs.config.modifiers.enabled": "Enable experimental form modifiers",
     "bbs.config.modifiers.enabled-comment": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
     "bbs.config.modifiers.show_companion_tracks": "Show companion tracks",

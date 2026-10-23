@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "모델 블록과 관련된 옵션",
     "bbs.config.modifiers.auto_fold_companion_groups": "스코프에 따라 companion 그룹 자동 접기",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion 트랙이 보일 때 스코프를 바꾸면 마스크·림·바인딩 하위 그룹이 자동으로 펼쳐지거나 접힙니다. 끄면 접힘 상태를 유지합니다.",
+    "bbs.config.modifiers.compact_picker": "간결한 모디파이어 메뉴",
+    "bbs.config.modifiers.compact_picker-comment": "모디파이어 추가 메뉴의 '전체' 보기에서 각 모디파이어의 아이콘과 이름의 처음 두 글자만 표시하여 모든 카테고리의 메뉴 너비를 동일하게 유지합니다. 전체 이름은 항목 위에 마우스를 올리면 볼 수 있습니다.",
     "bbs.config.modifiers.enabled": "실험적 폼 수정자 사용",
     "bbs.config.modifiers.enabled-comment": "폼의 Blender 스타일 수정자 스택(WIP). 변경 후 폼 편집기를 다시 여세요.",
     "bbs.config.modifiers.show_companion_tracks": "Companion 트랙 표시",

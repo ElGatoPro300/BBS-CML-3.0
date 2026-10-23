@@ -248,6 +248,8 @@
     "bbs.config.model_blocks.tooltip": "אפשרויות הקשורות לבלוקים מודל",
     "bbs.config.modifiers.auto_fold_companion_groups": "קיפול אוטומטי של קבוצות companion לפי היקף",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "כשמסלולי companion גלויים, תתי-הקבוצות מסכות, Limbs וקישורים נפתחות או נסגרות אוטומטית בעת שינוי היקף. כבו כדי לשמור על מצב הקיפול שלך.",
+    "bbs.config.modifiers.compact_picker": "תפריט משנים קומפקטי",
+    "bbs.config.modifiers.compact_picker-comment": "בתפריט הוספת משנה, תצוגת «הכול» מציגה רק את הסמל ואת שתי האותיות הראשונות של שם כל משנה, כך שלכל הקטגוריות יהיה אותו רוחב תפריט. רחפו מעל שורה כדי לקרוא את השם המלא.",
     "bbs.config.modifiers.enabled": "הפעל משני טופס ניסיוניים",
     "bbs.config.modifiers.enabled-comment": "מחסנית משנים בסגנון Blender (WIP) על טפסים. פתח מחדש את עורך הטפסים אחרי שינוי.",
     "bbs.config.modifiers.show_companion_tracks": "הצג מסלולי companion",

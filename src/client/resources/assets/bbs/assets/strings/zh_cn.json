@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "与模型方块相关的选项",
     "bbs.config.modifiers.auto_fold_companion_groups": "按作用域自动折叠 companion 分组",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "显示 companion 轨道时，切换作用域会自动展开或折叠「遮罩」「肢体」「绑定」子组。关闭后保留你的折叠状态。",
+    "bbs.config.modifiers.compact_picker": "紧凑修改器菜单",
+    "bbs.config.modifiers.compact_picker-comment": "在添加修改器菜单中，“全部”视图只显示每个修改器的图标和名称的前两个字符，使所有分类的菜单宽度保持一致。将鼠标悬停在某一行上可查看完整名称。",
     "bbs.config.modifiers.enabled": "启用实验性形态修饰器",
     "bbs.config.modifiers.enabled-comment": "形态上的 Blender 风格修饰器堆栈（WIP）。更改后请重新打开形态编辑器。",
     "bbs.config.modifiers.show_companion_tracks": "显示 companion 轨道",

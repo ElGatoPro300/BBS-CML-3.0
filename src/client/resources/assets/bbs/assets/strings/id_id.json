@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Opsi terkait blok model",
     "bbs.config.modifiers.auto_fold_companion_groups": "Lipat otomatis grup companion menurut scope",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Saat track companion terlihat, subgrup Mask, Limb, dan Binding terbuka atau tertutup otomatis saat scope diubah. Matikan untuk mempertahankan status lipatan Anda.",
+    "bbs.config.modifiers.compact_picker": "Menu pengubah ringkas",
+    "bbs.config.modifiers.compact_picker-comment": "Pada menu tambah pengubah, tampilan Semua hanya menampilkan ikon dan dua huruf pertama nama setiap pengubah, sehingga semua kategori memiliki lebar menu yang sama. Arahkan kursor ke baris untuk melihat nama lengkap.",
     "bbs.config.modifiers.enabled": "Aktifkan modifier form eksperimental",
     "bbs.config.modifiers.enabled-comment": "Tumpukan modifier gaya Blender (WIP) pada form. Buka ulang editor form setelah mengubah.",
     "bbs.config.modifiers.show_companion_tracks": "Tampilkan track companion",

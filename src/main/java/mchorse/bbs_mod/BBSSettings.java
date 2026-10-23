@@ -61,6 +61,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersShowCompanionTracks;
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
+	public static ValueBoolean modifiersCompactPicker;
 	/**
 	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
 	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
@@ -609,6 +610,7 @@ public class BBSSettings {
 		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, false);
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
+		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

@@ -50,6 +50,13 @@ public final class ModifiersConstants
      */
     public static final String SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY = "show_form_tree_thumbnails";
 
+    /**
+     * When true (default), the "All" view of the Add modifier menu shows only the icon
+     * and the first two letters of each modifier, and every category tab keeps that
+     * menu width.
+     */
+    public static final String SETTINGS_COMPACT_PICKER_KEY = "compact_picker";
+
     /** Fold-key suffix for the Masks companion subgroup ({@code instanceId/masks}). */
     public static final String TRACK_FOLD_MASKS = "masks";
 

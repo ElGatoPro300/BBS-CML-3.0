@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Options liées aux blocks de modèles",
     "bbs.config.modifiers.auto_fold_companion_groups": "Replier auto. les groupes companion selon la portée",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Quand les pistes companion sont visibles, les sous-groupes Masques, Limbs et Liaisons s’ouvrent ou se ferment automatiquement au changement de portée. Désactivez pour conserver vos plis.",
+    "bbs.config.modifiers.compact_picker": "Menu de modificateurs compact",
+    "bbs.config.modifiers.compact_picker-comment": "Dans le menu d'ajout de modificateur, la vue Tous n'affiche que l'icône et les deux premières lettres de chaque modificateur, afin que toutes les catégories aient la même largeur de menu. Survolez une ligne pour lire le nom complet.",
     "bbs.config.modifiers.enabled": "Activer les modificateurs de form expérimentaux",
     "bbs.config.modifiers.enabled-comment": "Pile de modificateurs style Blender (WIP) sur les forms. Rouvrez l’éditeur de form après modification.",
     "bbs.config.modifiers.show_companion_tracks": "Afficher les pistes companion",

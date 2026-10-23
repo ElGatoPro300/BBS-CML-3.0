@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "ตัวเลือกที่เกี่ยวข้องกับบล็อกโมเดล",
     "bbs.config.modifiers.auto_fold_companion_groups": "พับกลุ่ม companion อัตโนมัติตามขอบเขต",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "เมื่อแทร็ก companion แสดงอยู่ กลุ่มย่อยมาสก์ Limb และลิงก์จะเปิดหรือปิดอัตโนมัติเมื่อเปลี่ยนขอบเขต ปิดเพื่อคงสถานะพับของคุณ",
+    "bbs.config.modifiers.compact_picker": "เมนูตัวปรับแต่งแบบกะทัดรัด",
+    "bbs.config.modifiers.compact_picker-comment": "ในเมนูเพิ่มตัวปรับแต่ง มุมมอง ทั้งหมด จะแสดงเฉพาะไอคอนและตัวอักษรสองตัวแรกของชื่อตัวปรับแต่งแต่ละตัว เพื่อให้ทุกหมวดหมู่มีความกว้างของเมนูเท่ากัน วางเมาส์เหนือแถวเพื่อดูชื่อเต็ม",
     "bbs.config.modifiers.enabled": "เปิดใช้ตัวปรับแต่งฟอร์มทดลอง",
     "bbs.config.modifiers.enabled-comment": "สแต็กตัวปรับแต่งสไตล์ Blender (WIP) บนฟอร์ม เปิดตัวแก้ไขฟอร์มใหม่หลังเปลี่ยนค่า",
     "bbs.config.modifiers.show_companion_tracks": "แสดงแทร็ก companion",

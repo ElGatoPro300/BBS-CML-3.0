@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.context.UIActionList;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
+import mchorse.bbs_mod.ui.utils.context.ColorfulContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -15,18 +16,22 @@ import java.util.function.Consumer;
 
 /**
  * Shared "All" view of the Add modifier menu. Each category column sits under its
- * category tab icon and is as wide as that tab.
+ * category tab icon and is as wide as that tab. In compact mode the rows show only the
+ * icon and the first two letters, and the full name appears while hovering.
  */
 public class UIModifierAllCategoriesView extends UIScrollView
 {
     public static final int MAX_VISIBLE_ROWS = 12;
 
     private static final int COLUMN_WIDTH = 72;
+    private static final int COMPACT_COLUMN_WIDTH = 52;
+    private static final int COMPACT_LETTERS = 2;
 
     private final List<Column> columns;
     private final List<UIElement> boxes = new ArrayList<>();
     private final List<UIActionList> lists = new ArrayList<>();
     private final int rowHeight;
+    private final int columnWidth;
 
     private int contentHeight;
 
@@ -35,25 +40,38 @@ public class UIModifierAllCategoriesView extends UIScrollView
     private int hoveredY;
     private int hoveredW;
 
-    public UIModifierAllCategoriesView(int rowHeight, List<Column> columns, Consumer<List<ContextAction>> pick)
+    public UIModifierAllCategoriesView(int rowHeight, List<Column> columns, boolean compact, Consumer<List<ContextAction>> pick)
     {
         super(ScrollDirection.HORIZONTAL);
 
         this.rowHeight = rowHeight;
         this.columns = columns;
+        this.columnWidth = compact ? COMPACT_COLUMN_WIDTH : COLUMN_WIDTH;
 
         for (Column column : columns)
         {
             UIElement box = new UIElement();
             UIActionList list = new UIActionList(pick);
 
-            list.setList(new ArrayList<>(column.actions));
+            list.setList(compact ? toCompact(column.actions) : new ArrayList<>(column.actions));
             box.add(list);
             this.add(box);
 
             this.boxes.add(box);
             this.lists.add(list);
         }
+    }
+
+    private static List<ContextAction> toCompact(List<ContextAction> actions)
+    {
+        List<ContextAction> compact = new ArrayList<>();
+
+        for (ContextAction action : actions)
+        {
+            compact.add(action instanceof ColorfulContextAction colorful ? new CompactAction(colorful) : action);
+        }
+
+        return compact;
     }
 
     /** Lays columns under their tabs. */
@@ -72,7 +90,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
         for (int i = 0; i < this.columns.size(); i++)
         {
-            this.boxes.get(i).relative(this).x(i * COLUMN_WIDTH).y(0).w(COLUMN_WIDTH).h(listHeight);
+            this.boxes.get(i).relative(this).x(i * this.columnWidth).y(0).w(this.columnWidth).h(listHeight);
             this.lists.get(i).relative(this.boxes.get(i)).x(0).y(0).w(1F).h(listHeight);
         }
 
@@ -81,7 +99,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
     public int getContentWidth()
     {
-        return this.columns.size() * COLUMN_WIDTH;
+        return this.columns.size() * this.columnWidth;
     }
 
     public int getContentHeight()
@@ -109,7 +127,8 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
 
         FontRenderer font = context.batcher.getFont();
-        int width = this.hovered.getWidth(font);
+        ContextAction shown = this.hovered instanceof CompactAction compact ? compact.full : this.hovered;
+        int width = shown.getWidth(font);
 
         if (width <= this.hoveredW)
         {
@@ -117,7 +136,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
 
         context.batcher.box(this.hoveredX, this.hoveredY, this.hoveredX + width, this.hoveredY + this.rowHeight, Colors.A90);
-        this.hovered.render(context, font, this.hoveredX, this.hoveredY, width, this.rowHeight, false, false);
+        shown.render(context, font, this.hoveredX, this.hoveredY, width, this.rowHeight, false, false);
     }
 
     private void updateHovered(UIContext context)
@@ -151,6 +170,35 @@ public class UIModifierAllCategoriesView extends UIScrollView
             this.hoveredW = list.area.w;
 
             return;
+        }
+    }
+
+    /** Row showing the icon and the first letters of the original row's label. */
+    private static class CompactAction extends ColorfulContextAction
+    {
+        private final ColorfulContextAction full;
+
+        public CompactAction(ColorfulContextAction full)
+        {
+            super(full.icon, full.label, full.runnable, full.color);
+
+            this.full = full;
+            this.enabled = full.enabled;
+            this.tooltip = full.tooltip;
+            this.tooltipColor = full.tooltipColor;
+        }
+
+        @Override
+        public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
+        {
+            this.renderBackground(context, x, y, w, h, hover && this.enabled, selected);
+
+            int color = this.enabled ? Colors.WHITE : 0x80ffffff;
+            String name = this.label.get();
+            String text = name.length() > COMPACT_LETTERS ? name.substring(0, COMPACT_LETTERS) + "..." : name;
+
+            context.batcher.icon(this.icon, color, x + 2, y + h / 2, 0, 0.5F);
+            context.batcher.text(font.limitToWidth(text, w - 22), x + 22, y + (h - font.getHeight()) / 2 + 1, color, false);
         }
     }
 
