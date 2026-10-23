@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -67,7 +66,6 @@ public class FilmActorControl
     private final Vector2f mouseStick = new Vector2f();
 
     private boolean lookPrimed;
-    private boolean actorReplay;
 
     private IEntity previousEntity;
     private Form playerForm;
@@ -172,7 +170,6 @@ public class FilmActorControl
             }
 
             this.controlled = null;
-            this.actorReplay = false;
             this.restoreControlFlight();
             EditorSpectatorHelper.resumeAfterControl();
         }
@@ -183,26 +180,15 @@ public class FilmActorControl
             if (replacePlayer && this.controlled != null)
             {
                 MCEntity player = Morph.getMorph(MinecraftClient.getInstance().player).entity;
-                Integer key = CollectionUtils.getKey(entities, this.controlled);
-                Replay replay = key == null || this.host.panel().getData() == null ? null : CollectionUtils.getSafe(this.host.panel().getData().replays.getList(), key);
-
                 this.playerForm = player.getForm();
                 this.previousEntity = this.controlled;
 
-                this.actorReplay = replay != null && replay.actor.get();
-
-                if (this.actorReplay)
-                {
-                    this.setupActorControlPlayer(player, this.controlled);
-                }
-                else
-                {
-                    player.copy(this.controlled);
-
-                    /* copy() pins the replay's recorded animation state on the player, which
-                     * would freeze the swing, bow, shield and eating poses while controlling */
-                    player.setPlayerAnimationState(null);
-                }
+                /* Actor and normal replays start the same way: the control continues from the state of the
+                 * replay at that tick (running, falling), so taking over, or recording again, has no jump.
+                 * The recorded animation state is dropped, as it would pin the swing, bow, shield and eating
+                 * poses while controlling */
+                player.copy(this.controlled);
+                player.setPlayerAnimationState(null);
 
                 PlayerUtils.teleport(this.controlled.getX(), this.controlled.getY(), this.controlled.getZ(), this.controlled.getHeadYaw(), this.controlled.getBodyYaw(), this.controlled.getPitch());
                 entities.put(CollectionUtils.getKey(entities, this.controlled), player);
@@ -237,19 +223,6 @@ public class FilmActorControl
         {
             this.toggleMousePointer(true);
         }
-    }
-
-    /**
-     * An actor replay must not copy the replay physics onto the live player: recorded
-     * animation state, velocity and sprint are playback data, and the puppet should
-     * start from a neutral player and then be driven by real input.
-     */
-    private void setupActorControlPlayer(MCEntity player, IEntity replayEntity)
-    {
-        player.setForm(replayEntity.getForm());
-        player.setSprinting(false);
-        player.setPlayerAnimationState(null);
-        player.setVelocity(0F, 0F, 0F);
     }
 
     /**
@@ -320,6 +293,14 @@ public class FilmActorControl
     public void updateControls()
     {
         IEntity controller = this.controlled;
+
+        /* The controlled player is a wrapped real entity that the film never updates, so its previous
+         * velocity would stay at the one copied from the replay and keep the run animation going
+         * after the player stopped or hit a wall */
+        if (controller instanceof MCEntity)
+        {
+            controller.update();
+        }
 
         if (!this.isMouseLookMode())
         {
