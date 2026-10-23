@@ -168,7 +168,7 @@ public class ActionPlayer
 
         for (LivingEntity entity : previousActors.values())
         {
-            this.releaseActor(entity);
+            this.releaseActor(entity, false);
         }
 
         for (ServerPlayerEntity player : this.world.getPlayers())
@@ -424,7 +424,7 @@ public class ActionPlayer
         this.proxies.clear();
         for (LivingEntity value : this.actors.values())
         {
-            this.releaseActor(value);
+            this.releaseActor(value, true);
         }
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && this.film.getFirstPersonReplay() != null)
@@ -461,14 +461,28 @@ public class ActionPlayer
         }
     }
 
-    private void releaseActor(LivingEntity entity)
+    /**
+     * @param returnItems whether the collected items go back to the world. Turning the
+     *                    Actor option off just removes the entity and keeps the world as it is.
+     */
+    private void releaseActor(LivingEntity entity, boolean returnItems)
     {
         if (!entity.isPlayer())
         {
             if (entity instanceof ActorEntity actor)
             {
                 actor.setReplayInteractions(false);
-                actor.getActorInventory().drop(actor, false);
+
+                if (returnItems)
+                {
+                    actor.getActorInventory().drop(actor, false);
+                }
+                else
+                {
+                    actor.discardKeepingItems();
+
+                    return;
+                }
             }
 
             entity.discard();

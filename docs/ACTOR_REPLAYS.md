@@ -46,8 +46,9 @@ camera-relative or anchored form does not relocate the server hitbox.
 - A recorded drop consumes matching collected or initial equipment stacks when
   available. Recorded drops also remain playable when their original stack was
   not in that inventory; the recording does not contain a complete inventory.
-- Death drops collected items and remaining initial equipment once. Ending or
-  disabling an Actor returns collected items before removing the entity.
+- Death drops collected items and remaining initial equipment once. Ending
+  playback returns collected items before removing the entity; turning the Actor
+  option off removes the entity without dropping anything.
 - With damage control enabled, ending playback removes captured spawned drops
   and restores original items consumed by full or partial pickups. This follows
   the existing world-scoped damage-control session and its nesting rules.

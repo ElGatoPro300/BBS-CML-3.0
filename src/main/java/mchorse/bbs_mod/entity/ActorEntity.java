@@ -38,6 +38,8 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     private final ActorInventory inventory = new ActorInventory();
     private boolean replayDriven;
     private boolean replayInteractions;
+    private boolean suppressSprintParticles;
+    private boolean keepItemsOnRemove;
 
     private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
 
@@ -73,6 +75,30 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     public void setReplayDriven(boolean driven)
     {
         this.replayDriven = driven;
+    }
+
+    /**
+     * Remove the actor without returning its collected items to the world, for when the
+     * Actor option is turned off in the editor.
+     */
+    public void discardKeepingItems()
+    {
+        this.keepItemsOnRemove = true;
+        this.discard();
+    }
+
+    public void setSuppressSprintParticles(boolean suppress)
+    {
+        this.suppressSprintParticles = suppress;
+    }
+
+    @Override
+    protected void spawnSprintingParticles()
+    {
+        if (!this.suppressSprintParticles)
+        {
+            super.spawnSprintingParticles();
+        }
     }
 
     public void setReplayInteractions(boolean interactions)
@@ -250,7 +276,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     @Override
     public void remove(RemovalReason reason)
     {
-        if (this.inventory != null && reason != RemovalReason.KILLED)
+        if (this.inventory != null && reason != RemovalReason.KILLED && !this.keepItemsOnRemove)
         {
             this.inventory.drop(this, false);
         }

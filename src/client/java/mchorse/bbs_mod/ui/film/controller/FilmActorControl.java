@@ -166,6 +166,7 @@ public class FilmActorControl
             if (replacePlayer && this.previousEntity != null)
             {
                 this.controlled.setForm(this.playerForm);
+                this.controlled.setPlayerAnimationState(null);
 
                 entities.put(CollectionUtils.getKey(entities, this.controlled), this.previousEntity);
                 this.previousEntity = null;
@@ -198,6 +199,10 @@ public class FilmActorControl
                 else
                 {
                     player.copy(this.controlled);
+
+                    /* copy() pins the replay's recorded animation state on the player, which
+                     * would freeze the swing, bow, shield and eating poses while controlling */
+                    player.setPlayerAnimationState(null);
                 }
 
                 PlayerUtils.teleport(this.controlled.getX(), this.controlled.getY(), this.controlled.getZ(), this.controlled.getHeadYaw(), this.controlled.getBodyYaw(), this.controlled.getPitch());

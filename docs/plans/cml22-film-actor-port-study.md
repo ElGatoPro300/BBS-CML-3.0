@@ -227,6 +227,8 @@ Use an **actor** replay (Actor on) with a player form, then repeat each line wit
 8. **Swing:** left-click in the air. Does the form swing its arm once per click?
 9. Repeat 1, 3 and 6 with `fp` playback if you use it.
 
+**First P13 test round (developer):** jump and fall OK in all cases (a player model not lifting its legs is vanilla behavior); sprint dust under control OK. Failing: swipe, bow pull, shield and eating pose on **non-actor** replays (emoticon and model forms; they work in actor mode), the `eating_arm_animation` setting having no effect on non-actor replays while actor-mode model forms animate eating regardless, and film-playback sprint dust only in actor mode, with a position lag and dust frozen while scrubbing (vanilla body dust). **Fixed already:** actor dust is now drawn from the keyframes and the body's own dust is suppressed (`ActorEntity#setSuppressSprintParticles`); non-actor dust needs `replay_sprint_particles` on. **Root cause found with the `ReplayDiag` log (`BBS_REPLAY_DIAG=1`):** the failing cases were *live control* of a non-actor replay. `FilmActorControl#toggleControl` used `player.copy(replayEntity)` for non-actor replays, and `IEntity#copy` pins the replay's recorded `PlayerAnimationState` on the player, so the real swing, bow, shield and eating state was ignored (actor replays were already cleared in P3). Fixed by clearing the recorded state after the copy and again when leaving control. Not yet covered: the same poses during **film playback** at ticks > 0 (the log only had tick 0).
+
 For every ❌ note: form type (player / emoticon / BOBJ), whether the replay was Actor on or off, and what you saw instead. Lines that pass need no work.
 
 ### 6.3 Remaining work and status of the open items

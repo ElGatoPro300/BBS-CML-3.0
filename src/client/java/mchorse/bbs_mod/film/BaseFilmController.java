@@ -399,6 +399,7 @@ public abstract class BaseFilmController
 
                 this.updateEntityAndForm(entity, localTick);
                 this.applyReplay(replay, localTick, entity);
+                ReplayDiag.entity("stub", replay, localTick, entity);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -419,7 +420,11 @@ public abstract class BaseFilmController
                             actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
                             actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
+
+                            /* The film draws the dust from the keyframes, so the body must not spray its own */
+                            actor.setSuppressSprintParticles(true);
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
+                            ReplayDiag.entity("actorBody", replay, localTick, actor.getEntity());
                             replay.applyClientActions(localTick, actor.getEntity(), this.film);
                         }
                         else if (anEntity instanceof PlayerEntity player)
@@ -436,7 +441,7 @@ public abstract class BaseFilmController
                     }
                 }
 
-                if (!replay.actor.get() && !replay.fp.get() && this.shouldEmitReplayMotionFx(entity))
+                if (!replay.fp.get() && this.shouldEmitReplayMotionFx(entity))
                 {
                     this.emitStubMotionFx(replay, localTick);
                 }
@@ -461,8 +466,9 @@ public abstract class BaseFilmController
      */
     private void emitStubMotionFx(Replay replay, int ticks)
     {
-        boolean sprint = BBSSettings.replaySprintParticles.get();
-        boolean step = BBSSettings.replayStepSound.get();
+        /* Actor replays always get the sprint dust; the setting is for the other replays */
+        boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
+        boolean step = !replay.actor.get() && BBSSettings.replayStepSound.get();
         World world = MinecraftClient.getInstance().world;
 
         if ((!sprint && !step) || this.paused || world == null || !replay.enabled.get())
