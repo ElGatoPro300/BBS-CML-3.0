@@ -47,8 +47,9 @@ public final class ValueEditBinding implements AutoCloseable
             throw new IllegalStateException("Reentrant confirmed edit");
         }
 
-        BaseType copy = Objects.requireNonNull(data).copy();
-        BaseType before = target.toData().copy();
+        BaseType copy = data == null ? null : data.copy();
+        BaseType previous = target.toData();
+        BaseType before = previous == null ? null : previous.copy();
 
         this.applying = true;
 

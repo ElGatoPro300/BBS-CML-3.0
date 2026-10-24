@@ -191,6 +191,11 @@ The owner capability's `checkpoint()` writes that source via the existing storag
 
 `root.bindEdits(ValueEditHandler)` returns one `ValueEditBinding` for a root Value. Keyframe-factory-backed setters, Value copy, and ValueChangeUndo data applications delegate before changing the target. A `ValueEditRequest` holds copied before/after data and LOCAL/UNDO/REDO origin; its target is the trusted in-process Value object, not an identity supplied by the network. The host translates it into its own stable protocol identifiers and validates the request. Unsupported handlers leave the target unchanged. `applyConfirmed` applies validated canonical data without local callbacks or another request. All binding access belongs to its creating thread; reentrant requests are refused. Closing is idempotent and cannot detach a replacement binding.
 
+The before/after data may be `null` for native optional Values such as an empty `ValueForm`.
+Requests preserve that absent-value representation; `applyConfirmed(target, null)` delegates it to
+the native Value and restores the previous nullable data if application fails. Non-null data remains
+defensively copied. Handlers must validate whether null is supported by their own target schema.
+
 Film panel undo/redo and data-panel forceSave delegate to an active binding rather than consuming the local undo stack or saving a full client copy. No-op captures do not add local undo entries. `FilmEditorDocumentEvent(panel, previous, current)` reports replacement of a panel's Film instance after fill; hiding a panel does not dispatch it. Disconnect/world lifecycle remains the addon's responsibility.
 
 Coverage is deliberately incomplete: raw `fromData`, structural list mutation and custom Values that bypass these setters are not universally intercepted. An addon must not enable a complete shared editor based only on these hooks. The initial Assemble adapter allows only explicitly mapped ValueString properties; other scalar proposals are refused. UI save-state presentation, durable acknowledgements, structural editing and network session policy remain separate work.
