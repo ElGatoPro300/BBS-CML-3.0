@@ -4,8 +4,11 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -201,12 +204,20 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+        /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the quad */
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+        color.a = formPlan.alphaOfForm(color.a);
+
+        ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
+        ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+
+        Runnable draw = () -> this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders::getModel, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap)))
+            () -> this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap)))
         {
             return;
         }
@@ -217,6 +228,24 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         {
             draw.run();
         }
+    }
+
+    /** The quad once per pass of the colour effects; with none it is the one draw there always was. */
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, boolean linear, boolean mipmap)
+    {
+        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, (program, shade, illumination) ->
+        {
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            if (effect == null)
+            {
+                this.drawQuad(format, texture, shader, drawStack, shade, quadXY, uvXY, overlay, illumination, linear, mipmap);
+            }
+            else
+            {
+                this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, linear, mipmap);
+            }
+        });
     }
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */

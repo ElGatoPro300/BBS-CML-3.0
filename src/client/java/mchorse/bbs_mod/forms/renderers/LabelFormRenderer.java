@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
@@ -118,6 +119,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.pop();
     }
 
+    /** The colour modifiers of the form: only the opacity reaches a label, whose text is drawn by vanilla. */
+    private float alpha(FormRenderingContext context, float alpha)
+    {
+        return context.isPicking() ? alpha : ColorModifierPlans.planOf(this.form).alphaOfForm(alpha);
+    }
+
     private void renderString(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
     {
         String content = StringUtils.processColoredText(this.form.text.get());
@@ -131,7 +138,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color color = this.form.color.get().copy();
 
         color.mul(context.color);
+
+        color.a = this.alpha(context, color.a);
         shadowColor.mul(context.color);
+        shadowColor.a = this.alpha(context, shadowColor.a);
 
         if (shadowColor.a > 0)
         {
@@ -206,6 +216,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         shadowColor.mul(context.color);
 
+        shadowColor.a = this.alpha(context, shadowColor.a);
+
         if (shadowColor.a > 0)
         {
             context.stack.push();
@@ -238,6 +250,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color cColor = this.form.color.get();
 
         cColor.mul(context.color);
+
+        cColor.a = this.alpha(context, cColor.a);
 
         int color = cColor.getARGBColor();
 
@@ -273,6 +287,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color color = this.form.background.get().copy();
 
         color.mul(context.color);
+
+        color.a = this.alpha(context, color.a);
 
         if (color.a <= 0)
         {

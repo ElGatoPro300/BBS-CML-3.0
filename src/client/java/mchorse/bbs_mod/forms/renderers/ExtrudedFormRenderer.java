@@ -6,7 +6,10 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -103,6 +106,15 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             float b = color.b * formColor.b;
             float a = color.a * formColor.a;
 
+            /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the form */
+            ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+            a = formPlan.alphaOfForm(a);
+
+            ColorBounds bounds = VanillaFormColorPass.CUBE;
+            ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+            Color tint = new Color().set(r, g, b, a);
+
             BBSModClient.getTextures().bindTexture(texture);
 
             /* The stack is copied so a soft draw, replayed later, does not see what the caller does to it. */
@@ -111,11 +123,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
             drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-            Runnable draw = () -> this.drawModel(shader, data, drawStack, r, g, b, a, light, overlay);
+            Runnable draw = () -> this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
-                () -> this.drawModel(BBSShaders::getModel, data, drawStack, r, g, b, a, light, overlay)))
+                () -> this.drawEffects(plan, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay)))
             {
                 return;
             }
@@ -126,6 +138,17 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 draw.run();
             }
         }
+    }
+
+    /** The form once per pass of the colour effects; with none it is the one draw there always was. */
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, ModelVAO data, MatrixStack drawStack, Color tint, int light, int overlay)
+    {
+        VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, (program, shade, illumination) ->
+        {
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+        });
     }
 
     private void drawModel(Supplier<ShaderProgram> shader, ModelVAO data, MatrixStack matrices, float r, float g, float b, float a, int light, int overlay)

@@ -28,8 +28,33 @@ public final class VanillaFormColorPass
     /** An item model: a cube of one block centred on the origin of the form. */
     public static final ColorBounds ITEM = new ColorBounds(-0.5D, -0.5D, -0.5D, 0.5D, 0.5D, 0.5D);
 
+    /** A thin slab around a flat quad, so a FORM mask of the quad has a depth to measure against. */
+    private static final double SLAB = 0.01D;
+
+    /** The unit cube of a flat form that has no measure of its own (an extruded image), centred on its origin. */
+    public static final ColorBounds CUBE = ITEM;
+
     private VanillaFormColorPass()
     {}
+
+    /** @param quadXY the corners of a quad as x, y pairs, in the space of the stack the form is drawn with */
+    public static ColorBounds quadBounds(float[] quadXY)
+    {
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+
+        for (int i = 0; i + 1 < quadXY.length; i += 2)
+        {
+            minX = Math.min(minX, quadXY[i]);
+            maxX = Math.max(maxX, quadXY[i]);
+            minY = Math.min(minY, quadXY[i + 1]);
+            maxY = Math.max(maxY, quadXY[i + 1]);
+        }
+
+        return new ColorBounds(minX, minY, -SLAB, maxX, maxY, SLAB);
+    }
 
     /** @return the colour plan of the form this frame, with the opacity steps still in it */
     public static ColorPassPlan planOf(Form form)
