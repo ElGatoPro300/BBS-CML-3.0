@@ -49,6 +49,26 @@ public final class TrailVariables
     public static final ExposedVariable FADE_DISTANCE = instance("threshold.fade_distance", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE);
     public static final ExposedVariable HIDE_WHEN_STILL = instance("threshold.hide_when_still", ValueType.BOOL, 1D);
 
+    /*
+     * The basic parameters of the Trail, the values its panel and its tracks edit, with the defaults of a new
+     * one. "delay" is not repeated: it is the instance variable above (they share the id a rule writes to).
+     */
+    public static final List<ExposedVariable> PARAMS = List.of(
+        param("min_opacity", ValueType.FLOAT, 0.1D, "trail.min_opacity"),
+        param("freeze", ValueType.BOOL, 0D, "trail.freeze"),
+        param("freeze_interval", ValueType.FLOAT, 10D, "trail.freeze_interval"),
+        param("fade_in", ValueType.FLOAT, 4D, "trail.fade_in"),
+        param("reverse_opacity", ValueType.BOOL, 0D, "trail.reverse_opacity"),
+        param("distance", ValueType.FLOAT, 1D, "trail.distance"),
+        param("time_density", ValueType.FLOAT, 1D, "trail.time_density"),
+        param("min_distance", ValueType.FLOAT, 0D, "trail.min_distance"),
+        param("distance_fade", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE, "trail.distance_fade"),
+        param("transition", ValueType.FLOAT, 0D, "trail.transition"),
+        param("enabled_transition", ValueType.FLOAT, 0D, "trail.enabled_transition"),
+        param("envelope", ValueType.FLOAT, 1D, "envelope"),
+        param("enabled", ValueType.BOOL, 1D, "enabled")
+    );
+
     public static final List<ExposedVariable> INSTANCE = List.of(
         OPACITY, DELAY, SHADOW, ANCHOR, MIN_DISTANCE, FADE_DISTANCE, HIDE_WHEN_STILL,
         TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z,
@@ -96,8 +116,17 @@ public final class TrailVariables
         List<ExposedVariable> all = new ArrayList<>(GeneratorVariables.CONTEXT);
 
         all.addAll(INSTANCE);
+        all.addAll(PARAMS);
 
         return all;
+    }
+
+    /** A parameter as a variable; its name is the label the panel and the tracks already show. */
+    private static ExposedVariable param(String id, ValueType type, double defaultValue, String label)
+    {
+        return ExposedVariable.instance(
+            id, type, defaultValue, "bbs.ui.forms.editors.modifiers." + label, PREFIX + "param.description"
+        );
     }
 
     private static ExposedVariable instance(String id, ValueType type, double defaultValue)

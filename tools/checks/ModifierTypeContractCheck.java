@@ -1,5 +1,7 @@
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -76,6 +78,53 @@ public class ModifierTypeContractCheck
                     String key = "\"" + variable.nameKey() + "." + option + "\"";
 
                     check(english.contains(key), name + ": the enum option '" + option + "' of '" + variable.id() + "' has a label " + key + " in en_us.json");
+                }
+            }
+
+            /* Variables contract: everything a rule or a formula can reach is declared, so the catalog lists it */
+            ExposedVariableRegistry variables = ExposedVariableRegistry.INSTANCE;
+
+            for (String id : animatable)
+            {
+                check(variables.find(type, id) != null, name + ": the parameter '" + id + "' is a declared variable");
+            }
+
+            for (String id : type.getPerTargetParams())
+            {
+                boolean inFamily = false;
+
+                for (ExposedVariableFamily family : type.getVariableFamilies())
+                {
+                    inFamily |= family.paramIds().contains(id);
+                }
+
+                check(inFamily, name + ": the per-target parameter '" + id + "' has a per-limb variable in a family");
+            }
+
+            for (String component : type.getComponentMaskOptions(type.getSupportedScopes().get(0)))
+            {
+                check(variables.find(type, "mask." + component) != null, name + ": the mask component '" + component + "' is a declared variable");
+            }
+
+            if (type.supportsScope(ModifierScope.REPLAY))
+            {
+                for (String weight : List.of("weight.form", "weight.limb", "weight.replay"))
+                {
+                    check(variables.find(type, weight) != null, name + ": the scope weight '" + weight + "' is a declared variable");
+                }
+            }
+
+            for (ExposedVariable variable : variables.variablesOf(type))
+            {
+                check(english.contains("\"" + variable.nameKey() + "\""), name + ": the name of '" + variable.id() + "' has a string " + variable.nameKey());
+                check(english.contains("\"" + variable.descriptionKey() + "\""), name + ": the description of '" + variable.id() + "' has a string " + variable.descriptionKey());
+            }
+
+            for (ExposedVariableFamily family : type.getVariableFamilies())
+            {
+                for (String key : List.of(family.titleKey(), family.nameKey(), family.descriptionKey()))
+                {
+                    check(english.contains("\"" + key + "\""), name + ": the family '" + family.id() + "' has a string " + key);
                 }
             }
 

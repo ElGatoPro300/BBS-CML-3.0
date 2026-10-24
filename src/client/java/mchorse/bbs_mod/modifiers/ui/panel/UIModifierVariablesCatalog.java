@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierBindingVariables;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -104,6 +105,11 @@ public class UIModifierVariablesCatalog extends UIElement
         for (UISection section : sections)
         {
             this.add(section);
+        }
+
+        if (type instanceof VariablesModifierType)
+        {
+            this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DECLARED_NOTE).color(Colors.setA(Colors.WHITE, 0.6F), true));
         }
 
         if (ModifierBindingVariables.applies(type))

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
@@ -35,6 +36,16 @@ public class VariablesModifierType implements IModifierType
     public List<String> getAnimatableParams()
     {
         return List.of("enabled");
+    }
+
+    /* The variables it declares are per instance and listed in its own panel; this is the only fixed one. */
+    @Override
+    public List<ExposedVariable> getExposedVariables()
+    {
+        return List.of(ExposedVariable.instance(
+            "enabled", ExposedVariable.ValueType.BOOL, 1D,
+            "bbs.ui.forms.editors.modifiers.enabled", "bbs.ui.forms.editors.modifiers.var.variables.enabled.description"
+        ));
     }
 
     @Override

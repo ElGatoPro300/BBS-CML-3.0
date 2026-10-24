@@ -155,6 +155,28 @@ comment in the type class) covering:
     advanced users customise the rest. See
     [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md).
 
+    **Every value a rule or a formula can reach is a declared variable**, so the
+    catalog lists it (enforced by `tools/check_modifier_type_contract.py`):
+
+    | What the modifier has | What it declares |
+    |---|---|
+    | Each animatable parameter (`getAnimatableParams()`), `enabled` and `envelope` included | A variable with the parameter's id (the id a rule writes to) |
+    | A per-target parameter (`getPerTargetParams()`) | A parameter of a family `limb.<bone>.<param>` (`getVariableFamilies()`); the per-binding extras of a REPLAY-scope type come from its bindings |
+    | A component mask (`getComponentMaskOptions`) | `mask.<component>` for each component |
+    | The REPLAY scope | `weight.form`, `weight.limb`, `weight.replay` |
+    | A Limb scope | Nothing more: the bone set is the rule target `targets` |
+
+    Ids, what each one changes and how a rule combines with the keyed value (the
+    keyed value is the base, `Set` replaces it, `Add` and the others change it,
+    weights stay between 0 and 1): see `ModifierTargetOverrides` and the plan
+    "every parameter of a modifier is a listed variable" in the blueprint. A
+    variable's name and description (and a family's title) need a string in
+    `en_us.json`, and in the other 21 languages with the rest of the change; a
+    parameter may reuse the label its panel already shows as its name. A variable
+    that is also a keyable parameter is one target, not two. The Variables modifier is
+    the exception that proves the rule: the variables it declares are per instance and
+    listed in its own panel, so its catalog says so and lists only `enabled`.
+
     **Three levels of variables:**
 
     | Level | Who can read it |
@@ -536,6 +558,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-04-04 | Mirrored empty modifier tracks; limb bone vs geometry requirements |
 | 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |
 | 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |
+| 2026-10-24 | Authoring contract item 12: every parameter, per-target value, mask component and scope weight is a declared variable (checked by `ModifierTypeContractCheck`) |
 | 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |
 | 2026-10-19 | Trail / Variables operator and author guide linked (D0) |
 | 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |

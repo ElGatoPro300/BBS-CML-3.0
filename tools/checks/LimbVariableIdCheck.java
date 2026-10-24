@@ -159,7 +159,8 @@ public class LimbVariableIdCheck
         check(count(targets, "s1", "amount") == 1, "a parameter that is also a variable is listed once");
         check(count(targets, "s1", "weight.form") == 1 && count(targets, "s1", "weight.limb") == 1 && count(targets, "s1", "weight.replay") == 1, "the scope weights are targets");
         check(count(targets, "s1", "mask.translate_x") == 1 && count(targets, "s1", "mask.pivot_z") == 1, "the component masks are targets");
-        check(count(targets, "t1", "delay") == 2, "a generator keeps its per-copy variable beside the parameter");
+        check(count(targets, "t1", "delay") == 1, "a variable that is also a parameter is listed once, even on a generator");
+        check(count(targets, "t1", "min_opacity") == 1 && count(targets, "t1", "threshold.min_distance") == 1, "the Trail parameters and its instance variables are targets");
         check(ModifierRuleTargets.typeOfTarget(shakeModifier, "weight.form") == ValueType.FLOAT, "a weight is a number");
 
         ModifierRuleTargets.LimbMatch phaseMatch = ModifierRuleTargets.matchLimb(shakeModifier, "limb.Head.phase");
