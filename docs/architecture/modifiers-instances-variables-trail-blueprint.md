@@ -927,3 +927,39 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Cause (from the diff against master, not seen in game).** `BaseFilmController#startRenderFrame` called `FilmModifierPlayback#applyEntityTransformOverlays` **for every replay on every render frame**. That method writes the position and the four angles of the entity from the keyframes (plus the Shake offset) and pins the previous values equal to the current ones. Without any Replay modifier it still erased the movement the walking animation is made from, and it overwrote the actor the player controls with the keyframes, which master only does through `replay.keyframes.apply` and not for the controlled actor. `syncActorAngles` did the same with the angles of actor entities.
 - **Fix.** `ModifierReplayOverlay#entityTransformTracks` lists the transform tracks (`x`, `y`, `z`, `yaw`, `pitch`, `headYaw`, `bodyYaw`) that an active Replay Shake is bound to. The render path writes only those tracks, and nothing at all when there are none, so a film without such a binding behaves as on master. `replayDrivesEntity` (overridden in `FilmEditorController` with the same rule as `applyReplay`) keeps the controlled actor out unless it is being recorded. Trail copies still write the whole transform: they need the position of their time and put the original's back afterwards. `ReplayOrderCheck` covers the tracks a Shake is bound to.
 - **Limit.** A replay that does have a Replay Shake on a position or an angle still has that track written with the previous value pinned to the current one while the Shake exists, so its walking animation can still be affected on that track; the angles that turn the head are handled by the offsets above.
+
+## Plan: every parameter of a modifier is a listed variable (V-L0 ✅, V-L1 to V-L4 pending)
+
+**The gap (read in the code).** A modifier type declares its variables with `getExposedVariables()` (a fixed list per type). Shake and Outline now declare their base parameters (`ShakeVariables`, `OutlineVariables`), and a rule could already write to any `getAnimatableParams()` parameter through `ModifierRuleTargets#list`. What stays outside the variable system are the **per-target** values, which are keyed tracks read straight from the keyframes and never pass through `ModifierOverrides`:
+
+| Value | Where it is read | Reached by rules |
+|---|---|---|
+| Per-limb extra of a param (Shake `phase/limb/<path>`) | `ModifierPerTargetTracks#resolveLimb` | no |
+| Per-binding extra of a param (`phase/bindings/<id>`, with bones) | `ModifierPerTargetTracks#resolveBinding`, `resolveBindingBone` | no |
+| Scope weights (form, limb, replay) | `ModifierAmountScopeMti`, `ModifierScopeWeights` | no |
+| Per-limb weights (`targets/<path>`) | `ModifierTargetWeights#resolve` | only membership (`TARGETS_PARAM`) |
+| Replay companion weights and masks | `ModifierReplayCompanionWeights` | no |
+| Component mask | `ModifierTransformComponent` | no |
+| Trail per-limb transform | `TrailLimbVariable` | yes, with its own naming and parser |
+
+**Goal.** Every value a modifier reads from the timeline is a variable that the catalog lists and that rules (and so the Variables modifier) can write, for every modifier type, with one mechanism instead of the Trail's own.
+
+### V-L0 decisions ✅ (naming contract)
+
+| # | Decision |
+|---|---|
+| D-L1 | **Families.** Besides the fixed list, a type declares *families* of variables: a prefix, the parameters it covers, a value type and a default. A family stands for as many variables as targets exist (limbs, bindings), so the catalog shows one row per family with a generic example, never one row per bone. |
+| D-L2 | **What identifies a limb.** A limb target is the body-part chain plus the bone (`LimbTarget`: `bp/<uid>/limb/<bone>`), because two forms in one stack can both have a bone called `Head`. Inside one model the name is the key (`Model#namedGroups`), so a duplicate name in a single model is not addressable today by the per-limb tracks either; it is not handled. |
+| D-L3 | **Variable ids.** Limb of the owner form: `limb.<bone>.<param>` (`limb.Head.phase`). Limb of a body part: `bp.<uid>.limb.<bone>.<param>`. The pseudo-bone "base of the form" is `limb.self.<param>`. Binding: `binding.<id>.<param>`. Weights: `weight.form`, `weight.limb`, `weight.replay`, `weight.limb.<path>`. Masks: `mask.<component>`. |
+| D-L4 | **Parsing.** From the end, with the parameter ids the family knows (as `TrailLimbVariable` does with `.transform.`), so bone names with dots keep working. `LimbTarget` already rejects `/` in names. A bone literally called `self` collides with the pseudo-bone: the family reports it as the pseudo-bone (documented limit). |
+| D-L5 | **The user never types an id.** The body-part uid is generated and not shown; the UI already writes `Sword › head` for a target (`ModifierLimbTargetLabels`). Rules pick targets with the form tree selector, so the id is produced by the selection and shown with its readable label. Nothing in a formula needs to read a per-limb variable by hand: formulas read declared and published variables, per-limb ones are write targets of rules. |
+| D-L6 | **Rule semantics.** A rule on a weight or on a per-target extra starts from the value of the keyframes and applies its operation (`Set` replaces it, `Add` or `Multiply` change it), the same as the base parameters through `ModifierOverrides#apply`. Weights are clamped to 0..1 after the rule. Without rules nothing changes. |
+| D-L7 | **Trail migration.** `TrailLimbVariable` moves to the same mechanism. The old ids saved in rules keep working through a `migrate` step (as `TrailVariables#migrate` does), and the Trail ids gain the body-part chain only when the target is in a body part. |
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **V-L0** ✅ | **Low** | The decisions above. Docs only. | This section is agreed. |
+| **V-L1** | **Medium-high** | Domain: `ExposedVariable` families in `IModifierType` and `ExposedVariableRegistry#find`; the `limb.` parser shared with the Trail; `TrailLimbVariable` migrated with a `migrate` for saved ids. A pure check: parse and build ids with dotted bone names, body-part chains, `self`, and old Trail ids. | The check passes, `compileClientJava` builds, and the Trail rules behave as before. |
+| **V-L2** | **High** | Runtime: `ModifierPerTargetTracks`, `ModifierTargetWeights`, `ModifierReplayCompanionWeights`, scope weights and the component mask read through `ModifierOverrides` (the keyframe value is the base). A check: a rule over `limb.Head.phase` and over a weight with `Set` and `Add`, clamping, and "no rules, same result". | The check passes; in game, a rule changes the phase of one limb and the weight of a limb. |
+| **V-L3** | **Medium** | Rule targets list the families (a picker with the form tree selector, grouped); the catalog shows one row per family with `limb.<bone>.<param>` as the example; strings in the 22 languages. | A rule can target `limb.Head.phase` from the picker; the Shake catalog shows the families. |
+| **V-L4** | **Medium** | Outline and Trail companions follow the same approach; the Variables modifier's catalog explains that its variables are declared per instance; a check that fails when a registered type has a keyed channel without a variable; `how-to-modifier.md` updated. | The check passes for the four registered types. |
