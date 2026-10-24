@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete.** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -83,7 +83,7 @@ One phase per request.
 | **C5** ✅ | **Medium** | Triangle shape and `anchor_bottom`; the form-relative default (FORM space) confirmed on non-humanoid models. | A mask covers the whole form by default. |
 | **C6** ✅ | **High** | Migration of `color_effects` and removal of the old value, editor, keyed track and strings. | A form, a model block and a film saved with `color_effects` open with the modifiers and look the same. |
 | **C7** ✅ (part) | **Medium** | Cost: skip an effect that cannot show, skip the redraw when the mask volume misses the bounds of the form, discard at weight 0, restricted bone redraw when a mask covers few bones. | Measured frame time with a large form and a small mask is close to the form without the effect. |
-| **C8** (a, b, c ✅) | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
+| **C8** ✅ | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
 | **C9** | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
 | **C10** | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
 
@@ -270,3 +270,11 @@ C8 is four phases (Block and Item, Structure, flat forms, framebuffer); this is 
 - **Shader packs:** as in C8a, with a pack active in the world the effects are left out and the alpha still applies.
 - **Checks:** none new (render code on the shared plan); the build passes.
 - **Not verified in game:** a Billboard (with a texture and with a video) and an Extruded form with grade, tint, paint, glow, luminous paint, masks and alpha, soft and No shading, picking; the alpha on a Label.
+
+## 20. C8d implementation notes ✅ (Framebuffer form)
+
+- **Treated like a billboard, as designed:** the effects act on the image the framebuffer form shows, not on the forms drawn into it. `FramebufferFormRenderer#renderQuad` takes the plan like `BillboardFormRenderer` does: the opacity goes to the colour, and the quad is drawn once per pass (`drawEffects`) through `VanillaFormColorPass`, with the quad corners and a thin slab as bounds. The soft and No shading queues replay the same snapshot.
+- **The forms inside** keep their own colour modifiers (they are drawn into the framebuffer by their own renderers, before the image is shown).
+- **Limits:** with a shader pack in the world the effects are left out (alpha still applies); picking draws no effect.
+- **Checks:** none new (render code on the shared plan); the build passes.
+- **Not verified in game:** a Framebuffer form with grade, tint, paint, glow, luminous paint, masks and alpha, soft and No shading, and a child form with its own effects inside.

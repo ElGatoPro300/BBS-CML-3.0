@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -15,6 +16,8 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -361,21 +364,48 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
+        /* The colour modifiers act on the image of the framebuffer like on a billboard: the opacity goes to the
+         * colour, the effects are drawn as passes of the quad */
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+        color.a = formPlan.alphaOfForm(color.a);
+
+        ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
+        ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders::getModel, drawStack, color, quadXY, uvXY, overlay, light)))
+            () -> this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light)))
         {
             return;
         }
 
-        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light);
+        Runnable draw = () -> this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light);
 
         /* A soft quad is drawn later, back to front, sorted by where the camera looks at its face; it does not write depth. */
         if (!SoftFlatDraw.tryDefer(color.a, ui, picking, false, () -> this.faceDistanceSq(drawStack, quadXY), draw))
         {
             draw.run();
         }
+    }
+
+    /** The quad once per pass of the colour effects; with none it is the one draw there always was. */
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, (program, shade, illumination) ->
+        {
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            if (effect == null)
+            {
+                this.drawQuad(format, texture, shader, drawStack, shade, quadXY, uvXY, overlay, illumination);
+            }
+            else
+            {
+                this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination);
+            }
+        });
     }
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
