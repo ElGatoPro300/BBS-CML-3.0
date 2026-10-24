@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "Gewicht (0 bis 1) eines Kanals, eines Knochens oder einer Maskenkomponente einer Replay-Bindung. Es startet bei den Keyframes; eine Regel ändert es, und das Ergebnis bleibt zwischen 0 und 1. Standard 1.",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<bindung>.weight.<channel|bone|mask>.<name>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "Die Variablen, die dieser Modifikator deklariert, stehen in seinem eigenen Panel. Sie gelten pro Instanz und gehören daher nicht zu dieser festen Liste.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "Beispiele",
     "bbs.ui.forms.editors.noshading_shaders": "Keine Schattierung (Shader)",
     "bbs.ui.forms.editors.structure.fluid": "Flüssigkeiten rendern",
     "bbs.ui.forms.editors.structure.hitbox": "Solide Hitbox",

@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "น้ำหนัก (0 ถึง 1) ของช่อง กระดูก หรือส่วนประกอบมาสก์ของการผูก Replay เริ่มจากคีย์เฟรม กฎจะเปลี่ยนค่านี้ และผลลัพธ์จะอยู่ระหว่าง 0 ถึง 1 ค่าเริ่มต้น 1",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<การผูก>.weight.<channel|bone|mask>.<ชื่อ>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "ตัวแปรที่ตัวปรับแต่งนี้ประกาศจะแสดงอยู่ในแผงของมันเอง ตัวแปรเหล่านี้เป็นของแต่ละอินสแตนซ์ จึงไม่อยู่ในรายการคงที่นี้",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "ตัวอย่าง",
     "bbs.ui.forms.editors.noshading_shaders": "ไม่มีการแรเงา (เชเดอร์)",
     "bbs.ui.forms.editors.structure.fluid": "เรนเดอร์ของเหลว",
     "bbs.ui.forms.editors.structure.hitbox": "ฮิตบ็อกซ์ที่เป็นของแข็ง",

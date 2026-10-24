@@ -887,6 +887,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.bones_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_limbs");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_DECLARED_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.declared_note");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_EXAMPLES = L10n.lang("bbs.ui.forms.editors.modifiers.variables.examples");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_extra_name");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_extra_description");

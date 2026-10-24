@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "وزن (از 0 تا 1) یک کانال، استخوان یا مؤلفهٔ ماسک در یک اتصال Replay. از کلیدفریم‌ها شروع می‌شود؛ یک قانون آن را تغییر می‌دهد و نتیجه بین 0 و 1 می‌ماند. پیش‌فرض 1.",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<اتصال>.weight.<channel|bone|mask>.<نام>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "متغیرهایی که این تغییردهنده اعلام می‌کند در پنل خودش فهرست شده‌اند. آن‌ها مخصوص هر نمونه‌اند، پس بخشی از این فهرست ثابت نیستند.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "نمونه‌ها",
     "bbs.ui.forms.editors.noshading_shaders": "بدون سایه‌زنی (shaders)",
     "bbs.ui.forms.editors.structure.fluid": "رندر مایع‌ها",
     "bbs.ui.forms.editors.structure.hitbox": "هیت باکس جامد",

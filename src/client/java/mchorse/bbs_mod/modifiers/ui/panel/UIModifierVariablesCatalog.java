@@ -31,6 +31,12 @@ public class UIModifierVariablesCatalog extends UIElement
     private static final int GAP = 6;
     private static final Pattern AXIS = Pattern.compile("(.+)_[xyz]");
 
+    /* Written ids as a rule or a formula names them, for a binding with the id b1 and a bone arm */
+    private static final List<String> EXTRA_EXAMPLES = List.of("var.binding.b1.phase", "var.binding.b1.bone.arm.phase");
+    private static final List<String> WEIGHT_EXAMPLES = List.of(
+        "var.binding.b1.weight.channel.x", "var.binding.b1.weight.bone.arm", "var.binding.b1.weight.mask.rotate_x"
+    );
+
     public UIModifierVariablesCatalog(IModifierType type)
     {
         super();
@@ -174,15 +180,15 @@ public class UIModifierVariablesCatalog extends UIElement
 
         if (!type.getPerTargetParams().isEmpty())
         {
-            box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_DESCRIPTION, gray));
+            box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_DESCRIPTION, gray, EXTRA_EXAMPLES));
         }
 
-        box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_DESCRIPTION, gray));
+        box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_DESCRIPTION, gray, WEIGHT_EXAMPLES));
 
         return box;
     }
 
-    private UIElement bindingEntry(IKey name, IKey description, int gray)
+    private UIElement bindingEntry(IKey name, IKey description, int gray, List<String> examples)
     {
         UIElement box = new UIElement();
 
@@ -191,6 +197,12 @@ public class UIModifierVariablesCatalog extends UIElement
         box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
         box.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
         box.add(new UIText().text(description).color(gray, true));
+        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_EXAMPLES).color(Colors.WHITE, true));
+
+        for (String example : examples)
+        {
+            box.add(new UIText().text(IKey.constant(example)).color(gray, true));
+        }
 
         return box;
     }

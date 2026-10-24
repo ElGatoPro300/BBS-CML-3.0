@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "Replay 綁定的某個通道、骨骼或遮罩分量的權重（0 到 1）。從關鍵影格開始；規則會改變它，結果始終保持在 0 到 1 之間。預設為 1。",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<綁定>.weight.<channel|bone|mask>.<名稱>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "此修改器宣告的變數列在它自己的面板中。它們屬於每個實例，因此不在這個固定清單中。",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "範例",
     "bbs.ui.forms.editors.noshading_shaders": "無陰影（著色器）",
     "bbs.ui.forms.editors.structure.fluid": "渲染流體",
     "bbs.ui.forms.editors.structure.hitbox": "堅固的碰撞箱",

@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "Вага (від 0 до 1) каналу, кістки або компонента маски прив'язки Replay. Починається з ключових кадрів; правило змінює значення, і результат лишається між 0 і 1. За замовчуванням 1.",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<прив'язка>.weight.<channel|bone|mask>.<ім'я>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "Змінні, які оголошує цей модифікатор, перелічені в його власній панелі. Вони належать кожному екземпляру, тому не входять до цього фіксованого списку.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "Приклади",
     "bbs.ui.forms.editors.noshading_shaders": "Без затінення (шейдери)",
     "bbs.ui.forms.editors.structure.fluid": "Рендер рідини",
     "bbs.ui.forms.editors.structure.hitbox": "Твердий хітбокс",

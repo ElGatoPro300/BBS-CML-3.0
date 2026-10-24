@@ -1763,6 +1763,7 @@
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "Las variables que declara este modificador aparecen en su propio panel. Son de cada instancia, por eso no forman parte de esta lista fija.",
     "bbs.ui.forms.editors.modifiers.variables.default": "Por defecto: %s",
     "bbs.ui.forms.editors.modifiers.variables.empty": "Este modificador aún no expone variables.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "Ejemplos",
     "bbs.ui.forms.editors.modifiers.variables.kind_context": "Contexto (solo lectura)",
     "bbs.ui.forms.editors.modifiers.variables.kind_instance": "Instancia (escribible por reglas)",
     "bbs.ui.forms.editors.modifiers.variables.limb_description": "Traslación (unidades del editor de poses), rotación (grados) y escala de un hueso de esta copia. Tipo: translate, rotate o scale; eje: x, y o z. Por defecto 0, 0 y 1. Las reglas las escriben y las fórmulas las leen.",

@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "Egy Replay-kötés csatornájának, csontjának vagy maszkösszetevőjének súlya (0-tól 1-ig). A kulcskockákból indul; egy szabály módosítja, és az eredmény 0 és 1 között marad. Alapértelmezés: 1.",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<kötés>.weight.<channel|bone|mask>.<név>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "A módosító által deklarált változók a saját paneljén vannak felsorolva. Példányonkéniek, ezért nem részei ennek a rögzített listának.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "Példák",
     "bbs.ui.forms.editors.noshading_shaders": "Nincs árnyékolás (árnyékolók)",
     "bbs.ui.forms.editors.structure.fluid": "Rendeljen folyadékokat",
     "bbs.ui.forms.editors.structure.hitbox": "Szilárd hitbox",

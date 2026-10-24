@@ -1557,6 +1557,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "משקל (מ-0 עד 1) של ערוץ, עצם או רכיב מסכה בקישור Replay. מתחיל מפריימי המפתח; כלל משנה אותו והתוצאה נשארת בין 0 ל-1. ברירת מחדל 1.",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<קישור>.weight.<channel|bone|mask>.<שם>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "המשתנים שהמשנה הזה מצהיר עליהם מופיעים בפאנל שלו. הם פר-מופע, ולכן אינם חלק מהרשימה הקבועה הזו.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "דוגמאות",
     "bbs.ui.forms.editors.structure.fluid": "טנדר נוזלים",
     "bbs.ui.forms.editors.structure.hitbox": "בוקס מוצק",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "כאשר הוא פעיל על בלוק דגם, בונה קופסת התנגשות מוצקה התואמת את בלוקים של המבנה.",

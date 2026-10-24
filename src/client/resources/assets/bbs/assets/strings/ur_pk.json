@@ -1563,6 +1563,7 @@
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_description": "Replay بائنڈنگ کے کسی چینل، ہڈی یا ماسک جزو کا وزن (0 سے 1)۔ یہ کی فریمز سے شروع ہوتا ہے؛ ایک اصول اسے بدلتا ہے اور نتیجہ 0 اور 1 کے درمیان رہتا ہے۔ ڈیفالٹ 1۔",
     "bbs.ui.forms.editors.modifiers.variables.binding_weight_name": "var.binding.<بائنڈنگ>.weight.<channel|bone|mask>.<نام>",
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "اس ترمیم کنندہ کے اعلان کردہ متغیرات اس کے اپنے پینل میں درج ہیں۔ وہ ہر مثال کے لیے الگ ہیں، اس لیے اس مقررہ فہرست کا حصہ نہیں۔",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "مثالیں",
     "bbs.ui.forms.editors.noshading_shaders": "کوئی شیڈنگ نہیں (شیڈر)",
     "bbs.ui.forms.editors.structure.fluid": "رینڈر سیال",
     "bbs.ui.forms.editors.structure.hitbox": "ٹھوس ہٹ باکس",

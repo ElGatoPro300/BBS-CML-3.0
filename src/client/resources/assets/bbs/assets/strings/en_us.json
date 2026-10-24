@@ -1763,6 +1763,7 @@
     "bbs.ui.forms.editors.modifiers.variables.declared_note": "The variables this modifier declares are listed in its own panel. They are per instance, so they are not part of this fixed list.",
     "bbs.ui.forms.editors.modifiers.variables.default": "Default: %s",
     "bbs.ui.forms.editors.modifiers.variables.empty": "This modifier exposes no variables yet.",
+    "bbs.ui.forms.editors.modifiers.variables.examples": "Examples",
     "bbs.ui.forms.editors.modifiers.variables.kind_context": "Context (read-only)",
     "bbs.ui.forms.editors.modifiers.variables.kind_instance": "Instance (writable by rules)",
     "bbs.ui.forms.editors.modifiers.variables.limb_description": "Translation (pose editor units), rotation (degrees) and scale of one bone of this copy. Kind: translate, rotate or scale; axis: x, y or z. Defaults 0, 0 and 1. Rules write them, formulas read them.",
