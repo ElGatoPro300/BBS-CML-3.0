@@ -20,6 +20,7 @@
 | **Modifiers API lands early** | Block **J** is a near-term foundation, not a late “nice to have”. Addons and new VFX should target the modifier registry / timeline. |
 | **Color masks → modifiers** | Paint, glow, color grade / transforms, and related color-mask UX are **not** re-ported as the old 2.2 form-property UI. They become **modifier types** (stackable; apply to form / body part / limb per the modifiers design). |
 | **Outline + illusions → modifiers** | Migrate off base-form-only tracks/properties so they can target body parts and limbs via the modifier stack. |
+| **Colour modifiers: concrete design** | [`color-modifiers-blueprint.md`](../architecture/color-modifiers-blueprint.md): six types (Grade, Tint, Paint, Glow, Alpha, Mask), masks as the only spatial mechanism, migration of `ColorEffects`, forms in order (Model, Block / Item, Structure, flat, framebuffer). |
 | **Color remake plan still useful** | [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md) keeps its **render / shader / pass order** guidance; ownership + editor surface shift to modifiers. Adjust that doc when implementing (UI/ownership sections), do not discard the pipeline order. |
 | **Existing 3.0 model color effects** | [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md) / `ColorEffects` may remain transitional or fold into modifier types — decide at claim time for **J**/**B**, do not double-ship forever. |
 
