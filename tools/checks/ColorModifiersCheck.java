@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -317,6 +318,28 @@ public class ColorModifiersCheck
 
         check(crowded.plan().steps().size() == ColorPassPlan.MAX_STEPS, "the effects of a form are limited to " + ColorPassPlan.MAX_STEPS);
         check(crowded.plan().steps().get(0).masks().size() == ColorMaskComposer.MAX_MASKS, "the masks of an effect are limited to " + ColorMaskComposer.MAX_MASKS);
+
+        /* The pick mode that chooses modifier instances on the timeline */
+        InstancePickState pick = new InstancePickState();
+        java.util.List<String> chosen = new java.util.ArrayList<>();
+        int[] ended = {0};
+
+        check(!pick.pick("a") && !pick.isActive(), "pick: an inactive mode consumes nothing");
+        check(!pick.highlights("a"), "pick: nothing is highlighted while inactive");
+        pick.begin((id) -> id.startsWith("fx"), chosen::add, () -> ended[0]++);
+        check(pick.isActive() && pick.highlights("fx1") && !pick.highlights("mask"), "pick: the eligible instances are highlighted");
+        check(pick.pick("fx1") && pick.pick("mask") && pick.pick("") && chosen.equals(List.of("fx1")), "pick: every click is consumed and only the eligible one is chosen");
+        check(pick.pick("fx1") && chosen.equals(List.of("fx1", "fx1")) && pick.isActive(), "pick: the mode stays active so more can be chosen");
+        pick.cancel();
+        check(!pick.isActive() && ended[0] == 1 && !pick.highlights("fx1"), "pick: cancel leaves the mode and tells who started it");
+        pick.cancel();
+        check(ended[0] == 1, "pick: cancelling twice tells once");
+        pick.hover("fx2");
+        check(pick.highlights("fx2") && !pick.highlights("fx1"), "pick: a hovered instance is highlighted without the mode");
+        pick.clearHover("fx1");
+        check(pick.highlights("fx2"), "pick: clearing another instance keeps the hover");
+        pick.clearHover("fx2");
+        check(!pick.highlights("fx2"), "pick: clearing the hovered instance removes it");
 
         System.out.println(failures == 0 ? "ColorModifiersCheck OK" : failures + " failure(s)");
 

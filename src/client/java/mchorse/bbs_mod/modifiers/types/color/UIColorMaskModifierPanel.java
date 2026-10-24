@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -43,6 +44,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     public final UIToggle anchorBottom;
 
     private final UIElement targets = UI.column(2);
+    private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
     public UIColorMaskModifierPanel()
     {
@@ -130,6 +132,81 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     }
 
     @Override
+    public void fill(Modifier modifier)
+    {
+        /* Another modifier or another mask: the mode that was running belongs to the previous one */
+        if (this.instancePick != null)
+        {
+            this.instancePick.cancel();
+        }
+
+        super.fill(modifier);
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        if (this.instancePick != null)
+        {
+            this.instancePick.cancel();
+        }
+
+        super.removeFromParent();
+    }
+
+    /** Starts the mode in which the colour effects are clicked on the timeline, or leaves it. */
+    private void togglePick()
+    {
+        if (this.instancePick == null || this.color == null)
+        {
+            return;
+        }
+
+        if (this.instancePick.isActive())
+        {
+            this.instancePick.cancel();
+
+            return;
+        }
+
+        this.instancePick.begin(
+            (id) -> this.candidate(id) != null,
+            (id) ->
+            {
+                this.toggleTarget(id);
+                this.rebuildTargets();
+            },
+            () -> this.pickButton.label = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK
+        );
+        this.pickButton.label = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK_DONE;
+    }
+
+    private Modifier candidate(String instanceId)
+    {
+        for (Modifier effect : ColorMaskModifierTargets.candidates(this.hostModifiers()))
+        {
+            if (effect.instanceId.get().equals(instanceId))
+            {
+                return effect;
+            }
+        }
+
+        return null;
+    }
+
+    private void toggleTarget(String id)
+    {
+        Set<String> next = new HashSet<>(this.color.colorTargets.get());
+
+        if (!next.remove(id))
+        {
+            next.add(id);
+        }
+
+        this.color.colorTargets.set(next);
+    }
+
+    @Override
     protected void fillTypeFields()
     {
         if (this.color == null)
@@ -168,6 +245,12 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     {
         this.targets.removeAll();
 
+        /* Only a timeline has tracks to click */
+        if (this.instancePick != null)
+        {
+            this.targets.add(this.pickButton);
+        }
+
         List<Modifier> effects = ColorMaskModifierTargets.candidates(this.hostModifiers());
 
         if (effects.isEmpty())
@@ -181,21 +264,17 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(effect.getType());
             String name = descriptor == null ? effect.getType().toString() : descriptor.getDisplayName().get();
             String id = effect.instanceId.get();
-            UIToggle toggle = new UIToggle(IKey.constant((i + 1) + ". " + name), this.color.colorTargets.get().contains(id), (b) ->
-            {
-                Set<String> next = new HashSet<>(this.color.colorTargets.get());
-
-                if (b.getValue())
+            int accent = descriptor == null ? Colors.WHITE : descriptor.getMenuAccentColor();
+            UIToggle toggle = new UIColorTargetToggle(
+                IKey.constant((i + 1) + ". " + name), this.color.colorTargets.get().contains(id), id, accent, this.instancePick,
+                (b) ->
                 {
-                    next.add(id);
+                    if (b.getValue() != this.color.colorTargets.get().contains(id))
+                    {
+                        this.toggleTarget(id);
+                    }
                 }
-                else
-                {
-                    next.remove(id);
-                }
-
-                this.color.colorTargets.set(next);
-            });
+            );
 
             this.targets.add(toggle);
         }

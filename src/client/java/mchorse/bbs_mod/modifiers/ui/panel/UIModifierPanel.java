@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
@@ -74,6 +75,8 @@ public abstract class UIModifierPanel extends UIElement
     protected ModifierAnimatableSink animatableSink;
     /** Film Replay track-pick session; null in form editor (PROPERTIES picker is R4). */
     protected ModifierTrackPickInteraction trackPickInteraction;
+    /** The mode that chooses modifier instances on the timeline, or {@code null} where there is no timeline. */
+    protected InstancePickState instancePick;
     /**
      * Film Add-binding wizard launcher. When present, {@link #beginAddBinding()}
      * opens family → category → Channels pick (not the form value list).
@@ -590,6 +593,11 @@ public abstract class UIModifierPanel extends UIElement
     public void setHostModifiers(Supplier<List<Modifier>> hostModifiers)
     {
         this.hostModifiers = hostModifiers == null ? List::of : hostModifiers;
+    }
+
+    public void setInstancePick(InstancePickState instancePick)
+    {
+        this.instancePick = instancePick;
     }
 
     protected final List<Modifier> hostModifiers()

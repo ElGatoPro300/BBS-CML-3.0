@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
@@ -36,6 +37,7 @@ import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -90,6 +92,8 @@ public class UIModifiersTimelineView extends UIElement
     public final UIModifierList tracks;
     public final ModifierTrackListModel trackModel;
     public final UIKeyframeEditor keyframeEditor;
+    /** The mode in which the tracks of modifiers are clicked to choose instances (the targets of a Color Mask). */
+    public final InstancePickState instancePick = new InstancePickState();
 
     private final ModifierTimelineHost host;
     private final ModifierTrackHeaderChrome headerChrome;
@@ -157,6 +161,10 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.afterBulkTickMutation(this::onModifierBulkTickMutation);
         this.keyframeEditor.view.preSubmitKeyframes(this::finalizeModifierColumnMerges);
         this.keyframeEditor.view.groupCollapseListener(this::onModifierGroupCollapsed);
+        this.keyframeEditor.view.trackPickHandler((sheet) -> this.instancePick.pick(ModifierKeyframePaths.extractInstanceId(sheet.id)));
+        this.keyframeEditor.view.trackPickHighlight((sheet) -> this.instancePick.highlights(ModifierKeyframePaths.extractInstanceId(sheet.id)));
+        this.keyframeEditor.view.trackPickActive(this.instancePick::isActive);
+        this.keyframeEditor.view.trackPickCancel(this.instancePick::cancel);
         this.keyframeEditor.view.cacheSheetExpander(new ModifierColumnCacheExpander(
             this.host::getModifierKeyframes,
             () -> this.trackModel
@@ -460,6 +468,11 @@ public class UIModifiersTimelineView extends UIElement
         this.syncBoundTimelineInspector();
         super.render(context);
         this.renderEmptyGraphState(context);
+
+        if (this.instancePick.isActive())
+        {
+            ModifierTrackPickVisuals.renderHint(context, this.keyframeEditor.view.area, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK_HINT);
+        }
     }
 
     /**
@@ -1517,6 +1530,7 @@ public class UIModifiersTimelineView extends UIElement
             this.host::onModified,
             this.host.getBindingPickLauncher()
         );
+        panel.setInstancePick(this.instancePick);
         panel.setCameraClips(this.host::getCameraClips);
         panel.setHostModifiers(() ->
         {
