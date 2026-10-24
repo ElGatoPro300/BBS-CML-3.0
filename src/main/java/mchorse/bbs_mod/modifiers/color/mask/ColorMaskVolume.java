@@ -30,6 +30,13 @@ public record ColorMaskVolume(
     private static final double EMPTY = 1.0E-9D;
 
     /**
+     * How much a volume in the FORM space grows past the bounds. The bounds touch the faces of the model that reach
+     * them (the head of a player lies on the front and back of the box), and a surface exactly on the edge flips between
+     * in and out with rounding, which shows as noise.
+     */
+    private static final double FORM_REACH = 1.001D;
+
+    /**
      * Where a volume stands once the bounds of the form are known: the centre and the half extents, in the posed
      * model-root space.
      */
@@ -132,9 +139,9 @@ public record ColorMaskVolume(
         {
             ColorBounds box = bounds == null ? ColorBounds.UNIT : bounds;
 
-            halfX *= box.sizeX();
-            halfY *= box.sizeY();
-            halfZ *= box.sizeZ();
+            halfX *= box.sizeX() * FORM_REACH;
+            halfY *= box.sizeY() * FORM_REACH;
+            halfZ *= box.sizeZ() * FORM_REACH;
             centerX = (box.minX() + box.maxX()) / 2D + this.positionX * box.sizeX();
             centerY = this.anchorBottom ? box.minY() + this.positionY * box.sizeY() : (box.minY() + box.maxY()) / 2D + this.positionY * box.sizeY();
             centerZ = (box.minZ() + box.maxZ()) / 2D + this.positionZ * box.sizeZ();

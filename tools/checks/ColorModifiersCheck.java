@@ -104,6 +104,7 @@ public class ColorModifiersCheck
 
         check(near(whole.weight(0D, 0.9D, 0D, bounds), 1F), "the whole-form box covers the centre");
         check(near(whole.weight(0.29D, 0.05D, -0.29D, bounds), 1F) && near(whole.weight(-0.29D, 1.75D, 0.29D, bounds), 1F), "the whole-form box covers the corners of the bounds");
+        check(near(whole.weight(0D, 0.9D, bounds.maxZ(), bounds), 1F) && near(whole.weight(bounds.minX(), 0.9D, 0D, bounds), 1F), "a surface lying exactly on the bounds is inside the whole-form box (no noise at the faces that define the bounds)");
         check(near(whole.weight(0D, 1.9D, 0D, bounds), 0F) && near(whole.weight(0.4D, 0.9D, 0D, bounds), 0F), "the whole-form box ends at the bounds");
         check(near(whole.weight(0D, 0.5D, 0D, null), 1F) && near(whole.weight(0D, 1.2D, 0D, null), 0F), "a form without bounds counts as the unit box");
 
