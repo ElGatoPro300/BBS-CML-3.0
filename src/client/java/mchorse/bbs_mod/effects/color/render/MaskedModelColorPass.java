@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -24,19 +26,26 @@ public final class MaskedModelColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(effects, SurfaceColor.DISABLED, 0, picking, root, program, geometry);
+        render(effects, ColorPassPlan.EMPTY, null, picking, root, program, geometry);
+    }
+
+    /** With the effects of the colour modifiers of the form, placed in {@code bounds} when their masks are relative to the form. */
+    public static void render(ColorEffects effects, ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
+    {
+        render(effects, SurfaceColor.DISABLED, 0, plan, bounds, picking, root, program, geometry);
     }
 
     public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, program, geometry);
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, ColorPassPlan.EMPTY, null, false, root, program, geometry);
     }
 
-    private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking,
-        MatrixStack root, Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
+    private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
+        boolean picking, MatrixStack root, Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
+        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2 && plan.isEmpty())
         {
             if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(program));
             else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(program));
@@ -44,7 +53,7 @@ public final class MaskedModelColorPass
             return;
         }
 
-        if (picking || (effects.isNeutral() && surface.intensity() == 0F)
+        if (picking || (effects.isNeutral() && surface.intensity() == 0F && plan.isEmpty())
             || BBSRendering.isIrisShadowPass())
         {
             geometry.accept(program);
@@ -62,6 +71,7 @@ public final class MaskedModelColorPass
         }
 
         if (!ColorMaskUniformScope.supports(shader.getGlRef())
+            || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader.getGlRef()))
             || (mode != 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsSurfaceMode") < 0))
         {
             /* An unsupported mask must never turn into a global adjustment. */
@@ -73,7 +83,8 @@ public final class MaskedModelColorPass
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
         ShaderProgram previousShader = RenderSystem.getShader();
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView, surface, mode))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView, surface, mode);
+            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), plan, bounds, rootView))
         {
             geometry.accept(() -> shader);
         }

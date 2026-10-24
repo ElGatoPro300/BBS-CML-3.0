@@ -1,10 +1,24 @@
 package mchorse.bbs_mod.modifiers.ui.client;
 
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.color.UIColorGradeModifierPanel;
+import mchorse.bbs_mod.modifiers.types.color.UIColorMaskModifierPanel;
+import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.outline.OutlineModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.trail.TrailModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierClientDescriptor;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -26,6 +40,12 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new VariablesModifierClientDescriptor());
         INSTANCE.register(new TrailModifierClientDescriptor());
         INSTANCE.register(new OutlineModifierClientDescriptor());
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorGradeModifierType.ID, Icons.COLOR, 0xe0537d, (m) -> m instanceof ColorGradeModifier ? new UIColorGradeModifierPanel() : null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorTintModifierType.ID, Icons.DROP, 0xd9822b, (m) -> m instanceof ColorTintModifier ? new UIColorTintModifierPanel() : null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorPaintModifierType.ID, Icons.BRUSH, 0x4f9d4f, (m) -> null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorGlowModifierType.ID, Icons.LIGHT, 0xe6c84a, (m) -> null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorAlphaModifierType.ID, Icons.VISIBLE, 0x8a8f9c, (m) -> null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorMaskModifierType.ID, Icons.SHAPES, 0x6a7fdb, (m) -> m instanceof ColorMaskModifier ? new UIColorMaskModifierPanel() : null));
     }
 
     private ModifierClientDescriptors()

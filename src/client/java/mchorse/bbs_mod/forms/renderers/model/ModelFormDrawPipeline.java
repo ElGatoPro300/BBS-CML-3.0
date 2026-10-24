@@ -17,6 +17,8 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
 import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -25,6 +27,8 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -130,19 +134,21 @@ public final class ModelFormDrawPipeline
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ColorEffects effects = this.form.colorEffects.get();
+        ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
+        ColorBounds colorBounds = colorPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy(), textures, originalMaterials),
+            this.form.noshadingOpacity.get(), effects.isNeutral() && colorPlan.isEmpty(), program, BBSShaders::getModel,
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, colorPlan, colorBounds, shapeKeys.copy(), textures, originalMaterials),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
 
         if (!this.softDraw.submit(request))
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, colorPlan, colorBounds, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
@@ -185,9 +191,9 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ColorPassPlan colorPlan, ColorBounds colorBounds, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
     {
-        return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
+        return (geometry) -> () -> ModelSurfaceColorPass.render(effects, colorPlan, colorBounds, stencilMap != null, newStack, program, color, light,
             (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run());
     }
 

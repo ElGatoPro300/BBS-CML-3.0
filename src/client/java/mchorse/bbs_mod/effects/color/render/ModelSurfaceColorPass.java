@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -28,6 +30,13 @@ public final class ModelSurfaceColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, Color color, int light, Draw draw)
     {
+        render(effects, ColorPassPlan.EMPTY, null, picking, root, program, color, light, draw);
+    }
+
+    /** With the effects of the colour modifiers of the form, placed in {@code bounds} when their masks are relative to the form. */
+    public static void render(ColorEffects effects, ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> program, Color color, int light, Draw draw)
+    {
         if (picking || BBSRendering.isIrisShadowPass())
         {
             draw.render(program, color, light);
@@ -37,7 +46,7 @@ public final class ModelSurfaceColorPass
 
         ColorEffects grading = new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(), effects.saturation(),
             effects.mask(), effects.paint(), SurfaceColor.DISABLED);
-        MaskedModelColorPass.render(grading, false, root, program, graded -> draw.render(graded, color, light));
+        MaskedModelColorPass.render(grading, plan, bounds, false, root, program, graded -> draw.render(graded, color, light));
 
         SurfaceColor glow = effects.glow();
 

@@ -10,6 +10,22 @@ uniform mat4 bbsPaintFromView;
 uniform vec3 bbsPaintShape;
 in vec3 bbsColorViewPosition;
 
+/* Colour modifiers: up to 4 effects (kind 0 tint, 1 grade), each restricted by up to 4 masks. Same limits as ColorPassPlan. */
+const int BBS_FX = 4;
+const int BBS_FX_MASKS = 4;
+uniform int bbsFxCount;
+uniform int bbsFxKind[BBS_FX];
+/* Tint: rgb and strength. Grade: brightness, contrast, hue / 360, saturation. */
+uniform vec4 bbsFxValue[BBS_FX];
+/* Tint mode: 0 multiply, 1 add, 2 replace. */
+uniform int bbsFxMode[BBS_FX];
+uniform int bbsFxMasks[BBS_FX];
+uniform mat4 bbsFxFromView[BBS_FX * BBS_FX_MASKS];
+/* Shape (0 box, 1 ellipsoid, 2 triangle), inward softness, valid volume. */
+uniform vec3 bbsFxShape[BBS_FX * BBS_FX_MASKS];
+/* Operation (0 union, 1 intersect, 2 subtract), invert, strength. */
+uniform vec3 bbsFxOp[BBS_FX * BBS_FX_MASKS];
+
 float bbsMaskWeight(mat4 fromView, vec3 shape)
 {
     if (shape.z == 0.0) return 0.0;
@@ -20,8 +36,85 @@ float bbsMaskWeight(mat4 fromView, vec3 shape)
         : smoothstep(0.0, 1.0, clamp((1.0 - radius) / shape.y, 0.0, 1.0));
 }
 
+float bbsFxMaskWeight(int index)
+{
+    vec3 shape = bbsFxShape[index];
+
+    if (shape.z == 0.0) return 0.0;
+
+    vec3 point = (bbsFxFromView[index] * vec4(bbsColorViewPosition, 1.0)).xyz;
+    float radius = shape.x < 0.5 ? max(abs(point.x), max(abs(point.y), abs(point.z)))
+        : shape.x < 1.5 ? length(point)
+        : max(max(-point.y, 2.0 * abs(point.x) + point.y), abs(point.z));
+
+    return shape.y == 0.0 ? float(radius <= 1.0)
+        : smoothstep(0.0, 1.0, clamp((1.0 - radius) / shape.y, 0.0, 1.0));
+}
+
+/* The masks of one effect in stack order: the first defines the zone, every later one applies its operation. */
+float bbsFxWeight(int effect)
+{
+    int count = min(bbsFxMasks[effect], BBS_FX_MASKS);
+    float accumulated = 1.0;
+
+    for (int i = 0; i < BBS_FX_MASKS; i++)
+    {
+        if (i >= count) break;
+
+        int index = effect * BBS_FX_MASKS + i;
+        vec3 params = bbsFxOp[index];
+        float weight = bbsFxMaskWeight(index);
+
+        if (params.y > 0.5) weight = 1.0 - weight;
+
+        weight *= params.z;
+
+        if (i == 0) accumulated = weight;
+        else if (params.x < 0.5) accumulated = max(accumulated, weight);
+        else if (params.x < 1.5) accumulated = min(accumulated, weight);
+        else accumulated = accumulated * (1.0 - weight);
+    }
+
+    return accumulated;
+}
+
+vec4 bbsApplyEffects(vec4 source)
+{
+    if (bbsFxCount == 0)
+    {
+        return source;
+    }
+
+    vec3 rgb = source.rgb;
+
+    for (int i = 0; i < BBS_FX; i++)
+    {
+        if (i >= bbsFxCount) break;
+
+        vec4 value = bbsFxValue[i];
+        vec3 result;
+
+        if (bbsFxKind[i] == 0)
+        {
+            result = bbsFxMode[i] == 1 ? rgb + value.rgb * value.a
+                : bbsFxMode[i] == 2 ? mix(rgb, value.rgb, value.a)
+                : rgb * mix(vec3(1.0), value.rgb, value.a);
+        }
+        else
+        {
+            result = bbsAdjustColor(rgb, value);
+        }
+
+        rgb = mix(rgb, result, bbsFxWeight(i));
+    }
+
+    return vec4(rgb, source.a);
+}
+
 vec4 bbsApplyColorMask(vec4 source)
 {
+    source = bbsApplyEffects(source);
+
     if (bbsColorMaskEnabled == 0)
     {
         return source;

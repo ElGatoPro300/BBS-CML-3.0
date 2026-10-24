@@ -1,0 +1,268 @@
+import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
+import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+
+import org.joml.Matrix4f;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+
+import java.nio.ByteBuffer;
+import java.util.List;
+
+/**
+ * Real transformed GLSL for the colour modifiers: a 2x2 target with a red texture, a tint or a grade drawn with masks of
+ * every shape and operation, and the count restored when the scope closes. It does not claim shader-pack validation.
+ */
+public final class ColorLayersShaderCheck
+{
+    private static final String VERTEX = """
+        #version 150
+        in vec3 iris_Position;
+        uniform mat4 iris_ModelViewMat;
+        out vec2 texCoord;
+        void main() { texCoord = vec2(0.5); gl_Position = vec4(iris_Position, 1.0); }
+        """;
+    private static final String FRAGMENT = """
+        #version 150
+        uniform sampler2D tex;
+        in vec2 texCoord;
+        out vec4 fragColor;
+        void main() { vec4 color = texture(tex, texCoord); fragColor = color; }
+        """;
+
+    private static final int[] RED = {255, 0, 0};
+    private static final int[] GREEN = {0, 255, 0};
+    private static final int[] BLUE = {0, 0, 255};
+
+    private static int failures;
+
+    private static void require(boolean condition, String message)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + message);
+        }
+    }
+
+    private static int compile(int type, String source)
+    {
+        int shader = GL20.glCreateShader(type);
+
+        GL20.glShaderSource(shader, source);
+        GL20.glCompileShader(shader);
+
+        if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == 0)
+        {
+            throw new AssertionError(GL20.glGetShaderInfoLog(shader));
+        }
+
+        return shader;
+    }
+
+    private static ColorMaskVolume box(double px, double py, double pz, double sx, double sy, double sz)
+    {
+        return new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, px, py, pz, 0D, 0D, 0D, sx, sy, sz, 0F, false);
+    }
+
+    private static ColorMaskLayer layer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength)
+    {
+        return new ColorMaskLayer(volume, op, invert, strength);
+    }
+
+    private static ColorPassPlan tint(float r, float g, float b, float strength, ColorPassPlan.TintMode mode, ColorMaskLayer... masks)
+    {
+        return new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.TINT, r, g, b, strength, mode, List.of(masks))));
+    }
+
+    /** Pixel order of glReadPixels: bottom-left, bottom-right, top-left, top-right. */
+    private static void expect(String name, int program, ColorPassPlan plan, int[]... colors)
+    {
+        try (ColorLayerUniformScope scope = new ColorLayerUniformScope(program, plan, null, new Matrix4f()))
+        {
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+
+            ByteBuffer pixels = BufferUtils.createByteBuffer(16);
+
+            GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+
+            for (int pixel = 0; pixel < 4; pixel++)
+            {
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    int actual = Byte.toUnsignedInt(pixels.get(pixel * 4 + channel));
+
+                    require(Math.abs(actual - colors[pixel][channel]) <= 1, name + ": pixel " + pixel + " channel " + channel + " was " + actual + ", expected " + colors[pixel][channel]);
+                }
+
+                require(Byte.toUnsignedInt(pixels.get(pixel * 4 + 3)) == 128, name + ": alpha preserved");
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception
+    {
+        ColorMaskShaderTransformer.Sources sources = ColorMaskShaderTransformer.transform(VERTEX, FRAGMENT);
+
+        if (!GLFW.glfwInit())
+        {
+            throw new AssertionError("GLFW unavailable");
+        }
+
+        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 2);
+        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
+
+        long window = GLFW.glfwCreateWindow(2, 2, "Layers check", 0L, 0L);
+
+        if (window == 0L)
+        {
+            throw new AssertionError("OpenGL context unavailable");
+        }
+
+        try
+        {
+            GLFW.glfwMakeContextCurrent(window);
+            GL.createCapabilities();
+            run(sources);
+        }
+        finally
+        {
+            GLFW.glfwDestroyWindow(window);
+            GLFW.glfwTerminate();
+        }
+
+        if (failures != 0)
+        {
+            System.out.println(failures + " failure(s)");
+            System.exit(1);
+        }
+
+        System.out.println("Color layers GPU: tints, grades, shapes, operations, strength, invert and cleanup passed.");
+    }
+
+    private static void run(ColorMaskShaderTransformer.Sources sources)
+    {
+        int vertex = compile(GL20.GL_VERTEX_SHADER, sources.vertex());
+        int fragment = compile(GL20.GL_FRAGMENT_SHADER, sources.fragment());
+        int program = GL20.glCreateProgram();
+
+        GL20.glAttachShader(program, vertex);
+        GL20.glAttachShader(program, fragment);
+        GL20.glBindAttribLocation(program, 0, "iris_Position");
+        GL20.glLinkProgram(program);
+
+        if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0)
+        {
+            throw new AssertionError(GL20.glGetProgramInfoLog(program));
+        }
+
+        require(ColorLayerUniformScope.supports(program), "the layer uniforms exist in the transformed program");
+
+        int vao = GL30.glGenVertexArrays();
+        int buffer = GL15.glGenBuffers();
+
+        GL30.glBindVertexArray(vao);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, new float[] {-1F, -1F, 0F, 1F, -1F, 0F, 1F, 1F, 0F, -1F, -1F, 0F, 1F, 1F, 0F, -1F, 1F, 0F}, GL15.GL_STATIC_DRAW);
+        GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, 0, 0L);
+        GL20.glEnableVertexAttribArray(0);
+
+        int texture = GL11.glGenTextures();
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+
+        ByteBuffer red = BufferUtils.createByteBuffer(4).put((byte) 255).put((byte) 0).put((byte) 0).put((byte) 128);
+
+        red.flip();
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 1, 1, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, red);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+
+        int target = GL11.glGenTextures();
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, target);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 2, 2, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
+
+        int fbo = GL30.glGenFramebuffers();
+
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, target, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GL11.glViewport(0, 0, 2, 2);
+        GL11.glDisable(GL11.GL_DITHER);
+        GL20.glUseProgram(program);
+        GL20.glUniformMatrix4fv(GL20.glGetUniformLocation(program, "iris_ModelViewMat"), false, new Matrix4f().get(new float[16]));
+
+        ColorMaskLayer left = layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, false, 1F);
+        ColorMaskLayer right = layer(box(0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, false, 1F);
+        ColorMaskLayer top = layer(box(0D, 0.5D, 0D, 4D, 1D, 4D), ColorMaskOp.INTERSECT, false, 1F);
+
+        expect("no plan", program, ColorPassPlan.EMPTY, RED, RED, RED, RED);
+        expect("an unmasked tint (multiply by green)", program, tint(0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY), new int[] {0, 0, 0}, new int[] {0, 0, 0}, new int[] {0, 0, 0}, new int[] {0, 0, 0});
+        expect("a tint replaced by blue, on the left", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, left), BLUE, RED, BLUE, RED);
+        expect("a tint with half strength", program, tint(0F, 0F, 1F, 0.5F, ColorPassPlan.TintMode.REPLACE, left), new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
+        expect("a tint added", program, tint(0F, 0.5F, 0F, 1F, ColorPassPlan.TintMode.ADD, right), RED, new int[] {255, 128, 0}, RED, new int[] {255, 128, 0});
+        expect("two masks, union", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, left, right), BLUE, BLUE, BLUE, BLUE);
+        expect("two masks, intersection with the top", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, left, top), RED, RED, BLUE, RED);
+        expect("two masks, subtraction", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE,
+            layer(box(0D, 0D, 0D, 4D, 4D, 4D), ColorMaskOp.UNION, false, 1F), layer(box(0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.SUBTRACT, false, 1F)), BLUE, RED, BLUE, RED);
+        expect("an inverted mask", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, true, 1F)), RED, BLUE, RED, BLUE);
+        expect("a mask with half strength", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, false, 0.5F)), new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
+
+        ColorMaskVolume triangle = new ColorMaskVolume(ColorMaskShape.TRIANGLE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
+
+        expect("a triangle mask (the base is in, the apex side is out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(triangle, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
+
+        ColorMaskVolume ball = new ColorMaskVolume(ColorMaskShape.ELLIPSOID, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 1.2D, 1.2D, 4D, 0F, false);
+
+        expect("an ellipsoid mask (the corners of its box are out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(ball, ColorMaskOp.UNION, false, 1F)), RED, RED, RED, RED);
+
+        ColorPassPlan grade = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.GRADE, 0F, 1F, 120F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(right))));
+
+        expect("a grade (hue 120 turns red to green) on the right", program, grade, RED, GREEN, RED, GREEN);
+
+        ColorPassPlan both = new ColorPassPlan(List.of(
+            new ColorPassPlan.Step(ColorPassPlan.Kind.TINT, 0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, List.of(left)),
+            new ColorPassPlan.Step(ColorPassPlan.Kind.GRADE, 0F, 1F, 120F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(right))
+        ));
+
+        expect("a tint and a grade together", program, both, BLUE, GREEN, BLUE, GREEN);
+
+        /* The count is back to zero outside the scope */
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+
+        ByteBuffer pixels = BufferUtils.createByteBuffer(16);
+
+        GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+
+        for (int pixel = 0; pixel < 4; pixel++)
+        {
+            require(Byte.toUnsignedInt(pixels.get(pixel * 4)) == 255 && Byte.toUnsignedInt(pixels.get(pixel * 4 + 1)) == 0, "no effect stays active after the scope");
+        }
+
+        require(GL11.glGetError() == GL11.GL_NO_ERROR, "OpenGL error");
+
+        GL30.glDeleteFramebuffers(fbo);
+        GL11.glDeleteTextures(texture);
+        GL11.glDeleteTextures(target);
+        GL15.glDeleteBuffers(buffer);
+        GL30.glDeleteVertexArrays(vao);
+        GL20.glDeleteProgram(program);
+        GL20.glDeleteShader(vertex);
+        GL20.glDeleteShader(fragment);
+    }
+}

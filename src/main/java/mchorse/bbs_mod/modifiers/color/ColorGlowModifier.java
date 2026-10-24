@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.modifiers.color;
 
-import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /** Glow: a fullbright redraw with a halo; a negative intensity darkens. Data only. */
-public class ColorGlowModifier extends Modifier
+public class ColorGlowModifier extends ColorModifier
 {
     public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);

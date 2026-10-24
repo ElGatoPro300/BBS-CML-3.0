@@ -26,6 +26,13 @@ public record ColorMaskVolume(
 
     private static final double EMPTY = 1.0E-9D;
 
+    /**
+     * Where a volume stands once the bounds of the form are known: the centre and the half extents, in the posed
+     * model-root space.
+     */
+    public record Frame(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ)
+    {}
+
     public ColorMaskVolume
     {
         shape = shape == null ? ColorMaskShape.BOX : shape;
@@ -43,40 +50,24 @@ public record ColorMaskVolume(
      */
     public float weight(double x, double y, double z, ColorBounds bounds)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !this.isFinite())
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))
         {
             return 0F;
         }
 
-        double centerX = this.positionX;
-        double centerY = this.positionY;
-        double centerZ = this.positionZ;
-        double halfX = this.sizeX / 2D;
-        double halfY = this.sizeY / 2D;
-        double halfZ = this.sizeZ / 2D;
+        Frame frame = this.frame(bounds);
 
-        if (this.space == ColorMaskSpace.FORM)
-        {
-            ColorBounds box = bounds == null ? ColorBounds.UNIT : bounds;
-
-            halfX *= box.sizeX();
-            halfY *= box.sizeY();
-            halfZ *= box.sizeZ();
-            centerX = (box.minX() + box.maxX()) / 2D + this.positionX * box.sizeX();
-            centerY = this.anchorBottom ? box.minY() + this.positionY * box.sizeY() : (box.minY() + box.maxY()) / 2D + this.positionY * box.sizeY();
-            centerZ = (box.minZ() + box.maxZ()) / 2D + this.positionZ * box.sizeZ();
-        }
-
-        if (this.anchorBottom)
-        {
-            centerY += halfY;
-        }
-
-        if (halfX < EMPTY || halfY < EMPTY || halfZ < EMPTY)
+        if (frame == null)
         {
             return 0F;
         }
 
+        double centerX = frame.centerX();
+        double centerY = frame.centerY();
+        double centerZ = frame.centerZ();
+        double halfX = frame.halfX();
+        double halfY = frame.halfY();
+        double halfZ = frame.halfZ();
         double px = x - centerX;
         double py = y - centerY;
         double pz = z - centerZ;
@@ -113,6 +104,50 @@ public record ColorMaskVolume(
         double t = Math.max(0D, Math.min(1D, (1D - radius) / this.softness));
 
         return (float) (t * t * (3D - 2D * t));
+    }
+
+    /**
+     * @param bounds the bounds of the form, used only by {@link ColorMaskSpace#FORM}; {@code null} counts as
+     *               {@link ColorBounds#UNIT}
+     * @return where the volume stands, or {@code null} when it has no size or a value is not finite
+     */
+    public Frame frame(ColorBounds bounds)
+    {
+        if (!this.isFinite())
+        {
+            return null;
+        }
+
+        double centerX = this.positionX;
+        double centerY = this.positionY;
+        double centerZ = this.positionZ;
+        double halfX = this.sizeX / 2D;
+        double halfY = this.sizeY / 2D;
+        double halfZ = this.sizeZ / 2D;
+
+        if (this.space == ColorMaskSpace.FORM)
+        {
+            ColorBounds box = bounds == null ? ColorBounds.UNIT : bounds;
+
+            halfX *= box.sizeX();
+            halfY *= box.sizeY();
+            halfZ *= box.sizeZ();
+            centerX = (box.minX() + box.maxX()) / 2D + this.positionX * box.sizeX();
+            centerY = this.anchorBottom ? box.minY() + this.positionY * box.sizeY() : (box.minY() + box.maxY()) / 2D + this.positionY * box.sizeY();
+            centerZ = (box.minZ() + box.maxZ()) / 2D + this.positionZ * box.sizeZ();
+        }
+
+        if (this.anchorBottom)
+        {
+            centerY += halfY;
+        }
+
+        if (halfX < EMPTY || halfY < EMPTY || halfZ < EMPTY)
+        {
+            return null;
+        }
+
+        return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ);
     }
 
     /** A value that is 1 on the surface of the shape in normalized coordinates and smaller inside. */

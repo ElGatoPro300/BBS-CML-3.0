@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
-import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -13,7 +15,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
 /** A spatial mask that the colour modifiers listed in {@link #colorTargets} use. It draws nothing itself. Data only. */
-public class ColorMaskModifier extends Modifier
+public class ColorMaskModifier extends ColorModifier implements IColorModifier
 {
     public final ValueString shape = new ValueString("shape", ColorMaskShape.BOX.id);
     public final ValueString space = new ValueString("space", ColorMaskSpace.FORM.id);
@@ -52,6 +54,34 @@ public class ColorMaskModifier extends Modifier
         this.add(this.invert);
         this.add(this.anchorBottom);
         this.add(this.colorTargets);
+    }
+
+    @Override
+    public void contributeColor(ColorTarget target, ModifierEnv env)
+    {
+        if (!this.reaches(target, env) || this.colorTargets.get().isEmpty())
+        {
+            return;
+        }
+
+        ColorMaskVolume volume = new ColorMaskVolume(
+            ColorMaskShape.fromId(this.shape.get()), ColorMaskSpace.fromId(this.space.get()),
+            this.value(env, "position_x", this.positionX.get()), this.value(env, "position_y", this.positionY.get()), this.value(env, "position_z", this.positionZ.get()),
+            this.value(env, "rotation_x", this.rotationX.get()), this.value(env, "rotation_y", this.rotationY.get()), this.value(env, "rotation_z", this.rotationZ.get()),
+            this.value(env, "size_x", this.sizeX.get()), this.value(env, "size_y", this.sizeY.get()), this.value(env, "size_z", this.sizeZ.get()),
+            this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get())
+        );
+
+        target.table().addMask(
+            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get())),
+            this.colorTargets.get()
+        );
+    }
+
+    @Override
+    public boolean canBeMasked()
+    {
+        return false;
     }
 
     @Override

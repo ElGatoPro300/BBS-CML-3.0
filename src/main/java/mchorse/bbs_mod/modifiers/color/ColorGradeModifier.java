@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.modifiers.color;
 
-import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /** Brightness, contrast, hue (degrees, whole turns kept) and saturation of the texture, before lighting. Data only. */
-public class ColorGradeModifier extends Modifier
+public class ColorGradeModifier extends ColorModifier implements IColorModifier
 {
     public final ValueFloat brightness = new ValueFloat("brightness", 0F);
     public final ValueFloat contrast = new ValueFloat("contrast", 1F);
@@ -18,6 +20,23 @@ public class ColorGradeModifier extends Modifier
         this.add(this.contrast);
         this.add(this.hue);
         this.add(this.saturation);
+    }
+
+    @Override
+    public void contributeColor(ColorTarget target, ModifierEnv env)
+    {
+        if (!this.reaches(target, env))
+        {
+            return;
+        }
+
+        target.table().addGrade(
+            this.instanceId.get(),
+            this.value(env, "brightness", this.brightness.get()),
+            this.value(env, "contrast", this.contrast.get()),
+            this.value(env, "hue", this.hue.get()),
+            this.value(env, "saturation", this.saturation.get())
+        );
     }
 
     @Override

@@ -1,5 +1,14 @@
 import mchorse.bbs_mod.effects.color.mask.ColorMaskEvaluator;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.ColorTable;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
@@ -220,6 +229,94 @@ public class ColorModifiersCheck
         ColorPaintModifier paint = new ColorPaintModifier();
 
         check(paint.intensity.get() == 0F && paint.colorR.get() == 1F && !paint.luminous.get(), "a new paint does nothing");
+
+        /* The plan: tints then grades, each with the masks that point at it */
+        ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
+        ColorGradeModifier grade = new ColorGradeModifier();
+        ColorTintModifier tint = new ColorTintModifier();
+        ColorMaskModifier box = new ColorMaskModifier();
+        ColorMaskModifier ball = new ColorMaskModifier();
+
+        grade.instanceId.set("g");
+        tint.instanceId.set("t");
+        box.instanceId.set("mb");
+        ball.instanceId.set("mc");
+        grade.brightness.set(0.3F);
+        tint.colorR.set(0.5F);
+        tint.mode.set("add");
+        box.colorTargets.set(java.util.Set.of("t", "g"));
+        ball.colorTargets.set(java.util.Set.of("g"));
+        ball.shape.set("ellipsoid");
+        ball.op.set("intersect");
+
+        ColorTable table = new ColorTable();
+        ColorTarget target = new ColorTarget(null, table, "");
+
+        grade.contributeColor(target, env);
+        tint.contributeColor(target, env);
+        box.contributeColor(target, env);
+        ball.contributeColor(target, env);
+
+        ColorPassPlan plan = table.plan();
+
+        check(plan.steps().size() == 2 && plan.steps().get(0).kind() == ColorPassPlan.Kind.TINT && plan.steps().get(1).kind() == ColorPassPlan.Kind.GRADE, "tints run before grades");
+        check(plan.steps().get(0).mode() == ColorPassPlan.TintMode.ADD && near(plan.steps().get(0).a(), 0.5F) && near(plan.steps().get(0).d(), 1F), "the tint values reach the plan");
+        check(near(plan.steps().get(1).a(), 0.3F) && near(plan.steps().get(1).b(), 1F) && near(plan.steps().get(1).d(), 1F), "the grade values reach the plan");
+        check(plan.steps().get(0).masks().size() == 1 && plan.steps().get(1).masks().size() == 2, "each effect gets the masks that point at it");
+        check(plan.steps().get(1).masks().get(1).op() == ColorMaskOp.INTERSECT && plan.steps().get(1).masks().get(1).volume().shape() == ColorMaskShape.ELLIPSOID, "the masks of an effect keep stack order and their values");
+
+        ColorTable none = new ColorTable();
+        ColorGradeModifier neutral = new ColorGradeModifier();
+        ColorTarget noneTarget = new ColorTarget(null, none, "");
+
+        neutral.contributeColor(noneTarget, env);
+        check(none.plan().isEmpty(), "an effect that changes nothing leaves the plan empty");
+
+        ColorTable skipped = new ColorTable();
+        ColorTarget skippedTarget = new ColorTarget(null, skipped, "");
+        ColorGradeModifier off = new ColorGradeModifier();
+        ColorGradeModifier muted = new ColorGradeModifier();
+        ColorGradeModifier limb = new ColorGradeModifier();
+        ColorGradeModifier nested = new ColorGradeModifier();
+
+        for (ColorGradeModifier each : List.of(off, muted, limb, nested))
+        {
+            each.brightness.set(0.5F);
+        }
+
+        off.enabled.set(false);
+        muted.muted.set(true);
+        limb.targetFilter.scope.set(ModifierScope.LIMB.id);
+        off.contributeColor(skippedTarget, env);
+        muted.contributeColor(skippedTarget, env);
+        limb.contributeColor(skippedTarget, env);
+        nested.contributeColor(new ColorTarget(null, skipped, "bp/1/"), env);
+        check(skipped.plan().isEmpty(), "a disabled, muted, Limb-scope or nested-form modifier does not colour the form");
+
+        ColorMaskModifier lonely = new ColorMaskModifier();
+
+        lonely.contributeColor(noneTarget, env);
+        check(none.plan().isEmpty(), "a mask that points at nothing contributes nothing");
+
+        ColorTable crowded = new ColorTable();
+        ColorTarget crowdedTarget = new ColorTarget(null, crowded, "");
+
+        for (int i = 0; i < 6; i++)
+        {
+            ColorGradeModifier extra = new ColorGradeModifier();
+
+            extra.instanceId.set("e" + i);
+            extra.brightness.set(0.1F);
+            extra.contributeColor(crowdedTarget, env);
+
+            ColorMaskModifier extraMask = new ColorMaskModifier();
+
+            extraMask.colorTargets.set(java.util.Set.of("e0"));
+            extraMask.contributeColor(crowdedTarget, env);
+        }
+
+        check(crowded.plan().steps().size() == ColorPassPlan.MAX_STEPS, "the effects of a form are limited to " + ColorPassPlan.MAX_STEPS);
+        check(crowded.plan().steps().get(0).masks().size() == ColorMaskComposer.MAX_MASKS, "the masks of an effect are limited to " + ColorMaskComposer.MAX_MASKS);
 
         System.out.println(failures == 0 ? "ColorModifiersCheck OK" : failures + " failure(s)");
 
