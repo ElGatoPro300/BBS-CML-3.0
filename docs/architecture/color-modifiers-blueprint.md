@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete.** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete, C9 ✅ (section 21).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -84,7 +84,7 @@ One phase per request.
 | **C6** ✅ | **High** | Migration of `color_effects` and removal of the old value, editor, keyed track and strings. | A form, a model block and a film saved with `color_effects` open with the modifiers and look the same. |
 | **C7** ✅ (part) | **Medium** | Cost: skip an effect that cannot show, skip the redraw when the mask volume misses the bounds of the form, discard at weight 0, restricted bone redraw when a mask covers few bones. | Measured frame time with a large form and a small mask is close to the form without the effect. |
 | **C8** ✅ | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
-| **C9** | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
+| **C9** ✅ | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
 | **C10** | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
 
 ## 6. Verification (every phase adds its own to this list)
@@ -278,3 +278,20 @@ C8 is four phases (Block and Item, Structure, flat forms, framebuffer); this is 
 - **Limits:** with a shader pack in the world the effects are left out (alpha still applies); picking draws no effect.
 - **Checks:** none new (render code on the shared plan); the build passes.
 - **Not verified in game:** a Framebuffer form with grade, tint, paint, glow, luminous paint, masks and alpha, soft and No shading, and a child form with its own effects inside.
+
+## 21. C9 research and implementation notes ✅ (WORLD space)
+
+**Research.**
+
+- *Does Iris give the shader the world position of a fragment?* It is not needed. The mask matrices of every effect already take a **view-space** position (what the vertex stage of the model shader and the Iris-transformed programs have) to the space of the mask: `mask^-1 * rootView^-1`. A mask fixed in the world is the same chain with another middle link: `mask_world^-1 * viewToWorld`, where `viewToWorld` is the camera position plus the inverse of the model-view matrix of the draw. The shader, the AST adapter and the uniform names do not change.
+- *Camera-relative precision.* The world coordinates (thousands of blocks) would not fit a float matrix next to a mask of one block. The chain is composed on the CPU in **double precision** (`Matrix4d`) and only the result is cast to float; it takes a view position to the unit space of the mask, so its numbers are the distance between the camera and the mask, small whenever the mask is on screen. No coordinate of the world reaches the GPU. Checked with a mask at world x 1000.
+- *Where the camera is read.* `ColorWorldView#current` (camera of the game renderer plus the inverse of the current `RenderSystem` model-view matrix, the same one the root view uses). Outside the world render (editor preview) or inside an offscreen pass (a framebuffer form) the origin of the view counts as the origin of the world, so a WORLD mask there is fixed to that view, not to the world.
+
+**Implementation.**
+
+- **Domain:** `ColorMaskSpace.WORLD` (`"world"`): the frame is the position and half size as given, whatever the bounds; `mayMeet` never drops it (the bounds of a form move, the volume does not), so the planner keeps it.
+- **Render:** `ColorMaskMatrices.fromView(volume, bounds, rootView, viewToWorld)` builds the matrix for a WORLD volume; `ColorLayerUniformScope` takes a supplier of the transform (read only when the plan has a WORLD mask) and `MaskedModelColorPass` / `GlowView` pass `ColorWorldView::current`. All form families get it, since they share the scope.
+- **UI:** the Space selector of the Color Mask has a third entry, World (1 string, 22 languages).
+- **Checks:** `ColorModifiersCheck` (the id, world coordinates against the bounds, outside, frame, never dropped); the GPU check `ColorLayersShaderCheck` draws a WORLD mask with a view 10 blocks from the origin and expects the right half of the quad.
+- **Limits:** the position of a WORLD mask is absolute and typed by hand (no picker of a world point yet); a mask is not shown in the world while it is edited (no gizmo); the UI preview and framebuffer forms treat the view origin as the world origin.
+- **Not verified in game:** a WORLD mask on a form that moves through it (the glow or the colour stays fixed in the world while the form crosses), far from the origin (a few thousand blocks), with a shader pack, and the Space selector with World.

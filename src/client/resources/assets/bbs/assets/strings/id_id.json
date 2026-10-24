@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Ruang",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (relatif)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Dunia",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Tidak ada efek warna di tumpukan ini yang dapat dibatasi masker.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Centang efek yang menjadi sasaran masker ini (hingga %s masker per efek). Efek tanpa masker mencakup seluruh cakupannya.",
     "bbs.ui.forms.editors.modifiers.disabled": "Aktifkan modifier di pengaturan.",

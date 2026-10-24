@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Przestrzeń",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Forma (względnie)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Świat",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "W tym stosie nie ma efektów koloru, które maska mogłaby ograniczyć.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Zaznacz efekty, do których odnosi się ta maska (do %s masek na efekt). Efekt bez maski obejmuje cały swój zakres.",
     "bbs.ui.forms.editors.modifiers.disabled": "Włącz modyfikatory w ustawieniach.",

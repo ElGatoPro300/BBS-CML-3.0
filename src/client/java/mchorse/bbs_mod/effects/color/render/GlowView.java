@@ -62,7 +62,7 @@ final class GlowView implements AutoCloseable
                 radiance.b *= strength;
                 try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getGlRef(),
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
-                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView))
+                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView, ColorWorldView::current))
                 {
                     draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }

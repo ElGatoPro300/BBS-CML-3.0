@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "空间",
     "bbs.ui.forms.editors.modifiers.color.space.form": "形态（相对）",
     "bbs.ui.forms.editors.modifiers.color.space.model": "模型",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "世界",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "此堆栈中没有蒙版可限制的颜色效果。",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "勾选此蒙版所作用的效果（每个效果最多 %s 个蒙版）。没有蒙版的效果会覆盖其整个范围。",
     "bbs.ui.forms.editors.modifiers.disabled": "请在设置中启用修饰器。",

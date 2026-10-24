@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Espaço",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Forma (relativo)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modelo",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Mundo",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Não há efeitos de cor nesta pilha que uma máscara possa restringir.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Assinale os efeitos a que esta máscara se aplica (até %s máscaras por efeito). Um efeito sem máscara cobre todo o seu âmbito.",
     "bbs.ui.forms.editors.modifiers.disabled": "Ative os modificadores nas definições.",

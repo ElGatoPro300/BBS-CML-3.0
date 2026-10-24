@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Không gian",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (tương đối)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Mô hình",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Thế giới",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Không có hiệu ứng màu nào trong ngăn xếp này để mặt nạ giới hạn.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Đánh dấu các hiệu ứng mà mặt nạ này áp dụng (tối đa %s mặt nạ cho mỗi hiệu ứng). Hiệu ứng không có mặt nạ sẽ bao phủ toàn bộ phạm vi.",
     "bbs.ui.forms.editors.modifiers.disabled": "Bật modifier trong cài đặt.",

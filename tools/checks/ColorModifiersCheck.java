@@ -463,6 +463,15 @@ public class ColorModifiersCheck
         check(costly.visibleIn(null) == costly && trimmed.visibleIn(person) == trimmed, "without bounds, or with nothing to drop, the plan is the same");
         check(new ColorPassPlan(List.of(hidden)).visibleIn(person).isEmpty(), "a plan with nothing that can show is empty");
 
+        /* The WORLD space: blocks of the world, whatever the bounds of the form */
+        ColorMaskVolume inWorld = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.WORLD, 1000D, 64D, -500D, 0D, 0D, 0D, 4D, 4D, 4D, 0F, false);
+
+        check(ColorMaskSpace.fromId("world") == ColorMaskSpace.WORLD && ColorMaskSpace.WORLD.id.equals("world"), "the WORLD space has its id");
+        check(near(inWorld.weight(1001D, 65D, -499D, null), 1F) && near(inWorld.weight(1001D, 65D, -499D, new ColorBounds(0D, 0D, 0D, 9D, 9D, 9D)), 1F), "a WORLD volume is measured in world coordinates, not in the bounds");
+        check(near(inWorld.weight(0D, 0D, 0D, null), 0F) && near(inWorld.weight(1003D, 64D, -500D, null), 0F), "a WORLD volume leaves out what is not in it");
+        check(inWorld.frame(null).centerX() == 1000D && inWorld.frame(null).halfY() == 2D, "a WORLD volume has the position and half size it was given");
+        check(inWorld.mayMeet(person, person, 0D), "a WORLD volume is never dropped from the plan by the bounds of the form");
+
         /* The pick mode that chooses modifier instances on the timeline */
         InstancePickState pick = new InstancePickState();
         java.util.List<String> chosen = new java.util.ArrayList<>();

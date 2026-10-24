@@ -1461,6 +1461,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Məkan",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Forma (nisbi)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Dünya",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Bu yığında maskanın məhdudlaşdıra biləcəyi rəng effekti yoxdur.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Bu maskanın tətbiq olunduğu effektləri işarələyin (hər effekt üçün ən çox %s maska). Maskası olmayan effekt bütün əhatəsini örtür.",
     "bbs.ui.forms.editors.modifiers.disabled": "Parametrlərdə modifikatorları aktiv edin.",

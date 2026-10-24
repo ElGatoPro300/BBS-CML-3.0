@@ -1481,6 +1481,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Space",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "World",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "There are no color effects in this stack for a mask to restrict.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Tick the effects this mask applies to (up to %s masks per effect). An effect with no mask covers its whole scope.",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",

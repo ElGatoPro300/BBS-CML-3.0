@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 
 import org.lwjgl.BufferUtils;
@@ -269,6 +270,29 @@ public final class ColorLayersShaderCheck
         ColorMaskVolume triangle = new ColorMaskVolume(ColorMaskShape.TRIANGLE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
 
         expect("a triangle mask (the base is in, the apex side is out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(triangle, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
+
+        /* The WORLD space: the view is 10 blocks east of the world origin, so the right half of the quad is x 10 to 11 */
+        ColorMaskVolume worldRight = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.WORLD, 10.5D, 0D, 0D, 0D, 0D, 0D, 1D, 4D, 4D, 0F, false);
+
+        try (ColorLayerUniformScope world = new ColorLayerUniformScope(program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(worldRight, ColorMaskOp.UNION, false, 1F)), null, new Matrix4f(), () -> new Matrix4d().translate(10D, 0D, 0D)))
+        {
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+
+            ByteBuffer pixels = BufferUtils.createByteBuffer(16);
+
+            GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+
+            int[][] expected = {RED, BLUE, RED, BLUE};
+
+            for (int pixel = 0; pixel < 4; pixel++)
+            {
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    require(Math.abs(Byte.toUnsignedInt(pixels.get(pixel * 4 + channel)) - expected[pixel][channel]) <= 1, "a WORLD mask follows the world, not the view: pixel " + pixel + " channel " + channel);
+                }
+            }
+        }
 
         ColorMaskVolume lowerHalf = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, -1D, 0D, 0D, 0D, 0D, 4D, 1D, 4D, 0F, true);
 

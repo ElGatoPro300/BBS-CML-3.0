@@ -6,7 +6,9 @@ public enum ColorMaskSpace
     /** Fractions of the bounds of the form: 0 is the centre, a size of 1 covers the whole form. */
     FORM("form"),
     /** Blocks of the posed model-root space, as the saved color effects measure them. */
-    MODEL("model");
+    MODEL("model"),
+    /** Blocks of the world, fixed while the form moves; the position is absolute. */
+    WORLD("world");
 
     public final String id;
 

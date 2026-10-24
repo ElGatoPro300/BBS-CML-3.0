@@ -719,6 +719,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE = L10n.lang("bbs.ui.forms.editors.modifiers.color.space");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.form");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.model");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.world");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP = L10n.lang("bbs.ui.forms.editors.modifiers.color.op");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION = L10n.lang("bbs.ui.forms.editors.modifiers.color.op.union");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT = L10n.lang("bbs.ui.forms.editors.modifiers.color.op.intersect");

@@ -5,10 +5,13 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+
+import java.util.function.Supplier;
 
 /**
  * Uploads the plan of the colour modifiers of a form to the actual compiled program, for the length of one draw: the
@@ -32,6 +35,12 @@ public final class ColorLayerUniformScope implements AutoCloseable
     }
 
     public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView)
+    {
+        this(program, plan, bounds, rootView, null);
+    }
+
+    /** @param viewToWorld where the view stands in the world, for the masks in the WORLD space; read only when one is in the plan */
+    public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld)
     {
         this.program = program;
         this.count = GL20.glGetUniformLocation(program, "bbsFxCount");
@@ -65,7 +74,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
                 int index = i * MASKS + j;
                 ColorMaskLayer layer = step.masks().get(j);
                 ColorMaskVolume volume = layer.volume();
-                Matrix4f fromView = ColorMaskMatrices.fromView(volume, bounds, rootView);
+                Matrix4f fromView = ColorMaskMatrices.fromView(volume, bounds, rootView, viewToWorld);
 
                 (fromView == null ? new Matrix4f() : fromView).get(matrices, index * 16);
                 shapes[index * 3] = volume.shape().ordinal();

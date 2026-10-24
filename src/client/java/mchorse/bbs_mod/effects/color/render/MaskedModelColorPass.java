@@ -91,7 +91,7 @@ public final class MaskedModelColorPass
         ShaderProgram previousShader = RenderSystem.getShader();
 
         try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView, surface, mode);
-            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), plan, bounds, rootView))
+            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), plan, bounds, rootView, ColorWorldView::current))
         {
             geometry.accept(() -> shader);
         }

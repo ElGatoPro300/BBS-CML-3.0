@@ -56,7 +56,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         );
         this.space = this.choice(
             (m, i) -> m.space.set(ColorMaskSpace.values()[i].id),
-            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL
+            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD
         );
         this.op = this.choice(
             (m, i) -> m.op.set(ColorMaskOp.values()[i].id),

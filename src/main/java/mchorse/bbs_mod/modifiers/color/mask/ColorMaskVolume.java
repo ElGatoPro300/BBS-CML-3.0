@@ -5,6 +5,9 @@ package mchorse.bbs_mod.modifiers.color.mask;
  * softness (the inward fraction of the normalized radius, 0 for a hard edge) follow the conventions of the saved color
  * masks, so a volume in {@link ColorMaskSpace#MODEL} gives the same weights as the mask it was migrated from.
  *
+ * <p>In {@link ColorMaskSpace#WORLD} the numbers are blocks of the world, so the weight functions take world
+ * coordinates; the adapter turns the view of the draw into them (see the render side).</p>
+ *
  * <p>In {@link ColorMaskSpace#FORM} the position is in fractions of the bounds of the form (0 is the centre) and the
  * size is a multiple of them (1 covers the whole form). With {@code anchorBottom} the bottom face of the volume, not
  * its centre, is placed at the vertical position. Pure Java, no allocation per point.</p>
@@ -166,6 +169,12 @@ public record ColorMaskVolume(
         if (frame == null)
         {
             return false;
+        }
+
+        /* A volume fixed in the world cannot be compared with the box of the form, which moves */
+        if (this.space == ColorMaskSpace.WORLD)
+        {
+            return true;
         }
 
         ColorBounds box = region == null ? ColorBounds.UNIT : region;

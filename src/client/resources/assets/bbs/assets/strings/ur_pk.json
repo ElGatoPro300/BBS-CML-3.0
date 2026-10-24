@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "جگہ",
     "bbs.ui.forms.editors.modifiers.color.space.form": "فارم (نسبتی)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "ماڈل",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "دنیا",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "اس اسٹیک میں رنگ کے ایسے اثرات نہیں جنہیں ماسک محدود کر سکے۔",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ان اثرات پر نشان لگائیں جن پر یہ ماسک لاگو ہوتا ہے (ہر اثر کے لیے زیادہ سے زیادہ %s ماسک)۔ ماسک کے بغیر اثر اپنا پورا دائرہ ڈھانپتا ہے۔",
     "bbs.ui.forms.editors.modifiers.disabled": "ترتیبات میں موڈيفائرز فعال کریں۔",

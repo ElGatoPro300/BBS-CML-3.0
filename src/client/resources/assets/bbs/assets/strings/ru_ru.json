@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Пространство",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Форма (относительно)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Модель",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Мир",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "В этом стеке нет цветовых эффектов, которые маска могла бы ограничить.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Отметьте эффекты, к которым применяется эта маска (до %s масок на эффект). Эффект без маски охватывает всю свою область.",
     "bbs.ui.forms.editors.modifiers.disabled": "Включите модификаторы в настройках.",

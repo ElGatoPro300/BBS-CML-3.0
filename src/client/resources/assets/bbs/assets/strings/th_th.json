@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "พื้นที่",
     "bbs.ui.forms.editors.modifiers.color.space.form": "ฟอร์ม (สัมพัทธ์)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "โมเดล",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "โลก",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "ไม่มีเอฟเฟกต์สีในสแตกนี้ที่มาสก์จะจำกัดได้",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ติ๊กเอฟเฟกต์ที่มาสก์นี้ใช้กับ (สูงสุด %s มาสก์ต่อเอฟเฟกต์) เอฟเฟกต์ที่ไม่มีมาสก์จะครอบคลุมขอบเขตทั้งหมด",
     "bbs.ui.forms.editors.modifiers.disabled": "เปิดตัวปรับแต่งในการตั้งค่า",

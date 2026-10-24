@@ -1467,6 +1467,7 @@
     "bbs.ui.forms.editors.modifiers.color.space": "Uzay",
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (göreli)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
+    "bbs.ui.forms.editors.modifiers.color.space.world": "Dünya",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Bu yığında bir maskenin kısıtlayabileceği renk efekti yok.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Bu maskenin uygulandığı efektleri işaretleyin (efekt başına en fazla %s maske). Maskesi olmayan bir efekt tüm kapsamını kaplar.",
     "bbs.ui.forms.editors.modifiers.disabled": "Ayarlardan değiştiricileri etkinleştirin.",

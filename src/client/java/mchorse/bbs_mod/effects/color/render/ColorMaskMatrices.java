@@ -2,9 +2,13 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
+
+import java.util.function.Supplier;
 
 /** Shared conversion from view-space vertices to a normalized mask volume. */
 public final class ColorMaskMatrices
@@ -30,7 +34,36 @@ public final class ColorMaskMatrices
     /** The same conversion for a volume of a colour modifier, placed in the bounds of the form when it is relative to them. */
     public static Matrix4f fromView(ColorMaskVolume volume, ColorBounds bounds, Matrix4f rootView)
     {
+        return fromView(volume, bounds, rootView, null);
+    }
+
+    /**
+     * @param viewToWorld where the view stands in the world, for a volume in the WORLD space (read only for that space,
+     *                    so a draw with no such mask never builds it)
+     */
+    public static Matrix4f fromView(ColorMaskVolume volume, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld)
+    {
         ColorMaskVolume.Frame frame = volume.frame(bounds);
+
+        if (frame != null && volume.space() == ColorMaskSpace.WORLD)
+        {
+            Matrix4d toWorld = viewToWorld == null ? null : viewToWorld.get();
+
+            if (toWorld == null)
+            {
+                return null;
+            }
+
+            /* Everything is composed in double precision; only the result, with small numbers, is a float */
+            Matrix4d inWorld = new Matrix4d().translate(frame.centerX(), frame.centerY(), frame.centerZ())
+                .rotateZ(Math.toRadians(volume.rotationZ()))
+                .rotateY(Math.toRadians(volume.rotationY()))
+                .rotateX(Math.toRadians(volume.rotationX()))
+                .scale(frame.halfX(), frame.halfY(), frame.halfZ());
+            Matrix4f fromWorld = new Matrix4f().set(inWorld.invert().mul(toWorld));
+
+            return fromWorld.isFinite() ? fromWorld : null;
+        }
 
         if (frame == null || !rootView.isFinite() || Math.abs(rootView.determinant()) <= 1E-12F)
         {
