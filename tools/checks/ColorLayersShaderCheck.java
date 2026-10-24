@@ -5,6 +5,7 @@ import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
@@ -93,7 +94,12 @@ public final class ColorLayersShaderCheck
     /** Pixel order of glReadPixels: bottom-left, bottom-right, top-left, top-right. */
     private static void expect(String name, int program, ColorPassPlan plan, int[]... colors)
     {
-        try (ColorLayerUniformScope scope = new ColorLayerUniformScope(program, plan, null, new Matrix4f()))
+        expectIn(name, program, plan, null, colors);
+    }
+
+    private static void expectIn(String name, int program, ColorPassPlan plan, ColorBounds bounds, int[]... colors)
+    {
+        try (ColorLayerUniformScope scope = new ColorLayerUniformScope(program, plan, bounds, new Matrix4f()))
         {
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
@@ -263,6 +269,21 @@ public final class ColorLayersShaderCheck
         ColorMaskVolume triangle = new ColorMaskVolume(ColorMaskShape.TRIANGLE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
 
         expect("a triangle mask (the base is in, the apex side is out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(triangle, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
+
+        ColorMaskVolume lowerHalf = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, -1D, 0D, 0D, 0D, 0D, 4D, 1D, 4D, 0F, true);
+
+        expect("a mask anchored to the bottom stands on its position", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(lowerHalf, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
+
+        ColorBounds tall = new ColorBounds(-1D, -1D, -1D, 1D, 1D, 1D);
+        ColorBounds wide = new ColorBounds(-4D, -0.25D, -4D, 4D, 0.25D, 4D);
+        ColorMaskVolume formLeft = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, -0.25D, 0D, 0D, 0D, 0D, 0D, 0.5D, 1D, 1D, 0F, false);
+        ColorMaskVolume formFloor = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 0.5D, 1D, 0F, true);
+        ColorMaskLayer formWhole = layer(ColorMaskVolume.WHOLE_FORM, ColorMaskOp.UNION, false, 1F);
+
+        expectIn("a FORM mask covers the whole form by default", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, formWhole), tall, BLUE, BLUE, BLUE, BLUE);
+        expectIn("a FORM mask moves by fractions of the bounds", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(formLeft, ColorMaskOp.UNION, false, 1F)), tall, BLUE, RED, BLUE, RED);
+        expectIn("a FORM mask follows a wide, flat form", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(formLeft, ColorMaskOp.UNION, false, 1F)), wide, RED, RED, RED, RED);
+        expectIn("a FORM mask anchored to the bottom stands on the bounds", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(formFloor, ColorMaskOp.UNION, false, 1F)), tall, BLUE, BLUE, RED, RED);
 
         ColorMaskVolume ball = new ColorMaskVolume(ColorMaskShape.ELLIPSOID, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 1.2D, 1.2D, 4D, 0F, false);
 

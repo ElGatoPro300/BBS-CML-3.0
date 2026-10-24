@@ -4,8 +4,11 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+
+import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -50,6 +53,15 @@ public final class ModelColorBounds
                 {
                     grow(box, cube.origin.x / 16D, cube.origin.y / 16D, cube.origin.z / 16D);
                     grow(box, (cube.origin.x + cube.size.x) / 16D, (cube.origin.y + cube.size.y) / 16D, (cube.origin.z + cube.size.z) / 16D);
+                }
+
+                /* A model made of meshes (a dragon, a vehicle) has no cubes: its vertices are relative to the origin of the mesh */
+                for (ModelMesh mesh : group.meshes)
+                {
+                    for (Vector3f vertex : mesh.baseData.vertices)
+                    {
+                        grow(box, (mesh.origin.x + vertex.x) / 16D, (mesh.origin.y + vertex.y) / 16D, (mesh.origin.z + vertex.z) / 16D);
+                    }
                 }
             }
         }
