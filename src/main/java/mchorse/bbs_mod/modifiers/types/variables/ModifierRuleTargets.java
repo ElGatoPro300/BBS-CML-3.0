@@ -78,9 +78,16 @@ public final class ModifierRuleTargets
                 targets.add(new Target(modifier.instanceId.get(), ModifierTargetWeights.TARGETS_PARAM, ValueType.SET, false));
             }
 
-            for (ExposedVariable variable : ExposedVariableRegistry.INSTANCE.variablesOf(type))
+            List<ExposedVariable> variables = ExposedVariableRegistry.INSTANCE.variablesOf(type);
+            boolean generator = variables.stream().anyMatch((variable) -> variable.kind() == ExposedVariable.Kind.CONTEXT);
+
+            for (ExposedVariable variable : variables)
             {
-                if (variable.isWritable())
+                /*
+                 * On a modifier that is not a generator, a variable that is also a keyable parameter is the
+                 * same target as that parameter, already listed above. A generator's per-copy variable is not.
+                 */
+                if (variable.isWritable() && (generator || !type.getAnimatableParams().contains(variable.id())))
                 {
                     targets.add(new Target(modifier.instanceId.get(), variable.id(), variable.type(), true, variable.enumOptions()));
                 }

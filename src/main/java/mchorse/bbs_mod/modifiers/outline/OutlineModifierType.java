@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.outline;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
@@ -45,6 +46,12 @@ public class OutlineModifierType implements IModifierType
     {
         /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
         return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale");
+    }
+
+    @Override
+    public List<ExposedVariable> getExposedVariables()
+    {
+        return OutlineVariables.ALL;
     }
 
     @Override

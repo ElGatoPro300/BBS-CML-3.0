@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.shake;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
@@ -58,6 +59,12 @@ public class ShakeModifierType implements IModifierType
     public List<String> getDopeTrackParams()
     {
         return DOPE_TRACKS;
+    }
+
+    @Override
+    public List<ExposedVariable> getExposedVariables()
+    {
+        return ShakeVariables.ALL;
     }
 
     @Override
