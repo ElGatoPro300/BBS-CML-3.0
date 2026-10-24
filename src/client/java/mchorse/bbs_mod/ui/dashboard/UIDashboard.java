@@ -38,6 +38,7 @@ import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -53,6 +54,8 @@ import net.minecraft.util.math.Vec3d;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public class UIDashboard extends UIBaseMenu
 {
@@ -452,9 +455,17 @@ public class UIDashboard extends UIBaseMenu
         return this.panels.getPanel(clazz);
     }
 
+    /** Registers an addon menu using native popup, layout and localization behavior. */
+    public void registerMenu(String id, IKey label, BooleanSupplier visible,
+        Consumer<ContextMenuManager> builder)
+    {
+        this.menuBar.registerMenu(id, label, visible, builder);
+    }
+
     public void setPanel(UIDashboardPanel panel)
     {
         this.panels.setPanel(panel);
+        this.menuBar.resize();
     }
 
     @Override

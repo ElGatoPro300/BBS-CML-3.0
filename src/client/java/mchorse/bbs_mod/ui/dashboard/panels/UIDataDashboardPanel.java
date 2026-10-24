@@ -24,6 +24,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.IntPredicate;
 
 public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUDDashboardPanel
@@ -38,6 +39,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     private boolean openedBefore;
     private boolean tabsEnabled;
+    private long loadGeneration;
 
     private Timer savingTimer = new Timer(0);
 
@@ -292,6 +294,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             }
 
             this.tabs.get(0).dataId = null;
+            this.tabs.get(0).transientDocument = null;
             this.currentTab = 0;
             this.fill(null);
 
@@ -567,6 +570,34 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return this.data;
     }
 
+    /** Opens a client-owned document without routing its identity through the server repository. */
+    public void openTransientDocument(T document)
+    {
+        if (document == null)
+        {
+            throw new IllegalArgumentException("Document required");
+        }
+        this.loadGeneration++;
+        for (int i = 0; i < this.tabs.size(); i++)
+        {
+            if (this.tabs.get(i).transientDocument == document)
+            {
+                this.switchTab(i);
+                this.fill(document);
+                return;
+            }
+        }
+        if (this.data != null)
+        {
+            this.save();
+        }
+        DataTab tab = new DataTab(document.getId());
+        tab.transientDocument = document;
+        this.tabs.add(tab);
+        this.currentTab = this.tabs.size() - 1;
+        this.fill(document);
+    }
+
     /**
      * Get the content type of this panel
      */
@@ -599,6 +630,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
                 this.currentTab = 0;
             }
 
+            this.tabs.get(this.currentTab).transientDocument = null;
             this.tabs.get(this.currentTab).dataId = id;
             this.requestData(id);
 
@@ -616,7 +648,20 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void requestData(String id)
     {
-        this.getType().getRepository().load(id, (data) -> this.fill((T) data));
+        long generation = ++this.loadGeneration;
+        DataTab tab = this.getCurrentDataTab();
+        if (tab != null && tab.transientDocument != null && Objects.equals(tab.transientDocument.getId(), id))
+        {
+            this.fill((T) tab.transientDocument);
+            return;
+        }
+        this.getType().getRepository().load(id, (data) ->
+        {
+            if (generation == this.loadGeneration && (!this.tabsEnabled || this.getCurrentDataTab() == tab))
+            {
+                this.fill((T) data);
+            }
+        });
     }
 
     /* Data population */
@@ -625,7 +670,8 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     {
         this.data = data;
 
-        if (data != null)
+        DataTab current = this.getCurrentDataTab();
+        if (data != null && (current == null || current.transientDocument != data))
         {
             ProjectTrail.add(this.getType().getId(), data.getId());
         }
@@ -738,6 +784,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         {
             this.data.getEditBinding().requestSave();
 
+            return;
+        }
+
+        DataTab tab = this.getCurrentDataTab();
+        if (tab != null && tab.transientDocument == this.data)
+        {
             return;
         }
 
