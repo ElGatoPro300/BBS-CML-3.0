@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.GeneratorVariables;
 
 import java.util.ArrayList;
@@ -52,6 +53,14 @@ public final class TrailVariables
         OPACITY, DELAY, SHADOW, ANCHOR, MIN_DISTANCE, FADE_DISTANCE, HIDE_WHEN_STILL,
         TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z,
         SCALE_X, SCALE_Y, SCALE_Z, PIVOT_X, PIVOT_Y, PIVOT_Z
+    );
+
+    /** Per-limb transform of a copy: {@code limb.<bone>.transform.<kind>_<axis>} (pivot is only for the whole copy). */
+    public static final ExposedVariableFamily LIMB = new ExposedVariableFamily(
+        "limb",
+        List.of(TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z, SCALE_X, SCALE_Y, SCALE_Z),
+        "bbs.ui.forms.editors.modifiers.variables.limb_name",
+        "bbs.ui.forms.editors.modifiers.variables.limb_description"
     );
 
     /** Ids used before the transform variables were grouped, and what they became. */

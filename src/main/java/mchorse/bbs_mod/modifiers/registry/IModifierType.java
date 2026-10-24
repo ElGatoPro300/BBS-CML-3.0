@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.registry;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -126,6 +127,15 @@ public interface IModifierType
     public default boolean supportsScope(ModifierScope scope)
     {
         return scope != null && this.getSupportedScopes().contains(scope);
+    }
+
+    /**
+     * Families of per-limb variables of this type ({@code limb.<bone>.<param>}), for
+     * values that exist once for every limb of the form. Default: none.
+     */
+    public default List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return Collections.emptyList();
     }
 
     /**

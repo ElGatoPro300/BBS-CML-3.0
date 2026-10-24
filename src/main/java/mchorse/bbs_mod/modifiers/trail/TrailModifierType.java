@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
@@ -58,6 +59,12 @@ public class TrailModifierType implements IModifierType
     public List<ExposedVariable> getExposedVariables()
     {
         return TrailVariables.all();
+    }
+
+    @Override
+    public List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return List.of(TrailVariables.LIMB);
     }
 
     @Override

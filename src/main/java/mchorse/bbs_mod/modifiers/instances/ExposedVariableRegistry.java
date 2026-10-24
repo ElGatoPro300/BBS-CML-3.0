@@ -77,6 +77,32 @@ public final class ExposedVariableRegistry
         return null;
     }
 
+    /**
+     * The descriptor of a variable of the type: an own or extra variable by its id, or a
+     * parameter of one of its families when the id is a per-limb variable.
+     */
+    public synchronized ExposedVariable findVariable(IModifierType type, String id)
+    {
+        ExposedVariable variable = this.find(type, id);
+
+        if (variable != null || type == null)
+        {
+            return variable;
+        }
+
+        for (ExposedVariableFamily family : type.getVariableFamilies())
+        {
+            variable = family.find(id);
+
+            if (variable != null)
+            {
+                return variable;
+            }
+        }
+
+        return null;
+    }
+
     /** Removes every extra (tests, resource reloads). */
     public synchronized void clearExtras()
     {
