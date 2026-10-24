@@ -1,8 +1,10 @@
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -10,6 +12,8 @@ import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeVariables;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleTargets;
 
 import java.util.List;
 
@@ -28,6 +32,21 @@ public class LimbVariableIdCheck
             failures++;
             System.out.println("FAIL " + name);
         }
+    }
+
+    private static int count(List<ModifierRuleTargets.Target> targets, String modifier, String param)
+    {
+        int count = 0;
+
+        for (ModifierRuleTargets.Target target : targets)
+        {
+            if (target.modifierId().equals(modifier) && target.paramId().equals(param))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public static void main(String[] args)
@@ -110,15 +129,44 @@ public class LimbVariableIdCheck
         ExposedVariableRegistry registry = ExposedVariableRegistry.INSTANCE;
 
         check(trail.getVariableFamilies().contains(family), "the Trail declares the family");
-        check(shake.getVariableFamilies().isEmpty(), "the Shake has no family yet");
+        check(shake.getVariableFamilies().size() == 1 && shake.getVariableFamilies().get(0) == ShakeVariables.LIMB, "the Shake declares the limb family");
         check(registry.findVariable(trail, "limb.Head.transform.scale_y") == TrailVariables.SCALE_Y, "findVariable reads a family variable");
         check(registry.findVariable(trail, "opacity") == TrailVariables.OPACITY, "findVariable reads a plain variable");
-        check(registry.findVariable(shake, "limb.Head.phase") == null, "the Shake has no per-limb variable yet");
+        check(registry.findVariable(shake, "limb.Head.phase") == ShakeVariables.LIMB_PHASE, "findVariable reads the Shake per-limb phase");
+        check(registry.findVariable(shake, "limb.Head.speed") == null, "the Shake has no per-limb speed");
         check(registry.find(trail, "limb.Head.transform.scale_y") == null, "find stays exact");
 
         ExposedVariable amount = registry.findVariable(shake, "amount");
 
         check(amount != null && amount.defaultValue() == 0D, "the Shake's plain variable");
+
+        /* Rule targets */
+        Modifier shakeModifier = shake.create();
+        Modifier trailModifier = trail.create();
+
+        shakeModifier.instanceId.set("s1");
+        trailModifier.instanceId.set("t1");
+
+        List<Modifier> host = List.of(shakeModifier, trailModifier);
+        List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(host);
+
+        check(count(targets, "s1", "amount") == 1, "a parameter that is also a variable is listed once");
+        check(count(targets, "s1", "weight.form") == 1 && count(targets, "s1", "weight.limb") == 1 && count(targets, "s1", "weight.replay") == 1, "the scope weights are targets");
+        check(count(targets, "s1", "mask.translate_x") == 1 && count(targets, "s1", "mask.pivot_z") == 1, "the component masks are targets");
+        check(count(targets, "t1", "delay") == 2, "a generator keeps its per-copy variable beside the parameter");
+        check(ModifierRuleTargets.typeOfTarget(shakeModifier, "weight.form") == ValueType.FLOAT, "a weight is a number");
+
+        ModifierRuleTargets.LimbMatch phaseMatch = ModifierRuleTargets.matchLimb(shakeModifier, "limb.Head.phase");
+
+        check(phaseMatch != null && phaseMatch.id().bone().equals("Head") && phaseMatch.variable() == ShakeVariables.LIMB_PHASE, "a Shake limb phase is matched");
+        check(ModifierRuleTargets.matchLimb(shakeModifier, "limb.Head.speed") == null, "a Shake has no limb speed");
+        check(ModifierRuleTargets.matchLimb(trailModifier, "limb.Head.transform.rotate_x") != null, "a Trail limb transform is matched");
+        check(ModifierRuleTargets.matchLimb(trailModifier, "limb.Head.phase") == null, "a Trail has no limb phase");
+        check(ModifierRuleTargets.limbModifiers(host).size() == 2, "both types take per-limb variables");
+        check(ModifierRuleTargets.isLimbTarget(host, "s1", "limb.Head.phase", List.of("Head")), "a limb target on a bone of the form");
+        check(!ModifierRuleTargets.isLimbTarget(host, "s1", "limb.Head.phase", List.of("Arm")), "a limb target on a bone the form lost");
+        check(ModifierRuleTargets.isLimbTarget(host, "s1", "bp.p1.limb.Head.phase", List.of()), "a body-part bone is not checked against the form");
+        check(!ModifierRuleTargets.isLimbTarget(host, "gone", "limb.Head.phase", List.of("Head")), "a limb target on a modifier that left");
 
         System.out.println(failures == 0 ? "OK" : failures + " failure(s)");
 

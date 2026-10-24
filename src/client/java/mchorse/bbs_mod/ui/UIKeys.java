@@ -888,9 +888,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_limbs");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_BONE_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_bone_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_CHANNEL_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_channel_title");
-    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_name");
-    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_title");
-    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_description");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.copies");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.opacity");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.freeze");

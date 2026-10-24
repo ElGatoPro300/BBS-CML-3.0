@@ -2,13 +2,14 @@ package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -106,7 +107,7 @@ public final class ModifierRuleTargets
         {
             IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-            if (type != null && type.supportsLimbTransforms() && !(modifier instanceof VariablesModifier))
+            if (type != null && !type.getVariableFamilies().isEmpty() && !(modifier instanceof VariablesModifier))
             {
                 out.add(modifier);
             }
@@ -115,21 +116,46 @@ public final class ModifierRuleTargets
         return out;
     }
 
+    /** A per-limb variable of a modifier: the id parsed and the descriptor of its parameter. */
+    public record LimbMatch(LimbVariableId id, ExposedVariable variable)
+    {
+    }
+
+    /** @return the per-limb variable {@code paramId} names on {@code owner}, or {@code null} when it is not one */
+    public static LimbMatch matchLimb(Modifier owner, String paramId)
+    {
+        IModifierType type = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+
+        if (type == null)
+        {
+            return null;
+        }
+
+        for (ExposedVariableFamily family : type.getVariableFamilies())
+        {
+            LimbVariableId id = family.parse(paramId);
+            ExposedVariable variable = family.find(paramId);
+
+            if (id != null && variable != null)
+            {
+                return new LimbMatch(id, variable);
+            }
+        }
+
+        return null;
+    }
+
     /** Whether {@code paramId} is a per-limb variable of a modifier of the host on a bone the form has. */
     public static boolean isLimbTarget(List<Modifier> host, String modifierId, String paramId, Collection<String> bones)
     {
-        TrailLimbVariable.Parsed parsed = TrailLimbVariable.parse(paramId);
-
-        if (parsed == null || !bones.contains(parsed.bone()))
-        {
-            return false;
-        }
-
         for (Modifier modifier : limbModifiers(host))
         {
             if (modifier.instanceId.get().equals(modifierId))
             {
-                return true;
+                LimbMatch match = matchLimb(modifier, paramId);
+
+                /* A bone of a body part cannot be checked against the bones of the form */
+                return match != null && (!match.id().chain().isEmpty() || bones.contains(match.id().bone()));
             }
         }
 

@@ -59,6 +59,7 @@ public final class TrailVariables
     public static final ExposedVariableFamily LIMB = new ExposedVariableFamily(
         "limb",
         List.of(TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z, SCALE_X, SCALE_Y, SCALE_Z),
+        "bbs.ui.forms.editors.modifiers.variables.limb_title",
         "bbs.ui.forms.editors.modifiers.variables.limb_name",
         "bbs.ui.forms.editors.modifiers.variables.limb_description"
     );

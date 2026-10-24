@@ -4,14 +4,14 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
-import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -207,7 +207,7 @@ public class UIVariableRuleBlock extends UIElement
             return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK;
         }
 
-        TrailLimbVariable.Parsed limb = TrailLimbVariable.parse(this.rule.targetParam.get());
+        ModifierRuleTargets.LimbMatch limb = ModifierRuleTargets.matchLimb(this.find(this.rule.targetModifier.get()), this.rule.targetParam.get());
 
         if (limb != null)
         {
@@ -267,54 +267,64 @@ public class UIVariableRuleBlock extends UIElement
         return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, param);
     }
 
-    private IKey describeLimb(Modifier modifier, TrailLimbVariable.Parsed limb)
+    private IKey describeLimb(Modifier modifier, ModifierRuleTargets.LimbMatch limb)
     {
         IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
         IKey type = descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
-        IKey channel = L10n.lang(TrailVariables.channelNameKey(limb.kindIndex(), limb.axisIndex()));
+        IKey channel = L10n.lang(limb.variable().nameKey());
+        String bone = limb.id().chain().isEmpty() ? limb.id().bone() : String.join("/", limb.id().chain()) + "/" + limb.id().bone();
 
-        return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, IKey.constant(limb.bone() + " \u00b7 " + channel.get()));
+        return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, IKey.constant(bone + " \u00b7 " + channel.get()));
     }
 
-    /** Second and third step of a limb target: the bone, then the channel. */
+    /** Second and third step of a limb target: the bone, then the parameter (skipped when the family has only one). */
     private void pickLimb(UIButton button, Modifier modifier)
     {
         UIContext context = this.getContext();
         List<String> bones = this.bones.get();
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-        if (context == null || bones.isEmpty())
+        if (context == null || bones.isEmpty() || type == null)
+        {
+            return;
+        }
+
+        List<ExposedVariable> params = new ArrayList<>();
+
+        for (ExposedVariableFamily family : type.getVariableFamilies())
+        {
+            params.addAll(family.params());
+        }
+
+        if (params.isEmpty())
         {
             return;
         }
 
         UIListOverlayPanel bonePanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_LIMB_BONE_TITLE, (bone) ->
         {
+            if (params.size() == 1)
+            {
+                this.setLimbTarget(button, modifier, bone, params.get(0));
+
+                return;
+            }
+
             List<String> labels = new ArrayList<>();
 
-            for (int kind = 0; kind < TrailLimbVariable.KINDS.size(); kind++)
+            for (ExposedVariable param : params)
             {
-                for (int axis = 0; axis < TrailLimbVariable.AXES.size(); axis++)
-                {
-                    labels.add(L10n.lang(TrailVariables.channelNameKey(kind, axis)).get());
-                }
+                labels.add(L10n.lang(param.nameKey()).get());
             }
 
             UIListOverlayPanel channelPanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_LIMB_CHANNEL_TITLE, (picked) ->
             {
                 int index = labels.indexOf(picked);
 
-                if (index < 0)
+                if (index >= 0)
                 {
-                    return;
+                    this.setLimbTarget(button, modifier, bone, params.get(index));
                 }
-
-                this.markUndo.run();
-                this.rule.targetModifier.set(modifier.instanceId.get());
-                this.rule.targetParam.set(TrailLimbVariable.id(bone, index / 3, index % 3));
-                this.rule.op.set(this.rule.getOp().name().toLowerCase(Locale.ROOT));
-                button.label = this.targetLabel();
-                this.opButton.label = this.currentOpLabel();
-                this.rebuildFields();
             });
 
             channelPanel.addValues(labels);
@@ -323,6 +333,17 @@ public class UIVariableRuleBlock extends UIElement
 
         bonePanel.addValues(new ArrayList<>(bones));
         UIOverlay.addOverlay(context, bonePanel, 220, 0.6F);
+    }
+
+    private void setLimbTarget(UIButton button, Modifier modifier, String bone, ExposedVariable param)
+    {
+        this.markUndo.run();
+        this.rule.targetModifier.set(modifier.instanceId.get());
+        this.rule.targetParam.set(LimbVariableId.id(List.of(), bone, param.id()));
+        this.rule.op.set(this.rule.getOp().name().toLowerCase(Locale.ROOT));
+        button.label = this.targetLabel();
+        this.opButton.label = this.currentOpLabel();
+        this.rebuildFields();
     }
 
     private void pickTarget(UIButton button)
@@ -396,7 +417,7 @@ public class UIVariableRuleBlock extends UIElement
             return ValueType.SET;
         }
 
-        if (TrailLimbVariable.parse(this.rule.targetParam.get()) != null)
+        if (ModifierRuleTargets.matchLimb(this.find(this.rule.targetModifier.get()), this.rule.targetParam.get()) != null)
         {
             return ValueType.FLOAT;
         }

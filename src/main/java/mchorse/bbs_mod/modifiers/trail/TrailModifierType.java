@@ -68,12 +68,6 @@ public class TrailModifierType implements IModifierType
     }
 
     @Override
-    public boolean supportsLimbTransforms()
-    {
-        return true;
-    }
-
-    @Override
     public List<ModifierScope> getSupportedScopes()
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);

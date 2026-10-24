@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.shake;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
@@ -65,6 +66,12 @@ public class ShakeModifierType implements IModifierType
     public List<ExposedVariable> getExposedVariables()
     {
         return ShakeVariables.ALL;
+    }
+
+    @Override
+    public List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return List.of(ShakeVariables.LIMB);
     }
 
     @Override

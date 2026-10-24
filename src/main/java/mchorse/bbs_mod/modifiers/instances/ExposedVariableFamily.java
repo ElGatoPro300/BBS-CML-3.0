@@ -11,10 +11,11 @@ import java.util.List;
  *
  * @param id             stable identifier of the family
  * @param params         one descriptor per parameter; its {@code id} is the part after the bone
- * @param nameKey        localization key of the display name
+ * @param titleKey       localization key of the title of the catalog section
+ * @param nameKey        localization key of the display name (the generic id, e.g. {@code var.limb.<bone>.phase})
  * @param descriptionKey localization key of the one-line description
  */
-public record ExposedVariableFamily(String id, List<ExposedVariable> params, String nameKey, String descriptionKey)
+public record ExposedVariableFamily(String id, List<ExposedVariable> params, String titleKey, String nameKey, String descriptionKey)
 {
     public ExposedVariableFamily
     {

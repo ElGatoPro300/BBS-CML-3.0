@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -104,10 +105,10 @@ public class UIModifierVariablesCatalog extends UIElement
             this.add(section);
         }
 
-        if (type.supportsLimbTransforms())
+        for (ExposedVariableFamily family : type.getVariableFamilies())
         {
             this.add(UIModifierSections.section(
-                "catalog." + typeId + ".limbs", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE, true, this.limbEntry()
+                "catalog." + typeId + "." + family.id(), L10n.lang(family.titleKey()), true, this.familyEntry(family)
             ));
         }
     }
@@ -149,17 +150,17 @@ public class UIModifierVariablesCatalog extends UIElement
         return box;
     }
 
-    /** One row for the per-limb variables, whose names depend on the bones of the form. */
-    private UIElement limbEntry()
+    /** One row for a family of per-limb variables, whose names depend on the bones of the form. */
+    private UIElement familyEntry(ExposedVariableFamily family)
     {
         UIElement box = new UIElement();
         int gray = Colors.setA(Colors.WHITE, 0.6F);
 
         box.column(2).vertical().stretch();
-        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME).color(Colors.WHITE, true));
+        box.add(new UIText().text(L10n.lang(family.nameKey())).color(Colors.WHITE, true));
         box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
-        box.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
-        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION).color(gray, true));
+        box.add(new UIText().text(typeLabel(family.params().get(0).type())).color(gray, true));
+        box.add(new UIText().text(L10n.lang(family.descriptionKey())).color(gray, true));
 
         return box;
     }
