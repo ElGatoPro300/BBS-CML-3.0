@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 pending.** Design signed off in conversation (decisions D-C1 to D-C17); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (read-only, section 8).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -49,6 +49,10 @@ Differences with 2.2 that matter:
 | D-C14 | **Layers** (the same on every form, so a port to another game version touches the lowest one): **domain** (modifier data, mask volumes, the weight functions, the composition of masks; pure Java, testable); **planner** (version-agnostic: from the resolved modifiers of a form to a `ColorPassPlan`, an ordered list of passes with their masks); **executors** (one per form family: model, block / item, structure, flat, framebuffer; they own the draw and the GL state, through a thin render adapter); **shared GLSL includes**. Nothing monolithic: no `BlockEffectOverlayUniforms`-like god object, no state per renderer. |
 | D-C15 | **Migration** of `color_effects` (versions 1 to 3, form and keyed tracks, model blocks, films, states) into modifiers with fixed ids (`legacy_color_grade`, `legacy_color_paint`, `legacy_color_glow`, `legacy_color_mask_<n>`), only for what was active, following the pattern of `how-to-modifier.md` (steps 1 to 6) and `OutlineMigration`. Masks are written in MODEL space and point at the modifiers they belonged to; keyed tracks move to the parameters; the old value, editor and strings are removed, reusing the already translated texts. |
 | D-C16 | **Variables:** every parameter, mask component and the target list are declared variables (authoring contract item 12, checked by `ModifierTypeContractCheck`). |
+| D-C18 | **Dropped from 2.2** (C0): `sync` of paint and glow ("Sync with model", a workaround for the deferred overlay following the pose) and `shaderShadow` (a constant, always 1). The redraw of 3.0 uses the same geometry and pose, and the shadow pass never runs an effect. |
+| D-C19 | **At most 4 masks per effect**, enforced by the UI (the picker refuses a fifth with a tooltip). The shader evaluates an array of masks with a constant bound. |
+| D-C20 | **The plan is an immutable snapshot** taken when the form is submitted to draw: soft and No-shading forms are drawn later, from queues, after the form states are undone. |
+| D-C21 | **Form bounds** are one small provider per form family (section 8.3); a mask in FORM space reads them. |
 | D-C17 | **Cost:** the planner skips an effect that cannot show, a mask volume that does not meet the bounds of the form skips the redraw, and the shader discards at weight 0 (phase C7). |
 
 ## 4. Parameters (working names, ids settle in C1)
@@ -70,7 +74,7 @@ One phase per request.
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **C0** | **Low** | Read-only: the exact saved formats (form data, replay and state tracks, model block, versions 1 to 3 of `color_effects`); how `ModelFormDrawPipeline`, `ModelFormSoftDraw`, the Trail copies, picking, shadow and offscreen paths use the colour pass; where the form bounds are available for each form type; per-limb opacity in 3.0; the meaning of 2.2 `sync` and `shaderShadow` and what to do with them; the limit of masks per effect in a shader (proposal 4) and what happens beyond it. Results written into this document. | The unknowns of sections 2 and 7 are answered. |
+| **C0** ✅ | **Low** | Read-only: the exact saved formats (form data, replay and state tracks, model block, versions 1 to 3 of `color_effects`); how `ModelFormDrawPipeline`, `ModelFormSoftDraw`, the Trail copies, picking, shadow and offscreen paths use the colour pass; where the form bounds are available for each form type; per-limb opacity in 3.0; the meaning of 2.2 `sync` and `shaderShadow` and what to do with them; the limit of masks per effect in a shader (proposal 4) and what happens beyond it. Results written into this document. | The unknowns of sections 2 and 7 are answered. |
 | **C1** | **Medium** | Domain only: mask volume (shapes, spaces FORM and MODEL, softness), the weight functions and the composition of masks (union, intersect, subtract, invert, strength), the six modifiers and their types (data, registered, serializable, variables declared, no UI, no render). | A pure check covers the weights, the compositions and a round trip of every modifier. |
 | **C2** | **High** | Capability and resolution: `IColorModifier` writing a per-frame table in the render context, the planner producing the `ColorPassPlan`, the mask uniforms for several masks, Color Grade and Color Tint on **model forms, FORM scope**, with their panels, the Color Mask panel with the interaction-mode target list and the hover highlight, the strings (22 languages). The old `colorEffects` keeps working, so the output can be compared. | Grade and Tint on a model form, masked by one and by two Color Masks. |
 | **C3** | **High** | Color Paint (with `luminous`) and Color Glow (intensity, radius halo) on model forms, FORM scope; bloom and fog with masks. | Masked glow keeps the bloom and the fog; luminous paint works with and without shaders. |
@@ -95,8 +99,61 @@ One phase per request.
 ## 7. Open points
 
 - **WORLD space** depends on what Iris exposes (C9, research first).
-- **Number of masks per effect** in one shader: proposal 4; the fallback beyond it is decided in C0 / C2.
 - **The Texture shape:** the meaning of softness, sampling and mipmaps (C10).
-- **Per-limb opacity** wiring in 3.0 (C0).
-- **The 2.2 options** `sync` and `shaderShadow` (C0): to be dropped or mapped; none is promised.
+- **Per-limb opacity** is wired (8.4); C4 confirms how a pose modifier writes it.
+- **The Iris AST injection with an array of masks** (D-C19) is the riskiest piece of C2: today it declares uniforms for two masks.
 - **Iris compatibility** is limited to Complementary r5.8.1 (accepted).
+
+## 8. C0 results (read-only, October 2026)
+
+### 8.1 Saved formats
+
+- `color_effects` is a `ValueColorEffects` (a `BaseKeyframeFactoryValue`) of `ModelForm`, registered in `KeyframeFactories` under `color_effects`. It is saved with the form (forms, model blocks, films and states embed the form data) and keyed as an ordinary form property track (path: the chain of body-part indices plus `color_effects`) in `Replay` and `AnimationState`.
+- Payload (`ColorEffectsKeyframeFactory`): `version` 1 to 3; `brightness`, `contrast`, `hue`, `saturation`; version 2 adds `mask` (`enabled`, `shape` box or ellipsoid, `position`, `rotation`, `size` as `{x,y,z}`, `softness`); version 3 adds `paint` and `glow` (`r`, `g`, `b`, `intensity`, `radius`, and each its own `mask`). A version outside 1 to 3 decodes to the default; an unknown mask shape decodes to a disabled mask.
+- Keyframes interpolate every channel, with the full hue turns and the discrete shape and enabled switch (`ColorMaskInterpolation`). The mask is expressed in **blocks of the posed model-root space**, so the migration writes `space = MODEL` (D-C6).
+- The migration hook exists: `Form#fromData` already calls `OutlineMigration.migrateForm(this, map)` with the raw map, and the holders of tracks call the same pattern for `Replay` and `AnimationState` (how-to-modifier.md, "Turning a form property into a modifier"). C6 adds its own call there.
+- Only `ModelForm` has the value; body-part model forms use their own. No other form type reads it.
+
+### 8.2 Draw paths
+
+- **One consumer:** `ModelFormDrawPipeline#renderGeometry` reads `form.colorEffects` and passes it to `meshDraw`, which calls `ModelSurfaceColorPass.render(effects, picking = stencilMap != null, ...)` around `ModelInstance.render`. Equipment, held items, armor and the head slot are drawn **without** effects; the outline capture uses the original texture.
+- **Bypasses:** picking (`stencilMap != null`) and the Iris shadow pass (`BBSRendering.isIrisShadowPass()`) draw the plain mesh. `ModelColorEffectsPass`, `GlowView` and `GlowCompositePass` draw inside `BBSRendering.renderOffscreen`, which `ModelGlowRenderer` also reads (`isRenderingOffscreen`) to decide between a world capture and a preview one.
+- **Soft and No-shading forms:** `ModelFormSoftDraw.Request` receives the mesh draw as a lambda and a flag (`effects.isNeutral()`: a limb with several cubes is not sorted cube by cube when the effects are not neutral, since they repeat per entry). The draws run later, from queues, after the form states are undone; the shape keys are therefore copied at submit time. The colour plan must be captured the same way (D-C20).
+- **Trail copies** draw through the normal form path (`CopyRenderer`, `FormUtilsClient.render`), so they keep the effects of the form today. With modifiers, the colour table travels in the render context, is copied with it and is multiplied by the opacity of the copy, as the Outline does (D-O7).
+- **Pose snapshots:** `ModelPoseSnapshot` saves and restores `group.color`, which is how limb opacity and the restricted redraws already work.
+
+### 8.3 Form bounds (for the FORM space)
+
+There is no bounds API for forms in 3.0 (only the entity hitbox, `StubEntity#getPickingHitbox`). Each family needs a small provider, read once and cached where it is static:
+
+| Form | Source |
+|---|---|
+| Model (cubic) | Axis-aligned box of the cubes of `ModelInstance.model.getAllGroups()` at the rest pose (so the mask does not jitter while the model animates) |
+| Model (BOBJ) | Box of the rest-pose vertices |
+| Mob | The vanilla entity dimensions |
+| Block, Item | Unit cube |
+| Structure | `StructureFormRenderer`'s `data.size` (`Vec3i`) |
+| Billboard, Label, Shape, Extruded, Trail | The quad / text / shape extents the renderer already computes |
+| Framebuffer | Its quad from `width` and `height` (treated like a billboard) |
+
+### 8.4 Per-limb opacity
+
+Exists in 3.0: `PoseTransform.color` (alpha included) is copied to `ModelGroup.color` (cubic: `CubicCubeRenderer`, `CubicVAORenderer`) and to `BOBJModel` bone alpha (`bone.alpha = transform.color.a`); `BOBJVertexAlpha` spreads it over the vertices by skin weights; `ModelFormSoftDraw` and `SoftOpacityPolicy` classify each bone by `group.color.a`. `PoseTarget` already hands a pose modifier the `Pose` of the model, so a Color Alpha in LIMB scope can write `color.a` of the bones it covers (multiply or set), the way the Shake writes transforms. The FORM scope has no pose to write: it changes the alpha of the draw colour (`color.a` of `renderGeometry`) through the render hints of the form. Both enter the existing soft-opacity routes. C4 confirms that the pose a modifier receives is a copy, not the stored one.
+
+### 8.5 The 2.2 options
+
+- `shaderShadow` of `PaintSettings`: `resolveAutoShaderShadow` returns the constant `SHADER_SHADOW_DEFAULT` whatever the intensity; the real shadow control is the form's own `shaderShadow` and its opacity. Dead: dropped (D-C18).
+- `sync` of paint and glow: the UI says "Change this option if there is a display problem"; in `ModelFormRenderer` it only makes the deferred overlay apply the pose snapshot (`applyPoseSnapshot = syncedGlow || glowHasSpatialMask`). It is a workaround of the deferred overlay path, which 3.0 does not have: dropped (D-C18).
+- `paintOnly` of glow: kept as behaviour through the shared Color Mask targets (D-C9).
+- The 2.2 merge of the overlays of the bones (`mergePaintSettings`: colours multiply, intensities add, `radius` is the maximum) is the reference for how several modifiers of one kind combine on one target: **colours multiply, intensities add**, to be confirmed in C2 / C3.
+
+### 8.6 Masks per shader
+
+Today the model shader evaluates two masks (`bbsColorMask*` for the shared one and `bbsPaint*`), uploaded by `ColorMaskUniformScope` and `PaintUniformScope`, and the Iris adapter injects the same two declarations by AST. The new design needs, per effect, a bounded array (D-C19): a constant loop of 4, with a `mat4` (from view), a `vec3` of shape / softness / validity and a packed operation / strength / invert per entry. Three effects in the main shader (Grade, Tint, Paint) use 12 entries at most, which is far under the uniform limit. A fifth mask on one effect is refused by the picker instead of falling back to extra passes (the weights of several passes cannot be combined without an offscreen target). The AST transformer has to declare the arrays and the loop: this is the main risk of C2 and gets its own check.
+
+### 8.7 Consequences for the next phases
+
+- C1 can start: nothing found changes the domain design.
+- C2 must define the immutable `ColorPassPlan` (D-C20) and the bounds providers for model forms first (8.3).
+- C6 has all the hooks it needs (8.1).
+
