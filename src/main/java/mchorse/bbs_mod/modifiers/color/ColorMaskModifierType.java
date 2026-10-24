@@ -16,6 +16,17 @@ public class ColorMaskModifierType extends ColorModifierType
         super(ID, ColorVariables.MASK);
     }
 
+    /** The image is keyed like the numbers but it is not a variable: a rule has no way to write a link. */
+    @Override
+    public List<String> getAnimatableParams()
+    {
+        List<String> ids = super.getAnimatableParams();
+
+        ids.add(ColorMaskModifier.TEXTURE);
+
+        return ids;
+    }
+
     @Override
     public Modifier create()
     {

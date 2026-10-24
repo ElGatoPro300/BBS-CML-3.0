@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete, C9 ✅ (section 21), C10a ✅ Texture shape (section 22).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete, C9 ✅ (section 21), C10a ✅ Texture shape (section 22), C10b ✅ texture track (section 23); the series is complete.** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -85,7 +85,7 @@ One phase per request.
 | **C7** ✅ (part) | **Medium** | Cost: skip an effect that cannot show, skip the redraw when the mask volume misses the bounds of the form, discard at weight 0, restricted bone redraw when a mask covers few bones. | Measured frame time with a large form and a small mask is close to the form without the effect. |
 | **C8** ✅ | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
 | **C9** ✅ | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
-| **C10** (a ✅) | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
+| **C10** ✅ | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
 
 ## 6. Verification (every phase adds its own to this list)
 
@@ -316,3 +316,17 @@ C10 is split in two: the shape and its image (this phase), then the keyed textur
 - **Checks:** `ColorModifiersCheck` (the shape, its order, save and load of the image and of a mask with none); the GPU check draws an image whose only white texel is the top-left one and expects only that pixel masked, and a Texture mask with no image masking nothing.
 - **C10b, still to do:** the image as a **keyed track** with the behaviour of the texture tracks of the forms, including the numeric suffix that advances the frame (`LinkKeyframeFactory`). It needs a Link-valued parameter in the modifier keyed maps (a new value type for the variables, the timeline row and the rules), which is a change of the modifier system and not of the mask, so it is its own step. Until then a Texture mask has a fixed image.
 - **Not verified in game:** the Texture shape from the panel with a real image (a heart over a model), its orientation on a model and on a block, softness, the section, and a shader pack.
+
+## 23. C10b implementation notes ✅ (the keyed image of the Texture mask)
+
+- **Not a new value type of the variables.** The timeline already takes the factory of a track from the `BaseKeyframeFactoryValue` of the parameter, and the image of the mask is a `ValueLink`, so its track is a channel of links with `LinkKeyframeFactory`: the same factory as the texture tracks of the forms, with the numeric suffix (`name_3.png`) that advances the frame between two keys of one source. No change to `ExposedVariable` was needed.
+- **Keyed, but not a variable.** `ColorMaskModifierType` lists `texture` as an animatable parameter (so its row appears under the mask in the dope sheet, labelled with the Texture string) but not as an exposed variable: a rule or a formula has no way to write a link. `ModifierTypeContractCheck` exempts link-valued parameters from the rule that every animatable parameter is a declared variable.
+- **Resolution:** `ModifierKeyframeResolver#resolveLink` / `ModifierParamResolver#resolveLink` (the channel at the tick, or the stored image; form defaults and missing maps give the stored image); `ColorModifier#link` for the modifier; `ColorMaskModifier` builds its layer with the image at the tick of the evaluation.
+- **UI:** the picker in the Texture section keys the image at the playhead through the animatable sink (`writeLink` / `readLink`, defaults for hosts that are not timelines), and writes the stored image in the form editor.
+- **Checks:** `ColorModifiersCheck` covers the resolution (first key, last key, the frame advancing between two keys, form defaults, no maps) and that the image is animatable but not a variable; the contract check passes with the exemption.
+- **Limits:** the image of a track of keys still has one sampler per draw (C10a); a track that changes to an image of another source jumps instead of fading; no new strings.
+- **Not verified in game:** keying an image in a film and in a state from the panel, the row in the dope sheet, an animation `frame_1`..`frame_n` playing in the mask, and the stored image in the form editor.
+
+## 24. State of the series
+
+Every phase of this blueprint (C0 to C10) is implemented. What is left is open points recorded in the notes of each phase: the bone-restricted redraw (C7), the effects of the Label and Trail forms and of any form with a shader pack in the world (C8), a picker for WORLD positions (C9), and everything marked "not verified in game", which is the user's to check.

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.resources.Link;
 
 import java.util.List;
 
@@ -42,6 +43,12 @@ public abstract class ColorModifier extends Modifier
     protected float value(ModifierEnv env, String id, float stored)
     {
         return ModifierParamResolver.resolveFloatHost(env.keyContext(), env.maps(), this.instanceId.get(), id, env.tick(), stored);
+    }
+
+    /** The image of a parameter at the tick of this evaluation (the keyed link, or the stored one). */
+    protected Link link(ModifierEnv env, String id, Link stored)
+    {
+        return ModifierParamResolver.resolveLink(env.keyContext(), env.maps(), this.instanceId.get(), id, env.tick(), stored);
     }
 
     protected boolean flag(ModifierEnv env, String id, boolean stored)

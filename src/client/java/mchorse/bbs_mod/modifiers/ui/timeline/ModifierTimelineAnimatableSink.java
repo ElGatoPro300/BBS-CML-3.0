@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -214,6 +215,23 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     public void writeBoolean(String paramId, boolean value)
     {
         this.insertValue(paramId, value);
+    }
+
+    @Override
+    public void writeLink(String paramId, Link value)
+    {
+        this.insertValue(paramId, value);
+    }
+
+    @Override
+    public Link readLink(String paramId, Link stored)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return stored;
+        }
+
+        return ModifierKeyframeResolver.resolveLink(this.context, this.maps, this.resolveWritePath(paramId), this.activeTick(), stored);
     }
 
     @Override

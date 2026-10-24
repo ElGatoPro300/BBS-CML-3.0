@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 /**
  * Pure-domain helper for reading modifier parameter values from a
@@ -78,6 +80,41 @@ public final class ModifierKeyframeResolver
         Float result = channel.interpolate(tick, formDefault);
 
         return result != null ? result : formDefault;
+    }
+
+    /* -------------------------------------------------------------------
+     * Link resolution
+     * ------------------------------------------------------------------- */
+
+    /**
+     * Resolves a {@link Link} parameter (an image): the channel gives the link at the tick, and the numeric suffix of
+     * two keyed links of one source advances the frame between them, as the texture tracks of the forms do.
+     *
+     * @return the channel value at {@code tick}, or {@code stored} when there is no channel or no keys
+     */
+    public static Link resolveLink(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String path,
+        float tick,
+        Link stored)
+    {
+        if (context == ModifierKeyframeContext.FORM_DEFAULTS || maps == null || path == null || path.isEmpty())
+        {
+            return stored;
+        }
+
+        KeyframeChannel<?> raw = maps.get(path);
+
+        if (raw == null || raw.isEmpty() || raw.getFactory() != KeyframeFactories.LINK)
+        {
+            return stored;
+        }
+
+        @SuppressWarnings("unchecked")
+        Link result = ((KeyframeChannel<Link>) raw).interpolate(tick, stored);
+
+        return result != null ? result : stored;
     }
 
     /* -------------------------------------------------------------------

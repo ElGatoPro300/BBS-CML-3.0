@@ -35,8 +35,10 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueBoolean invert = new ValueBoolean("invert", false);
     public final ValueBoolean anchorBottom = new ValueBoolean("anchor_bottom", false);
     public final ValueStringKeys colorTargets = new ValueStringKeys("color_targets");
-    /** The image of the Texture shape; not keyed. */
-    public final ValueLink texture = new ValueLink("texture", null);
+    public static final String TEXTURE = "texture";
+
+    /** The image of the Texture shape; keyed as a track of links, with the frame suffix of the texture tracks. */
+    public final ValueLink texture = new ValueLink(TEXTURE, null);
 
     public ColorMaskModifier()
     {
@@ -77,7 +79,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         );
 
         target.table().addMask(
-            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.texture.get()),
+            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get())),
             this.colorTargets.get()
         );
     }

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.resources.Link;
 
 /**
  * When set on a timeline-mounted {@code UIModifierPanel}, animatable params
@@ -42,6 +43,16 @@ public interface ModifierAnimatableSink
 
     default void writeBoolean(String paramId, boolean value)
     {
+    }
+
+    /** Keys an image (a link) at the playhead. */
+    default void writeLink(String paramId, Link value)
+    {
+    }
+
+    default Link readLink(String paramId, Link stored)
+    {
+        return stored;
     }
 
     default boolean readBoolean(String paramId, boolean formDefault)

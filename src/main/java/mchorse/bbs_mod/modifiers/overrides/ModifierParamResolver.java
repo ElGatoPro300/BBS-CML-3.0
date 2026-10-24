@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.resources.Link;
 
 /**
  * Effective value of a modifier parameter or instance variable: the default,
@@ -125,6 +126,19 @@ public final class ModifierParamResolver
             : overrides.apply(instanceId, paramId, ValueType.ENUM, keyed, optionCount);
 
         return (int) value;
+    }
+
+    /** The keyed link of an image parameter at the tick, or the stored one; rules do not reach it (a link is not a variable). */
+    public static Link resolveLink(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String paramId,
+        float tick,
+        Link stored
+    )
+    {
+        return ModifierKeyframeResolver.resolveLink(context, maps, path(maps, instanceId, paramId), tick, stored);
     }
 
     /** Packed ARGB: the default, then the overrides (no keyed source yet). */

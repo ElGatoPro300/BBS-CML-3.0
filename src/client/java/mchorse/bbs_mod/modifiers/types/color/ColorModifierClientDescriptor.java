@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.color;
 
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -67,6 +68,11 @@ public class ColorModifierClientDescriptor implements IModifierClientDescriptor
     public IKey getAnimatableParamLabel(String paramId)
     {
         /* "enabled" keeps the shared label; every other parameter is named like its variable */
+        if (paramId.equals(ColorMaskModifier.TEXTURE))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE;
+        }
+
         return paramId.equals("enabled")
             ? IModifierClientDescriptor.super.getAnimatableParamLabel(paramId)
             : L10n.lang(VARIABLE_PREFIX + paramId);

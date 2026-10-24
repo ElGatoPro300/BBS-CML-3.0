@@ -241,6 +241,29 @@ public class ColorModifiersCheck
             check(pictured.layer().texture().equals(mchorse.bbs_mod.resources.Link.create("bbs:textures/heart.png")), "the image is the one that was picked");
             check(ColorMaskShape.fromId("texture") == ColorMaskShape.TEXTURE && ColorMaskShape.TEXTURE.ordinal() == 3, "the Texture shape is the fourth one, as the shader reads it");
             check(near(pictured.layer().volume().weight(0D, 0D, 0D, null), 1F) || pictured.layer().volume().space() != ColorMaskSpace.FORM, "the volume of a Texture mask is its box");
+
+            /* The keyed image: a track of links, with the frame suffix advancing between two keys */
+            pictured.instanceId.set("pic");
+
+            mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps frames = new mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps("modifier_keyframes");
+            mchorse.bbs_mod.utils.keyframes.KeyframeChannel<mchorse.bbs_mod.resources.Link> track = (mchorse.bbs_mod.utils.keyframes.KeyframeChannel<mchorse.bbs_mod.resources.Link>) frames.getOrCreate(
+                mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths.path("pic", frames.getActiveBank("pic"), "texture"),
+                mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories.LINK
+            );
+
+            track.insert(0F, mchorse.bbs_mod.resources.Link.create("bbs:anim/frame_1.png"));
+            track.insert(10F, mchorse.bbs_mod.resources.Link.create("bbs:anim/frame_5.png"));
+
+            ModifierEnv start = new ModifierEnv(0F, ModifierKeyframeContext.FILM_REPLAY, frames, InstanceContext.ROOT);
+            ModifierEnv end = new ModifierEnv(10F, ModifierKeyframeContext.FILM_REPLAY, frames, InstanceContext.ROOT);
+            ModifierEnv defaults = new ModifierEnv(10F, ModifierKeyframeContext.FORM_DEFAULTS, frames, InstanceContext.ROOT);
+
+            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(start.keyContext(), frames, "pic", "texture", 0F, null).path.endsWith("frame_1.png"), "a keyed image gives the first key at its tick");
+            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 10F, null).path.endsWith("frame_5.png"), "a keyed image gives the last key at its tick");
+            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 5F, null).path.matches(".*frame_[2-4]\\.png"), "between two keys the frame of the suffix advances");
+            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(defaults.keyContext(), frames, "pic", "texture", 10F, pictured.texture.get()).equals(pictured.texture.get()), "form defaults ignore the track");
+            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(start.keyContext(), null, "pic", "texture", 0F, pictured.texture.get()).equals(pictured.texture.get()), "no maps gives the stored image");
+            check(new ColorMaskModifierType().getAnimatableParams().contains("texture") && !new ColorMaskModifierType().getExposedVariables().stream().anyMatch((v) -> v.id().equals("texture")), "the image is a keyed parameter but not a variable");
         }
 
         ColorPaintModifier paint = new ColorPaintModifier();

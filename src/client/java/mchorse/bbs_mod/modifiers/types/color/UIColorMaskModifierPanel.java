@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -49,7 +50,20 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     {
         if (this.color != null)
         {
-            UITexturePicker.open(b.getContext(), this.color.texture.get(), (link) -> this.color.texture.set(link));
+            Link current = this.animatableSink != null ? this.animatableSink.readLink(ColorMaskModifier.TEXTURE, this.color.texture.get()) : this.color.texture.get();
+
+            UITexturePicker.open(b.getContext(), current, (link) ->
+            {
+                /* In a film or a state the image is keyed at the playhead; in the form editor it is the stored one */
+                if (this.animatableSink != null)
+                {
+                    this.animatableSink.writeLink(ColorMaskModifier.TEXTURE, link);
+                }
+                else
+                {
+                    this.color.texture.set(link);
+                }
+            });
         }
     });
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
