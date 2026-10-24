@@ -4,15 +4,18 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
@@ -76,11 +79,19 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         tint.mul(this.form.color.get());
 
+        /* The colour modifiers: the opacity goes to the tint, the effects are drawn as passes of the item */
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+        tint.a = formPlan.alphaOfForm(tint.a);
+
+        ColorPassPlan colorPlan = VanillaFormColorPass.effectsOf(formPlan, VanillaFormColorPass.ITEM);
+        MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
+
         context.stack.push();
 
         if (picking)
         {
-            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
+            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null);
         }
         else
         {
@@ -90,7 +101,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
              * later, back to front, sorted by its origin, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack)))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -98,9 +109,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack)))
             {
-                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
+                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack);
             }
         }
 
@@ -113,8 +124,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
      * @param picking the picking context, or {@code null} when it is not a picking draw
      * @param drawMode how the draw is made: a queued replay must not leave blend, colour or depth state to the
      *                 entry that follows it, and No shading draws with the BBS model shader
+     * @param plan the colour effects to draw, with the item measured in {@code root}
      */
-    private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode)
+    private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -127,9 +139,18 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                     this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
                     RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
                 });
+                consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+                MinecraftClient.getInstance().getItemRenderer().renderItem(stack, mode, light, overlay, matrices, consumers, world, 0);
+                consumers.draw();
+                consumers.setSubstitute(null);
+
+                return;
             }
-            else
+
+            VanillaFormColorPass.run(plan, VanillaFormColorPass.ITEM, root, tint, light, (program, color, illumination) ->
             {
+                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
                     RenderSystem.enableBlend();
@@ -146,13 +167,17 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                     {
                         RenderSystem.setShader(BBSShaders::getModel);
                     }
-                });
-            }
 
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            MinecraftClient.getInstance().getItemRenderer().renderItem(stack, mode, light, overlay, matrices, consumers, world, 0);
-            consumers.draw();
-            consumers.setSubstitute(null);
+                    if (effect != null)
+                    {
+                        RenderSystem.setShader(() -> effect);
+                    }
+                });
+                consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+                MinecraftClient.getInstance().getItemRenderer().renderItem(stack, mode, illumination, overlay, matrices, consumers, world, 0);
+                consumers.draw();
+                consumers.setSubstitute(null);
+            });
         }
         finally
         {
