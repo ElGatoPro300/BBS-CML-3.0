@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Kliknij ścieżki efektów koloru, do których odnosi się ta maska. Prawy przycisk lub Esc, aby zakończyć.",
     "bbs.ui.forms.editors.modifiers.color.position": "Pozycja",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Obrót",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alfa",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Poświata",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Korekcja",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Maska",

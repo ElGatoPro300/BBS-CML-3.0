@@ -1480,6 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Click the color effect tracks this mask applies to. Right click or Esc to finish.",
     "bbs.ui.forms.editors.modifiers.color.position": "Position",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Rotation",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alpha",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Glow",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Grade",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Mask",

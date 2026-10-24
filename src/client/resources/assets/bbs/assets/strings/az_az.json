@@ -1460,6 +1460,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Bu maskanın tətbiq olunduğu rəng effektlərinin trek-lərinə klikləyin. Bitirmək üçün sağ klik və ya Esc.",
     "bbs.ui.forms.editors.modifiers.color.position": "Mövqe",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Fırlanma",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alfa",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Parıltı",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Dərəcələndirmə",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Maska",

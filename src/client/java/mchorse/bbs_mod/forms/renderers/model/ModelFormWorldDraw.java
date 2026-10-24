@@ -12,9 +12,12 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
+import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
@@ -149,6 +152,15 @@ public final class ModelFormWorldDraw
 
             result.applyTo(model.model.getAllGroups());
             result.applyToBones(model.model.getAllBOBJBones());
+
+            /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
+            ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
+
+            if (!colorPlan.isEmpty())
+            {
+                color.a = colorPlan.alphaOfForm(color.a);
+                ColorLimbAlpha.apply(model.model, colorPlan);
+            }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
 

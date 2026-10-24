@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Clique nas trilhas dos efeitos de cor a que esta máscara se aplica. Clique direito ou Esc para terminar.",
     "bbs.ui.forms.editors.modifiers.color.position": "Posição",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Rotação",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alfa",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Resplendor",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Gradação",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Máscara",

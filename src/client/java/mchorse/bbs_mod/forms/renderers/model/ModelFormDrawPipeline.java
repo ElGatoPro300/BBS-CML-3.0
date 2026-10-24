@@ -17,6 +17,7 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
 import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -193,8 +194,21 @@ public final class ModelFormDrawPipeline
 
     private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ColorPassPlan colorPlan, ColorBounds colorBounds, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
     {
-        return (geometry) -> () -> ModelSurfaceColorPass.render(effects, colorPlan, colorBounds, stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run());
+        return (geometry) -> () ->
+        {
+            ModelSurfaceColorPass.Draw draw = (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run();
+
+            /* Picking and the shadow pass run no effect, so they need no split of the limbs either */
+            if (stencilMap != null || BBSRendering.isIrisShadowPass())
+            {
+                ModelSurfaceColorPass.render(effects, colorPlan, colorBounds, stencilMap != null, newStack, program, color, light, draw);
+
+                return;
+            }
+
+            ColorLimbDraw.run(model.model, colorPlan, (plan) ->
+                ModelSurfaceColorPass.render(effects, plan, colorBounds, false, newStack, program, color, light, draw));
+        };
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
@@ -27,7 +28,9 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        if (!this.reaches(target, env))
+        LimbReach reach = this.reach(target, env);
+
+        if (reach.isNone())
         {
             return;
         }
@@ -38,7 +41,8 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
             this.value(env, "color_g", this.colorG.get()),
             this.value(env, "color_b", this.colorB.get()),
             this.value(env, "intensity", this.intensity.get()),
-            this.value(env, "radius", this.radius.get())
+            this.value(env, "radius", this.radius.get()),
+            limbsOf(reach)
         );
     }
 

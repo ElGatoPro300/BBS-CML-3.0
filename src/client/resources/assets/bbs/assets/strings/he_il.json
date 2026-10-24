@@ -1460,6 +1460,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "לחצו על מסלולי אפקטי הצבע שהמסכה הזו חלה עליהם. קליק ימני או Esc לסיום.",
     "bbs.ui.forms.editors.modifiers.color.position": "מיקום",
     "bbs.ui.forms.editors.modifiers.color.rotation": "סיבוב",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "אלפא",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "זוהר",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "דירוג",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "מסכה",

@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Kattintson azoknak a színhatásoknak a sávjaira, amelyekre ez a maszk vonatkozik. Jobb kattintás vagy Esc a befejezéshez.",
     "bbs.ui.forms.editors.modifiers.color.position": "Pozíció",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Forgatás",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alfa",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Ragyogás",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Korrekció",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Maszk",

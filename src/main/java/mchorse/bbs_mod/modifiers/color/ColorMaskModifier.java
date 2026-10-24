@@ -59,7 +59,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        if (!this.reaches(target, env) || this.colorTargets.get().isEmpty())
+        if (this.reach(target, env).isNone() || this.colorTargets.get().isEmpty())
         {
             return;
         }

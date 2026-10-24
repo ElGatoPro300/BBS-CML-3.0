@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Klik trek efek warna yang menjadi sasaran masker ini. Klik kanan atau Esc untuk selesai.",
     "bbs.ui.forms.editors.modifiers.color.position": "Posisi",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Rotasi",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alfa",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Pendar",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Gradasi",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Masker",

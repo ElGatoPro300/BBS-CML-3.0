@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.client;
 
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.color.UIColorAlphaModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorGlowModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorGradeModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorMaskModifierPanel;
@@ -48,7 +50,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new ColorModifierClientDescriptor(ColorTintModifierType.ID, Icons.DROP, 0xd9822b, (m) -> m instanceof ColorTintModifier ? new UIColorTintModifierPanel() : null));
         INSTANCE.register(new ColorModifierClientDescriptor(ColorPaintModifierType.ID, Icons.BRUSH, 0x4f9d4f, (m) -> m instanceof ColorPaintModifier ? new UIColorPaintModifierPanel() : null));
         INSTANCE.register(new ColorModifierClientDescriptor(ColorGlowModifierType.ID, Icons.LIGHT, 0xe6c84a, (m) -> m instanceof ColorGlowModifier ? new UIColorGlowModifierPanel() : null));
-        INSTANCE.register(new ColorModifierClientDescriptor(ColorAlphaModifierType.ID, Icons.VISIBLE, 0x8a8f9c, (m) -> null));
+        INSTANCE.register(new ColorModifierClientDescriptor(ColorAlphaModifierType.ID, Icons.VISIBLE, 0x8a8f9c, (m) -> m instanceof ColorAlphaModifier ? new UIColorAlphaModifierPanel() : null));
         INSTANCE.register(new ColorModifierClientDescriptor(ColorMaskModifierType.ID, Icons.SHAPES, 0x6a7fdb, (m) -> m instanceof ColorMaskModifier ? new UIColorMaskModifierPanel() : null));
     }
 

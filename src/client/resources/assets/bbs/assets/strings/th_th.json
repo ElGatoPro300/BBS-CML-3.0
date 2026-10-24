@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "คลิกแทร็กของเอฟเฟกต์สีที่มาสก์นี้ใช้กับ คลิกขวาหรือกด Esc เพื่อจบ",
     "bbs.ui.forms.editors.modifiers.color.position": "ตำแหน่ง",
     "bbs.ui.forms.editors.modifiers.color.rotation": "การหมุน",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "อัลฟา",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "แสงเรืองรอง",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "การไล่เฉด",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "มาสก์",

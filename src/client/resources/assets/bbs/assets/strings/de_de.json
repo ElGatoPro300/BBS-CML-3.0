@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Klicke auf die Spuren der Farbeffekte, auf die diese Maske wirkt. Rechtsklick oder Esc zum Beenden.",
     "bbs.ui.forms.editors.modifiers.color.position": "Position",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Rotation",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Alpha",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Leuchten",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Korrektur",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Maske",

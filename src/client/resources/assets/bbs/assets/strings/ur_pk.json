@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "رنگ کے ان اثرات کے ٹریکس پر کلک کریں جن پر یہ ماسک لاگو ہوتا ہے۔ ختم کرنے کے لیے دائیں کلک یا Esc۔",
     "bbs.ui.forms.editors.modifiers.color.position": "مقام",
     "bbs.ui.forms.editors.modifiers.color.rotation": "گردش",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "الفا",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "چمک",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "درجہ بندی",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "ماسک",

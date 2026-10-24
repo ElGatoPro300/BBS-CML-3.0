@@ -3,7 +3,9 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What a form draws this frame for its colour modifiers: the effects in the order they run (tint, paint, grade; stack
@@ -28,7 +30,9 @@ public record ColorPassPlan(List<Step> steps)
         PAINT,
         GRADE,
         GLOW,
-        LUMINOUS;
+        LUMINOUS,
+        /** Not a redraw: it changes the opacity of the form or of some limbs before they are drawn. */
+        ALPHA;
 
         /** Whether the shader evaluates it before lighting. */
         public boolean inShader()
@@ -70,18 +74,33 @@ public record ColorPassPlan(List<Step> steps)
      * their strength or intensity in {@code d}; a glow also holds its radius in {@code e}. A grade holds brightness,
      * contrast, hue (degrees) and saturation.
      *
-     * @param masks the masks that restrict it, in stack order; empty means the whole form
+     * An alpha holds the opacity in {@code a}; its mode is multiply or replace (set).
+     *
+     * @param masks the masks that restrict it, in stack order; empty means everything it reaches
+     * @param limbs the limbs it reaches ({@code limb/<bone>}); empty means the whole form
      */
-    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks)
+    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs)
     {
         public Step
         {
             masks = List.copyOf(masks);
+            limbs = List.copyOf(limbs);
+        }
+
+        public Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks)
+        {
+            this(kind, a, b, c, d, e, mode, masks, List.of());
         }
 
         public Step(Kind kind, float a, float b, float c, float d, TintMode mode, List<ColorMaskLayer> masks)
         {
-            this(kind, a, b, c, d, 0F, mode, masks);
+            this(kind, a, b, c, d, 0F, mode, masks, List.of());
+        }
+
+        /** Whether it applies to the limb ({@code null}: asking about the part of the form no limb effect reaches). */
+        public boolean reaches(String limb)
+        {
+            return this.limbs.isEmpty() || (limb != null && this.limbs.contains(limb));
         }
     }
 
@@ -105,6 +124,83 @@ public record ColorPassPlan(List<Step> steps)
     public List<Step> passes(Kind kind)
     {
         return this.only(false, kind).steps();
+    }
+
+    /** The limbs that some effect to draw (not an alpha) reaches on its own; the rest of the form takes {@link #forLimb(String) forLimb(null)}. */
+    public Set<String> colorLimbs()
+    {
+        Set<String> limbs = new LinkedHashSet<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() != Kind.ALPHA)
+            {
+                limbs.addAll(step.limbs());
+            }
+        }
+
+        return limbs;
+    }
+
+    /** What is drawn on one limb: the effects to draw (not the alphas) that reach it, in order. */
+    public ColorPassPlan forLimb(String limb)
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() != Kind.ALPHA && step.reaches(limb))
+            {
+                out.add(step);
+            }
+        }
+
+        return out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
+    /** The opacity of the form after the alphas that reach the whole form, in order. */
+    public float alphaOfForm(float alpha)
+    {
+        return this.alphaOf(alpha, null, true);
+    }
+
+    /** The opacity of a limb after the alphas that name it, in order (the ones of the whole form are not applied again). */
+    public float alphaOfLimb(String limb, float alpha)
+    {
+        return this.alphaOf(alpha, limb, false);
+    }
+
+    /** Whether some alpha reaches a limb on its own. */
+    public boolean hasLimbAlpha()
+    {
+        for (Step step : this.steps)
+        {
+            if (step.kind() == Kind.ALPHA && !step.limbs().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private float alphaOf(float alpha, String limb, boolean whole)
+    {
+        float result = alpha;
+        boolean applied = false;
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() != Kind.ALPHA || step.limbs().isEmpty() != whole || (!whole && !step.limbs().contains(limb)))
+            {
+                continue;
+            }
+
+            result = step.mode() == TintMode.REPLACE ? step.a() : result * step.a();
+            applied = true;
+        }
+
+        return applied ? Math.max(0F, Math.min(1F, result)) : alpha;
     }
 
     /** A plan with just one step, to draw it on its own. */

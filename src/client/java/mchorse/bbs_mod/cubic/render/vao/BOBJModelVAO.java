@@ -266,6 +266,11 @@ public class BOBJModelVAO
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
     }
 
+    public boolean[] getBoneFilter()
+    {
+        return this.boneFilter;
+    }
+
     /** Restricts the next draws to the vertices of these bones (indexed by bone); {@code null} draws everything. */
     public void setBoneFilter(boolean[] bones)
     {

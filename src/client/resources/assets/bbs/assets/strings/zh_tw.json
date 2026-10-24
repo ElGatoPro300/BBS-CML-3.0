@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "點擊此遮罩所作用的顏色效果軌道。按右鍵或 Esc 結束。",
     "bbs.ui.forms.editors.modifiers.color.position": "位置",
     "bbs.ui.forms.editors.modifiers.color.rotation": "旋轉",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "透明度",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "輝光",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "分級",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "遮罩",

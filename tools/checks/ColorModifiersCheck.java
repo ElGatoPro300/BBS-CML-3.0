@@ -1,5 +1,6 @@
 import mchorse.bbs_mod.effects.color.mask.ColorMaskEvaluator;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
@@ -377,6 +379,57 @@ public class ColorModifiersCheck
         }
 
         check(many.plan().passes(ColorPassPlan.Kind.GLOW).size() == ColorPassPlan.MAX_STEPS, "the glows of a form are limited to " + ColorPassPlan.MAX_STEPS);
+
+        /* Limb scope and alpha */
+        ColorTable scoped = new ColorTable();
+        ColorTarget scopedTarget = new ColorTarget(null, scoped, "");
+        ColorGradeModifier headGrade = new ColorGradeModifier();
+        ColorGradeModifier wholeGrade = new ColorGradeModifier();
+        ColorAlphaModifier formAlpha = new ColorAlphaModifier();
+        ColorAlphaModifier armAlpha = new ColorAlphaModifier();
+        ColorAlphaModifier armSet = new ColorAlphaModifier();
+
+        headGrade.brightness.set(0.4F);
+        headGrade.targetFilter.scope.set(ModifierScope.LIMB.id);
+        headGrade.targetFilter.targets.set(java.util.Set.of("limb/head"));
+        wholeGrade.brightness.set(0.2F);
+        formAlpha.alpha.set(0.5F);
+        armAlpha.alpha.set(0.5F);
+        armAlpha.targetFilter.scope.set(ModifierScope.LIMB.id);
+        armAlpha.targetFilter.targets.set(java.util.Set.of("limb/arm"));
+        armSet.alpha.set(0.9F);
+        armSet.mode.set("set");
+        armSet.targetFilter.scope.set(ModifierScope.LIMB.id);
+        armSet.targetFilter.targets.set(java.util.Set.of("limb/arm"));
+
+        for (IColorModifier each : List.<IColorModifier>of(headGrade, wholeGrade, formAlpha, armAlpha, armSet))
+        {
+            each.contributeColor(scopedTarget, env);
+        }
+
+        ColorPassPlan scopedPlan = scoped.plan();
+
+        check(scopedPlan.colorLimbs().equals(java.util.Set.of("limb/head")), "the limbs with an effect of their own do not include the ones with only an alpha");
+        check(scopedPlan.forLimb("limb/head").steps().size() == 2, "the head gets the effect of the whole form and its own");
+        check(scopedPlan.forLimb("limb/arm").steps().size() == 1 && scopedPlan.forLimb(null).steps().size() == 1, "the rest of the form gets only the effect of the whole form");
+        check(near(scopedPlan.alphaOfForm(1F), 0.5F), "the alpha of the whole form multiplies the opacity of the form");
+        check(near(scopedPlan.alphaOfLimb("limb/arm", 1F), 0.9F) && near(scopedPlan.alphaOfLimb("limb/arm", 0.4F), 0.9F), "a set alpha on a limb replaces its opacity");
+        check(near(scopedPlan.alphaOfLimb("limb/head", 0.7F), 0.7F), "a limb with no alpha keeps its opacity");
+        check(scopedPlan.hasLimbAlpha(), "a plan with an alpha on a limb says so");
+        check(!new ColorPassPlan(List.of()).hasLimbAlpha() && near(ColorPassPlan.EMPTY.alphaOfForm(0.3F), 0.3F), "an empty plan changes no opacity");
+
+        ColorTable multiplied = new ColorTable();
+
+        formAlpha.contributeColor(new ColorTarget(null, multiplied, ""), env);
+        armAlpha.contributeColor(new ColorTarget(null, multiplied, ""), env);
+        check(near(multiplied.plan().alphaOfLimb("limb/arm", 0.8F), 0.4F), "an alpha on a limb multiplies the opacity of the limb");
+        check(near(multiplied.plan().alphaOfForm(0.5F), 0.25F), "the alpha of the form multiplies the opacity it already has");
+
+        ColorTable ignored = new ColorTable();
+
+        new ColorAlphaModifier().contributeColor(new ColorTarget(null, ignored, ""), env);
+        check(ignored.plan().isEmpty(), "a new alpha changes nothing");
+        check(!new ColorAlphaModifier().canBeMasked(), "an alpha is never masked");
 
         /* The pick mode that chooses modifier instances on the timeline */
         InstancePickState pick = new InstancePickState();

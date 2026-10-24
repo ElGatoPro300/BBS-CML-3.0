@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "Натискайте на доріжки колірних ефектів, до яких застосовується ця маска. Права кнопка або Esc для завершення.",
     "bbs.ui.forms.editors.modifiers.color.position": "Позиція",
     "bbs.ui.forms.editors.modifiers.color.rotation": "Обертання",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "Альфа",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "Сяйво",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "Корекція",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "Маска",

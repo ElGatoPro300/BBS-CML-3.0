@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "روی ترک‌های جلوه‌های رنگی‌ای که این ماسک روی آن‌ها اعمال می‌شود کلیک کنید. برای پایان، کلیک راست یا Esc.",
     "bbs.ui.forms.editors.modifiers.color.position": "موقعیت",
     "bbs.ui.forms.editors.modifiers.color.rotation": "چرخش",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "آلفا",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "درخشش",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "درجه‌بندی",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "ماسک",

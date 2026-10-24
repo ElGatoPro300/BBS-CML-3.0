@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "انقر على مسارات التأثيرات اللونية التي ينطبق عليها هذا القناع. انقر بزر الفأرة الأيمن أو اضغط Esc للإنهاء.",
     "bbs.ui.forms.editors.modifiers.color.position": "الموضع",
     "bbs.ui.forms.editors.modifiers.color.rotation": "الدوران",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "ألفا",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "التوهج",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "التدرج",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "القناع",

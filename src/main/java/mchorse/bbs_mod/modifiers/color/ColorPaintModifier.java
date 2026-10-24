@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -28,7 +29,9 @@ public class ColorPaintModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        if (!this.reaches(target, env))
+        LimbReach reach = this.reach(target, env);
+
+        if (reach.isNone())
         {
             return;
         }
@@ -41,11 +44,11 @@ public class ColorPaintModifier extends ColorModifier implements IColorModifier
         /* A luminous paint only brightens; a negative intensity darkens before lighting, whatever the toggle says */
         if (this.flag(env, "luminous", this.luminous.get()) && intensity > 0F)
         {
-            target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity);
+            target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach));
         }
         else
         {
-            target.table().addPaint(this.instanceId.get(), red, green, blue, intensity);
+            target.table().addPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach));
         }
     }
 

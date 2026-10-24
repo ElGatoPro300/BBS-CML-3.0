@@ -3,8 +3,10 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+
+import java.util.List;
 
 /** What the colour modifiers share when they take part in a frame: whether they reach the form, and their keyed values. */
 public abstract class ColorModifier extends Modifier
@@ -16,19 +18,24 @@ public abstract class ColorModifier extends Modifier
     }
 
     /**
-     * Whether this modifier colours the form being drawn: it is not muted, its (keyed) {@code enabled} is on, and the
-     * form is the one that owns its stack (the Form scope; the Limb scope arrives with its own phase).
+     * What of the form being drawn this modifier colours: nothing when it is muted or its (keyed) {@code enabled} is
+     * off; else the whole form (the Form scope, on the form that owns its stack) or the limbs it names (the Limb scope).
      */
-    protected boolean reaches(ColorTarget target, ModifierEnv env)
+    protected LimbReach reach(ColorTarget target, ModifierEnv env)
     {
-        if (this.muted.get() || !target.prefix().isEmpty() || this.targetFilter.getScope() != ModifierScope.FORM)
+        if (this.muted.get() || !ModifierParamResolver.resolveBooleanHost(
+            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()))
         {
-            return false;
+            return LimbReach.NONE;
         }
 
-        return ModifierParamResolver.resolveBooleanHost(
-            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
-        );
+        return LimbReach.of(this, env, target.prefix());
+    }
+
+    /** The limbs to write on a table entry for a reach: none (the whole form) when it covers it. */
+    protected static List<String> limbsOf(LimbReach reach)
+    {
+        return reach.whole() ? List.of() : reach.limbs();
     }
 
     /** The value of a keyed parameter at the tick of this evaluation, with the Variables rules in force. */

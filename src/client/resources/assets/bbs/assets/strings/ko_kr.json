@@ -1466,6 +1466,7 @@
     "bbs.ui.forms.editors.modifiers.color.pick_hint": "이 마스크를 적용할 색상 효과의 트랙을 클릭하세요. 우클릭 또는 Esc로 종료합니다.",
     "bbs.ui.forms.editors.modifiers.color.position": "위치",
     "bbs.ui.forms.editors.modifiers.color.rotation": "회전",
+    "bbs.ui.forms.editors.modifiers.color.section_alpha": "알파",
     "bbs.ui.forms.editors.modifiers.color.section_glow": "글로우",
     "bbs.ui.forms.editors.modifiers.color.section_grade": "보정",
     "bbs.ui.forms.editors.modifiers.color.section_mask": "마스크",

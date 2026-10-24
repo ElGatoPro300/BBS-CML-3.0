@@ -5,20 +5,13 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 /**
  * A silhouette outline traced around a form or around some of its limbs. It carries what the outline properties of a
@@ -119,67 +112,13 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             return;
         }
 
-        OutlineStyle style = this.style(env.keyContext(), env.maps(), env.tick());
-        ModifierScope scope = this.targetFilter.getScope();
-        String prefix = target.prefix();
+        LimbReach reach = LimbReach.of(this, env, target.prefix());
 
-        if (scope == ModifierScope.FORM)
-        {
-            /* The owner form only: what hangs from it follows the group of the owner */
-            if (prefix.isEmpty())
-            {
-                target.table().contribute(style, List.of(), true);
-            }
-
-            return;
-        }
-
-        if (scope != ModifierScope.LIMB)
+        if (reach.isNone())
         {
             return;
         }
 
-        List<String> limbs = new ArrayList<>();
-        boolean whole = false;
-        String id = this.instanceId.get();
-        Set<String> targets = this.targetFilter.targets.get();
-
-        /* The stored limbs, the ones keyed per limb, and the ones a rule brings in: each is in when its weight reaches the threshold */
-        Set<String> candidates = new HashSet<>(ModifierTargetWeights.collectCandidatePaths(targets, env.maps(), id));
-        ModifierOverrides overrides = env.overrides();
-
-        if (overrides != null)
-        {
-            candidates.addAll(overrides.setMembers(id, ModifierTargetWeights.TARGETS_PARAM));
-        }
-
-        for (String path : candidates)
-        {
-            if (!path.startsWith(prefix))
-            {
-                continue;
-            }
-
-            float weight = ModifierTargetWeights.resolve(env.keyContext(), env.maps(), id, path, env.tick(), targets);
-
-            if (weight < ModifierTargetWeights.ON_THRESHOLD)
-            {
-                continue;
-            }
-
-            /* Relative to the form being drawn: its own limbs only, not the ones of the forms below it */
-            String local = path.substring(prefix.length());
-
-            if (local.equals(LimbTarget.SELF_SEGMENT))
-            {
-                whole = true;
-            }
-            else if (local.startsWith(LimbTarget.LIMB_SEGMENT + "/"))
-            {
-                limbs.add(local);
-            }
-        }
-
-        target.table().contribute(style, limbs, whole);
+        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole());
     }
 }
