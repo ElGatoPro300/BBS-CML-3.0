@@ -18,6 +18,7 @@
         "MouseAccessor",
         "EntityRendererDispatcherInvoker",
         "PlayerEntityRendererMixin",
+        "AbstractClientPlayerEntityMixin",
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
         "WindowMixin",

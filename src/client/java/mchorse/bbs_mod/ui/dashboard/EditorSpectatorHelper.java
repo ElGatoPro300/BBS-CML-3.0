@@ -26,6 +26,16 @@ public final class EditorSpectatorHelper
     private EditorSpectatorHelper()
     {}
 
+    /**
+     * Which flying state the field of view effect should read: while the editor holds the player
+     * in spectator the flag is the editor's, so the one it will get back is used and nothing
+     * changes when the editor closes
+     */
+    public static boolean flyingForFov(boolean flying)
+    {
+        return spectatorApplied && savedMode != GameMode.SPECTATOR ? savedFlying : flying;
+    }
+
     public static boolean isSpectatorEditorPanel(UIDashboardPanel panel)
     {
         return panel instanceof UIFilmPanel;
