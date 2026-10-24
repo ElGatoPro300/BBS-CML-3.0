@@ -150,6 +150,33 @@ public record ColorMaskVolume(
         return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ);
     }
 
+    /**
+     * Whether the volume can touch a box. Conservative: it tests the sphere that encloses the volume against the box
+     * grown by {@code margin}, so a rotated or soft volume is never reported as missing when it meets it.
+     *
+     * @param bounds the bounds of the form, to place a volume in {@link ColorMaskSpace#FORM}; {@code null} counts as
+     *               {@link ColorBounds#UNIT}
+     * @param region the box to test against
+     * @param margin how far the region is grown on every side
+     */
+    public boolean mayMeet(ColorBounds bounds, ColorBounds region, double margin)
+    {
+        Frame frame = this.frame(bounds);
+
+        if (frame == null)
+        {
+            return false;
+        }
+
+        ColorBounds box = region == null ? ColorBounds.UNIT : region;
+        double reach = Math.sqrt(frame.halfX() * frame.halfX() + frame.halfY() * frame.halfY() + frame.halfZ() * frame.halfZ());
+        double dx = Math.max(Math.max(box.minX() - margin - frame.centerX(), 0D), frame.centerX() - box.maxX() - margin);
+        double dy = Math.max(Math.max(box.minY() - margin - frame.centerY(), 0D), frame.centerY() - box.maxY() - margin);
+        double dz = Math.max(Math.max(box.minZ() - margin - frame.centerZ(), 0D), frame.centerZ() - box.maxZ() - margin);
+
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    }
+
     /** A value that is 1 on the surface of the shape in normalized coordinates and smaller inside. */
     private double radius(double x, double y, double z)
     {

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.color;
 
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 
 import java.util.ArrayList;
@@ -118,6 +120,31 @@ public record ColorPassPlan(List<Step> steps)
     public ColorPassPlan shaderSteps()
     {
         return this.only(true, null);
+    }
+
+    /**
+     * The plan without the effects whose masks cannot reach the form, so they cost no pass at all. The bounds are the
+     * rest pose of the form and a limb can swing out of them, so the region is grown by half of its largest side.
+     */
+    public ColorPassPlan visibleIn(ColorBounds bounds)
+    {
+        if (bounds == null)
+        {
+            return this;
+        }
+
+        double margin = Math.max(bounds.sizeX(), Math.max(bounds.sizeY(), bounds.sizeZ())) / 2D;
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.masks().isEmpty() || ColorMaskComposer.canShow(step.masks(), bounds, bounds, margin))
+            {
+                out.add(step);
+            }
+        }
+
+        return out.size() == this.steps.size() ? this : out.isEmpty() ? EMPTY : new ColorPassPlan(out);
     }
 
     /** The steps of one kind that is not run by the shader, in order. */

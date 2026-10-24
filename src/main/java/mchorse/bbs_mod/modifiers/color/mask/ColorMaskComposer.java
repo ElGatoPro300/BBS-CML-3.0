@@ -16,6 +16,42 @@ public final class ColorMaskComposer
     {
     }
 
+    /**
+     * Whether the masks of an effect can leave any weight inside a region, from the shapes alone (conservative: true
+     * when unsure). The first mask defines the zone; a union can add to it, an intersection can only remove, and a
+     * subtraction is not counted as removing.
+     */
+    public static boolean canShow(List<ColorMaskLayer> layers, ColorBounds bounds, ColorBounds region, double margin)
+    {
+        if (layers == null || layers.isEmpty())
+        {
+            return true;
+        }
+
+        boolean possible = false;
+
+        for (int i = 0; i < layers.size() && i < MAX_MASKS; i++)
+        {
+            ColorMaskLayer layer = layers.get(i);
+            boolean covers = layer.canCover(bounds, region, margin);
+
+            if (i == 0)
+            {
+                possible = covers;
+            }
+            else if (layer.op() == ColorMaskOp.UNION)
+            {
+                possible |= covers;
+            }
+            else if (layer.op() == ColorMaskOp.INTERSECT)
+            {
+                possible &= covers;
+            }
+        }
+
+        return possible;
+    }
+
     /** @return 1 when {@code layers} is empty, else the composed weight, 0 to 1 */
     public static float weight(List<ColorMaskLayer> layers, double x, double y, double z, ColorBounds bounds)
     {

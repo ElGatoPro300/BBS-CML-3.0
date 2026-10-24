@@ -122,7 +122,7 @@ public final class ColorLayersShaderCheck
         }
     }
 
-    /** A redraw of the form for a modifier (mode 2 a glow, mode 3 a luminous paint): raw RGBA, since alpha carries the weight. */
+    /** A redraw of the form for a modifier (mode 2 a glow, mode 3 a luminous paint): raw RGBA, since alpha carries the weight; where the weight is 0 the fragment is discarded and the cleared pixel stays. */
     private static void expectSurface(String name, int program, SurfaceColor surface, int mode, ColorPassPlan layers, int[]... rgba)
     {
         try (ColorMaskUniformScope legacy = new ColorMaskUniformScope(program, new ColorEffects(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED), new Matrix4f(), surface, mode);
@@ -306,10 +306,10 @@ public final class ColorLayersShaderCheck
         ColorPassPlan onRight = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(right)));
         ColorPassPlan everywhere = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.LUMINOUS, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of()));
 
-        expectSurface("a luminous paint on the left", program, green, 3, onLeft, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 0}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 0});
+        expectSurface("a luminous paint on the left", program, green, 3, onLeft, new int[] {0, 255, 0, 128}, new int[] {0, 0, 0, 0}, new int[] {0, 255, 0, 128}, new int[] {0, 0, 0, 0});
         expectSurface("a luminous paint without masks", program, green, 3, everywhere, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128});
         expectSurface("a glow on the right (the texture times the colour)", program, new SurfaceColor(1F, 1F, 1F, 1F, SpatialColorMask.DISABLED), 2, onRight,
-            new int[] {255, 0, 0, 0}, new int[] {255, 0, 0, 128}, new int[] {255, 0, 0, 0}, new int[] {255, 0, 0, 128});
+            new int[] {0, 0, 0, 0}, new int[] {255, 0, 0, 128}, new int[] {0, 0, 0, 0}, new int[] {255, 0, 0, 128});
 
         /* The count is back to zero outside the scope */
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);

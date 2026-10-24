@@ -431,6 +431,38 @@ public class ColorModifiersCheck
         check(ignored.plan().isEmpty(), "a new alpha changes nothing");
         check(!new ColorAlphaModifier().canBeMasked(), "an alpha is never masked");
 
+        /* Cost: effects whose masks cannot reach the form leave the plan */
+        ColorBounds person = new ColorBounds(-0.5D, 0D, -0.5D, 0.5D, 2D, 0.5D);
+        ColorMaskVolume close = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 1D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false);
+        ColorMaskVolume faraway = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 50D, 1D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false);
+        ColorMaskVolume farForm = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 30D, 0D, 0D, 0D, 0D, 0D, 0.5D, 0.5D, 0.5D, 0F, false);
+
+        check(close.mayMeet(person, person, 0D) && !faraway.mayMeet(person, person, 0D), "a volume that is in the form meets it, one far away does not");
+        check(!farForm.mayMeet(person, person, 0D), "a FORM volume faraway outside the bounds does not meet them");
+        check(new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 1.2D, 1D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false).mayMeet(person, person, 0.5D), "the margin lets a volume next to the form count");
+
+        ColorMaskLayer nearLayer = layer(close, ColorMaskOp.UNION, false, 1F);
+        ColorMaskLayer farLayer = layer(faraway, ColorMaskOp.UNION, false, 1F);
+
+        check(ColorMaskComposer.canShow(List.of(), person, person, 0D), "no masks can show");
+        check(!ColorMaskComposer.canShow(List.of(farLayer), person, person, 0D) && ColorMaskComposer.canShow(List.of(nearLayer), person, person, 0D), "one mask: only if it meets the form");
+        check(ColorMaskComposer.canShow(List.of(farLayer, layer(close, ColorMaskOp.UNION, false, 1F)), person, person, 0D), "a union can bring the zone in");
+        check(!ColorMaskComposer.canShow(List.of(nearLayer, layer(faraway, ColorMaskOp.INTERSECT, false, 1F)), person, person, 0D), "an intersection with a faraway mask leaves nothing");
+        check(ColorMaskComposer.canShow(List.of(nearLayer, layer(faraway, ColorMaskOp.SUBTRACT, false, 1F)), person, person, 0D), "a subtraction is not counted as removing");
+        check(ColorMaskComposer.canShow(List.of(layer(faraway, ColorMaskOp.UNION, true, 1F)), person, person, 0D), "an inverted faraway mask covers the form");
+        check(!ColorMaskComposer.canShow(List.of(layer(close, ColorMaskOp.UNION, false, 0F)), person, person, 0D), "a mask with no strength shows nothing");
+
+        ColorPassPlan.Step visible = new ColorPassPlan.Step(ColorPassPlan.Kind.GRADE, 0.5F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(nearLayer));
+        ColorPassPlan.Step hidden = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, 1F, 4F, ColorPassPlan.TintMode.MULTIPLY, List.of(farLayer));
+        ColorPassPlan.Step flat = new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 1F, 0F, 0F, 0.5F, ColorPassPlan.TintMode.MULTIPLY, List.of());
+        ColorPassPlan.Step fade = new ColorPassPlan.Step(ColorPassPlan.Kind.ALPHA, 0.5F, 0F, 0F, 0F, ColorPassPlan.TintMode.MULTIPLY, List.of());
+        ColorPassPlan costly = new ColorPassPlan(List.of(visible, hidden, flat, fade));
+        ColorPassPlan trimmed = costly.visibleIn(person);
+
+        check(trimmed.steps().equals(List.of(visible, flat, fade)), "the plan drops the effect that cannot show and keeps the rest in order");
+        check(costly.visibleIn(null) == costly && trimmed.visibleIn(person) == trimmed, "without bounds, or with nothing to drop, the plan is the same");
+        check(new ColorPassPlan(List.of(hidden)).visibleIn(person).isEmpty(), "a plan with nothing that can show is empty");
+
         /* The pick mode that chooses modifier instances on the timeline */
         InstancePickState pick = new InstancePickState();
         java.util.List<String> chosen = new java.util.ArrayList<>();

@@ -133,8 +133,11 @@ public final class ModelFormDrawPipeline
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
-        ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
-        ColorBounds colorBounds = colorPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
+        ColorPassPlan formPlan = ColorModifierPlans.planOf(this.form);
+        ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
+
+        /* An effect whose masks cannot reach the form costs nothing */
+        ColorPassPlan colorPlan = formPlan.visibleIn(colorBounds);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
