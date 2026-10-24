@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Sắc màu",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Thể tích",
     "bbs.ui.forms.editors.modifiers.color.shape": "Hình dạng",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Kết cấu",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Tam giác",
     "bbs.ui.forms.editors.modifiers.color.size": "Kích thước",
     "bbs.ui.forms.editors.modifiers.color.space": "Không gian",

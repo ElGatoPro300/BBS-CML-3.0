@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -34,6 +35,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueBoolean invert = new ValueBoolean("invert", false);
     public final ValueBoolean anchorBottom = new ValueBoolean("anchor_bottom", false);
     public final ValueStringKeys colorTargets = new ValueStringKeys("color_targets");
+    /** The image of the Texture shape; not keyed. */
+    public final ValueLink texture = new ValueLink("texture", null);
 
     public ColorMaskModifier()
     {
@@ -54,6 +57,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         this.add(this.invert);
         this.add(this.anchorBottom);
         this.add(this.colorTargets);
+        this.add(this.texture);
     }
 
     @Override
@@ -73,7 +77,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         );
 
         target.table().addMask(
-            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get())),
+            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.texture.get()),
             this.colorTargets.get()
         );
     }
@@ -105,6 +109,6 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     /** The mask as an entry of the list of an effect, with the stored values. */
     public ColorMaskLayer layer()
     {
-        return new ColorMaskLayer(this.volume(), ColorMaskOp.fromId(this.op.get()), this.invert.get(), this.strength.get());
+        return new ColorMaskLayer(this.volume(), ColorMaskOp.fromId(this.op.get()), this.invert.get(), this.strength.get(), this.texture.get());
     }
 }

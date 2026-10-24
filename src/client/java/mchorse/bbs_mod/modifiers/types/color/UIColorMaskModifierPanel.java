@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -44,6 +45,13 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     public final UIToggle anchorBottom;
 
     private final UIElement targets = UI.column(2);
+    private final UIButton pickTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
+    {
+        if (this.color != null)
+        {
+            UITexturePicker.open(b.getContext(), this.color.texture.get(), (link) -> this.color.texture.set(link));
+        }
+    });
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
     public UIColorMaskModifierPanel()
@@ -52,7 +60,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
 
         this.shape = this.choice(
             (m, i) -> m.shape.set(ColorMaskShape.values()[i].id),
-            UIKeys.MODEL_COLOR_MASK_BOX, UIKeys.MODEL_COLOR_MASK_ELLIPSOID, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TRIANGLE
+            UIKeys.MODEL_COLOR_MASK_BOX, UIKeys.MODEL_COLOR_MASK_ELLIPSOID, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TRIANGLE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE
         );
         this.space = this.choice(
             (m, i) -> m.space.set(ColorMaskSpace.values()[i].id),
@@ -119,6 +127,10 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SIZE, vector(this.size)),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS, this.softness),
             this.anchorBottom
+        ));
+        /* The image of the Texture shape: reachable always, open by default only when the shape is the texture */
+        this.addTypeControl(UIModifierSections.section(
+            "color.mask.texture", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false, this.pickTexture
         ));
         this.addTypeControl(UIModifierSections.section(
             "color.mask.combine", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_MASK, true,

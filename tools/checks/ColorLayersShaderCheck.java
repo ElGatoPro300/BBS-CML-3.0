@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
@@ -293,6 +294,44 @@ public final class ColorLayersShaderCheck
                 }
             }
         }
+
+        /* The Texture shape: a 2x2 image with only its top-left texel white masks only the top-left pixel */
+        int image = GL11.glGenTextures();
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, image);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 2, 2, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, new int[] {0xFFFFFFFF, 0xFF000000, 0xFF000000, 0xFF000000});
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+
+        Link heart = Link.create("bbs:test/heart.png");
+        ColorMaskVolume picture = new ColorMaskVolume(ColorMaskShape.TEXTURE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
+        ColorMaskLayer picked = new ColorMaskLayer(picture, ColorMaskOp.UNION, false, 1F, heart);
+
+        try (ColorLayerUniformScope images = new ColorLayerUniformScope(program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, picked), null, new Matrix4f(), null, (link) -> link == heart ? image : 0))
+        {
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+
+            ByteBuffer pixels = BufferUtils.createByteBuffer(16);
+
+            GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+
+            int[][] expected = {RED, RED, BLUE, RED};
+
+            for (int pixel = 0; pixel < 4; pixel++)
+            {
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    require(Math.abs(Byte.toUnsignedInt(pixels.get(pixel * 4 + channel)) - expected[pixel][channel]) <= 1, "a Texture mask follows the white of its image: pixel " + pixel + " channel " + channel);
+                }
+            }
+        }
+
+        ColorMaskLayer missing = new ColorMaskLayer(picture, ColorMaskOp.UNION, false, 1F);
+
+        expect("a Texture mask with no image masks nothing", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, missing), RED, RED, RED, RED);
+        GL11.glDeleteTextures(image);
 
         ColorMaskVolume lowerHalf = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, -1D, 0D, 0D, 0D, 0D, 4D, 1D, 4D, 0F, true);
 

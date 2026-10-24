@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "การย้อมสี",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "ปริมาตร",
     "bbs.ui.forms.editors.modifiers.color.shape": "รูปร่าง",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "เท็กซ์เจอร์",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "สามเหลี่ยม",
     "bbs.ui.forms.editors.modifiers.color.size": "ขนาด",
     "bbs.ui.forms.editors.modifiers.color.space": "พื้นที่",

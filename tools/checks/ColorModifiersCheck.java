@@ -228,6 +228,19 @@ public class ColorModifiersCheck
             check(loaded.volume().equals(mask.volume()) && loaded.volume().shape() == ColorMaskShape.TRIANGLE && loaded.volume().anchorBottom(), "the stored mask values survive a load");
             check(loaded.layer().op() == ColorMaskOp.SUBTRACT && loaded.layer().invert() && loaded.layer().strength() == 0.25F, "the stored operation survives a load");
             check(loaded.colorTargets.get().equals(java.util.Set.of("a", "b")), "the target list survives a load");
+            check(loaded.layer().texture() == null && !loaded.layer().usesTexture(), "a mask has no image until one is picked");
+
+            mask.shape.set("texture");
+            mask.texture.set(mchorse.bbs_mod.resources.Link.create("bbs:textures/heart.png"));
+
+            ColorMaskModifier pictured = new ColorMaskModifier();
+
+            pictured.fromData(mask.toData());
+
+            check(pictured.layer().volume().shape() == ColorMaskShape.TEXTURE && pictured.layer().usesTexture(), "the Texture shape and its image survive a load");
+            check(pictured.layer().texture().equals(mchorse.bbs_mod.resources.Link.create("bbs:textures/heart.png")), "the image is the one that was picked");
+            check(ColorMaskShape.fromId("texture") == ColorMaskShape.TEXTURE && ColorMaskShape.TEXTURE.ordinal() == 3, "the Texture shape is the fourth one, as the shader reads it");
+            check(near(pictured.layer().volume().weight(0D, 0D, 0D, null), 1F) || pictured.layer().volume().space() != ColorMaskSpace.FORM, "the volume of a Texture mask is its box");
         }
 
         ColorPaintModifier paint = new ColorPaintModifier();

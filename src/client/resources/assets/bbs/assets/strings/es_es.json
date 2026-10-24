@@ -1476,6 +1476,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Tinte",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Volumen",
     "bbs.ui.forms.editors.modifiers.color.shape": "Forma",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Textura",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Triángulo",
     "bbs.ui.forms.editors.modifiers.color.size": "Tamaño",
     "bbs.ui.forms.editors.modifiers.color.space": "Espacio",

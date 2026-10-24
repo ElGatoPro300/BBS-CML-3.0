@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Відтінок",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Об'єм",
     "bbs.ui.forms.editors.modifiers.color.shape": "Форма",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Текстура",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Трикутник",
     "bbs.ui.forms.editors.modifiers.color.size": "Розмір",
     "bbs.ui.forms.editors.modifiers.color.space": "Простір",

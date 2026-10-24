@@ -3,15 +3,19 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+import mchorse.bbs_mod.resources.Link;
 
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * Uploads the plan of the colour modifiers of a form to the actual compiled program, for the length of one draw: the
@@ -27,6 +31,11 @@ public final class ColorLayerUniformScope implements AutoCloseable
     private final int count;
     private final int previousCount;
 
+    private int texture;
+    private int unit;
+    private int previousActive;
+    private int previousBinding;
+
     public static boolean supports(int program)
     {
         return GL20.glGetUniformLocation(program, "bbsFxCount") >= 0
@@ -41,6 +50,12 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
     /** @param viewToWorld where the view stands in the world, for the masks in the WORLD space; read only when one is in the plan */
     public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld)
+    {
+        this(program, plan, bounds, rootView, viewToWorld, (link) -> ColorMaskImages.glTexture(link));
+    }
+
+    /** @param textures the GL texture of the image of a Texture mask, or 0 when there is none */
+    public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld, ToIntFunction<Link> textures)
     {
         this.program = program;
         this.count = GL20.glGetUniformLocation(program, "bbsFxCount");
@@ -77,9 +92,26 @@ public final class ColorLayerUniformScope implements AutoCloseable
                 Matrix4f fromView = ColorMaskMatrices.fromView(volume, bounds, rootView, viewToWorld);
 
                 (fromView == null ? new Matrix4f() : fromView).get(matrices, index * 16);
+                boolean usable = fromView != null;
+
+                /* The shader has one image sampler: the first image the plan names is the one every Texture mask reads */
+                if (volume.shape() == ColorMaskShape.TEXTURE)
+                {
+                    int glTexture = layer.texture() == null ? 0 : textures.applyAsInt(layer.texture());
+
+                    if (glTexture == 0 || (this.texture != 0 && this.texture != glTexture) || GL20.glGetUniformLocation(program, "bbsMaskTexture") < 0)
+                    {
+                        usable = false;
+                    }
+                    else
+                    {
+                        this.texture = glTexture;
+                    }
+                }
+
                 shapes[index * 3] = volume.shape().ordinal();
                 shapes[index * 3 + 1] = volume.softness();
-                shapes[index * 3 + 2] = fromView == null ? 0F : 1F;
+                shapes[index * 3 + 2] = usable ? 1F : 0F;
                 ops[index * 3] = layer.op().ordinal();
                 ops[index * 3 + 1] = layer.invert() ? 1F : 0F;
                 ops[index * 3 + 2] = layer.strength();
@@ -99,11 +131,31 @@ public final class ColorLayerUniformScope implements AutoCloseable
             GL20.glUniform3fv(this.location("bbsFxShape[0]"), shapes);
             GL20.glUniform3fv(this.location("bbsFxOp[0]"), ops);
             GL20.glUniform1i(this.count, steps);
+
+            if (this.texture != 0)
+            {
+                this.bindTexture();
+            }
         }
         finally
         {
             GL20.glUseProgram(previousProgram);
         }
+    }
+
+    /** Puts the image of the Texture masks on a unit that no sampler of the program uses. */
+    private void bindTexture()
+    {
+        this.unit = ColorMaskTextures.freeUnit(this.program);
+        this.previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
+
+        this.previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.texture);
+        GL20.glUniform1i(this.location("bbsMaskTexture"), this.unit);
+        GL13.glActiveTexture(this.previousActive);
     }
 
     private int location(String name)
@@ -120,6 +172,13 @@ public final class ColorLayerUniformScope implements AutoCloseable
         {
             GL20.glUseProgram(this.program);
             GL20.glUniform1i(this.count, this.previousCount);
+
+            if (this.texture != 0)
+            {
+                GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);
+                GL13.glActiveTexture(this.previousActive);
+            }
         }
         finally
         {

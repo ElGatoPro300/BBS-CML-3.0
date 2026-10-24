@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "الصبغة",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "الحجم",
     "bbs.ui.forms.editors.modifiers.color.shape": "الشكل",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "الملمس",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "مثلث",
     "bbs.ui.forms.editors.modifiers.color.size": "الحجم",
     "bbs.ui.forms.editors.modifiers.color.space": "الفضاء",

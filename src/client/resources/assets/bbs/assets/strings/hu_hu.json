@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Árnyalat",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Térfogat",
     "bbs.ui.forms.editors.modifiers.color.shape": "Alak",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Textúra",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Háromszög",
     "bbs.ui.forms.editors.modifiers.color.size": "Méret",
     "bbs.ui.forms.editors.modifiers.color.space": "Tér",

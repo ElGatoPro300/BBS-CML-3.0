@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "틴트",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "볼륨",
     "bbs.ui.forms.editors.modifiers.color.shape": "모양",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "텍스처",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "삼각형",
     "bbs.ui.forms.editors.modifiers.color.size": "크기",
     "bbs.ui.forms.editors.modifiers.color.space": "공간",

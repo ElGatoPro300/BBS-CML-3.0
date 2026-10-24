@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Rona",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Volume",
     "bbs.ui.forms.editors.modifiers.color.shape": "Bentuk",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Tekstur",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Segitiga",
     "bbs.ui.forms.editors.modifiers.color.size": "Ukuran",
     "bbs.ui.forms.editors.modifiers.color.space": "Ruang",

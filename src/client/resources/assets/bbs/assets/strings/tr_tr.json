@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Ton",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Hacim",
     "bbs.ui.forms.editors.modifiers.color.shape": "Şekil",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Doku",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Üçgen",
     "bbs.ui.forms.editors.modifiers.color.size": "Boyut",
     "bbs.ui.forms.editors.modifiers.color.space": "Uzay",

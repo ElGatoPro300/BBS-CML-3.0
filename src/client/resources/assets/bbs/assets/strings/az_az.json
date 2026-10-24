@@ -1456,6 +1456,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "Ton",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "Həcm",
     "bbs.ui.forms.editors.modifiers.color.shape": "Forma",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "Tekstur",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "Üçbucaq",
     "bbs.ui.forms.editors.modifiers.color.size": "Ölçü",
     "bbs.ui.forms.editors.modifiers.color.space": "Məkan",

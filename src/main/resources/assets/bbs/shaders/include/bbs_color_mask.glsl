@@ -9,6 +9,8 @@ uniform vec4 bbsPaintTint;
 uniform mat4 bbsPaintFromView;
 uniform vec3 bbsPaintShape;
 in vec3 bbsColorViewPosition;
+/* The image of the Texture masks (shape 3), on a unit the program does not use. */
+uniform sampler2D bbsMaskTexture;
 
 /* Colour modifiers: up to 4 effects (kind 0 tint, 1 grade, 2 paint), each restricted by up to 4 masks. Same limits as ColorPassPlan. */
 const int BBS_FX = 4;
@@ -21,7 +23,7 @@ uniform vec4 bbsFxValue[BBS_FX];
 uniform int bbsFxMode[BBS_FX];
 uniform int bbsFxMasks[BBS_FX];
 uniform mat4 bbsFxFromView[BBS_FX * BBS_FX_MASKS];
-/* Shape (0 box, 1 ellipsoid, 2 triangle), inward softness, valid volume. */
+/* Shape (0 box, 1 ellipsoid, 2 triangle, 3 texture), inward softness, valid volume. */
 uniform vec3 bbsFxShape[BBS_FX * BBS_FX_MASKS];
 /* Operation (0 union, 1 intersect, 2 subtract), invert, strength. */
 uniform vec3 bbsFxOp[BBS_FX * BBS_FX_MASKS];
@@ -43,12 +45,24 @@ float bbsFxMaskWeight(int index)
     if (shape.z == 0.0) return 0.0;
 
     vec3 point = (bbsFxFromView[index] * vec4(bbsColorViewPosition, 1.0)).xyz;
-    float radius = shape.x < 0.5 ? max(abs(point.x), max(abs(point.y), abs(point.z)))
+    float box = max(abs(point.x), max(abs(point.y), abs(point.z)));
+    float radius = shape.x < 0.5 || shape.x > 2.5 ? box
         : shape.x < 1.5 ? length(point)
         : max(max(-point.y, 2.0 * abs(point.x) + point.y), abs(point.z));
-
-    return shape.y == 0.0 ? float(radius <= 1.0)
+    float edge = shape.y == 0.0 ? float(radius <= 1.0)
         : smoothstep(0.0, 1.0, clamp((1.0 - radius) / shape.y, 0.0, 1.0));
+
+    /* The image on the front face of the box: its top is +y, read as luminance times alpha */
+    if (shape.x > 2.5)
+    {
+        if (edge <= 0.0) return 0.0;
+
+        vec4 texel = textureLod(bbsMaskTexture, vec2(point.x * 0.5 + 0.5, 0.5 - point.y * 0.5), 0.0);
+
+        return dot(texel.rgb, vec3(0.2126, 0.7152, 0.0722)) * texel.a * edge;
+    }
+
+    return edge;
 }
 
 /* The masks of one effect in stack order: the first defines the zone, every later one applies its operation. */

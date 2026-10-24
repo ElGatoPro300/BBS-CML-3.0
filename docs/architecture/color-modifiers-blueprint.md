@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete, C9 ✅ (section 21).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18), C8c ✅ flat forms in part (section 19), C8d ✅ Framebuffer (section 20); C8 is complete, C9 ✅ (section 21), C10a ✅ Texture shape (section 22).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -85,7 +85,7 @@ One phase per request.
 | **C7** ✅ (part) | **Medium** | Cost: skip an effect that cannot show, skip the redraw when the mask volume misses the bounds of the form, discard at weight 0, restricted bone redraw when a mask covers few bones. | Measured frame time with a large form and a small mask is close to the form without the effect. |
 | **C8** ✅ | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
 | **C9** ✅ | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
-| **C10** | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
+| **C10** (a ✅) | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
 
 ## 6. Verification (every phase adds its own to this list)
 
@@ -295,3 +295,24 @@ C8 is four phases (Block and Item, Structure, flat forms, framebuffer); this is 
 - **Checks:** `ColorModifiersCheck` (the id, world coordinates against the bounds, outside, frame, never dropped); the GPU check `ColorLayersShaderCheck` draws a WORLD mask with a view 10 blocks from the origin and expects the right half of the quad.
 - **Limits:** the position of a WORLD mask is absolute and typed by hand (no picker of a world point yet); a mask is not shown in the world while it is edited (no gizmo); the UI preview and framebuffer forms treat the view origin as the world origin.
 - **Not verified in game:** a WORLD mask on a form that moves through it (the glow or the colour stays fixed in the world while the form crosses), far from the origin (a few thousand blocks), with a shader pack, and the Space selector with World.
+
+## 22. C10a research and implementation notes ✅ (Texture shape; the animated texture track is C10b)
+
+C10 is split in two: the shape and its image (this phase), then the keyed texture track.
+
+**Research and decisions.**
+
+- *Sampling.* The shader reads the image with `textureLod(..., 0.0)`: level 0 needs no derivatives, so it is valid in any program the include is injected into, and mipmaps are not used. The filter is the one the image already has in the texture manager (nearest by default), so pixel art stays crisp and a smooth image can be filtered from the texture editor; the mask never changes the filter.
+- *Mapping.* The image is on the front face (XY) of the box of the mask: `u = x / 2 + 0.5`, `v = 0.5 - y / 2` over the unit box (the top of the image is +y), the thickness along Z is the box one, and outside the box the weight is 0. The weight is luminance (Rec. 709) times alpha, so a coloured PNG works as a grey one.
+- *Softness.* For a texture, softness is the same inward fade of the box edges the other shapes have (it multiplies the image weight); the softness of the picture itself is the picture.
+- *One image per draw.* The shader has one sampler. The first image the plan names is the one every Texture mask of the draw reads; a Texture mask of another image in the same draw, with no image, or in a program without the sampler, masks nothing (as an unsupported mask never turns into a global adjustment).
+- *Texture unit.* `ColorMaskTextures#freeUnit` looks at the sampler uniforms the program has and takes the first unit after the ones they use (up to the limit of the driver), so the image never replaces what a shader pack samples. The scope restores the unit it used. Verified in the GPU check, not with a shader pack.
+
+**Implementation.**
+
+- **Domain:** `ColorMaskShape.TEXTURE` (fourth, as the shader reads it) and `Link texture` in `ColorMaskLayer` (a secondary constructor keeps the layers without one); `ColorMaskModifier#texture` (a stored `ValueLink`, saved with the modifier, not keyed). The volume of a Texture mask is its box for the planner (`mayMeet`, `canShow`).
+- **Render:** `bbsMaskTexture` and the Texture branch in `bbs_color_mask.glsl`; `ColorLayerUniformScope` binds the image (resolved through `ColorMaskImages`, which needs the game, so the GL checks pass their own resolver).
+- **UI:** the Shape selector has Texture, and a closed Texture section of the Color Mask holds the picker of the image (1 string, 22 languages; the picker button reuses the billboard one).
+- **Checks:** `ColorModifiersCheck` (the shape, its order, save and load of the image and of a mask with none); the GPU check draws an image whose only white texel is the top-left one and expects only that pixel masked, and a Texture mask with no image masking nothing.
+- **C10b, still to do:** the image as a **keyed track** with the behaviour of the texture tracks of the forms, including the numeric suffix that advances the frame (`LinkKeyframeFactory`). It needs a Link-valued parameter in the modifier keyed maps (a new value type for the variables, the timeline row and the rules), which is a change of the modifier system and not of the mask, so it is its own step. Until then a Texture mask has a fixed image.
+- **Not verified in game:** the Texture shape from the panel with a real image (a heart over a model), its orientation on a model and on a block, softness, the section, and a shader pack.

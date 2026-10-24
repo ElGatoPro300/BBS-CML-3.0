@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "ٹنٹ",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "حجم",
     "bbs.ui.forms.editors.modifiers.color.shape": "شکل",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "ٹیکسچر",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "تکون",
     "bbs.ui.forms.editors.modifiers.color.size": "سائز",
     "bbs.ui.forms.editors.modifiers.color.space": "جگہ",

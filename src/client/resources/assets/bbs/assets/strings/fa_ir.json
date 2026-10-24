@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "رنگ‌مایه",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "حجم",
     "bbs.ui.forms.editors.modifiers.color.shape": "شکل",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "بافت",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "مثلث",
     "bbs.ui.forms.editors.modifiers.color.size": "اندازه",
     "bbs.ui.forms.editors.modifiers.color.space": "فضا",

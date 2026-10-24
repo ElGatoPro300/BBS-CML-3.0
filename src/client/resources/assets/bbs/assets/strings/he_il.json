@@ -1456,6 +1456,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "גוון",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "נפח",
     "bbs.ui.forms.editors.modifiers.color.shape": "צורה",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "מרקם",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "משולש",
     "bbs.ui.forms.editors.modifiers.color.size": "גודל",
     "bbs.ui.forms.editors.modifiers.color.space": "מרחב",

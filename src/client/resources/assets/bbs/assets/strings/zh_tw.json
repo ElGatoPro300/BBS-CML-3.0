@@ -1462,6 +1462,7 @@
     "bbs.ui.forms.editors.modifiers.color.section_tint": "著色",
     "bbs.ui.forms.editors.modifiers.color.section_volume": "體積",
     "bbs.ui.forms.editors.modifiers.color.shape": "形狀",
+    "bbs.ui.forms.editors.modifiers.color.shape.texture": "紋理",
     "bbs.ui.forms.editors.modifiers.color.shape.triangle": "三角形",
     "bbs.ui.forms.editors.modifiers.color.size": "大小",
     "bbs.ui.forms.editors.modifiers.color.space": "空間",
