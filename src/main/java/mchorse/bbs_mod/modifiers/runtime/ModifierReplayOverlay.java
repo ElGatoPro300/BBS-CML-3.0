@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
@@ -590,8 +591,9 @@ public final class ModifierReplayOverlay
         }
 
         String path = ModifierKeyframePaths.replayChannelPath(instanceId, bank, binding.bindingId.get(), channelId);
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 
-        return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
+        return ModifierTargetOverrides.applyChannelWeight(maps, instanceId, binding.bindingId.get(), channelId, keyed);
     }
 
     private static float resolveBoneWeight(
@@ -607,8 +609,9 @@ public final class ModifierReplayOverlay
         String path = ModifierKeyframePaths.replayBonePath(
             instanceId, bank, binding.bindingId.get(), bone
         );
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 
-        return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
+        return ModifierTargetOverrides.applyBoneWeight(maps, instanceId, binding.bindingId.get(), bone, keyed);
     }
 
     private static ToDoubleFunction<String> poseMaskWeights(
@@ -636,8 +639,9 @@ public final class ModifierReplayOverlay
             String path = ModifierKeyframePaths.replayMaskPath(
                 instanceId, bank, binding.bindingId.get(), componentId
             );
+            float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 
-            return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
+            return ModifierTargetOverrides.applyMaskWeight(maps, instanceId, binding.bindingId.get(), componentId, keyed);
         };
     }
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -45,8 +46,9 @@ public final class ModifierPerTargetTracks
             ? ModifierKeyframeBank.COMPACT
             : maps.getActiveBank(instanceId);
         String path = ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath);
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
-        return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
+        return ModifierTargetOverrides.applyLimb(maps, instanceId, limbPath, param, keyed);
     }
 
     /**
@@ -70,8 +72,9 @@ public final class ModifierPerTargetTracks
             ? ModifierKeyframeBank.COMPACT
             : maps.getActiveBank(instanceId);
         String path = ModifierKeyframePaths.perTargetBindingPath(instanceId, bank, param, bindingId);
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
-        return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
+        return ModifierTargetOverrides.applyBinding(maps, instanceId, bindingId, "", param, keyed);
     }
 
     /**
@@ -98,8 +101,9 @@ public final class ModifierPerTargetTracks
         String path = ModifierKeyframePaths.perTargetBindingBonePath(
             instanceId, bank, param, bindingId, boneName
         );
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
-        return ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
+        return ModifierTargetOverrides.applyBinding(maps, instanceId, bindingId, boneName, param, keyed);
     }
 
     /**

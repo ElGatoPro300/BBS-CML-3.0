@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 
 import java.util.HashMap;
 import java.util.List;
@@ -50,7 +51,9 @@ public final class ModifierComponentMaskWeights
         float formDefault = formDefaultWeight(mask, defaultsWhenEmpty, componentId);
         String path = ModifierKeyframePaths.maskPath(instanceId, bank, componentId);
 
-        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+        float keyed = clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+
+        return ModifierTargetOverrides.applyComponentMask(maps, instanceId, componentId, keyed);
     }
 
     public static ToDoubleFunction<String> resolver(

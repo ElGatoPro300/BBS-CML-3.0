@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -310,8 +311,10 @@ public final class ModifierClipOverlay
             instanceId, bank, binding.bindingId.get(), channelId
         );
 
-        return ModifierKeyframeResolver.resolveFloat(
+        float keyed = ModifierKeyframeResolver.resolveFloat(
             ModifierKeyframeContext.FILM_CLIP, maps, path, tick, 1F
         );
+
+        return ModifierTargetOverrides.applyChannelWeight(maps, instanceId, binding.bindingId.get(), channelId, keyed);
     }
 }

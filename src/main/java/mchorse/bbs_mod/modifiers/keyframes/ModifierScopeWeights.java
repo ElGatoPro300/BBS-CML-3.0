@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /**
@@ -54,7 +55,9 @@ public final class ModifierScopeWeights
         float formDefault = fallbackFormWeight(maps, instanceId, bank, filter);
         String path = ModifierKeyframePaths.scopeFormPath(instanceId, bank);
 
-        return resolveScopeChannel(context, maps, path, tick, formDefault);
+        return ModifierTargetOverrides.applyWeight(
+            maps, instanceId, ModifierTargetOverrides.WEIGHT_FORM, resolveScopeChannel(context, maps, path, tick, formDefault)
+        );
     }
 
     public static float resolveLimb(
@@ -84,7 +87,9 @@ public final class ModifierScopeWeights
         float limbDefault = fallbackLimbWeight(maps, instanceId, bank, filter);
         String path = ModifierKeyframePaths.scopeLimbPath(instanceId, bank);
 
-        return resolveScopeChannel(context, maps, path, tick, limbDefault);
+        return ModifierTargetOverrides.applyWeight(
+            maps, instanceId, ModifierTargetOverrides.WEIGHT_LIMB, resolveScopeChannel(context, maps, path, tick, limbDefault)
+        );
     }
 
     public static float resolveReplay(
@@ -114,7 +119,9 @@ public final class ModifierScopeWeights
         float replayDefault = fallbackReplayWeight(maps, instanceId, bank, filter);
         String path = ModifierKeyframePaths.scopeReplayPath(instanceId, bank);
 
-        return resolveScopeChannel(context, maps, path, tick, replayDefault);
+        return ModifierTargetOverrides.applyWeight(
+            maps, instanceId, ModifierTargetOverrides.WEIGHT_REPLAY, resolveScopeChannel(context, maps, path, tick, replayDefault)
+        );
     }
 
     /**
