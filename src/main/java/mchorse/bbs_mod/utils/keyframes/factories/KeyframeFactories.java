@@ -117,6 +117,7 @@ public class KeyframeFactories
     public static void setup()
     {
         FACTORIES.put("color", COLOR);
+        /* Only reads the old tracks, which ColorMigration moves to the colour modifiers when a film or a state loads */
         FACTORIES.put("color_effects", COLOR_EFFECTS);
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);

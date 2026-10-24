@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -78,6 +79,7 @@ public class Replay extends ValueGroup
 
         /* Old tracks of properties that became modifiers */
         OutlineMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
+        ColorMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
     }
 
     public Replay(String id)

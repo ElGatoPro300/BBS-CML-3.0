@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.forms;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.physics.WindControl;
-import mchorse.bbs_mod.effects.color.ValueColorEffects;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.forms.values.ValueActionsConfig;
 import mchorse.bbs_mod.forms.values.ValueShapeKeys;
@@ -32,7 +31,6 @@ public class ModelForm extends Form implements IPosedForm
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
     public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
     public final ValueColor color = new ValueColor("color", Color.white());
-    public final ValueColorEffects colorEffects = new ValueColorEffects("color_effects");
     public final ValueShapeKeys shapeKeys = new ValueShapeKeys("shape_keys", new ShapeKeys());
     public final ValueBoolean boneTracks = new ValueBoolean("bone_tracks", true);
     /** Whether the opacity of the form also applies to the armor it wears; off keeps the armor opaque (invisibility-like effects). */
@@ -68,7 +66,6 @@ public class ModelForm extends Form implements IPosedForm
 
         this.add(this.actions);
         this.add(this.color);
-        this.add(this.colorEffects);
         this.add(this.shapeKeys);
         this.boneTracks.invisible();
         this.add(this.boneTracks);

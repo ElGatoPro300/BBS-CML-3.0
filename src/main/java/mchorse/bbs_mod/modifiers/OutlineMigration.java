@@ -163,7 +163,7 @@ public final class OutlineMigration
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void copy(KeyframeChannel<?> track, ModifierKeyframeMaps maps, String id, String param, IKeyframeFactory factory, Function<Object, Object> convert)
+    static void copy(KeyframeChannel<?> track, ModifierKeyframeMaps maps, String id, String param, IKeyframeFactory factory, Function<Object, Object> convert)
     {
         KeyframeChannel target = maps.getOrCreate(ModifierKeyframePaths.path(id, maps.getActiveBank(id), param), factory);
 

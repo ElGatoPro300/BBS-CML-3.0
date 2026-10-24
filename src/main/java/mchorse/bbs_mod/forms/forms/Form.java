@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.states.AnimationStates;
 import mchorse.bbs_mod.forms.states.StatePlayer;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
+import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -433,6 +434,7 @@ public abstract class Form extends ValueGroup
 
             /* Old properties that became modifiers */
             OutlineMigration.migrateForm(this, map);
+            ColorMigration.migrateForm(this, map);
         }
     }
 

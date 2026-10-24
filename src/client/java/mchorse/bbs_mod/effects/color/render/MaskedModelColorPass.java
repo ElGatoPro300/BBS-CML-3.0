@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
@@ -23,23 +24,14 @@ import java.util.function.Supplier;
 /** Chooses global texture grading or scoped geometry-aware grading, before model lighting. */
 public final class MaskedModelColorPass
 {
-    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
+    /**
+     * The effects of the colour modifiers that the shader runs before lighting, placed in {@code bounds} when their masks
+     * are relative to the form. Picking never gets here.
+     */
+    public static void render(ColorPassPlan plan, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(effects, ColorPassPlan.EMPTY, null, picking, root, program, geometry);
-    }
-
-    /** With the effects of the colour modifiers of the form, placed in {@code bounds} when their masks are relative to the form. */
-    public static void render(ColorEffects effects, ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
-        Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
-    {
-        render(effects, SurfaceColor.DISABLED, 0, plan, bounds, picking, root, program, geometry);
-    }
-
-    public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
-        Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
-    {
-        renderSurface(surface, mode, ColorPassPlan.EMPTY, null, root, program, geometry);
+        render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, geometry);
     }
 
     /**
@@ -49,24 +41,15 @@ public final class MaskedModelColorPass
     public static void renderSurface(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, false, root, program, geometry);
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, geometry);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
-        boolean picking, MatrixStack root, Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
+        MatrixStack root, Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
         boolean redraw = mode == 2 || mode == 3;
 
-        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && !redraw && plan.isEmpty())
-        {
-            if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(program));
-            else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(program));
-
-            return;
-        }
-
-        if (picking || (effects.isNeutral() && surface.intensity() == 0F && plan.isEmpty())
-            || BBSRendering.isIrisShadowPass())
+        if ((!redraw && plan.isEmpty()) || BBSRendering.isIrisShadowPass())
         {
             geometry.accept(program);
 
@@ -86,8 +69,20 @@ public final class MaskedModelColorPass
             || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader.getGlRef()))
             || (mode != 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsSurfaceMode") < 0))
         {
-            /* An unsupported mask must never turn into a global adjustment. */
-            if (!redraw) geometry.accept(program);
+            /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
+            if (!redraw)
+            {
+                ColorEffects global = unmasked(plan);
+
+                if (global.isNeutral())
+                {
+                    geometry.accept(program);
+                }
+                else
+                {
+                    ModelColorEffectsPass.render(global, false, () -> geometry.accept(program));
+                }
+            }
 
             return;
         }
@@ -104,6 +99,36 @@ public final class MaskedModelColorPass
         {
             RenderSystem.setShader(() -> previousShader);
         }
+    }
+
+    /** The first grade and the first paint of the plan that no mask restricts, which a global texture pass can run. */
+    private static ColorEffects unmasked(ColorPassPlan plan)
+    {
+        ColorEffects result = ColorEffects.DEFAULT;
+        boolean grade = false;
+        boolean paint = false;
+
+        for (ColorPassPlan.Step step : plan.steps())
+        {
+            if (!step.masks().isEmpty())
+            {
+                continue;
+            }
+
+            if (step.kind() == ColorPassPlan.Kind.GRADE && !grade)
+            {
+                result = new ColorEffects(step.a(), step.b(), step.c(), step.d(), result.mask(), result.paint(), result.glow());
+                grade = true;
+            }
+            else if (step.kind() == ColorPassPlan.Kind.PAINT && !paint)
+            {
+                result = new ColorEffects(result.brightness(), result.contrast(), result.hue(), result.saturation(), result.mask(),
+                    new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED), result.glow());
+                paint = true;
+            }
+        }
+
+        return result;
     }
 
     private MaskedModelColorPass()

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.effects.color.ui.UIColorEffectsEditor;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -37,7 +36,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public UISection colorSection;
     public UIColor color;
     public UIToggle armorOpacity;
-    public UIColorEffectsEditor colorEffects;
 
 
     public UISection shapeKeysSection;
@@ -97,7 +95,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         /* Section 3: Colors & Lighting */
         this.color = new UIColor((c) -> this.form.color.set(new Color().set(c))).withAlpha();
         this.color.direction(Direction.LEFT);
-        this.colorEffects = new UIColorEffectsEditor(value -> this.form.colorEffects.set(value));
         this.armorOpacity = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY, (b) -> this.form.armorOpacity.set(b.getValue()));
         this.armorOpacity.tooltip(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP);
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color, this.armorOpacity);
@@ -122,11 +119,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public void startEdit(ModelForm form)
     {
         super.startEdit(form);
-        this.colorEffects.setValue(form.colorEffects.get());
-        this.colorEffects.removeFromParent();
-
-        this.colorSection.addFields(this.colorEffects);
-
         ModelInstance model = ModelFormRenderer.getModel(this.form);
 
         this.poseEditor.setValuePose(form.pose);

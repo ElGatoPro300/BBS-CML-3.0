@@ -16,7 +16,6 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
 import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
-import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
@@ -134,7 +133,6 @@ public final class ModelFormDrawPipeline
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
-        ColorEffects effects = this.form.colorEffects.get();
         ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
         ColorBounds colorBounds = colorPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
@@ -143,13 +141,13 @@ public final class ModelFormDrawPipeline
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), effects.isNeutral() && colorPlan.isEmpty(), program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, colorPlan, colorBounds, shapeKeys.copy(), textures, originalMaterials),
+            this.form.noshadingOpacity.get(), colorPlan.isEmpty(), program, BBSShaders::getModel,
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, shapeKeys.copy(), textures, originalMaterials),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
 
         if (!this.softDraw.submit(request))
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, colorPlan, colorBounds, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
@@ -192,7 +190,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ColorPassPlan colorPlan, ColorBounds colorBounds, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
     {
         return (geometry) -> () ->
         {
@@ -201,13 +199,13 @@ public final class ModelFormDrawPipeline
             /* Picking and the shadow pass run no effect, so they need no split of the limbs either */
             if (stencilMap != null || BBSRendering.isIrisShadowPass())
             {
-                ModelSurfaceColorPass.render(effects, colorPlan, colorBounds, stencilMap != null, newStack, program, color, light, draw);
+                ModelSurfaceColorPass.render(colorPlan, colorBounds, stencilMap != null, newStack, program, color, light, draw);
 
                 return;
             }
 
             ColorLimbDraw.run(model.model, colorPlan, (plan) ->
-                ModelSurfaceColorPass.render(effects, plan, colorBounds, false, newStack, program, color, light, draw));
+                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
         };
     }
 

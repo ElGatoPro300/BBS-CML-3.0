@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -28,14 +27,8 @@ public final class ModelSurfaceColorPass
         void render(Supplier<ShaderProgram> program, Color color, int light);
     }
 
-    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
-        Supplier<ShaderProgram> program, Color color, int light, Draw draw)
-    {
-        render(effects, ColorPassPlan.EMPTY, null, picking, root, program, color, light, draw);
-    }
-
     /** With the effects of the colour modifiers of the form, placed in {@code bounds} when their masks are relative to the form. */
-    public static void render(ColorEffects effects, ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+    public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, Color color, int light, Draw draw)
     {
         if (picking || BBSRendering.isIrisShadowPass())
@@ -45,11 +38,7 @@ public final class ModelSurfaceColorPass
             return;
         }
 
-        ColorEffects grading = new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(), effects.saturation(),
-            effects.mask(), effects.paint(), SurfaceColor.DISABLED);
-        MaskedModelColorPass.render(grading, plan.shaderSteps(), bounds, false, root, program, graded -> draw.render(graded, color, light));
-
-        glow(effects.glow(), ColorPassPlan.EMPTY, bounds, root, program, color, draw);
+        MaskedModelColorPass.render(plan.shaderSteps(), bounds, root, program, graded -> draw.render(graded, color, light));
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
