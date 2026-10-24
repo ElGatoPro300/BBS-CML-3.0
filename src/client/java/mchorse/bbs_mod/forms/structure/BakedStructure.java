@@ -234,13 +234,19 @@ public class BakedStructure
 
     public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking)
     {
+        this.render(entry, consumers, contextLight, tint, picking, false);
+    }
+
+    /** @param entityLayers whether the entity layers are used even without a shader pack, which the BBS model shader of the colour effects takes */
+    public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers)
+    {
         SodiumSpriteHook.markActive(this.sprites);
 
         Matrix4f pose = entry.getPositionMatrix();
         Matrix3f normalMatrix = entry.getNormalMatrix();
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
-        boolean shaders = usesEntityLayers();
+        boolean shaders = usesEntityLayers() || entityLayers;
 
         for (BakedLayer baked : this.layers)
         {
@@ -353,6 +359,12 @@ public class BakedStructure
      */
     public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp)
     {
+        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, false);
+    }
+
+    /** @param entityLayers whether the entity layers are used even without a shader pack (see {@link #render}) */
+    public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers)
+    {
         SodiumSpriteHook.markActive(this.sprites);
 
         Matrix4f pose = entry.getPositionMatrix();
@@ -385,7 +397,7 @@ public class BakedStructure
 
         for (BlockGroup group : ordered)
         {
-            RenderLayer target = softTarget(this.layers.get(group.layer()).layer());
+            RenderLayer target = softTarget(this.layers.get(group.layer()).layer(), entityLayers);
 
             /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
             if (target != current)
@@ -415,14 +427,14 @@ public class BakedStructure
      *     <li>Translucent blocks (glass) use the entity translucent layer, as the opaque structure does.</li>
      * </ul>
      */
-    private static RenderLayer softTarget(RenderLayer blockLayer)
+    private static RenderLayer softTarget(RenderLayer blockLayer, boolean entityLayers)
     {
         if (isTranslucent(blockLayer))
         {
             return TexturedRenderLayers.getEntityTranslucentCull();
         }
 
-        if (usesEntityLayers())
+        if (usesEntityLayers() || entityLayers)
         {
             return TexturedRenderLayers.getEntityCutout();
         }

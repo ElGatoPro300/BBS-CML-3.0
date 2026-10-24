@@ -1,6 +1,6 @@
 # Color modifiers — blueprint
 
-> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
+> **Status:** **C0 ✅ (section 8), C1 ✅ (section 9), C2 ✅ (section 10), C2c ✅ (section 11), C3 ✅ (section 12), C4 ✅ (section 13), C5 ✅ (section 14), C6 ✅ (section 15), C7 ✅ in part (section 16), C8a ✅ Block and Item (section 17), C8b ✅ Structure (section 18).** Design signed off in conversation (decisions D-C1 to D-C21); nothing implemented. One phase per request; every phase ends with a check and a verification list for the user.
 > Related: [master_color_masks_plan.md](master_color_masks_plan.md) (pass order, parity rules, Iris notes), [model-color-effects-plan.md](model-color-effects-plan.md) (the transitional `ColorEffects`), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the template of this migration), [how-to-modifier.md](how-to-modifier.md) (authoring contract, migration pattern), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities and the draw-effect hook), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (blocks **J** and **B**, phase **P11**).
 
 ## 1. Problem
@@ -83,7 +83,7 @@ One phase per request.
 | **C5** ✅ | **Medium** | Triangle shape and `anchor_bottom`; the form-relative default (FORM space) confirmed on non-humanoid models. | A mask covers the whole form by default. |
 | **C6** ✅ | **High** | Migration of `color_effects` and removal of the old value, editor, keyed track and strings. | A form, a model block and a film saved with `color_effects` open with the modifiers and look the same. |
 | **C7** ✅ (part) | **Medium** | Cost: skip an effect that cannot show, skip the redraw when the mask volume misses the bounds of the form, discard at weight 0, restricted bone redraw when a mask covers few bones. | Measured frame time with a large form and a small mask is close to the form without the effect. |
-| **C8** (a ✅) | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
+| **C8** (a, b ✅) | **High** | Other forms, one phase each in this order: **Block and Item**, **Structure**, **flat forms** (Billboard, Label, Shape, Trail, Extruded), **framebuffer** (treated like a billboard: an image of an entity). Each adds its executor on the shared domain and planner. | Parity with 2.2 on that form, with and without shaders. |
 | **C9** | **High** | WORLD space: a research phase first (does Iris give the shader the world position of a fragment? camera-relative precision?), then the implementation. | A mask fixed to a block colours a form that walks through it. |
 | **C10** | **High** | Texture shape (D-C13): research (sampling, mipmaps, softness) then implementation and its track. | A heart texture masks a form like the box does. |
 
@@ -251,3 +251,12 @@ C8 is four phases (Block and Item, Structure, flat forms, framebuffer); this is 
 - **Limits:** the Limb scope does nothing on these forms (they have no limbs; only the effects that reach the whole form are drawn); the bounds of an item are a fixed cube, so a FORM mask on a large or flat item measures against that cube; the form editor preview (`renderInUI`) draws no effect.
 - **Checks:** none new (it is render code on the shared plan, which the earlier checks cover); the build and the existing checks pass.
 - **Not verified in game:** a Block form and an Item form with a grade, a tint, a paint, a glow and a luminous paint, with a mask, with the alpha, soft and No shading variants, picking, and a shader pack (effects off, form unchanged).
+
+## 18. C8b implementation notes ✅ (Structure form)
+
+- **Executor:** the same `VanillaFormColorPass` as Block and Item. `StructureFormRenderer#render3D` takes the plan, applies the alpha to the tint (before the hidden and soft decisions) and draws the blocks once per pass. `StructureColor` (`forms/structure`) is the snapshot the soft queue replays: the plan, the bounds, a copy of the stack and the tint.
+- **Bounds and space:** the bounds are the size of the structure from its corner, measured in the stack after the form centres it (`ColorBounds(0, 0, 0, size)`), so a FORM mask covers the whole structure by default and a MODEL mask is in blocks of the structure.
+- **Layers:** the baked layers of the structure use terrain layers without a shader pack, whose vertex format the BBS model shader does not take. While a plan is active `BakedStructure#render` and `renderSoft` use the entity layers (the ones a shader pack and picking already use). The soft path (queue and No shading) runs the main pass through the effects and leaves the depth stamp plain.
+- **Limits:** the block entities (chests, signs) are drawn plain; with a shader pack in the world the effects are left out (alpha still applies); a structure with effects is shaded by the model shader and entity layers, so its light can differ slightly from the plain structure; the editor preview does not draw effects.
+- **Checks:** none new (render code on the shared plan); the build passes.
+- **Not verified in game:** a structure with a grade, a tint, a paint, a glow, a luminous paint, masks and alpha, soft and No shading variants, picking, a hidden structure, and the look next to the same structure with no effects.

@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -29,24 +34,36 @@ public final class StructureSoftDraw
      * @param noshading whether the structure is drawn after the shader pack composed the frame, with the BBS
      *                  model shader (it is sorted and stamped like a soft one, whatever its opacity)
      */
+    /** The replay with no colour effects. */
     public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities)
+    {
+        this.draw(baked, stack, light, tint, noshading, blockEntities, new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, new Color().set(tint, true)));
+    }
+
+    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
         try
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading));
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, false);
-            consumers.draw();
+            /* The colour effects are passes of the blocks; with none this is the one draw there always was */
+            VanillaFormColorPass.run(color.plan(), color.bounds(), color.root(), color.tint(), light, (program, shade, illumination) ->
+            {
+                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                consumers.draw();
+            });
 
             CustomVertexConsumerProvider.clearRunnables();
             blockEntities.run();
             consumers.draw();
 
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading));
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             RenderSystem.colorMask(false, false, false, false);
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, true);
+            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active());
             consumers.draw();
         }
         finally
@@ -57,7 +74,7 @@ public final class StructureSoftDraw
         }
     }
 
-    private void prepareLayer(boolean depthWrite, boolean noshading)
+    private void prepareLayer(boolean depthWrite, boolean noshading, ShaderProgram effect)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -67,6 +84,11 @@ public final class StructureSoftDraw
         if (noshading)
         {
             RenderSystem.setShader(BBSShaders::getModel);
+        }
+
+        if (effect != null)
+        {
+            RenderSystem.setShader(() -> effect);
         }
     }
 }

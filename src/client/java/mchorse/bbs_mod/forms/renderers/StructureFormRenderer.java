@@ -3,15 +3,19 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureColor;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.forms.structure.StructureWorld;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -21,6 +25,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
@@ -311,7 +316,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
      *
      * @return {@code true} if the draw was queued
      */
-    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint)
+    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint, StructureColor color)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
         Vec3i size = this.data.size;
@@ -324,7 +329,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
          * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
          * they stay on the live path, lit by the pack. */
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {})))
+            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {}, color)))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -334,7 +339,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities));
+        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities, color));
     }
 
     @Override
@@ -382,6 +387,16 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             Color tintColor = new Color().set(context.color);
             tintColor.mul(set);
 
+            /* The colour modifiers: the opacity goes to the tint, the effects are drawn as passes of the blocks */
+            ColorPassPlan formPlan = isPicking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+            tintColor.a = formPlan.alphaOfForm(tintColor.a);
+
+            Vec3i size = this.data.size;
+            ColorBounds bounds = new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
+            ColorPassPlan colorPlan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+            StructureColor color = new StructureColor(colorPlan, bounds, colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack), tintColor);
+
             int tint = tintColor.getARGBColor();
 
             /* A fully transparent structure is not drawn: the solid layers do not blend, so their alpha is ignored and
@@ -394,7 +409,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            if (!isPicking && this.deferSoft(context, tintColor, light, tint))
+            if (!isPicking && this.deferSoft(context, tintColor, light, tint, color))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -402,7 +417,23 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            this.baked.render(context.stack.peek(), consumers, light, tint, isPicking);
+            VanillaFormColorPass.run(colorPlan, bounds, color.root(), tintColor, light, (program, shade, illumination) ->
+            {
+                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+                if (effect != null)
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                }
+
+                this.baked.render(context.stack.peek(), consumers, illumination, shade.getARGBColor(), isPicking, color.active());
+                consumers.draw();
+
+                if (effect != null)
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
+            });
             this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor);
 
             consumers.draw();
