@@ -1,5 +1,11 @@
 package mchorse.bbs_mod.modifiers.registry;
 
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
@@ -21,5 +27,11 @@ public final class BuiltInModifierTypes
         registry.register(new VariablesModifierType());
         registry.register(new TrailModifierType());
         registry.register(new OutlineModifierType());
+        registry.register(new ColorGradeModifierType());
+        registry.register(new ColorTintModifierType());
+        registry.register(new ColorPaintModifierType());
+        registry.register(new ColorGlowModifierType());
+        registry.register(new ColorAlphaModifierType());
+        registry.register(new ColorMaskModifierType());
     }
 }

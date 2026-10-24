@@ -1,0 +1,80 @@
+package mchorse.bbs_mod.modifiers.color;
+
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
+
+/** A spatial mask that the colour modifiers listed in {@link #colorTargets} use. It draws nothing itself. Data only. */
+public class ColorMaskModifier extends Modifier
+{
+    public final ValueString shape = new ValueString("shape", ColorMaskShape.BOX.id);
+    public final ValueString space = new ValueString("space", ColorMaskSpace.FORM.id);
+    public final ValueString op = new ValueString("op", ColorMaskOp.UNION.id);
+    public final ValueFloat positionX = new ValueFloat("position_x", 0F);
+    public final ValueFloat positionY = new ValueFloat("position_y", 0F);
+    public final ValueFloat positionZ = new ValueFloat("position_z", 0F);
+    public final ValueFloat rotationX = new ValueFloat("rotation_x", 0F);
+    public final ValueFloat rotationY = new ValueFloat("rotation_y", 0F);
+    public final ValueFloat rotationZ = new ValueFloat("rotation_z", 0F);
+    public final ValueFloat sizeX = new ValueFloat("size_x", 1F, 0F, 100000F);
+    public final ValueFloat sizeY = new ValueFloat("size_y", 1F, 0F, 100000F);
+    public final ValueFloat sizeZ = new ValueFloat("size_z", 1F, 0F, 100000F);
+    public final ValueFloat softness = new ValueFloat("softness", 0F, 0F, 1F);
+    public final ValueFloat strength = new ValueFloat("strength", 1F, 0F, 1F);
+    public final ValueBoolean invert = new ValueBoolean("invert", false);
+    public final ValueBoolean anchorBottom = new ValueBoolean("anchor_bottom", false);
+    public final ValueStringKeys colorTargets = new ValueStringKeys("color_targets");
+
+    public ColorMaskModifier()
+    {
+        this.add(this.shape);
+        this.add(this.space);
+        this.add(this.op);
+        this.add(this.positionX);
+        this.add(this.positionY);
+        this.add(this.positionZ);
+        this.add(this.rotationX);
+        this.add(this.rotationY);
+        this.add(this.rotationZ);
+        this.add(this.sizeX);
+        this.add(this.sizeY);
+        this.add(this.sizeZ);
+        this.add(this.softness);
+        this.add(this.strength);
+        this.add(this.invert);
+        this.add(this.anchorBottom);
+        this.add(this.colorTargets);
+    }
+
+    @Override
+    public Link getType()
+    {
+        return ColorMaskModifierType.ID;
+    }
+
+    /** The volume with the stored values (the keyed values are resolved by the caller). */
+    public ColorMaskVolume volume()
+    {
+        return new ColorMaskVolume(
+            ColorMaskShape.fromId(this.shape.get()), ColorMaskSpace.fromId(this.space.get()),
+            this.positionX.get(), this.positionY.get(), this.positionZ.get(),
+            this.rotationX.get(), this.rotationY.get(), this.rotationZ.get(),
+            this.sizeX.get(), this.sizeY.get(), this.sizeZ.get(),
+            this.softness.get(), this.anchorBottom.get()
+        );
+    }
+
+    /** The mask as an entry of the list of an effect, with the stored values. */
+    public ColorMaskLayer layer()
+    {
+        return new ColorMaskLayer(this.volume(), ColorMaskOp.fromId(this.op.get()), this.invert.get(), this.strength.get());
+    }
+}

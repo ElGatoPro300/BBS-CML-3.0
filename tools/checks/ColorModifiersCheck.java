@@ -1,0 +1,231 @@
+import mchorse.bbs_mod.effects.color.mask.ColorMaskEvaluator;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Checks the colour modifiers' domain: the mask volumes (parity with the saved color masks in MODEL space, the form-relative
+ * FORM space, the triangle, softness, the empty and invalid cases), the composition of several masks, and that the six
+ * types are registered, neutral by default and survive a save and a load.
+ */
+public class ColorModifiersCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static boolean near(float a, float b)
+    {
+        return Math.abs(a - b) < 1.0E-5F;
+    }
+
+    private static ColorMaskVolume model(ColorMaskShape shape, double px, double py, double pz, double sx, double sy, double sz)
+    {
+        return new ColorMaskVolume(shape, ColorMaskSpace.MODEL, px, py, pz, 0D, 0D, 0D, sx, sy, sz, 0F, false);
+    }
+
+    private static ColorMaskLayer layer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength)
+    {
+        return new ColorMaskLayer(volume, op, invert, strength);
+    }
+
+    public static void main(String[] args)
+    {
+        Random random = new Random(7L);
+
+        /* Parity with the saved masks, in MODEL space */
+        int mismatches = 0;
+
+        for (int i = 0; i < 400; i++)
+        {
+            SpatialColorMask.Shape oldShape = random.nextBoolean() ? SpatialColorMask.Shape.BOX : SpatialColorMask.Shape.ELLIPSOID;
+            ColorMaskShape shape = oldShape == SpatialColorMask.Shape.BOX ? ColorMaskShape.BOX : ColorMaskShape.ELLIPSOID;
+            float softness = random.nextBoolean() ? 0F : random.nextFloat();
+            SpatialColorMask.Vector position = new SpatialColorMask.Vector(random.nextFloat() * 2F - 1F, random.nextFloat() * 2F, random.nextFloat() * 2F - 1F);
+            SpatialColorMask.Vector rotation = new SpatialColorMask.Vector(random.nextFloat() * 360F, random.nextFloat() * 360F, random.nextFloat() * 360F);
+            SpatialColorMask.Vector size = new SpatialColorMask.Vector(0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F);
+            SpatialColorMask old = new SpatialColorMask(true, oldShape, position, rotation, size, softness);
+            ColorMaskVolume volume = new ColorMaskVolume(shape, ColorMaskSpace.MODEL, position.x(), position.y(), position.z(),
+                rotation.x(), rotation.y(), rotation.z(), size.x(), size.y(), size.z(), softness, false);
+
+            for (int j = 0; j < 20; j++)
+            {
+                double x = random.nextDouble() * 4D - 2D;
+                double y = random.nextDouble() * 4D - 1D;
+                double z = random.nextDouble() * 4D - 2D;
+
+                if (!near(ColorMaskEvaluator.weight(old, x, y, z), volume.weight(x, y, z, null)))
+                {
+                    mismatches++;
+                }
+            }
+        }
+
+        check(mismatches == 0, "a MODEL volume gives the weights of the saved mask it comes from (" + mismatches + " differences)");
+
+        /* FORM space: relative to the bounds of the form */
+        ColorBounds bounds = new ColorBounds(-0.3D, 0D, -0.3D, 0.3D, 1.8D, 0.3D);
+        ColorMaskVolume whole = ColorMaskVolume.WHOLE_FORM;
+
+        check(near(whole.weight(0D, 0.9D, 0D, bounds), 1F), "the whole-form box covers the centre");
+        check(near(whole.weight(0.29D, 0.05D, -0.29D, bounds), 1F) && near(whole.weight(-0.29D, 1.75D, 0.29D, bounds), 1F), "the whole-form box covers the corners of the bounds");
+        check(near(whole.weight(0D, 1.9D, 0D, bounds), 0F) && near(whole.weight(0.4D, 0.9D, 0D, bounds), 0F), "the whole-form box ends at the bounds");
+        check(near(whole.weight(0D, 0.5D, 0D, null), 1F) && near(whole.weight(0D, 1.2D, 0D, null), 0F), "a form without bounds counts as the unit box");
+
+        ColorMaskVolume lower = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 0.5D, 1D, 0F, true);
+
+        check(near(lower.weight(0D, 0.05D, 0D, bounds), 1F) && near(lower.weight(0D, 0.85D, 0D, bounds), 1F) && near(lower.weight(0D, 1.0D, 0D, bounds), 0F), "anchored to the bottom, the volume stands on the bottom of the bounds");
+
+        ColorMaskVolume shifted = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 0.5D, 0D, 0D, 0D, 0D, 0D, 0.5D, 1D, 1D, 0F, false);
+
+        check(near(shifted.weight(0.2D, 0.9D, 0D, bounds), 1F) && near(shifted.weight(-0.2D, 0.9D, 0D, bounds), 0F), "a position in FORM space moves by fractions of the bounds");
+
+        /* Shapes */
+        ColorMaskVolume triangle = model(ColorMaskShape.TRIANGLE, 0D, 0D, 0D, 2D, 2D, 2D);
+
+        check(near(triangle.weight(0D, 0.9D, 0D, null), 1F), "triangle: near the apex");
+        check(near(triangle.weight(0.9D, 0.9D, 0D, null), 0F), "triangle: outside the side near the apex");
+        check(near(triangle.weight(0.9D, -0.9D, 0D, null), 1F), "triangle: a corner of the base");
+        check(near(triangle.weight(0D, -1.1D, 0D, null), 0F), "triangle: below the base");
+        check(near(triangle.weight(0D, 0D, 1.1D, null), 0F), "triangle: past the thickness");
+
+        ColorMaskVolume ellipsoid = model(ColorMaskShape.ELLIPSOID, 0D, 0D, 0D, 2D, 2D, 2D);
+
+        check(near(ellipsoid.weight(0.9D, 0.9D, 0D, null), 0F) && near(ellipsoid.weight(0.6D, 0.6D, 0D, null), 1F), "ellipsoid: the corner of the box is outside");
+
+        /* Softness is an inward fraction of the normalized radius */
+        ColorMaskVolume soft = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0.5F, false);
+
+        check(near(soft.weight(0D, 0D, 0D, null), 1F), "softness: full at the centre");
+        check(near(soft.weight(0.75D, 0D, 0D, null), 0.5F), "softness: half way through the soft zone");
+        check(near(soft.weight(1D, 0D, 0D, null), 0F) && near(soft.weight(0.4D, 0D, 0D, null), 1F), "softness: nothing at the edge, full inside the hard zone");
+
+        /* Empty and invalid */
+        check(near(model(ColorMaskShape.BOX, 0D, 0D, 0D, 0D, 1D, 1D).weight(0D, 0D, 0D, null), 0F), "a volume with no size affects nothing");
+        check(near(whole.weight(Double.NaN, 0D, 0D, bounds), 0F), "a point that is not finite is outside");
+        check(near(model(ColorMaskShape.BOX, 0D, 0D, 0D, -2D, 2D, 2D).weight(0D, 0D, 0D, null), 1F), "a negative size counts as its absolute value");
+        check(new ColorMaskVolume(null, null, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, Float.NaN, false).softness() == 0F, "an invalid softness is a hard edge");
+
+        /* Composition */
+        ColorMaskVolume left = model(ColorMaskShape.BOX, -1D, 0D, 0D, 1D, 1D, 1D);
+        ColorMaskVolume right = model(ColorMaskShape.BOX, 1D, 0D, 0D, 1D, 1D, 1D);
+        ColorMaskVolume bigLeft = model(ColorMaskShape.BOX, -0.5D, 0D, 0D, 3D, 1D, 1D);
+
+        check(near(ColorMaskComposer.weight(List.of(), 5D, 5D, 5D, null), 1F) && near(ColorMaskComposer.weight(null, 5D, 5D, 5D, null), 1F), "no masks: everywhere");
+        check(near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, false, 1F)), -1D, 0D, 0D, null), 1F)
+            && near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, false, 1F)), 1D, 0D, 0D, null), 0F), "one mask");
+
+        List<ColorMaskLayer> union = List.of(layer(left, ColorMaskOp.UNION, false, 1F), layer(right, ColorMaskOp.UNION, false, 1F));
+
+        check(near(ColorMaskComposer.weight(union, -1D, 0D, 0D, null), 1F) && near(ColorMaskComposer.weight(union, 1D, 0D, 0D, null), 1F)
+            && near(ColorMaskComposer.weight(union, 0D, 0D, 0D, null), 0F), "union of two separate boxes");
+
+        List<ColorMaskLayer> intersect = List.of(layer(bigLeft, ColorMaskOp.UNION, false, 1F), layer(right, ColorMaskOp.INTERSECT, false, 1F));
+
+        check(near(ColorMaskComposer.weight(intersect, 0.8D, 0D, 0D, null), 1F) && near(ColorMaskComposer.weight(intersect, -1D, 0D, 0D, null), 0F), "intersection of two overlapping boxes");
+
+        List<ColorMaskLayer> subtract = List.of(layer(bigLeft, ColorMaskOp.UNION, false, 1F), layer(right, ColorMaskOp.SUBTRACT, false, 1F));
+
+        check(near(ColorMaskComposer.weight(subtract, 0.8D, 0D, 0D, null), 0F) && near(ColorMaskComposer.weight(subtract, -1D, 0D, 0D, null), 1F), "subtraction");
+        check(near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.SUBTRACT, false, 1F)), -1D, 0D, 0D, null), 1F), "the operation of the first mask does not matter");
+        check(near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, true, 1F)), -1D, 0D, 0D, null), 0F)
+            && near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, true, 1F)), 3D, 0D, 0D, null), 1F), "invert");
+        check(near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, false, 0.4F)), -1D, 0D, 0D, null), 0.4F), "strength");
+        check(near(ColorMaskComposer.weight(List.of(layer(left, ColorMaskOp.UNION, true, 0.5F)), 3D, 0D, 0D, null), 0.5F), "strength after invert");
+
+        ColorMaskLayer far = layer(model(ColorMaskShape.BOX, 10D, 0D, 0D, 1D, 1D, 1D), ColorMaskOp.UNION, false, 1F);
+        ColorMaskLayer here = layer(model(ColorMaskShape.BOX, 0D, 0D, 0D, 1D, 1D, 1D), ColorMaskOp.UNION, false, 1F);
+
+        check(near(ColorMaskComposer.weight(List.of(far, far, far, far, here), 0D, 0D, 0D, null), 0F), "masks beyond the limit of " + ColorMaskComposer.MAX_MASKS + " are ignored");
+
+        /* Enum ids */
+        check(ColorMaskShape.fromId("nope") == ColorMaskShape.BOX && ColorMaskSpace.fromId("nope") == ColorMaskSpace.FORM && ColorMaskOp.fromId("nope") == ColorMaskOp.UNION, "unknown ids fall back");
+        check(ColorMaskShape.fromId("triangle") == ColorMaskShape.TRIANGLE && ColorMaskSpace.fromId("model") == ColorMaskSpace.MODEL && ColorMaskOp.fromId("subtract") == ColorMaskOp.SUBTRACT, "known ids");
+
+        /* The modifiers */
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+
+        for (String id : List.of("color_grade", "color_tint", "color_paint", "color_glow", "color_alpha", "color_mask"))
+        {
+            IModifierType type = ModifierRegistry.INSTANCE.get(mchorse.bbs_mod.resources.Link.bbs(id));
+
+            check(type != null, id + ": registered");
+
+            if (type == null)
+            {
+                continue;
+            }
+
+            Modifier created = type.create();
+
+            check(created != null && type.getId().equals(created.getType()), id + ": create returns its own type");
+            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM), id + ": supports the Form scope");
+            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.LIMB) == !id.equals("color_mask"), id + ": the Limb scope is for the effects, not the mask");
+
+            Modifier copy = type.create();
+
+            copy.fromData(created.toData());
+
+            check(created.toData().toString().equals(copy.toData().toString()), id + ": a save and a load keep every value");
+        }
+
+        ColorMaskModifier mask = new ColorMaskModifierType().create() instanceof ColorMaskModifier m ? m : null;
+
+        check(mask != null && mask.volume().equals(ColorMaskVolume.WHOLE_FORM), "a new mask covers the whole form");
+        check(mask != null && mask.layer().op() == ColorMaskOp.UNION && mask.layer().strength() == 1F && !mask.layer().invert(), "a new mask is a plain union at full strength");
+
+        if (mask != null)
+        {
+            mask.shape.set("triangle");
+            mask.space.set("model");
+            mask.positionY.set(0.5F);
+            mask.sizeX.set(2F);
+            mask.anchorBottom.set(true);
+            mask.op.set("subtract");
+            mask.invert.set(true);
+            mask.strength.set(0.25F);
+            mask.colorTargets.set(java.util.Set.of("a", "b"));
+
+            ColorMaskModifier loaded = new ColorMaskModifier();
+
+            loaded.fromData(mask.toData());
+
+            check(loaded.volume().equals(mask.volume()) && loaded.volume().shape() == ColorMaskShape.TRIANGLE && loaded.volume().anchorBottom(), "the stored mask values survive a load");
+            check(loaded.layer().op() == ColorMaskOp.SUBTRACT && loaded.layer().invert() && loaded.layer().strength() == 0.25F, "the stored operation survives a load");
+            check(loaded.colorTargets.get().equals(java.util.Set.of("a", "b")), "the target list survives a load");
+        }
+
+        ColorPaintModifier paint = new ColorPaintModifier();
+
+        check(paint.intensity.get() == 0F && paint.colorR.get() == 1F && !paint.luminous.get(), "a new paint does nothing");
+
+        System.out.println(failures == 0 ? "ColorModifiersCheck OK" : failures + " failure(s)");
+
+        if (failures != 0)
+        {
+            System.exit(1);
+        }
+    }
+}

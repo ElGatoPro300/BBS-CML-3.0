@@ -1,0 +1,139 @@
+package mchorse.bbs_mod.modifiers.color.mask;
+
+/**
+ * A mask volume: a shape placed in the space of a form. Position, rotation (degrees, XYZ), size (full extents) and
+ * softness (the inward fraction of the normalized radius, 0 for a hard edge) follow the conventions of the saved color
+ * masks, so a volume in {@link ColorMaskSpace#MODEL} gives the same weights as the mask it was migrated from.
+ *
+ * <p>In {@link ColorMaskSpace#FORM} the position is in fractions of the bounds of the form (0 is the centre) and the
+ * size is a multiple of them (1 covers the whole form). With {@code anchorBottom} the bottom face of the volume, not
+ * its centre, is placed at the vertical position. Pure Java, no allocation per point.</p>
+ */
+public record ColorMaskVolume(
+    ColorMaskShape shape,
+    ColorMaskSpace space,
+    double positionX, double positionY, double positionZ,
+    double rotationX, double rotationY, double rotationZ,
+    double sizeX, double sizeY, double sizeZ,
+    float softness,
+    boolean anchorBottom
+)
+{
+    /** A box that covers the whole form. */
+    public static final ColorMaskVolume WHOLE_FORM = new ColorMaskVolume(
+        ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false
+    );
+
+    private static final double EMPTY = 1.0E-9D;
+
+    public ColorMaskVolume
+    {
+        shape = shape == null ? ColorMaskShape.BOX : shape;
+        space = space == null ? ColorMaskSpace.FORM : space;
+        sizeX = Math.abs(sizeX);
+        sizeY = Math.abs(sizeY);
+        sizeZ = Math.abs(sizeZ);
+        softness = Float.isFinite(softness) ? Math.max(0F, Math.min(1F, softness)) : 0F;
+    }
+
+    /**
+     * @param bounds the bounds of the form, used only by {@link ColorMaskSpace#FORM}; {@code null} counts as
+     *               {@link ColorBounds#UNIT}
+     * @return 0 to 1; 0 for a volume with no size and for a point that is not finite
+     */
+    public float weight(double x, double y, double z, ColorBounds bounds)
+    {
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !this.isFinite())
+        {
+            return 0F;
+        }
+
+        double centerX = this.positionX;
+        double centerY = this.positionY;
+        double centerZ = this.positionZ;
+        double halfX = this.sizeX / 2D;
+        double halfY = this.sizeY / 2D;
+        double halfZ = this.sizeZ / 2D;
+
+        if (this.space == ColorMaskSpace.FORM)
+        {
+            ColorBounds box = bounds == null ? ColorBounds.UNIT : bounds;
+
+            halfX *= box.sizeX();
+            halfY *= box.sizeY();
+            halfZ *= box.sizeZ();
+            centerX = (box.minX() + box.maxX()) / 2D + this.positionX * box.sizeX();
+            centerY = this.anchorBottom ? box.minY() + this.positionY * box.sizeY() : (box.minY() + box.maxY()) / 2D + this.positionY * box.sizeY();
+            centerZ = (box.minZ() + box.maxZ()) / 2D + this.positionZ * box.sizeZ();
+        }
+
+        if (this.anchorBottom)
+        {
+            centerY += halfY;
+        }
+
+        if (halfX < EMPTY || halfY < EMPTY || halfZ < EMPTY)
+        {
+            return 0F;
+        }
+
+        double px = x - centerX;
+        double py = y - centerY;
+        double pz = z - centerZ;
+
+        /* Inverse of T * Rz * Ry * Rx * S: undo Z, Y, X, then scale. */
+        double angle = Math.toRadians(this.rotationZ);
+        double cosine = Math.cos(angle);
+        double sine = Math.sin(angle);
+        double previous = px;
+
+        px = cosine * px + sine * py;
+        py = -sine * previous + cosine * py;
+        angle = Math.toRadians(this.rotationY);
+        cosine = Math.cos(angle);
+        sine = Math.sin(angle);
+        previous = px;
+        px = cosine * px - sine * pz;
+        pz = sine * previous + cosine * pz;
+        angle = Math.toRadians(this.rotationX);
+        cosine = Math.cos(angle);
+        sine = Math.sin(angle);
+        previous = py;
+        py = cosine * py + sine * pz;
+        pz = -sine * previous + cosine * pz;
+
+        double radius = this.radius(px / halfX, py / halfY, pz / halfZ);
+
+        if (this.softness == 0F)
+        {
+            return radius <= 1D ? 1F : 0F;
+        }
+
+        /* Softness is an inward fraction of the normalized radius, not a distance in blocks. */
+        double t = Math.max(0D, Math.min(1D, (1D - radius) / this.softness));
+
+        return (float) (t * t * (3D - 2D * t));
+    }
+
+    /** A value that is 1 on the surface of the shape in normalized coordinates and smaller inside. */
+    private double radius(double x, double y, double z)
+    {
+        switch (this.shape)
+        {
+            case ELLIPSOID:
+                return Math.sqrt(x * x + y * y + z * z);
+            case TRIANGLE:
+                /* Base on y = -1, sides through the apex (0, 1) and the corners (+-1, -1). */
+                return Math.max(Math.max(-y, 2D * Math.abs(x) + y), Math.abs(z));
+            default:
+                return Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
+        }
+    }
+
+    private boolean isFinite()
+    {
+        return Double.isFinite(this.positionX) && Double.isFinite(this.positionY) && Double.isFinite(this.positionZ)
+            && Double.isFinite(this.rotationX) && Double.isFinite(this.rotationY) && Double.isFinite(this.rotationZ)
+            && Double.isFinite(this.sizeX) && Double.isFinite(this.sizeY) && Double.isFinite(this.sizeZ);
+    }
+}
