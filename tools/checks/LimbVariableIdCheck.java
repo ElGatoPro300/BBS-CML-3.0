@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.modifiers.instances.BindingVariableId;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -5,6 +6,9 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -13,8 +17,10 @@ import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeVariables;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierBindingVariables;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleTargets;
 
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -167,6 +173,63 @@ public class LimbVariableIdCheck
         check(!ModifierRuleTargets.isLimbTarget(host, "s1", "limb.Head.phase", List.of("Arm")), "a limb target on a bone the form lost");
         check(ModifierRuleTargets.isLimbTarget(host, "s1", "bp.p1.limb.Head.phase", List.of()), "a body-part bone is not checked against the form");
         check(!ModifierRuleTargets.isLimbTarget(host, "gone", "limb.Head.phase", List.of("Head")), "a limb target on a modifier that left");
+
+        /* Variables of a Replay binding */
+        List<String> perTarget = List.of("phase");
+        BindingVariableId extra = BindingVariableId.parse("binding.b-1.phase", perTarget);
+        BindingVariableId boneExtra = BindingVariableId.parse("binding.b-1.bone.arm.left.phase", perTarget);
+        BindingVariableId channel = BindingVariableId.parse("binding.b-1.weight.channel.shape_keys/smile", perTarget);
+        BindingVariableId boneWeight = BindingVariableId.parse("binding.b-1.weight.bone.arm.left", perTarget);
+        BindingVariableId mask = BindingVariableId.parse("binding.b-1.weight.mask.rotate_x", perTarget);
+
+        check(extra != null && extra.kind() == BindingVariableId.Kind.EXTRA && extra.bindingId().equals("b-1") && extra.param().equals("phase"), "binding extra");
+        check(boneExtra != null && boneExtra.kind() == BindingVariableId.Kind.BONE_EXTRA && boneExtra.leaf().equals("arm.left"), "binding bone extra with a dotted bone");
+        check(channel != null && channel.kind() == BindingVariableId.Kind.CHANNEL_WEIGHT && channel.leaf().equals("shape_keys/smile"), "binding channel weight");
+        check(boneWeight != null && boneWeight.kind() == BindingVariableId.Kind.BONE_WEIGHT && boneWeight.leaf().equals("arm.left"), "binding bone weight");
+        check(mask != null && mask.kind() == BindingVariableId.Kind.MASK_WEIGHT && mask.leaf().equals("rotate_x"), "binding mask weight");
+
+        for (BindingVariableId id : new BindingVariableId[] {extra, boneExtra, channel, boneWeight, mask})
+        {
+            check(id != null && BindingVariableId.parse(id.id(), perTarget).equals(id), "binding id round trip " + (id == null ? "?" : id.kind()));
+        }
+
+        check(extra != null && extra.id().equals(ModifierTargetOverrides.bindingId("b-1", "phase")), "the id is the one the runtime reads");
+        check(BindingVariableId.parse("binding.b-1.speed", perTarget) == null, "binding: unknown parameter");
+        check(BindingVariableId.parse("binding.b-1.bone.phase", perTarget) == null, "binding: no bone");
+        check(BindingVariableId.parse("binding.b-1.weight.mask.", perTarget) == null, "binding: empty leaf");
+        check(BindingVariableId.parse("binding.phase", perTarget) == null, "binding: no id");
+        check(BindingVariableId.parse("limb.Head.phase", perTarget) == null, "binding: a limb id");
+
+        ModifierReplayBinding pose = new ModifierReplayBinding();
+        ModifierReplayBinding numeric = new ModifierReplayBinding();
+
+        pose.bindingId.set("pose-1");
+        pose.setKind(ModifierReplayBindingKind.POSE_TRACK);
+        pose.bones.set(new HashSet<>(List.of("arm", "leg")));
+        pose.channels.set(new HashSet<>(List.of("rotate_x", "rotate_y")));
+        numeric.bindingId.set("num-1");
+        numeric.channels.set(new HashSet<>(List.of("x")));
+        shakeModifier.replayBindings.addBinding(pose);
+        shakeModifier.replayBindings.addBinding(numeric);
+
+        List<BindingVariableId> poseVariables = ModifierBindingVariables.of(shake, pose);
+        List<BindingVariableId> numericVariables = ModifierBindingVariables.of(shake, numeric);
+
+        check(poseVariables.contains(BindingVariableId.extra("pose-1", "phase")) && poseVariables.contains(BindingVariableId.boneExtra("pose-1", "arm", "phase")), "a pose binding: extras");
+        check(poseVariables.contains(BindingVariableId.boneWeight("pose-1", "leg")) && poseVariables.contains(BindingVariableId.maskWeight("pose-1", "rotate_y")), "a pose binding: weights");
+        check(!poseVariables.contains(BindingVariableId.maskWeight("pose-1", "scale_x")), "a pose binding: a component it did not select");
+        check(numericVariables.contains(BindingVariableId.extra("num-1", "phase")) && numericVariables.contains(BindingVariableId.channelWeight("num-1", "x")), "a numeric binding");
+        check(!numericVariables.contains(BindingVariableId.boneExtra("num-1", "arm", "phase")), "a numeric binding has no bones");
+        check(ModifierRuleTargets.bindingModifiers(host).equals(List.of(shakeModifier)), "only the Shake has bindings");
+
+        ModifierRuleTargets.BindingMatch bindingMatch = ModifierRuleTargets.matchBinding(shakeModifier, "binding.pose-1.bone.arm.phase");
+
+        check(bindingMatch != null && bindingMatch.binding() == pose, "a binding variable is matched");
+        check(ModifierRuleTargets.matchBinding(trailModifier, "binding.pose-1.phase") == null, "a Trail has no bindings");
+        check(ModifierRuleTargets.isBindingTarget(host, "s1", "binding.pose-1.bone.arm.phase"), "a binding target that exists");
+        check(!ModifierRuleTargets.isBindingTarget(host, "s1", "binding.pose-1.bone.head.phase"), "a binding target on a bone it dropped");
+        check(!ModifierRuleTargets.isBindingTarget(host, "s1", "binding.gone.phase"), "a binding target on a binding that left");
+        check(!ModifierRuleTargets.isBindingTarget(host, "s1", "binding.num-1.weight.channel.y"), "a binding target on a channel it did not select");
 
         System.out.println(failures == 0 ? "OK" : failures + " failure(s)");
 

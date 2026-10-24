@@ -300,7 +300,7 @@ public final class ModifierReplayCompanionWeights
         out.add(new Leaf(path, bindingId, kindSegment, leafId, bindingLabel));
     }
 
-    private static Set<String> selectedChannelIds(ModifierReplayBinding binding)
+    public static Set<String> selectedChannelIds(ModifierReplayBinding binding)
     {
         Set<String> channels = binding.channels.get();
 
@@ -312,7 +312,7 @@ public final class ModifierReplayCompanionWeights
         return channels;
     }
 
-    private static List<String> selectedMaskIds(ModifierReplayBinding binding)
+    public static List<String> selectedMaskIds(ModifierReplayBinding binding)
     {
         Set<String> channels = binding.channels.get();
         List<String> ids = new ArrayList<>();

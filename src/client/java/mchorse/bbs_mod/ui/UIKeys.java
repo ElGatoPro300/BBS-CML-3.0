@@ -886,6 +886,14 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_bones");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.bones_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_limbs");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_extra_name");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_extra_description");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_weight_name");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_weight_description");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_BINDINGS = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_bindings");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BINDING_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.binding_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BINDING_VARIABLE_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.binding_variable_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_BONE_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_bone_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_CHANNEL_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_channel_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.copies");

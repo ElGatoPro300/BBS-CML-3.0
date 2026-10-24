@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.instances.BindingVariableId;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -217,6 +219,16 @@ public class UIVariableRuleBlock extends UIElement
                 : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
         }
 
+        ModifierRuleTargets.BindingMatch binding = ModifierRuleTargets.matchBinding(this.find(this.rule.targetModifier.get()), this.rule.targetParam.get());
+
+        if (binding != null)
+        {
+            /* A binding variable is valid while its binding is on the modifier and still selects what it names. */
+            return ModifierRuleTargets.isBindingTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get())
+                ? this.describeBinding(this.find(this.rule.targetModifier.get()), binding)
+                : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
+        }
+
         for (ModifierRuleTargets.Target target : ModifierRuleTargets.list(this.host.get()))
         {
             if (target.modifierId().equals(this.rule.targetModifier.get()) && target.paramId().equals(this.rule.targetParam.get()))
@@ -275,6 +287,109 @@ public class UIVariableRuleBlock extends UIElement
         String bone = limb.id().chain().isEmpty() ? limb.id().bone() : String.join("/", limb.id().chain()) + "/" + limb.id().bone();
 
         return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, IKey.constant(bone + " \u00b7 " + channel.get()));
+    }
+
+    private static String bindingName(ModifierReplayBinding binding)
+    {
+        String path = binding.targetPath.get();
+
+        return path == null || path.isEmpty() ? binding.bindingId.get() : path;
+    }
+
+    /** What a binding variable is about, named as the Bindings tracks of the timeline name them. */
+    private IKey bindingVariableLabel(Modifier modifier, ModifierReplayBinding binding, BindingVariableId id)
+    {
+        IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        IKey param = descriptor == null ? IKey.constant(id.param()) : descriptor.getAnimatableParamLabel(id.param());
+        IKey weight = UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_WEIGHT;
+
+        switch (id.kind())
+        {
+            case EXTRA:
+                return param;
+            case BONE_EXTRA:
+                return IKey.constant(id.leaf() + " \u00b7 " + param.get());
+            case CHANNEL_WEIGHT:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
+                    IKey.constant("*".equals(id.leaf()) ? bindingName(binding) : id.leaf()), weight
+                );
+            default:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(IKey.constant(id.leaf()), weight);
+        }
+    }
+
+    private IKey describeBinding(Modifier modifier, ModifierRuleTargets.BindingMatch match)
+    {
+        IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        IKey type = descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
+        String label = bindingName(match.binding()) + " \u203a " + this.bindingVariableLabel(modifier, match.binding(), match.id()).get();
+
+        return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, IKey.constant(label));
+    }
+
+    /** Second and third step of a binding target: the binding, then what it exposes. */
+    private void pickBinding(UIButton button, Modifier modifier)
+    {
+        UIContext context = this.getContext();
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        if (context == null || type == null)
+        {
+            return;
+        }
+
+        List<ModifierReplayBinding> bindings = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+
+        for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
+        {
+            if (!ModifierBindingVariables.of(type, binding).isEmpty())
+            {
+                bindings.add(binding);
+                labels.add((bindings.size()) + ". " + bindingName(binding));
+            }
+        }
+
+        UIListOverlayPanel bindingPanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_BINDING_TITLE, (picked) ->
+        {
+            int bindingIndex = labels.indexOf(picked);
+
+            if (bindingIndex < 0)
+            {
+                return;
+            }
+
+            ModifierReplayBinding binding = bindings.get(bindingIndex);
+            List<BindingVariableId> variables = ModifierBindingVariables.of(type, binding);
+            List<String> names = new ArrayList<>();
+
+            for (int i = 0; i < variables.size(); i++)
+            {
+                names.add((i + 1) + ". " + this.bindingVariableLabel(modifier, binding, variables.get(i)).get());
+            }
+
+            UIListOverlayPanel variablePanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_BINDING_VARIABLE_TITLE, (variable) ->
+            {
+                int index = names.indexOf(variable);
+
+                if (index >= 0)
+                {
+                    this.markUndo.run();
+                    this.rule.targetModifier.set(modifier.instanceId.get());
+                    this.rule.targetParam.set(variables.get(index).id());
+                    this.rule.op.set(this.rule.getOp().name().toLowerCase(Locale.ROOT));
+                    button.label = this.targetLabel();
+                    this.opButton.label = this.currentOpLabel();
+                    this.rebuildFields();
+                }
+            });
+
+            variablePanel.addValues(names);
+            UIOverlay.addOverlay(context, variablePanel, 260, 0.6F);
+        });
+
+        bindingPanel.addValues(labels);
+        UIOverlay.addOverlay(context, bindingPanel, 260, 0.6F);
     }
 
     /** Second and third step of a limb target: the bone, then the parameter (skipped when the family has only one). */
@@ -351,8 +466,9 @@ public class UIVariableRuleBlock extends UIElement
         UIContext context = this.getContext();
         List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(this.host.get());
         List<Modifier> limbOwners = this.bones.get().isEmpty() ? List.of() : ModifierRuleTargets.limbModifiers(this.host.get());
+        List<Modifier> bindingOwners = ModifierRuleTargets.bindingModifiers(this.host.get());
 
-        if (context == null || (targets.isEmpty() && limbOwners.isEmpty()))
+        if (context == null || (targets.isEmpty() && limbOwners.isEmpty() && bindingOwners.isEmpty()))
         {
             return;
         }
@@ -379,12 +495,27 @@ public class UIVariableRuleBlock extends UIElement
 
         labels.addAll(limbLabels);
 
+        for (Modifier owner : bindingOwners)
+        {
+            IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(owner.getType());
+            IKey type = descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
+
+            labels.add((labels.size() + 1) + ". " + UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_BINDINGS.format(type).get());
+        }
+
         UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_TITLE, (picked) ->
         {
             int index = labels.indexOf(picked);
 
             if (index < 0)
             {
+                return;
+            }
+
+            if (index >= targets.size() + limbOwners.size())
+            {
+                this.pickBinding(button, bindingOwners.get(index - targets.size() - limbOwners.size()));
+
                 return;
             }
 
@@ -417,7 +548,9 @@ public class UIVariableRuleBlock extends UIElement
             return ValueType.SET;
         }
 
-        if (ModifierRuleTargets.matchLimb(this.find(this.rule.targetModifier.get()), this.rule.targetParam.get()) != null)
+        Modifier owner = this.find(this.rule.targetModifier.get());
+
+        if (ModifierRuleTargets.matchLimb(owner, this.rule.targetParam.get()) != null || ModifierRuleTargets.matchBinding(owner, this.rule.targetParam.get()) != null)
         {
             return ValueType.FLOAT;
         }

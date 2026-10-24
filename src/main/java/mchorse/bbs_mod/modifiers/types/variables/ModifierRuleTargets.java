@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.instances.BindingVariableId;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -7,6 +8,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -114,6 +116,73 @@ public final class ModifierRuleTargets
         }
 
         return out;
+    }
+
+    /** Modifiers of the host that have at least one Replay binding with a variable. */
+    public static List<Modifier> bindingModifiers(List<Modifier> host)
+    {
+        List<Modifier> out = new ArrayList<>();
+
+        for (Modifier modifier : host)
+        {
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            if (type == null || modifier instanceof VariablesModifier || !ModifierBindingVariables.applies(type))
+            {
+                continue;
+            }
+
+            for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
+            {
+                if (!ModifierBindingVariables.of(type, binding).isEmpty())
+                {
+                    out.add(modifier);
+
+                    break;
+                }
+            }
+        }
+
+        return out;
+    }
+
+    /** A variable of a Replay binding: the id parsed and the binding it names (it may have left the modifier). */
+    public record BindingMatch(BindingVariableId id, ModifierReplayBinding binding)
+    {
+    }
+
+    /** @return the binding variable {@code paramId} names on {@code owner}, or {@code null} when it is not one */
+    public static BindingMatch matchBinding(Modifier owner, String paramId)
+    {
+        IModifierType type = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+
+        if (type == null || !ModifierBindingVariables.applies(type))
+        {
+            return null;
+        }
+
+        BindingVariableId id = BindingVariableId.parse(paramId, type.getPerTargetParams());
+
+        return id == null ? null : new BindingMatch(id, owner.replayBindings.findByBindingId(id.bindingId()));
+    }
+
+    /** Whether {@code paramId} is a variable of a binding that is still on a modifier of the host, with what it names still selected. */
+    public static boolean isBindingTarget(List<Modifier> host, String modifierId, String paramId)
+    {
+        for (Modifier modifier : host)
+        {
+            if (!modifier.instanceId.get().equals(modifierId))
+            {
+                continue;
+            }
+
+            BindingMatch match = matchBinding(modifier, paramId);
+
+            return match != null && match.binding() != null
+                && ModifierBindingVariables.of(ModifierRegistry.INSTANCE.get(modifier.getType()), match.binding()).contains(match.id());
+        }
+
+        return false;
     }
 
     /** A per-limb variable of a modifier: the id parsed and the descriptor of its parameter. */

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierBindingVariables;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -105,6 +106,13 @@ public class UIModifierVariablesCatalog extends UIElement
             this.add(section);
         }
 
+        if (ModifierBindingVariables.applies(type))
+        {
+            this.add(UIModifierSections.section(
+                "catalog." + typeId + ".bindings", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_TITLE, true, this.bindingEntries(type)
+            ));
+        }
+
         for (ExposedVariableFamily family : type.getVariableFamilies())
         {
             this.add(UIModifierSections.section(
@@ -146,6 +154,37 @@ public class UIModifierVariablesCatalog extends UIElement
         }
 
         box.add(new UIText().text(L10n.lang(variable.descriptionKey())).color(gray, true));
+
+        return box;
+    }
+
+    /** The rows for the variables of the Replay bindings, whose names depend on each binding. */
+    private UIElement bindingEntries(IModifierType type)
+    {
+        UIElement box = new UIElement();
+        int gray = Colors.setA(Colors.WHITE, 0.6F);
+
+        box.column(GAP).vertical().stretch();
+
+        if (!type.getPerTargetParams().isEmpty())
+        {
+            box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_EXTRA_DESCRIPTION, gray));
+        }
+
+        box.add(this.bindingEntry(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_NAME, UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_DESCRIPTION, gray));
+
+        return box;
+    }
+
+    private UIElement bindingEntry(IKey name, IKey description, int gray)
+    {
+        UIElement box = new UIElement();
+
+        box.column(2).vertical().stretch();
+        box.add(new UIText().text(name).color(Colors.WHITE, true));
+        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
+        box.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
+        box.add(new UIText().text(description).color(gray, true));
 
         return box;
     }
