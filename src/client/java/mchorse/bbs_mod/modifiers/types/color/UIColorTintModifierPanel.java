@@ -8,7 +8,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.Direction;
 
 /** Inspector of {@link ColorTintModifier}: the colour, how strongly it applies and how it combines with the surface. */
 public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModifier>
@@ -17,14 +16,11 @@ public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModi
     public final UITrackpad strength;
     public final UICirculate mode;
 
-    private boolean suppressColorSync;
-
     public UIColorTintModifierPanel()
     {
         super(ColorTintModifier.class);
 
-        this.tint = new UIColor((c) -> this.writeColor(c));
-        this.tint.direction(Direction.LEFT);
+        this.tint = this.rgbPicker();
         this.strength = this.floatTrackpad("strength", (m, v) -> m.strength.set(v));
         this.strength.limit(0D, 1D);
         this.mode = new UICirculate((b) ->
@@ -60,52 +56,17 @@ public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModi
             return;
         }
 
-        this.suppressColorSync = true;
-
-        try
-        {
-            this.tint.setColor(
-                channel(this.read("color_r", this.color.colorR.get())) << 16
-                    | channel(this.read("color_g", this.color.colorG.get())) << 8
-                    | channel(this.read("color_b", this.color.colorB.get()))
-            );
-        }
-        finally
-        {
-            this.suppressColorSync = false;
-        }
+        this.fillRgb(this.tint, this.color.colorR.get(), this.color.colorG.get(), this.color.colorB.get());
 
         this.strength.setValue(this.read("strength", this.color.strength.get()));
         this.mode.setValue(ColorPassPlan.TintMode.fromId(this.color.mode.get()).ordinal());
     }
 
-    private static int channel(float value)
+    @Override
+    protected void storeRgb(ColorTintModifier modifier, float red, float green, float blue)
     {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
-    }
-
-    private void writeColor(int rgb)
-    {
-        if (this.suppressColorSync || this.color == null)
-        {
-            return;
-        }
-
-        float r = (rgb >> 16 & 255) / 255F;
-        float g = (rgb >> 8 & 255) / 255F;
-        float b = (rgb & 255) / 255F;
-
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.writeFloat("color_r", r);
-            this.animatableSink.writeFloat("color_g", g);
-            this.animatableSink.writeFloat("color_b", b);
-        }
-        else
-        {
-            this.color.colorR.set(r);
-            this.color.colorG.set(g);
-            this.color.colorB.set(b);
-        }
+        modifier.colorR.set(red);
+        modifier.colorG.set(green);
+        modifier.colorB.set(blue);
     }
 }

@@ -51,7 +51,8 @@ public final class ColorLayerUniformScope implements AutoCloseable
             ColorPassPlan.Step step = plan.steps().get(i);
             boolean grade = step.kind() == ColorPassPlan.Kind.GRADE;
 
-            kinds[i] = grade ? 1 : 0;
+            /* The shader knows tint 0, grade 1 and paint 2; a glow or a luminous paint is drawn alone and only reads its masks */
+            kinds[i] = grade ? 1 : step.kind() == ColorPassPlan.Kind.PAINT ? 2 : 0;
             modes[i] = step.mode().ordinal();
             values[i * 4] = step.a();
             values[i * 4 + 1] = step.b();

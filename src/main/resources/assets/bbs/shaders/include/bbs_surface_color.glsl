@@ -12,5 +12,10 @@ vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight)
     {
         return vec4(source.rgb * tint.rgb, source.a * weight * clamp(abs(tint.a), 0.0, 1.0));
     }
+    /* A luminous paint: the flat colour of the tint, as opaque as its intensity says. */
+    if (mode == 3)
+    {
+        return vec4(tint.rgb, source.a * weight * clamp(tint.a, 0.0, 1.0));
+    }
     return source;
 }

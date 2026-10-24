@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.modifiers.color;
 
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /** Paint: blends the surface toward a colour; a negative intensity darkens. Data only. */
-public class ColorPaintModifier extends ColorModifier
+public class ColorPaintModifier extends ColorModifier implements IColorModifier
 {
     public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
@@ -20,6 +23,30 @@ public class ColorPaintModifier extends ColorModifier
         this.add(this.colorB);
         this.add(this.intensity);
         this.add(this.luminous);
+    }
+
+    @Override
+    public void contributeColor(ColorTarget target, ModifierEnv env)
+    {
+        if (!this.reaches(target, env))
+        {
+            return;
+        }
+
+        float red = this.value(env, "color_r", this.colorR.get());
+        float green = this.value(env, "color_g", this.colorG.get());
+        float blue = this.value(env, "color_b", this.colorB.get());
+        float intensity = this.value(env, "intensity", this.intensity.get());
+
+        /* A luminous paint only brightens; a negative intensity darkens before lighting, whatever the toggle says */
+        if (this.flag(env, "luminous", this.luminous.get()) && intensity > 0F)
+        {
+            target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity);
+        }
+        else
+        {
+            target.table().addPaint(this.instanceId.get(), red, green, blue, intensity);
+        }
     }
 
     @Override

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -46,16 +47,31 @@ public final class ModelSurfaceColorPass
 
         ColorEffects grading = new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(), effects.saturation(),
             effects.mask(), effects.paint(), SurfaceColor.DISABLED);
-        MaskedModelColorPass.render(grading, plan, bounds, false, root, program, graded -> draw.render(graded, color, light));
+        MaskedModelColorPass.render(grading, plan.shaderSteps(), bounds, false, root, program, graded -> draw.render(graded, color, light));
 
-        SurfaceColor glow = effects.glow();
+        glow(effects.glow(), ColorPassPlan.EMPTY, bounds, root, program, color, draw);
 
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e()), ColorPassPlan.of(step), bounds, root, program, color, draw);
+        }
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
+        {
+            luminous(step, bounds, root, program, color, draw);
+        }
+    }
+
+    /** A glow: the halo of its radius, then the fullbright redraw (or the darkening one when the intensity is negative). */
+    private static void glow(SurfaceColor glow, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
+        Supplier<ShaderProgram> program, Color color, Draw draw)
+    {
         if (glow.intensity() == 0F)
         {
             return;
         }
 
-        ModelGlowRenderer.get().capture(glow, root, color, draw);
+        ModelGlowRenderer.get().capture(glow, layers, bounds, root, color, draw);
 
         Color emission = color.copy();
         /* Half-float HDR targets cannot represent brighter finite colors. */
@@ -72,8 +88,30 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
-            MaskedModelColorPass.renderSurface(glow, 2, root, program,
+            MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program,
                 selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+        }
+    }
+
+    /**
+     * A luminous paint: a redraw of the form in one flat colour, with the opacity of its intensity, over what is lit.
+     * The native shader writes premultiplied colour; a shader pack's program does not.
+     */
+    private static void luminous(ColorPassPlan.Step step, ColorBounds bounds, MatrixStack root,
+        Supplier<ShaderProgram> program, Color color, Draw draw)
+    {
+        SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
+        Color flat = new Color().set(1F, 1F, 1F, color.a);
+        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.depthMask(false);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.blendFunc(pack ? GL11.GL_SRC_ALPHA : GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program,
+                selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE));
         }
     }
 

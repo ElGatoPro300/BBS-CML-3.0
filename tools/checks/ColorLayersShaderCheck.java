@@ -1,4 +1,8 @@
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
+import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
@@ -108,6 +112,31 @@ public final class ColorLayersShaderCheck
                 }
 
                 require(Byte.toUnsignedInt(pixels.get(pixel * 4 + 3)) == 128, name + ": alpha preserved");
+            }
+        }
+    }
+
+    /** A redraw of the form for a modifier (mode 2 a glow, mode 3 a luminous paint): raw RGBA, since alpha carries the weight. */
+    private static void expectSurface(String name, int program, SurfaceColor surface, int mode, ColorPassPlan layers, int[]... rgba)
+    {
+        try (ColorMaskUniformScope legacy = new ColorMaskUniformScope(program, new ColorEffects(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED), new Matrix4f(), surface, mode);
+            ColorLayerUniformScope scope = new ColorLayerUniformScope(program, layers, null, new Matrix4f()))
+        {
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+
+            ByteBuffer pixels = BufferUtils.createByteBuffer(16);
+
+            GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+
+            for (int pixel = 0; pixel < 4; pixel++)
+            {
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    int actual = Byte.toUnsignedInt(pixels.get(pixel * 4 + channel));
+
+                    require(Math.abs(actual - rgba[pixel][channel]) <= 1, name + ": pixel " + pixel + " channel " + channel + " was " + actual + ", expected " + rgba[pixel][channel]);
+                }
             }
         }
     }
@@ -222,6 +251,15 @@ public final class ColorLayersShaderCheck
         expect("an inverted mask", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, true, 1F)), RED, BLUE, RED, BLUE);
         expect("a mask with half strength", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, false, 0.5F)), new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
 
+        /* Paint, before lighting: positive blends toward the colour, negative darkens */
+        ColorPassPlan paintLeft = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 1F, 0.5F, ColorPassPlan.TintMode.MULTIPLY, List.of(left))));
+        ColorPassPlan paintFull = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 1F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(left))));
+        ColorPassPlan darken = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 0F, -0.5F, ColorPassPlan.TintMode.MULTIPLY, List.of(right))));
+
+        expect("a paint at half intensity on the left", program, paintLeft, new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
+        expect("a paint at full intensity on the left", program, paintFull, BLUE, RED, BLUE, RED);
+        expect("a negative paint darkens on the right", program, darken, RED, new int[] {128, 0, 0}, RED, new int[] {128, 0, 0});
+
         ColorMaskVolume triangle = new ColorMaskVolume(ColorMaskShape.TRIANGLE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
 
         expect("a triangle mask (the base is in, the apex side is out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(triangle, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
@@ -240,6 +278,17 @@ public final class ColorLayersShaderCheck
         ));
 
         expect("a tint and a grade together", program, both, BLUE, GREEN, BLUE, GREEN);
+
+        /* The redraws: the weight of the masks of the effect lands in the alpha */
+        SurfaceColor green = new SurfaceColor(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED);
+        ColorPassPlan onLeft = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.LUMINOUS, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(left)));
+        ColorPassPlan onRight = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(right)));
+        ColorPassPlan everywhere = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.LUMINOUS, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of()));
+
+        expectSurface("a luminous paint on the left", program, green, 3, onLeft, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 0}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 0});
+        expectSurface("a luminous paint without masks", program, green, 3, everywhere, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128}, new int[] {0, 255, 0, 128});
+        expectSurface("a glow on the right (the texture times the colour)", program, new SurfaceColor(1F, 1F, 1F, 1F, SpatialColorMask.DISABLED), 2, onRight,
+            new int[] {255, 0, 0, 0}, new int[] {255, 0, 0, 128}, new int[] {255, 0, 0, 0}, new int[] {255, 0, 0, 128});
 
         /* The count is back to zero outside the scope */
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);

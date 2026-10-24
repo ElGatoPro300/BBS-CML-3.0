@@ -14,7 +14,7 @@ import java.util.Set;
  */
 public final class ColorTable
 {
-    private record Effect(String instanceId, ColorPassPlan.Kind kind, float a, float b, float c, float d, ColorPassPlan.TintMode mode)
+    private record Effect(String instanceId, ColorPassPlan.Kind kind, float a, float b, float c, float d, float e, ColorPassPlan.TintMode mode)
     {}
 
     private record Mask(ColorMaskLayer layer, Set<String> targets)
@@ -25,12 +25,29 @@ public final class ColorTable
 
     public void addGrade(String instanceId, float brightness, float contrast, float hue, float saturation)
     {
-        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GRADE, brightness, contrast, hue, saturation, ColorPassPlan.TintMode.MULTIPLY));
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GRADE, brightness, contrast, hue, saturation, 0F, ColorPassPlan.TintMode.MULTIPLY));
+    }
+
+    /** A paint that is blended into the texture before lighting. */
+    public void addPaint(String instanceId, float red, float green, float blue, float intensity)
+    {
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.PAINT, red, green, blue, intensity, 0F, ColorPassPlan.TintMode.MULTIPLY));
+    }
+
+    /** A paint that ignores lighting: a flat, luminous colour drawn over the form. */
+    public void addLuminousPaint(String instanceId, float red, float green, float blue, float intensity)
+    {
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.LUMINOUS, red, green, blue, intensity, 0F, ColorPassPlan.TintMode.MULTIPLY));
+    }
+
+    public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius)
+    {
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GLOW, red, green, blue, intensity, radius, ColorPassPlan.TintMode.MULTIPLY));
     }
 
     public void addTint(String instanceId, float red, float green, float blue, float strength, ColorPassPlan.TintMode mode)
     {
-        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.TINT, red, green, blue, strength, mode));
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.TINT, red, green, blue, strength, 0F, mode));
     }
 
     public void addMask(ColorMaskLayer layer, Set<String> targets)
@@ -44,23 +61,36 @@ public final class ColorTable
     }
 
     /**
-     * The plan: tints first, then grades (the order of the master plan), each in the order it was contributed;
-     * effects that change nothing are left out, and so are the effects and masks beyond the limits.
+     * The plan: tints, paints and grades (the order of the master plan), then glows and luminous paints, each in the
+     * order it was contributed; effects that change nothing are left out, and so are the effects beyond the limit of
+     * their group (the shader's, the glows, the luminous paints) and the masks beyond theirs.
      */
     public ColorPassPlan plan()
     {
         List<ColorPassPlan.Step> steps = new ArrayList<>();
+        int shader = 0;
 
         for (ColorPassPlan.Kind kind : ColorPassPlan.Kind.values())
         {
+            int count = 0;
+
             for (Effect effect : this.effects)
             {
-                if (effect.kind() != kind || isNeutral(effect) || steps.size() >= ColorPassPlan.MAX_STEPS)
+                if (effect.kind() != kind || isNeutral(effect) || (kind.inShader() ? shader : count) >= ColorPassPlan.MAX_STEPS)
                 {
                     continue;
                 }
 
-                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.mode(), this.masksOf(effect)));
+                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), this.masksOf(effect)));
+
+                if (kind.inShader())
+                {
+                    shader++;
+                }
+                else
+                {
+                    count++;
+                }
             }
         }
 
@@ -87,6 +117,11 @@ public final class ColorTable
         if (effect.kind() == ColorPassPlan.Kind.GRADE)
         {
             return effect.a() == 0F && effect.b() == 1F && effect.c() % 360F == 0F && effect.d() == 1F;
+        }
+
+        if (effect.kind() != ColorPassPlan.Kind.TINT)
+        {
+            return effect.d() == 0F;
         }
 
         return effect.d() == 0F || (effect.mode() == ColorPassPlan.TintMode.MULTIPLY && effect.a() == 1F && effect.b() == 1F && effect.c() == 1F)

@@ -745,6 +745,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK_DONE = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick_done");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick_hint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SECTION_PAINT = L10n.lang("bbs.ui.forms.editors.modifiers.color.section_paint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SECTION_GLOW = L10n.lang("bbs.ui.forms.editors.modifiers.color.section_glow");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_INTENSITY = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.intensity");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_LUMINOUS = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.luminous");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_RADIUS = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.radius");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_BRIGHTNESS = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.brightness");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_CONTRAST = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.contrast");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_HUE = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.hue");

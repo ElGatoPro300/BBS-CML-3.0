@@ -1,0 +1,61 @@
+package mchorse.bbs_mod.modifiers.types.color;
+
+import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.UI;
+
+/** Inspector of {@link ColorGlowModifier}: the colour, the intensity (a negative value darkens) and the radius of the halo. */
+public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModifier>
+{
+    public final UIColor glow;
+    public final UITrackpad intensity;
+    public final UITrackpad radius;
+
+    public UIColorGlowModifierPanel()
+    {
+        super(ColorGlowModifier.class);
+
+        this.glow = this.rgbPicker();
+        this.intensity = this.floatTrackpad("intensity", (m, v) -> m.intensity.set(v));
+        this.intensity.limit(-1D, 65504D);
+        this.radius = this.floatTrackpad("radius", (m, v) -> m.radius.set(v));
+        this.radius.limit(0D, 128D);
+
+        this.mountLayout();
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
+        this.addTypeControl(UIModifierSections.section(
+            "color.glow", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_GLOW, true,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.glow),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_INTENSITY, this.intensity),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_RADIUS, this.radius)
+        ));
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        if (this.color == null)
+        {
+            return;
+        }
+
+        this.fillRgb(this.glow, this.color.colorR.get(), this.color.colorG.get(), this.color.colorB.get());
+        this.intensity.setValue(this.read("intensity", this.color.intensity.get()));
+        this.radius.setValue(this.read("radius", this.color.radius.get()));
+    }
+
+    @Override
+    protected void storeRgb(ColorGlowModifier modifier, float red, float green, float blue)
+    {
+        modifier.colorR.set(red);
+        modifier.colorG.set(green);
+        modifier.colorB.set(blue);
+    }
+}

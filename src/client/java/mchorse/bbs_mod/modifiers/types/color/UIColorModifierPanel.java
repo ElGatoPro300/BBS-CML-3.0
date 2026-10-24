@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.color.ColorModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.utils.Direction;
 
 import java.util.function.BiConsumer;
 
@@ -18,6 +20,8 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
     private final Class<M> type;
 
     protected M color;
+
+    private boolean suppressColorSync;
 
     protected UIColorModifierPanel(Class<M> type)
     {
@@ -76,6 +80,67 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
                 write.accept(this.color, b.getValue());
             }
         });
+    }
+
+    /** A picker for the colour of a modifier that has {@code color_r}, {@code color_g} and {@code color_b}. */
+    protected UIColor rgbPicker()
+    {
+        UIColor picker = new UIColor((rgb) -> this.writeRgb(rgb));
+
+        picker.direction(Direction.LEFT);
+
+        return picker;
+    }
+
+    /** Shows the colour of the modifier in the picker, without writing it back. */
+    protected void fillRgb(UIColor picker, float red, float green, float blue)
+    {
+        this.suppressColorSync = true;
+
+        try
+        {
+            picker.setColor(
+                channel(this.read("color_r", red)) << 16 | channel(this.read("color_g", green)) << 8 | channel(this.read("color_b", blue))
+            );
+        }
+        finally
+        {
+            this.suppressColorSync = false;
+        }
+    }
+
+    /** Stores the colour on the modifier (the form editor). */
+    protected void storeRgb(M modifier, float red, float green, float blue)
+    {
+        /* Only the panels with a colour picker override it */
+    }
+
+    private void writeRgb(int rgb)
+    {
+        if (this.suppressColorSync || this.color == null)
+        {
+            return;
+        }
+
+        float r = (rgb >> 16 & 255) / 255F;
+        float g = (rgb >> 8 & 255) / 255F;
+        float b = (rgb & 255) / 255F;
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat("color_r", r);
+            this.animatableSink.writeFloat("color_g", g);
+            this.animatableSink.writeFloat("color_b", b);
+        }
+        else
+        {
+            this.storeRgb(this.color, r, g, b);
+        }
+    }
+
+    private static int channel(float value)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }
 
     protected float read(String param, float stored)

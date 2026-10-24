@@ -1,5 +1,6 @@
 import mchorse.bbs_mod.effects.color.mask.ColorMaskEvaluator;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
@@ -318,6 +319,64 @@ public class ColorModifiersCheck
 
         check(crowded.plan().steps().size() == ColorPassPlan.MAX_STEPS, "the effects of a form are limited to " + ColorPassPlan.MAX_STEPS);
         check(crowded.plan().steps().get(0).masks().size() == ColorMaskComposer.MAX_MASKS, "the masks of an effect are limited to " + ColorMaskComposer.MAX_MASKS);
+
+        /* Paint, luminous paint and glow */
+        ColorTable looks = new ColorTable();
+        ColorTarget looksTarget = new ColorTarget(null, looks, "");
+        ColorPaintModifier plain = new ColorPaintModifier();
+        ColorPaintModifier shining = new ColorPaintModifier();
+        ColorPaintModifier darkShining = new ColorPaintModifier();
+        ColorGlowModifier glow = new ColorGlowModifier();
+        ColorMaskModifier lookMask = new ColorMaskModifier();
+
+        plain.instanceId.set("p1");
+        plain.intensity.set(0.5F);
+        shining.instanceId.set("p2");
+        shining.intensity.set(0.75F);
+        shining.luminous.set(true);
+        darkShining.instanceId.set("p3");
+        darkShining.intensity.set(-0.5F);
+        darkShining.luminous.set(true);
+        glow.instanceId.set("gl");
+        glow.intensity.set(2F);
+        glow.radius.set(6F);
+        glow.colorG.set(0.25F);
+        lookMask.colorTargets.set(java.util.Set.of("gl", "p2"));
+        plain.contributeColor(looksTarget, env);
+        shining.contributeColor(looksTarget, env);
+        darkShining.contributeColor(looksTarget, env);
+        glow.contributeColor(looksTarget, env);
+        lookMask.contributeColor(looksTarget, env);
+
+        ColorPassPlan looksPlan = looks.plan();
+
+        check(looksPlan.steps().size() == 4, "paint, luminous paint, the negative one and glow are in the plan");
+        check(looksPlan.shaderSteps().steps().size() == 2 && looksPlan.shaderSteps().steps().get(0).kind() == ColorPassPlan.Kind.PAINT, "the shader runs the paint and the negative luminous paint (it darkens before lighting)");
+        check(looksPlan.passes(ColorPassPlan.Kind.LUMINOUS).size() == 1 && near(looksPlan.passes(ColorPassPlan.Kind.LUMINOUS).get(0).d(), 0.75F), "a positive luminous paint is a pass of its own");
+        check(looksPlan.passes(ColorPassPlan.Kind.LUMINOUS).get(0).masks().size() == 1, "the mask reaches the luminous paint");
+        check(looksPlan.passes(ColorPassPlan.Kind.GLOW).size() == 1 && near(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).e(), 6F) && near(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).b(), 0.25F), "a glow keeps its colour and radius");
+        check(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).masks().size() == 1 && looksPlan.shaderSteps().steps().get(0).masks().isEmpty(), "the mask reaches the glow, not the paint it does not point at");
+        check(looksPlan.passes(ColorPassPlan.Kind.TINT).isEmpty(), "passes of a kind the shader runs are empty");
+
+        ColorTable idle = new ColorTable();
+        ColorTarget idleTarget = new ColorTarget(null, idle, "");
+
+        new ColorPaintModifier().contributeColor(idleTarget, env);
+        new ColorGlowModifier().contributeColor(idleTarget, env);
+        check(idle.plan().isEmpty(), "a new paint and a new glow change nothing");
+
+        ColorTable many = new ColorTable();
+        ColorTarget manyTarget = new ColorTarget(null, many, "");
+
+        for (int i = 0; i < 6; i++)
+        {
+            ColorGlowModifier each = new ColorGlowModifier();
+
+            each.intensity.set(1F);
+            each.contributeColor(manyTarget, env);
+        }
+
+        check(many.plan().passes(ColorPassPlan.Kind.GLOW).size() == ColorPassPlan.MAX_STEPS, "the glows of a form are limited to " + ColorPassPlan.MAX_STEPS);
 
         /* The pick mode that chooses modifier instances on the timeline */
         InstancePickState pick = new InstancePickState();

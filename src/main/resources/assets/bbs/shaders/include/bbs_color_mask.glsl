@@ -10,12 +10,12 @@ uniform mat4 bbsPaintFromView;
 uniform vec3 bbsPaintShape;
 in vec3 bbsColorViewPosition;
 
-/* Colour modifiers: up to 4 effects (kind 0 tint, 1 grade), each restricted by up to 4 masks. Same limits as ColorPassPlan. */
+/* Colour modifiers: up to 4 effects (kind 0 tint, 1 grade, 2 paint), each restricted by up to 4 masks. Same limits as ColorPassPlan. */
 const int BBS_FX = 4;
 const int BBS_FX_MASKS = 4;
 uniform int bbsFxCount;
 uniform int bbsFxKind[BBS_FX];
-/* Tint: rgb and strength. Grade: brightness, contrast, hue / 360, saturation. */
+/* Tint: rgb and strength. Grade: brightness, contrast, hue / 360, saturation. Paint: rgb and intensity. */
 uniform vec4 bbsFxValue[BBS_FX];
 /* Tint mode: 0 multiply, 1 add, 2 replace. */
 uniform int bbsFxMode[BBS_FX];
@@ -100,9 +100,15 @@ vec4 bbsApplyEffects(vec4 source)
                 : bbsFxMode[i] == 2 ? mix(rgb, value.rgb, value.a)
                 : rgb * mix(vec3(1.0), value.rgb, value.a);
         }
-        else
+        else if (bbsFxKind[i] == 1)
         {
             result = bbsAdjustColor(rgb, value);
+        }
+        else
+        {
+            float strength = clamp(value.a, -1.0, 1.0);
+
+            result = strength >= 0.0 ? mix(rgb, value.rgb, strength) : rgb * mix(vec3(1.0), value.rgb, -strength);
         }
 
         rgb = mix(rgb, result, bbsFxWeight(i));
@@ -113,6 +119,12 @@ vec4 bbsApplyEffects(vec4 source)
 
 vec4 bbsApplyColorMask(vec4 source)
 {
+    /* A redraw of the form for a modifier (a glow or a luminous paint): its first effect is the one drawn, the masks give the weight. */
+    if (bbsSurfaceMode != 0 && bbsFxCount > 0)
+    {
+        return bbsApplySurfaceColor(source, bbsSurfaceTint, bbsSurfaceMode, bbsFxWeight(0));
+    }
+
     source = bbsApplyEffects(source);
 
     if (bbsColorMaskEnabled == 0)

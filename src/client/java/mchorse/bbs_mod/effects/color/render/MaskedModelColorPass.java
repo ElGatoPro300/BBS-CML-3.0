@@ -39,13 +39,25 @@ public final class MaskedModelColorPass
     public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, ColorPassPlan.EMPTY, null, false, root, program, geometry);
+        renderSurface(surface, mode, ColorPassPlan.EMPTY, null, root, program, geometry);
+    }
+
+    /**
+     * A redraw of the form for a colour modifier (mode 2 a glow, mode 3 a luminous paint); {@code layers} holds that
+     * effect alone, with the masks that restrict it.
+     */
+    public static void renderSurface(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
+        Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
+    {
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, false, root, program, geometry);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
         boolean picking, MatrixStack root, Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2 && plan.isEmpty())
+        boolean redraw = mode == 2 || mode == 3;
+
+        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && !redraw && plan.isEmpty())
         {
             if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(program));
             else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(program));
@@ -62,7 +74,7 @@ public final class MaskedModelColorPass
         }
 
         ShaderProgram shader = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
-            ? program.get() : mode == 2 ? BBSShaders.getSurfaceEmission(surface.intensity() < 0F) : BBSShaders.getModel();
+            ? program.get() : redraw ? BBSShaders.getSurfaceEmission(mode == 2 && surface.intensity() < 0F) : BBSShaders.getModel();
 
         if (shader == BBSShaders.getModel())
         {
@@ -75,7 +87,7 @@ public final class MaskedModelColorPass
             || (mode != 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsSurfaceMode") < 0))
         {
             /* An unsupported mask must never turn into a global adjustment. */
-            if (mode != 2) geometry.accept(program);
+            if (!redraw) geometry.accept(program);
 
             return;
         }
