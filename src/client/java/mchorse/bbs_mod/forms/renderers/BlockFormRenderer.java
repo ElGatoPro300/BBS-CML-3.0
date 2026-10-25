@@ -5,10 +5,14 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -81,6 +85,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         tint.a = formPlan.alphaOfForm(tint.a);
 
         ColorPassPlan colorPlan = VanillaFormColorPass.effectsOf(formPlan, VanillaFormColorPass.BLOCK);
+        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
         MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
         context.stack.push();
@@ -88,7 +93,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (picking)
         {
-            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null);
+            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null);
         }
         else
         {
@@ -98,7 +103,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
             /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
              * later, back to front, sorted by its center, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack)))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint)))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -106,9 +111,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint)))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack);
+                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint);
             }
         }
 
@@ -123,7 +128,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
      *                entry that follows it, and No shading draws with the BBS model shader
      * @param plan    the colour effects to draw, with the block measured in {@code root} (the stack before the block moves its origin)
      */
-    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root)
+    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -175,6 +180,17 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 consumers.draw();
                 consumers.setSubstitute(null);
             });
+
+            /* The glint of the modifier, over the block: the block drawn again as the glint layer alone (vanilla has no
+             * glint on a block, so there is nothing of its own to mix with). Not with No shading, as for the item. */
+            if (mode != SoftDrawMode.NOSHADING)
+            {
+                GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, mode.queued(), () ->
+                {
+                    MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, stack, consumers, light, overlay);
+                    consumers.draw();
+                });
+            }
         }
         finally
         {

@@ -20,6 +20,7 @@ import java.util.Map;
 public final class GlintLayers
 {
     private static final Map<GlintFamily, RenderLayer> LAYERS = new EnumMap<>(GlintFamily.class);
+    private static final Map<GlintFamily, RenderLayer> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
 
     private GlintLayers()
     {}
@@ -27,25 +28,34 @@ public final class GlintLayers
     /** @return the glint layer of a family: the item one (scale 8) or the entity one (scale 0.16, used by armor) */
     public static RenderLayer layerOf(GlintFamily family)
     {
-        return LAYERS.computeIfAbsent(family, GlintLayers::build);
+        return layerOf(family, false);
+    }
+
+    /**
+     * @param soft whether what is under the glint wrote no depth (a form that is not fully opaque): the glint then tests
+     *             less-or-equal instead of equal, as the soft armor does
+     */
+    public static RenderLayer layerOf(GlintFamily family, boolean soft)
+    {
+        return (soft ? SOFT_LAYERS : LAYERS).computeIfAbsent(family, (f) -> build(f, soft));
     }
 
     /** @return whether a layer is a glint layer of vanilla (or of soft armor), which a glint-only redraw leaves out */
     public static boolean isVanillaGlint(RenderLayer layer)
     {
-        return layer != LAYERS.get(GlintFamily.ITEM) && layer != LAYERS.get(GlintFamily.ENTITY) && String.valueOf(layer).toLowerCase().contains("glint");
+        return !LAYERS.containsValue(layer) && !SOFT_LAYERS.containsValue(layer) && String.valueOf(layer).toLowerCase().contains("glint");
     }
 
-    private static RenderLayer build(GlintFamily family)
+    private static RenderLayer build(GlintFamily family, boolean soft)
     {
         boolean item = family == GlintFamily.ITEM;
-        String name = item ? "bbs_enchant_item" : "bbs_enchant_entity";
+        String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "");
         RenderLayer.MultiPhaseParameters.Builder builder = RenderLayer.MultiPhaseParameters.builder()
             .program(item ? RenderPhase.GLINT_PROGRAM : RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
             .texture(new RenderPhase.Texture(item ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
             .writeMaskState(RenderPhase.COLOR_MASK)
             .cull(RenderPhase.DISABLE_CULLING)
-            .depthTest(RenderPhase.EQUAL_DEPTH_TEST)
+            .depthTest(soft ? RenderPhase.LEQUAL_DEPTH_TEST : RenderPhase.EQUAL_DEPTH_TEST)
             .transparency(RenderPhase.GLINT_TRANSPARENCY)
             .texturing(new RenderPhase.Texturing(name + "_texturing", () -> GlintContext.begin(family), GlintContext::end));
 

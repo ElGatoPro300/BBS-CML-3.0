@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -85,7 +85,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G3** ✅ | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
 | **G4** ✅ | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
 | **G5** ✅ (audit) | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
-| **G6** | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
+| **G6** ✅ | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
 | **G7** | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
 | **G8** | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
 | **G9** | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
@@ -296,3 +296,27 @@ New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the
 **Decision for the doubtful cases:** if the glint does not show under a pack, the first suspect is the depth test equal (try less-or-equal in `GlintModelPass#vanilla`, at the cost of the glint on transparent shells); if it shows but the tint or the strength do not apply, the pack ignores the modulator and the alpha of the glint, and it is documented as a limit of that pack.
 
 **No code changed in G5.**
+
+## 18. G6 implementation notes ✅ (Block, Item and Structure forms)
+
+**Route.** These forms are drawn by vanilla through the shared vertex consumer provider, so the glint reuses what G2c built for the equipment of a model: the form is drawn again with every layer it asks for replaced by the glint layer, and the vanilla glint layers (an enchanted stack's own) are left out so the glint of the modifier mixes with it instead of doubling it. The shared part is now `GlintVanillaPass` (`render(table, opacity, family, soft, draw)` for a form, `redraw(provider, family, soft, draw)` for one layer replacement; `GlintEquipmentPass` calls the second), and `GlintLayers` has a depth variant per family: equal (as vanilla) when the form writes depth, less-or-equal for a form drawn by the soft queues (`SoftDrawMode#queued`).
+
+**Where.**
+- **Item form** (`ItemFormRenderer#drawItem`) and **Block form** (`BlockFormRenderer#drawBlock`): after the colour passes, in every draw mode except No shading (the form is then drawn after the pack composed the frame, where the glint of the pack has nothing to draw on); the table is read in `render3D` (none when picking) and travels with the draw, so the queued soft replays use the snapshot. Both use the item layers (scale 8), the family vanilla uses for items and for a block carried as an item.
+- **Structure form** (`StructureFormRenderer#render3D`): after the blocks, on the live path, with `BakedStructure#render` again under the substitution. The block entities (chests, signs) get no glint. A soft structure (drawn by `StructureSoftDraw`) gets none either.
+
+**Shader packs (the request: more than Complementary).** The route is the one that does not depend on a pack: the glint program of the game, which Iris replaces for **every** pack by its `gbuffers_armor_glint` (section 10.2). The colour modifiers needed an injection per pack (so only Complementary r5.8.1); the glint needs none, so any pack that draws the armor glint draws this one, with its own glow in the dark and blend. The limits are the pack's: it may ignore the tint or the strength, and it cannot be told to read the form space.
+
+**Same as vanilla, by design.** These forms read the UV of the model (blocks and items: the block atlas, which is already continuous per block), the vanilla blend and the glint image of vanilla. `mapping`, `darkness`, `blend` and the image of the modifier are for the own program of a model; `speed`, `scale`, `angle`, `phase`, `intensity`, the tint, `deterministic` and the stacking of several glints work here. The Limb scope has nothing to name on these forms (only a layer that reaches the whole form is drawn).
+
+**Limits:** no glint with No shading, none on a soft structure, none on the block entities of a structure, none in the form editor preview of these forms; the UI preview does not draw the glint of the modifier (it flushes the provider itself).
+
+**Checks:** the glint, colour and contract checks pass and the project compiles; this is render code that only runs in the game.
+
+**Verify in game (G6):**
+1. A Block form and an Item form with a Glint at the defaults: they glint like an enchanted item; a non-enchanted item gets the glint it did not have; an enchanted item mixes both glints with no doubled brightness.
+2. Speed, scale, angle and tint change the glint; two modifiers stack.
+3. A translucent Block or Item form fades its glint (and keeps it) and a sorted soft one still draws.
+4. A Structure form glints over all its blocks; chests and signs do not.
+5. With Complementary r5.8.1 and with another pack you have: the glint appears and glows as the pack's enchanted items do.
+6. Picking, the shadow pass and No shading draw no glint and nothing breaks.

@@ -7,8 +7,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
-import net.minecraft.client.render.RenderLayer;
-
 /**
  * The glint over what the limbs without geometry carry: held items, armor and the head item, which vanilla draws through
  * vertex consumers. With {@code geometry_only} off, each of those draws is run again with every layer it asks for
@@ -50,26 +48,10 @@ public final class GlintEquipmentPass
 
             GlintContext.run(style, () ->
             {
-                pass(provider, GlintFamily.ITEM, items);
-                pass(provider, GlintFamily.ENTITY, armor);
-                pass(provider, GlintFamily.ITEM, head);
+                GlintVanillaPass.redraw(provider, GlintFamily.ITEM, false, items);
+                GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, false, armor);
+                GlintVanillaPass.redraw(provider, GlintFamily.ITEM, false, head);
             });
-        }
-    }
-
-    private static void pass(CustomVertexConsumerProvider provider, GlintFamily family, Runnable draw)
-    {
-        RenderLayer glint = GlintLayers.layerOf(family);
-
-        provider.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) ? null : glint);
-
-        try
-        {
-            draw.run();
-        }
-        finally
-        {
-            provider.setLayerSubstitute(null);
         }
     }
 }
