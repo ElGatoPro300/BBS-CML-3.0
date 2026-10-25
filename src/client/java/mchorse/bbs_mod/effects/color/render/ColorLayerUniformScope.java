@@ -119,7 +119,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
                 {
                     halves[index * 3] = (float) frame.halfX();
                     halves[index * 3 + 1] = (float) frame.halfY();
-                    halves[index * 3 + 2] = (float) frame.halfZ();
+                    halves[index * 3 + 2] = (float) frame.softHalfZ();
                 }
 
                 shapes[index * 3 + 2] = usable ? 1F : 0F;

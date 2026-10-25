@@ -52,11 +52,15 @@ public record ColorMaskVolume(
      */
     private static final double FORM_REACH = 1.001D;
 
+    /** A form thinner than this (in blocks) is flat: a label, a billboard. */
+    private static final double FLAT_DEPTH = 0.05D;
+
     /**
      * Where a volume stands once the bounds of the form are known: the centre and the half extents, in the posed
-     * model-root space.
+     * model-root space. {@code softHalfZ} is the depth the softness is measured against: the one of the volume, except
+     * on a flat form (a label, a billboard), whose depth is a sliver that would fade the whole mask.
      */
-    public record Frame(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ, double pivotX, double pivotY, double pivotZ)
+    public record Frame(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ, double pivotX, double pivotY, double pivotZ, double softHalfZ)
     {}
 
     public ColorMaskVolume
@@ -133,7 +137,7 @@ public record ColorMaskVolume(
         }
 
         /* Softness is a width in blocks, measured inside the edge along each axis, so it looks the same at any size */
-        double t = Math.max(0D, Math.min(1D, this.inside(px, py, pz, radius, halfX, halfY, halfZ) / this.softness));
+        double t = Math.max(0D, Math.min(1D, this.inside(px, py, pz, radius, halfX, halfY, frame.softHalfZ()) / this.softness));
 
         return (float) (t * t * (3D - 2D * t));
     }
@@ -159,6 +163,7 @@ public record ColorMaskVolume(
         double pivotX = this.pivotX;
         double pivotY = this.pivotY;
         double pivotZ = this.pivotZ;
+        boolean flat = false;
 
         if (this.space == ColorMaskSpace.FORM)
         {
@@ -173,6 +178,7 @@ public record ColorMaskVolume(
             pivotX *= box.sizeX();
             pivotY *= box.sizeY();
             pivotZ *= box.sizeZ();
+            flat = box.sizeZ() < FLAT_DEPTH;
         }
 
         if (this.anchorBottom)
@@ -185,7 +191,7 @@ public record ColorMaskVolume(
             return null;
         }
 
-        return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ, pivotX, pivotY, pivotZ);
+        return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ, pivotX, pivotY, pivotZ, flat ? Math.max(halfZ, Math.max(halfX, halfY)) : halfZ);
     }
 
     /**

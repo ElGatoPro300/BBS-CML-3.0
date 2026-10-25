@@ -143,6 +143,10 @@ public class ColorModifiersCheck
 
         check(near(shortSide.weight(0.75D, 0D, 0D, null), softSmall.weight(0.75D, 0D, 0D, null)) && near(shortSide.weight(0D, 9.75D, 0D, null), softSmall.weight(0.75D, 0D, 0D, null)), "softness: the fade is as wide on a short side as on a long one");
         check(near(softBig.weight(8.9D, 0D, 0D, null), 1F) && near(softBig.weight(10D, 0D, 0D, null), 0F), "softness: a big volume keeps its hard zone");
+        ColorBounds flatText = new ColorBounds(-1D, -0.2D, -0.01D, 1D, 0.2D, 0.01D);
+        ColorMaskVolume flatSoft = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0.1F, false);
+        check(near(flatSoft.weight(0D, 0D, 0D, flatText), 1F) && near(flatSoft.weight(0.5D, 0D, 0D, flatText), 1F), "softness: a flat form (a label) is not faded through its sliver of depth");
+        check(flatSoft.weight(0.99D, 0D, 0D, flatText) < 1F, "softness: a flat form still fades at its edges");
         check(near(soft.weight(0D, 0D, 0D, null), 1F), "softness: full at the centre");
         check(near(soft.weight(0.75D, 0D, 0D, null), 0.5F), "softness: half way through the soft zone");
         check(near(soft.weight(1D, 0D, 0D, null), 0F) && near(soft.weight(0.4D, 0D, 0D, null), 1F), "softness: nothing at the edge, full inside the hard zone");

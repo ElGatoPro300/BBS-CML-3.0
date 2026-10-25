@@ -6,7 +6,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.util.math.MatrixStack;
 
-
 /**
  * The colour modifiers on the text of a Label form: the executor of the text layers of vanilla. Their glyph quads carry
  * no normal or overlay, so every program of the passes (the draw itself, the glow capture and the emission redraws) has
