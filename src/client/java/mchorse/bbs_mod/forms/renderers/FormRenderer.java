@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -155,6 +157,8 @@ public abstract class FormRenderer <T extends Form>
         }
 
         boolean isPicking = context.stencilMap != null;
+        ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
+        boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
         context.stack.pushPose();
         this.applyTransforms(context.stack, false, context.getTransition());
@@ -165,6 +169,12 @@ public abstract class FormRenderer <T extends Form>
 
         u = (int) Lerps.lerp(u, LightTexture.FULL_BLOCK, lf);
         context.light = u | v << 16;
+
+        /* While a form is drawn into the shadow map the shadow programs know the fragment is a BBS caster. */
+        if (shadowCaster)
+        {
+            shadowCasters.enter();
+        }
 
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
         {
@@ -179,6 +189,10 @@ public abstract class FormRenderer <T extends Form>
         }
         finally
         {
+            if (shadowCaster)
+            {
+                shadowCasters.exit();
+            }
             /* A failing renderer must not leave the caller's pose stack unbalanced. */
             context.stack.popPose();
         }

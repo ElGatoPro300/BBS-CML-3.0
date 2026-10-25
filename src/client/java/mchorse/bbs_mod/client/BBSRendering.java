@@ -175,7 +175,7 @@ public class BBSRendering
 
     public static File getVideoFolder()
     {
-        File movies = new File(BBSMod.getSettingsFolder().getParentFile(), "movies");
+        File movies = BBSMod.getLocalPath("movies");
         String configured = BBSSettings.videoSettings.path.get();
 
         /* Java 25 treats new File("").isDirectory() as true (cwd). Skip blank paths. */
@@ -211,7 +211,7 @@ public class BBSRendering
 
     public static void setCustomSize(boolean customSize, int w, int h)
     {
-        LOGGER.info("[BBS film] setCustomSize customSize={} w={} h={} (stored width/height will be {})",
+        LOGGER.debug("[BBS film] setCustomSize customSize={} w={} h={} (stored width/height will be {})",
             customSize, w, h, customSize ? w + "/" + h : "0/0");
         BBSRendering.customSize = customSize;
 
@@ -392,6 +392,8 @@ public class BBSRendering
             menu.startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         }
 
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
+
         renderingWorld = true;
 
         if (!customSize)
@@ -405,6 +407,9 @@ public class BBSRendering
     public static void onWorldRenderEnd()
     {
         Minecraft mc = Minecraft.getInstance();
+
+        /* Safety net: soft draws still queued at the end of the frame are drawn now. */
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {

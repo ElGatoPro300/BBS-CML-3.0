@@ -145,8 +145,11 @@ public class BOBJModel implements IModel
                 bone.transform.lerp(Transform.DEFAULT, transform.fix);
             }
 
+            bone.noshadingOpacity = transform.noshadingOpacity;
+            bone.armorOpacity = transform.armorOpacity;
+            /* Only the alpha of the color is used: it reaches the mesh through the weights of the vertices. */
+            bone.alpha = transform.color.a;
             // TODO: bone.lighting = transform.lighting;
-            // TODO: bone.color.copy(transform.color);
             bone.transform.translate.add(transform.translate);
             bone.transform.scale.add(transform.scale).sub(1, 1, 1);
             bone.transform.addRotation(transform);

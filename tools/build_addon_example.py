@@ -26,9 +26,20 @@ def workspace_classpath(root):
                    and not path.name.endswith(("-sources.jar", "-javadoc.jar")))
     entries.extend(Path(item.strip()) for item in jars)
     gradle_cache = Path(os.environ.get("GRADLE_USER_HOME", str(Path.home() / ".gradle")))
-    entries.extend(path for path in sorted((gradle_cache / "caches/modules-2/files-2.1").rglob("*.jar"))
+    module_cache = gradle_cache / "caches/modules-2/files-2.1"
+    official = "fabric.defaultModDistributionNamespace=official" in text
+    if official:
+        properties = (root / "gradle.properties").read_text(encoding="utf-8")
+        version = re.search(r"^fabric_version=(.+)$", properties, re.MULTILINE).group(1).strip()
+        api_cache = module_cache / "net.fabricmc.fabric-api"
+        aggregate = next((api_cache / "fabric-api" / version).rglob("fabric-api-*.jar"))
+        with zipfile.ZipFile(aggregate) as jar:
+            modules = json.loads(jar.read("fabric.mod.json"))["jars"]
+        required = {Path(module["file"]).name for module in modules}
+        entries.extend(path for path in api_cache.rglob("*.jar") if path.name in required)
+    entries.extend(path for path in sorted(module_cache.rglob("*.jar"))
                    if not path.name.endswith(("-sources.jar", "-javadoc.jar"))
-                   and (not mapping_ids or "net.fabricmc.fabric-api" not in path.parts))
+                   and (not (mapping_ids or official) or "net.fabricmc.fabric-api" not in path.parts))
     return os.pathsep.join(dict.fromkeys(str(path.resolve()) for path in entries if path.exists()))
 
 

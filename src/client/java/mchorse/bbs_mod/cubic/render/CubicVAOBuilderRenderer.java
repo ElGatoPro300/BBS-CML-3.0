@@ -60,15 +60,24 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         List<Float> normals = new ArrayList<>();
         List<Float> uvs = new ArrayList<>();
 
+        List<int[]> pieces = new ArrayList<>();
+
         for (ModelCube cube : group.cubes)
         {
+            int first = vertices.size() / 3;
+
             this.renderCube(vertices, normals, uvs, stack, group, cube);
+            this.addPiece(pieces, first, vertices.size() / 3 - first);
         }
+
+        int meshesFirst = vertices.size() / 3;
 
         for (ModelMesh mesh : group.meshes)
         {
             this.renderMesh(vertices, normals, uvs, stack, model, group, mesh);
         }
+
+        this.addPiece(pieces, meshesFirst, vertices.size() / 3 - meshesFirst);
 
         if (!vertices.isEmpty())
         {
@@ -77,10 +86,56 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
             float[] u = CollectionUtils.toArray(uvs);
             float[] t = BBSRendering.calculateTangents(v, n, u);
 
-            this.model.put(group, new ModelVAO(new ModelVAOData(v, n, t, u)));
+            ModelVAO limb = new ModelVAO(new ModelVAOData(v, n, t, u));
+
+            this.setPieces(limb, pieces, v);
+            this.model.put(group, limb);
         }
 
         return false;
+    }
+
+    private void addPiece(List<int[]> pieces, int first, int count)
+    {
+        if (count > 0)
+        {
+            pieces.add(new int[] {first, count});
+        }
+    }
+
+    /** Stores the vertex range of every piece and the center of the box around its vertices. */
+    private void setPieces(ModelVAO limb, List<int[]> pieces, float[] vertices)
+    {
+        int[] first = new int[pieces.size()];
+        int[] count = new int[pieces.size()];
+        float[] centers = new float[pieces.size() * 3];
+
+        for (int i = 0; i < pieces.size(); i++)
+        {
+            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+            float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+            first[i] = pieces.get(i)[0];
+            count[i] = pieces.get(i)[1];
+
+            for (int v = first[i]; v < first[i] + count[i]; v++)
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    float value = vertices[v * 3 + axis];
+
+                    min[axis] = Math.min(min[axis], value);
+                    max[axis] = Math.max(max[axis], value);
+                }
+            }
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                centers[i * 3 + axis] = (min[axis] + max[axis]) / 2F;
+            }
+        }
+
+        limb.setPieces(first, count, centers);
     }
 
     private void renderCube(List<Float> vertices, List<Float> normals, List<Float> uvs, PoseStack stack, ModelGroup group, ModelCube cube)

@@ -56,6 +56,7 @@ public class FilmRecordingSession
     private int recordingCountdown;
     private List<String> recordingGroups;
     private BaseType recordingOld;
+    private boolean keyframesPrepared;
 
     public FilmRecordingSession(Host host)
     {
@@ -131,6 +132,7 @@ public class FilmRecordingSession
         this.recordingGroups = groups;
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
+        this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();
 
@@ -177,8 +179,11 @@ public class FilmRecordingSession
             return;
         }
 
+        List<String> recordedGroups = this.recordingGroups;
+
         this.recording = false;
         this.recordingGroups = null;
+        this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();
         UIFilmPanel panel = this.host.panel();
@@ -209,6 +214,10 @@ public class FilmRecordingSession
                 channel.simplify();
             }
 
+            /* After simplify: plant position holds one tick before the first new
+             * keyframe when it differs from the timeline before the take */
+            replay.keyframes.sealPositionRecordingCut(this.recordingTick, this.recordingOld, recordedGroups);
+
             BaseType newData = replay.keyframes.toData();
 
             replay.keyframes.fromData(this.recordingOld);
@@ -237,12 +246,15 @@ public class FilmRecordingSession
 
             if (this.recordingCountdown <= 0)
             {
+                this.prepareKeyframes();
                 panel.togglePlayback();
             }
         }
 
         if (this.recordingCountdown <= 0)
         {
+            this.prepareKeyframes();
+
             boolean stopped = !runner.isRunning();
 
             if (BBSSettings.editorLoop.get())
@@ -262,6 +274,24 @@ public class FilmRecordingSession
                 this.stopRecording();
             }
         }
+    }
+
+    /**
+     * Freeze the existing pose at the capture start and clear the keyframes from that
+     * tick, once per take, so the new take does not lerp into the previous one.
+     */
+    private void prepareKeyframes()
+    {
+        Replay replay = this.host.getReplay();
+
+        if (this.keyframesPrepared || replay == null)
+        {
+            return;
+        }
+
+        this.keyframesPrepared = true;
+
+        replay.keyframes.bridgeRecordingFrom(this.recordingTick, this.recordingGroups);
     }
 
     /**

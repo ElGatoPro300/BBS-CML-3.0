@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorReplayAdapter;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -31,8 +33,10 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 public class ActionPlayer
@@ -52,6 +56,16 @@ public class ActionPlayer
     private int duration;
 
     private Map<String, LivingEntity> actors = new HashMap<>();
+
+    /** Film tick at which each actor died, to bring it back when the playhead goes before it. */
+    private final Map<String, Integer> deathTicks = new HashMap<>();
+
+    /**
+     * Damage each actor took from anything but the recorded attack and damage clips, by film tick.
+     * The clips are accounted for by {@link ActorCombatPreview}, which also covers what a seek skipped.
+     */
+    private final Map<String, TreeMap<Integer, Float>> damageLog = new HashMap<>();
+    private boolean runningClips;
 
     private List<ItemStack> cachedInventory = new ArrayList<>();
     private Form cachedForm;
@@ -135,20 +149,20 @@ public class ActionPlayer
         for (int i = 0; i < list.size(); i++)
         {
             Replay replay = list.get(i);
-            boolean isActor = replay.actor.get() || replay.fp.get();
+            /* The first person option only matters for a normal playback (commands); in the
+             * film editor and the recording the replay is a regular one */
+            boolean firstPerson = replay.fp.get() && this.type == PlayerType.NORMAL;
+            boolean isActor = replay.actor.get() || firstPerson;
 
             if (i == this.exception || !isActor || !replay.enabled.get())
             {
                 continue;
             }
 
-            if (replay.fp.get() && this.serverPlayer != null)
+            if (firstPerson && this.serverPlayer != null)
             {
-                if (this.type == PlayerType.NORMAL)
-                {
-                    previousActors.remove(replay.getId());
-                    this.actors.put(replay.getId(), this.serverPlayer);
-                }
+                previousActors.remove(replay.getId());
+                this.actors.put(replay.getId(), this.serverPlayer);
             }
             else
             {
@@ -161,24 +175,106 @@ public class ActionPlayer
                     continue;
                 }
 
-                ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, this.world);
-
-                actor.setForm(FormUtils.copy(replay.form.get()));
-
-                this.apply(actor, replay, this.tick, false);
-                this.actors.put(replay.getId(), actor);
-                this.world.addFreshEntity(actor);
+                this.deathTicks.remove(replay.getId());
+                this.actors.put(replay.getId(), this.spawnActor(replay));
             }
         }
 
         for (LivingEntity entity : previousActors.values())
         {
-            this.releaseActor(entity);
+            this.releaseActor(entity, false);
         }
 
+        this.broadcastActors();
+    }
+
+    private ActorEntity spawnActor(Replay replay)
+    {
+        ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, this.world);
+
+        actor.setForm(FormUtils.copy(replay.form.get()));
+        actor.setDamageListener(lost ->
+        {
+            if (!this.runningClips)
+            {
+                this.damageLog.computeIfAbsent(replay.getId(), key -> new TreeMap<>()).merge(this.tick, lost, Float::sum);
+            }
+        });
+
+        this.apply(actor, replay, this.tick, false);
+        this.world.addFreshEntity(actor);
+
+        return actor;
+    }
+
+    private void broadcastActors()
+    {
         for (ServerPlayer player : this.world.players())
         {
             ServerNetwork.sendActors(player, this.film.getId(), this.actors);
+        }
+    }
+
+    /**
+     * Remember when each actor died. A dead actor is gone for the rest of the playback unless
+     * the "sync deaths with timeline" setting brings it back (see {@link #reviveActorsBefore}).
+     */
+    private void recordDeaths()
+    {
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (entry.getValue() instanceof ActorEntity actor && (actor.isDeadOrDying() || actor.getRemovalReason() == Entity.RemovalReason.KILLED))
+            {
+                this.deathTicks.putIfAbsent(entry.getKey(), this.tick);
+            }
+        }
+    }
+
+    /**
+     * With "sync deaths with timeline" on, moving the playhead before the moment an actor died
+     * brings it back, as a new actor in the state of that tick; moving it to or past the death
+     * keeps it dead. With the setting off, a dead actor stays removed until the playback restarts.
+     */
+    private void reviveActorsBefore(int tick)
+    {
+        if (BBSSettings.replaySyncDeathTimeline != null && !BBSSettings.replaySyncDeathTimeline.get())
+        {
+            return;
+        }
+
+        boolean changed = false;
+        Iterator<Map.Entry<String, Integer>> it = this.deathTicks.entrySet().iterator();
+
+        while (it.hasNext())
+        {
+            Map.Entry<String, Integer> entry = it.next();
+
+            if (tick >= entry.getValue())
+            {
+                continue;
+            }
+
+            it.remove();
+
+            Replay replay = (Replay) this.film.replays.get(entry.getKey());
+
+            if (replay == null || !replay.enabled.get() || !replay.actor.get())
+            {
+                continue;
+            }
+
+            if (this.actors.get(entry.getKey()) instanceof ActorEntity dead && !dead.isRemoved())
+            {
+                dead.discardKeepingItems();
+            }
+
+            this.actors.put(entry.getKey(), this.spawnActor(replay));
+            changed = true;
+        }
+
+        if (changed)
+        {
+            this.broadcastActors();
         }
     }
 
@@ -276,6 +372,8 @@ public class ActionPlayer
             return false;
         }
 
+        this.recordDeaths();
+
         for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
         {
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
@@ -362,7 +460,16 @@ public class ActionPlayer
             }
 
             SuperFakePlayer fakePlayer = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
-            replay.applyActions(actor, fakePlayer, this.film, this.tick, seeking, skipSeekActions && !(actor instanceof ActorEntity));
+            this.runningClips = true;
+
+            try
+            {
+                replay.applyActions(actor, fakePlayer, this.film, this.tick, seeking, skipSeekActions && !(actor instanceof ActorEntity));
+            }
+            finally
+            {
+                this.runningClips = false;
+            }
         }
     }
 
@@ -389,6 +496,13 @@ public class ActionPlayer
 
     public void goTo(int from, int tick)
     {
+        if (tick < from)
+        {
+            this.forgetEventsFrom(tick);
+        }
+
+        this.reviveActorsBefore(tick);
+
         for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
         {
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
@@ -412,6 +526,109 @@ public class ActionPlayer
 
             this.currentTickActionApplied = this.tick >= 0;
         }
+
+        this.syncCombatState(tick, from);
+    }
+
+    /**
+     * After rewinding, the frames from the new position on are not executed any more in the
+     * eyes of the session, so playing forward again repeats their actions (a shot arrow is
+     * shot again). Pausing or stepping on a frame still does not repeat it.
+     */
+    /**
+     * Gives every living actor the health it has at {@code tick}: its maximum minus what the recorded
+     * attack and damage clips did before that tick (worked out by {@link ActorCombatPreview}, so a
+     * restart or a forward scrub does not forget the earlier hits) and minus the other damage it took
+     * before that tick. An actor that the clips had already killed by then is removed, and the death
+     * tick is kept so that moving the playhead before it brings the actor back.
+     */
+    private void syncCombatState(int tick, int from)
+    {
+        Map<String, Float> health = new HashMap<>();
+
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (entry.getValue() instanceof ActorEntity actor)
+            {
+                health.put(entry.getKey(), actor.getMaxHealth());
+            }
+        }
+
+        if (health.isEmpty())
+        {
+            return;
+        }
+
+        Map<String, ActorCombatPreview.Result> preview = ActorCombatPreview.compute(this.film, this.exception, tick, health);
+        boolean changed = false;
+
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (!(entry.getValue() instanceof ActorEntity actor))
+            {
+                continue;
+            }
+
+            String id = entry.getKey();
+            ActorCombatPreview.Result result = preview.get(id);
+            TreeMap<Integer, Float> log = this.damageLog.get(id);
+
+            if (log != null && tick < from)
+            {
+                log.tailMap(tick, true).clear();
+            }
+
+            if (result != null && result.lethalTick() >= 0)
+            {
+                this.deathTicks.putIfAbsent(id, result.lethalTick() + 1);
+
+                if (!actor.isRemoved())
+                {
+                    actor.discardKeepingItems();
+                    changed = true;
+                }
+
+                continue;
+            }
+
+            if (actor.isRemoved() || actor.isDeadOrDying())
+            {
+                continue;
+            }
+
+            float lost = result == null ? 0F : result.damage();
+
+            if (log != null)
+            {
+                for (float other : log.headMap(tick).values())
+                {
+                    lost += other;
+                }
+            }
+
+            actor.setHealth(Math.max(0.01F, actor.getMaxHealth() - lost));
+            actor.hurtTime = 0;
+            actor.deathTime = 0;
+            actor.invulnerableTime = 0;
+        }
+
+        if (changed)
+        {
+            this.broadcastActors();
+        }
+    }
+
+    private void forgetEventsFrom(int tick)
+    {
+        this.eventClocks.values().forEach(clock -> clock.forgetFrom(tick));
+
+        for (LivingEntity entity : this.actors.values())
+        {
+            if (entity instanceof ActorEntity actor)
+            {
+                actor.getPlaybackState().forgetFrom(tick);
+            }
+        }
     }
 
     public void stop()
@@ -429,7 +646,14 @@ public class ActionPlayer
         this.proxies.clear();
         for (LivingEntity value : this.actors.values())
         {
-            this.releaseActor(value);
+            this.releaseActor(value, true);
+
+            /* The player bound to a first person replay keeps whatever state the last
+             * sample left on it, which would go on running after the film is stopped */
+            if (value == this.serverPlayer)
+            {
+                this.releasePlayerState(this.serverPlayer);
+            }
         }
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && this.film.getFirstPersonReplay() != null)
@@ -455,6 +679,15 @@ public class ActionPlayer
         }
     }
 
+    private void releasePlayerState(ServerPlayer player)
+    {
+        player.stopUsingItem();
+        player.releaseUsingItem();
+        player.setSprinting(false);
+        player.setShiftKeyDown(false);
+        player.fallDistance = 0F;
+    }
+
     public void returnCollectedItems()
     {
         for (LivingEntity entity : this.actors.values())
@@ -466,14 +699,28 @@ public class ActionPlayer
         }
     }
 
-    private void releaseActor(LivingEntity entity)
+    /**
+     * @param returnItems whether the collected items go back to the world. Turning the
+     *                    Actor option off just removes the entity and keeps the world as it is.
+     */
+    private void releaseActor(LivingEntity entity, boolean returnItems)
     {
         if (!entity.isAlwaysTicking())
         {
             if (entity instanceof ActorEntity actor)
             {
                 actor.setReplayInteractions(false);
-                actor.getActorInventory().drop(actor, false);
+
+                if (returnItems)
+                {
+                    actor.getActorInventory().drop(actor, false);
+                }
+                else
+                {
+                    actor.discardKeepingItems();
+
+                    return;
+                }
             }
 
             entity.discard();

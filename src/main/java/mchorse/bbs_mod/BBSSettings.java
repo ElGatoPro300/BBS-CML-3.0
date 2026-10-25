@@ -65,6 +65,8 @@ public class BBSSettings {
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
 	public static ValueBoolean clickSound;
+	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
+	public static ValueBoolean autoSpectatorInEditors;
 	public static ValueBoolean gizmos;
 	/** Keep form-editor gizmos / bone picking while model-block F7 world rendering is on (2.2). */
 	public static ValueBoolean gizmosWorldRendering;
@@ -152,6 +154,7 @@ public class BBSSettings {
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
 	public static ValueBoolean editorHorizontalFlight;
+	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
@@ -178,6 +181,27 @@ public class BBSSettings {
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 
+	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
+	public static ValueBoolean replayActorPauseAnimations;
+	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
+	public static ValueBoolean replayActorPausedRunInPlace;
+	/** Parking the film on a swipe tick keeps repeating the actor arm swing. */
+	public static ValueBoolean replayActorPausedSwipeLoop;
+	/** Actor replays flash red when hit during film playback. */
+	public static ValueBoolean replayActorDamageFlash;
+	/** Actor replays play their damage reaction when hit during world playback. */
+	public static ValueBoolean replayActorDamageAnimation;
+	/** Moving the playhead before a combat death brings the actor replay back. */
+	public static ValueBoolean replaySyncDeathTimeline;
+	/** Non-actor replays emit sprint particles while sprinting. */
+	public static ValueBoolean replaySprintParticles;
+	/** Replays emit step sounds while driven by replay data. */
+	public static ValueBoolean replayStepSound;
+	/** Scales the amplitude of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingIntensity;
+	/** Scales the speed of the first person view and hand bobbing during replay playback; 1 is vanilla. */
+	public static ValueFloat replayFpBobbingFrequency;
+
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
 
@@ -186,6 +210,20 @@ public class BBSSettings {
 	public static ValueBoolean damageControl;
 
 	public static ValueBoolean shaderCurvesEnabled;
+
+	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
+	public static ValueBoolean irisImprovements;
+	/** Soft forms and limbs draw their back faces (ON) or cull them (OFF, cleaner colors). */
+	public static ValueBoolean softTransparencyBackfaces;
+	/** The No Shading toggle also applies at 100% opacity; OFF limits it to forms below 100%. */
+	public static ValueBoolean noshadingOpaqueForms;
+	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
+	public static ValueBoolean shaderShadowDither;
+	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
+	public static ValueInt softSortPieces;
+
+	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
+	public static ValueBoolean eatingArmAnimation;
 
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
@@ -200,6 +238,8 @@ public class BBSSettings {
 	public static ValueString cdnToken;
 
 	public static ValueBoolean devMode;
+	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
+	public static ValueBoolean postCompositeDepth;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -422,6 +462,7 @@ public class BBSSettings {
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
+		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
@@ -533,6 +574,7 @@ public class BBSSettings {
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
+		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
@@ -555,6 +597,19 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
+
+		builder.category("replays");
+		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
+		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
+		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
+		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
+		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
+		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
+		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
+		replayStepSound = builder.getBoolean("replay_step_sound", false);
+		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
+		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
@@ -568,6 +623,13 @@ public class BBSSettings {
 
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
+
+		builder.category("iris_improvements");
+		irisImprovements = builder.getBoolean("enabled", true);
+		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
+		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);
@@ -585,6 +647,7 @@ public class BBSSettings {
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);
+		postCompositeDepth = builder.getBoolean("post_composite_depth", true);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;

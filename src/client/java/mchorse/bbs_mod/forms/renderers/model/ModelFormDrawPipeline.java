@@ -1,17 +1,23 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
+import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
+import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -19,14 +25,19 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
 
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +55,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Shared model mesh / item / armor draw used by UI preview and world paths.
@@ -54,6 +66,8 @@ public final class ModelFormDrawPipeline
     private final MatrixCache bones;
     private final Supplier<Pose> pose;
     private final ElytraRenderer elytra = new ElytraRenderer();
+    private final HeadSlotRenderer headSlot;
+    private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private PlayerAnimationEntity itemEntity;
 
     public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose)
@@ -61,6 +75,7 @@ public final class ModelFormDrawPipeline
         this.form = form;
         this.bones = bones;
         this.pose = pose;
+        this.headSlot = new HeadSlotRenderer(bones);
     }
 
     public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
@@ -109,8 +124,21 @@ public final class ModelFormDrawPipeline
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
-        ModelSurfaceColorPass.render(this.form.colorEffects.get(), stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, this.form.shapeKeys.get(), textures, originalMaterials));
+        ColorEffects effects = this.form.colorEffects.get();
+        ShapeKeys shapeKeys = this.form.shapeKeys.get();
+
+        /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
+         * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
+         * keys are copied then, since the form states are undone before the queues are flushed. */
+        ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
+            this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders::getModel,
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy(), textures, originalMaterials),
+            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
+
+        if (!this.softDraw.submit(request))
+        {
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+        }
 
         if (stencilMap == null)
         {
@@ -127,18 +155,39 @@ public final class ModelFormDrawPipeline
 
         this.captureMatrices(model);
 
+        /* Like in vanilla, only the body turns red when hurt: what it holds, wears or carries
+         * on the head is drawn with the plain overlay */
         if (stencilMap == null)
         {
             boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
 
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, overlay, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, overlay, light);
+            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.NO_OVERLAY, light);
+            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.NO_OVERLAY, light);
+
+            if (SoftArmorDebug.ON)
+            {
+                this.logAnchors(model);
+            }
 
             for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
             {
-                this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
+                this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.NO_OVERLAY, light, transition, ui);
             }
+
+            this.headSlot.render(target, model, stack, color, ui, OverlayTexture.NO_OVERLAY, light);
         }
+    }
+
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
+            (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run());
+    }
+
+    /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
+    private Runnable stampDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials);
     }
 
     public void captureMatrices(ModelInstance model)
@@ -146,8 +195,126 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderArmor(IEntity target, PoseStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
+    /** The bone each armor slot is attached to, its ancestors and the nearest one with geometry: the limb the armor dresses. */
+    private void logAnchors(ModelInstance model)
     {
+        if (!(model.model instanceof Model cubic))
+        {
+            return;
+        }
+
+        for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+        {
+            ModelGroup anchor = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(entry.getValue().group))
+                {
+                    anchor = group;
+                }
+            }
+
+            StringBuilder chain = new StringBuilder();
+            String limb = "none";
+
+            for (ModelGroup group = anchor; group != null; group = group.parent)
+            {
+                boolean geometry = !group.cubes.isEmpty() || !group.meshes.isEmpty();
+
+                chain.append(group.id).append(geometry ? "(geometry)" : "").append(" < ");
+
+                if (geometry && limb.equals("none"))
+                {
+                    limb = group.id;
+                }
+            }
+
+            SoftArmorDebug.log("anchor type={} group={} found={} chain={} nearest limb with geometry={}", entry.getKey(), entry.getValue().group, anchor != null, chain, limb);
+        }
+    }
+
+    /**
+     * The opacity of the armor of a slot: it follows the opacity of the form only when the form, the anchor of the slot or
+     * a group between it and the limb it is anchored to (its nearest ancestor with geometry, the limb included) asks for it,
+     * and it takes the color alpha of that limb.
+     */
+    private float armorAlpha(ModelInstance model, ArmorSlot slot, float formAlpha)
+    {
+        boolean limbApplies = false;
+        float limbAlpha = 1F;
+
+        if (model.model instanceof Model cubic)
+        {
+            ModelGroup limb = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(slot.group))
+                {
+                    limb = group;
+                }
+            }
+
+            /* The flag counts on the anchor of the slot itself and on every group up to the limb with geometry, so two
+             * slots that hang from the same limb (the chest and the leggings) can also be told apart by their anchors. */
+            ModelGroup geometry = null;
+
+            for (ModelGroup group = limb; group != null && geometry == null; group = group.parent)
+            {
+                limbApplies |= group.armorOpacity;
+
+                if (!group.cubes.isEmpty() || !group.meshes.isEmpty())
+                {
+                    geometry = group;
+                }
+            }
+
+            if (geometry != null)
+            {
+                limb = geometry;
+            }
+
+            if (limb != null)
+            {
+                limbAlpha = limb.color.a;
+            }
+        }
+        else if (model.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getAllBOBJBones())
+            {
+                if (bone.name.equals(slot.group))
+                {
+                    BOBJBone geometry = null;
+
+                    for (BOBJBone parent = bone; parent != null; parent = parent.parentBone)
+                    {
+                        limbApplies |= parent.armorOpacity;
+
+                        if (geometry == null && bobj.boneDeformsMesh(parent.index))
+                        {
+                            geometry = parent;
+                        }
+                    }
+
+                    /* The limb is the nearest bone that deforms the mesh, as the nearest group with geometry is for a cubic model. */
+                    if (geometry != null)
+                    {
+                        limbAlpha = geometry.alpha;
+                    }
+                }
+            }
+        }
+
+        return SoftArmorPolicy.armorAlpha(this.form.armorOpacity.get(), limbApplies, formAlpha, limbAlpha);
+    }
+
+    private void renderArmor(IEntity target, ModelInstance model, PoseStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
+    {
+        List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
+
+        float armorAlpha = this.armorAlpha(model, armorSlot, color.a);
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
         if (matrix != null)
@@ -161,20 +328,22 @@ public final class ModelFormDrawPipeline
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
-            try
+            try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
                 if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).is(Items.ELYTRA))
                 {
-                    this.elytra.render(stack, consumers, target, light, transition);
+                    this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs);
                 }
                 consumers.endBatch();
             }
             finally
             {
+                /* The armor tints its vertices with a RecolorVertexConsumer, which leaves its color as the active one. */
+                RecolorVertexConsumer.clearActiveColor();
                 CustomVertexConsumerProvider.clearRunnables();
             }
 
@@ -185,11 +354,16 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, int overlay, int light)
+    private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light)
     {
         ItemStack itemStack = target.getEquipmentStack(slot);
 
         if (itemStack != null && itemStack.isEmpty())
+        {
+            return;
+        }
+
+        if (this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, ui, overlay, light))
         {
             return;
         }
@@ -219,30 +393,33 @@ public final class ModelFormDrawPipeline
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
-
-                try
+                SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {
-                    consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
-                    /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
-                    if (model.model instanceof BOBJModel)
+                    try
                     {
-                        stack.pushPose();
-                        stack.scale(0F, 0F, 0F);
-                        ItemRenderHelper.renderItem(new ItemStack(Items.OAK_BUTTON), mode, stack, light, overlay, target.getWorld(), null, true);
-                        consumers.endBatch();
-                        stack.popPose();
-                    }
+                        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
 
-                    ItemRenderHelper.renderItem(itemStack, mode, stack, light, overlay, target.getWorld(), null, true);
-                    consumers.endBatch();
-                    consumers.setSubstitute(null);
-                }
-                finally
-                {
-                    CustomVertexConsumerProvider.clearRunnables();
-                }
+                        /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
+                        if (model.model instanceof BOBJModel)
+                        {
+                            placed.pushPose();
+                            placed.scale(0F, 0F, 0F);
+                            ItemRenderHelper.renderItem(new ItemStack(Items.OAK_BUTTON), mode, placed, light, overlay, target.getWorld(), null, true);
+                            consumers.endBatch();
+                            placed.popPose();
+                        }
+
+                        ItemRenderHelper.renderItem(itemStack, mode, placed, light, overlay, target.getWorld(), null, true);
+                        consumers.endBatch();
+                        consumers.setSubstitute(null);
+                    }
+                    finally
+                    {
+                        CustomVertexConsumerProvider.clearRunnables();
+                    }
+                });
 
                 stack.popPose();
 

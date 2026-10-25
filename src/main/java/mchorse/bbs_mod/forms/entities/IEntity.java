@@ -67,6 +67,15 @@ public interface IEntity
 
     public void setHurtTimer(int hurtTimer);
 
+    /**
+     * Whether a rising hurt timer must not trigger the hurt animation, which is the case
+     * for a live hit when the actor damage animation setting is off
+     */
+    public default boolean isLiveHurtAnimationSuppressed()
+    {
+        return false;
+    }
+
     public double getX();
 
     public double getPrevX();

@@ -27,6 +27,8 @@ public class UIUserFormCategory extends UIFormCategory
         {
             UserFormSection userForms = BBSModClient.getFormCategories().getUserForms();
 
+            menu.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_SUBCATEGORY, () -> this.list.createCategory(this.getCategory()));
+
             menu.action(Icons.EDIT, UIKeys.FORMS_CATEGORIES_CONTEXT_RENAME_CATEGORY, () ->
             {
                 UIPromptOverlayPanel panel = new UIPromptOverlayPanel(

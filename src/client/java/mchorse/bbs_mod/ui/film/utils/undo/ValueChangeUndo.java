@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.utils.undo;
 
+import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -89,7 +90,7 @@ public class ValueChangeUndo extends FilmEditorUndo
 
         if (value.getPath().equals(this.name))
         {
-            value.fromData(this.oldValue);
+            value.applyEditData(this.oldValue, Origin.UNDO);
         }
     }
 
@@ -100,7 +101,7 @@ public class ValueChangeUndo extends FilmEditorUndo
 
         if (value.getPath().equals(this.name))
         {
-            value.fromData(this.newValue);
+            value.applyEditData(this.newValue, Origin.REDO);
         }
     }
 }

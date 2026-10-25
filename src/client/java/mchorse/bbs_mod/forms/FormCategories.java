@@ -64,7 +64,7 @@ public class FormCategories implements IWatchDogListener
 
     public void markDirty()
     {
-        this.lastUpdate = System.currentTimeMillis();
+        this.lastUpdate = Math.max(this.lastUpdate + 1L, System.currentTimeMillis());
     }
 
     public RecentFormSection getRecentForms()

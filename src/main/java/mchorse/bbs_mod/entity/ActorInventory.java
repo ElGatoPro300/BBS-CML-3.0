@@ -3,9 +3,12 @@ package mchorse.bbs_mod.entity;
 import mchorse.bbs_mod.actions.ItemTransfer;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
@@ -81,6 +84,37 @@ public final class ActorInventory
         {
             this.pickup(actor, item, Integer.MAX_VALUE);
         }
+
+        this.pickupProjectiles(actor, world);
+    }
+
+    /**
+     * Arrows stuck in the ground go to the collected inventory, like they do for a player.
+     * The shooter does not matter: a recorded shot comes from a stand-in player, and the
+     * creative-only permission it may carry is for players, not for replay actors.
+     */
+    private void pickupProjectiles(ActorEntity actor, ServerLevel world)
+    {
+        for (AbstractArrow arrow : world.getEntitiesOfClass(AbstractArrow.class, actor.getBoundingBox().inflate(1D, 0.5D, 1D),
+            entity -> !entity.isRemoved() && entity.pickup != AbstractArrow.Pickup.DISALLOWED && isStuck(entity)))
+        {
+            ItemStack stack = arrow.getPickupItemStackOrigin().copy();
+            int count = stack.getCount();
+            ItemStack rest = this.collected.addItem(stack);
+
+            if (rest.getCount() < count)
+            {
+                actor.take(arrow, 1);
+                world.playSound(null, actor.getX(), actor.getY(), actor.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1F);
+                arrow.discard();
+            }
+        }
+    }
+
+    /** Same condition as the player pickup: stuck in a block and done shaking */
+    private static boolean isStuck(AbstractArrow arrow)
+    {
+        return arrow.isNoPhysics() || (arrow.isInGround() && arrow.shakeTime <= 0);
     }
 
     public int pickup(ActorEntity actor, ItemEntity item, int amount)

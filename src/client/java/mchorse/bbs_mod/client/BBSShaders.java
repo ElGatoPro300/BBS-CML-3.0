@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 
@@ -33,6 +34,17 @@ import java.util.function.Consumer;
 
 public class BBSShaders
 {
+    private static final RenderPipeline SOFT_ARMOR_GLINT = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
+        .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/soft_armor_glint"))
+        .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/soft_armor_glint"))
+        .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/soft_armor_glint"))
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+        .withColorTargetState(new ColorTargetState(BlendFunction.GLINT))
+        .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false))
+        .withCull(false)
+        .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .build());
+
     private static final RenderPipeline MODEL_CAPTURE = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
         .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model_capture"))
         .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
@@ -261,6 +273,16 @@ public class BBSShaders
         }
 
         return null;
+    }
+
+    public static RenderPipeline getSoftArmorGlintPipeline()
+    {
+        return SOFT_ARMOR_GLINT;
+    }
+
+    public static GlProgram getSoftArmorGlint()
+    {
+        return getProgram(SOFT_ARMOR_GLINT);
     }
 
     public static GlProgram getModel()

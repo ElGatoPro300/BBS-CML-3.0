@@ -16,6 +16,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -120,19 +121,50 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     /**
-     * This injection replaces the camera roll when camera controller takes over
+     * This injection replaces the camera roll when camera controller takes over. The vanilla
+     * hurt and death tilt of the camera entity stays on top of it, so the damage shake is not
+     * lost in first person playback.
      */
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(CameraRenderState cameraState, PoseStack matrices, CallbackInfo info)
     {
         CameraController controller = BBSModClient.getCameraController();
 
-        if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
+        if (controller.getCurrent() == null || BBSRendering.isIrisShadowPass())
         {
-            matrices.mulPose(Axis.ZP.rotationDegrees(controller.getRoll()));
-
-            info.cancel();
+            return;
         }
+
+        matrices.mulPose(Axis.ZP.rotationDegrees(controller.getRoll()));
+
+        Minecraft client = Minecraft.getInstance();
+
+        if (cameraState.entityRenderState.isLiving)
+        {
+            float hurt = cameraState.entityRenderState.hurtTime;
+
+            if (cameraState.entityRenderState.isDeadOrDying)
+            {
+                float deathTilt = Math.min(cameraState.entityRenderState.deathTime, 20F);
+
+                matrices.mulPose(Axis.ZP.rotationDegrees(40F - 8000F / (deathTilt + 200F)));
+            }
+
+            if (hurt >= 0F && cameraState.entityRenderState.hurtDuration > 0)
+            {
+                hurt /= cameraState.entityRenderState.hurtDuration;
+                hurt = Mth.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
+
+                float yaw = cameraState.entityRenderState.hurtDir;
+                float strength = (float) (-hurt * 14D * client.options.damageTiltStrength().get());
+
+                matrices.mulPose(Axis.YP.rotationDegrees(-yaw));
+                matrices.mulPose(Axis.ZP.rotationDegrees(strength));
+                matrices.mulPose(Axis.YP.rotationDegrees(yaw));
+            }
+        }
+
+        info.cancel();
     }
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
@@ -144,6 +176,20 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         {
             info.cancel();
         }
+    }
+
+    /**
+     * With Iris the pack has composed the frame by this point (the field read happens right before the hand
+     * is rendered), so the no shading draws are made here.
+     */
+    @Inject(
+        method = "renderItemInHand",
+        at = @At("HEAD"),
+        order = 900
+    )
+    private void bbs$flushPostCompositeBeforeHand(CallbackInfo callbackInfo)
+    {
+        BBSModClient.getSoftTransparency().getScheduler().onBeforeHand();
     }
 
     @Inject(at = @At("HEAD"), method = "renderLevel")

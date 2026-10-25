@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.equipment.ElytraModel;
@@ -21,6 +22,8 @@ import net.minecraft.world.item.Items;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import java.util.List;
+
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
@@ -33,7 +36,8 @@ public final class ElytraRenderer
     private ElytraAnimationState flight;
     private int lastAge = Integer.MIN_VALUE;
 
-    public void render(PoseStack matrices, MultiBufferSource consumers, IEntity target, int light, float transition)
+    /** @param alpha the opacity of the form; a soft form queues the wings per cube */
+    public void render(PoseStack matrices, MultiBufferSource consumers, IEntity target, int light, float transition, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
 
@@ -65,11 +69,22 @@ public final class ElytraRenderer
         this.state.elytraRotY = this.flight.getRotY(transition);
         this.state.elytraRotZ = this.flight.getRotZ(transition);
         this.model.setupAnim(this.state);
+        if (!SoftArmorPolicy.isVisible(alpha))
+        {
+            return;
+        }
+
         matrices.pushPose();
 
         try
         {
             matrices.translate(0D, 0D, 0.125D);
+
+            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(this.root), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasFoil())))
+            {
+                return;
+            }
+
             VertexConsumer vertices = consumers.getBuffer(RenderTypes.armorCutoutNoCull(this.getTexture(target)));
 
             this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY, -1);
