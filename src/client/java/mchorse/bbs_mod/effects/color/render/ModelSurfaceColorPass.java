@@ -125,6 +125,15 @@ public final class ModelSurfaceColorPass
      */
     public static void redraw(Runnable draw)
     {
+        redraw(draw, true);
+    }
+
+    /**
+     * @param pull whether, outside a world, the redraw is pulled toward the camera (for a program whose depth does not
+     *             match the first draw); a pass that tests depth equal needs it off
+     */
+    public static void redraw(Runnable draw, boolean pull)
+    {
         if (BBSRendering.isRenderingWorld())
         {
             draw.run();
@@ -137,8 +146,12 @@ public final class ModelSurfaceColorPass
 
         RenderSystem.setShaderFogStart(Float.MAX_VALUE);
         RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
-        RenderSystem.polygonOffset(-1F, -1F);
-        RenderSystem.enablePolygonOffset();
+
+        if (pull)
+        {
+            RenderSystem.polygonOffset(-1F, -1F);
+            RenderSystem.enablePolygonOffset();
+        }
 
         try
         {
@@ -146,7 +159,11 @@ public final class ModelSurfaceColorPass
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
+            if (pull)
+            {
+                RenderSystem.disablePolygonOffset();
+            }
+
             RenderSystem.setShaderFogStart(fogStart);
             RenderSystem.setShaderFogEnd(fogEnd);
         }

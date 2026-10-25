@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Hüllkurve",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Nur Glieder mit Geometrie",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Aktiviert deckt der Schimmer nur die Glieder mit Geometrie ab, sodass Rüstung, gehaltene Items und das Kopf-Item einen einzigen Schimmer behalten. Deaktiviert deckt er auch Rüstung, gehaltene Items und das Kopf-Item ab.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Glieder mit Geometrie auswählen",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Markiert die Glieder der im Baum gezeigten Form, die Würfel oder Meshes haben. Bei einem BOBJ-Modell die Knochen, die Gewichte auf dem Mesh haben.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Dieser Modifikator ist mit dem zugehörigen Ziel nicht kompatibel.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Dieser Modifier hat noch Timeline-Keys. Keys zuerst löschen, dann entfernen.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Gewicht",

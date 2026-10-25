@@ -15,7 +15,7 @@ import java.util.Map;
  * The glint as a render layer of its own, for what vanilla draws through vertex consumers (items, armor, the head item).
  * It is the glint layer of vanilla (same program, which a shader pack replaces by its own, same texture, blend and
  * layering) with two differences: its texturing phase takes the matrix, strength and tint from {@link GlintContext},
- * and its depth test is less-or-equal, so it does not depend on the geometry matching to the last bit.
+ * and the depth test is equal, as in vanilla, so the glint only appears where the first draw wrote depth (the transparent texels of a skin write none).
  */
 public final class GlintLayers
 {
@@ -45,7 +45,7 @@ public final class GlintLayers
             .texture(new RenderPhase.Texture(item ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
             .writeMaskState(RenderPhase.COLOR_MASK)
             .cull(RenderPhase.DISABLE_CULLING)
-            .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
+            .depthTest(RenderPhase.EQUAL_DEPTH_TEST)
             .transparency(RenderPhase.GLINT_TRANSPARENCY)
             .texturing(new RenderPhase.Texturing(name + "_texturing", () -> GlintContext.begin(family), GlintContext::end));
 

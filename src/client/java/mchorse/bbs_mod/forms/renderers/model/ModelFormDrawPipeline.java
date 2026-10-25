@@ -229,7 +229,7 @@ public final class ModelFormDrawPipeline
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
-            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, (selected, tint, illumination) ->
+            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
         };
     }

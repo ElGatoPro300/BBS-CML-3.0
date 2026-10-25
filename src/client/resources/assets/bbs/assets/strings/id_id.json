@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Hanya anggota dengan geometri",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Jika aktif, kilau hanya mencakup anggota yang memiliki geometri, sehingga zirah, item yang dipegang, dan item kepala yang mereka bawa tetap memiliki satu kilau. Jika nonaktif, kilau juga mencakup zirah, item yang dipegang, dan item kepala.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Pilih anggota dengan geometri",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Mencentang anggota form yang ditampilkan di pohon yang memiliki kubus atau mesh. Pada model BOBJ, tulang yang memiliki bobot pada mesh.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier ini tidak kompatibel dengan target terkait.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier ini masih punya key di timeline. Hapus key dulu, lalu buang.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Bobot",

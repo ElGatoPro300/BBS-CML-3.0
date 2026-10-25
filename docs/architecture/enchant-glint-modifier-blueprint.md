@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -82,7 +82,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G2a** ✅ | **High** | Route and format decision (section 12) with a minimal slice: a Form-scope Glint with the default values on a cubic model, drawn with the vanilla glint program. No panel, no setting, no limb scope. | A default Glint on a cubic model looks like an enchanted item next to it, with and without Complementary r5.8.1 (to verify in game). |
 | **G2b** ✅ | **Medium** | The setting `glint_follow_player_options`, the descriptor and the panel (colour, intensity, speed, scale, angle, phase, deterministic), the editor clock and the soft queue (section 13). | The parameters work from the panel, in a film and in the form editor. |
 | **G2c** ✅ | **High** | `geometry_only` on a model form: the glint on the armor, held items and head item that the limbs without geometry carry, when the option is off (it needs the glint on the vertex-consumer layers of vanilla with the texture matrix, tint and strength of the style: own layers or a hook on `setupGlintTexturing`, plus the soft armor variants). The `geometry_only` toggle joins the panel here. | With the option off, a non-enchanted armor, item and head item get the glint; with it on (default) an enchanted armor keeps a single glint. |
-| **G3** | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
+| **G3** ✅ | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
 | **G4** | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
 | **G5** | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
 | **G6** | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
@@ -90,7 +90,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G8** | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
 | **G9** | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
 | **G10** | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
-| **G11** | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
+| **G11** ✅ (in part, section 15) | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
 | **G12** | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
 
 ## 8. Verification (every phase adds its own to this list)
@@ -231,3 +231,27 @@ New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the
 4. A film: two Glint modifiers stack on the equipment too.
 5. With Complementary r5.8.1: the equipment glint glows like an enchanted piece.
 6. Translucent form: the model glint fades and the equipment gets none, without duplicated armor or items. The elytra, a spyglass in use and a skull on the head do not break.
+
+## 15. Fixes after the first in-game test, and G3 (Limb scope) ✅
+
+**What the test found:** (1) the Limb scope did nothing (G3 was not implemented: the pass only drew whole-form layers); (2) `geometry_only` was a toggle of the Form scope, while the intent was a **button under the bone tree** that checks the limbs with geometry; (3) the glint showed as an **overlay a few pixels larger than the skin**.
+
+**(3) Cause and fix.** The glint redraw tested depth less-or-equal with a polygon offset. The first draw of a model discards the transparent texels of its skin (the outer layer of a player skin is an inflated shell, mostly transparent) and writes **no depth** there, so a less-or-equal glint drew over those invisible shells: the glint grew past the skin. Vanilla avoids it with a depth test of **equal**. The model pass now uses equal (the BBS model shader and the glint program compute `gl_Position` with the same expression and the same matrices, as vanilla relies on), without the pull toward the camera (`ModelSurfaceColorPass#redraw(draw, pull)`), and `GlintLayers` (equipment) use equal as well. A form that is not fully opaque writes no depth and keeps less-or-equal (the same limit as soft armor: its transparent shells can still show the glint). Not proved in game; if a pack or a model shows no glint at all, the depth match is the first suspect.
+
+**G3 (Limb scope), done:**
+- `GlintModelPass` now walks the layers of the table in stack order: a whole-form layer draws everything, a Limb-scope layer draws only the limbs it names, with the machinery of the colour limbs: `ModelPoseSnapshot#restrictVisible` for a cubic model and the bone filter of the VAO for a BOBJ model. Several glints stack on one limb, and different styles on different limbs.
+- **BOBJ models** now take the glint: when the program is the glint one (`POSITION_TEXTURE`), `BOBJModelVAO` points the slot of the colour at its texture buffer for that draw and puts it back after (its single VAO has the entity layout only).
+
+**Button under the tree (G11 in part):** `UIModifierPanel` gained a footer hook below the bone tree (`setLimbFooter`), a `selectLimbs(predicate)` helper that checks the limbs of the shown node that the predicate accepts and writes the targets the usual way (form editor or keyed weights), and accessors for the form and prefix of the node. The Glint panel uses it for the button "Select limbs with geometry": cubic groups with cubes or meshes, BOBJ bones that deform the mesh (have weights). 2 new strings in the 22 languages. The Form-scope toggle "Only limbs with geometry" stays (it decides whether the glint of the Form scope also covers what the limbs without geometry carry) and is hidden in the Limb scope. The other options the user plans for the bone tree of all modifiers are still to come.
+
+**Limits:** the Limb scope does not reach the equipment (armor, items, head item) of a limb; the glint of a limb on a model made only of non-cubic, non-BOBJ parts (scene models, mobs) does nothing.
+
+**Checks:** glint, outline, colour and contract checks pass; the build passes.
+
+**Verify in game:**
+1. A player-skin model with the Form scope: the glint stays inside the visible skin, with no expanded shell around the outer layer; the same on a model with transparent texels.
+2. Limb scope: add limbs from the tree; only they glint. Two modifiers with different styles on different limbs; two on the same limb stack.
+3. The button under the tree checks the limbs with geometry (and, on a BOBJ model, the bones with weights); the toggle of the Form scope disappears in the Limb scope.
+4. A BOBJ model (emoticon) with the Form and the Limb scope.
+5. With Complementary r5.8.1, the cubic model, a limb and the BOBJ model.
+6. A film: keyed limb weights and the button in the timeline panel.

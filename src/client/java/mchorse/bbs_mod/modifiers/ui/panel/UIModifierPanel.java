@@ -48,6 +48,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -65,6 +66,9 @@ public abstract class UIModifierPanel extends UIElement
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
     public final UIModifierLimbSelector limbSelector;
+
+    /** Extra controls a type shows right below the bone tree of the Limb scope (see {@link #setLimbFooter}). */
+    private UIElement limbFooter;
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
@@ -417,9 +421,66 @@ public abstract class UIModifierPanel extends UIElement
             this.addAfter(this.limbsLabel, this.limbSelector);
             this.limbsLabel.setVisible(true);
             this.limbSelector.setVisible(true);
+
+            if (this.limbFooter != null)
+            {
+                this.addAfter(this.limbSelector, this.limbFooter);
+                this.limbFooter.setVisible(true);
+            }
+
             this.mountLimbWeightRow();
             this.onLimbTreeMounted();
         }
+    }
+
+    /**
+     * A type panel may show controls right below the bone tree of the Limb scope (a button that picks limbs by a
+     * property, say). Call it from the constructor, before {@link #mountLayout}.
+     */
+    protected final void setLimbFooter(UIElement footer)
+    {
+        this.limbFooter = footer;
+    }
+
+    /** @return the form of the node picked in the tree of the Limb scope, or {@code null} */
+    protected final Form selectedLimbForm()
+    {
+        UIFormTreeSelector.Node node = this.limbSelector.tree.getSelected();
+
+        return node == null ? null : node.form();
+    }
+
+    /** @return the body-part chain from the owner form to {@link #selectedLimbForm()} ({@code ""} for the owner) */
+    protected final String selectedLimbPrefix()
+    {
+        return this.limbNodePrefix == null ? "" : this.limbNodePrefix;
+    }
+
+    /**
+     * Checks the limbs of the node shown in the tree that {@code accept} says yes to, and unchecks the other ones of
+     * that node (the checks of other nodes stay). The id given to the predicate is the full target id (prefix included).
+     */
+    protected final void selectLimbs(Predicate<String> accept)
+    {
+        if (this.modifier == null)
+        {
+            return;
+        }
+
+        List<String> selected = new ArrayList<>();
+
+        for (String id : ModifierLimbTreeFiller.visibleTargetIds(this.bones))
+        {
+            if (id != null && !id.isEmpty() && (accept.test(id) || this.bones.isOrphan(id) && this.isLimbChecked(id)))
+            {
+                selected.add(id);
+            }
+        }
+
+        this.bones.setCurrent(selected);
+        this.writeTargets(selected);
+        this.refreshLimbWeightChrome();
+        this.onLimbSelectionChanged();
     }
 
     /** Hook for type panels (e.g. Shake limb Phase) when the bone tree is shown. */
@@ -1043,6 +1104,12 @@ public abstract class UIModifierPanel extends UIElement
         this.onLimbTreeRemoved();
         this.limbsLabel.removeFromParent();
         this.limbSelector.removeFromParent();
+
+        if (this.limbFooter != null)
+        {
+            this.limbFooter.removeFromParent();
+        }
+
         this.limbWeightRow.removeFromParent();
     }
 
@@ -1057,8 +1124,14 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        this.addAfter(this.limbSelector, this.limbWeightRow);
+        this.addAfter(this.limbChromeEnd(), this.limbWeightRow);
         this.refreshLimbWeightChrome();
+    }
+
+    /** The last element of the bone tree chrome: the footer of the type, or the tree. */
+    private UIElement limbChromeEnd()
+    {
+        return this.limbFooter != null && this.limbFooter.getParent() == this ? this.limbFooter : this.limbSelector;
     }
 
     /**
@@ -1107,7 +1180,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (offer && this.limbWeightRow.getParent() != this && this.limbSelector.getParent() == this)
         {
-            this.addAfter(this.limbSelector, this.limbWeightRow);
+            this.addAfter(this.limbChromeEnd(), this.limbWeightRow);
         }
 
         if (!offer && this.limbWeightRow.getParent() == this)

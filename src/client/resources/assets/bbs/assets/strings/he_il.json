@@ -1471,6 +1471,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "מעטפת",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "רק גפיים עם גיאומטריה",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "כשהאפשרות פעילה, הברק מכסה רק גפיים שיש להן גיאומטריה, ולכן השריון, הפריטים בידיים והפריט בראש שהן נושאות שומרים על ברק אחד. כשהיא כבויה, הוא מכסה גם את השריון, הפריטים בידיים והפריט בראש.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "בחירת גפיים עם גיאומטריה",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "מסמן את הגפיים של הצורה המוצגת בעץ שיש להן קוביות או רשתות. במודל BOBJ, העצמות שיש להן משקלים על הרשת.",
     "bbs.ui.forms.editors.modifiers.incompatible": "המשנה אינו תואם למטרה המשויכת.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "משקל",

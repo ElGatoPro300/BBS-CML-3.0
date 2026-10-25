@@ -156,7 +156,7 @@ public final class ModifierLimbTreeFiller
         return next;
     }
 
-    private static ModelInstance modelOf(Form form)
+    public static ModelInstance modelOf(Form form)
     {
         if (!(form instanceof ModelForm modelForm))
         {

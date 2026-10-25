@@ -14,6 +14,7 @@ import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -504,7 +505,9 @@ public class BOBJModelVAO
         /* Bone picking keeps the plain color: it reads ids, not alpha */
         this.updateVertexAlpha();
 
-        boolean perVertexColor = this.vertexAlphaActive && stencilMap == null;
+        /* A program that takes position and texture only (the glint) reads the texture at the slot of the color */
+        boolean positionTexture = shader.getFormat() == VertexFormats.POSITION_TEXTURE;
+        boolean perVertexColor = this.vertexAlphaActive && stencilMap == null && !positionTexture;
 
         if (perVertexColor)
         {
@@ -527,6 +530,15 @@ public class BOBJModelVAO
 
         GL30.glBindVertexArray(this.vao);
 
+        int previousArrayBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+
+        if (positionTexture)
+        {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
+            GL30.glVertexAttribPointer(Attributes.COLOR, 2, GL30.GL_FLOAT, false, 0, 0);
+            GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        }
+
         GL30.glEnableVertexAttribArray(Attributes.POSITION);
         GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glEnableVertexAttribArray(Attributes.NORMAL);
@@ -543,7 +555,15 @@ public class BOBJModelVAO
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glDisableVertexAttribArray(Attributes.NORMAL);
 
-        if (perVertexColor) GL30.glDisableVertexAttribArray(Attributes.COLOR);
+        if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
+
+        if (positionTexture)
+        {
+            /* Put the slot of the color back to its own buffer */
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.colorBuffer);
+            GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+        }
 
         if (bonePicking) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);

@@ -1491,6 +1491,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Envolvente",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Solo limbs con geometría",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Activado, el brillo cubre solo los limbs que tienen geometría, así que la armadura, los objetos en mano y el objeto de cabeza que llevan conservan un único brillo. Desactivado, también cubre la armadura, los objetos en mano y el objeto de cabeza.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Seleccionar limbs con geometría",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Marca los limbs del form mostrado en el árbol que tienen cubos o mallas. En un modelo BOBJ, los huesos que tienen pesos en la malla.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador no es compatible con el objetivo asociado.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador aún tiene keys en la timeline. Borra las keys primero y luego elimínalo.",
     "bbs.ui.forms.editors.modifiers.limb_self": "Transform base",

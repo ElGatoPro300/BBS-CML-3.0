@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Enveloppe",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Uniquement les membres avec géométrie",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Activé, la lueur ne couvre que les membres qui ont une géométrie, si bien que l'armure, les objets tenus et l'objet de tête qu'ils portent gardent une seule lueur. Désactivé, elle couvre aussi l'armure, les objets tenus et l'objet de tête.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Sélectionner les membres avec géométrie",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Coche les membres de la forme affichée dans l'arbre qui ont des cubes ou des maillages. Dans un modèle BOBJ, les os qui ont des poids sur le maillage.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ce modificateur n’est pas compatible avec la cible associée.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ce modificateur a encore des keys sur la timeline. Effacez les keys d’abord, puis supprimez.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Poids",

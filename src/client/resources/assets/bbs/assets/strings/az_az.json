@@ -1471,6 +1471,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Zərf",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Yalnız həndəsəsi olan üzvlər",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Aktiv olduqda parıltı yalnız həndəsəsi olan üzvləri əhatə edir, beləliklə onların daşıdığı zireh, əldəki əşyalar və baş əşyası tək parıltı saxlayır. Deaktiv olduqda zirehi, əldəki əşyaları və baş əşyasını da əhatə edir.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Həndəsəsi olan üzvləri seç",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Ağacda göstərilən formanın kub və ya mesh-i olan üzvlərini işarələyir. BOBJ modelində mesh üzərində çəkisi olan sümükləri.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu modifikator əlaqəli hədəflə uyğun deyil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu dəyişdiricinin timeline-da hələ key-ləri var. Əvvəl key-ləri təmizləyin, sonra silin.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Çəki",

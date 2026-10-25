@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "包络",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "仅限有几何体的肢体",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "开启时，光效只覆盖有几何体的肢体，因此它们所带的盔甲、手持物品和头部物品只保留一层光效。关闭时，也会覆盖盔甲、手持物品和头部物品。",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "选择有几何体的肢体",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "勾选树中所示形态里有立方体或网格的肢体。在 BOBJ 模型中，则勾选在网格上有权重的骨骼。",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修饰器与关联目标不兼容。",
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在时间轴上仍有关键帧。请先清除关键帧，然后再删除。",
     "bbs.ui.forms.editors.modifiers.limb_weight": "权重",

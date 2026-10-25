@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Огинаюча",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Лише кінцівки з геометрією",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Якщо ввімкнено, сяйво покриває лише кінцівки з геометрією, тож броня, предмети в руках і предмет на голові зберігають одне сяйво. Якщо вимкнено, воно покриває також броню, предмети в руках і предмет на голові.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Вибрати кінцівки з геометрією",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Позначає кінцівки показаної в дереві форми, які мають куби або меші. У моделі BOBJ — кістки, що мають ваги на меші.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Цей модифікатор несумісний із пов’язаною ціллю.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "У цього модифікатора ще є ключі на таймлайні. Спочатку очистіть ключі, потім видаліть.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Вага",

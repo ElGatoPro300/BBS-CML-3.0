@@ -1,14 +1,22 @@
 package mchorse.bbs_mod.modifiers.types.glint;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -31,6 +39,8 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public static final IKey PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.phase");
     public static final IKey DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
     public static final IKey GEOMETRY_ONLY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only");
+    public static final IKey SELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry");
+    public static final IKey SELECT_GEOMETRY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip");
     public static final IKey GEOMETRY_ONLY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip");
 
     public final UIColor color;
@@ -41,6 +51,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UITrackpad phase;
     public final UIToggle deterministic;
     public final UIToggle geometryOnly;
+    public final UIButton selectGeometry;
 
     private GlintModifier glint;
     private boolean suppressColorSync;
@@ -92,6 +103,11 @@ public class UIGlintModifierPanel extends UIModifierPanel
         });
         this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
 
+        /* Below the bone tree of the Limb scope: checks the limbs that have geometry (a BOBJ model: weights) */
+        this.selectGeometry = new UIButton(SELECT_GEOMETRY, (b) -> this.selectLimbs(this::hasGeometry));
+        this.selectGeometry.tooltip(SELECT_GEOMETRY_TOOLTIP);
+        this.setLimbFooter(this.selectGeometry);
+
         this.mountLayout();
     }
 
@@ -133,6 +149,56 @@ public class UIGlintModifierPanel extends UIModifierPanel
             this.deterministic,
             this.geometryOnly
         ));
+    }
+
+    /** The toggle of the Form scope means nothing in the Limb scope, where the button below the tree does the job. */
+    @Override
+    protected void onLimbTreeMounted()
+    {
+        this.geometryOnly.setVisible(false);
+    }
+
+    @Override
+    protected void onLimbTreeRemoved()
+    {
+        this.geometryOnly.setVisible(true);
+    }
+
+    /** Whether a limb target of the tree draws something: cubes or meshes, or for a BOBJ model, weights on the mesh. */
+    private boolean hasGeometry(String target)
+    {
+        ModelInstance instance = this.selectedLimbForm() == null ? null : ModifierLimbTreeFiller.modelOf(this.selectedLimbForm());
+
+        if (instance == null)
+        {
+            return false;
+        }
+
+        String prefix = this.selectedLimbPrefix();
+        String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
+
+        if (instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (local.equals(LimbTarget.boneId(group.id)))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getAllBOBJBones())
+            {
+                if (local.equals(LimbTarget.boneId(bone.name)))
+                {
+                    return bobj.boneDeformsMesh(bone.index);
+                }
+            }
+        }
+
+        return false;
     }
 
     @Override

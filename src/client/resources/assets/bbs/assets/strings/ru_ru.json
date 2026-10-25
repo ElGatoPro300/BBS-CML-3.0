@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Огибающая",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Только конечности с геометрией",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Если включено, свечение покрывает только конечности с геометрией, поэтому броня, предметы в руках и предмет на голове сохраняют одно свечение. Если выключено, оно покрывает также броню, предметы в руках и предмет на голове.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Выбрать конечности с геометрией",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Отмечает конечности показанной в дереве формы, у которых есть кубы или меши. В модели BOBJ — кости, у которых есть веса на меше.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Этот модификатор несовместим с выбранной целью.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "У этого модификатора ещё есть ключи на таймлайне. Сначала очистите ключи, затем удалите.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Вес",

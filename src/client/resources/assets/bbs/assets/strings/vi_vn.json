@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Chỉ các chi có hình học",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Khi bật, ánh sáng chỉ phủ các chi có hình học, nên áo giáp, vật phẩm cầm tay và vật phẩm đội đầu mà chúng mang vẫn chỉ có một ánh sáng. Khi tắt, nó cũng phủ cả áo giáp, vật phẩm cầm tay và vật phẩm đội đầu.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "Chọn các chi có hình học",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "Đánh dấu các chi của form hiển thị trong cây có khối hộp hoặc lưới. Với mô hình BOBJ, là các xương có trọng số trên lưới.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier này không tương thích với mục tiêu liên kết.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier này vẫn còn key trên timeline. Hãy xóa key trước rồi mới gỡ.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Trọng số",

@@ -1477,6 +1477,8 @@
     "bbs.ui.forms.editors.modifiers.envelope": "پوشش",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only": "فقط اندام‌های دارای هندسه",
     "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "هنگام روشن بودن، درخشش فقط اندام‌های دارای هندسه را می‌پوشاند، بنابراین زره، آیتم‌های در دست و آیتم سر که حمل می‌کنند فقط یک درخشش دارند. هنگام خاموش بودن، زره، آیتم‌های در دست و آیتم سر را هم می‌پوشاند.",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry": "انتخاب اندام‌های دارای هندسه",
+    "bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip": "اندام‌های فرم نمایش‌داده‌شده در درخت را که مکعب یا مش دارند علامت می‌زند. در مدل BOBJ، استخوان‌هایی را که روی مش وزن دارند.",
     "bbs.ui.forms.editors.modifiers.incompatible": "این اصلاح‌گر با هدف مرتبط سازگار نیست.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "وزن",
