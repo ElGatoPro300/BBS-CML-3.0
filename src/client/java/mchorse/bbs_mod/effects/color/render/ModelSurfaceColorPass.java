@@ -77,8 +77,8 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
-            MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program,
-                selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+            redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program,
+                selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
         }
     }
 
@@ -99,8 +99,42 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthMask(false);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(pack ? GL11.GL_SRC_ALPHA : GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program,
-                selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+            redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program,
+                selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+        }
+    }
+
+    /**
+     * A redraw over the form that was just drawn. In the world it is drawn as is. Anywhere else (the inventory, the hotbar,
+     * the editor previews) the fog the emission shaders fade by is not the one of a world, so it is turned off, and the
+     * redraw is pulled toward the camera, since another program does not give the exact depth of the first draw.
+     */
+    private static void redraw(Runnable draw)
+    {
+        if (BBSRendering.isRenderingWorld())
+        {
+            draw.run();
+
+            return;
+        }
+
+        float fogStart = RenderSystem.getShaderFogStart();
+        float fogEnd = RenderSystem.getShaderFogEnd();
+
+        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+        RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+        RenderSystem.polygonOffset(-1F, -1F);
+        RenderSystem.enablePolygonOffset();
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.setShaderFogStart(fogStart);
+            RenderSystem.setShaderFogEnd(fogEnd);
         }
     }
 
