@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -86,7 +86,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G4** ✅ | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
 | **G5** ✅ (audit) | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
 | **G6** ✅ | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
-| **G7** | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
+| **G7** ✅ | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
 | **G8** | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
 | **G9** | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
 | **G10** | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
@@ -320,3 +320,24 @@ New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the
 4. A Structure form glints over all its blocks; chests and signs do not.
 5. With Complementary r5.8.1 and with another pack you have: the glint appears and glows as the pack's enchanted items do.
 6. Picking, the shadow pass and No shading draw no glint and nothing breaks.
+
+## 19. G7 implementation notes ✅ (Billboard, Extruded and Framebuffer forms)
+
+**Route.** These forms draw their own quad or mesh with `RenderSystem.setShader` and a BBS or vanilla program, not through the provider, so they use the pass of the models, not the layer replacement: the glint is one more draw after the colour passes, with the same `GlintModelPass` (no model to restrict, so only the layers that reach the whole form draw). Without a shader pack it uses the own program (mask by the alpha of the image, `darkness`, `blend`, `mapping`, the image of the modifier); with a pack it uses the glint program of the game, which any pack replaces by its own, with depth equal and the UV of the image. The mask texture is the image of the form (billboard and framebuffer: the texture of the quad; extruded: the image the mesh was extruded from).
+
+- **Billboard (and Video, which draws through it) and Framebuffer:** `drawGlint` / `drawGlintQuad` redraw the same two-sided quad in the format of the program (`POSITION_TEXTURE` for the glint of the game, the entity format for the own program: the vertex writer already ignores the elements a format lacks). No texture of the form is bound by it and the blend is the one the glint pass set. The glint runs inside the `draw` runnable, so a soft quad replays it from the queue like the rest.
+- **Extruded:** `drawGlint` draws the extruded VAO with `ModelVAORenderer` and the glint program (the `POSITION_TEXTURE` layout and the glint uniforms were added in G2a).
+- **Form mapping.** In the form space of a flat form the origin is the quad (or the extruded mesh) and its plane is XY, so the pattern is read in blocks over the image, continuous across the face.
+- **Opacity:** the glint fades with the opacity of the form like the other forms, and a soft form uses less-or-equal depth.
+
+**Limits:** none with No shading (the form is drawn after the pack composed the frame), none in the form editor preview of these forms, none on the Trail or the Label (outside the scope); under a pack there is no mask by the alpha of the image, so a billboard whose transparent texels write depth in that pack can show glint over them; the Video form draws its frames as a billboard, so the glint follows them.
+
+**Checks:** glint and contract checks pass and the project compiles. Render code: it is proved in game.
+
+**Verify in game (G7):**
+1. A Billboard with a transparent PNG (a cut-out character, say): the glint covers only the opaque part, scrolls and follows the speed, scale, angle and tint; `Mapping` Form vs Model UV changes the pattern.
+2. A Billboard translucent, and a soft one sorted behind another form.
+3. An Extruded form (a flat item sprite as an extruded mesh) and a Framebuffer form: they glint.
+4. `Glow in the dark` and `Blend` have effect without a shader pack; with one, the pack decides.
+5. Complementary r5.8.1 and another pack: the glint appears.
+6. Picking and No shading draw no glint and nothing breaks.

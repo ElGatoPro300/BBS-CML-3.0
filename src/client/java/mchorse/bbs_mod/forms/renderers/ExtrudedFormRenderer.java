@@ -7,9 +7,13 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -114,6 +118,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             ColorBounds bounds = VanillaFormColorPass.CUBE;
             ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
             Color tint = new Color().set(r, g, b, a);
+            GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
+            float opacity = a;
 
             BBSModClient.getTextures().bindTexture(texture);
 
@@ -123,7 +129,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
             drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-            Runnable draw = () -> this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
+            Runnable draw = () ->
+            {
+                this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
+                this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+            };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
@@ -148,6 +158,19 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
             this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+        });
+    }
+
+    /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
+    private void drawGlint(GlintTable glint, float opacity, ModelVAO data, MatrixStack drawStack, int maskTexture, int light, int overlay)
+    {
+        GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            gameRenderer.getLightmapTextureManager().enable();
+            ModelVAORenderer.render(program.get(), data, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);
+            gameRenderer.getLightmapTextureManager().disable();
         });
     }
 

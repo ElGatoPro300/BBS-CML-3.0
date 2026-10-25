@@ -5,10 +5,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -211,8 +215,13 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
         ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
 
-        Runnable draw = () -> this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+        Runnable draw = () ->
+        {
+            this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+            this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+        };
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
@@ -246,6 +255,45 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
                 this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, linear, mipmap);
             }
         });
+    }
+
+    private static final int[] FRONT = {4, 2, 0, 4, 6, 2};
+    private static final int[] BACK = {0, 2, 4, 2, 6, 4};
+
+    /** The glint of the modifier over the image: the quad drawn again with the glint program, limited by the alpha of the image. */
+    private void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light, (program, tint, illumination) ->
+            this.drawGlintQuad(program, drawStack, quadXY, uvXY, overlay, illumination));
+    }
+
+    /** One glint pass: no texture of the form is bound and the blend is the one the glint pass set. */
+    private void drawGlintQuad(Supplier<ShaderProgram> program, MatrixStack matrices, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        Color color = Color.white();
+
+        gameRenderer.getLightmapTextureManager().enable();
+        RenderSystem.setShader(program);
+
+        VertexFormat format = program.get().getFormat();
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+
+        for (int i : FRONT)
+        {
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, 1F);
+        }
+
+        for (int i : BACK)
+        {
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, -1F);
+        }
+
+        BufferRenderer.drawWithGlobalProgram(builder.end());
+
+        gameRenderer.getLightmapTextureManager().disable();
     }
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
