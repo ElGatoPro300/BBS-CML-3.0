@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "ترمیم کنندہ شامل کرنے کے مینو میں «سب» منظر ہر ترمیم کنندہ کا صرف آئیکن اور نام کے پہلے دو حروف دکھاتا ہے تاکہ تمام زمرے ایک ہی مینو چوڑائی رکھیں۔ پورا نام دیکھنے کے لیے کسی قطار پر کرسر لے جائیں۔",
     "bbs.config.modifiers.enabled": "تجرباتی فارم موڈيفائرز فعال کریں",
     "bbs.config.modifiers.enabled-comment": "فارمز پر Blender طرز کا موڈيفائر اسٹیک (WIP)۔ تبدیل کرنے کے بعد فارم ایڈیٹر دوبارہ کھولیں۔",
+    "bbs.config.modifiers.glint_follow_player_options": "چمک کھیل کے چمک کے اختیارات کی پیروی کرتی ہے",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "آن ہونے پر افسوں کی چمک ماڈیفائر کی رفتار اور شدت کھلاڑی کے چمک کی رفتار اور چمک کی شدت کے اختیارات کے ضرب ہوتے ہیں، اس لیے طے شدہ چمک ہر کھلاڑی کے لیے مسحور شے جیسی دکھائی دیتی ہے۔ آف ہونے پر یہ اصل ورژن کی طے شدہ قدروں کے ضرب ہوتے ہیں۔",
     "bbs.config.modifiers.show_companion_tracks": "Companion ٹریکس دکھائیں",
     "bbs.config.modifiers.show_companion_tracks-comment": "متعدد ٹریک موڈ میں ٹائم لائن پر ثانوی companion چینلز (دائرہ کار، ماسک اور limb اہداف) بھی دکھائیں۔ طے شدہ طور پر بند۔",
     "bbs.config.modifiers.title": "موڈيفائرز",

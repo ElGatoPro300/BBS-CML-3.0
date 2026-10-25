@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "W menu dodawania modyfikatora widok „Wszystkie” pokazuje tylko ikonę i dwie pierwsze litery nazwy każdego modyfikatora, aby wszystkie kategorie miały tę samą szerokość menu. Najedź na wiersz, aby zobaczyć pełną nazwę.",
     "bbs.config.modifiers.enabled": "Włącz eksperymentalne modyfikatory form",
     "bbs.config.modifiers.enabled-comment": "Stos modyfikatorów w stylu Blendera (WIP) na formach. Po zmianie otwórz ponownie edytor form.",
+    "bbs.config.modifiers.glint_follow_player_options": "Połysk podąża za opcjami połysku gry",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "Gdy włączone, szybkość i intensywność modyfikatora Połysk zaklęcia są mnożnikami opcji szybkości i siły połysku gracza, więc domyślny połysk wygląda jak na zaklętym przedmiocie u każdego gracza. Gdy wyłączone, są mnożnikami domyślnych wartości z podstawowej gry.",
     "bbs.config.modifiers.show_companion_tracks": "Pokaż ścieżki companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "W trybie wielu ścieżek pokaż też dodatkowe kanały companion (zakres, maska i cele limbs) na osi czasu. Domyślnie wyłączone.",
     "bbs.config.modifiers.title": "Modyfikatory",

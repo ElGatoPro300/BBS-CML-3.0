@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "在添加修改器菜单中，“全部”视图只显示每个修改器的图标和名称的前两个字符，使所有分类的菜单宽度保持一致。将鼠标悬停在某一行上可查看完整名称。",
     "bbs.config.modifiers.enabled": "启用实验性形态修饰器",
     "bbs.config.modifiers.enabled-comment": "形态上的 Blender 风格修饰器堆栈（WIP）。更改后请重新打开形态编辑器。",
+    "bbs.config.modifiers.glint_follow_player_options": "光效跟随游戏的光效选项",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "开启时，附魔光效修改器的速度和强度是玩家光效速度与光效强度选项的倍数，因此默认光效对每位玩家都与附魔物品一致。关闭时，它们是原版默认值的倍数。",
     "bbs.config.modifiers.show_companion_tracks": "显示 companion 轨道",
     "bbs.config.modifiers.show_companion_tracks-comment": "在多轨模式下，同时在时间轴上显示次要 companion 通道（作用域、遮罩与肢体目标）。默认关闭。",
     "bbs.config.modifiers.title": "修饰器",

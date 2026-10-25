@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "في قائمة إضافة معدّل، يعرض عرض «الكل» أيقونة كل معدّل وأول حرفين من اسمه فقط، حتى يكون عرض القائمة متطابقًا في جميع الفئات. مرّر المؤشر فوق صف لقراءة الاسم الكامل.",
     "bbs.config.modifiers.enabled": "تفعيل معدّلات الشكل التجريبية",
     "bbs.config.modifiers.enabled-comment": "مكدس معدّلات بأسلوب Blender (قيد التطوير) على الأشكال. أعد فتح محرر الأشكال بعد التغيير.",
+    "bbs.config.modifiers.glint_follow_player_options": "اللمعان يتبع خيارات اللمعان في اللعبة",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "عند التفعيل، تكون سرعة وشدة معدّل لمعان السحر مضاعفات لخياري سرعة اللمعان وقوة اللمعان لدى اللاعب، فيبدو اللمعان الافتراضي كعنصر مسحور عند كل لاعب. عند التعطيل، تكون مضاعفات للقيم الافتراضية في النسخة الأصلية.",
     "bbs.config.modifiers.show_companion_tracks": "إظهار مسارات المرافق",
     "bbs.config.modifiers.show_companion_tracks-comment": "في وضع المسارات المتعددة، اعرض أيضاً قنوات المرافق الثانوية (النطاق والقناع وأهداف الأطراف) على الخط الزمني. معطّل افتراضياً.",
     "bbs.config.modifiers.title": "المعدّلات",

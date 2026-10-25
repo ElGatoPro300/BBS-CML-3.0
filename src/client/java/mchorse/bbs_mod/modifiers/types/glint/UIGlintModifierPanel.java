@@ -1,0 +1,202 @@
+package mchorse.bbs_mod.modifiers.types.glint;
+
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.glint.GlintModifier;
+import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
+import mchorse.bbs_mod.modifiers.glint.GlintStyle;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.Direction;
+
+import java.util.function.BiConsumer;
+
+/**
+ * Inspector for {@link GlintModifier}: the strength, speed, size, angle and colour of the glint and the clock it
+ * follows. In a film or an animation state the values are keyed through the animatable sink; in the form editor they
+ * are stored on the modifier.
+ */
+public class UIGlintModifierPanel extends UIModifierPanel
+{
+    public static final IKey INTENSITY = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.intensity");
+    public static final IKey SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.speed");
+    public static final IKey SCALE = L10n.lang("bbs.ui.transforms.scale");
+    public static final IKey ANGLE = L10n.lang("bbs.ui.camera.panels.angle");
+    public static final IKey PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.phase");
+    public static final IKey DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
+
+    public final UIColor color;
+    public final UITrackpad intensity;
+    public final UITrackpad speed;
+    public final UITrackpad scale;
+    public final UITrackpad angle;
+    public final UITrackpad phase;
+    public final UIToggle deterministic;
+
+    private GlintModifier glint;
+    private boolean suppressColorSync;
+
+    public UIGlintModifierPanel()
+    {
+        this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
+        this.color.direction(Direction.LEFT);
+
+        this.intensity = this.floatTrackpad("intensity", (m, v) -> m.intensity.set(v));
+        this.intensity.limit(0D, GlintStyle.MAX_INTENSITY);
+
+        this.speed = this.floatTrackpad("speed", (m, v) -> m.speed.set(v));
+        this.speed.limit(-GlintStyle.MAX_SPEED, GlintStyle.MAX_SPEED);
+
+        this.scale = this.floatTrackpad("scale", (m, v) -> m.scale.set(v));
+        this.scale.limit(GlintStyle.MIN_SCALE, GlintStyle.MAX_SCALE);
+
+        this.angle = this.floatTrackpad("angle", (m, v) -> m.angle.set(v));
+        this.angle.limit(-GlintStyle.MAX_ANGLE, GlintStyle.MAX_ANGLE);
+
+        this.phase = this.floatTrackpad("phase", (m, v) -> m.phase.set(v));
+        this.phase.limit(-GlintStyle.MAX_PHASE, GlintStyle.MAX_PHASE);
+
+        this.deterministic = new UIToggle(DETERMINISTIC, false, (b) ->
+        {
+            if (this.glint == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("deterministic", b.getValue());
+            }
+            else
+            {
+                this.glint.deterministic.set(b.getValue());
+            }
+        });
+
+        this.mountLayout();
+    }
+
+    private UITrackpad floatTrackpad(String param, BiConsumer<GlintModifier, Float> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (this.glint == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat(param, v.floatValue());
+            }
+            else
+            {
+                write.accept(this.glint, v.floatValue());
+            }
+        });
+
+        this.wireAnimatableTrackpad(trackpad);
+
+        return trackpad;
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
+        this.addTypeControl(UIModifierSections.section(
+            "glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.color),
+            UI.labelRow(INTENSITY, this.intensity),
+            UI.labelRow(SPEED, this.speed),
+            UI.labelRow(SCALE, this.scale),
+            UI.labelRow(ANGLE, this.angle),
+            UI.labelRow(PHASE, this.phase),
+            this.deterministic
+        ));
+    }
+
+    @Override
+    public void fill(Modifier modifier)
+    {
+        this.glint = modifier instanceof GlintModifier ? (GlintModifier) modifier : null;
+        super.fill(modifier);
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        if (this.glint == null)
+        {
+            return;
+        }
+
+        this.suppressColorSync = true;
+
+        try
+        {
+            this.color.setColor(this.readColor());
+        }
+        finally
+        {
+            this.suppressColorSync = false;
+        }
+
+        this.intensity.setValue(this.read("intensity", this.glint.intensity.get()));
+        this.speed.setValue(this.read("speed", this.glint.speed.get()));
+        this.scale.setValue(this.read("scale", this.glint.scale.get()));
+        this.angle.setValue(this.read("angle", this.glint.angle.get()));
+        this.phase.setValue(this.read("phase", this.glint.phase.get()));
+        this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.glint.deterministic.get()) : this.glint.deterministic.get());
+    }
+
+    private float read(String param, float stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readFloat(param, stored) : stored;
+    }
+
+    private int readColor()
+    {
+        float r = this.read("color_r", this.glint.colorR.get());
+        float g = this.read("color_g", this.glint.colorG.get());
+        float b = this.read("color_b", this.glint.colorB.get());
+        float a = this.read("color_a", this.glint.colorA.get());
+
+        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
+    }
+
+    private static int channel(float value)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
+    private void writeColor(int argb)
+    {
+        if (this.suppressColorSync || this.glint == null)
+        {
+            return;
+        }
+
+        float a = (argb >>> 24 & 255) / 255F;
+        float r = (argb >> 16 & 255) / 255F;
+        float g = (argb >> 8 & 255) / 255F;
+        float b = (argb & 255) / 255F;
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat("color_r", r);
+            this.animatableSink.writeFloat("color_g", g);
+            this.animatableSink.writeFloat("color_b", b);
+            this.animatableSink.writeFloat("color_a", a);
+        }
+        else
+        {
+            this.glint.setColor(argb);
+        }
+    }
+}

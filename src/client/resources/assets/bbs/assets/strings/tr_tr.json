@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "Değiştirici ekleme menüsünde Tümü görünümü, her değiştiricinin yalnızca simgesini ve adının ilk iki harfini gösterir; böylece tüm kategorilerde menü genişliği aynı kalır. Tam adı görmek için bir satırın üzerine gelin.",
     "bbs.config.modifiers.enabled": "Deneysel form değiştiricilerini etkinleştir",
     "bbs.config.modifiers.enabled-comment": "Formlarda Blender tarzı değiştirici yığını (WIP). Değiştirdikten sonra form düzenleyiciyi yeniden açın.",
+    "bbs.config.modifiers.glint_follow_player_options": "Parıltı oyunun parıltı seçeneklerini izler",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "Açıkken Büyü Parıltısı değiştiricisinin hızı ve yoğunluğu, oyuncunun parıltı hızı ve parıltı gücü seçeneklerinin çarpanlarıdır; böylece varsayılan parıltı her oyuncuda büyülü bir eşya gibi görünür. Kapalıyken vanilla varsayılan değerlerinin çarpanlarıdır.",
     "bbs.config.modifiers.show_companion_tracks": "Companion track'leri göster",
     "bbs.config.modifiers.show_companion_tracks-comment": "Çoklu track modunda zaman çizelgesinde ikincil companion kanallarını (kapsam, maske ve limb hedefleri) de gösterir. Varsayılan kapalı.",
     "bbs.config.modifiers.title": "Değiştiriciler",

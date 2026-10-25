@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "모디파이어 추가 메뉴의 '전체' 보기에서 각 모디파이어의 아이콘과 이름의 처음 두 글자만 표시하여 모든 카테고리의 메뉴 너비를 동일하게 유지합니다. 전체 이름은 항목 위에 마우스를 올리면 볼 수 있습니다.",
     "bbs.config.modifiers.enabled": "실험적 폼 수정자 사용",
     "bbs.config.modifiers.enabled-comment": "폼의 Blender 스타일 수정자 스택(WIP). 변경 후 폼 편집기를 다시 여세요.",
+    "bbs.config.modifiers.glint_follow_player_options": "반짝임이 게임의 반짝임 옵션을 따름",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "켜면 마법 부여 반짝임 모디파이어의 속도와 강도가 플레이어의 반짝임 속도 및 반짝임 세기 옵션에 대한 배율이 되어, 기본 반짝임이 각 플레이어에게 마법이 부여된 아이템처럼 보입니다. 끄면 바닐라 기본값에 대한 배율이 됩니다.",
     "bbs.config.modifiers.show_companion_tracks": "Companion 트랙 표시",
     "bbs.config.modifiers.show_companion_tracks-comment": "다중 트랙 모드에서 타임라인에 보조 companion 채널(스코프, 마스크, 림 대상)도 표시합니다. 기본값 꺼짐.",
     "bbs.config.modifiers.title": "수정자",

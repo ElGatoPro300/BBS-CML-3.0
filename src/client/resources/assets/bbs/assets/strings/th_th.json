@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "ในเมนูเพิ่มตัวปรับแต่ง มุมมอง ทั้งหมด จะแสดงเฉพาะไอคอนและตัวอักษรสองตัวแรกของชื่อตัวปรับแต่งแต่ละตัว เพื่อให้ทุกหมวดหมู่มีความกว้างของเมนูเท่ากัน วางเมาส์เหนือแถวเพื่อดูชื่อเต็ม",
     "bbs.config.modifiers.enabled": "เปิดใช้ตัวปรับแต่งฟอร์มทดลอง",
     "bbs.config.modifiers.enabled-comment": "สแต็กตัวปรับแต่งสไตล์ Blender (WIP) บนฟอร์ม เปิดตัวแก้ไขฟอร์มใหม่หลังเปลี่ยนค่า",
+    "bbs.config.modifiers.glint_follow_player_options": "ประกายตามตัวเลือกประกายของเกม",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "เมื่อเปิด ความเร็วและความเข้มของตัวปรับแต่งประกายเอนชานต์จะเป็นตัวคูณของตัวเลือกความเร็วประกายและความแรงประกายของผู้เล่น ทำให้ประกายค่าเริ่มต้นดูเหมือนไอเทมที่เอนชานต์สำหรับผู้เล่นแต่ละคน เมื่อปิด จะเป็นตัวคูณของค่าเริ่มต้นของเกมต้นฉบับ",
     "bbs.config.modifiers.show_companion_tracks": "แสดงแทร็ก companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "ในโหมดหลายแทร็ก ให้แสดงช่อง companion รอง (ขอบเขต มาสก์ และเป้าหมาย limb) บนไทม์ไลน์ด้วย ปิดตามค่าเริ่มต้น",
     "bbs.config.modifiers.title": "ตัวปรับแต่ง",

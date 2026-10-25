@@ -252,6 +252,8 @@
     "bbs.config.modifiers.compact_picker-comment": "בתפריט הוספת משנה, תצוגת «הכול» מציגה רק את הסמל ואת שתי האותיות הראשונות של שם כל משנה, כך שלכל הקטגוריות יהיה אותו רוחב תפריט. רחפו מעל שורה כדי לקרוא את השם המלא.",
     "bbs.config.modifiers.enabled": "הפעל משני טופס ניסיוניים",
     "bbs.config.modifiers.enabled-comment": "מחסנית משנים בסגנון Blender (WIP) על טפסים. פתח מחדש את עורך הטפסים אחרי שינוי.",
+    "bbs.config.modifiers.glint_follow_player_options": "הברק עוקב אחר אפשרויות הברק של המשחק",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "כשהאפשרות פעילה, המהירות והעוצמה של שינוי ברק קסם הם מכפילים של אפשרויות מהירות הברק ועוצמת הברק של השחקן, כך שברק ברירת מחדל נראה כמו פריט מכושף אצל כל שחקן. כשהיא כבויה, הם מכפילים של ערכי ברירת המחדל של וניל.",
     "bbs.config.modifiers.show_companion_tracks": "הצג מסלולי companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "במצב ריבוי מסלולים, הצג גם ערוצי companion משניים (היקף, מסיכה ויעדי limbs) בציר הזמן. כבוי כברירת מחדל.",
     "bbs.config.modifiers.title": "משנים",

@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "在新增修改器選單中，「全部」檢視只顯示每個修改器的圖示與名稱的前兩個字元，使所有分類的選單寬度一致。將滑鼠移到某一列上即可查看完整名稱。",
     "bbs.config.modifiers.enabled": "啟用實驗性形態修改器",
     "bbs.config.modifiers.enabled-comment": "形態上的 Blender 風格修改器堆疊（WIP）。變更後請重新開啟形態編輯器。",
+    "bbs.config.modifiers.glint_follow_player_options": "光澤跟隨遊戲的光澤選項",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "開啟時，附魔光澤修改器的速度與強度是玩家光澤速度與光澤強度選項的倍數，因此預設光澤對每位玩家都與附魔物品一致。關閉時，它們是原版預設值的倍數。",
     "bbs.config.modifiers.show_companion_tracks": "顯示 companion 軌道",
     "bbs.config.modifiers.show_companion_tracks-comment": "在多軌模式下，同時在時間軸上顯示次要 companion 通道（作用域、遮罩與肢體目標）。預設關閉。",
     "bbs.config.modifiers.title": "修改器",

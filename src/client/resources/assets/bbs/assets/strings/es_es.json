@@ -268,6 +268,8 @@
     "bbs.config.modifiers.compact_picker-comment": "En el menú de añadir modificador, la vista Todos muestra solo el icono y las dos primeras letras de cada modificador, para que todas las categorías tengan el mismo ancho de menú. Pasa el cursor sobre una fila para ver el nombre completo.",
     "bbs.config.modifiers.enabled": "Activar modificadores de forma experimentales",
     "bbs.config.modifiers.enabled-comment": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
+    "bbs.config.modifiers.glint_follow_player_options": "El brillo sigue las opciones de brillo del juego",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "Si está activado, la velocidad y la intensidad del modificador Brillo de encantamiento son multiplicadores sobre las opciones de velocidad e intensidad del brillo de cada jugador, de modo que un brillo por defecto se ve como un objeto encantado para cada uno. Si no, son multiplicadores sobre los valores por defecto de vanilla.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks compañeros",
     "bbs.config.modifiers.show_companion_tracks-comment": "En el modo de múltiples tracks, muestra también en la timeline los canales compañeros secundarios (scope, máscara y objetivos de limbs). Desactivado por defecto.",
     "bbs.config.modifiers.show_form_tree_thumbnails": "Mostrar miniatura de las formas en el árbol del scope «Miembros»",

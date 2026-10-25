@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -34,11 +35,14 @@ import java.util.function.Supplier;
  */
 public final class GlintModelPass
 {
-    /** Whether speed and strength are relative to the accessibility options of the player (the setting arrives with the panel). */
-    private static final boolean FOLLOW_PLAYER_OPTIONS = true;
-
     private GlintModelPass()
     {}
+
+    /** Whether speed and strength are relative to the accessibility options of the player (the setting, on by default). */
+    private static boolean followPlayerOptions()
+    {
+        return BBSSettings.glintFollowPlayerOptions == null || BBSSettings.glintFollowPlayerOptions.get();
+    }
 
     /**
      * Draws the glints that reach the whole form.
@@ -68,7 +72,7 @@ public final class GlintModelPass
     {
         MinecraftClient client = MinecraftClient.getInstance();
         long time = GlintClock.timeMs(style, Util.getMeasuringTimeMs());
-        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(FOLLOW_PLAYER_OPTIONS, client.options.getGlintSpeed().getValue(), style.speed()));
+        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.getGlintSpeed().getValue(), style.speed()));
         Matrix4f matrix = new Matrix4f()
             .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
             .rotateZ(GlintClock.rotation(style.angle()))
@@ -89,7 +93,7 @@ public final class GlintModelPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.disableCull();
             RenderSystem.setTextureMatrix(matrix);
-            RenderSystem.setShaderGlintAlpha(GlintClock.strength(FOLLOW_PLAYER_OPTIONS, client.options.getGlintStrength().getValue(), style.intensity()));
+            RenderSystem.setShaderGlintAlpha(GlintClock.strength(followPlayerOptions(), client.options.getGlintStrength().getValue(), style.intensity()));
             RenderSystem.setShaderColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
 
             ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE));

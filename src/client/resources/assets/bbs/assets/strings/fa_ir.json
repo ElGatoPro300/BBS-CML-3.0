@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "در منوی افزودن تغییردهنده، نمای «همه» فقط نماد و دو حرف اول نام هر تغییردهنده را نشان می‌دهد تا همه دسته‌ها عرض منوی یکسانی داشته باشند. برای دیدن نام کامل، نشانگر را روی یک ردیف ببرید.",
     "bbs.config.modifiers.enabled": "فعال‌سازی اصلاح‌گرهای آزمایشی فرم",
     "bbs.config.modifiers.enabled-comment": "پشته اصلاح‌گر به سبک Blender (WIP) روی فرم‌ها. پس از تغییر، ویرایشگر فرم را دوباره باز کنید.",
+    "bbs.config.modifiers.glint_follow_player_options": "درخشش گزینه‌های درخشش بازی را دنبال می‌کند",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "هنگام روشن بودن، سرعت و شدت تغییردهندهٔ درخشش افسون ضریبی از گزینه‌های سرعت و قدرت درخشش بازیکن هستند، بنابراین درخشش پیش‌فرض برای هر بازیکن مانند یک آیتم افسون‌شده دیده می‌شود. هنگام خاموش بودن، ضریبی از مقادیر پیش‌فرض نسخهٔ اصلی هستند.",
     "bbs.config.modifiers.show_companion_tracks": "نمایش ترک‌های companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "در حالت چندترکه، کانال‌های companion فرعی (محدوده، ماسک و اهداف limb) را هم در تایم‌لاین نشان بده. به‌صورت پیش‌فرض خاموش.",
     "bbs.config.modifiers.title": "اصلاح‌گرها",

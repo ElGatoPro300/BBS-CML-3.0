@@ -258,6 +258,8 @@
     "bbs.config.modifiers.compact_picker-comment": "Im Menü „Modifikator hinzufügen“ zeigt die Ansicht „Alle“ nur das Symbol und die ersten zwei Buchstaben jedes Modifikators, damit alle Kategorien dieselbe Menübreite haben. Fahre über eine Zeile, um den vollständigen Namen zu sehen.",
     "bbs.config.modifiers.enabled": "Experimentelle Form-Modifikatoren aktivieren",
     "bbs.config.modifiers.enabled-comment": "WIP-Modifikatorstapel im Blender-Stil für Formen. Form-Editor nach Änderung erneut öffnen.",
+    "bbs.config.modifiers.glint_follow_player_options": "Schimmer folgt den Schimmer-Optionen des Spiels",
+    "bbs.config.modifiers.glint_follow_player_options-comment": "Wenn aktiviert, sind Geschwindigkeit und Stärke des Modifikators Verzauberungsschimmer Multiplikatoren auf die Optionen für Schimmergeschwindigkeit und Schimmerstärke des Spielers, sodass ein Standardschimmer für jeden Spieler wie ein verzaubertes Item aussieht. Wenn deaktiviert, sind es Multiplikatoren auf die Vanilla-Standardwerte.",
     "bbs.config.modifiers.show_companion_tracks": "Companion-Tracks anzeigen",
     "bbs.config.modifiers.show_companion_tracks-comment": "Im Mehrspurmodus auch sekundäre Companion-Kanäle (Scope, Maske und Limb-Ziele) in der Timeline zeigen. Standardmäßig aus.",
     "bbs.config.modifiers.title": "Modifikatoren",
