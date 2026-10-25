@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
@@ -33,5 +34,6 @@ public final class BuiltInModifierTypes
         registry.register(new ColorGlowModifierType());
         registry.register(new ColorAlphaModifierType());
         registry.register(new ColorMaskModifierType());
+        registry.register(new GlintModifierType());
     }
 }

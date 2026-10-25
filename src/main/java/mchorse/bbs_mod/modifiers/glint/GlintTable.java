@@ -1,0 +1,122 @@
+package mchorse.bbs_mod.modifiers.glint;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What the Glint modifiers of a form say for one frame. Unlike the outline, the glints <b>stack</b>: every visible
+ * contribution is a layer of its own, kept in stack order, and a limb gets the glints of every layer that reaches it
+ * (there is no limit; each one is a pass of the renderer, which the user accepts). A style that draws nothing
+ * contributes nothing. Reusable: {@link #clear} empties it without allocating. Zero-UI.
+ */
+public final class GlintTable
+{
+    private final List<GlintLayer> layers = new ArrayList<>();
+
+    /**
+     * Adds the contribution of one modifier.
+     *
+     * @param limbs        the limb targets it reaches (canonical limb target ids); ignored when {@code whole}
+     * @param whole        whether it has the Form scope
+     * @param geometryOnly the option of the Form scope that leaves out the limbs without geometry
+     */
+    public void contribute(GlintStyle style, Collection<String> limbs, boolean whole, boolean geometryOnly)
+    {
+        if (style == null || !style.isVisible())
+        {
+            return;
+        }
+
+        if (!whole && limbs.isEmpty())
+        {
+            return;
+        }
+
+        this.layers.add(new GlintLayer(style, whole, new LinkedHashSet<>(limbs), whole && geometryOnly));
+    }
+
+    public boolean isEmpty()
+    {
+        return this.layers.isEmpty();
+    }
+
+    public void clear()
+    {
+        this.layers.clear();
+    }
+
+    /** @return the layers in stack order */
+    public List<GlintLayer> layers()
+    {
+        return Collections.unmodifiableList(this.layers);
+    }
+
+    /** @return whether some layer reaches the whole form */
+    public boolean coversForm()
+    {
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.whole())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return the limbs that some layer names, in the order they first appear */
+    public Set<String> limbs()
+    {
+        Set<String> limbs = new LinkedHashSet<>();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (!layer.whole())
+            {
+                limbs.addAll(layer.limbs());
+            }
+        }
+
+        return limbs;
+    }
+
+    /**
+     * @param hasGeometry whether the limb has cubes or meshes of its own
+     * @return the styles drawn on a limb, in stack order
+     */
+    public List<GlintStyle> stylesOf(String limb, boolean hasGeometry)
+    {
+        List<GlintStyle> styles = new ArrayList<>();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.reaches(limb, hasGeometry))
+            {
+                styles.add(layer.style());
+            }
+        }
+
+        return styles;
+    }
+
+    /** @return the styles of the layers that reach the whole form, in stack order */
+    public List<GlintStyle> formStyles()
+    {
+        List<GlintStyle> styles = new ArrayList<>();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.whole())
+            {
+                styles.add(layer.style());
+            }
+        }
+
+        return styles;
+    }
+}
