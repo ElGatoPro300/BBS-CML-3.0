@@ -104,6 +104,25 @@ public final class GlintTable
         return styles;
     }
 
+    /**
+     * @return the styles of the whole-form layers that also cover what the limbs without geometry carry (armor, held
+     *         items, the head item), in stack order: the ones with geometry only off
+     */
+    public List<GlintStyle> equipmentStyles()
+    {
+        List<GlintStyle> styles = new ArrayList<>();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.whole() && !layer.geometryOnly())
+            {
+                styles.add(layer.style());
+            }
+        }
+
+        return styles;
+    }
+
     /** @return the styles of the layers that reach the whole form, in stack order */
     public List<GlintStyle> formStyles()
     {

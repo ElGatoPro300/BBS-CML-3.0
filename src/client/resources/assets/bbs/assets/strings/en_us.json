@@ -1489,6 +1489,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "No modifiers in this category yet.",
     "bbs.ui.forms.editors.modifiers.enabled": "Enabled",
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Only limbs with geometry",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "On, the glint covers only the limbs that have geometry, so the armor, held items and head item they carry keep a single glint. Off, it also covers the armor, held items and head item.",
     "bbs.ui.forms.editors.modifiers.incompatible": "This modifier is not compatible with the associated target.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "This modifier still has timeline keys. Clear keys first, then remove.",
     "bbs.ui.forms.editors.modifiers.limb_self": "Base transform",

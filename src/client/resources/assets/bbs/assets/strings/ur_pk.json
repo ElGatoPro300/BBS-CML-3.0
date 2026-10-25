@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "اس زمرے میں ابھی کوئی موڈيفائر نہیں ہے۔",
     "bbs.ui.forms.editors.modifiers.enabled": "فعال",
     "bbs.ui.forms.editors.modifiers.envelope": "اینویلپ",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "صرف جیومیٹری والے اعضا",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "آن ہونے پر چمک صرف جیومیٹری والے اعضا کو ڈھانپتی ہے، اس لیے ان کی پہنی ہوئی زرہ، ہاتھ میں پکڑی اشیا اور سر کی شے میں ایک ہی چمک رہتی ہے۔ آف ہونے پر یہ زرہ، ہاتھ میں پکڑی اشیا اور سر کی شے کو بھی ڈھانپتی ہے۔",
     "bbs.ui.forms.editors.modifiers.incompatible": "یہ موڈيفائر منسلک ہدف سے مطابقت نہیں رکھتا۔",
     "bbs.ui.forms.editors.modifiers.keep_keys": "اس موڈیفائر میں ابھی ٹائم لائن کیز ہیں۔ پہلے کلیدیں صاف کریں، پھر ہٹائیں۔",
     "bbs.ui.forms.editors.modifiers.limb_weight": "وزن",

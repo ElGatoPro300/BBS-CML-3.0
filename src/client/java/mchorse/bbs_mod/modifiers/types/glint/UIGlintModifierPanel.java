@@ -30,6 +30,8 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public static final IKey ANGLE = L10n.lang("bbs.ui.camera.panels.angle");
     public static final IKey PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.phase");
     public static final IKey DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
+    public static final IKey GEOMETRY_ONLY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only");
+    public static final IKey GEOMETRY_ONLY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip");
 
     public final UIColor color;
     public final UITrackpad intensity;
@@ -38,6 +40,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UITrackpad angle;
     public final UITrackpad phase;
     public final UIToggle deterministic;
+    public final UIToggle geometryOnly;
 
     private GlintModifier glint;
     private boolean suppressColorSync;
@@ -79,6 +82,16 @@ public class UIGlintModifierPanel extends UIModifierPanel
             }
         });
 
+        /* Not keyed: it only says which limbs the glint of the Form scope reaches */
+        this.geometryOnly = new UIToggle(GEOMETRY_ONLY, true, (b) ->
+        {
+            if (this.glint != null)
+            {
+                this.glint.geometryOnly.set(b.getValue());
+            }
+        });
+        this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
+
         this.mountLayout();
     }
 
@@ -117,7 +130,8 @@ public class UIGlintModifierPanel extends UIModifierPanel
             UI.labelRow(SCALE, this.scale),
             UI.labelRow(ANGLE, this.angle),
             UI.labelRow(PHASE, this.phase),
-            this.deterministic
+            this.deterministic,
+            this.geometryOnly
         ));
     }
 
@@ -152,6 +166,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.scale.setValue(this.read("scale", this.glint.scale.get()));
         this.angle.setValue(this.read("angle", this.glint.angle.get()));
         this.phase.setValue(this.read("phase", this.glint.phase.get()));
+        this.geometryOnly.setValue(this.glint.geometryOnly.get());
         this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.glint.deterministic.get()) : this.glint.deterministic.get());
     }
 

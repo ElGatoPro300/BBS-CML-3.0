@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "ยังไม่มีตัวปรับแต่งในหมวดหมู่นี้",
     "bbs.ui.forms.editors.modifiers.enabled": "เปิดใช้",
     "bbs.ui.forms.editors.modifiers.envelope": "ซอง",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "เฉพาะส่วนที่มีเรขาคณิต",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "เมื่อเปิด ประกายจะครอบคลุมเฉพาะส่วนที่มีเรขาคณิต ทำให้เกราะ ไอเทมที่ถือ และไอเทมบนหัวที่ส่วนเหล่านั้นสวมใส่ยังคงมีประกายเพียงหนึ่งชั้น เมื่อปิด จะครอบคลุมเกราะ ไอเทมที่ถือ และไอเทมบนหัวด้วย",
     "bbs.ui.forms.editors.modifiers.incompatible": "ตัวปรับแต่งนี้ไม่เข้ากันกับเป้าหมายที่เกี่ยวข้อง",
     "bbs.ui.forms.editors.modifiers.keep_keys": "ตัวปรับแต่งนี้ยังมีคีย์บนไทม์ไลน์ ล้างคีย์ก่อนแล้วค่อยลบ",
     "bbs.ui.forms.editors.modifiers.limb_weight": "น้ำหนัก",

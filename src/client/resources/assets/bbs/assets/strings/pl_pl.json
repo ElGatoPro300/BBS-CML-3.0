@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "W tej kategorii nie ma jeszcze modyfikatorów.",
     "bbs.ui.forms.editors.modifiers.enabled": "Włączone",
     "bbs.ui.forms.editors.modifiers.envelope": "Obwiednia",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Tylko kończyny z geometrią",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Gdy włączone, połysk obejmuje tylko kończyny z geometrią, więc zbroja, trzymane przedmioty i przedmiot na głowie zachowują pojedynczy połysk. Gdy wyłączone, obejmuje także zbroję, trzymane przedmioty i przedmiot na głowie.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ten modyfikator jest niezgodny z powiązanym celem.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Waga",

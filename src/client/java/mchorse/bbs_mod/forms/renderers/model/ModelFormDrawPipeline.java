@@ -20,6 +20,8 @@ import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -180,21 +182,32 @@ public final class ModelFormDrawPipeline
         if (stencilMap == null)
         {
             boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+            Runnable held = () ->
+            {
+                this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.DEFAULT_UV, light);
+                this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.DEFAULT_UV, light);
+            };
+            Runnable worn = () ->
+            {
+                for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                {
+                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                }
+            };
+            Runnable head = () -> this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
 
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.DEFAULT_UV, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.DEFAULT_UV, light);
+            held.run();
 
             if (SoftArmorDebug.ON)
             {
                 this.logAnchors(model);
             }
 
-            for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
-            {
-                this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
-            }
+            worn.run();
+            head.run();
 
-            this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
+            /* The glint over what the limbs without geometry carry, when a Glint modifier asks for it */
+            GlintEquipmentPass.render(glintTable, color.a, held, worn, head);
         }
     }
 
@@ -352,6 +365,13 @@ public final class ModelFormDrawPipeline
         List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
 
         float armorAlpha = this.armorAlpha(model, armorSlot, color.a);
+
+        /* A soft armor is drawn by the soft queues, which a glint-only redraw does not reach */
+        if (GlintContext.isActive() && SoftArmorPolicy.isSoft(armorAlpha))
+        {
+            return;
+        }
+
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
         if (matrix != null)

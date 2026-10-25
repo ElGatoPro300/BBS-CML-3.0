@@ -38,6 +38,19 @@ public class GlintCheck
         return GlintStyle.of(intensity, 1F, 1F, 10F, 0F, color, false, 0F, 1F, GlintBlend.VANILLA, null);
     }
 
+    private static boolean everythingStyles()
+    {
+        GlintTable mixed = new GlintTable();
+        GlintStyle one = style(1F, 0xFFFF0000);
+        GlintStyle two = style(2F, 0xFF00FF00);
+
+        mixed.contribute(one, List.of(), true, true);
+        mixed.contribute(two, List.of(), true, false);
+        mixed.contribute(one, List.of("limb/head"), false, false);
+
+        return mixed.equipmentStyles().equals(List.of(two));
+    }
+
     public static void main(String[] args)
     {
         /* Styles */
@@ -96,6 +109,8 @@ public class GlintCheck
         all.contribute(b, List.of("limb/holder"), false, false);
 
         check(all.stylesOf("limb/holder", false).equals(List.of(a, b)), "with geometry only off the whole-form glint reaches the limbs without geometry, and a named limb always gets its own");
+
+        check(all.equipmentStyles().equals(List.of(a)) && table.equipmentStyles().equals(List.of()) && everythingStyles(), "only the whole-form layers with geometry only off cover what the limbs without geometry carry");
 
         GlintTable many = new GlintTable();
 

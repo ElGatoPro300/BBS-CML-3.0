@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "Bu kategoride henüz değiştirici yok.",
     "bbs.ui.forms.editors.modifiers.enabled": "Etkin",
     "bbs.ui.forms.editors.modifiers.envelope": "Zarf",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Yalnızca geometrisi olan uzuvlar",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Açıkken parıltı yalnızca geometrisi olan uzuvları kaplar; böylece taşıdıkları zırh, tutulan eşyalar ve baştaki eşya tek bir parıltı korur. Kapalıyken zırhı, tutulan eşyaları ve baştaki eşyayı da kaplar.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu değiştirici ilişkili hedefle uyumlu değil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Ağırlık",

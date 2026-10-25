@@ -1,0 +1,46 @@
+package mchorse.bbs_mod.effects.glint.render;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.glint.GlintClock;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintStyle;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Util;
+
+import org.joml.Matrix4f;
+
+/**
+ * What the render system needs for a glint draw, from a style: the texture matrix, the strength and the tint. Shared by
+ * the passes that draw the glint with the program of the game (the geometry of a model, and the layers of vanilla).
+ */
+public final class GlintUniforms
+{
+    private GlintUniforms()
+    {}
+
+    /** Whether speed and strength are relative to the accessibility options of the player (the setting, on by default). */
+    public static boolean followPlayerOptions()
+    {
+        return BBSSettings.glintFollowPlayerOptions == null || BBSSettings.glintFollowPlayerOptions.get();
+    }
+
+    /** @return the texture matrix of the glint: the scroll, the rotation and the scale of the family, as vanilla builds it */
+    public static Matrix4f matrix(GlintStyle style, GlintFamily family)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        long time = GlintClock.timeMs(style, Util.getMeasuringTimeMs());
+        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.getGlintSpeed().getValue(), style.speed()));
+
+        return new Matrix4f()
+            .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
+            .rotateZ(GlintClock.rotation(style.angle()))
+            .scale(family.scale(style.scale()));
+    }
+
+    /** @return the glint alpha (the strength) of the draw */
+    public static float strength(GlintStyle style)
+    {
+        return GlintClock.strength(followPlayerOptions(), MinecraftClient.getInstance().options.getGlintStrength().getValue(), style.intensity());
+    }
+}

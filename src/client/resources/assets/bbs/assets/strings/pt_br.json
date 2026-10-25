@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "Ainda não há modificadores nesta categoria.",
     "bbs.ui.forms.editors.modifiers.enabled": "Ativado",
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Somente membros com geometria",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Ativado, o brilho cobre apenas os membros que têm geometria, então a armadura, os itens na mão e o item da cabeça que eles carregam mantêm um único brilho. Desativado, também cobre a armadura, os itens na mão e o item da cabeça.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador não é compatível com o alvo associado.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador ainda tem keys na timeline. Limpe as keys primeiro e depois remova.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Peso",

@@ -1,10 +1,8 @@
 package mchorse.bbs_mod.effects.glint.render;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.modifiers.glint.GlintClock;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -16,7 +14,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
 
 import org.joml.Matrix4f;
 
@@ -37,12 +34,6 @@ public final class GlintModelPass
 {
     private GlintModelPass()
     {}
-
-    /** Whether speed and strength are relative to the accessibility options of the player (the setting, on by default). */
-    private static boolean followPlayerOptions()
-    {
-        return BBSSettings.glintFollowPlayerOptions == null || BBSSettings.glintFollowPlayerOptions.get();
-    }
 
     /**
      * Draws the glints that reach the whole form.
@@ -71,12 +62,7 @@ public final class GlintModelPass
     private static void layer(GlintStyle style, GlintFamily family, ModelSurfaceColorPass.Draw draw)
     {
         MinecraftClient client = MinecraftClient.getInstance();
-        long time = GlintClock.timeMs(style, Util.getMeasuringTimeMs());
-        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.getGlintSpeed().getValue(), style.speed()));
-        Matrix4f matrix = new Matrix4f()
-            .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
-            .rotateZ(GlintClock.rotation(style.angle()))
-            .scale(family.scale(style.scale()));
+        Matrix4f matrix = GlintUniforms.matrix(style, family);
         Identifier texture = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
         Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
         float previousAlpha = RenderSystem.getShaderGlintAlpha();
@@ -93,7 +79,7 @@ public final class GlintModelPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.disableCull();
             RenderSystem.setTextureMatrix(matrix);
-            RenderSystem.setShaderGlintAlpha(GlintClock.strength(followPlayerOptions(), client.options.getGlintStrength().getValue(), style.intensity()));
+            RenderSystem.setShaderGlintAlpha(GlintUniforms.strength(style));
             RenderSystem.setShaderColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
 
             ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE));

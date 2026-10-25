@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 
@@ -27,6 +28,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     private static final ThreadLocal<Consumer<RenderLayer>> RUNNABLES = new ThreadLocal<>();
 
     private Function<VertexConsumer, VertexConsumer> substitute;
+    private Function<RenderLayer, RenderLayer> layerSubstitute;
     private boolean ui;
 
     public static void drawLayer(RenderLayer layer)
@@ -64,6 +66,15 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
+    /**
+     * Draws every layer that is asked for as another one: the function returns the layer to use, or {@code null} to leave
+     * that layer's vertices out (a glint-only redraw of an item drops the vanilla glint it already drew).
+     */
+    public void setLayerSubstitute(Function<RenderLayer, RenderLayer> layerSubstitute)
+    {
+        this.layerSubstitute = layerSubstitute;
+    }
+
     public void setUI(boolean ui)
     {
         this.ui = ui;
@@ -79,6 +90,18 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     {
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
         MobQuadSorter.flushActive();
+
+        if (this.layerSubstitute != null)
+        {
+            RenderLayer mapped = this.layerSubstitute.apply(renderLayer);
+
+            if (mapped == null)
+            {
+                return DiscardingVertexConsumer.INSTANCE;
+            }
+
+            renderLayer = mapped;
+        }
 
         VertexConsumer buffer = super.getBuffer(renderLayer);
 

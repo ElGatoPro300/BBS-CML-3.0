@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "لا توجد معدّلات في هذه الفئة بعد.",
     "bbs.ui.forms.editors.modifiers.enabled": "مفعّل",
     "bbs.ui.forms.editors.modifiers.envelope": "غلاف",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "الأطراف ذات الهندسة فقط",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "عند التفعيل، يغطي اللمعان الأطراف التي لها هندسة فقط، فيحتفظ الدرع والعناصر المحمولة وعنصر الرأس التي تحملها بلمعان واحد. عند التعطيل، يغطي أيضًا الدرع والعناصر المحمولة وعنصر الرأس.",
     "bbs.ui.forms.editors.modifiers.incompatible": "هذا المعدّل غير متوافق مع الهدف المرتبط.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "لا يزال لهذا المعدّل مفاتيح على الخط الزمني. امسح المفاتيح أولاً ثم احذفه.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "الوزن",

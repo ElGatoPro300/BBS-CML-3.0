@@ -1475,6 +1475,8 @@
     "bbs.ui.forms.editors.modifiers.empty_category": "У цій категорії ще немає модифікаторів.",
     "bbs.ui.forms.editors.modifiers.enabled": "Увімкнено",
     "bbs.ui.forms.editors.modifiers.envelope": "Огинаюча",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only": "Лише кінцівки з геометрією",
+    "bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip": "Якщо ввімкнено, сяйво покриває лише кінцівки з геометрією, тож броня, предмети в руках і предмет на голові зберігають одне сяйво. Якщо вимкнено, воно покриває також броню, предмети в руках і предмет на голові.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Цей модифікатор несумісний із пов’язаною ціллю.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "У цього модифікатора ще є ключі на таймлайні. Спочатку очистіть ключі, потім видаліть.",
     "bbs.ui.forms.editors.modifiers.limb_weight": "Вага",
