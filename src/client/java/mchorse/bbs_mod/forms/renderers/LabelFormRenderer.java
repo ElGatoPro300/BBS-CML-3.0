@@ -6,10 +6,13 @@ import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.effects.color.render.TextPassState;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -253,7 +256,39 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             consumers.draw();
         });
 
+        this.drawGlint(context, consumers, color.a, light, () -> renderer.draw(
+            content,
+            x,
+            y,
+            0xFFFFFFFF, false,
+            context.stack.peek().getPositionMatrix(),
+            consumers,
+            TextRenderer.TextLayerType.NORMAL,
+            0,
+            light
+        ));
+
         this.renderShadow(context, x, y, w, h);
+    }
+
+    /**
+     * The glint of the modifier over the text: the main text drawn again as the glint layer alone (not its shadow text
+     * nor its plate). The glyph quads write depth only where the text shader keeps a pixel, so the glint lands on the
+     * letters.
+     */
+    private void drawGlint(FormRenderingContext context, CustomVertexConsumerProvider consumers, float opacity, int light, Runnable text)
+    {
+        if (context.isPicking())
+        {
+            return;
+        }
+
+        GlintVanillaPass.render(GlintModifierPlans.tableOf(this.form), opacity, GlintFamily.ITEM, false, () ->
+        {
+            text.run();
+            RenderSystem.enableDepthTest();
+            consumers.draw();
+        });
     }
 
     private void renderLimitedString(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
@@ -355,6 +390,30 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             consumers.draw();
 
             RenderSystem.enableDepthTest();
+        });
+
+        this.drawGlint(context, consumers, cColor.a, light, () ->
+        {
+            int y2 = y;
+
+            for (String line : lines)
+            {
+                int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
+
+                renderer.draw(
+                    line,
+                    x2,
+                    y2,
+                    0xFFFFFFFF, false,
+                    context.stack.peek().getPositionMatrix(),
+                    consumers,
+                    TextRenderer.TextLayerType.NORMAL,
+                    0,
+                    light
+                );
+
+                y2 += 12;
+            }
         });
 
         this.renderShadow(context, x, y, w, h);

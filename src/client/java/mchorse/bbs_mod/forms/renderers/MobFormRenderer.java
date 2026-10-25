@@ -8,6 +8,9 @@ import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -23,6 +26,8 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -342,7 +347,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"));
+                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), null);
 
             if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
             {
@@ -351,7 +356,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon")));
+            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking || tinted && tint.a < 1F ? null : GlintModifierPlans.tableOf(this.form)));
     }
 
     /** The queued draw: the state the live path would have had, then the draw. */
@@ -391,13 +396,31 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         Pose pose,
         Pose poseOverlay,
         Link texture,
-        boolean dragon
+        boolean dragon,
+        GlintTable glint
     )
     {}
 
     private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers)
     {
         MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+    }
+
+    /**
+     * The glint of the modifier over the mob: the entity drawn again as the glint layer alone. It runs inside the animation
+     * scope of the draw (the pose and the values are only valid there) and after the first draw was flushed, so the glint
+     * lands on the geometry that is already there. What the dispatcher draws besides the mob (shadow, name tag, lines) and
+     * the vanilla glint of its armor are left out.
+     */
+    private void drawGlint(MobDraw draw, CustomVertexConsumerProvider consumers)
+    {
+        consumers.draw();
+
+        GlintVanillaPass.render(draw.glint(), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, false, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), () ->
+        {
+            this.renderEntity(draw, consumers);
+            consumers.draw();
+        });
     }
 
     private void drawMob(MobDraw draw)
@@ -523,6 +546,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 else
                 {
                     this.renderEntity(draw, consumers);
+
+                    if (draw.glint() != null)
+                    {
+                        this.drawGlint(draw, consumers);
+                    }
                 }
             }
             finally

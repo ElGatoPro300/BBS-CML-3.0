@@ -9,6 +9,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
 import net.minecraft.client.render.RenderLayer;
 
+import java.util.function.Predicate;
+
 /**
  * The glint over the forms that vanilla draws through vertex consumers (Block, Item, Structure) and over the equipment of a
  * model. The form is drawn again with every layer it asks for replaced by the glint layer of {@link GlintLayers}, which is
@@ -31,6 +33,15 @@ public final class GlintVanillaPass
      */
     public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Runnable draw)
     {
+        render(table, opacity, family, soft, GlintLayers::isVanillaGlint, draw);
+    }
+
+    /**
+     * @param drop the layers whose vertices the redraw leaves out (the vanilla glint at least; an entity also drops its
+     *             shadow, name tag and lines)
+     */
+    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, Runnable draw)
+    {
         if (table == null || BBSRendering.isIrisShadowPass())
         {
             return;
@@ -44,7 +55,7 @@ public final class GlintVanillaPass
 
             if (faded.isVisible())
             {
-                GlintContext.run(faded, () -> redraw(provider, family, soft, draw));
+                GlintContext.run(faded, () -> redraw(provider, family, soft, drop, draw));
             }
         }
     }
@@ -52,11 +63,17 @@ public final class GlintVanillaPass
     /** Runs a draw of the provider with every layer it asks for replaced by the glint layer of a family. */
     public static void redraw(CustomVertexConsumerProvider provider, GlintFamily family, boolean soft, Runnable draw)
     {
+        redraw(provider, family, soft, GlintLayers::isVanillaGlint, draw);
+    }
+
+    /** @param drop the layers whose vertices are left out */
+    public static void redraw(CustomVertexConsumerProvider provider, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, Runnable draw)
+    {
         RenderLayer glint = GlintLayers.layerOf(family, soft);
 
         /* The state the first draw asked of each layer (a shader override, say) is not for the glint */
         CustomVertexConsumerProvider.clearRunnables();
-        provider.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) ? null : glint);
+        provider.setLayerSubstitute((layer) -> drop.test(layer) ? null : glint);
 
         try
         {

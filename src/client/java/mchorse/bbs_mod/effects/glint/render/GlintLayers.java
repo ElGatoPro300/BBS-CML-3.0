@@ -46,6 +46,22 @@ public final class GlintLayers
         return !LAYERS.containsValue(layer) && !SOFT_LAYERS.containsValue(layer) && String.valueOf(layer).toLowerCase().contains("glint");
     }
 
+    /**
+     * @return whether a layer is not the geometry of an entity: its shadow, its name tag, the debug lines and the leash,
+     *         which the dispatcher of entities draws in the same call and a glint-only redraw leaves out
+     */
+    public static boolean isNotGeometry(RenderLayer layer)
+    {
+        String name = String.valueOf(layer).toLowerCase();
+
+        if (name.startsWith("rendertype["))
+        {
+            name = name.substring("rendertype[".length());
+        }
+
+        return name.contains("shadow") || name.startsWith("text") || name.startsWith("lines") || name.startsWith("leash") || name.startsWith("debug");
+    }
+
     private static RenderLayer build(GlintFamily family, boolean soft)
     {
         boolean item = family == GlintFamily.ITEM;
