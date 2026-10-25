@@ -1,77 +1,62 @@
 package mchorse.bbs_mod.settings;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import mchorse.bbs_mod.utils.Timer;
 
-/** Debounced immutable snapshots; shutdown flushes pending connection/preferences. */
-public final class SettingsThread implements Runnable
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Config thread
+ *
+ * This bad boy is responsible for saving configs after some time
+ */
+public class SettingsThread implements Runnable
 {
     private static SettingsThread instance;
 
-    private final Map<Settings, String> pending = new LinkedHashMap<>();
-    private long deadline;
+    public Set<Settings> settings = new HashSet<>();
+    public Timer timer = new Timer(2000);
 
     public static synchronized void add(Settings settings)
     {
         if (instance == null)
         {
             instance = new SettingsThread();
-            Thread worker = new Thread(instance, "BBS settings");
-            worker.setDaemon(true);
-            worker.start();
+            instance.addConfig(settings);
+            new Thread(instance).start();
         }
-
-        instance.pending.put(settings, settings.toJson());
-        instance.deadline = System.nanoTime() + 2000000000L;
-    }
-
-    public static synchronized void flush()
-    {
-        if (instance != null)
+        else
         {
-            instance.write();
-            instance = null;
+            instance.addConfig(settings);
         }
     }
 
-    private void write()
+    public void addConfig(Settings settings)
     {
-        for (Map.Entry<Settings, String> entry : this.pending.entrySet())
-        {
-            entry.getKey().saveJson(entry.getKey().file, entry.getValue());
-        }
-
-        this.pending.clear();
+        this.settings.add(settings);
+        this.timer.mark();
     }
 
     @Override
     public void run()
     {
-        while (true)
+        while (!this.timer.checkReset())
         {
-            synchronized (SettingsThread.class)
-            {
-                if (instance != this)
-                {
-                    return;
-                }
-
-                if (System.nanoTime() >= this.deadline)
-                {
-                    flush();
-                    return;
-                }
-            }
-
             try
             {
-                Thread.sleep(100L);
+                Thread.sleep(100);
             }
-            catch (InterruptedException exception)
+            catch (InterruptedException e)
             {
-                Thread.currentThread().interrupt();
-                return;
+                e.printStackTrace();
             }
         }
+
+        for (Settings settings : this.settings)
+        {
+            settings.save();
+        }
+
+        instance = null;
     }
 }

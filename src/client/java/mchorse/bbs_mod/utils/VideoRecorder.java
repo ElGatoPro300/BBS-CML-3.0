@@ -172,7 +172,7 @@ public class VideoRecorder implements AutoCloseable
 
             if (!BBSSettings.videoEncoderLog.get())
             {
-                log = BBSMod.getRuntimePath("video.log");
+                log = BBSMod.getSettingsPath("video.log");
             }
 
             builder.directory(path.toAbsolutePath().toFile());

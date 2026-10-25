@@ -68,7 +68,6 @@ import mchorse.bbs_mod.resources.packs.URLRepository;
 import mchorse.bbs_mod.resources.packs.URLSourcePack;
 import mchorse.bbs_mod.resources.packs.URLTextureErrorCallback;
 import mchorse.bbs_mod.selectors.EntitySelectors;
-import mchorse.bbs_mod.settings.SettingsThread;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -444,6 +443,8 @@ public class BBSModClient implements ClientModInitializer
 
         l10n.reload();
 
+        File parentFile = BBSMod.getSettingsFolder().getParentFile();
+
         particles = new ParticleManager(() -> new File(BBSMod.getAssetsFolder(), "particles"));
 
         BBSMod.events.post(new RegisterModelLoadersEvent());
@@ -451,7 +452,7 @@ public class BBSModClient implements ClientModInitializer
 
         models = new ModelManager(provider);
         formCategories = new FormCategories();
-        screenshotRecorder = new ScreenshotRecorder(BBSMod.getLocalPath("screenshots"));
+        screenshotRecorder = new ScreenshotRecorder(new File(parentFile, "screenshots"));
         videoRecorder = new VideoRecorder();
         selectors = new EntitySelectors();
         selectors.read();
@@ -459,7 +460,7 @@ public class BBSModClient implements ClientModInitializer
 
         BBSResources.init();
 
-        URLRepository repository = new URLRepository(BBSMod.getRuntimePath("url_cache"));
+        URLRepository repository = new URLRepository(new File(parentFile, "url_cache"));
 
         provider.register(new URLSourcePack("http", repository));
         provider.register(new URLSourcePack("https", repository));
@@ -730,7 +731,6 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
-            SettingsThread.flush();
             if (videoRecorder != null)
             {
                 videoRecorder.close();

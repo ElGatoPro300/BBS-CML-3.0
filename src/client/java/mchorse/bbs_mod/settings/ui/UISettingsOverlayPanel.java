@@ -15,7 +15,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.ScrollFade;
@@ -135,7 +134,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         this.icons.add(this.close);
         this.content.add(this.search, this.categories, this.options);
 
-        this.selectCategory("bbs", "appearance");
+        this.selectConfig("bbs", this.icons.getChildren(UIIcon.class).get(0));
         this.resizable(SIDEBAR_W + 200, 200);
         this.markContainer();
     }
@@ -280,8 +279,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             .color(BBSSettings.primaryColor(Colors.A100), false)
             .background(HEADING_BG);
         this.options.add(title);
-        this.options.add(new UIText(() ->
-            StorageSettingsUI.failed() ? UIKeys.STORAGE_SAVE_FAILED.get() : "").updates());
 
         for (BaseValue value : this.category.getAll())
         {
@@ -307,7 +304,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
 
             for (UIElement element : UIValueMap.create(value, this))
             {
-                StorageSettingsUI.scope(element, this.settings, value, this::refresh);
                 this.options.add(element.marginTop(8));
             }
         }

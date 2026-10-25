@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.framework.elements.input.list;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.audio.AudioCacheManager;
 import mchorse.bbs_mod.audio.SoundLikeManager;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -8,6 +7,8 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.Registries;
@@ -507,7 +508,8 @@ public class UIVanillaSoundList extends UIStringList
         {
             String originalName = this.removePrefix(displayName);
 
-            File audioDir = BBSMod.getAudioFolder();
+            File gameDir = FabricLoader.getInstance().getGameDir().toFile();
+            File audioDir = new File(gameDir, "config/bbs/assets/audio");
 
             if (!audioDir.exists() || !audioDir.isDirectory())
             {
@@ -639,7 +641,8 @@ public class UIVanillaSoundList extends UIStringList
     {
         try
         {
-            File audioDir = BBSMod.getAudioFolder();
+            File gameDir = FabricLoader.getInstance().getGameDir().toFile();
+            File audioDir = new File(gameDir, "config/bbs/assets/audio");
             
             if (!audioDir.exists())
             {

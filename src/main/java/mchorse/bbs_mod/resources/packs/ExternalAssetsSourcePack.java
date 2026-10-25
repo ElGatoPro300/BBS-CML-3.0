@@ -30,11 +30,6 @@ public class ExternalAssetsSourcePack implements ISourcePack
 
         for (File file : files)
         {
-            if (file.getName().endsWith(".bbs-lock") || file.getName().startsWith(".bbs-write-"))
-            {
-                continue;
-            }
-
             String path = StringUtils.combinePaths(prefix, file.getName());
 
             if (file.isDirectory() && i > 0)

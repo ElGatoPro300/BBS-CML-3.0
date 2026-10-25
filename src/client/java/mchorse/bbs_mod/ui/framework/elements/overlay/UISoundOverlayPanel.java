@@ -516,7 +516,8 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
 
     private String findDownloadedSoundInAddMode(String displayName)
     {
-        File audioDir = BBSMod.getAudioFolder();
+        File gameDir = BBSMod.getGameFolder();
+        File audioDir = new File(gameDir, "config/bbs/assets/audio");
 
         if (!audioDir.exists() || !audioDir.isDirectory())
         {
