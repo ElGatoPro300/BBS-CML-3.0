@@ -44,6 +44,7 @@ public final class ActorReplayAdapter
         int hurtTime = actor.hurtTime;
 
         replay.keyframes.apply(localTick, entity);
+        ActorInvulnerabilityTrack.applyDefault(actor, replay);
         actor.hurtTime = hurtTime;
         entity.setRecordedHurtTimer(replay.keyframes.damage.interpolate(localTick).intValue());
         actor.updateAnimationPose();

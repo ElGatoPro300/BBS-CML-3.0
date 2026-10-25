@@ -31,6 +31,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.world.rule.GameRules;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -70,6 +73,7 @@ public class UIMenuBar extends UIElement
 
     private final UIDashboard dashboard;
     private final UIElement items;
+    private final Set<String> addonIds = new HashSet<>();
 
     /** Width every menu in the bar takes, measured off the File menu once. */
     private int menuWidth;
@@ -96,6 +100,18 @@ public class UIMenuBar extends UIElement
         );
 
         this.add(new UIRenderable(this::renderBackground), this.items);
+    }
+
+    public void registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)
+    {
+        if (!this.addonIds.add(id))
+        {
+            throw new IllegalArgumentException("Duplicate dashboard menu: " + id);
+        }
+        UIMenuItem item = this.item(label, builder);
+        item.visibility = visible;
+        this.items.add(item);
+        this.resize();
     }
 
     private UIMenuItem item(IKey label, Consumer<ContextMenuManager> builder)
@@ -643,6 +659,7 @@ public class UIMenuBar extends UIElement
     /** One button in the bar, opening its menu right under itself. */
     private class UIMenuItem extends UIElement
     {
+        private BooleanSupplier visibility = () -> true;
         private final IKey label;
         private final Consumer<ContextMenuManager> builder;
 
@@ -661,7 +678,8 @@ public class UIMenuBar extends UIElement
 
         public void updateWidth()
         {
-            this.w(Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2);
+            this.setVisible(this.visibility.getAsBoolean());
+            this.w(this.isVisible() ? Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2 : 0);
         }
 
         @Override

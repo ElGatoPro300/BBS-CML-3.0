@@ -28,6 +28,19 @@ import java.util.function.Consumer;
 
 public class BBSShaders
 {
+    private static final RenderPipeline SOFT_ARMOR_GLINT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+        .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/soft_armor_glint"))
+        .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/soft_armor_glint"))
+        .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/soft_armor_glint"))
+        .withSampler("Sampler0")
+        .withSampler("Sampler1")
+        .withBlend(BlendFunction.GLINT)
+        .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+        .withDepthWrite(false)
+        .withCull(false)
+        .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+        .build());
+
     private static final RenderPipeline MODEL_CAPTURE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
         .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/model_capture"))
         .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
@@ -272,6 +285,16 @@ public class BBSShaders
         }
 
         return null;
+    }
+
+    public static RenderPipeline getSoftArmorGlintPipeline()
+    {
+        return SOFT_ARMOR_GLINT;
+    }
+
+    public static ShaderProgram getSoftArmorGlint()
+    {
+        return getProgram(SOFT_ARMOR_GLINT);
     }
 
     public static ShaderProgram getModel()

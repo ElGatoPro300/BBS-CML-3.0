@@ -4,9 +4,12 @@ import mchorse.bbs_mod.actions.ItemTransfer;
 
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -81,6 +84,37 @@ public final class ActorInventory
         {
             this.pickup(actor, item, Integer.MAX_VALUE);
         }
+
+        this.pickupProjectiles(actor, world);
+    }
+
+    /**
+     * Arrows stuck in the ground go to the collected inventory, like they do for a player.
+     * The shooter does not matter: a recorded shot comes from a stand-in player, and the
+     * creative-only permission it may carry is for players, not for replay actors.
+     */
+    private void pickupProjectiles(ActorEntity actor, ServerWorld world)
+    {
+        for (PersistentProjectileEntity arrow : world.getEntitiesByClass(PersistentProjectileEntity.class, actor.getBoundingBox().expand(1D, 0.5D, 1D),
+            entity -> !entity.isRemoved() && entity.pickupType != PersistentProjectileEntity.PickupPermission.DISALLOWED && isStuck(entity)))
+        {
+            ItemStack stack = arrow.getItemStack().copy();
+            int count = stack.getCount();
+            ItemStack rest = this.collected.addStack(stack);
+
+            if (rest.getCount() < count)
+            {
+                actor.sendPickup(arrow, 1);
+                world.playSound(null, actor.getX(), actor.getY(), actor.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2F, 1F);
+                arrow.discard();
+            }
+        }
+    }
+
+    /** Same condition as the player pickup: stuck in a block and done shaking */
+    private static boolean isStuck(PersistentProjectileEntity arrow)
+    {
+        return arrow.isNoClip() || (arrow.isInGround() && arrow.shake <= 0);
     }
 
     public int pickup(ActorEntity actor, ItemEntity item, int amount)

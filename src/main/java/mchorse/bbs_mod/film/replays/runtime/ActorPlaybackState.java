@@ -22,6 +22,12 @@ public final class ActorPlaybackState
         return continuous;
     }
 
+    /** Moving the playhead back forgets the frames from there on, so playing forward runs them again. */
+    public void forgetFrom(int tick)
+    {
+        this.appliedEvents.removeIf(applied -> applied >= tick);
+    }
+
     /** Seeking never consumes this boundary; revisiting an executed frame does not repeat it. */
     public boolean applyEvents(int tick)
     {

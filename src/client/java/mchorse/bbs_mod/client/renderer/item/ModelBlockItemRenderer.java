@@ -126,6 +126,9 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
             entityData.applyToBlockEntity(entity, world.getRegistryManager());
         }
 
+        /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */
+        entity.getProperties().update(item.formEntity);
+
         return item;
     }
 

@@ -42,6 +42,7 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,11 +62,25 @@ public class BakedStructure
     private static int globalGeneration;
 
     private final List<BakedLayer> layers = new ArrayList<>();
+    private final List<BlockGroup> groups = new ArrayList<>();
     private final Set<Sprite> sprites = new HashSet<>();
     private final StructureRenderWorld world;
     private final int generation;
 
     private record BakedLayer(BlockRenderLayer layer, ByteBuffer data, int vertexCount)
+    {}
+
+    /**
+     * The vertices of one block cell inside one layer, used to draw a soft
+     * structure back to front: the sort unit is the block, not the face.
+     *
+     * @param layer       index in {@link #layers}
+     * @param first       first vertex in the layer buffer
+     * @param count       vertex count
+     * @param translucent whether the layer is a translucent one (glass, ...), which does not stamp depth
+     * @param x           block center, structure space
+     */
+    private record BlockGroup(int layer, int first, int count, boolean translucent, float x, float y, float z)
     {}
 
     private BakedStructure(StructureRenderWorld world)
@@ -140,6 +155,7 @@ public class BakedStructure
                 forceOpaque(copy, vertexCount);
             }
 
+            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.getPipeline().getVertexFormatMode(), layer.isTranslucent()));
             result.layers.add(new BakedLayer(layer, copy, vertexCount));
         }
 
@@ -245,8 +261,166 @@ public class BakedStructure
                 target = TexturedRenderLayers.getEntityCutout();
             }
 
-            replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking);
+            replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, 0, baked.vertexCount());
         }
+    }
+
+    /**
+     * Splits a layer buffer into the runs of quads that belong to one block cell.
+     * A quad belongs to the cell its center is in, nudged against its normal so a
+     * face on the cell boundary stays in its own block. Layers that are not made
+     * of quads become one group around their center.
+     */
+    private static List<BlockGroup> groupByBlock(int layerIndex, ByteBuffer buf, int count, VertexFormat.DrawMode mode, boolean translucent)
+    {
+        List<BlockGroup> out = new ArrayList<>();
+
+        if (mode != VertexFormat.DrawMode.QUADS)
+        {
+            float x = 0F;
+            float y = 0F;
+            float z = 0F;
+
+            for (int i = 0; i < count; i++)
+            {
+                x += buf.getFloat(i * BakedBuffer.STRIDE);
+                y += buf.getFloat(i * BakedBuffer.STRIDE + 4);
+                z += buf.getFloat(i * BakedBuffer.STRIDE + 8);
+            }
+
+            out.add(new BlockGroup(layerIndex, 0, count, translucent, x / count, y / count, z / count));
+
+            return out;
+        }
+
+        int firstOfGroup = 0;
+        long currentCell = Long.MIN_VALUE;
+        float cx = 0F;
+        float cy = 0F;
+        float cz = 0F;
+
+        for (int quad = 0; quad < count / 4; quad++)
+        {
+            int base = quad * 4 * BakedBuffer.STRIDE;
+            float x = 0F;
+            float y = 0F;
+            float z = 0F;
+
+            for (int v = 0; v < 4; v++)
+            {
+                x += buf.getFloat(base + v * BakedBuffer.STRIDE) / 4F;
+                y += buf.getFloat(base + v * BakedBuffer.STRIDE + 4) / 4F;
+                z += buf.getFloat(base + v * BakedBuffer.STRIDE + 8) / 4F;
+            }
+
+            x -= buf.get(base + 28) / 127F * 0.01F;
+            y -= buf.get(base + 29) / 127F * 0.01F;
+            z -= buf.get(base + 30) / 127F * 0.01F;
+
+            int bx = (int) Math.floor(x);
+            int by = (int) Math.floor(y);
+            int bz = (int) Math.floor(z);
+            long cell = BlockPos.asLong(bx, by, bz);
+
+            if (cell != currentCell)
+            {
+                if (currentCell != Long.MIN_VALUE)
+                {
+                    out.add(new BlockGroup(layerIndex, firstOfGroup, quad * 4 - firstOfGroup, translucent, cx, cy, cz));
+                }
+
+                firstOfGroup = quad * 4;
+                currentCell = cell;
+                cx = bx + 0.5F;
+                cy = by + 0.5F;
+                cz = bz + 0.5F;
+            }
+        }
+
+        if (currentCell != Long.MIN_VALUE)
+        {
+            out.add(new BlockGroup(layerIndex, firstOfGroup, count - firstOfGroup, translucent, cx, cy, cz));
+        }
+
+        return out;
+    }
+
+    /**
+     * Draws the structure for the soft transparency queue: the layers are chosen by
+     * {@link #softTarget} (a hijack hook turns blending on for all of them), the
+     * blocks are sorted back to front by their eye-space distance, and with
+     * {@code stamp} only the solid blocks are drawn, unsorted, for the depth stamp.
+     *
+     * @param view the model-view matrix the draw is made with
+     */
+    public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp)
+    {
+        SodiumSpriteHook.markActive(this.sprites);
+
+        Matrix4f pose = entry.getPositionMatrix();
+        Matrix3f normalMatrix = entry.getNormalMatrix();
+        int contextBlock = contextLight & 0xFFFF;
+        int contextSky = (contextLight >> 16) & 0xFFFF;
+        List<BlockGroup> ordered = new ArrayList<>();
+
+        for (BlockGroup group : this.groups)
+        {
+            if (!stamp || !group.translucent())
+            {
+                ordered.add(group);
+            }
+        }
+
+        if (!stamp)
+        {
+            Matrix4f eye = new Matrix4f(view).mul(pose);
+            Vector3f point = new Vector3f();
+
+            /* Farther first; equal distances keep the layer order, so solids come before cutouts and glass. */
+            ordered.sort(Comparator
+                .comparingDouble((BlockGroup group) -> -eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared())
+                .thenComparingInt(BlockGroup::layer));
+        }
+
+        RenderLayer current = null;
+        VertexConsumer out = null;
+
+        for (BlockGroup group : ordered)
+        {
+            RenderLayer target = softTarget(this.layers.get(group.layer()).layer());
+
+            /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
+            if (target != current)
+            {
+                if (current != null)
+                {
+                    consumers.draw();
+                }
+
+                out = consumers.getBuffer(target);
+                current = target;
+            }
+
+            replay(out, this.layers.get(group.layer()), pose, normalMatrix, contextBlock, contextSky, tint, false, group.first(), group.count());
+        }
+    }
+
+    /**
+     * The layer a block layer is drawn with while the structure is soft. The lighting must stay the one of the
+     * opaque structure, so only the alpha changes: the entity translucent layer would shade a block by its normal
+     * on top of the shade its vertex colours already carry, and darken it.
+     * <ul>
+     *     <li>With Iris, solid and cutout blocks use the entity cutout layer the opaque structure uses (it only
+     *     discards below 10 % alpha, and blending is turned on by the draw).</li>
+     *     <li>Without Iris, solid blocks keep the terrain solid layer; cutout blocks (leaves) use the terrain
+     *     translucent layer, because the terrain cutout one discards them below half opacity.</li>
+     *     <li>Translucent blocks (glass) use the entity translucent layer, as the opaque structure does.</li>
+     * </ul>
+     */
+    private static RenderLayer softTarget(BlockRenderLayer blockLayer)
+    {
+        /* Baked block colors already include diffuse lighting; the block-atlas entity layer only blends them. */
+        return TexturedRenderLayers.getItemTranslucentCull();
     }
 
     public void renderOverlay(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)
@@ -270,23 +444,22 @@ public class BakedStructure
 
         for (BakedLayer baked : this.layers)
         {
-            replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, false);
+            replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, false, 0, baked.vertexCount());
         }
     }
 
-    private static void replay(VertexConsumer out, BakedLayer baked, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking)
+    private static void replay(VertexConsumer out, BakedLayer baked, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, int first, int count)
     {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
         ByteBuffer buf = baked.data();
-        int count = baked.vertexCount();
 
         int tintA = tint >>> 24;
         int tintR = (tint >> 16) & 0xFF;
         int tintG = (tint >> 8) & 0xFF;
         int tintB = tint & 0xFF;
 
-        for (int i = 0; i < count; i++)
+        for (int i = first; i < first + count; i++)
         {
             int base = i * BakedBuffer.STRIDE;
 

@@ -99,7 +99,20 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
         this.shadowSize.tooltip(UIKeys.FILM_REPLAY_SHADOW_SIZE);
         this.looping = new UITrackpad((v) -> this.edit((replay) -> replay.looping.set(v.intValue())));
         this.looping.limit(0).integer().tooltip(UIKeys.FILM_REPLAY_LOOPING_TOOLTIP);
-        this.actor = new UIToggle(UIKeys.FILM_REPLAY_ACTOR, (b) -> this.edit((replay) -> replay.actor.set(b.getValue())));
+        this.actor = new UIToggle(UIKeys.FILM_REPLAY_ACTOR, (b) ->
+        {
+            this.edit((replay) ->
+            {
+                replay.actor.set(b.getValue());
+
+                /* Relative is camera-render only, so it is cleared with actor mode */
+                if (b.getValue() && replay.relative.get())
+                {
+                    replay.relative.set(false);
+                }
+            });
+            this.updateRelativeAvailability(b.getValue());
+        });
         this.actor.tooltip(UIKeys.FILM_REPLAY_ACTOR_TOOLTIP);
         this.faithfulInventory = new UIToggle(UIKeys.ACTIONS_FAITHFUL_INVENTORY, toggle -> this.edit(replay -> replay.faithfulInventory.set(toggle.getValue())));
         this.faithfulItems = new UIToggle(UIKeys.ACTIONS_FAITHFUL_ITEMS, toggle -> this.edit(replay -> replay.faithfulItems.set(toggle.getValue())));
@@ -198,7 +211,26 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
             this.relativeOffsetX.setValue(replay.relativeOffset.get().x);
             this.relativeOffsetY.setValue(replay.relativeOffset.get().y);
             this.relativeOffsetZ.setValue(replay.relativeOffset.get().z);
+            this.updateRelativeAvailability(replay.actor.get());
             this.axesPreview.setValue(replay.axesPreview.get());
+        }
+    }
+
+    private void updateRelativeAvailability(boolean actorMode)
+    {
+        boolean relativeAllowed = !actorMode;
+
+        this.relative.setEnabled(relativeAllowed);
+        this.relativeOffsetX.setEnabled(relativeAllowed);
+        this.relativeOffsetY.setEnabled(relativeAllowed);
+        this.relativeOffsetZ.setEnabled(relativeAllowed);
+        this.relative.tooltip(relativeAllowed
+            ? UIKeys.FILM_REPLAY_RELATIVE_TOOLTIP
+            : UIKeys.FILM_REPLAY_RELATIVE_ACTOR_DISABLED_TOOLTIP);
+
+        if (actorMode)
+        {
+            this.relative.setValue(false);
         }
     }
 

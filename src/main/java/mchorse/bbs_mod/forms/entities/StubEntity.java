@@ -48,7 +48,14 @@ public class StubEntity implements IEntity
     private float pitch;
     private float bodyYaw;
 
-    private int armSwing;
+    /** Matches the LivingEntity hand swing duration. */
+    private static final int HAND_SWING_DURATION = 6;
+
+    private boolean liveHurtAnimationSuppressed;
+    private boolean handSwinging;
+    private int handSwingTicks;
+    private float handSwingProgress;
+    private float prevHandSwingProgress;
 
     private Vec3d velocity = Vec3d.ZERO;
 
@@ -170,7 +177,57 @@ public class StubEntity implements IEntity
     @Override
     public void swingArm()
     {
-        this.armSwing = 6;
+        /* Match LivingEntity.swingHand: a restart is allowed from about half the swing.
+         * Progress is not wiped, because zeroing it snapped the torso and arms when a
+         * second swipe clip fired while the previous swing was still blending */
+        if (!this.handSwinging || this.handSwingTicks >= HAND_SWING_DURATION / 2 || this.handSwingTicks < 0)
+        {
+            this.handSwinging = true;
+
+            /* Starts at -1 so the first tick lands on 0 */
+            this.handSwingTicks = -1;
+        }
+    }
+
+    public boolean isHandSwinging()
+    {
+        return this.handSwinging;
+    }
+
+    /**
+     * Film editor stubs stop updating while paused, so the previous swing progress can
+     * stay high after a swipe ends. The swing progress then wraps toward 1 forever,
+     * which blocks the procedural idle. Call it while the playhead is parked; it does
+     * not advance a swing in progress.
+     */
+    public void settleFinishedHandSwing()
+    {
+        if (!this.handSwinging && this.handSwingProgress == 0F)
+        {
+            this.prevHandSwingProgress = 0F;
+        }
+    }
+
+    private void tickHandSwing()
+    {
+        this.prevHandSwingProgress = this.handSwingProgress;
+
+        if (this.handSwinging)
+        {
+            this.handSwingTicks += 1;
+
+            if (this.handSwingTicks >= HAND_SWING_DURATION)
+            {
+                this.handSwingTicks = 0;
+                this.handSwinging = false;
+            }
+        }
+        else
+        {
+            this.handSwingTicks = 0;
+        }
+
+        this.handSwingProgress = this.handSwingTicks < 0 ? 0F : (float) this.handSwingTicks / (float) HAND_SWING_DURATION;
     }
 
     @Override
@@ -183,7 +240,28 @@ public class StubEntity implements IEntity
             return PlayerAnimationState.interpolateSwing(previous, this.playerAnimation.swingProgress(), tickDelta);
         }
 
-        return this.armSwing <= 0 ? 0F : 1F - (this.armSwing - tickDelta) / 6F;
+        /* Just started and not ticked yet: expose the first step so a paused or
+         * transition-0 scrub is not stuck at progress 0 */
+        if (this.handSwinging && this.handSwingTicks < 0 && this.handSwingProgress == 0F)
+        {
+            float start = tickDelta > 0F ? tickDelta : 1F;
+
+            return start / HAND_SWING_DURATION;
+        }
+
+        if (!this.handSwinging && this.handSwingProgress == 0F && this.prevHandSwingProgress == 0F)
+        {
+            return 0F;
+        }
+
+        float delta = this.handSwingProgress - this.prevHandSwingProgress;
+
+        if (delta < 0F)
+        {
+            delta += 1F;
+        }
+
+        return this.prevHandSwingProgress + delta * Math.max(0F, tickDelta);
     }
 
     @Override
@@ -220,6 +298,17 @@ public class StubEntity implements IEntity
     public void setHurtTimer(int hurtTimer)
     {
         this.hurtTimer = hurtTimer;
+    }
+
+    @Override
+    public boolean isLiveHurtAnimationSuppressed()
+    {
+        return this.liveHurtAnimationSuppressed;
+    }
+
+    public void setLiveHurtAnimationSuppressed(boolean suppressed)
+    {
+        this.liveHurtAnimationSuppressed = suppressed;
     }
 
     @Override
@@ -456,7 +545,7 @@ public class StubEntity implements IEntity
 
         this.limbAnimator.updateLimbs(speed, 0.4F, 1F);
 
-        this.armSwing -= 1;
+        this.tickHandSwing();
         this.age += 1;
 
         this.prevX = this.x;

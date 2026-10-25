@@ -5,6 +5,7 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
@@ -41,6 +43,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
@@ -73,6 +76,7 @@ public class UIFilmController extends UIElement
 
     public final FilmActorControl actorControl;
     public final FilmRecordingSession recordingSession;
+    private final FilmControlInteraction controlInteraction = new FilmControlInteraction(this::isOwnActorBody);
     public final FilmPickingController picking;
     public final FilmPovController povControl;
 
@@ -277,6 +281,52 @@ public class UIFilmController extends UIElement
     public boolean canControl()
     {
         return this.actorControl.canControl();
+    }
+
+    /**
+     * While control has the OS cursor disabled, route LMB/RMB to the vanilla attack/use
+     * from the controlled player instead of the editor under the invisible cursor
+     */
+    public boolean handleControlMousePress(int button)
+    {
+        if (!this.canControl())
+        {
+            return false;
+        }
+
+        EditorSpectatorHelper.ensurePlayableForControl();
+        this.controlInteraction.press(button);
+
+        return true;
+    }
+
+    public boolean handleControlMouseRelease(int button)
+    {
+        if (!this.canControl())
+        {
+            return false;
+        }
+
+        this.controlInteraction.release(button);
+
+        return true;
+    }
+
+    /**
+     * Whether the UI mouse should be parked, so the invisible control cursor cannot
+     * highlight timeline tracks and other widgets
+     */
+    public boolean shouldParkUiMouse()
+    {
+        return this.canControl();
+    }
+
+    private boolean isOwnActorBody(Entity entity)
+    {
+        Replay replay = this.getReplay();
+        Integer entityId = replay == null || this.actors == null ? null : this.actors.get(replay.getId());
+
+        return entity instanceof ActorEntity && entityId != null && entityId == entity.getId();
     }
 
     /* Recording (facades → FilmRecordingSession) */
@@ -539,6 +589,7 @@ public class UIFilmController extends UIElement
         if (this.canControl())
         {
             this.actorControl.updateControls();
+            this.controlInteraction.updateBlockBreaking(Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT));
         }
     }
 

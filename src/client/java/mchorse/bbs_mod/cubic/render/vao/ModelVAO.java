@@ -22,6 +22,10 @@ public class ModelVAO implements IModelVAO
     private int vao;
     private int vao2;
     private int count;
+    /* Vertex ranges of the pieces of the limb (a cube each, then the meshes together) and their centers, in limb space. */
+    private int[] pieceFirst = new int[0];
+    private int[] pieceCount = new int[0];
+    private float[] pieceCenters = new float[0];
 
     public ModelVAO(ModelVAOData data)
     {
@@ -118,8 +122,32 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
+    public void setPieces(int[] first, int[] count, float[] centers)
+    {
+        this.pieceFirst = first;
+        this.pieceCount = count;
+        this.pieceCenters = centers;
+    }
+
+    public int getPieceCount()
+    {
+        return this.pieceFirst.length;
+    }
+
+    /** Writes the center of a piece, in the space of the limb, into {@code out}. */
+    public Vector3f getPieceCenter(int piece, Vector3f out)
+    {
+        return out.set(this.pieceCenters[piece * 3], this.pieceCenters[piece * 3 + 1], this.pieceCenters[piece * 3 + 2]);
+    }
+
     @Override
     public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay)
+    {
+        this.render(format, r, g, b, a, light, overlay, -1);
+    }
+
+    /** @param piece the piece to draw, or -1 for the whole limb */
+    public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int piece)
     {
         boolean hasShaders = isShadersEnabled();
         int vao = hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL ? this.vao : this.vao2;
@@ -144,7 +172,15 @@ public class ModelVAO implements IModelVAO
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+        if (piece >= 0 && piece < this.pieceFirst.length)
+        {
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, this.pieceFirst[piece], this.pieceCount[piece]);
+        }
+        else
+        {
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+        }
+
         GL30.glBindVertexArray(0);
     }
 

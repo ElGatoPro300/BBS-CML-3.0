@@ -122,7 +122,8 @@ public class OrbitFilmCameraController implements ICameraController
             return false;
         }
 
-		if (area.isInside(context) || (!this.velocityPosition.equals(0, 0, 0) && context.getKeyAction() == KeyAction.RELEASED))
+		if (area.isInside(context) || this.controller.panel.getFlightLook().isCapturing()
+            || (!this.velocityPosition.equals(0, 0, 0) && context.getKeyAction() == KeyAction.RELEASED))
 		{
 			if (BBSSettings.editorOrbitMovementRequiresFlight.get() && !this.controller.panel.isFlying())
 			{
@@ -176,6 +177,19 @@ public class OrbitFilmCameraController implements ICameraController
 
             this.last.set(x, y);
         }
+    }
+
+    public void look(float deltaX, float deltaY)
+    {
+        float speed = this.controller.panel.dashboard.orbit.getAngleSpeed();
+
+        this.rotation.add(-deltaY * speed, -deltaX * speed);
+    }
+
+    public void clearMovement()
+    {
+        this.stop();
+        this.velocityPosition.set(0);
     }
 
     public boolean update(UIContext context)

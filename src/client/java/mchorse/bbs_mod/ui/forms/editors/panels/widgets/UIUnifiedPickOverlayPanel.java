@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -31,7 +33,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKey;
@@ -271,7 +272,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             try
             {
                 NbtCompound nbt = StringNbtReader.readCompound(v.toString());
-                ItemStack parsed = ItemStack.CODEC.parse(NbtOps.INSTANCE, nbt).result().orElse(ItemStack.EMPTY);
+                ItemStack parsed = KeyframeFactories.ITEM_STACK.fromData(DataStorageUtils.fromNbt(nbt));
 
                 this.acceptItem(parsed);
                 this.selectId(Registries.ITEM.getId(parsed.getItem()).toString());
@@ -359,12 +360,23 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         if (this.mode == PickerMode.ITEM)
         {
             Item item = Registries.ITEM.get(Identifier.of(id));
-            ItemStack selected = new ItemStack(item);
+            ItemStack selected;
 
-            selected.setCount(Math.max(1, this.itemStack.getCount()));
-            if (this.itemStack.contains(DataComponentTypes.CUSTOM_NAME))
+            if (!this.itemStack.isEmpty() && this.itemStack.getItem() == item)
             {
-                selected.set(DataComponentTypes.CUSTOM_NAME, this.itemStack.get(DataComponentTypes.CUSTOM_NAME));
+                /* The stack already is this item (a hotbar copy or pasted NBT): keep all its components, such as armor trims and enchantments. */
+                selected = this.itemStack.copy();
+            }
+            else
+            {
+                selected = new ItemStack(item);
+
+                selected.setCount(Math.max(1, this.itemStack.getCount()));
+
+                if (this.itemStack.contains(DataComponentTypes.CUSTOM_NAME))
+                {
+                    selected.set(DataComponentTypes.CUSTOM_NAME, this.itemStack.get(DataComponentTypes.CUSTOM_NAME));
+                }
             }
 
             this.acceptItem(selected);
@@ -409,7 +421,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
     private void updateItemNbt()
     {
-        this.itemNbt.setText(ItemStack.CODEC.encodeStart(NbtOps.INSTANCE, this.itemStack).result().map(Object::toString).orElse("{}"));
+        this.itemNbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.itemStack)).toString());
     }
 
     private void fillBlockProperties(BlockState state)

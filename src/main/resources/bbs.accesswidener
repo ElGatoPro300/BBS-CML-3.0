@@ -22,3 +22,5 @@ accessible field net/minecraft/client/gl/RenderPipelines POSITION_TEX_COLOR_SNIP
 
 accessible field net/minecraft/entity/player/PlayerInventory selectedSlot I
 mutable field net/minecraft/entity/player/PlayerInventory selectedSlot I
+# Replay actor pickup uses the projectile state directly.
+accessible method net/minecraft/entity/projectile/PersistentProjectileEntity isInGround ()Z

@@ -237,6 +237,18 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         {
             apply(this.editor, this.keyframe, this.getGroup(poseTransform), (poseT) -> poseT.lighting = value ? 0F : 1F);
         }
+
+        @Override
+        protected void setNoshadingOpacity(PoseTransform poseTransform, boolean value)
+        {
+            apply(this.editor, this.keyframe, this.getGroup(poseTransform), (poseT) -> poseT.noshadingOpacity = value);
+        }
+
+        @Override
+        protected void setArmorOpacity(PoseTransform poseTransform, boolean value)
+        {
+            apply(this.editor, this.keyframe, this.getGroup(poseTransform), (poseT) -> poseT.armorOpacity = value);
+        }
     }
 
     public static class UIPoseTransforms extends UIPropTransform

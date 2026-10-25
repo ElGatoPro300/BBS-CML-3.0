@@ -139,7 +139,7 @@ final class FilmGizmoDrag
             }));
             Matrix3f axes = new Matrix3f();
 
-            if (this.replay.relative.get())
+            if (this.replay.isCameraRelative())
             {
                 axes.rotate(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation());
             }
@@ -215,16 +215,16 @@ final class FilmGizmoDrag
         double y = camera.getCameraPos().y;
         double z = camera.getCameraPos().z;
 
-        if (this.replay.relative.get())
+        if (this.replay.isCameraRelative())
         {
-            x = this.replay.keyframes.x.interpolate(0F) + this.replay.relativeOffset.get().x;
+            x =this.replay.keyframes.x.interpolate(0F) + this.replay.relativeOffset.get().x;
             y = this.replay.keyframes.y.interpolate(0F) + this.replay.relativeOffset.get().y;
             z = this.replay.keyframes.z.interpolate(0F) + this.replay.relativeOffset.get().z;
         }
 
         Matrix4f matrix = BaseFilmController.getMatrixForRenderWithRotation(this.entity, x, y, z, this.transition);
 
-        if (this.replay.relative.get())
+        if (this.replay.isCameraRelative())
         {
             return new Matrix4f().rotate(camera.getRotation()).mul(matrix);
         }

@@ -21,6 +21,12 @@ public class ModelVAORenderer
 {
     public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay)
     {
+        render(shader, modelVAO, stack, r, g, b, a, light, overlay, -1);
+    }
+
+    /** @param piece the limb piece to draw, or -1 for the entire mesh */
+    public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
+    {
         if (shader == null || shader == ShaderProgram.INVALID || modelVAO == null)
         {
             return;
@@ -29,7 +35,14 @@ public class ModelVAORenderer
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
         {
             setupUniforms(stack, shader);
-            modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+            if (piece >= 0 && modelVAO instanceof ModelVAO limb)
+            {
+                limb.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay, piece);
+            }
+            else
+            {
+                modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+            }
         }
     }
 

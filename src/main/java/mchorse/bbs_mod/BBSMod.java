@@ -71,6 +71,7 @@ import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.film.FilmManager;
 import mchorse.bbs_mod.forms.FormArchitect;
@@ -101,6 +102,10 @@ import mchorse.bbs_mod.resources.packs.WorldStructuresSourcePack;
 import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.SettingsManager;
+import mchorse.bbs_mod.storage.LibraryDocuments;
+import mchorse.bbs_mod.storage.LibraryPaths;
+import mchorse.bbs_mod.storage.PreferenceStore;
+import mchorse.bbs_mod.storage.StorageConnection;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -138,6 +143,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
@@ -148,6 +154,7 @@ import net.minecraft.world.rule.GameRule;
 import net.minecraft.world.rule.GameRuleCategory;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -165,6 +172,10 @@ public class BBSMod implements ModInitializer
     private static File assetsFolder;
     private static File settingsFolder;
 
+    private static LibraryPaths library;
+    private static StorageConnection storageConnection;
+    private static LibraryDocuments libraryDocuments;
+
     /* Core services */
     private static AssetProvider provider;
     private static DynamicSourcePack dynamicSourcePack;
@@ -178,6 +189,56 @@ public class BBSMod implements ModInitializer
     private static FilmManager films;
 
     private static List<Runnable> runnables = new ArrayList<>();
+
+    /* The registries behind registry-backed codecs (enchantments, armor trims) of item stacks. */
+    private static final ThreadLocal<RegistryWrapper.WrapperLookup> registryManager = new ThreadLocal<>();
+    /** Client fallback for helpers that run off the thread that joined the world. */
+    private static volatile RegistryWrapper.WrapperLookup clientRegistryManager;
+
+    public static RegistryWrapper.WrapperLookup getRegistryManager()
+    {
+        RegistryWrapper.WrapperLookup local = registryManager.get();
+
+        return local != null ? local : clientRegistryManager;
+    }
+
+    public static void setRegistryManager(RegistryWrapper.WrapperLookup registries)
+    {
+        if (registries == null)
+        {
+            registryManager.remove();
+        }
+        else
+        {
+            registryManager.set(registries);
+        }
+    }
+
+    /**
+     * Runs {@code action} with {@code registries} as the registries of this thread, then gives the thread back what
+     * it had. Chunks are read and written on threads that never got registries, and the forms inside them (item forms)
+     * decode their stacks through {@link #getRegistryManager()}.
+     */
+    public static void runWithRegistryManager(RegistryWrapper.WrapperLookup registries, Runnable action)
+    {
+        RegistryWrapper.WrapperLookup previous = registryManager.get();
+
+        setRegistryManager(registries != null ? registries : previous);
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            setRegistryManager(previous);
+        }
+    }
+
+    public static void setClientRegistryManager(RegistryWrapper.WrapperLookup registries)
+    {
+        clientRegistryManager = registries;
+    }
 
     private static final ReplayTrackRegistry replayTracks = new ReplayTrackRegistry();
 
@@ -298,9 +359,22 @@ public class BBSMod implements ModInitializer
         return stack;
     }
 
-    /**
-     * Main folder, where all the other folders are located.
-     */
+    public static LibraryDocuments getLibraryDocuments()
+    {
+        return libraryDocuments;
+    }
+
+    public static LibraryPaths getLibrary()
+    {
+        return library;
+    }
+
+    public static StorageConnection getStorageConnection()
+    {
+        return storageConnection;
+    }
+
+    /** Main folder of this Minecraft instance. */
     public static File getGameFolder()
     {
         return gameFolder;
@@ -339,7 +413,17 @@ public class BBSMod implements ModInitializer
 
     public static File getAudioCacheFolder()
     {
-        return getSettingsPath("audio_cache");
+        return getRuntimePath("audio_cache");
+    }
+
+    public static File getRuntimePath(String path)
+    {
+        return library.runtime().resolve(path).toFile();
+    }
+
+    public static File getLocalPath(String path)
+    {
+        return library.local().resolve(path).toFile();
     }
 
     /**
@@ -421,8 +505,23 @@ public class BBSMod implements ModInitializer
     {
         /* Core */
         gameFolder = FabricLoader.getInstance().getGameDir().toFile();
-        assetsFolder = new File(gameFolder, "config/bbs/assets");
-        settingsFolder = new File(gameFolder, "config/bbs/settings");
+        settings = new SettingsManager();
+        storageConnection = new StorageConnection(new File(gameFolder, "config/bbs/storage.json"));
+        settings.modules.put("storage", storageConnection.settings);
+        settings.load(storageConnection.settings, storageConnection.settings.file);
+
+        try
+        {
+            library = LibraryPaths.open(new File(gameFolder, "config/bbs").toPath(), storageConnection.library.get().trim());
+        }
+        catch (IOException exception)
+        {
+            throw new IllegalStateException("bbs.storage.connection_failed", exception);
+        }
+
+        assetsFolder = library.assets().toFile();
+        settingsFolder = library.settings().toFile();
+        libraryDocuments = new LibraryDocuments(library.root());
 
         assetsFolder.mkdirs();
 
@@ -442,7 +541,6 @@ public class BBSMod implements ModInitializer
         KeyframeFactories.setup();
         events.post(new RegisterKeyframeFactoriesEvent());
 
-        settings = new SettingsManager();
         forms = new FormArchitect();
         forms
             .register(Link.bbs("billboard"), BillboardForm.class, null)
@@ -463,6 +561,7 @@ public class BBSMod implements ModInitializer
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
         HotbarReplayCapture.register(replayTracks);
+        ActorInvulnerabilityTrack.register(replayTracks);
         events.post(new RegisterReplayTracksEvent(replayTracks));
         replayTracks.freeze();
 
@@ -588,7 +687,11 @@ public class BBSMod implements ModInitializer
             }
         });
 
-        ServerLifecycleEvents.SERVER_STARTED.register((event) -> worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile());
+        ServerLifecycleEvents.SERVER_STARTED.register((event) ->
+        {
+            worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile();
+            setRegistryManager(event.getRegistryManager());
+        });
         ServerPlayConnectionEvents.JOIN.register((a, b, c) -> ServerNetwork.sendHandshake(c, b));
 
         ActionHandler.registerHandlers(actions);
@@ -637,6 +740,11 @@ public class BBSMod implements ModInitializer
         Settings settings = builder.getConfig();
 
         registerer.accept(builder);
+
+        if (id.equals("bbs") || id.equals("keybinds"))
+        {
+            settings.preferences(new PreferenceStore(destination.toPath(), library.overrides(id)));
+        }
 
         BBSMod.settings.modules.put(settings.getId(), settings);
         BBSMod.settings.load(settings, settings.file);

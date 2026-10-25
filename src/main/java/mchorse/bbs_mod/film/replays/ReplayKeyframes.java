@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -295,6 +296,289 @@ public class ReplayKeyframes extends ValueGroup
             this.armorFeet.insert(tick, entity.getEquipmentStack(EquipmentSlot.FEET).copy());
             this.selectedSlot.insert(tick, entity.getSelectedSlot());
         }
+    }
+
+    /**
+     * Remove keyframes at {@code tick} and later from the channels that
+     * {@link #record} writes for the given groups, so a new take does not lerp
+     * into the poses left over from a previous one.
+     */
+    public void clearFrom(float tick, List<String> groups)
+    {
+        boolean empty = groups == null || groups.isEmpty();
+
+        if (empty || groups.contains(GROUP_POSITION))
+        {
+            for (KeyframeChannel<Double> channel : Arrays.asList(this.x, this.y, this.z, this.vX, this.vY, this.vZ, this.fall))
+            {
+                channel.removeFrom(tick);
+            }
+        }
+
+        for (KeyframeChannel<Double> channel : this.getPoseChannels())
+        {
+            channel.removeFrom(tick);
+        }
+
+        if (empty || groups.contains(GROUP_ROTATION))
+        {
+            for (KeyframeChannel<Double> channel : this.getRotationChannels())
+            {
+                channel.removeFrom(tick);
+            }
+        }
+
+        for (KeyframeChannel<Double> channel : this.getStickChannels(groups))
+        {
+            channel.removeFrom(tick);
+        }
+
+        if (empty || groups.contains(GROUP_ACTIONS))
+        {
+            for (KeyframeChannel<?> channel : this.playerAnimation.getChannels())
+            {
+                channel.removeFrom(tick);
+            }
+        }
+
+        for (ReplayTrack<?> track : BBSMod.getReplayTracks().definitions())
+        {
+            if ((empty || groups.contains(track.recordingGroup())) && this.get(track.id()) instanceof KeyframeChannel<?> channel)
+            {
+                channel.removeFrom(tick);
+            }
+        }
+
+        if (empty)
+        {
+            for (KeyframeChannel<ItemStack> channel : Arrays.asList(this.mainHand, this.offHand, this.armorHead, this.armorChest, this.armorLegs, this.armorFeet))
+            {
+                channel.removeFrom(tick);
+            }
+
+            this.selectedSlot.removeFrom(tick);
+        }
+    }
+
+    /**
+     * Resume-capture bridge: freeze the pose already on the timeline at {@code tick},
+     * then clear from that tick. Empty channels are left alone, because seeding
+     * defaults (0 degrees faces south) would make a from-scratch take face south
+     * until the first real insert. Position is only cleared; the hard cut is sealed
+     * after the take with {@link #sealPositionRecordingCut}.
+     */
+    public void bridgeRecordingFrom(float tick, List<String> groups)
+    {
+        boolean empty = groups == null || groups.isEmpty();
+        List<KeyframeChannel<Double>> rotation = empty || groups.contains(GROUP_ROTATION) ? this.getRotationChannels() : new ArrayList<>();
+        List<KeyframeChannel<Double>> idle = new ArrayList<>(this.getPoseChannels());
+
+        idle.addAll(this.getStickChannels(groups));
+
+        List<Double> rotationValues = new ArrayList<>();
+        List<Double> idleValues = new ArrayList<>();
+        List<ItemStack> items = new ArrayList<>();
+        List<KeyframeChannel<ItemStack>> itemChannels = Arrays.asList(this.mainHand, this.offHand, this.armorHead, this.armorChest, this.armorLegs, this.armorFeet);
+
+        for (KeyframeChannel<Double> channel : rotation)
+        {
+            rotationValues.add(this.snapshot(channel, tick));
+        }
+
+        for (KeyframeChannel<Double> channel : idle)
+        {
+            idleValues.add(this.snapshot(channel, tick));
+        }
+
+        for (KeyframeChannel<ItemStack> channel : itemChannels)
+        {
+            items.add(empty ? this.snapshot(channel, tick) : null);
+        }
+
+        Integer slot = empty ? this.snapshot(this.selectedSlot, tick) : null;
+
+        this.clearFrom(tick, groups);
+
+        for (int i = 0; i < rotation.size(); i++)
+        {
+            if (rotationValues.get(i) != null)
+            {
+                rotation.get(i).insert(tick, rotationValues.get(i));
+            }
+        }
+
+        for (int i = 0; i < idle.size(); i++)
+        {
+            this.restoreIdleDouble(idle.get(i), tick, idleValues.get(i));
+        }
+
+        for (int i = 0; i < itemChannels.size(); i++)
+        {
+            if (items.get(i) != null)
+            {
+                itemChannels.get(i).insert(tick, items.get(i));
+            }
+        }
+
+        if (slot != null)
+        {
+            this.selectedSlot.insert(tick, slot);
+        }
+    }
+
+    /**
+     * After a re-record, insert position hold keyframes one tick before the first
+     * new keyframe when it differs from the timeline before the take. Run it after
+     * {@link KeyframeChannel#simplify()}, so the hold is not stripped as redundant.
+     */
+    public void sealPositionRecordingCut(float fromTick, BaseType beforeRecording, List<String> groups)
+    {
+        boolean empty = groups == null || groups.isEmpty();
+
+        if ((!empty && !groups.contains(GROUP_POSITION)) || beforeRecording == null || fromTick < 1F)
+        {
+            return;
+        }
+
+        ReplayKeyframes before = new ReplayKeyframes("recording_cut_before");
+
+        before.fromData(beforeRecording);
+
+        this.sealPositionChannelCut(this.x, before.x, fromTick);
+        this.sealPositionChannelCut(this.y, before.y, fromTick);
+        this.sealPositionChannelCut(this.z, before.z, fromTick);
+        this.sealPositionChannelCut(this.vX, before.vX, fromTick);
+        this.sealPositionChannelCut(this.vY, before.vY, fromTick);
+        this.sealPositionChannelCut(this.vZ, before.vZ, fromTick);
+        this.sealPositionChannelCut(this.fall, before.fall, fromTick);
+    }
+
+    private void sealPositionChannelCut(KeyframeChannel<Double> channel, KeyframeChannel<Double> before, float fromTick)
+    {
+        if (channel.isEmpty() || before.isEmpty())
+        {
+            return;
+        }
+
+        Keyframe<Double> firstNew = null;
+
+        for (Keyframe<Double> keyframe : channel.getKeyframes())
+        {
+            if (keyframe.getTick() >= fromTick)
+            {
+                firstNew = keyframe;
+
+                break;
+            }
+        }
+
+        float holdTick = firstNew == null ? -1F : firstNew.getTick() - 1F;
+
+        if (holdTick < 0F)
+        {
+            return;
+        }
+
+        Double oldValue = before.interpolate(holdTick);
+
+        if (oldValue != null && !channel.getFactory().compare(oldValue, firstNew.getValue()))
+        {
+            channel.insert(holdTick, channel.getFactory().copy(oldValue));
+        }
+    }
+
+    /**
+     * Sneaking, sprinting, grounded and damage are written by every take
+     */
+    private List<KeyframeChannel<Double>> getPoseChannels()
+    {
+        return Arrays.asList(this.sneaking, this.sprinting, this.grounded, this.damage);
+    }
+
+    private List<KeyframeChannel<Double>> getRotationChannels()
+    {
+        return Arrays.asList(this.yaw, this.pitch, this.headYaw, this.bodyYaw);
+    }
+
+    private List<KeyframeChannel<Double>> getStickChannels(List<String> groups)
+    {
+        boolean empty = groups == null || groups.isEmpty();
+        List<KeyframeChannel<Double>> channels = new ArrayList<>();
+
+        if (empty || groups.contains(GROUP_LEFT_STICK))
+        {
+            channels.addAll(Arrays.asList(this.stickLeftX, this.stickLeftY));
+        }
+
+        if (empty || groups.contains(GROUP_RIGHT_STICK))
+        {
+            channels.addAll(Arrays.asList(this.stickRightX, this.stickRightY));
+        }
+
+        if (empty || groups.contains(GROUP_TRIGGERS))
+        {
+            channels.addAll(Arrays.asList(this.triggerLeft, this.triggerRight));
+        }
+
+        if (empty || groups.contains(GROUP_EXTRA1))
+        {
+            channels.addAll(Arrays.asList(this.extra1X, this.extra1Y));
+        }
+
+        if (empty || groups.contains(GROUP_EXTRA2))
+        {
+            channels.addAll(Arrays.asList(this.extra2X, this.extra2Y));
+        }
+
+        return channels;
+    }
+
+    private <T> T snapshot(KeyframeChannel<T> channel, float tick)
+    {
+        if (channel.isEmpty())
+        {
+            return null;
+        }
+
+        T value = channel.interpolate(tick);
+
+        return value == null ? null : channel.getFactory().copy(value);
+    }
+
+    /**
+     * Bridge-restore for idle-prone doubles after {@link #clearFrom}. A non-zero value
+     * is always restored; a zero is restored only when a previous keyframe holds a
+     * different value that has to be cut at {@code tick}. Otherwise films with a sole
+     * zero at tick 0 would re-seed these channels on every re-record
+     */
+    private void restoreIdleDouble(KeyframeChannel<Double> channel, float tick, Double value)
+    {
+        if (value == null)
+        {
+            return;
+        }
+
+        if (value == 0D)
+        {
+            Keyframe<Double> previous = null;
+
+            for (Keyframe<Double> frame : channel.getKeyframes())
+            {
+                if (frame.getTick() >= tick)
+                {
+                    break;
+                }
+
+                previous = frame;
+            }
+
+            if (previous == null || previous.getValue() == null || previous.getValue() == 0D)
+            {
+                return;
+            }
+        }
+
+        channel.insert(tick, value);
     }
 
     public void apply(int tick, IEntity entity)
