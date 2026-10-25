@@ -1,0 +1,113 @@
+# Enchant Glint modifier — blueprint
+
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14); nothing implemented.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
+
+## 1. Problem
+
+The enchantment glint exists in BBS only as part of vanilla armor, elytra and held items, and as the soft-armor variant (`SoftArmorLayers`). A form, a body part or a limb cannot be given a glint, with its speed, size, color or strength changed, or several glints stacked.
+
+## 2. Idea
+
+A modifier **Enchant Glint** (category Appearance, scopes **FORM** and **LIMB**, no Replay) that draws the glint layer **on top of the geometry** of the form or limb, the way vanilla draws it over an enchanted item: a base model, then one more pass of the same geometry with the glint texture. With the default values it must look **exactly** like the glint of an enchanted item.
+
+It is **not** part of the colour family: no `ColorPassPlan`, no Color Mask targeting, no shader steps. It is its own small capability with its own table.
+
+Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
+
+## 3. What exists today (read in the code, October 2026)
+
+| Piece | Where | Note |
+|---|---|---|
+| Soft armor glint | `SoftArmorLayers#glint` / `#irisGlint`, `soft_armor_glint.vsh/fsh`, `ArmorGlintMesh`, `SoftArmorPolicy#glintFactor` | The only own glint. Without a pack: a BBS program that samples the armor texture as a mask, depth less-or-equal. With a pack: the vanilla armor glint program, whole cube, no mask. |
+| Vanilla glint layers | `RenderLayer.getArmorEntityGlint`, `getEntityGlint`, `getGlint`, `getGlintTranslucent` | Registered in the pre-allocated buffers of `FormUtilsClient`. Texturing `ENTITY_GLINT_TEXTURING` (scale 0.16) or `GLINT_TEXTURING` (scale 8). |
+| Redraw executors | `ModelSurfaceColorPass`, `ColorLimbDraw`, `VanillaFormColorPass`, flat-form renderers | The glow and luminous paint are redraws inside the pass of the form; the model is redrawn for a cubic or BOBJ limb with `restrictVisible` / a bone filter. |
+| Walk and table | `ModifierStackWalk`, `OutlinePlayback`, `OutlineTable`, `LimbReach` | Same stacks, order and per-modifier tick; limb sets through `ModifierTargetWeights#resolve`. |
+| Keyed link | `LinkKeyframeFactory`, `ColorMaskModifier#texture` (C10b) | A `ValueLink` that is animatable but not a variable. |
+| Iris | `IrisArmorHooks`, `BBSRendering#isIrisShadersEnabled` | A pack replaces the vanilla glint program by its own. |
+
+**Vanilla glint (1.21.1, from memory, to be verified in G0):** texture `enchanted_glint_item.png` (items, blocks) or `enchanted_glint_entity.png` (entities, armor), colour baked in the PNG; texture matrix = translation `(-f, g)` with `f = (ms * speed * 8 % 110000) / 110000` and `g = (ms * speed * 8 % 30000) / 30000`, rotation 10 degrees about Z, scale 8 (item layers) or 0.16 (entity and armor layers); the glint strength option goes in as the `GlintAlpha` uniform; blend `SRC_COLOR, ONE` (additive, colour squared); depth test equal, no depth write; not lit by the lightmap (fullbright); fog applies. `speed` and strength come from the accessibility options (defaults 0.5 and 0.75).
+
+## 4. Decisions
+
+| # | Decision |
+|---|---|
+| D-G1 | **Own capability, not the colour family.** A new type with an `IGlintModifier` capability and a `GlintTable`, collected by a `GlintPlayback` on `ModifierStackWalk`. Masks of the Color Mask do not apply to it. |
+| D-G2 | **Scopes** FORM and LIMB. No Replay (nothing to bind). |
+| D-G3 | **Two render paths.** *Without a shader pack:* the vanilla glint layer while every parameter has its vanilla value, and an own program (the `soft_armor_glint` precedent) when `darkness`, `blend` or the alpha mask need it. *With a shader pack:* always the vanilla glint layer, so the program is the pack's and the glint glows (or not) as an enchanted item does in that pack. The own program is never used with a pack. |
+| D-G4 | **Defaults equal vanilla.** A new modifier draws the glint of an enchanted item: same texture, matrix, blend, depth and fullbright. The texture, scale and layer follow the **family of the form**: item layers (scale 8) on Block and Item forms, entity layers (scale 0.16) on models and the rest. |
+| D-G5 | **Parameters** in section 5. `speed` and `intensity` are **multipliers** (default 1) over the accessibility options of the player while the setting `glint_follow_player_options` is on (default **on**). With it off they are absolute: vanilla defaults 0.5 and 0.75 times the parameter. |
+| D-G6 | **Clock (`deterministic`).** An animatable boolean, **off by default**. Off: the glint uses the wall clock like vanilla and keeps moving with the timeline paused. On: it uses the tick of the modifier, so scrubbing and export are reproducible and a pause freezes it. Toggling mid-timeline can make the pattern jump (the two clocks have different phases); documented, not hidden. |
+| D-G7 | **Stacking, no cap.** Several Glint modifiers on a form or limb each draw their own pass, in stack order, with their own texture, speed, colour. No limit by design: the user accepts the cost. The table keeps every contribution. |
+| D-G8 | **Form-scope propagation (`geometry_only`).** A checkbox in the FORM scope, **on by default**: the glint covers only the limbs that have geometry (cubes, meshes). The limbs that only position items, armor or similar (no geometry) get none, so an enchanted armor does not receive a second glint. Off: it also propagates to those limbs. The equivalent option for the LIMB scope waits for the new bone-tree options of all modifiers (G11). |
+| D-G9 | **Vanilla glint is the user's choice.** There is no "keep or replace vanilla glint" parameter. A user who does not want a double glint does not apply the modifier to an enchanted item or body part (or leaves `geometry_only` on). |
+| D-G10 | **Soft forms.** Depth test less-or-equal instead of equal (the precedent of the soft armor), and the glint follows the opacity of the form with the cut-off of `SoftArmorPolicy` (`glintFactor`). |
+| D-G11 | **Forms.** Models (cubic and BOBJ), Block, Item, Structure, Billboard, Extruded and Framebuffer. **Mobs** (FORM scope only) and **Label** come last, after a research phase that may find them infeasible (G9). **Trail** is out (not a solid form). Equipment and armor of a model are reached only through limbs without geometry (D-G8). |
+| D-G12 | **Pack limits are shown.** `darkness` and `blend` are marked with a leading `*` and a tooltip "Only if the shader pack supports it" (22 languages). With a pack they have no effect (the pack decides emission and blend); `speed`, `scale`, `angle`, `color` and `intensity` go through the texture matrix and the colour modulator and may be ignored by a pack. Iris support stays limited to Complementary Reimagined r5.8.1, as in D-C12. |
+| D-G13 | **Variables.** Every animatable parameter is a declared variable (contract item 12), except `texture` (a link), as in C10b. `blend`, `geometry_only` are not keyed. No rainbow parameter: a Variables rule on `color_r/g/b` already gives a hue cycle. |
+| D-G14 | **Raise the colour caps (G8).** The limit of 4 glows and 4 luminous paints (planner only) is removed. The limit of 4 shader effects per group and 4 masks per effect (arrays in the shader, D-C19) becomes a setting `color_effect_limit`, minimum 4 (nothing saved exceeds 4, since the UI refused a fifth), maximum to be set by the measurement of G8. |
+
+## 5. Parameters
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `enabled` | bool (package row) | on | As every modifier. |
+| `intensity` | float, keyed | 1 | Multiplier of the glint strength. |
+| `speed` | float, keyed | 1 | Multiplier of the scroll speed. |
+| `scale` | float, keyed | 1 | Multiplier of the family scale (8 or 0.16). |
+| `angle` | float (degrees), keyed | 10 | Rotation of the pattern, as vanilla. |
+| `phase` | float, keyed | 0 | Offset of the clock. |
+| `color_r/g/b/a` | float, keyed | 1 | Tint on the texture (the Outline precedent D-O8). |
+| `deterministic` | bool, keyed (hold) | off | D-G6. |
+| `darkness` * | float 0 to 1, keyed | 1 | 1 = not lit, like vanilla; 0 = lit by the light of the form. |
+| `blend` * | enum, not keyed | vanilla | Vanilla (squared additive), additive, screen. |
+| `texture` | link, keyed, not a variable | vanilla | Another glint image; its layer is cached per image. |
+| `geometry_only` | bool, not keyed | on | FORM scope only (D-G8). |
+
+`*` only without a shader pack. `envelope`: decided in G1 (honoured only if it is meaningful for `intensity`).
+
+## 6. Layers
+
+- **Domain (main, zero `net.minecraft`):** `GlintModifier` + type, `GlintStyle` (the resolved parameters of one layer), `GlintTable` (limb to a list of styles, order kept, no limit), `GlintClock` rules (wall vs tick, phase, the multipliers as pure functions), the capability `IGlintModifier`, `GlintPlayback` (walk).
+- **Adapters (client):** `GlintLayers` (the vanilla layers by family, texture and depth variant, cached), `GlintPass` (the texture matrix and colour for a layer, the redraw of a form or limb), `GlintLimbDraw` (the split by limb, reusing the machinery of `ColorLimbDraw`), the own program `enchant_glint` (no pack), one executor call per form family, panel and descriptor.
+- **Settings:** `glint_follow_player_options` (default on) and `color_effect_limit` (G8).
+- **Order and Trail:** the table is a snapshot taken when the form is submitted to draw (soft and No-shading queues), as in D-C20; Trail copies keep the glint with the opacity of the copy.
+
+## 7. Phases
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **G0** | **Low** | Read-only. Verify the vanilla glint values in the sources (matrix, scales, blend, depth, options, `GlintAlpha`). Which Iris program each layer (item, entity, armor) reaches and whether the colour modulator and alpha arrive. How a vanilla layer is drawn over BBS geometry with depth equal, and in the soft queue. How Item and Block forms draw their own glint today. Where `deterministic` finds its tick in the form editor. Results written here. | The unknowns of sections 3 and 4 are answered and D-G3 is confirmed or corrected. |
+| **G1** | **Medium** | Domain only: `GlintModifier` and type (registered, serializable), `GlintStyle`, `GlintTable`, `GlintClock`, the capability and the walk, the exposed variables, strings of types and variables (22 languages), pure check. | The check covers the table (order, no limit), the clock (wall, tick, phase, multipliers, settings on/off) and a round trip. |
+| **G2** | **High** | Render on model forms, FORM scope, cubic models, vanilla layer, defaults identical to vanilla, the clock, `geometry_only`, panel and descriptor with the section strings. | A cubic model with a default Glint looks like an enchanted item next to it. |
+| **G3** | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
+| **G4** | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
+| **G5** | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
+| **G6** | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
+| **G7** | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
+| **G8** | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
+| **G9** | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
+| **G10** | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
+| **G11** | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
+| **G12** | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
+
+## 8. Verification (every phase adds its own to this list)
+
+- Default Glint next to an enchanted item of the same family: same texture, speed, scale, colour, fullbright, with and without a shader pack.
+- Timeline paused with `deterministic` off (the glint keeps moving) and on (it freezes; scrubbing is reproducible).
+- Speed and intensity with `glint_follow_player_options` on and off, and with the accessibility options changed.
+- An enchanted armor on a model form with `geometry_only` on (one glint) and off (two).
+- Several stacked glints; a glint on a soft form fading with the opacity; Trail copies.
+- Picking and the Iris shadow pass draw no glint.
+- With a pack: `darkness` and `blend` marked with `*` and without effect; the rest through the pack.
+- Language switching of every new label and tooltip.
+
+## 9. Risks and open points
+
+- **Depth equal over BBS geometry:** the pass must repeat the geometry with the exact transforms of the base pass; soft forms use less-or-equal (D-G10). G0 and G2 prove it.
+- **Which Iris program a layer reaches** and whether a pack honours colour and alpha: unverified until G0 and G5.
+- **Cost of unlimited stacks:** one extra pass per glint on each covered limb; accepted by D-G7. Limb-scope glints redraw only their limbs.
+- **Clock switch:** toggling `deterministic` mid-timeline jumps the pattern (D-G6).
+- **Mobs and Label** may turn out infeasible (G9).
+- **G8** touches the colour shader and the Iris AST adapter, the riskiest piece of the colour work; it goes after the glint is working.
+- **Translations:** every new key in the 22 languages with real translations, reviewed per language; uncertain ones are reported.
