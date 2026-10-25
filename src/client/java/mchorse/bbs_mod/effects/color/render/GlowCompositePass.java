@@ -71,6 +71,9 @@ final class GlowCompositePass implements AutoCloseable
                 GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 state.restoreViewport();
                 RenderSystem.enableBlend();
+                /* The program writes the light in rgb and 0 in alpha, to be added; the blend of its json is not applied by the
+                 * game, and the default one would multiply the light by that alpha and add nothing. */
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
                 ShaderProgram composite = BBSShaders.getGlowComposite();
                 RenderSystem.setShaderTexture(0, this.horizontal.buffer.getMainTexture().id);
                 composite.getUniform("Direction").set(0F, radius / height);
