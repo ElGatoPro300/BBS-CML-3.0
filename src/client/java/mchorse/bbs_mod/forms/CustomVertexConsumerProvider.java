@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -39,6 +41,81 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     private boolean ui;
     private boolean doubleSided;
     private RenderPassState drawState;
+    private RenderPipeline pipelineOverride;
+    private Boolean depthWriteOverride;
+    private Boolean depthTestOverride;
+    private Boolean colorWriteOverride;
+    private boolean blendOverride;
+
+    public final class LayerScope implements AutoCloseable
+    {
+        private final RenderPipeline pipeline = CustomVertexConsumerProvider.this.pipelineOverride;
+        private final Boolean depthTest = CustomVertexConsumerProvider.this.depthTestOverride;
+        private final Boolean depth = CustomVertexConsumerProvider.this.depthWriteOverride;
+        private final Boolean color = CustomVertexConsumerProvider.this.colorWriteOverride;
+        private final boolean blend = CustomVertexConsumerProvider.this.blendOverride;
+
+        private LayerScope(RenderPipeline pipeline, Boolean depth, Boolean color, boolean blend, Boolean depthTest)
+        {
+            if (pipeline != null)
+            {
+                CustomVertexConsumerProvider.this.pipelineOverride = pipeline;
+            }
+            if (depth != null)
+            {
+                CustomVertexConsumerProvider.this.depthWriteOverride = depth;
+            }
+            if (color != null)
+            {
+                CustomVertexConsumerProvider.this.colorWriteOverride = color;
+            }
+            if (depthTest != null)
+            {
+                CustomVertexConsumerProvider.this.depthTestOverride = depthTest;
+            }
+            CustomVertexConsumerProvider.this.blendOverride |= blend;
+        }
+
+        @Override
+        public void close()
+        {
+            CustomVertexConsumerProvider.this.pipelineOverride = this.pipeline;
+            CustomVertexConsumerProvider.this.depthWriteOverride = this.depth;
+            CustomVertexConsumerProvider.this.depthTestOverride = this.depthTest;
+            CustomVertexConsumerProvider.this.colorWriteOverride = this.color;
+            CustomVertexConsumerProvider.this.blendOverride = this.blend;
+        }
+    }
+
+    public LayerScope withLayerState(RenderPipeline pipeline, Boolean depthWrite, Boolean colorWrite, boolean blend)
+    {
+        return this.withLayerState(pipeline, depthWrite, colorWrite, blend, null);
+    }
+
+    public LayerScope withLayerState(RenderPipeline pipeline, Boolean depthWrite, Boolean colorWrite, boolean blend, Boolean depthTest)
+    {
+        return new LayerScope(pipeline, depthWrite, colorWrite, blend, depthTest);
+    }
+
+    public RenderPipeline resolvePipeline(RenderPipeline source)
+    {
+        if (this.drawState == null)
+        {
+            return source;
+        }
+
+        RenderPipeline program = source.getVertexFormatBinding(0).contains("Color") ? this.pipelineOverride : null;
+
+        if (program == null && this.depthWriteOverride == null && this.colorWriteOverride == null && this.depthTestOverride == null && !this.blendOverride)
+        {
+            return source;
+        }
+
+        return PipelineVariants.get(source, program,
+            this.depthWriteOverride == null ? (source.getDepthStencilState() != null && source.getDepthStencilState().writeDepth()) : this.depthWriteOverride,
+            this.colorWriteOverride == null ? (source.getColorTargetStates().get(0).writeMask() != 0) : this.colorWriteOverride,
+            this.blendOverride, this.depthTestOverride);
+    }
 
     public void restoreDrawTarget()
     {
@@ -158,7 +235,9 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                 drawLayer(layer);
                 ModelOutlineRenderer.get().captureLayer(buffer);
                 this.restoreDrawTarget();
-                ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided());
+                RenderPipeline pipeline = this.resolvePipeline(layer.pipeline());
+                GlStateManager._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
+                ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
             }
         }
         finally

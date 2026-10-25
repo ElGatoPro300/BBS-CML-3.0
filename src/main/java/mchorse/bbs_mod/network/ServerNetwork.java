@@ -7,6 +7,7 @@ import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
+import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -52,6 +53,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -101,6 +103,7 @@ public class ServerNetwork
     public static final Identifier SERVER_ZOOM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s12");
     public static final Identifier SERVER_PAUSE_FILM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s13");
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s14");
+    public static final Identifier SERVER_SET_GAME_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -140,6 +143,7 @@ public class ServerNetwork
         registerC2S(SERVER_ZOOM);
         registerC2S(SERVER_PAUSE_FILM);
         registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
+        registerC2S(SERVER_SET_GAME_MODE);
 
         registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
         registerS2C(CLIENT_PLAYER_FORM_PACKET);
@@ -173,6 +177,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
     public record BufPayload(byte[] data, CustomPacketPayload.Type<BufPayload> id) implements CustomPacketPayload
@@ -339,6 +344,30 @@ public class ServerNetwork
             RepositoryOperation op = RepositoryOperation.values()[packetByteBuf.readInt()];
             FilmManager films = BBSMod.getFilms();
 
+            if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
+            {
+                String source = switch (op)
+                {
+                    case RENAME, RENAME_FOLDER -> data.getString("from");
+                    case ADD_FOLDER, DELETE_FOLDER -> data.getString("folder");
+                    default -> data.getString("id");
+                };
+                String destination = op == RepositoryOperation.RENAME || op == RepositoryOperation.RENAME_FOLDER ? data.getString("to") : source;
+                FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUUID(), op, source, destination);
+
+                BBSMod.events.post(event);
+
+                if (event.isRejected())
+                {
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+            }
+
             if (op == RepositoryOperation.LOAD)
             {
                 String id = data.getString("id");
@@ -357,15 +386,21 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.SAVE)
             {
-                films.save(data.getString("id"), data.getMap("data"));
+                boolean saved = films.save(data.getString("id"), data.getMap("data"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(saved));
             }
             else if (op == RepositoryOperation.RENAME)
             {
-                films.rename(data.getString("from"), data.getString("to"));
+                boolean renamed = films.rename(data.getString("from"), data.getString("to"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE)
             {
-                films.delete(data.getString("id"));
+                boolean deleted = films.delete(data.getString("id"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
             else if (op == RepositoryOperation.KEYS)
             {
@@ -669,6 +704,41 @@ public class ServerNetwork
         {
             sendPauseFilm(playerEntity, filmId);
         }
+    }
+
+    /**
+     * The Film editor changes the game mode of its player without chat feedback
+     */
+    private static void handleSetGameModePacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
+    {
+        int modeId = buf.readVarInt();
+        int flying = buf.isReadable() ? buf.readVarInt() : -1;
+
+        if (!PermissionUtils.arePanelsAllowed(server, player))
+        {
+            return;
+        }
+
+        GameType mode = GameType.byId(modeId);
+
+        if (mode == null)
+        {
+            return;
+        }
+
+        server.execute(() ->
+        {
+            if (player.gameMode.getGameModeForPlayer() != mode)
+            {
+                player.setGameMode(mode);
+            }
+
+            if (flying >= 0)
+            {
+                player.getAbilities().flying = flying == 1 && player.getAbilities().mayfly;
+                player.onUpdateAbilities();
+            }
+        });
     }
 
     private static void handleApplyFilmPlayerSettings(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)

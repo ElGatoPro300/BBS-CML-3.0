@@ -70,10 +70,15 @@ public final class PlayerAnimationChannels
         this.insert(this.strideDistance, tick, stride);
     }
 
+    public boolean isEmpty()
+    {
+        return this.pose.isEmpty() && this.actions.getChannels().stream().allMatch(KeyframeChannel::isEmpty);
+    }
+
     public void apply(int tick, IEntity entity)
     {
         /* Old recordings keep the previous locomotion and action-clip behavior. */
-        if (this.pose.isEmpty() && this.actions.getChannels().stream().allMatch(KeyframeChannel::isEmpty))
+        if (this.isEmpty())
         {
             entity.setPlayerAnimationState(null);
 

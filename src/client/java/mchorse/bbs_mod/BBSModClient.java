@@ -41,6 +41,8 @@ import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
+import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
@@ -67,6 +69,7 @@ import mchorse.bbs_mod.resources.packs.URLRepository;
 import mchorse.bbs_mod.resources.packs.URLSourcePack;
 import mchorse.bbs_mod.resources.packs.URLTextureErrorCallback;
 import mchorse.bbs_mod.selectors.EntitySelectors;
+import mchorse.bbs_mod.settings.SettingsThread;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -87,6 +90,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.MinecraftSourcePack;
 import mchorse.bbs_mod.video.VideoManager;
 
@@ -122,6 +126,8 @@ public class BBSModClient implements ClientModInitializer
     private static final TrackPresentationRegistry trackPresentations = new TrackPresentationRegistry();
 
     private static TextureManager textures;
+    private static final SoftTransparency softTransparency = new SoftTransparency();
+    private static final ShadowCasters shadowCasters = new ShadowCasters();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -190,6 +196,16 @@ public class BBSModClient implements ClientModInitializer
     public static TextureManager getTextures()
     {
         return textures;
+    }
+
+    public static ShadowCasters getShadowCasters()
+    {
+        return shadowCasters;
+    }
+
+    public static SoftTransparency getSoftTransparency()
+    {
+        return softTransparency;
     }
 
     public static FramebufferManager getFramebuffers()
@@ -442,8 +458,6 @@ public class BBSModClient implements ClientModInitializer
 
         l10n.reload();
 
-        File parentFile = BBSMod.getSettingsFolder().getParentFile();
-
         particles = new ParticleManager(() -> new File(BBSMod.getAssetsFolder(), "particles"));
 
         BBSMod.events.post(new RegisterModelLoadersEvent());
@@ -451,7 +465,7 @@ public class BBSModClient implements ClientModInitializer
 
         models = new ModelManager(provider);
         formCategories = new FormCategories();
-        screenshotRecorder = new ScreenshotRecorder(new File(parentFile, "screenshots"));
+        screenshotRecorder = new ScreenshotRecorder(BBSMod.getLocalPath("screenshots"));
         videoRecorder = new VideoRecorder();
         selectors = new EntitySelectors();
         selectors.read();
@@ -459,7 +473,7 @@ public class BBSModClient implements ClientModInitializer
 
         BBSResources.init();
 
-        URLRepository repository = new URLRepository(new File(parentFile, "url_cache"));
+        URLRepository repository = new URLRepository(BBSMod.getRuntimePath("url_cache"));
 
         provider.register(new URLSourcePack("http", repository));
         provider.register(new URLSourcePack("https", repository));
@@ -473,6 +487,14 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterClientSettingsEvent());
 
         BBSSettings.language.postCallback((v, f) -> reloadLanguage(getLanguageKey()));
+        BBSSettings.shaderShadowDither.postCallback((v, f) ->
+        {
+            /* The patches are applied when the pack sources are read, so the pack is read again. */
+            if (BBSRendering.isIrisPresent())
+            {
+                IrisUtils.reloadShaders();
+            }
+        });
         BBSSettings.editorDisplayTime.postCallback((v, f) ->
         {
             if (dashboard != null && dashboard.getPanels().panel instanceof UIFilmPanel panel)
@@ -575,9 +597,18 @@ public class BBSModClient implements ClientModInitializer
         /* Fires inside the 26.3 main pass; WorldRendererMixin draws the stage once the pass closes. */
         LevelRenderEvents.AFTER_SOLID_FEATURES.register(SolidFeaturesStage::capture);
 
+        /* Item stacks with enchantments or armor trims only survive saving and loading with the registries of the world. */
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            BBSMod.setRegistryManager(handler.registryAccess());
+            BBSMod.setClientRegistryManager(handler.registryAccess());
+        });
+
         /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
+            BBSMod.setRegistryManager(null);
+            BBSMod.setClientRegistryManager(null);
             dashboard = null;
             films = new Films();
             this.stopVideoRecording();
@@ -613,6 +644,13 @@ public class BBSModClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register((client) ->
         {
             Minecraft mc = Minecraft.getInstance();
+
+            /* The join event can be missed after a resource reload or a dimension change. */
+            if (BBSMod.getRegistryManager() == null && client.level != null)
+            {
+                BBSMod.setRegistryManager(client.level.registryAccess());
+                BBSMod.setClientRegistryManager(client.level.registryAccess());
+            }
 
             if (mc.gui.screen() instanceof UIScreen screen)
             {
@@ -700,6 +738,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            SettingsThread.flush();
             if (videoRecorder != null)
             {
                 videoRecorder.close();
@@ -744,6 +783,7 @@ public class BBSModClient implements ClientModInitializer
         });
 
         BBSRendering.setup();
+        softTransparency.getScheduler().register();
 
         /* Network */
         ClientNetwork.setup();

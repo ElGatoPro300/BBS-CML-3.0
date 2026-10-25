@@ -4,9 +4,12 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormCategories;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.categories.RecentFormCategory;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.library.LibraryOrder;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 
@@ -96,19 +99,79 @@ public class UserFormSection extends FormSection
         {
             this.writeUserCategory(i, this.categories.get(i));
         }
+
+        this.parent.markDirty();
     }
 
     public void writeUserCategories(UserFormCategory formCategory)
     {
         int index = this.categories.indexOf(formCategory);
 
-        if (formCategory != null)
+        if (index >= 0)
         {
             this.writeUserCategory(index, formCategory);
+            this.parent.markDirty();
         }
     }
 
-    private void writeUserCategory(int index, FormCategory category)
+    public Form transferForm(FormCategory source, UserFormCategory destination, Form form, int insertionIndex)
+    {
+        if (!this.categories.contains(destination) || LibraryOrder.identityIndex(source.getForms(), form) < 0)
+        {
+            return null;
+        }
+
+        if (source instanceof UserFormCategory userSource && this.categories.contains(userSource))
+        {
+            List<Form> originalSource = new ArrayList<>(source.getForms());
+            List<Form> originalDestination = new ArrayList<>(destination.getForms());
+
+            if (LibraryOrder.transfer(source.getDirectForms(), destination.getDirectForms(), form, insertionIndex))
+            {
+                /* Persist the destination first so a failed source save cannot lose the form. */
+                if (!this.writeUserCategory(this.categories.indexOf(destination), destination)
+                    || source != destination && !this.writeUserCategory(this.categories.indexOf(userSource), source))
+                {
+                    source.getDirectForms().clear();
+                    source.getDirectForms().addAll(originalSource);
+
+                    if (source != destination)
+                    {
+                        destination.getDirectForms().clear();
+                        destination.getDirectForms().addAll(originalDestination);
+                    }
+
+                    this.writeUserCategory(this.categories.indexOf(destination), destination);
+                    return null;
+                }
+
+                this.parent.markDirty();
+            }
+
+            return form;
+        }
+
+        Form copy = FormUtils.copy(form);
+
+        if (copy == null)
+        {
+            return null;
+        }
+
+        destination.getDirectForms().add(Math.max(0, Math.min(insertionIndex, destination.getForms().size())), copy);
+
+        if (!this.writeUserCategory(this.categories.indexOf(destination), destination))
+        {
+            destination.getDirectForms().remove(LibraryOrder.identityIndex(destination.getForms(), copy));
+            return null;
+        }
+
+        this.parent.markDirty();
+
+        return copy;
+    }
+
+    private boolean writeUserCategory(int index, FormCategory category)
     {
         File file = getUserCategoriesFile(index);
 
@@ -117,11 +180,13 @@ public class UserFormSection extends FormSection
         try
         {
             DataToString.write(file, category.toData(), true);
+            return true;
         }
         catch (Exception e)
         {
             System.err.println("Failed to save user category: " + file.getAbsolutePath());
             e.printStackTrace();
+            return false;
         }
     }
 
@@ -148,6 +213,15 @@ public class UserFormSection extends FormSection
 
     public void removeUserCategory(UserFormCategory category)
     {
+        /* Keep child categories and their configured forms when removing a parent. */
+        for (UserFormCategory child : this.categories)
+        {
+            if (child.getParentId().equals(category.visible.getId()))
+            {
+                child.parentId.set(category.getParentId());
+            }
+        }
+
         File lastFile = getUserCategoriesFile(this.categories.size() - 1);
 
         if (lastFile.isFile())

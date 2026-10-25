@@ -29,6 +29,13 @@ public class PlayerUtils
             player.setYHeadRot(yaw);
             player.setYBodyRot(bodyYaw);
             player.setXRot(pitch);
+
+            /* Seed the previous angles to the same pose so the procedural/limb lerp
+             * does not snap from the pre-teleport look on the first look delta */
+            player.yRotO = yaw;
+            player.yHeadRotO = yaw;
+            player.yBodyRotO = bodyYaw;
+            player.xRotO = pitch;
         }
     }
 

@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.settings.values.base;
 
+import mchorse.bbs_mod.api.values.ValueEditBinding;
+import mchorse.bbs_mod.api.values.ValueEditHandler;
+import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
 import mchorse.bbs_mod.data.IDataSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -19,6 +22,7 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
     private boolean visible = true;
     private List<IValueListener> preCallbacks;
     private List<IValueListener> postCallbacks;
+    private ValueEditBinding editBinding;
 
     public static <T extends BaseValue> void edit(T value, Consumer<T> callback)
     {
@@ -120,6 +124,53 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
         return this.id;
     }
 
+    public ValueEditBinding bindEdits(ValueEditHandler handler)
+    {
+        if (this.getRoot() != this || this.editBinding != null)
+        {
+            throw new IllegalStateException("Edit binding requires an unbound root");
+        }
+
+        this.editBinding = new ValueEditBinding(this, handler);
+
+        return this.editBinding;
+    }
+
+    public ValueEditBinding getEditBinding()
+    {
+        return this.getRoot().editBinding;
+    }
+
+    public void releaseEdits(ValueEditBinding binding)
+    {
+        if (this.editBinding == binding)
+        {
+            this.editBinding = null;
+        }
+    }
+
+    public boolean delegateEdit(BaseType data, int flag, Origin origin)
+    {
+        ValueEditBinding binding = this.getEditBinding();
+
+        if (binding == null || binding.isApplying())
+        {
+            return false;
+        }
+
+        binding.delegate(this, data, flag, origin);
+
+        return true;
+    }
+
+    public void applyEditData(BaseType data, Origin origin)
+    {
+        if (!this.delegateEdit(data, IValueListener.FLAG_DEFAULT, origin))
+        {
+            this.fromData(data);
+        }
+    }
+
     public void resetCallbacks()
     {
         this.preCallbacks = this.postCallbacks = null;
@@ -142,6 +193,13 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
     @Override
     public void preNotify(BaseValue value, int flag)
     {
+        ValueEditBinding binding = this.getEditBinding();
+
+        if (binding != null && binding.isApplying())
+        {
+            return;
+        }
+
         IValueNotifier.super.preNotify(value, flag);
 
         if (this.preCallbacks != null)
@@ -162,6 +220,13 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
     @Override
     public void postNotify(BaseValue value, int flag)
     {
+        ValueEditBinding binding = this.getEditBinding();
+
+        if (binding != null && binding.isApplying())
+        {
+            return;
+        }
+
         IValueNotifier.super.postNotify(value, flag);
 
         if (this.postCallbacks != null)
@@ -247,6 +312,11 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
 
     public void copy(BaseValue value, int flag)
     {
+        if (value != null && this.getEditBinding() != null && this.delegateEdit(value.toData(), flag, Origin.LOCAL))
+        {
+            return;
+        }
+
         this.preNotify(flag);
 
         if (value != null)

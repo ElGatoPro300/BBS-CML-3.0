@@ -37,6 +37,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import io.netty.buffer.Unpooled;
@@ -550,6 +551,31 @@ public class ClientNetwork
         buf.writeUtf(filmId);
 
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PAUSE_FILM)));
+    }
+
+    /**
+     * Ask the server to change this client's game mode without chat feedback
+     */
+    public static void sendSetGameMode(GameType mode)
+    {
+        sendSetGameMode(mode, -1);
+    }
+
+    /**
+     * @param flying 1 or 0 to set the flying flag once the mode changed, -1 to leave it
+     */
+    public static void sendSetGameMode(GameType mode, int flying)
+    {
+        if (mode == null || Minecraft.getInstance().player == null)
+        {
+            return;
+        }
+
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+        buf.writeVarInt(mode.getId());
+        buf.writeVarInt(flying);
+        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_SET_GAME_MODE)));
     }
 
     public static void sendApplyFilmPlayerSettingsToPlayer(Film film)

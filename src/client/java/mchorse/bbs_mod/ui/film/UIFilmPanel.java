@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.events.FilmEditorDocumentEvent;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
@@ -94,6 +95,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
+    final FilmFlightLook flightLook = new FilmFlightLook(this);
     private FilmShellActions shellActions;
     FilmEditorTickLogic tickLogic;
     FilmTabVisibilityCoordinator tabVisibility;
@@ -721,9 +723,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void fill(Film data)
     {
+        Film previous = this.data;
+
         this.notifyServer(ActionState.STOP);
         super.fill(data);
         this.notifyServer(ActionState.RESTART);
+
+        if (previous != data)
+        {
+            BBSMod.events.post(new FilmEditorDocumentEvent(this, previous, data));
+        }
     }
 
     @Override
@@ -791,11 +800,25 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void undo()
     {
+        if (this.data != null && this.data.getEditBinding() != null)
+        {
+            this.data.getEditBinding().requestUndo();
+
+            return;
+        }
+
         if (this.data != null && this.undoHandler.getUndoManager().undo(this.data)) UIUtils.playClick();
     }
 
     public void redo()
     {
+        if (this.data != null && this.data.getEditBinding() != null)
+        {
+            this.data.getEditBinding().requestRedo();
+
+            return;
+        }
+
         if (this.data != null && this.undoHandler.getUndoManager().redo(this.data)) UIUtils.playClick();
     }
 
@@ -815,6 +838,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void setFlight(boolean flight)
     {
         this.lifecycle.setFlight(flight);
+    }
+
+    public FilmFlightLook getFlightLook()
+    {
+        return this.flightLook;
     }
 
     public Vector2i getLoopingRange()

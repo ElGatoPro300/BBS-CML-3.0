@@ -62,6 +62,7 @@ public class UIModelPoseEditor extends UIPoseEditor
         super.setLighting(transform, value);
         this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
+
     @Override
     protected void setTexture(PoseTransform transform, Link texture, boolean children)
     {
@@ -70,4 +71,19 @@ public class UIModelPoseEditor extends UIPoseEditor
         this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
+    @Override
+    protected void setNoshadingOpacity(PoseTransform transform, boolean value)
+    {
+        this.valuePose.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        super.setNoshadingOpacity(transform, value);
+        this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
+
+    @Override
+    protected void setArmorOpacity(PoseTransform transform, boolean value)
+    {
+        this.valuePose.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        super.setArmorOpacity(transform, value);
+        this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
 }

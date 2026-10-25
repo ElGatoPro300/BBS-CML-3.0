@@ -12,6 +12,11 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey STORAGE_HELP = L10n.lang("bbs.ui.storage.help");
+    public static final IKey STORAGE_ACTIVE = L10n.lang("bbs.ui.storage.active");
+    public static final IKey STORAGE_LOCAL = L10n.lang("bbs.ui.storage.local");
+    public static final IKey STORAGE_SAVE_FAILED = L10n.lang("bbs.ui.storage.save_failed");
+
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
@@ -550,6 +555,10 @@ public class UIKeys
     public static final IKey FILM_REPLAY_PICK_AXES_PREVIEW = L10n.lang("bbs.ui.film.replay.pick_axes_preview");
     public static final IKey FILM_REPLAY_RECORD = L10n.lang("bbs.ui.film.replay.record");
     public static final IKey FILM_REPLAY_RELATIVE_TOOLTIP = L10n.lang("bbs.ui.film.replay.relative-tooltip");
+    public static final IKey FILM_REPLAY_RELATIVE_ACTOR_DISABLED_TOOLTIP = L10n.lang("bbs.ui.film.replay.relative-actor-disabled-tooltip");
+    public static final IKey FILM_REPLAY_TRACK_INVULNERABLE = L10n.lang("bbs.ui.film.replay.track.invulnerable");
+    public static final IKey FORMS_EDITORS_GENERAL_FILM_INVULNERABLE = L10n.lang("bbs.ui.forms.editors.general.film_invulnerable");
+    public static final IKey FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.film_invulnerable-tooltip");
     public static final IKey FILM_REPLAY_REPLAY = L10n.lang("bbs.ui.film.replay.replay");
     public static final IKey FILM_REPLAY_SHADOW = L10n.lang("bbs.ui.film.replay.shadow");
     public static final IKey FILM_REPLAY_SHADOW_SIZE = L10n.lang("bbs.ui.film.replay.shadow_size");
@@ -580,6 +589,7 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.forms.categories.add_category-description");
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.categories.add_category-title");
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_category");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_SUBCATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_subcategory");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_COMMAND = L10n.lang("bbs.ui.forms.categories.context.copy_command");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_FORM = L10n.lang("bbs.ui.forms.categories.context.copy_form");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO = L10n.lang("bbs.ui.forms.categories.context.copy_to");
@@ -652,6 +662,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_HOTKEY = L10n.lang("bbs.ui.forms.editors.general.hotkey");
     public static final IKey FORMS_EDITORS_GENERAL_HP = L10n.lang("bbs.ui.forms.editors.general.hp");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING = L10n.lang("bbs.ui.forms.editors.general.lighting");
+    public static final IKey FORMS_EDITORS_NOSHADING_SHADERS = L10n.lang("bbs.ui.forms.editors.noshading_shaders");
+    public static final IKey FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.color_noshading_opacity-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.lighting-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED = L10n.lang("bbs.ui.forms.editors.general.movement_speed");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.movement_speed-tooltip");
@@ -683,6 +695,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY = L10n.lang("bbs.ui.forms.editors.model.armor_opacity");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.armor_opacity-tooltip");
+    public static final IKey POSE_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.pose.armor_opacity-tooltip");
     public static final IKey FORMS_EDITORS_MODEL_COLORS = L10n.lang("bbs.ui.forms.editors.model.colors");
     public static final IKey MODEL_COLOR_EFFECTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.color_effects.title");
     public static final IKey MODEL_COLOR_EFFECTS_RESET = L10n.lang("bbs.ui.forms.editors.model.color_effects.reset");
@@ -1063,6 +1078,13 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_KEYS_MOVE_TO = L10n.lang("bbs.ui.model_blocks.keys.move_to");
     public static final IKey MODEL_BLOCKS_KEYS_TELEPORT = L10n.lang("bbs.ui.model_blocks.keys.teleport");
     public static final IKey MODEL_BLOCKS_KEYS_TOGGLE_RENDERING = L10n.lang("bbs.ui.model_blocks.keys.toggle_rendering");
+    public static final IKey MODEL_BLOCKS_ARMOR_CHEST = L10n.lang("bbs.ui.model_blocks.armor.chest");
+    public static final IKey MODEL_BLOCKS_ARMOR_FEET = L10n.lang("bbs.ui.model_blocks.armor.feet");
+    public static final IKey MODEL_BLOCKS_ARMOR_HEAD = L10n.lang("bbs.ui.model_blocks.armor.head");
+    public static final IKey MODEL_BLOCKS_ARMOR_LEGS = L10n.lang("bbs.ui.model_blocks.armor.legs");
+    public static final IKey MODEL_BLOCKS_EQUIPMENT = L10n.lang("bbs.ui.model_blocks.equipment");
+    public static final IKey MODELS_ITEMS_MAIN = L10n.lang("bbs.ui.models.items.main");
+    public static final IKey MODELS_ITEMS_OFF = L10n.lang("bbs.ui.models.items.off");
     public static final IKey MODEL_BLOCKS_SHADOW = L10n.lang("bbs.ui.model_blocks.shadow");
     public static final IKey MODELS_GENERAL = L10n.lang("bbs.ui.models.general");
     public static final IKey OPEN_AUDIOS = L10n.lang("bbs.ui.open.audios");

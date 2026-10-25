@@ -11,6 +11,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -38,6 +39,8 @@ import java.util.List;
 /** Binds the engine's uniform blocks for retained BBS meshes without changing the render target. */
 public final class ShaderDrawScope implements AutoCloseable
 {
+    private static final ThreadLocal<Vector4f> COLOR = ThreadLocal.withInitial(() -> new Vector4f(1F));
+
     private final GlProgram shader;
     private final ProgramBindings bindings;
     private final boolean irisProgram;
@@ -48,6 +51,31 @@ public final class ShaderDrawScope implements AutoCloseable
 
     private record Binding(int slot, int buffer, long offset, long length)
     {}
+
+    /** The modulation of the current scoped draw, shared by retained meshes and vanilla layers. */
+    public static Vector4fc getColor()
+    {
+        return COLOR.get();
+    }
+
+    public static float[] getColorArray()
+    {
+        Vector4f color = COLOR.get();
+
+        return new float[] {color.x, color.y, color.z, color.w};
+    }
+
+    public static void setColor(float red, float green, float blue, float alpha)
+    {
+        if (red == 1F && green == 1F && blue == 1F && alpha == 1F)
+        {
+            COLOR.remove();
+        }
+        else
+        {
+            COLOR.set(new Vector4f(red, green, blue, alpha));
+        }
+    }
 
     public static Matrix4f readProjection()
     {
@@ -99,7 +127,7 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
         }
-        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), textureMatrix));
+        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), textureMatrix));
 
         for (int i = 0; i < this.samplers.length; i++)
         {
@@ -144,7 +172,7 @@ public final class ShaderDrawScope implements AutoCloseable
 
         if (slot >= 0)
         {
-            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f());
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), new Matrix4f());
             GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, slot,
                 ((GlGpuBufferAccessor) slice.buffer()).bbs$getId(), slice.offset(), slice.length());
         }

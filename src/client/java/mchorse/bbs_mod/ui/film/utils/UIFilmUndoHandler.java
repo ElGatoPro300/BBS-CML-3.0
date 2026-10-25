@@ -53,9 +53,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
         if (this.actionsTimer.checkReset())
         {
-            for (BaseValue syncData : this.syncData)
+            if (((UIFilmPanel) this.uiElement).getData() != null && ((UIFilmPanel) this.uiElement).getData().getEditBinding() == null)
             {
-                ClientNetwork.sendSyncData(((UIFilmPanel) this.uiElement).getData().getId(), syncData);
+                for (BaseValue syncData : this.syncData)
+                {
+                    ClientNetwork.sendSyncData(((UIFilmPanel) this.uiElement).getData().getId(), syncData);
+                }
             }
 
             this.syncData.clear();

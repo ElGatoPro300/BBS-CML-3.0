@@ -64,6 +64,7 @@ public class ValueColors extends BaseValue
         }
 
         ListType list = (ListType) data;
+        this.colors.clear();
 
         for (BaseType color : list)
         {

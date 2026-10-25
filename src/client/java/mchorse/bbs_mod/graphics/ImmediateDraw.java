@@ -62,7 +62,12 @@ public final class ImmediateDraw
      */
     public static void draw(MeshData buffer, RenderType layer, boolean doubleSided)
     {
-        RenderPipeline pipeline = layer.pipeline();
+        draw(buffer, layer, doubleSided, layer.pipeline());
+    }
+
+    /** Keeps the layer textures and transforms while applying scoped pipeline state. */
+    public static void draw(MeshData buffer, RenderType layer, boolean doubleSided, RenderPipeline pipeline)
+    {
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
         float offsetFactor = GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR);

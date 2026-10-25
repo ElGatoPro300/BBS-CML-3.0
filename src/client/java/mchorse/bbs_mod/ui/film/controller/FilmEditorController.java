@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
@@ -57,6 +58,19 @@ public class FilmEditorController extends BaseFilmController
 
         super.updateEntities(ticks);
 
+        /* Stubs do not update while paused. After a swipe ends, settle the stale hand
+         * swing so the wrapped progress cannot block the procedural idle */
+        if (!this.controller.isPlaying())
+        {
+            for (IEntity entity : this.getEntities().values())
+            {
+                if (entity instanceof StubEntity stub)
+                {
+                    stub.settleFinishedHandSwing();
+                }
+            }
+        }
+
         this.lastTick = ticks;
     }
 
@@ -105,8 +119,26 @@ public class FilmEditorController extends BaseFilmController
 
             int diff = Math.abs(this.lastTick - ticks);
 
+            /* With "Pause actor animations with timeline" off, actor replays keep
+             * animating in real time while the timeline is parked: one step per tick */
+            boolean live = replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
+            boolean runInPlace = live && BBSSettings.replayActorPausedRunInPlace.get();
+
+            if (live)
+            {
+                diff = Math.max(diff, 1);
+            }
+
             while (diff > 0)
             {
+                if (runInPlace)
+                {
+                    /* Feed the keyframed velocity as displacement, so the limb swing
+                     * keeps looping the run/walk of the keyframe under the playhead */
+                    entity.setPrevX(entity.getX() - entity.getVelocity().x);
+                    entity.setPrevZ(entity.getZ() - entity.getVelocity().z);
+                }
+
                 entity.update();
 
                 if (entity.getForm() != null)
@@ -117,6 +149,18 @@ public class FilmEditorController extends BaseFilmController
                 diff -= 1;
             }
         }
+    }
+
+    @Override
+    protected boolean isFirstPersonReplay(Replay replay)
+    {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldEmitReplayMotionFx(IEntity entity)
+    {
+        return !this.controller.isControlling() || entity != this.controller.getControlled();
     }
 
     @Override

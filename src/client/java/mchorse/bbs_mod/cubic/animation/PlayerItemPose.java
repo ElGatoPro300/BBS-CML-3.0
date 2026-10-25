@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.animation;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
@@ -38,6 +39,12 @@ public final class PlayerItemPose
 
     public static void applyConsumption(HumanoidModel<?> biped, IEntity target, float transition)
     {
+        /* Vanilla does not raise the arm while eating, so it is an optional addition */
+        if (BBSSettings.eatingArmAnimation == null || !BBSSettings.eatingArmAnimation.get())
+        {
+            return;
+        }
+
         PlayerAnimationState state = target.getPlayerAnimationState();
         ItemUseAnimation action = PlayerAnimationAdapter.getUseAction(target);
 

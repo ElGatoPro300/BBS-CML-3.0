@@ -5,27 +5,45 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.library.LibraryOrder;
 import mchorse.bbs_mod.forms.sections.FormSection;
+import mchorse.bbs_mod.forms.sections.UserFormSection;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
 import mchorse.bbs_mod.ui.forms.categories.UIFormSection;
 import mchorse.bbs_mod.ui.forms.categories.UIRecentFormCategory;
+import mchorse.bbs_mod.ui.forms.library.FormLibraryDragController;
+import mchorse.bbs_mod.ui.forms.library.UIFormLibraryGrid;
+import mchorse.bbs_mod.ui.forms.library.UIFormLibraryGrid.Entry;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 public class UIFormList extends UIElement
 {
@@ -44,6 +62,9 @@ public class UIFormList extends UIElement
     public final List<UIFormSection> sections = new ArrayList<>();
     public final List<UIFormCategory> categories = new ArrayList<>();
     private UIFormCategory recent;
+    public final FormLibraryDragController drag = new FormLibraryDragController(this);
+    public final UIFormLibraryGrid results;
+    private final List<Entry> matches = new ArrayList<>();
 
     private long lastUpdate;
     private int lastScroll;
@@ -55,6 +76,8 @@ public class UIFormList extends UIElement
         this.forms = new UIFormListScroll();
         this.forms.column(0).vertical().stretch().scroll().padding(8);
         this.forms.scroll.cancelScrolling();
+        this.results = new UIFormLibraryGrid(this, () -> this.matches, true);
+        this.results.setVisible(false);
 
         this.bar = new UIElement();
         this.bar.relative(this).x(0).y(0).w(1F).h(TOP_BAR_H);
@@ -77,7 +100,10 @@ public class UIFormList extends UIElement
         this.close = new UIIcon(Icons.CLOSE, this::close);
         this.close.wh(18, 18);
 
-        this.actions.add(this.edit, this.close);
+        UIIcon add = new UIIcon(Icons.ADD, (button) -> this.createCategory(null));
+        add.tooltip(UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, Direction.BOTTOM);
+        add.wh(18, 18);
+        this.actions.add(add, this.edit, this.close);
 
         this.bar.add(new UIRenderable(this::renderTopBarBackground), this.search, this.actions);
         this.forms.relative(this).x(0).y(TOP_BAR_H + 4).w(1F).h(1F, -(TOP_BAR_H + 4));
@@ -124,7 +150,7 @@ public class UIFormList extends UIElement
         else
         {
             context.batcher.icon(Icons.POSE, Colors.setA(Colors.WHITE, 0.35F), leftX, centerY - 8);
-            context.batcher.textShadow("No Morph", leftX + 22, centerY - font.getHeight() / 2, Colors.setA(Colors.WHITE, 0.35F));
+            context.batcher.textShadow(UIKeys.GENERAL_NONE.get(), leftX + 22, centerY - font.getHeight() / 2, Colors.setA(Colors.WHITE, 0.35F));
         }
 
         /* Center: Search field chrome */
@@ -148,8 +174,25 @@ public class UIFormList extends UIElement
 
     public void setupForms(FormCategories formCategories)
     {
+        Form selected = this.getSelected();
+        int scroll = (int) this.forms.scroll.getScroll();
+        Map<FormSection, String> folders = new HashMap<>();
+        Map<FormSection, String> opened = new HashMap<>();
+
+        for (UIFormSection section : this.sections)
+        {
+            folders.put(section.section, section.getFolderId());
+
+            if (section.drawer.isOpen() && section.drawer.getCategory() != null)
+            {
+                opened.put(section.section, section.drawer.getCategory().category.visible.getId());
+            }
+        }
+
+        this.drag.cancel();
         this.sections.clear();
         this.categories.clear();
+        this.recent = null;
         this.forms.removeAll();
 
         for (FormSection section : formCategories.getSections())
@@ -173,6 +216,8 @@ public class UIFormList extends UIElement
                     this.recent = card;
                 }
             }
+
+            uiSection.restore(folders.getOrDefault(section, ""), opened.get(section));
         }
 
         if (!this.sections.isEmpty())
@@ -180,8 +225,69 @@ public class UIFormList extends UIElement
             this.sections.get(this.sections.size() - 1).marginBottom(40);
         }
 
-        this.resize();
+        this.forms.add(this.results);
+        this.search(this.search.getText());
         this.lastUpdate = formCategories.getLastUpdate();
+
+        if (selected != null)
+        {
+            this.setSelected(selected);
+        }
+
+        this.lastScroll = scroll;
+    }
+
+    public void createCategory(UserFormCategory parent)
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIPromptOverlayPanel(
+            UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_TITLE,
+            UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION,
+            (name) ->
+            {
+                if (name.trim().isEmpty())
+                {
+                    return;
+                }
+
+                FormCategories library = BBSModClient.getFormCategories();
+                UserFormSection section = library.getUserForms();
+                UserFormCategory category = new UserFormCategory(IKey.constant(name.trim()),
+                    library.visibility.get(UUID.randomUUID().toString()), section);
+
+                category.parentId.set(parent == null ? "" : parent.visible.getId());
+                section.addUserCategory(category);
+                this.setupForms(library);
+
+                for (UIFormSection uiSection : this.sections)
+                {
+                    if (uiSection.section == section)
+                    {
+                        uiSection.browse(category.getParentId());
+                    }
+                }
+            }
+        ));
+    }
+
+    public String categoryPath(UIFormCategory category)
+    {
+        String path = category.category.getProcessedTitle();
+        Set<String> visited = new HashSet<>();
+
+        while (category.section != null && visited.add(category.category.visible.getId()))
+        {
+            UIFormCategory parent = category.section.findCategory(category.category.getParentId());
+
+            if (parent == null)
+            {
+                break;
+            }
+
+            path = parent.category.getProcessedTitle() + " / " + path;
+            category = parent;
+        }
+
+        return path;
     }
 
     public void closeOtherDrawers(UIFormSection activeSection)
@@ -197,20 +303,83 @@ public class UIFormList extends UIElement
 
     private void search(String query)
     {
-        query = query.trim();
+        query = query.trim().toLowerCase(Locale.ROOT);
+        this.matches.clear();
+        this.results.setVisible(!query.isEmpty());
+
+        if (query.isEmpty())
+        {
+            this.results.h(0);
+
+            if (!this.sections.isEmpty())
+            {
+                this.sections.get(this.sections.size() - 1).marginBottom(40);
+            }
+        }
 
         for (UIFormCategory category : this.categories)
         {
-            category.search(query);
+            category.search("");
+
+            if (!query.isEmpty())
+            {
+                boolean matchesCategory = this.categoryPath(category).toLowerCase(Locale.ROOT).contains(query);
+
+                for (Form form : category.category.getForms())
+                {
+                    String modelId = form instanceof ModelForm model ? model.model.get() : "";
+
+                    if (matchesCategory || form.getDisplayName().toLowerCase(Locale.ROOT).contains(query)
+                        || form.getFormId().toLowerCase(Locale.ROOT).contains(query)
+                        || modelId.toLowerCase(Locale.ROOT).contains(query))
+                    {
+                        this.matches.add(new Entry(category, form));
+                    }
+                }
+            }
         }
 
         for (UIFormSection section : this.sections)
         {
-            section.setVisible(section.hasVisibleCards());
+            section.applyFolder();
+            section.updateLayout();
+            section.setVisible(query.isEmpty() && section.hasVisibleCards());
+        }
+
+        this.resize();
+        this.forms.scroll.scrollTo(0);
+    }
+
+    public void showCategoryDestinations()
+    {
+        this.results.setVisible(false);
+        this.results.h(0);
+
+        for (UIFormSection section : this.sections)
+        {
+            section.applyFolder();
             section.updateLayout();
         }
 
         this.resize();
+        this.forms.scroll.setScroll(0);
+    }
+
+    public void refreshSearch()
+    {
+        this.search(this.search.getText());
+    }
+
+    @Override
+    public void resize()
+    {
+        super.resize();
+
+        if (this.results != null && this.results.isVisible())
+        {
+            this.results.h(this.results.targetHeight());
+            this.forms.resize();
+        }
     }
 
     private void edit(UIIcon b)
@@ -271,7 +440,7 @@ public class UIFormList extends UIElement
 
         for (UIFormCategory category : this.categories)
         {
-            int index = category.category.getForms().indexOf(form);
+            int index = LibraryOrder.identityIndex(category.category.getForms(), form);
 
             if (index == -1)
             {
@@ -282,9 +451,9 @@ public class UIFormList extends UIElement
                 found = true;
                 category.select(category.category.getForms().get(index), false);
 
-                if (category.section != null && !category.section.isCategoryActive(category))
+                if (!this.results.isVisible() && category.section != null && !category.section.isCategoryActive(category))
                 {
-                    category.section.toggleCategory(category);
+                    category.section.reveal(category);
                 }
             }
         }
@@ -298,9 +467,26 @@ public class UIFormList extends UIElement
 
             if (this.recent.section != null && !this.recent.section.isCategoryActive(this.recent))
             {
-                this.recent.section.toggleCategory(this.recent);
+                this.recent.section.reveal(this.recent);
             }
         }
+    }
+
+    @Override
+    protected IUIElement childrenMouseReleased(UIContext context)
+    {
+        return this.drag.release(context) ? this : super.childrenMouseReleased(context);
+    }
+
+    @Override
+    public boolean subKeyPressed(UIContext context)
+    {
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
+        {
+            this.drag.cancel();
+        }
+
+        return super.subKeyPressed(context);
     }
 
     @Override
@@ -339,6 +525,8 @@ public class UIFormList extends UIElement
 
         BBSRendering.setupGuiEntityDiffuseLighting();
 
+        this.drag.update(context);
         super.render(context);
+        this.drag.render(context);
     }
 }

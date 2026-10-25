@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Manages temporary cache files for audio preview.
- * Cache files are stored in config/bbs/settings/audio_cache/ directory.
+ * Cache files use the instance/session runtime directory, never the shared library.
  */
 public class AudioCacheManager
 {

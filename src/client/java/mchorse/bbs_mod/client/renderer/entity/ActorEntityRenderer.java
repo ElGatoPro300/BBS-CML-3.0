@@ -38,6 +38,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     {
         super(ctx);
 
+        /* Private copies: the renderer moves and scales the parts, which must never reach the armor of vanilla players. */
         armorRenderer = new ArmorRenderer(
             new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ARMOR_STAND_ARMOR.legs())),
             new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ARMOR_STAND_ARMOR.chest()))

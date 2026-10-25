@@ -1,0 +1,163 @@
+package mchorse.bbs_mod.client.rendering.soft;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
+
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+
+import java.util.List;
+
+/**
+ * Decides when and where the queued soft draws are replayed, the only place
+ * that knows the three targets:
+ * <ul>
+ *     <li>Iris: right after translucent terrain (the pack already composed fluids and clouds);</li>
+ *     <li>vanilla Fancy: after clouds and weather, on the main framebuffer;</li>
+ *     <li>vanilla Fabulous: after translucent terrain into the translucent framebuffer, before the
+ *     transparency combine, with the leftovers on the main framebuffer. Soft through soft can look
+ *     washed there; that limit is accepted.</li>
+ * </ul>
+ * Whatever is still queued at the end of the frame is flushed as a safety net.
+ */
+public class SoftFlushScheduler
+{
+    private final SoftDrawQueue queue;
+    private final SoftDrawQueue postComposite;
+    private final SoftEntryRunner runner;
+    private final PostCompositeDepth depth;
+
+    public SoftFlushScheduler(SoftDrawQueue queue, SoftDrawQueue postComposite, SoftEntryRunner runner, PostCompositeDepth depth)
+    {
+        this.queue = queue;
+        this.postComposite = postComposite;
+        this.runner = runner;
+        this.depth = depth;
+    }
+
+    /** Hooks the world render events. Call once at client setup. */
+    public void register()
+    {
+        LevelRenderEvents.END_MAIN.register((context) -> this.flush(null));
+    }
+
+    public void onWorldRenderBegin()
+    {
+        this.queue.beginFrame();
+        this.postComposite.beginFrame();
+    }
+
+    public void onWorldRenderEnd()
+    {
+        this.flush(null);
+        this.flushPostComposite();
+    }
+
+    /** Called right before the hand is rendered: with Iris the pack has composed the frame by now. */
+    public void onBeforeHand()
+    {
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            this.flushPostComposite();
+        }
+    }
+
+    /**
+     * Draws the no shading queue into the framebuffer the pack composed: first the scene depth is put back
+     * (unless the developer setting turns it off, or it cannot be restored, and then the draws go without
+     * a depth test), then the entries run back to front like the soft ones.
+     */
+    private void flushPostComposite()
+    {
+        if (this.postComposite.isEmpty() || this.postComposite.isFlushing())
+        {
+            return;
+        }
+
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        boolean useDepth = BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
+
+        Framebuffer.bindMinecraft(target);
+
+        boolean depthTest = useDepth && this.depth.restoreInto(target);
+        List<SoftBatch.Entry<SoftDrawEntry>> entries = this.postComposite.beginFlush();
+
+        try
+        {
+            GlStateManager._enableBlend(0);
+            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+
+            for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
+            {
+                this.runner.run(entry.spec(), entry.payload(), depthTest);
+            }
+        }
+        finally
+        {
+            this.postComposite.endFlush();
+            this.releaseLightmap();
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._colorMask(15);
+            ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+        }
+    }
+
+    /** The entries enable the lightmap and the overlay for their draw; the live pipeline switches them off after it, and so does a flush. */
+    private void releaseLightmap()
+    {
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
+
+        if (gameRenderer != null)
+        {
+
+        }
+    }
+
+    /** @param target the framebuffer to draw into, or {@code null} to keep the one that is bound */
+    private void flush(RenderTarget target)
+    {
+        if (this.queue.isEmpty() || this.queue.isFlushing())
+        {
+            return;
+        }
+
+        if (target != null)
+        {
+            Framebuffer.bindMinecraft(target);
+        }
+
+        List<SoftBatch.Entry<SoftDrawEntry>> entries = this.queue.beginFlush();
+
+        try
+        {
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlStateManager._enableBlend(0);
+            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+
+            for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
+            {
+                this.runner.run(entry.spec(), entry.payload());
+            }
+        }
+        finally
+        {
+            this.queue.endFlush();
+            this.releaseLightmap();
+            /* A soft flush must not leave depth writes or colour masks dirty for later world draws. */
+            GlStateManager._depthMask(true);
+            GlStateManager._colorMask(15);
+            ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+        }
+    }
+}

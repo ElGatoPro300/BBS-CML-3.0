@@ -38,8 +38,10 @@ import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -51,6 +53,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public class UIDashboard extends UIBaseMenu
 {
@@ -370,6 +374,55 @@ public class UIDashboard extends UIBaseMenu
     }
 
     @Override
+    protected boolean handleControlCaptureMouse(int button, boolean pressed)
+    {
+        if (!(this.panels.panel instanceof UIFilmPanel filmPanel))
+        {
+            return false;
+        }
+
+        if (filmPanel.getFlightLook().isCapturing())
+        {
+            return true;
+        }
+
+        return pressed
+            ? filmPanel.getController().handleControlMousePress(button)
+            : filmPanel.getController().handleControlMouseRelease(button);
+    }
+
+    @Override
+    protected boolean shouldParkMouseWhileControlling()
+    {
+        return this.panels.panel instanceof UIFilmPanel filmPanel
+            && (filmPanel.getController().shouldParkUiMouse() || filmPanel.getFlightLook().isCapturing());
+    }
+
+    @Override
+    public boolean handleKey(int key, int scanCode, int action, int mods)
+    {
+        if (key == InputCodes.KEY_ESCAPE && action == InputCodes.PRESS
+            && this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().escape())
+        {
+            return true;
+        }
+
+        return super.handleKey(key, scanCode, action, mods);
+    }
+
+    @Override
+    public boolean mouseScrolled(int x, int y, double horizontal, double vertical)
+    {
+        if (this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().isCapturing())
+        {
+            this.orbit.scroll((int) vertical);
+            return true;
+        }
+
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
+
+    @Override
     public boolean canPause()
     {
         return this.panels.panel != null && this.panels.panel.canPause();
@@ -407,6 +460,8 @@ public class UIDashboard extends UIBaseMenu
 
         if (nextMenu != this)
         {
+            /* Any way of leaving (Escape, another screen) restores the game mode */
+            EditorSpectatorHelper.restore();
             this.panels.close();
         }
 
@@ -419,6 +474,7 @@ public class UIDashboard extends UIBaseMenu
     @Override
     protected void closeMenu()
     {
+        EditorSpectatorHelper.restore();
         super.closeMenu();
 
         if (!this.main.isVisible())
@@ -450,9 +506,17 @@ public class UIDashboard extends UIBaseMenu
         return this.panels.getPanel(clazz);
     }
 
+    /** Registers an addon menu using native popup, layout and localization behavior. */
+    public void registerMenu(String id, IKey label, BooleanSupplier visible,
+        Consumer<ContextMenuManager> builder)
+    {
+        this.menuBar.registerMenu(id, label, visible, builder);
+    }
+
     public void setPanel(UIDashboardPanel panel)
     {
         this.panels.setPanel(panel);
+        this.menuBar.resize();
     }
 
     @Override
