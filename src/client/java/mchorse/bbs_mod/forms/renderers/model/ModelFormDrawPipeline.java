@@ -215,6 +215,9 @@ public final class ModelFormDrawPipeline
     {
         return (geometry) -> () ->
         {
+            /* The texture the form was bound with: the glint is limited to its opaque texels */
+            int modelTexture = RenderSystem.getShaderTexture(0);
+
             ModelSurfaceColorPass.Draw draw = (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run();
 
             /* Picking and the shadow pass run no effect, so they need no split of the limbs either */
@@ -229,7 +232,7 @@ public final class ModelFormDrawPipeline
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
-            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, (selected, tint, illumination) ->
+            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
         };
     }

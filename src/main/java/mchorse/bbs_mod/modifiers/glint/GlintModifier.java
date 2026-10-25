@@ -40,6 +40,8 @@ public class GlintModifier extends Modifier implements IGlintModifier
     public final ValueFloat darkness = new ValueFloat("darkness", GlintStyle.DEFAULT_DARKNESS, 0F, 1F);
     /** Not keyed. */
     public final ValueString blend = new ValueString("blend", GlintBlend.VANILLA.id);
+    /** Not keyed. The space the glint texture is read in: the whole form or the UV of the model. */
+    public final ValueString mapping = new ValueString("mapping", GlintMapping.FORM.id);
     /** The glint image, keyed like the texture tracks of the forms; {@code null} is the one of vanilla. */
     public final ValueLink texture = new ValueLink(TEXTURE, null);
     /** Not keyed. Form scope: leave out the limbs without geometry, so armor and held items do not get a second glint. */
@@ -59,6 +61,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
         this.add(this.deterministic);
         this.add(this.darkness);
         this.add(this.blend);
+        this.add(this.mapping);
         this.add(this.texture);
         this.add(this.geometryOnly);
     }
@@ -115,6 +118,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
             tick,
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "darkness", tick, this.darkness.get()),
             GlintBlend.fromId(this.blend.get()),
+            GlintMapping.fromId(this.mapping.get()),
             ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get())
         );
     }

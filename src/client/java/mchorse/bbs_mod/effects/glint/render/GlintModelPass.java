@@ -1,15 +1,20 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
+import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -17,14 +22,16 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -52,11 +59,14 @@ public final class GlintModelPass
     /**
      * Draws the glints of the table.
      *
-     * @param model   the model of the form (cubic or BOBJ), to restrict a layer to its limbs
-     * @param opacity the opacity the form is drawn with, which fades the glint like the armor of a soft form
-     * @param draw    draws the geometry with the program it is given (the textures of the form must not be bound by it)
+     * @param model        the model of the form (cubic or BOBJ), to restrict a layer to its limbs
+     * @param root         the stack of the form before any limb moves it: the origin of the space of the form
+     * @param modelTexture the texture of the model (its alpha limits the glint to what the skin draws)
+     * @param light        the light of the form, which the glow in the dark mixes with
+     * @param opacity      the opacity the form is drawn with, which fades the glint like the armor of a soft form
+     * @param draw         draws the geometry with the program it is given (the textures of the form must not be bound by it)
      */
-    public static void render(GlintTable table, float opacity, GlintFamily family, Object model, ModelSurfaceColorPass.Draw draw)
+    public static void render(GlintTable table, float opacity, GlintFamily family, Object model, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
         if (table == null || BBSRendering.isIrisShadowPass())
         {
@@ -74,11 +84,11 @@ public final class GlintModelPass
 
             if (layer.whole())
             {
-                layer(faded, family, opacity, draw);
+                layer(faded, family, opacity, root, modelTexture, light, draw);
             }
             else
             {
-                limbs(layer.limbs(), model, () -> layer(faded, family, opacity, draw));
+                limbs(layer.limbs(), model, () -> layer(faded, family, opacity, root, modelTexture, light, draw));
             }
         }
     }
@@ -118,36 +128,150 @@ public final class GlintModelPass
         }
     }
 
-    private static void layer(GlintStyle style, GlintFamily family, float opacity, ModelSurfaceColorPass.Draw draw)
+    private static void layer(GlintStyle style, GlintFamily family, float opacity, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
+    {
+        /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
+         * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
+        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+        ShaderProgram own = BBSShaders.getEnchantGlint();
+
+        if (pack || own == null)
+        {
+            vanilla(style, family, opacity, light, draw);
+        }
+        else
+        {
+            own(style, family, root, modelTexture, light, own, draw);
+        }
+    }
+
+    /** The glint with the program of the game: depth equal, as vanilla, so it only shows where the model wrote depth. */
+    private static void vanilla(GlintStyle style, GlintFamily family, float opacity, int light, ModelSurfaceColorPass.Draw draw)
+    {
+        Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
+
+        try (UniformScope scope = new UniformScope(style))
+        {
+            bindGlintTexture(style, family);
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
+            RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
+
+            ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
+        }
+    }
+
+    /** The own program: limited to the opaque texels of the skin by its alpha, so the depth test only has to hide what is behind. */
+    private static void own(GlintStyle style, GlintFamily family, MatrixStack root, int modelTexture, int light, ShaderProgram program, ModelSurfaceColorPass.Draw draw)
+    {
+        try (UniformScope scope = new UniformScope(style))
+        {
+            bindGlintTexture(style, family);
+            RenderSystem.setShaderTexture(1, modelTexture);
+            blend(style.blend());
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
+
+            Matrix4f viewToForm = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
+
+            set(program, "ViewToForm", viewToForm);
+            set(program, "Mapping", style.mapping() == GlintMapping.FORM ? 1 : 0);
+            set(program, "Darkness", style.darkness());
+
+            ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
+        }
+    }
+
+    private static void blend(GlintBlend blend)
+    {
+        switch (blend)
+        {
+            case ADDITIVE -> RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            case SCREEN -> RenderSystem.blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            default -> RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+        }
+    }
+
+    /** The image of the glint in the first slot: the one of the style (repeating), or the one of vanilla for the family. */
+    private static void bindGlintTexture(GlintStyle style, GlintFamily family)
     {
         MinecraftClient client = MinecraftClient.getInstance();
-        Matrix4f matrix = GlintUniforms.matrix(style, family);
-        Identifier texture = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
-        Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
-        float previousAlpha = RenderSystem.getShaderGlintAlpha();
-        float[] previousColor = RenderSystem.getShaderColor().clone();
-        int tint = style.color();
 
-        try (RenderPassState state = new RenderPassState())
+        if (style.texture() != null)
         {
-            client.getTextureManager().getTexture(texture).setFilter(true, false);
-            RenderSystem.setShaderTexture(0, texture);
+            Texture texture = BBSModClient.getTextures().getTexture(style.texture());
+
+            BBSModClient.getTextures().bindTexture(texture);
+            GlStateManager._bindTexture(texture.id);
+            texture.setWrap(GL11.GL_REPEAT);
+
+            return;
+        }
+
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
+
+        client.getTextureManager().getTexture(id).setFilter(true, false);
+        RenderSystem.setShaderTexture(0, id);
+    }
+
+    private static void set(ShaderProgram program, String name, Matrix4f value)
+    {
+        GlUniform uniform = program.getUniform(name);
+
+        if (uniform != null)
+        {
+            uniform.set(value);
+        }
+    }
+
+    private static void set(ShaderProgram program, String name, int value)
+    {
+        GlUniform uniform = program.getUniform(name);
+
+        if (uniform != null)
+        {
+            uniform.set(value);
+        }
+    }
+
+    private static void set(ShaderProgram program, String name, float value)
+    {
+        GlUniform uniform = program.getUniform(name);
+
+        if (uniform != null)
+        {
+            uniform.set(value);
+        }
+    }
+
+    /**
+     * The state a glint draw changes and the render system keeps: blend, depth write, culling, the strength, the tint and
+     * the texture matrix. Everything is put back on close.
+     */
+    private static final class UniformScope implements AutoCloseable
+    {
+        private final RenderPassState state = new RenderPassState();
+        private final float previousAlpha = RenderSystem.getShaderGlintAlpha();
+        private final float[] previousColor = RenderSystem.getShaderColor().clone();
+
+        UniformScope(GlintStyle style)
+        {
+            int tint = style.color();
+
             RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             RenderSystem.depthMask(false);
-            RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
             RenderSystem.disableCull();
-            RenderSystem.setTextureMatrix(matrix);
             RenderSystem.setShaderGlintAlpha(GlintUniforms.strength(style));
             RenderSystem.setShaderColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
-
-            ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE), false);
         }
-        finally
+
+        @Override
+        public void close()
         {
             RenderSystem.resetTextureMatrix();
-            RenderSystem.setShaderGlintAlpha(previousAlpha);
-            RenderSystem.setShaderColor(previousColor[0], previousColor[1], previousColor[2], previousColor[3]);
+            RenderSystem.setShaderGlintAlpha(this.previousAlpha);
+            RenderSystem.setShaderColor(this.previousColor[0], this.previousColor[1], this.previousColor[2], this.previousColor[3]);
+            this.state.close();
         }
     }
 }

@@ -33,6 +33,7 @@ public class BBSShaders
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
+    private static ShaderProgram enchantGlint;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -65,6 +66,7 @@ public class BBSShaders
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
+        if (enchantGlint != null) enchantGlint.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -94,6 +96,7 @@ public class BBSShaders
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            enchantGlint = new ShaderProgram(factory, "enchant_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
             pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -158,6 +161,12 @@ public class BBSShaders
     public static ShaderProgram getSurfaceEmission(boolean darkening)
     {
         return darkening ? surfaceDarkening : surfaceEmission;
+    }
+
+    /** The enchantment glint of the Glint modifier on a model: masked by the texture of the model, with the glow in the dark and the form mapping. */
+    public static ShaderProgram getEnchantGlint()
+    {
+        return enchantGlint;
     }
 
     /** The enchantment glint masked by the armor texture, for the armor of soft forms. */

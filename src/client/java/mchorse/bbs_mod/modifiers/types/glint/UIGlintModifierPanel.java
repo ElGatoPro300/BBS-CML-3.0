@@ -7,6 +7,8 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.glint.GlintBlend;
+import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
@@ -15,10 +17,13 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
@@ -39,6 +44,11 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public static final IKey PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.phase");
     public static final IKey DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
     public static final IKey GEOMETRY_ONLY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only");
+    public static final IKey DARKNESS = L10n.lang("bbs.ui.forms.editors.modifiers.glint.darkness_label");
+    public static final IKey BLEND = L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend_label");
+    public static final IKey MAPPING = L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping_label");
+    public static final IKey SHADER_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.glint.shader_note");
+    public static final IKey MAPPING_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping_note");
     public static final IKey SELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry");
     public static final IKey SELECT_GEOMETRY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip");
     public static final IKey GEOMETRY_ONLY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip");
@@ -50,8 +60,12 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UITrackpad angle;
     public final UITrackpad phase;
     public final UIToggle deterministic;
+    public final UITrackpad darkness;
+    public final UICirculate blend;
+    public final UICirculate mapping;
     public final UIToggle geometryOnly;
     public final UIButton selectGeometry;
+    public final UIButton pickTexture;
 
     private GlintModifier glint;
     private boolean suppressColorSync;
@@ -76,6 +90,34 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.phase = this.floatTrackpad("phase", (m, v) -> m.phase.set(v));
         this.phase.limit(-GlintStyle.MAX_PHASE, GlintStyle.MAX_PHASE);
 
+        this.darkness = this.floatTrackpad("darkness", (m, v) -> m.darkness.set(v));
+        this.darkness.limit(0D, 1D);
+        this.darkness.tooltip(SHADER_NOTE);
+
+        /* Not keyed: they are stored on the modifier in a film too */
+        this.blend = new UICirculate((b) ->
+        {
+            if (this.glint != null)
+            {
+                this.glint.blend.set(GlintBlend.values()[b.getValue()].id);
+            }
+        });
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
+        this.blend.tooltip(SHADER_NOTE);
+
+        this.mapping = new UICirculate((b) ->
+        {
+            if (this.glint != null)
+            {
+                this.glint.mapping.set(GlintMapping.values()[b.getValue()].id);
+            }
+        });
+        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
+        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
+        this.mapping.tooltip(MAPPING_NOTE);
+
         this.deterministic = new UIToggle(DETERMINISTIC, false, (b) ->
         {
             if (this.glint == null)
@@ -91,6 +133,29 @@ public class UIGlintModifierPanel extends UIModifierPanel
             {
                 this.glint.deterministic.set(b.getValue());
             }
+        });
+
+        this.pickTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
+        {
+            if (this.glint == null)
+            {
+                return;
+            }
+
+            Link current = this.animatableSink != null ? this.animatableSink.readLink(GlintModifier.TEXTURE, this.glint.texture.get()) : this.glint.texture.get();
+
+            UITexturePicker.open(b.getContext(), current, (link) ->
+            {
+                /* In a film or a state the image is keyed at the playhead; in the form editor it is the stored one */
+                if (this.animatableSink != null)
+                {
+                    this.animatableSink.writeLink(GlintModifier.TEXTURE, link);
+                }
+                else
+                {
+                    this.glint.texture.set(link);
+                }
+            });
         });
 
         /* Not keyed: it only says which limbs the glint of the Form scope reaches */
@@ -148,6 +213,13 @@ public class UIGlintModifierPanel extends UIModifierPanel
             UI.labelRow(PHASE, this.phase),
             this.deterministic,
             this.geometryOnly
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "glint.look", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false,
+            this.pickTexture,
+            UI.labelRow(MAPPING, this.mapping),
+            UI.labelRow(DARKNESS, this.darkness),
+            UI.labelRow(BLEND, this.blend)
         ));
     }
 
@@ -233,6 +305,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.angle.setValue(this.read("angle", this.glint.angle.get()));
         this.phase.setValue(this.read("phase", this.glint.phase.get()));
         this.geometryOnly.setValue(this.glint.geometryOnly.get());
+        this.darkness.setValue(this.read("darkness", this.glint.darkness.get()));
+        this.blend.setValue(GlintBlend.fromId(this.glint.blend.get()).ordinal());
+        this.mapping.setValue(GlintMapping.fromId(this.glint.mapping.get()).ordinal());
         this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.glint.deterministic.get()) : this.glint.deterministic.get());
     }
 

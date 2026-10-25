@@ -18,9 +18,10 @@ import mchorse.bbs_mod.resources.Link;
  * @param tick          the tick the modifier was evaluated at (only read when {@code deterministic})
  * @param darkness      how much the glint ignores the light of the form, 1 is not dimmed like vanilla
  * @param blend         the blend (only the own program honours anything but the vanilla one)
+ * @param mapping       the space the glint texture is read in (only the own program honours the form one)
  * @param texture       the glint image, {@code null} for the one of vanilla
  */
-public record GlintStyle(float intensity, float speed, float scale, float angle, float phase, int color, boolean deterministic, float tick, float darkness, GlintBlend blend, Link texture)
+public record GlintStyle(float intensity, float speed, float scale, float angle, float phase, int color, boolean deterministic, float tick, float darkness, GlintBlend blend, GlintMapping mapping, Link texture)
 {
     public static final float DEFAULT_INTENSITY = 1F;
     public static final float MAX_INTENSITY = 10F;
@@ -35,11 +36,11 @@ public record GlintStyle(float intensity, float speed, float scale, float angle,
     public static final float DEFAULT_DARKNESS = 1F;
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
 
-    /** The style of an enchanted item. */
-    public static final GlintStyle DEFAULT = new GlintStyle(DEFAULT_INTENSITY, DEFAULT_SPEED, DEFAULT_SCALE, DEFAULT_ANGLE, 0F, DEFAULT_COLOR, false, 0F, DEFAULT_DARKNESS, GlintBlend.VANILLA, null);
+    /** The look of a default glint; reads the form space unless the modifier says otherwise. */
+    public static final GlintStyle DEFAULT = new GlintStyle(DEFAULT_INTENSITY, DEFAULT_SPEED, DEFAULT_SCALE, DEFAULT_ANGLE, 0F, DEFAULT_COLOR, false, 0F, DEFAULT_DARKNESS, GlintBlend.VANILLA, GlintMapping.FORM, null);
 
     /** A style with every number brought into its range (a non-finite one falls back to its default). */
-    public static GlintStyle of(float intensity, float speed, float scale, float angle, float phase, int color, boolean deterministic, float tick, float darkness, GlintBlend blend, Link texture)
+    public static GlintStyle of(float intensity, float speed, float scale, float angle, float phase, int color, boolean deterministic, float tick, float darkness, GlintBlend blend, GlintMapping mapping, Link texture)
     {
         return new GlintStyle(
             finite(intensity, DEFAULT_INTENSITY, 0F, MAX_INTENSITY),
@@ -52,6 +53,7 @@ public record GlintStyle(float intensity, float speed, float scale, float angle,
             finite(tick, 0F, -MAX_PHASE * 20F, MAX_PHASE * 20F),
             finite(darkness, DEFAULT_DARKNESS, 0F, 1F),
             blend == null ? GlintBlend.VANILLA : blend,
+            mapping == null ? GlintMapping.FORM : mapping,
             texture
         );
     }
@@ -74,7 +76,7 @@ public record GlintStyle(float intensity, float speed, float scale, float angle,
             return this;
         }
 
-        return new GlintStyle(this.intensity * factor, this.speed, this.scale, this.angle, this.phase, this.color, this.deterministic, this.tick, this.darkness, this.blend, this.texture);
+        return new GlintStyle(this.intensity * factor, this.speed, this.scale, this.angle, this.phase, this.color, this.deterministic, this.tick, this.darkness, this.blend, this.mapping, this.texture);
     }
 
     /** Whether it draws anything: some strength and a color that is not fully transparent. */

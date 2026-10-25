@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
@@ -35,7 +36,7 @@ public class GlintCheck
 
     private static GlintStyle style(float intensity, int color)
     {
-        return GlintStyle.of(intensity, 1F, 1F, 10F, 0F, color, false, 0F, 1F, GlintBlend.VANILLA, null);
+        return GlintStyle.of(intensity, 1F, 1F, 10F, 0F, color, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
     }
 
     private static boolean everythingStyles()
@@ -54,17 +55,18 @@ public class GlintCheck
     public static void main(String[] args)
     {
         /* Styles */
-        GlintStyle clamped = GlintStyle.of(99F, -99F, 1000F, 999F, 1E9F, 0xFFFFFFFF, false, 0F, 5F, null, null);
+        GlintStyle clamped = GlintStyle.of(99F, -99F, 1000F, 999F, 1E9F, 0xFFFFFFFF, false, 0F, 5F, null, null, null);
 
         check(clamped.intensity() == GlintStyle.MAX_INTENSITY && clamped.speed() == -GlintStyle.MAX_SPEED && clamped.scale() == GlintStyle.MAX_SCALE && clamped.angle() == GlintStyle.MAX_ANGLE && clamped.phase() == GlintStyle.MAX_PHASE && clamped.darkness() == 1F, "numbers are clamped to the range of the renderer");
         check(clamped.blend() == GlintBlend.VANILLA, "no blend falls back to the vanilla one");
-        check(GlintStyle.of(Float.NaN, Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, Float.NaN, 0xFFFFFFFF, false, Float.NaN, Float.NaN, GlintBlend.VANILLA, null).equals(GlintStyle.DEFAULT), "a non-finite number falls back to its default");
+        check(GlintStyle.of(Float.NaN, Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, Float.NaN, 0xFFFFFFFF, false, Float.NaN, Float.NaN, GlintBlend.VANILLA, GlintMapping.FORM, null).equals(GlintStyle.DEFAULT), "a non-finite number falls back to its default");
         check(GlintStyle.DEFAULT.isVisible() && !style(0F, 0xFFFFFFFF).isVisible() && !style(1F, 0x00FFFFFF).isVisible(), "no strength or a transparent color draws nothing");
         check(GlintStyle.DEFAULT.intensity() == 1F && GlintStyle.DEFAULT.speed() == 1F && GlintStyle.DEFAULT.scale() == 1F && GlintStyle.DEFAULT.angle() == 10F && GlintStyle.DEFAULT.phase() == 0F && GlintStyle.DEFAULT.color() == 0xFFFFFFFF && !GlintStyle.DEFAULT.deterministic() && GlintStyle.DEFAULT.darkness() == 1F && GlintStyle.DEFAULT.blend() == GlintBlend.VANILLA && GlintStyle.DEFAULT.texture() == null, "the default style is the glint of an enchanted item");
         check(GlintStyle.DEFAULT.faded(1F) == GlintStyle.DEFAULT && GlintStyle.DEFAULT.faded(0.25F).intensity() == 0.5F && !GlintStyle.DEFAULT.faded(0.01F).isVisible() && GlintStyle.DEFAULT.faded(0.25F).speed() == 1F, "a fading form scales the intensity like soft armor does, and a nearly hidden one has no glint");
 
         /* The enum and the families */
         check(GlintBlend.fromId("screen") == GlintBlend.SCREEN && GlintBlend.fromId("additive") == GlintBlend.ADDITIVE && GlintBlend.fromId("nonsense") == GlintBlend.VANILLA && GlintBlend.fromId(null) == GlintBlend.VANILLA, "blends are read by id and an unknown one is the vanilla blend");
+        check(GlintMapping.fromId("uv") == GlintMapping.UV && GlintMapping.fromId("form") == GlintMapping.FORM && GlintMapping.fromId(null) == GlintMapping.FORM && GlintStyle.DEFAULT.mapping() == GlintMapping.FORM && new GlintModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).mapping() == GlintMapping.FORM, "the glint reads the space of the whole form unless the modifier says the UV");
         check(GlintFamily.ITEM.scale(1F) == 8F && GlintFamily.ENTITY.scale(1F) == 0.16F && GlintFamily.ENTITY.scale(2F) == 0.32F, "the family gives the base scale of vanilla and the parameter multiplies it");
 
         /* The clock: the arithmetic of RenderPhase#setupGlintTexturing */
@@ -78,8 +80,8 @@ public class GlintCheck
         check(GlintClock.speedFactor(true, 0.8D, 2F) == 1.6D && GlintClock.speedFactor(false, 0.8D, 2F) == 1D && GlintClock.speedFactor(false, 0.8D, 1F) == 0.5D, "the speed follows the option of the player, or the vanilla default when not following");
         check(GlintClock.strength(true, 0.4D, 1F) == 0.4F && GlintClock.strength(false, 0.4D, 1F) == 0.75F && GlintClock.strength(true, 0.5D, 2F) == 1F, "the strength follows the option of the player, or the vanilla default when not following");
 
-        GlintStyle wallStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, false, 40F, 1F, GlintBlend.VANILLA, null);
-        GlintStyle tickStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, true, 40F, 1F, GlintBlend.VANILLA, null);
+        GlintStyle wallStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, false, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle tickStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, true, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
 
         check(GlintClock.timeMs(wallStyle, 1000L) == 3000L && GlintClock.timeMs(tickStyle, 1000L) == 2000L + 2000L, "the wall clock or the tick of the modifier (50 ms a tick) plus the phase in seconds");
         check(GlintClock.timeMs(tickStyle, 1000L) == GlintClock.timeMs(tickStyle, 999999L), "a deterministic glint does not depend on the wall clock");
@@ -143,7 +145,7 @@ public class GlintCheck
 
         List<String> animatable = type.getAnimatableParams();
 
-        check(animatable.containsAll(List.of("intensity", "speed", "scale", "angle", "phase", "color_r", "color_g", "color_b", "color_a", "deterministic", "darkness", "texture", "enabled")) && !animatable.contains("blend") && !animatable.contains("geometry_only"), "the numbers, the clock switch and the image are keyed; the blend and geometry only are not");
+        check(animatable.containsAll(List.of("intensity", "speed", "scale", "angle", "phase", "color_r", "color_g", "color_b", "color_a", "deterministic", "darkness", "texture", "enabled")) && !animatable.contains("blend") && !animatable.contains("mapping") && !animatable.contains("geometry_only"), "the numbers, the clock switch and the image are keyed; the blend and geometry only are not");
         check(!type.getDopeTrackParams().contains("enabled") && type.getDopeTrackParams().contains("texture"), "enabled is the package row, the rest are child rows");
 
         boolean imageIsVariable = false;
@@ -164,6 +166,7 @@ public class GlintCheck
         modifier.deterministic.set(true);
         modifier.darkness.set(0.25F);
         modifier.blend.set(GlintBlend.SCREEN.id);
+        modifier.mapping.set(GlintMapping.UV.id);
         modifier.texture.set(Link.bbs("glint_test"));
         modifier.geometryOnly.set(false);
 
@@ -174,7 +177,7 @@ public class GlintCheck
 
         GlintStyle loadedStyle = loaded.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 7F);
 
-        check(loadedStyle.intensity() == 2F && loadedStyle.speed() == -1.5F && loadedStyle.scale() == 3F && loadedStyle.angle() == 45F && loadedStyle.phase() == 4F && loadedStyle.deterministic() && loadedStyle.tick() == 7F && loadedStyle.darkness() == 0.25F && loadedStyle.blend() == GlintBlend.SCREEN && Link.bbs("glint_test").equals(loadedStyle.texture()) && Math.abs((loadedStyle.color() >>> 24) - 128) <= 1 && ((loadedStyle.color() >> 16) & 255) == 255 && !loaded.geometryOnly.get(), "the parameters survive saving and loading");
+        check(loadedStyle.intensity() == 2F && loadedStyle.speed() == -1.5F && loadedStyle.scale() == 3F && loadedStyle.angle() == 45F && loadedStyle.phase() == 4F && loadedStyle.deterministic() && loadedStyle.tick() == 7F && loadedStyle.darkness() == 0.25F && loadedStyle.blend() == GlintBlend.SCREEN && loadedStyle.mapping() == GlintMapping.UV && Link.bbs("glint_test").equals(loadedStyle.texture()) && Math.abs((loadedStyle.color() >>> 24) - 128) <= 1 && ((loadedStyle.color() >> 16) & 255) == 255 && !loaded.geometryOnly.get(), "the parameters survive saving and loading");
 
         /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */
         ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
