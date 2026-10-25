@@ -71,6 +71,12 @@ final class FilmPanelHostWiring
         }
 
         @Override
+        public FilmFlightLook flightLook()
+        {
+            return this.panel.flightLook;
+        }
+
+        @Override
         public UIDashboard dashboard()
         {
             return this.panel.dashboard;
@@ -174,6 +180,12 @@ final class FilmPanelHostWiring
         private TickLogicHost(UIFilmPanel panel)
         {
             this.panel = panel;
+        }
+
+        @Override
+        public FilmFlightLook flightLook()
+        {
+            return this.panel.flightLook;
         }
 
         @Override

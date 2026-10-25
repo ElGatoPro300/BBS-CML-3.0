@@ -127,12 +127,16 @@ public class ModelBlockEntity extends BlockEntity
     {
         super.saveAdditional(view);
 
-        MapType data = this.properties.toData();
-        CompoundTag nbt = new CompoundTag();
+        Provider registries = this.level != null ? this.level.registryAccess() : BBSMod.getRegistryManager();
 
-        DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+        BBSMod.runWithRegistryManager(registries, () ->
+        {
+            MapType data = this.properties.toData(registries);
+            CompoundTag nbt = new CompoundTag();
 
-        view.store("Properties", CompoundTag.CODEC, nbt.getCompoundOrEmpty("Properties"));
+            DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+            view.store("Properties", CompoundTag.CODEC, nbt.getCompoundOrEmpty("Properties"));
+        });
     }
 
     @Override
@@ -148,14 +152,16 @@ public class ModelBlockEntity extends BlockEntity
 
         if (baseType instanceof MapType mapType)
         {
-            this.properties.fromData(mapType);
+            BBSMod.runWithRegistryManager(view.lookup(), () -> this.properties.fromData(mapType, view.lookup()));
             ModelBlockSolidCollisions.updateRegistration(this);
         }
     }
 
     public void updateForm(MapType data, Level world)
     {
-        this.properties.fromData(data);
+        Provider registries = world != null ? world.registryAccess() : null;
+
+        BBSMod.runWithRegistryManager(registries, () -> this.properties.fromData(data, registries));
 
         BlockPos pos = this.getBlockPos();
         BlockState blockState = world.getBlockState(pos);

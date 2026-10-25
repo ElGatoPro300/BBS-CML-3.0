@@ -39,7 +39,7 @@ final class ReplayGizmoTransform extends UIPropTransform
             this.edit.apply(transform.translate.x, transform.translate.y, transform.translate.z,
                 0D,
                 -rotationDelta(transform.rotate.y - yaw));
-            if (replay.relative.get())
+            if (replay.isCameraRelative())
             {
                 Vector3d adjusted = new Vector3d(offset).add(origin).sub(
                     replay.keyframes.x.interpolate(0F), replay.keyframes.y.interpolate(0F), replay.keyframes.z.interpolate(0F));

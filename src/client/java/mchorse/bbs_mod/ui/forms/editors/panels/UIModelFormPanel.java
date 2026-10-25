@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
@@ -36,6 +37,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
     public UISection colorSection;
     public UIColor color;
+    public UIToggle armorOpacity;
     public UIColorEffectsEditor colorEffects;
 
     public UISection outlineSection;
@@ -99,7 +101,9 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.color = new UIColor((c) -> this.form.color.set(new Color().set(c))).withAlpha();
         this.color.direction(Direction.LEFT);
         this.colorEffects = new UIColorEffectsEditor(value -> this.form.colorEffects.set(value));
-        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
+        this.armorOpacity = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY, (b) -> this.form.armorOpacity.set(b.getValue()));
+        this.armorOpacity.tooltip(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP);
+        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color, this.armorOpacity);
 
         /* Section 4: Outline */
         this.outlineOptions = new UIModelOutlineOptions();
@@ -138,6 +142,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.poseEditor.setPose(form.pose.get(), model == null ? this.form.model.get() : model.poseGroup);
         this.poseEditor.fillGroups(model == null ? null : model.model, model == null ? null : model.flippedParts, true, model == null ? null : model.getEffectiveDisabledBones());
         this.color.setColor(form.color.get().getARGBColor());
+        this.armorOpacity.setValue(form.armorOpacity.get());
 
         this.shapeKeysSection.removeFromParent();
 

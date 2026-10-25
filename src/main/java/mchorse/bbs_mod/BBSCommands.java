@@ -472,6 +472,10 @@ public class BBSCommands
         Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
         String filmId = StringArgumentType.getString(source, "film");
 
+        /* The playback runs on the server, so stopping only the clients would leave it driving
+         * the bound player and the actors: sprint, item use, sounds and so on */
+        BBSMod.getActions().stop(filmId);
+
         for (ServerPlayer player : players)
         {
             ServerNetwork.sendStopFilm(player, filmId);

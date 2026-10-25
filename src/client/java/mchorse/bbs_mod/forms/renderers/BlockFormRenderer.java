@@ -3,9 +3,12 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -32,6 +35,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
@@ -73,46 +77,94 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        int light = context.light;
+        boolean picking = context.isPicking();
+        Color tint = new Color().set(context.color);
+        BlockState state = this.form.blockState.get();
+        int light = picking ? 0 : context.light;
+        int overlay = OverlayTexture.NO_OVERLAY;
+
+        tint.mul(this.form.color.get());
 
         context.stack.pushPose();
         context.stack.translate(-0.5F, 0F, -0.5F);
 
-        try
+        if (picking)
         {
-            if (context.isPicking())
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                });
-
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
-            }
-
-            Color set = this.form.color.get();
-            Color tint = new Color().set(context.color);
-
-            tint.mul(set);
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            this.renderSingleBlock(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
-            consumers.endBatch();
-            consumers.setSubstitute(null);
+            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
         }
-        finally
+        else
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            PoseStack drawStack = SoftFlatDraw.copyOf(context.stack);
+
+            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F);
+
+            /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
+             * later, back to front, sorted by its center, like any other soft form. */
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
+            {
+                context.stack.popPose();
+                GlStateManager._enableDepthTest();
+
+                return;
+            }
+
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            {
+                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
+            }
         }
 
         context.stack.popPose();
 
         GlStateManager._enableDepthTest();
+    }
+
+    /**
+     * @param picking the picking context, or {@code null} when it is not a picking draw
+     * @param mode    how the draw is made: a queued replay must not leave blend, colour or depth state to the
+     *                entry that follows it, and No shading draws with the BBS model shader
+     */
+    private void drawBlock(BlockState state, PoseStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        try (CustomVertexConsumerProvider.LayerScope layers = consumers.withLayerState(mode == SoftDrawMode.NOSHADING ? BBSShaders.getModelCapturePipeline() : null, null, null, false))
+        {
+            if (picking != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+
+                });
+            }
+            else
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    GlStateManager._enableBlend();
+
+                    if (mode.queued())
+                    {
+                        /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
+                        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                        ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+                        GlStateManager._depthMask(true);
+                    }
+
+                });
+            }
+
+            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+            this.renderSingleBlock(state, stack, consumers, light, overlay);
+            consumers.endBatch();
+            consumers.setSubstitute(null);
+        }
+        finally
+        {
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
     }
 
     private void renderSingleBlock(BlockState blockState, PoseStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)

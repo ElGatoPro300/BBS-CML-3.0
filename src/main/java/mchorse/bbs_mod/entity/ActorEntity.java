@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class ActorEntity extends LivingEntity implements IEntityFormProvider
 {
@@ -42,6 +44,9 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     private final ActorInventory inventory = new ActorInventory();
     private boolean replayDriven;
     private boolean replayInteractions;
+    private boolean suppressSprintParticles;
+    private boolean keepItemsOnRemove;
+    private Consumer<Float> damageListener;
 
     private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
 
@@ -77,6 +82,53 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     public void setReplayDriven(boolean driven)
     {
         this.replayDriven = driven;
+    }
+
+    /**
+     * Remove the actor without returning its collected items to the world, for when the
+     * Actor option is turned off in the editor.
+     */
+    public void discardKeepingItems()
+    {
+        this.keepItemsOnRemove = true;
+        this.discard();
+    }
+
+    /**
+     * Receives the health lost by every hit, so a playback can remember the damage by film tick
+     */
+    public void setDamageListener(Consumer<Float> listener)
+    {
+        this.damageListener = listener;
+    }
+
+    @Override
+    protected void actuallyHurt(ServerLevel world, DamageSource source, float amount)
+    {
+        float before = this.getHealth();
+
+        super.actuallyHurt(world, source, amount);
+
+        float lost = before - this.getHealth();
+
+        if (lost > 0F && this.damageListener != null)
+        {
+            this.damageListener.accept(lost);
+        }
+    }
+
+    public void setSuppressSprintParticles(boolean suppress)
+    {
+        this.suppressSprintParticles = suppress;
+    }
+
+    @Override
+    protected void spawnSprintParticle()
+    {
+        if (!this.suppressSprintParticles)
+        {
+            super.spawnSprintParticle();
+        }
     }
 
     public void setReplayInteractions(boolean interactions)
@@ -252,7 +304,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     @Override
     public void remove(RemovalReason reason)
     {
-        if (this.inventory != null && reason != RemovalReason.KILLED)
+        if (this.inventory != null && reason != RemovalReason.KILLED && !this.keepItemsOnRemove)
         {
             this.inventory.drop(this, false);
         }

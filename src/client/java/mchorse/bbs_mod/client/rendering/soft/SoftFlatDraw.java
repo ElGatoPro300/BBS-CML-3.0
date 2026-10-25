@@ -1,0 +1,155 @@
+package mchorse.bbs_mod.client.rendering.soft;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.function.DoubleSupplier;
+
+/**
+ * Soft queue entry point for forms that are one self-contained draw (a
+ * billboard, an extruded texture, ...): the draw is replayed with the textures
+ * and culling it had when it was submitted, and anything else it needs (shader,
+ * lightmap, blend) it sets itself, as it does live.
+ */
+public final class SoftFlatDraw
+{
+    private SoftFlatDraw()
+    {}
+
+    /**
+     * @param distanceSq the squared eye-space distance used for sorting, only asked for when the draw is queued
+     * @param draw       the whole draw; it must not depend on state the caller changes after returning
+     * @return {@code true} if the draw was queued and must not be drawn live
+     */
+    public static boolean tryDefer(float alpha, boolean ui, boolean picking, boolean depthWrite, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDefer(alpha, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        SoftDrawSpec spec = new SoftDrawSpec(
+            SoftSortKey.of(0D, distanceSq.getAsDouble()),
+            depthWrite && SoftOpacityPolicy.writesDepth(alpha)
+        );
+
+        soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
+    /** Same as {@link #tryDefer} for a draw that sorts by a key of its own (several draws that share one distance). */
+    public static boolean tryDefer(float alpha, boolean ui, boolean picking, boolean depthWrite, SoftSortKey key, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDefer(alpha, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
+    /**
+     * Same as {@link #tryDefer} for a draw with No shading: under Iris it is replayed after the shader pack
+     * composed the frame, so the pack lighting and shadows do not touch it. The caller builds the draw with
+     * the BBS model shader.
+     *
+     * @param flag      whether the form asks for no shading
+     * @param depthTest false for zero-thickness flats, whose captured depth does not match the pack depth
+     */
+    public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest);
+
+        soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
+    /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
+    public static double eyeDistanceSq(PoseStack stack)
+    {
+        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose()).getTranslation(new Vector3f());
+
+        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+    }
+
+    /** Same as {@link #eyeDistanceSq(PoseStack)} for a point given in the local space of the stack. */
+    public static double eyeDistanceSq(PoseStack stack, float x, float y, float z)
+    {
+        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose()).transformPosition(new Vector3f(x, y, z));
+
+        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+    }
+
+    /** A stack of its own with the matrices of the top of {@code stack}, safe to keep after the caller moves on. */
+    public static PoseStack copyOf(PoseStack stack)
+    {
+        PoseStack copy = new PoseStack();
+
+        copy.last().pose().set(stack.last().pose());
+        copy.last().normal().set(stack.last().normal());
+
+        return copy;
+    }
+
+    private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
+    {
+        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        textures.apply();
+        setCull(cull);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            setCull(previousCull);
+        }
+    }
+
+    private static void setCull(boolean enabled)
+    {
+        if (enabled)
+        {
+            GlStateManager._enableCull();
+        }
+        else
+        {
+            GlStateManager._disableCull();
+        }
+    }
+}

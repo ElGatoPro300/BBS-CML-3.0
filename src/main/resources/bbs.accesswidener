@@ -37,3 +37,5 @@ mutable field net/minecraft/world/entity/player/Inventory selected I
 accessible class com/mojang/blaze3d/opengl/GlDevice
 accessible method com/mojang/blaze3d/opengl/GlDevice directStateAccess ()Lcom/mojang/blaze3d/opengl/DirectStateAccess;
 accessible class com/mojang/blaze3d/opengl/GlCommandEncoder
+# Replay actor pickup uses the projectile state directly.
+accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow isInGround ()Z

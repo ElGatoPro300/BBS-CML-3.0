@@ -4,8 +4,10 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -162,5 +164,54 @@ public class Window
     public static void moveCursor(int x, int y)
     {
         GLFW.glfwSetCursorPos(getWindow(), x, y);
+    }
+
+    /**
+     * Center the GLFW cursor and force-sync Minecraft's {@link MouseHandler} to the same
+     * point, clearing accumulated cursor deltas. Actor control reads
+     * {@code Mouse.getX/Y()} for look deltas; without this sync those values can
+     * still sit on a UI click for a frame after the warp, which makes the first
+     * real look movement jump.
+     */
+    public static void centerCursor()
+    {
+        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
+
+        if (window == null)
+        {
+            return;
+        }
+
+        double x = window.getScreenWidth() / 2D;
+        double y = window.getScreenHeight() / 2D;
+
+        moveCursor((int) x, (int) y);
+        syncClientMouseTo(x, y);
+    }
+
+    public static void setCursorCaptured(boolean captured)
+    {
+        if (captured)
+        {
+            centerCursor();
+        }
+
+        GLFW.glfwSetInputMode(getWindow(), GLFW.GLFW_CURSOR,
+            captured ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+    }
+
+    public static void syncClientMouseTo(double x, double y)
+    {
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+
+        if (!(mouse instanceof MouseAccessor accessor))
+        {
+            return;
+        }
+
+        accessor.bbs$setX(x);
+        accessor.bbs$setY(y);
+        accessor.bbs$setCursorDeltaX(0D);
+        accessor.bbs$setCursorDeltaY(0D);
     }
 }

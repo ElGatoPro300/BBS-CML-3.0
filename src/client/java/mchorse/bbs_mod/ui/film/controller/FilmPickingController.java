@@ -430,7 +430,7 @@ public class FilmPickingController implements GizmoViewport
                         .animationTick(replay.getTick(this.host.panel().getCursor()))
                         .transition(isPlaying ? Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0)
                         .stencil(this.stencilMap)
-                        .relative(replay.relative.get()));
+                        .relative(replay.isCameraRelative()));
                 }
             }
             else
@@ -443,7 +443,7 @@ public class FilmPickingController implements GizmoViewport
                     .animationTick(replay.getTick(this.host.panel().getCursor()))
                     .transition(isPlaying ? Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0)
                     .stencil(this.stencilMap)
-                    .relative(replay.relative.get())
+                    .relative(replay.isCameraRelative())
                     .replayGizmo(this.host.panel().getController().isReplayGizmoActive())
                     .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
                     .space(bone == null ? TransformSpace.LOCAL : bone.b)

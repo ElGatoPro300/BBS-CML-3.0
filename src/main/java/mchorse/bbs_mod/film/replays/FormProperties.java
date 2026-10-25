@@ -222,15 +222,34 @@ public class FormProperties extends ValueGroup
 
         KeyframeSegment segment = value.find(tick);
 
+        boolean colorTrack = isColorTrack(value.getId());
+
         if (segment != null)
         {
+            /* Always sync true and false from the colour keyframe, so toggling it off does not leave the runtime on. */
+            if (colorTrack)
+            {
+                form.noshadingOpacity.setRuntimeValue(segment.getClosest().isNoshadingOpacity());
+            }
+
             Object interpolated = this.interpolateValue(value, property.get(), segment, blend);
             property.setRuntimeValue(interpolated);
         }
         else if (blend >= 1F)
         {
+            if (colorTrack)
+            {
+                form.noshadingOpacity.setRuntimeValue(null);
+            }
+
             property.setRuntimeValue(null);
         }
+    }
+
+    /** The colour track of a form or of one of its body parts (the carrier of the no shading flag). */
+    private static boolean isColorTrack(String id)
+    {
+        return "color".equals(id) || id.endsWith("/color");
     }
 
     private Object interpolateValue(KeyframeChannel value, Object current, KeyframeSegment segment, float blend)

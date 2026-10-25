@@ -1,0 +1,70 @@
+package mchorse.bbs_mod.client.rendering.soft;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
+import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.List;
+
+/**
+ * The soft draws waiting for the flush of the current frame. It only keeps and
+ * orders them; when and where they are drawn belongs to
+ * {@link SoftFlushScheduler}, and how one entry is replayed to
+ * {@link SoftEntryRunner}.
+ */
+public class SoftDrawQueue
+{
+    private final SoftBatch<SoftDrawEntry> batch = new SoftBatch<>();
+    private boolean flushing;
+
+    /** Whether a flush is running; draws made during it must stay live, never be queued again. */
+    public boolean isFlushing()
+    {
+        return this.flushing;
+    }
+
+    public boolean isEmpty()
+    {
+        return this.batch.isEmpty();
+    }
+
+    /** Queues a draw, capturing the matrices and fog it will be replayed with. */
+    public void submit(SoftDrawSpec spec, Runnable draw)
+    {
+        if (draw == null)
+        {
+            return;
+        }
+
+        this.batch.add(spec, new SoftDrawEntry(
+            new Matrix4f(BBSRendering.getProjectionMatrix()),
+            RenderSystem.getProjectionType(),
+            new Matrix4f(RenderSystem.getModelViewMatrix()),
+            SoftFogSnapshot.capture(),
+            draw
+        ));
+    }
+
+    public void beginFrame()
+    {
+        this.batch.clear();
+        this.flushing = false;
+    }
+
+    /** Removes the queued draws and returns them back to front, marking the flush as running. */
+    public List<SoftBatch.Entry<SoftDrawEntry>> beginFlush()
+    {
+        this.flushing = true;
+
+        return this.batch.drain();
+    }
+
+    public void endFlush()
+    {
+        this.flushing = false;
+    }
+}

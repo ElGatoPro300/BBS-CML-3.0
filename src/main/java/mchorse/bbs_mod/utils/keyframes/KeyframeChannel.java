@@ -183,6 +183,17 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         this.postNotify();
     }
 
+    /**
+     * Remove the keyframes at the given tick and every later one
+     */
+    public void removeFrom(float tick)
+    {
+        this.preNotify();
+        this.list.removeIf((next) -> next.getTick() >= tick);
+        this.sync();
+        this.postNotify();
+    }
+
     public void insertSpace(int where, int ticks)
     {
         KeyframeSegment<T> segment = this.findSegment(where);

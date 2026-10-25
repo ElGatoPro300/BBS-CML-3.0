@@ -3,7 +3,10 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -14,6 +17,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
@@ -28,9 +32,12 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 
 import com.google.common.collect.Maps;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class ArmorRenderer
@@ -49,10 +56,26 @@ public class ArmorRenderer
 
     public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
+        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false, List.of());
+    }
+
+    /**
+     * @param alpha the opacity of the form; below the soft threshold the piece is drawn blended, in layers,
+     *              queued per cube when the soft queue takes it and live otherwise
+     * @param ui    whether this is a preview in the interface, which is never queued
+     * @param limbs the soft limb pieces of the bone the armor dresses (it sorts by its own cubes and only keeps clear of the ones it encloses)
+     */
+    public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
+    {
+        if (!SoftArmorPolicy.isVisible(alpha))
+        {
+            return;
+        }
+
         ItemStack itemStack = entity.getEquipmentStack(armorSlot);
         Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 
-        if (!itemStack.is(Items.ELYTRA) && equippable != null && equippable.slot() == armorSlot)
+        if (!itemStack.is(Items.ELYTRA) && equippable != null && equippable.slot() == armorSlot && equippable.assetId().isPresent())
         {
             boolean innerModel = this.usesInnerModel(armorSlot);
             HumanoidModel<?> bipedModel = this.getModel(armorSlot);
@@ -63,6 +86,13 @@ public class ArmorRenderer
             part.resetPose();
 
             String materialName = equippable.assetId().map(k -> k.identifier().getPath()).orElse("unknown");
+
+            if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof MultiBufferSource.BufferSource immediate)
+            {
+                this.renderSoft(part, matrices, immediate, entity, light, alpha, ui, limbs, materialName, equippable.assetId().orElse(null), innerModel, itemStack);
+
+                return;
+            }
 
             DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
             if (dyed != null)
@@ -83,7 +113,7 @@ public class ArmorRenderer
             ArmorTrim trim = itemStack.get(DataComponents.TRIM);
             if (trim != null && equippable.assetId().isPresent())
             {
-                this.renderTrim(part, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel);
+                this.renderTrim(part, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel, itemStack.hasFoil());
             }
 
             if (itemStack.hasFoil())
@@ -93,7 +123,54 @@ public class ArmorRenderer
         }
     }
 
-    private ModelPart getPart(HumanoidModel<?> bipedModel, ArmorType type)
+    private void renderSoft(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, String materialName, ResourceKey<EquipmentAsset> assetKey, boolean innerModel, ItemStack itemStack)
+    {
+        List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
+        DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
+        ArmorTrim trim = itemStack.get(DataComponents.TRIM);
+        TextureAtlasSprite sprite = null;
+
+        if (dyed != null)
+        {
+            int color = dyed.rgb();
+
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, null), (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F));
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, "overlay"), 1F, 1F, 1F));
+        }
+        else
+        {
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, null), 1F, 1F, 1F));
+        }
+
+        if (trim != null)
+        {
+            sprite = this.getTrimSprite(assetKey, trim, innerModel);
+        }
+
+        if (SoftArmorDeferred.tryDefer(List.of(part), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasFoil())))
+        {
+            return;
+        }
+
+        if (trim != null)
+        {
+            IrisArmorHooks.beginTrim(trim);
+        }
+
+        try
+        {
+            SoftArmorPass.render(part, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasFoil());
+        }
+        finally
+        {
+            if (trim != null)
+            {
+                IrisArmorHooks.endTrim();
+            }
+        }
+    }
+
+    private ModelPart getPart(HumanoidModel bipedModel, ArmorType type)
     {
         switch (type)
         {
@@ -128,23 +205,37 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings)
+    private TextureAtlasSprite getTrimSprite(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
-        String layer = leggings ? "humanoid_leggings" : "humanoid";
-        Identifier spriteId = trim.layerAssetId(layer, assetKey);
-        TextureAtlasSprite sprite = this.armorTrimsAtlas.getSprite(spriteId);
-        VertexConsumer vertexConsumer = sprite.wrap(vertexConsumers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
+        EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 
-        this.renderScaledPart(part, matrices, vertexConsumer, light, 1.005F);
-        this.renderScaledPart(part, matrices, vertexConsumer, light, 0.995F);
+        return this.armorTrimsAtlas.getSprite(trim.layerAssetId(leggings ? "humanoid_leggings" : "humanoid", assetKey));
     }
 
-    private void renderScaledPart(ModelPart part, PoseStack matrices, VertexConsumer vertexConsumer, int light, float scale)
+    private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
-        matrices.pushPose();
-        matrices.scale(scale, scale, scale);
-        part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
-        matrices.popPose();
+        TextureAtlasSprite sprite = this.getTrimSprite(assetKey, trim, leggings);
+        VertexConsumer trimConsumer = sprite.wrap(vertexConsumers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
+        VertexConsumer vertexConsumer = withGlint
+            ? VertexMultiConsumer.create(trimConsumer, vertexConsumers.getBuffer(RenderTypes.armorEntityGlint()))
+            : trimConsumer;
+
+        IrisArmorHooks.beginTrim(trim);
+
+        try
+        {
+            for (float scale : ArmorTrimShells.scales())
+            {
+                matrices.pushPose();
+                matrices.scale(scale, scale, scale);
+                part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
+                matrices.popPose();
+            }
+        }
+        finally
+        {
+            IrisArmorHooks.endTrim();
+        }
     }
 
     private void renderGlint(ModelPart part, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
