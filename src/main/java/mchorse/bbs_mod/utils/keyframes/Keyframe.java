@@ -32,6 +32,7 @@ public class Keyframe <T> extends BaseValue
 
     private KeyframeShape shape = BBSSettings.getDefaultKeyframeShape();
     private Color color;
+    private boolean noshadingOpacity;
 
     /**
      * Forced duration that would be used instead of the difference
@@ -249,6 +250,19 @@ public class Keyframe <T> extends BaseValue
         this.postNotify();
     }
 
+    /** Whether a form colour keyframe draws the form without the shader pack lighting (Iris only). */
+    public boolean isNoshadingOpacity()
+    {
+        return this.noshadingOpacity;
+    }
+
+    public void setNoshadingOpacity(boolean noshadingOpacity)
+    {
+        this.preNotify();
+        this.noshadingOpacity = noshadingOpacity;
+        this.postNotify();
+    }
+
     public void copy(Keyframe<T> keyframe)
     {
         this.tick = keyframe.tick;
@@ -258,6 +272,7 @@ public class Keyframe <T> extends BaseValue
         this.curves.copy(keyframe.curves);
         this.shape = keyframe.shape;
         this.color = keyframe.color;
+        this.noshadingOpacity = keyframe.noshadingOpacity;
 
         this.lx = keyframe.lx;
         this.ly = keyframe.ly;
@@ -315,6 +330,7 @@ public class Keyframe <T> extends BaseValue
         if (this.rx != 5F) data.putFloat("rx", this.rx);
         if (this.ry != 0F) data.putFloat("ry", this.ry);
         if (this.color != null) data.putInt("color", this.color.getRGBColor());
+        if (this.noshadingOpacity) data.putBool("noshading_opacity", true);
         if (this.shape != KeyframeShape.SQUARE) data.putString("shape", this.shape.toString().toUpperCase());
 
         if (this.lx_m != null)
@@ -350,6 +366,7 @@ public class Keyframe <T> extends BaseValue
 
         this.shape = KeyframeShape.SQUARE;
         this.color = null;
+        this.noshadingOpacity = false;
         this.curves.removeAll();
 
         if (map.has("curves")) this.curves.fromData(map.get("curves"));
@@ -362,6 +379,7 @@ public class Keyframe <T> extends BaseValue
         if (map.has("ly")) this.ly = map.getFloat("ly");
         if (map.has("rx")) this.rx = map.getFloat("rx");
         if (map.has("ry")) this.ry = map.getFloat("ry");
+        if (map.has("noshading_opacity")) this.noshadingOpacity = map.getBool("noshading_opacity");
         if (map.has("shape")) this.shape = KeyframeShape.fromString(map.getString("shape"));
         if (map.has("color")) this.color = Color.rgb(map.getInt("color"));
 
@@ -390,5 +408,6 @@ public class Keyframe <T> extends BaseValue
         this.curves.copy(a.curves);
         this.setShape(a.getShape());
         this.setColor(a.getColor());
+        this.noshadingOpacity = a.noshadingOpacity;
     }
 }

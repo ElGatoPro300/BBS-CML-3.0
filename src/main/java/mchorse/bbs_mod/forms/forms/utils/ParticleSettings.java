@@ -7,7 +7,7 @@ import net.minecraft.util.Identifier;
 
 public class ParticleSettings implements IMapSerializable
 {
-    public Identifier particle = Identifier.of("minecraft", "flame");
+    public Identifier particle = new Identifier("minecraft", "flame");
     public String arguments = "";
 
     @Override

@@ -35,6 +35,13 @@ public class PlayerUtils
             player.setHeadYaw(yaw);
             player.setBodyYaw(bodyYaw);
             player.setPitch(pitch);
+
+            /* Seed the previous angles to the same pose so the procedural/limb lerp
+             * does not snap from the pre-teleport look on the first look delta */
+            player.prevYaw = yaw;
+            player.prevHeadYaw = yaw;
+            player.prevBodyYaw = bodyYaw;
+            player.prevPitch = pitch;
         }
     }
 

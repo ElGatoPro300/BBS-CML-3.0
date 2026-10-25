@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
+import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
@@ -30,6 +31,7 @@ import java.util.Map;
 
 public class Replay extends ValueGroup
 {
+    public final ValueString stableId = new ValueString("stable_id", "");
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
@@ -65,6 +67,7 @@ public class Replay extends ValueGroup
     {
         super(id);
 
+        this.add(this.stableId);
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);
@@ -182,6 +185,16 @@ public class Replay extends ValueGroup
         return form.getDisplayName();
     }
 
+    /**
+     * Camera-relative rendering is stub-only. Actor replays are physical
+     * entities placed at absolute keyframe coordinates, so relative mode has
+     * no effect while {@link #actor} is enabled.
+     */
+    public boolean isCameraRelative()
+    {
+        return this.relative.get() && !this.actor.get();
+    }
+
     public void shift(float tick)
     {
         this.keyframes.shift(tick);
@@ -237,6 +250,8 @@ public class Replay extends ValueGroup
     public void applyClientActions(int tick, IEntity entity, Film film)
     {
         tick = this.getTick(tick);
+
+        SwipeActionClip.noteClientFilmTick(entity, tick);
 
         List<Clip> clips = this.getEventClips(tick);
 

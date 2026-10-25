@@ -22,6 +22,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.forms.UIToggleEditorEvent;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -62,6 +63,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -75,14 +77,17 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSupported, GizmoViewport
 {
     public static boolean toggleRendering;
     private static float treeWidth = 0.22F;
+    private static final EquipmentSlot[] EQUIPMENT_SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /* Right sidebar (Container for Outliner and Inspector) */
     public UIElement rightSidebar;
@@ -98,6 +103,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public UIToggle shadow;
     public UIToggle global;
     public UIToggle lookAt;
+    public final Map<EquipmentSlot, UIItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     public UIPropTransform transform;
 
     public UIIcon teleport;
@@ -298,6 +304,15 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.undoHandler.capture(() -> this.modelBlock.getProperties().setLookAt(b.getValue()));
         });
 
+        for (EquipmentSlot slot : EQUIPMENT_SLOTS)
+        {
+            this.equipment.put(slot, new UIItemStack((stack) ->
+            {
+                if (this.modelBlock == null) return;
+                this.undoHandler.capture(() -> this.modelBlock.getProperties().setEquipment(slot, stack));
+            }));
+        }
+
         this.transform = new UIPropTransform();
         this.transform.callbacks(this.undoHandler::beginCapture, this.undoHandler::endCapture);
         this.transform.hotkeyDrag(() -> new ModelBlockGizmoDrag(this).build(this.transform));
@@ -311,6 +326,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.shadow,
             this.global,
             this.lookAt,
+            UI.label(UIKeys.MODEL_BLOCKS_EQUIPMENT).background().marginTop(UIConstants.SECTION_GAP),
+            UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.MAINHAND, UIKeys.MODELS_ITEMS_MAIN), this.equipmentColumn(EquipmentSlot.OFFHAND, UIKeys.MODELS_ITEMS_OFF), this.equipmentColumn(EquipmentSlot.HEAD, UIKeys.MODEL_BLOCKS_ARMOR_HEAD)),
+            UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.CHEST, UIKeys.MODEL_BLOCKS_ARMOR_CHEST), this.equipmentColumn(EquipmentSlot.LEGS, UIKeys.MODEL_BLOCKS_ARMOR_LEGS), this.equipmentColumn(EquipmentSlot.FEET, UIKeys.MODEL_BLOCKS_ARMOR_FEET)),
             UI.label(UIKeys.FORMS_EDITORS_TRANSFORMS).background().marginTop(UIConstants.SECTION_GAP),
             this.transform
         );
@@ -390,6 +408,16 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.fill(null, false);
 
         this.keys().register(Keys.MODEL_BLOCKS_TELEPORT, this::teleport);
+    }
+
+    /** A labelled slot of the equipment grid, a third of the row wide. */
+    private UIElement equipmentColumn(EquipmentSlot slot, IKey label)
+    {
+        UIElement column = UI.column(2, UI.label(label), this.equipment.get(slot));
+
+        column.w(1F / 3F, -3);
+
+        return column;
     }
 
     public void undo()
@@ -607,6 +635,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.shadow.setValue(properties.isShadow());
         this.global.setValue(properties.isGlobal());
         this.lookAt.setValue(properties.isLookAt());
+
+        for (EquipmentSlot slot : EQUIPMENT_SLOTS)
+        {
+            this.equipment.get(slot).setStack(properties.getEquipment(slot));
+        }
     }
 
     private void save(ModelBlockEntity modelBlock)

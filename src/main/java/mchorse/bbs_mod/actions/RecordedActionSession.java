@@ -5,12 +5,14 @@ import mchorse.bbs_mod.actions.values.InventoryChanges;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
+import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -111,12 +113,29 @@ public final class RecordedActionSession
             if (actor instanceof PlayerEntity player)
             {
                 player.getInventory().setStack(i, this.inventory.get(i).copy());
-                player.getInventory().selectedSlot = this.selected;
+                this.selectSlot(player);
             }
             else if (actor instanceof ActorEntity entity && entity.isAlive())
             {
                 entity.getActorInventory().changeSlot(i, ItemStack.EMPTY, this.inventory.get(i), true);
             }
+        }
+    }
+
+    /**
+     * A real player also has to tell its client about the slot. Writing it only on the
+     * server leaves the client on the slot it had before the playback, and the sync of the
+     * keyframed slot is skipped because the server already holds the same value.
+     */
+    private void selectSlot(PlayerEntity player)
+    {
+        if (player instanceof ServerPlayerEntity serverPlayer)
+        {
+            ServerNetwork.sendSelectedSlot(serverPlayer, this.selected);
+        }
+        else
+        {
+            player.getInventory().selectedSlot = this.selected;
         }
     }
 
@@ -199,7 +218,7 @@ public final class RecordedActionSession
             this.selected = clip.selectedSlot.get();
             if (actor instanceof PlayerEntity player)
             {
-                player.getInventory().selectedSlot = this.selected;
+                this.selectSlot(player);
             }
         }
         this.initialized = true;

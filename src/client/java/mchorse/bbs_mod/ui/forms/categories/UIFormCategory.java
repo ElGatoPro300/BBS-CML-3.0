@@ -22,8 +22,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -39,7 +37,6 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
 
 public class UIFormCategory extends UIElement
 {
@@ -86,15 +83,7 @@ public class UIFormCategory extends UIElement
 
             menu.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, () ->
             {
-                UIOverlay.addOverlay(this.getContext(), new UIPromptOverlayPanel(
-                    UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_TITLE,
-                    UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION,
-                    (str) ->
-                    {
-                        userForms.addUserCategory(new UserFormCategory(IKey.constant(str), formCategories.visibility.get(UUID.randomUUID().toString()), userForms));
-                        list.setupForms(formCategories);
-                    }
-                ));
+                this.list.createCategory(null);
             });
 
             if (this.selected != null)
@@ -286,7 +275,14 @@ public class UIFormCategory extends UIElement
         /* Card Header: Category Title + Eye Toggle */
         FontRenderer font = context.batcher.getFont();
         String title = this.category.getProcessedTitle();
-        int maxTitleW = this.area.w - 28;
+        boolean folder = this.section != null && this.section.hasChildren(this);
+        int titleX = this.area.x + (folder ? 24 : 6);
+        int maxTitleW = this.area.ex() - 22 - titleX;
+
+        if (folder)
+        {
+            context.batcher.icon(Icons.FOLDER, Colors.WHITE, this.area.x + 4, this.area.y + 2);
+        }
 
         if (font.getWidth(title) > maxTitleW)
         {
@@ -297,7 +293,7 @@ public class UIFormCategory extends UIElement
             title = title + "...";
         }
 
-        context.batcher.textCard(title, this.area.x + 6, this.area.y + 5, Colors.WHITE, 0);
+        context.batcher.textCard(title, titleX, this.area.y + 5, Colors.WHITE, 0);
 
         /* Eye Icon */
         int eyeX = this.area.ex() - 18;
@@ -359,6 +355,11 @@ public class UIFormCategory extends UIElement
                     context.batcher.unclip(context);
                 }
             }
+        }
+
+        if (this.list.drag.isTarget(this))
+        {
+            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.primaryColor(Colors.A100), 2);
         }
 
         super.render(context);

@@ -28,14 +28,16 @@ def run_fixture(name, client=False):
     classes = output / "classes"
     classes.mkdir(parents=True, exist_ok=True)
     args = output / "compile.args"
-    command = ["--release", "21", "-encoding", "UTF-8", "-cp", workspace_classpath(root),
+    mod_manifest = json.loads((root / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
+    java_release = mod_manifest["depends"]["java"].removeprefix(">=")
+    command = ["--release", java_release, "-encoding", "UTF-8", "-cp", workspace_classpath(root),
                "-d", str(classes), str(source)]
     args.write_text("\n".join('"' + item.replace("\\", "/") + '"' for item in command), encoding="utf-8")
     subprocess.run([shutil.which("javac") or "javac", "@" + str(args)], cwd=root, check=True)
     jar_path = output / "fixture-client-dev.jar"
     manifest = {"schemaVersion": 1, "id": "bbs_" + name.lower(), "version": "1.0.0+" + hashlib.sha256(source.read_bytes()).hexdigest()[:12],
                 "environment": "client", "entrypoints": {"bbs-client-addon": [name]},
-                "depends": {"bbs": "*", "minecraft": "~1.21.1"}}
+                "depends": {"bbs": "*", "minecraft": mod_manifest["depends"]["minecraft"]}}
     with zipfile.ZipFile(jar_path, "w", zipfile.ZIP_DEFLATED) as jar:
         for file in classes.rglob(name + "*.class"):
             jar.write(file, file.relative_to(classes).as_posix())

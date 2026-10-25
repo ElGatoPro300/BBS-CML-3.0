@@ -23,8 +23,23 @@ option on a replay to use this behavior; existing films require no migration.
   synchronization. This fallback still depends on network delivery.
 - Real damage appears over the replay presentation. Real death switches to the
   entity's death animation and stops that Actor's movement and world actions.
-  Seeking, looping or editor synchronization cannot revive it. Restart playback
-  to create a new Actor.
+  The playback remembers the film tick at which each Actor died.
+- Health follows the playhead. After a seek or a restart (Alt+R), each Actor gets
+  its maximum health minus the damage that the recorded attack and damage clips
+  deal before that tick, worked out from the recorded poses (the target position
+  of an attack, or the ray from the attacker's eyes against the other Actors) and
+  honoring the Invulnerable track, plus the other damage it took before that tick
+  (live hits, projectiles). Replaying one hit again and again cannot add up to a
+  death, and a restart a few ticks before the killing blow still ends in that
+  death. An Actor that the clips had already killed by the target tick is removed.
+  The estimate uses the raw damage of the clips, without armor.
+- **Sync deaths with timeline** (setting `sync_death_timeline`, on by default):
+  moving the playhead to a tick before that death brings the Actor back as a new
+  Actor in the state of that tick, and moving it to or past the death keeps it
+  dead. Actions of the frames from the new position on run again when playing
+  forward. With the setting off, a dead Actor stays removed until playback is
+  restarted (Alt+R), and seeking, looping or editor synchronization cannot
+  revive it.
 
 Relative transforms and form anchors affect presentation, just as they do for
 normal replays. Physical interactions use the recorded world coordinates; a
@@ -34,9 +49,12 @@ camera-relative or anchored form does not relocate the server hitbox.
 
 - Scrubbing the timeline does not execute Actor world actions. Playing an
   unplayed destination frame can execute its actions.
-- Each global playback tick executes its Actor actions once per session.
-  Returning to an executed frame does not repeat drops or other world effects.
-  A subsequent loop has new global ticks and can execute its actions again.
+- Each global playback tick executes its Actor actions once per session, so
+  pausing or stepping on an executed frame does not repeat drops or other world
+  effects. Moving the playhead backwards forgets the executed frames from the new
+  position on, so playing forward again runs their actions again (a shot arrow is
+  shot again). A subsequent loop has new global ticks and can execute its
+  actions again.
 - Actors collect eligible nearby items into a 36-slot inventory. Pickup delay,
   item ownership, stack components and capacity are respected. Partial pickups
   leave their remainder in the world. Paused and dead Actors do not collect.
@@ -46,8 +64,9 @@ camera-relative or anchored form does not relocate the server hitbox.
 - A recorded drop consumes matching collected or initial equipment stacks when
   available. Recorded drops also remain playable when their original stack was
   not in that inventory; the recording does not contain a complete inventory.
-- Death drops collected items and remaining initial equipment once. Ending or
-  disabling an Actor returns collected items before removing the entity.
+- Death drops collected items and remaining initial equipment once. Ending
+  playback returns collected items before removing the entity; turning the Actor
+  option off removes the entity without dropping anything.
 - With damage control enabled, ending playback removes captured spawned drops
   and restores original items consumed by full or partial pickups. This follows
   the existing world-scoped damage-control session and its nesting rules.

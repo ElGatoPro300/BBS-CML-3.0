@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
+import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -72,6 +73,7 @@ public class FormUtilsClient
             map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
             assignBufferBuilder(map, RenderLayer.getArmorGlint());
             assignBufferBuilder(map, RenderLayer.getArmorEntityGlint());
+            assignBufferBuilder(map, SoftArmorLayers.irisGlint());
             assignBufferBuilder(map, RenderLayer.getGlint());
             assignBufferBuilder(map, RenderLayer.getDirectGlint());
             assignBufferBuilder(map, RenderLayer.getGlintTranslucent());

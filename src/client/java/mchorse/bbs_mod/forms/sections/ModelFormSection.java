@@ -63,6 +63,48 @@ public class ModelFormSection extends SubFormSection
     }
 
     @Override
+    protected FormCategory getCategory(String key)
+    {
+        return this.getFolder(this.getKey(key));
+    }
+
+    private FormCategory getFolder(String path)
+    {
+        FormCategory existing = this.categories.get(path);
+
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        int slash = path.lastIndexOf('/');
+        String parentId = "";
+
+        if (slash >= 0)
+        {
+            String parentPath = path.substring(0, slash);
+
+            this.getFolder(parentPath);
+            parentId = "models_" + parentPath;
+        }
+
+        IKey title = path.isEmpty() ? this.getTitle() : IKey.constant(path.substring(slash + 1));
+        FormCategory category = new ModelFormCategory(title, this.parent.visibility.get("models_" + path), parentId);
+
+        this.categories.put(path, category);
+
+        return category;
+    }
+
+    @Override
+    protected void remove(String key)
+    {
+        /* Rebuild ancestor folders as well when the last model in a branch disappears. */
+        this.initiate();
+        this.parent.markDirty();
+    }
+
+    @Override
     protected boolean isEqual(Form form, String key)
     {
         ModelForm modelForm = (ModelForm) form;
