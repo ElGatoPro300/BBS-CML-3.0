@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.GameRenderer;
@@ -58,7 +58,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(BBSShaders.MODEL_KEY,
             stack,
             OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, Colors.WHITE,
-            context.getTransition()
+            context.getTransition(), true, false
         );
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
@@ -80,10 +80,10 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shading ? BBSShaders.PICKER_BILLBOARD_KEY : BBSShaders.PICKER_BILLBOARD_NO_SHADING_KEY
         );
 
-        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition());
+        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }
 
-    private void renderModel(ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
+    private void renderModel(ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -96,27 +96,51 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             }
 
             Color color = Colors.COLOR.set(overlayColor, true);
-            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
             Color formColor = this.form.color.get();
+            float r = color.r * formColor.r;
+            float g = color.g * formColor.g;
+            float b = color.b * formColor.b;
+            float a = color.a * formColor.a;
 
-            BBSModClient.getTextures().bindTexture(texture);
+            /* The stack is copied so a soft draw, replayed later, does not see what the caller does to it. */
+            MatrixStack drawStack = new MatrixStack();
 
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
+            drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-            gameRenderer.getLightmapTextureManager().enable();
-            gameRenderer.getOverlayTexture().setupOverlayColor();
+            Runnable draw = () -> this.drawModel(shader, texture, data, drawStack, r, g, b, a, light, overlay);
 
-            ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
-            ModelVAORenderer.render(program, data, matrices, color.r * formColor.r, color.g * formColor.g, color.b * formColor.b, color.a * formColor.a, light, overlay);
+            /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
+            if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
+                () -> this.drawModel(BBSShaders.MODEL_KEY, texture, data, drawStack, r, g, b, a, light, overlay)))
+            {
+                return;
+            }
 
-            RenderSystem.disableBlend();
-
-            gameRenderer.getLightmapTextureManager().disable();
-            gameRenderer.getOverlayTexture().teardownOverlayColor();
+            /* A soft extruded form is drawn later, back to front, like any other soft form. */
+            if (!SoftFlatDraw.tryDefer(a, ui, picking, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack), draw))
+            {
+                draw.run();
+            }
         }
+    }
+
+    private void drawModel(ShaderProgramKey shader, Link texture, ModelVAO data, MatrixStack matrices, float r, float g, float b, float a, int light, int overlay)
+    {
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+        BBSModClient.getTextures().bindTexture(texture);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        gameRenderer.getLightmapTextureManager().enable();
+        gameRenderer.getOverlayTexture().setupOverlayColor();
+
+        ModelVAORenderer.render(MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader), data, matrices, r, g, b, a, light, overlay);
+
+        RenderSystem.disableBlend();
+
+        gameRenderer.getLightmapTextureManager().disable();
+        gameRenderer.getOverlayTexture().teardownOverlayColor();
     }
 }

@@ -1,18 +1,18 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.storage.AtomicFiles;
+import mchorse.bbs_mod.storage.LibraryDocuments;
+
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -21,8 +21,15 @@ import java.util.Scanner;
 
 public class IOUtils
 {
-    public static String readText(File file) throws FileNotFoundException
+    public static String readText(File file) throws IOException
     {
+        LibraryDocuments documents = BBSMod.getLibraryDocuments();
+
+        if (documents != null && documents.manages(file.toPath()))
+        {
+            return new String(documents.read(file.toPath()), StandardCharsets.UTF_8);
+        }
+
         return readText(new FileInputStream(file));
     }
 
@@ -58,15 +65,24 @@ public class IOUtils
 
     public static void writeText(File file, String string) throws IOException
     {
+        LibraryDocuments documents = BBSMod.getLibraryDocuments();
+
+        if (documents != null && documents.manages(file.toPath()))
+        {
+            documents.write(file.toPath(), string.getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
         if (file.getParentFile() != null)
         {
             file.getParentFile().mkdirs();
         }
 
-        BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8));
-
-        writer.write(string);
-        writer.close();
+        AtomicFiles.locked(file.toPath(), () ->
+        {
+            AtomicFiles.replace(file.toPath(), string.getBytes(StandardCharsets.UTF_8));
+            return null;
+        });
     }
 
     /**

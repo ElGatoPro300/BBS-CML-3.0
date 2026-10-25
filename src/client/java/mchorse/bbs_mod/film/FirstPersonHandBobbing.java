@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -111,7 +112,8 @@ public final class FirstPersonHandBobbing
     {
         HandBobbingTimeline.Frame previous = frame(sample.replay(), sample.tick() - 1);
         HandBobbingTimeline.Frame current = frame(sample.replay(), sample.tick());
-        HandBobbingTimeline.Transform transform = HandBobbingTimeline.transform(previous, current, sample.transition());
+        HandBobbingTimeline.Transform transform = HandBobbingTimeline.transform(previous, current, sample.transition(),
+            BBSSettings.replayFpBobbingIntensity.get(), BBSSettings.replayFpBobbingFrequency.get());
 
         matrices.translate(transform.x(), transform.y(), 0F);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(transform.roll()));

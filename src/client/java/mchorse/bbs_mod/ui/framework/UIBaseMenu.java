@@ -150,6 +150,11 @@ public abstract class UIBaseMenu
 
         this.context.setMouse(mouseX, mouseY, mouseButton);
 
+        if (this.handleControlCaptureMouse(mouseButton, true))
+        {
+            return true;
+        }
+
         if (this.root.isEnabled())
         {
             this.context.pushViewport(this.viewport);
@@ -184,8 +189,31 @@ public abstract class UIBaseMenu
         return result;
     }
 
+    /**
+     * Film actor control captures LMB/RMB for vanilla attack/use while the OS cursor is
+     * hidden. Override in menus that host the film editor.
+     */
+    protected boolean handleControlCaptureMouse(int button, boolean pressed)
+    {
+        return false;
+    }
+
+    /**
+     * When true, rendering and hover use a parked mouse position, so the invisible
+     * control cursor cannot highlight widgets.
+     */
+    protected boolean shouldParkMouseWhileControlling()
+    {
+        return false;
+    }
+
     public boolean mouseReleased(int mouseX, int mouseY, int mouseButton)
     {
+        if (this.handleControlCaptureMouse(mouseButton, false))
+        {
+            return true;
+        }
+
         boolean result = false;
 
         this.context.setMouse(mouseX, mouseY, mouseButton);
@@ -262,6 +290,11 @@ public abstract class UIBaseMenu
 
     public void renderMenu(UIRenderingContext context, int mouseX, int mouseY)
     {
+        if (this.shouldParkMouseWhileControlling())
+        {
+            mouseX = mouseY = -1;
+        }
+
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
         this.context.runDeferred();

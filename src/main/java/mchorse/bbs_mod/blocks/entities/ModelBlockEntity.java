@@ -125,9 +125,13 @@ public class ModelBlockEntity extends BlockEntity
     {
         super.writeNbt(nbt, registryLookup);
 
-        MapType data = this.properties.toData();
+        /* Chunk threads have no registries of their own: without the lookup the stacks of the slots encode as empty. */
+        BBSMod.runWithRegistryManager(registryLookup, () ->
+        {
+            MapType data = this.properties.toData(registryLookup);
 
-        DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+            DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+        });
     }
 
     @Override
@@ -139,14 +143,16 @@ public class ModelBlockEntity extends BlockEntity
 
         if (baseType instanceof MapType mapType)
         {
-            this.properties.fromData(mapType);
+            BBSMod.runWithRegistryManager(registryLookup, () -> this.properties.fromData(mapType, registryLookup));
             ModelBlockSolidCollisions.updateRegistration(this);
         }
     }
 
     public void updateForm(MapType data, World world)
     {
-        this.properties.fromData(data);
+        WrapperLookup registries = world != null ? world.getRegistryManager() : null;
+
+        BBSMod.runWithRegistryManager(registries, () -> this.properties.fromData(data, registries));
 
         BlockPos pos = this.getPos();
         BlockState blockState = world.getBlockState(pos);

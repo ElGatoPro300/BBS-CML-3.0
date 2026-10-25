@@ -15,6 +15,7 @@ import java.util.List;
 
 public class BBSShaders
 {
+    public static final ShaderProgramKey SOFT_ARMOR_GLINT_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/soft_armor_glint"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey MODEL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/model"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey COLOR_EFFECTS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/color_effects"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey MULTILINK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/multilink"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
@@ -53,6 +54,7 @@ public class BBSShaders
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
+    private static ShaderProgram softArmorGlint;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -81,6 +83,7 @@ public class BBSShaders
         if (outlineMask != null) outlineMask.close();
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
+        if (softArmorGlint != null) softArmorGlint.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -90,6 +93,7 @@ public class BBSShaders
 
         ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
+        softArmorGlint = loader.getOrCreateProgram(SOFT_ARMOR_GLINT_KEY);
         model = loader.getOrCreateProgram(MODEL_KEY);
         colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
         glowCapture = loader.getOrCreateProgram(GLOW_CAPTURE_KEY);
@@ -155,6 +159,11 @@ public class BBSShaders
     public static ShaderProgram getSurfaceEmission(boolean darkening)
     {
         return darkening ? surfaceDarkening : surfaceEmission;
+    }
+
+    public static ShaderProgram getSoftArmorGlint()
+    {
+        return softArmorGlint;
     }
 
     public static ShaderProgram getMultilinkProgram()

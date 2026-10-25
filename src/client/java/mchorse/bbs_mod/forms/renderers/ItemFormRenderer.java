@@ -2,6 +2,8 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
@@ -14,10 +16,15 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
@@ -58,45 +65,99 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        int light = context.light;
+        boolean picking = context.isPicking();
+        Color tint = new Color().set(context.color);
+        ItemStack stack = this.form.stack.get();
+        ModelTransformationMode mode = this.form.modelTransform.get();
+        World world = context.entity.getWorld();
+        int light = picking ? 0 : context.light;
+        /* An item is never tinted by the hurt overlay of the entity carrying it */
+        int overlay = OverlayTexture.DEFAULT_UV;
+
+        tint.mul(this.form.color.get());
 
         context.stack.push();
 
-        try
+        if (picking)
         {
-            if (context.isPicking())
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
-                });
-
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            }
-
-            Color set = this.form.color.get();
-            Color tint = new Color().set(context.color);
-
-            tint.mul(set);
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), light, context.overlay, context.stack, consumers, context.entity.getWorld(), 0);
-            consumers.draw();
-            consumers.setSubstitute(null);
+            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
         }
-        finally
+        else
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+
+            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
+
+            /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
+             * later, back to front, sorted by its origin, like any other soft form. */
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
+            {
+                context.stack.pop();
+                RenderSystem.enableDepthTest();
+
+                return;
+            }
+
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            {
+                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
+            }
         }
 
         context.stack.pop();
 
         RenderSystem.enableDepthTest();
+    }
+
+    /**
+     * @param picking the picking context, or {@code null} when it is not a picking draw
+     * @param drawMode how the draw is made: a queued replay must not leave blend, colour or depth state to the
+     *                 entry that follows it, and No shading draws with the BBS model shader
+     */
+    private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        try
+        {
+            if (picking != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
+                });
+            }
+            else
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    RenderSystem.enableBlend();
+
+                    if (drawMode.queued())
+                    {
+                        /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
+                        RenderSystem.defaultBlendFunc();
+                        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                        RenderSystem.depthMask(true);
+                    }
+
+                    if (drawMode == SoftDrawMode.NOSHADING)
+                    {
+                        RenderSystem.setShader(BBSShaders.MODEL_KEY);
+                    }
+                });
+            }
+
+            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+            MinecraftClient.getInstance().getItemRenderer().renderItem(stack, mode, light, overlay, matrices, consumers, world, 0);
+            consumers.draw();
+            consumers.setSubstitute(null);
+        }
+        finally
+        {
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
     }
 }

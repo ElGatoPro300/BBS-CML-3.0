@@ -20,16 +20,28 @@ public class ModelVAORenderer
 {
     public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay)
     {
+        render(shader, modelVAO, stack, r, g, b, a, light, overlay, -1);
+    }
+
+    /** @param piece the piece of the limb to draw, or -1 for all of it */
+    public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
+    {
         int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
 
         setupUniforms(stack, shader);
 
         shader.bind();
-        modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
 
+        if (piece >= 0 && modelVAO instanceof ModelVAO limb)
+        {
+            limb.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay, piece);
+        }
+        else
+        {
+            modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+        }
         bindTexture();
-
         shader.unbind();
 
         GL30.glBindVertexArray(currentVAO);

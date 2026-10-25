@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
+import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -11,6 +14,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -44,9 +48,19 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ConsumableComponent;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.consume.UseAction;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ItemStackParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.BlockPos;
@@ -63,6 +77,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -74,6 +89,10 @@ public abstract class BaseFilmController
 
     public boolean paused;
     public int exception = -1;
+
+    private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
+    private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
+    private final Map<String, Float> stepDistances = new HashMap<>();
 
     /* Rendering helpers */
 
@@ -141,7 +160,7 @@ public abstract class BaseFilmController
         int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
         int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
         int light = LightmapTextureManager.pack(torch, sky);
-        int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(entity.getHurtTimer() > 0));
+        int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
@@ -323,6 +342,9 @@ public abstract class BaseFilmController
     public void createEntities()
     {
         this.entities.clear();
+        this.lastMotionFxTicks.clear();
+        this.lastItemUseTicks.clear();
+        this.stepDistances.clear();
 
         if (this.film == null)
         {
@@ -414,6 +436,9 @@ public abstract class BaseFilmController
                             actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
                             actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
+
+                            /* The film draws the dust from the keyframes, so the body must not spray its own */
+                            actor.setSuppressSprintParticles(true);
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
                             replay.applyClientActions(localTick, actor.getEntity(), this.film);
                         }
@@ -430,10 +455,207 @@ public abstract class BaseFilmController
                         }
                     }
                 }
+
+                if (!this.isFirstPersonReplay(replay) && this.shouldEmitReplayMotionFx(entity))
+                {
+                    this.emitStubMotionFx(replay, localTick);
+                }
+
+                if (this.shouldEmitReplayMotionFx(entity))
+                {
+                    this.emitItemUseParticles(replay, localTick, entity);
+                }
             }
         }
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    /**
+     * Whether the replay is the first person one of this playback: the bound player moves
+     * itself then. Only a playback by command has one; the film editor ignores the option.
+     */
+    protected boolean isFirstPersonReplay(Replay replay)
+    {
+        return replay.fp.get();
+    }
+
+    /**
+     * Whether keyframe sprint dust and step sounds may be emitted for this replay
+     * entity. The film editor turns it off for the entity under actor control.
+     */
+    protected boolean shouldEmitReplayMotionFx(IEntity entity)
+    {
+        return true;
+    }
+
+    /**
+     * The vanilla hurt camera and overlay read the local player's hurt time, and first
+     * person hides the replay body, so the keyframed damage goes onto the bound player.
+     * A live hit is kept only when the actor damage settings allow it.
+     */
+    private void syncFirstPersonHurt(ClientPlayerEntity player, IEntity entity)
+    {
+        int hurt = entity.getHurtTimer();
+
+        player.hurtTime = BBSSettings.replayActorDamageFlash.get() || BBSSettings.replayActorDamageAnimation.get() ? Math.max(player.hurtTime, hurt) : hurt;
+
+        if (player.hurtTime > 0 && player.maxHurtTime < player.hurtTime)
+        {
+            player.maxHurtTime = Math.max(10, player.hurtTime);
+        }
+    }
+
+    /**
+     * Crumbs and splashes while a replay eats or drinks, like the vanilla item particles.
+     * The recorded use ticks drive them, once per film tick.
+     */
+    private void emitItemUseParticles(Replay replay, int ticks, IEntity entity)
+    {
+        World world = MinecraftClient.getInstance().world;
+        PlayerAnimationState state = entity.getPlayerAnimationState();
+
+        if (this.paused || world == null || MinecraftClient.getInstance().player == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
+        {
+            return;
+        }
+
+        UseAction action = PlayerAnimationAdapter.getUseAction(entity);
+        ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+
+        if (stack.isEmpty() || (action != UseAction.EAT && action != UseAction.DRINK))
+        {
+            return;
+        }
+
+        /* Vanilla spawns the consumption effects every 4 ticks of the remaining use time,
+         * from the seventh tick of the use on */
+        int remaining = stack.getMaxUseTime(MinecraftClient.getInstance().player) - state.useTicks();
+
+        if (remaining < 0 || remaining % 4 != 0)
+        {
+            return;
+        }
+
+        String id = replay.getId();
+        Integer last = this.lastItemUseTicks.get(id);
+
+        if (last != null && last == ticks)
+        {
+            return;
+        }
+
+        this.lastItemUseTicks.put(id, ticks);
+
+        ConsumableComponent consumable = stack.get(DataComponentTypes.CONSUMABLE);
+
+        if (consumable == null)
+        {
+            return;
+        }
+
+        double soundY = entity.getY() + entity.getEyeHeight();
+
+        if (action == UseAction.DRINK)
+        {
+            world.playSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundCategory.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
+        }
+        else
+        {
+            world.playSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundCategory.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
+        }
+
+        ItemStackParticleEffect effect = new ItemStackParticleEffect(ParticleTypes.ITEM, stack.copy());
+
+        for (int i = 0; i < 5; i++)
+        {
+            /* Same local offset and velocity as LivingEntity.spawnItemParticles, rotated by the look */
+            Vec3d velocity = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
+                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()));
+            Vec3d position = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
+                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()))
+                .add(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+
+            world.addParticle(effect, position.x, position.y, position.z, velocity.x, velocity.y + 0.05D, velocity.z);
+        }
+    }
+
+    /**
+     * Sprint dust and step sounds for non-actor replays, driven by the keyframes.
+     * Evaluated once per film tick, so a parked playhead stays silent.
+     */
+    private void emitStubMotionFx(Replay replay, int ticks)
+    {
+        /* Actor replays always get the sprint dust; the setting is for the other replays */
+        boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
+        boolean step = BBSSettings.replayStepSound.get();
+        World world = MinecraftClient.getInstance().world;
+
+        if ((!sprint && !step) || this.paused || world == null || !replay.enabled.get())
+        {
+            return;
+        }
+
+        String id = replay.getId();
+        Integer last = this.lastMotionFxTicks.get(id);
+
+        if (last != null && last == ticks)
+        {
+            return;
+        }
+
+        this.lastMotionFxTicks.put(id, ticks);
+
+        /* Step distance only accumulates while the film advances one tick at a time */
+        boolean consecutive = last != null && last == ticks - 1;
+
+        if (replay.keyframes.grounded.interpolate(ticks) <= 0D)
+        {
+            this.stepDistances.remove(id);
+
+            return;
+        }
+
+        double vX = replay.keyframes.vX.interpolate(ticks);
+        double vZ = replay.keyframes.vZ.interpolate(ticks);
+        double speed = vX * vX + vZ * vZ;
+        double xPos = replay.keyframes.x.interpolate(ticks);
+        double yPos = replay.keyframes.y.interpolate(ticks);
+        double zPos = replay.keyframes.z.interpolate(ticks);
+        BlockPos pos = BlockPos.ofFloored(xPos, yPos - 0.2D, zPos);
+
+        if (world.isAir(pos))
+        {
+            return;
+        }
+
+        if (step)
+        {
+            /* Same rule as a walking entity: a step every 1 / 0.6 blocks walked on the ground. It uses
+             * the distance between the keyframes, so it does not depend on the recorded velocity */
+            double moved = Math.hypot(xPos - replay.keyframes.x.interpolate(ticks - 1), zPos - replay.keyframes.z.interpolate(ticks - 1));
+            float walked = consecutive && moved <= 8D ? this.stepDistances.getOrDefault(id, 0F) + (float) moved * 0.6F : 0F;
+
+            if (walked >= 1F)
+            {
+                BlockSoundGroup group = world.getBlockState(pos).getSoundGroup();
+
+                walked -= 1F;
+                world.playSound(xPos, yPos, zPos, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+            }
+
+            this.stepDistances.put(id, walked);
+        }
+
+        if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D)
+        {
+            Form form = replay.form.get();
+            double width = form != null ? form.hitboxWidth.get() : 0.6D;
+            double x = xPos + (world.random.nextDouble() - 0.5D) * width;
+            double z = zPos + (world.random.nextDouble() - 0.5D) * width;
+
+            world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
+        }
     }
 
     public void updateEndWorld()
@@ -493,6 +715,12 @@ public abstract class BaseFilmController
                             }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(localTick).floatValue();
+
+                            if (replay.fp.get() && player instanceof ClientPlayerEntity local)
+                            {
+                                ItemUseRenderState.syncLocalPlayer(local, entity);
+                                this.syncFirstPersonHurt(local, entity);
+                            }
                         }
                     }
                 }
@@ -662,7 +890,7 @@ public abstract class BaseFilmController
             .animationTick(replay.getTick(this.getTick()))
             .shadow(replay.shadow.get(), replay.shadowSize.get())
             .nameTag(replay.nameTag.get())
-            .relative(replay.relative.get());
+            .relative(replay.isCameraRelative());
     }
 
     public void shutdown()

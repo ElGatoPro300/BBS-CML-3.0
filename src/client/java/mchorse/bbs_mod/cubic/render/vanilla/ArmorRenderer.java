@@ -3,7 +3,10 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
@@ -11,6 +14,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexConsumers;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModelManager;
 import net.minecraft.client.texture.Sprite;
@@ -29,6 +33,8 @@ import net.minecraft.util.Identifier;
 
 import com.google.common.collect.Maps;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class ArmorRenderer
@@ -47,10 +53,26 @@ public class ArmorRenderer
 
     public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
+        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false, List.of());
+    }
+
+    /**
+     * @param alpha the opacity of the form; below the soft threshold the piece is drawn blended, in layers,
+     *              queued per cube when the soft queue takes it and live otherwise
+     * @param ui    whether this is a preview in the interface, which is never queued
+     * @param limbs the soft limb pieces of the bone the armor dresses (it sorts by its own cubes and only keeps clear of the ones it encloses)
+     */
+    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
+    {
+        if (!SoftArmorPolicy.isVisible(alpha))
+        {
+            return;
+        }
+
         ItemStack itemStack = entity.getEquipmentStack(armorSlot);
         EquippableComponent equippable = itemStack.get(DataComponentTypes.EQUIPPABLE);
 
-        if (!itemStack.isOf(Items.ELYTRA) && equippable != null && equippable.slot() == armorSlot)
+        if (!itemStack.isOf(Items.ELYTRA) && equippable != null && equippable.slot() == armorSlot && equippable.assetId().isPresent())
         {
             boolean innerModel = this.usesInnerModel(armorSlot);
             BipedEntityModel bipedModel = this.getModel(armorSlot);
@@ -63,6 +85,13 @@ public class ArmorRenderer
             part.xScale = part.yScale = part.zScale = 1F;
 
             String materialName = equippable.assetId().map(k -> k.getValue().getPath()).orElse("unknown");
+
+            if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof VertexConsumerProvider.Immediate immediate)
+            {
+                this.renderSoft(part, matrices, immediate, entity, light, alpha, ui, limbs, materialName, equippable.assetId().orElse(null), innerModel, itemStack);
+
+                return;
+            }
 
             DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
             if (dyed != null)
@@ -83,12 +112,59 @@ public class ArmorRenderer
             ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
             if (trim != null && equippable.assetId().isPresent())
             {
-                this.renderTrim(part, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel);
+                this.renderTrim(part, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel, itemStack.hasGlint());
             }
 
             if (itemStack.hasGlint())
             {
                 this.renderGlint(part, matrices, vertexConsumers, light);
+            }
+        }
+    }
+
+    private void renderSoft(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, String materialName, RegistryKey<EquipmentAsset> assetKey, boolean innerModel, ItemStack itemStack)
+    {
+        List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
+        DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
+        ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
+        Sprite sprite = null;
+
+        if (dyed != null)
+        {
+            int color = dyed.rgb();
+
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, null), (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F));
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, "overlay"), 1F, 1F, 1F));
+        }
+        else
+        {
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(materialName, innerModel, null), 1F, 1F, 1F));
+        }
+
+        if (trim != null)
+        {
+            sprite = this.getTrimSprite(assetKey, trim, innerModel);
+        }
+
+        if (SoftArmorDeferred.tryDefer(List.of(part), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasGlint())))
+        {
+            return;
+        }
+
+        if (trim != null)
+        {
+            IrisArmorHooks.beginTrim(trim);
+        }
+
+        try
+        {
+            SoftArmorPass.render(part, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasGlint());
+        }
+        finally
+        {
+            if (trim != null)
+            {
+                IrisArmorHooks.endTrim();
             }
         }
     }
@@ -128,7 +204,7 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
     }
 
-    private void renderTrim(ModelPart part, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
+    private Sprite getTrimSprite(RegistryKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
         Identifier patternId = trim.pattern().value().assetId();
         String materialName = trim.material().value().assetName();
@@ -144,19 +220,33 @@ public class ArmorRenderer
         }
 
         Identifier spriteId = Identifier.of(patternId.getNamespace(), "trims/entity/" + layer + "/" + patternId.getPath() + "_" + materialName);
-        Sprite sprite = this.armorTrimsAtlas.getSprite(spriteId);
-        VertexConsumer vertexConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.pattern().value().decal())));
-
-        this.renderScaledPart(part, matrices, vertexConsumer, light, 1.005F);
-        this.renderScaledPart(part, matrices, vertexConsumer, light, 0.995F);
+        return this.armorTrimsAtlas.getSprite(spriteId);
     }
 
-    private void renderScaledPart(ModelPart part, MatrixStack matrices, VertexConsumer vertexConsumer, int light, float scale)
+    private void renderTrim(ModelPart part, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
-        matrices.push();
-        matrices.scale(scale, scale, scale);
-        part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
-        matrices.pop();
+        Sprite sprite = this.getTrimSprite(assetKey, trim, leggings);
+        VertexConsumer trimConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.pattern().value().decal())));
+        VertexConsumer vertexConsumer = withGlint
+            ? VertexConsumers.union(trimConsumer, vertexConsumers.getBuffer(RenderLayer.getArmorEntityGlint()))
+            : trimConsumer;
+
+        IrisArmorHooks.beginTrim(trim);
+
+        try
+        {
+            for (float scale : ArmorTrimShells.scales())
+            {
+                matrices.push();
+                matrices.scale(scale, scale, scale);
+                part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
+                matrices.pop();
+            }
+        }
+        finally
+        {
+            IrisArmorHooks.endTrim();
+        }
     }
 
     private void renderGlint(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)

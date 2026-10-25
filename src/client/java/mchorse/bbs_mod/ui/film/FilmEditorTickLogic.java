@@ -46,6 +46,8 @@ public class FilmEditorTickLogic
         void notifyServer(ActionState state);
 
         int getPovMode();
+
+        FilmFlightLook flightLook();
     }
 
     private final Host host;
@@ -121,6 +123,7 @@ public class FilmEditorTickLogic
         }
 
         this.lastUpdateMs = now;
+        this.host.flightLook().update();
 
         /* Loop fixture */
         if (BBSSettings.editorLoop.get() && this.host.isRunning())
