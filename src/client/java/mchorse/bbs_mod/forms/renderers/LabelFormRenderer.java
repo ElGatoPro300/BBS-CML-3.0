@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -13,6 +16,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
@@ -26,6 +30,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
@@ -41,6 +46,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         builder.vertex(matrix4f, x3, y3, z3).color(r, g, b, a).texture(0F, 0F);
         builder.vertex(matrix4f, x4, y4, z4).color(r, g, b, a).texture(0F, 0F);
     }
+
+    private static final float SCALE = 1F / 16F;
 
     public LabelFormRenderer(LabelForm form)
     {
@@ -79,8 +86,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        float scale = 1F / 16F;
+        float scale = SCALE;
         int light = context.light;
+        /* Where the masks of the colour modifiers are measured: the form before its pixels are scaled to blocks */
+        MatrixStack root = context.isPicking() ? null : SoftFlatDraw.copyOf(context.stack);
 
         MatrixStackUtils.scaleStack(context.stack, scale, -scale, scale);
 
@@ -101,11 +110,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             if (this.form.max.get() <= 10)
             {
-                this.renderString(context, consumers, renderer, light);
+                this.renderString(context, root, consumers, renderer, light);
             }
             else
             {
-                this.renderLimitedString(context, consumers, renderer, light);
+                this.renderLimitedString(context, root, consumers, renderer, light);
             }
         }
         finally
@@ -119,13 +128,43 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.pop();
     }
 
-    /** The colour modifiers of the form: only the opacity reaches a label, whose text is drawn by vanilla. */
+    /**
+     * Draws the text with the colour modifiers of the form: the opacity went to the colours, the effects that run in the
+     * draw (tint, paint, grade, with their masks) change the shader of the text layers.
+     *
+     * @param draw draws the text and flushes it, as the text is drawn while the effects are set
+     */
+    private void drawText(FormRenderingContext context, MatrixStack root, int x, int y, int w, int h, Runnable draw)
+    {
+        if (root == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
+
+        TextColorPass.run(ColorModifierPlans.planOf(this.form), bounds, root, (Supplier<ShaderProgram> program) ->
+        {
+            ShaderProgram effect = program.get();
+
+            if (effect != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+            }
+
+            draw.run();
+        });
+    }
+
+    /** The colour modifiers of the form: the opacity reaches the text, its shadow and its background. */
     private float alpha(FormRenderingContext context, float alpha)
     {
         return context.isPicking() ? alpha : ColorModifierPlans.planOf(this.form).alphaOfForm(alpha);
     }
 
-    private void renderString(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
+    private void renderString(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
     {
         String content = StringUtils.processColoredText(this.form.text.get());
         float transition = context.getTransition();
@@ -143,44 +182,47 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         shadowColor.mul(context.color);
         shadowColor.a = this.alpha(context, shadowColor.a);
 
-        if (shadowColor.a > 0)
+        this.drawText(context, root, x, y, w, h, () ->
         {
-            context.stack.push();
-            context.stack.translate(0F, 0F, -0.1F);
+            if (shadowColor.a > 0)
+            {
+                context.stack.push();
+                context.stack.translate(0F, 0F, -0.1F);
+                renderer.draw(
+                    content,
+                    x + this.form.shadowX.get(),
+                    y + this.form.shadowY.get(),
+                    shadowColor.getARGBColor(), false,
+                    context.stack.peek().getPositionMatrix(),
+                    consumers,
+                    TextRenderer.TextLayerType.NORMAL,
+                    0,
+                    light
+                );
+                context.stack.pop();
+            }
+
             renderer.draw(
                 content,
-                x + this.form.shadowX.get(),
-                y + this.form.shadowY.get(),
-                shadowColor.getARGBColor(), false,
+                x,
+                y,
+                color.getARGBColor(), false,
                 context.stack.peek().getPositionMatrix(),
                 consumers,
                 TextRenderer.TextLayerType.NORMAL,
                 0,
                 light
             );
-            context.stack.pop();
-        }
 
-        renderer.draw(
-            content,
-            x,
-            y,
-            color.getARGBColor(), false,
-            context.stack.peek().getPositionMatrix(),
-            consumers,
-            TextRenderer.TextLayerType.NORMAL,
-            0,
-            light
-        );
+            RenderSystem.enableDepthTest();
 
-        RenderSystem.enableDepthTest();
-
-        consumers.draw();
+            consumers.draw();
+        });
 
         this.renderShadow(context, x, y, w, h);
     }
 
-    private void renderLimitedString(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
+    private void renderLimitedString(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
     {
         float transition = context.getTransition();
         int w = 0;
@@ -190,7 +232,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         if (lines.size() <= 1)
         {
-            this.renderString(context, consumers, renderer, light);
+            this.renderString(context, root, consumers, renderer, light);
 
             return;
         }
@@ -210,7 +252,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         int x = (int) (-w * this.form.anchorX.get());
         int y = (int) (-h * this.form.anchorY.get());
-        int y2 = y;
+        int width = w;
 
         Color shadowColor = this.form.shadowColor.get().copy();
 
@@ -218,20 +260,55 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         shadowColor.a = this.alpha(context, shadowColor.a);
 
-        if (shadowColor.a > 0)
+        Color cColor = this.form.color.get();
+
+        cColor.mul(context.color);
+
+        cColor.a = this.alpha(context, cColor.a);
+
+        int color = cColor.getARGBColor();
+        this.drawText(context, root, x, y, width, h, () ->
         {
-            context.stack.push();
-            context.stack.translate(0F, 0F, -0.1F);
+            int y2 = y;
+
+            if (shadowColor.a > 0)
+            {
+                context.stack.push();
+                context.stack.translate(0F, 0F, -0.1F);
+
+                for (String line : lines)
+                {
+                    int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
+
+                    renderer.draw(
+                        line,
+                        x2 + this.form.shadowX.get(),
+                        y2 + this.form.shadowY.get(),
+                        shadowColor.getARGBColor(), false,
+                        context.stack.peek().getPositionMatrix(),
+                        consumers,
+                        TextRenderer.TextLayerType.NORMAL,
+                        0,
+                        light
+                    );
+
+                    y2 += 12;
+                }
+
+                context.stack.pop();
+
+                y2 = y;
+            }
 
             for (String line : lines)
             {
-                int x2 = x + (this.form.anchorLines.get() ? (int) ((w - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
+                int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
 
                 renderer.draw(
                     line,
-                    x2 + this.form.shadowX.get(),
-                    y2 + this.form.shadowY.get(),
-                    shadowColor.getARGBColor(), false,
+                    x2,
+                    y2,
+                    color, false,
                     context.stack.peek().getPositionMatrix(),
                     consumers,
                     TextRenderer.TextLayerType.NORMAL,
@@ -242,41 +319,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 y2 += 12;
             }
 
-            context.stack.pop();
+            consumers.draw();
 
-            y2 = y;
-        }
-
-        Color cColor = this.form.color.get();
-
-        cColor.mul(context.color);
-
-        cColor.a = this.alpha(context, cColor.a);
-
-        int color = cColor.getARGBColor();
-
-        for (String line : lines)
-        {
-            int x2 = x + (this.form.anchorLines.get() ? (int) ((w - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
-
-            renderer.draw(
-                line,
-                x2,
-                y2,
-                color, false,
-                context.stack.peek().getPositionMatrix(),
-                consumers,
-                TextRenderer.TextLayerType.NORMAL,
-                0,
-                light
-            );
-
-            y2 += 12;
-        }
-
-        consumers.draw();
-
-        RenderSystem.enableDepthTest();
+            RenderSystem.enableDepthTest();
+        });
 
         this.renderShadow(context, x, y, w, h);
     }
