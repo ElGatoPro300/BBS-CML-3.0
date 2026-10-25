@@ -78,10 +78,14 @@ public class ColorModifiersCheck
             float softness = random.nextBoolean() ? 0F : random.nextFloat();
             SpatialColorMask.Vector position = new SpatialColorMask.Vector(random.nextFloat() * 2F - 1F, random.nextFloat() * 2F, random.nextFloat() * 2F - 1F);
             SpatialColorMask.Vector rotation = new SpatialColorMask.Vector(random.nextFloat() * 360F, random.nextFloat() * 360F, random.nextFloat() * 360F);
-            SpatialColorMask.Vector size = new SpatialColorMask.Vector(0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F);
+            float side = 0.2F + random.nextFloat() * 1.8F;
+            /* The old softness was relative to each half size; the new one is a width, so only a cube compares */
+            SpatialColorMask.Vector size = softness == 0F
+                ? new SpatialColorMask.Vector(0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F, 0.2F + random.nextFloat() * 2F)
+                : new SpatialColorMask.Vector(side, side, side);
             SpatialColorMask old = new SpatialColorMask(true, oldShape, position, rotation, size, softness);
             ColorMaskVolume volume = new ColorMaskVolume(shape, ColorMaskSpace.MODEL, position.x(), position.y(), position.z(),
-                rotation.x(), rotation.y(), rotation.z(), size.x(), size.y(), size.z(), softness, false);
+                rotation.x(), rotation.y(), rotation.z(), size.x(), size.y(), size.z(), softness * Math.min(size.x(), Math.min(size.y(), size.z())) / 2F, false);
 
             for (int j = 0; j < 20; j++)
             {
@@ -132,6 +136,13 @@ public class ColorModifiersCheck
         /* Softness is an inward fraction of the normalized radius */
         ColorMaskVolume soft = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0.5F, false);
 
+        ColorMaskVolume softSmall = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0.5F, false);
+        ColorMaskVolume softBig = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 20D, 20D, 20D, 0.5F, false);
+        check(near(softSmall.weight(0.75D, 0D, 0D, null), softBig.weight(9.75D, 0D, 0D, null)), "softness: the fade is the same width in blocks at any size");
+        ColorMaskVolume shortSide = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 20D, 20D, 0.5F, false);
+
+        check(near(shortSide.weight(0.75D, 0D, 0D, null), softSmall.weight(0.75D, 0D, 0D, null)) && near(shortSide.weight(0D, 9.75D, 0D, null), softSmall.weight(0.75D, 0D, 0D, null)), "softness: the fade is as wide on a short side as on a long one");
+        check(near(softBig.weight(8.9D, 0D, 0D, null), 1F) && near(softBig.weight(10D, 0D, 0D, null), 0F), "softness: a big volume keeps its hard zone");
         check(near(soft.weight(0D, 0D, 0D, null), 1F), "softness: full at the centre");
         check(near(soft.weight(0.75D, 0D, 0D, null), 0.5F), "softness: half way through the soft zone");
         check(near(soft.weight(1D, 0D, 0D, null), 0F) && near(soft.weight(0.4D, 0D, 0D, null), 1F), "softness: nothing at the edge, full inside the hard zone");

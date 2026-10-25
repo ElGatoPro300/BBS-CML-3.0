@@ -2,7 +2,7 @@ package mchorse.bbs_mod.modifiers.color.mask;
 
 /**
  * A mask volume: a shape placed in the space of a form. Position, rotation (degrees, XYZ), size (full extents) and
- * softness (the inward fraction of the normalized radius, 0 for a hard edge) follow the conventions of the saved color
+ * softness (the width of the inward fade in blocks, 0 for a hard edge, whatever the size) follow the conventions of the saved color
  * masks, so a volume in {@link ColorMaskSpace#MODEL} gives the same weights as the mask it was migrated from.
  *
  * <p>In {@link ColorMaskSpace#WORLD} the numbers are blocks of the world, so the weight functions take world
@@ -110,8 +110,8 @@ public record ColorMaskVolume(
             return radius <= 1D ? 1F : 0F;
         }
 
-        /* Softness is an inward fraction of the normalized radius, not a distance in blocks. */
-        double t = Math.max(0D, Math.min(1D, (1D - radius) / this.softness));
+        /* Softness is a width in blocks, measured inside the edge along each axis, so it looks the same at any size */
+        double t = Math.max(0D, Math.min(1D, this.inside(px, py, pz, radius, halfX, halfY, halfZ) / this.softness));
 
         return (float) (t * t * (3D - 2D * t));
     }
@@ -158,6 +158,26 @@ public record ColorMaskVolume(
         }
 
         return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ);
+    }
+
+    /**
+     * How far inside the edge a point is, in blocks. The box and the texture measure it to the nearest face along the
+     * axes (so a thin side fades as wide as a long one), the ellipsoid along the ray from the centre; the triangle uses
+     * its thinnest half extent.
+     */
+    private double inside(double px, double py, double pz, double radius, double halfX, double halfY, double halfZ)
+    {
+        switch (this.shape)
+        {
+            case ELLIPSOID:
+                double length = Math.sqrt(px * px + py * py + pz * pz);
+
+                return radius < 1.0E-9D ? Math.min(halfX, Math.min(halfY, halfZ)) : (1D - radius) * length / radius;
+            case TRIANGLE:
+                return (1D - radius) * Math.min(halfX, Math.min(halfY, halfZ));
+            default:
+                return Math.min(halfX - Math.abs(px), Math.min(halfY - Math.abs(py), halfZ - Math.abs(pz)));
+        }
     }
 
     /**

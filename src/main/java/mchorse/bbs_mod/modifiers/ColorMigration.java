@@ -166,7 +166,8 @@ public final class ColorMigration
         mask.sizeX.set(legacy.size().x());
         mask.sizeY.set(legacy.size().y());
         mask.sizeZ.set(legacy.size().z());
-        mask.softness.set(legacy.softness());
+        /* The old softness was a fraction of the half size; the new one is a width in blocks (the smallest half size stands for all) */
+        mask.softness.set(legacy.softness() * Math.min(legacy.size().x(), Math.min(legacy.size().y(), legacy.size().z())) / 2F);
     }
 
     private static ColorMaskShape shapeOf(SpatialColorMask legacy)
@@ -346,7 +347,7 @@ public final class ColorMigration
             case "size_x" -> mask.size().x();
             case "size_y" -> mask.size().y();
             case "size_z" -> mask.size().z();
-            default -> mask.softness();
+            default -> mask.softness() * Math.min(mask.size().x(), Math.min(mask.size().y(), mask.size().z())) / 2F;
         };
     }
 

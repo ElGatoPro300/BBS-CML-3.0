@@ -23,8 +23,10 @@ uniform vec4 bbsFxValue[BBS_FX];
 uniform int bbsFxMode[BBS_FX];
 uniform int bbsFxMasks[BBS_FX];
 uniform mat4 bbsFxFromView[BBS_FX * BBS_FX_MASKS];
-/* Shape (0 box, 1 ellipsoid, 2 triangle, 3 texture), inward softness, valid volume. */
+/* Shape (0 box, 1 ellipsoid, 2 triangle, 3 texture), softness in blocks, valid volume. */
 uniform vec3 bbsFxShape[BBS_FX * BBS_FX_MASKS];
+/* Half extents of each volume in blocks, so the softness (a width in blocks) is the same on every side. */
+uniform vec3 bbsFxHalf[BBS_FX * BBS_FX_MASKS];
 /* Operation (0 union, 1 intersect, 2 subtract), invert, strength. */
 uniform vec3 bbsFxOp[BBS_FX * BBS_FX_MASKS];
 
@@ -49,8 +51,12 @@ float bbsFxMaskWeight(int index)
     float radius = shape.x < 0.5 || shape.x > 2.5 ? box
         : shape.x < 1.5 ? length(point)
         : max(max(-point.y, 2.0 * abs(point.x) + point.y), abs(point.z));
+    vec3 half_ = bbsFxHalf[index];
+    float inside = shape.x < 0.5 || shape.x > 2.5 ? min(half_.x * (1.0 - abs(point.x)), min(half_.y * (1.0 - abs(point.y)), half_.z * (1.0 - abs(point.z))))
+        : shape.x < 1.5 ? (radius < 0.00001 ? min(half_.x, min(half_.y, half_.z)) : (1.0 - radius) * length(point * half_) / radius)
+        : (1.0 - radius) * min(half_.x, min(half_.y, half_.z));
     float edge = shape.y == 0.0 ? float(radius <= 1.0)
-        : smoothstep(0.0, 1.0, clamp((1.0 - radius) / shape.y, 0.0, 1.0));
+        : smoothstep(0.0, 1.0, clamp(inside / shape.y, 0.0, 1.0));
 
     /* The image on the front face of the box: its top is +y, read as luminance times alpha */
     if (shape.x > 2.5)

@@ -330,3 +330,10 @@ C10 is split in two: the shape and its image (this phase), then the keyed textur
 ## 24. State of the series
 
 Every phase of this blueprint (C0 to C10) is implemented. What is left is open points recorded in the notes of each phase: the bone-restricted redraw (C7), the effects of the Label and Trail forms and of any form with a shader pack in the world (C8), a picker for WORLD positions (C9), and everything marked "not verified in game", which is the user's to check.
+
+## 25. Fixes after in-game testing
+
+- **Edge noise on the faces that define the bounds** (head of a player model): a FORM volume is 0.1 % larger than the bounds, so a surface exactly on the edge no longer flips with rounding (`ColorMaskVolume#FORM_REACH`). MODEL and WORLD volumes keep the exact edge.
+- **Softness no longer scales with the mask (supersedes D-C7 and the first definition of softness):** it is the width of the fade in blocks, 0 for a hard edge, up to 1 block. It is turned into the normalized fraction the shader fades over (`ColorMaskVolume#fade`, against the thinnest half extent), so the same value looks the same at any size. The migration converts the old fraction (`softness * smallest half size`), also on keyed tracks. A volume smaller than its softness fades over its whole thinnest axis.
+
+- **Softness per axis (second fix):** measuring the fade against the thinnest half extent made it narrower on the sides that were longer (an X scale shrunk the fade against the Y one). The shader now gets the half extents of each volume (`bbsFxHalf`) and measures the distance inside the edge in blocks per axis for the box and the texture, along the ray for the ellipsoid, with the thinnest half for the triangle (`ColorMaskVolume#inside`, same in Java). A short side fades as wide as a long one. The migration still uses the smallest half size, so an old anisotropic mask with softness fades slightly differently; softness is capped at 1 block.

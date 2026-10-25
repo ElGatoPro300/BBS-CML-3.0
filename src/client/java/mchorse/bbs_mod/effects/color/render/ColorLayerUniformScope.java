@@ -67,6 +67,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
         float[] values = new float[STEPS * 4];
         float[] matrices = new float[STEPS * MASKS * 16];
         float[] shapes = new float[STEPS * MASKS * 3];
+        float[] halves = new float[STEPS * MASKS * 3];
         float[] ops = new float[STEPS * MASKS * 3];
         int steps = Math.min(plan.steps().size(), STEPS);
 
@@ -111,6 +112,16 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
                 shapes[index * 3] = volume.shape().ordinal();
                 shapes[index * 3 + 1] = volume.softness();
+
+                ColorMaskVolume.Frame frame = volume.frame(bounds);
+
+                if (frame != null)
+                {
+                    halves[index * 3] = (float) frame.halfX();
+                    halves[index * 3 + 1] = (float) frame.halfY();
+                    halves[index * 3 + 2] = (float) frame.halfZ();
+                }
+
                 shapes[index * 3 + 2] = usable ? 1F : 0F;
                 ops[index * 3] = layer.op().ordinal();
                 ops[index * 3 + 1] = layer.invert() ? 1F : 0F;
@@ -129,6 +140,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
             GL20.glUniform1iv(this.location("bbsFxMasks[0]"), maskCounts);
             GL20.glUniformMatrix4fv(this.location("bbsFxFromView[0]"), false, matrices);
             GL20.glUniform3fv(this.location("bbsFxShape[0]"), shapes);
+            GL20.glUniform3fv(this.location("bbsFxHalf[0]"), halves);
             GL20.glUniform3fv(this.location("bbsFxOp[0]"), ops);
             GL20.glUniform1i(this.count, steps);
 
