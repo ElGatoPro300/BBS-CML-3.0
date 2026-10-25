@@ -56,9 +56,11 @@ public final class ColorMaskMatrices
 
             /* Everything is composed in double precision; only the result, with small numbers, is a float */
             Matrix4d inWorld = new Matrix4d().translate(frame.centerX(), frame.centerY(), frame.centerZ())
+                .translate(frame.pivotX(), frame.pivotY(), frame.pivotZ())
                 .rotateZ(Math.toRadians(volume.rotationZ()))
                 .rotateY(Math.toRadians(volume.rotationY()))
                 .rotateX(Math.toRadians(volume.rotationX()))
+                .translate(-frame.pivotX(), -frame.pivotY(), -frame.pivotZ())
                 .scale(frame.halfX(), frame.halfY(), frame.halfZ());
             Matrix4f fromWorld = new Matrix4f().set(inWorld.invert().mul(toWorld));
 
@@ -71,9 +73,11 @@ public final class ColorMaskMatrices
         }
 
         Matrix4f matrix = new Matrix4f().translate((float) frame.centerX(), (float) frame.centerY(), (float) frame.centerZ())
+            .translate((float) frame.pivotX(), (float) frame.pivotY(), (float) frame.pivotZ())
             .rotateZ((float) Math.toRadians(volume.rotationZ()))
             .rotateY((float) Math.toRadians(volume.rotationY()))
             .rotateX((float) Math.toRadians(volume.rotationX()))
+            .translate((float) -frame.pivotX(), (float) -frame.pivotY(), (float) -frame.pivotZ())
             .scale((float) frame.halfX(), (float) frame.halfY(), (float) frame.halfZ())
             .invert().mul(new Matrix4f(rootView).invert());
 

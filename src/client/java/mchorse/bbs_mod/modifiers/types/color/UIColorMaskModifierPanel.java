@@ -37,9 +37,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     public final UICirculate shape;
     public final UICirculate space;
     public final UICirculate op;
-    public final UITrackpad[] position = new UITrackpad[3];
-    public final UITrackpad[] rotation = new UITrackpad[3];
-    public final UITrackpad[] size = new UITrackpad[3];
+    public final UIColorMaskTransform transform;
     public final UITrackpad softness;
     public final UITrackpad strength;
     public final UIToggle invert;
@@ -85,15 +83,13 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_SUBTRACT
         );
 
-        for (int i = 0; i < 3; i++)
-        {
-            String axis = String.valueOf("xyz".charAt(i));
-            int index = i;
+        this.transform = new UIColorMaskTransform(this::writeVolume);
 
-            this.position[i] = this.floatTrackpad("position_" + axis, (m, v) -> (index == 0 ? m.positionX : index == 1 ? m.positionY : m.positionZ).set(v));
-            this.rotation[i] = this.floatTrackpad("rotation_" + axis, (m, v) -> (index == 0 ? m.rotationX : index == 1 ? m.rotationY : m.rotationZ).set(v));
-            this.size[i] = this.floatTrackpad("size_" + axis, (m, v) -> (index == 0 ? m.sizeX : index == 1 ? m.sizeY : m.sizeZ).set(v));
-            this.size[i].limit(0D, 100000D);
+        for (UITrackpad pad : new UITrackpad[] {
+            this.transform.tx, this.transform.ty, this.transform.tz, this.transform.sx, this.transform.sy, this.transform.sz,
+            this.transform.rx, this.transform.ry, this.transform.rz, this.transform.px, this.transform.py, this.transform.pz})
+        {
+            this.wireAnimatableTrackpad(pad);
         }
 
         this.softness = this.floatTrackpad("softness", (m, v) -> m.softness.set(v));
@@ -124,9 +120,36 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         return circulate;
     }
 
-    private static UIElement vector(UITrackpad[] pads)
+    /** Keys a number of the volume at the playhead in a film or a state, or stores it in the form editor. */
+    private void writeVolume(String param, Float value)
     {
-        return UI.row(4, pads[0], pads[1], pads[2]);
+        if (this.color == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(param, value);
+
+            return;
+        }
+
+        switch (param)
+        {
+            case "position_x" -> this.color.positionX.set(value);
+            case "position_y" -> this.color.positionY.set(value);
+            case "position_z" -> this.color.positionZ.set(value);
+            case "rotation_x" -> this.color.rotationX.set(value);
+            case "rotation_y" -> this.color.rotationY.set(value);
+            case "rotation_z" -> this.color.rotationZ.set(value);
+            case "size_x" -> this.color.sizeX.set(value);
+            case "size_y" -> this.color.sizeY.set(value);
+            case "size_z" -> this.color.sizeZ.set(value);
+            case "pivot_x" -> this.color.pivotX.set(value);
+            case "pivot_y" -> this.color.pivotY.set(value);
+            default -> this.color.pivotZ.set(value);
+        }
     }
 
     @Override
@@ -136,9 +159,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             "color.mask.volume", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_VOLUME, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE, this.shape),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE, this.space),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_POSITION, vector(this.position)),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_ROTATION, vector(this.rotation)),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SIZE, vector(this.size)),
+            this.transform,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS, this.softness),
             this.anchorBottom
         ));
@@ -244,20 +265,10 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.space.setValue(ColorMaskSpace.fromId(this.color.space.get()).ordinal());
         this.op.setValue(ColorMaskOp.fromId(this.color.op.get()).ordinal());
 
-        float[] stored = {
-            this.color.positionX.get(), this.color.positionY.get(), this.color.positionZ.get(),
-            this.color.rotationX.get(), this.color.rotationY.get(), this.color.rotationZ.get(),
-            this.color.sizeX.get(), this.color.sizeY.get(), this.color.sizeZ.get()
-        };
-
-        for (int i = 0; i < 3; i++)
-        {
-            String axis = String.valueOf("xyz".charAt(i));
-
-            this.position[i].setValue(this.read("position_" + axis, stored[i]));
-            this.rotation[i].setValue(this.read("rotation_" + axis, stored[3 + i]));
-            this.size[i].setValue(this.read("size_" + axis, stored[6 + i]));
-        }
+        this.transform.fillT(this.read("position_x", this.color.positionX.get()), this.read("position_y", this.color.positionY.get()), this.read("position_z", this.color.positionZ.get()));
+        this.transform.fillR(this.read("rotation_x", this.color.rotationX.get()), this.read("rotation_y", this.color.rotationY.get()), this.read("rotation_z", this.color.rotationZ.get()));
+        this.transform.fillS(this.read("size_x", this.color.sizeX.get()), this.read("size_y", this.color.sizeY.get()), this.read("size_z", this.color.sizeZ.get()));
+        this.transform.fillP(this.read("pivot_x", this.color.pivotX.get()), this.read("pivot_y", this.color.pivotY.get()), this.read("pivot_z", this.color.pivotZ.get()));
 
         this.softness.setValue(this.read("softness", this.color.softness.get()));
         this.strength.setValue(this.read("strength", this.color.strength.get()));

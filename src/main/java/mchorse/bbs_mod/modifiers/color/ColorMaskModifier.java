@@ -30,6 +30,9 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueFloat sizeX = new ValueFloat("size_x", 1F, 0F, 100000F);
     public final ValueFloat sizeY = new ValueFloat("size_y", 1F, 0F, 100000F);
     public final ValueFloat sizeZ = new ValueFloat("size_z", 1F, 0F, 100000F);
+    public final ValueFloat pivotX = new ValueFloat("pivot_x", 0F);
+    public final ValueFloat pivotY = new ValueFloat("pivot_y", 0F);
+    public final ValueFloat pivotZ = new ValueFloat("pivot_z", 0F);
     public final ValueFloat softness = new ValueFloat("softness", 0F, 0F, 1F);
     public final ValueFloat strength = new ValueFloat("strength", 1F, 0F, 1F);
     public final ValueBoolean invert = new ValueBoolean("invert", false);
@@ -54,6 +57,9 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         this.add(this.sizeX);
         this.add(this.sizeY);
         this.add(this.sizeZ);
+        this.add(this.pivotX);
+        this.add(this.pivotY);
+        this.add(this.pivotZ);
         this.add(this.softness);
         this.add(this.strength);
         this.add(this.invert);
@@ -75,7 +81,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             this.value(env, "position_x", this.positionX.get()), this.value(env, "position_y", this.positionY.get()), this.value(env, "position_z", this.positionZ.get()),
             this.value(env, "rotation_x", this.rotationX.get()), this.value(env, "rotation_y", this.rotationY.get()), this.value(env, "rotation_z", this.rotationZ.get()),
             this.value(env, "size_x", this.sizeX.get()), this.value(env, "size_y", this.sizeY.get()), this.value(env, "size_z", this.sizeZ.get()),
-            this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get())
+            this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get()),
+            this.value(env, "pivot_x", this.pivotX.get()), this.value(env, "pivot_y", this.pivotY.get()), this.value(env, "pivot_z", this.pivotZ.get())
         );
 
         target.table().addMask(
@@ -104,7 +111,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             this.positionX.get(), this.positionY.get(), this.positionZ.get(),
             this.rotationX.get(), this.rotationY.get(), this.rotationZ.get(),
             this.sizeX.get(), this.sizeY.get(), this.sizeZ.get(),
-            this.softness.get(), this.anchorBottom.get()
+            this.softness.get(), this.anchorBottom.get(),
+            this.pivotX.get(), this.pivotY.get(), this.pivotZ.get()
         );
     }
 

@@ -511,6 +511,17 @@ public class ColorModifiersCheck
         check(costly.visibleIn(null) == costly && trimmed.visibleIn(person) == trimmed, "without bounds, or with nothing to drop, the plan is the same");
         check(new ColorPassPlan(List.of(hidden)).visibleIn(person).isEmpty(), "a plan with nothing that can show is empty");
 
+        /* The pivot: the volume is placed, then turned around that point (measured from its centre) */
+        ColorMaskVolume turned = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 90D, 2D, 2D, 2D, 0F, false, 1D, 0D, 0D);
+
+        check(near(turned.weight(1.5D, -1.5D, 0D, null), 1F) && near(turned.weight(-0.5D, 0.5D, 0D, null), 0F), "a volume turned 90 degrees around a pivot to its right ends up below it");
+        check(near((float) turned.frame(null).pivotX(), 1F) && near((float) turned.frame(new ColorBounds(0D, 0D, 0D, 4D, 4D, 4D)).pivotX(), 1F), "a MODEL pivot is in blocks whatever the bounds");
+
+        ColorMaskVolume formPivot = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false, 0.5D, 0D, 0D);
+
+        check(near((float) formPivot.frame(new ColorBounds(0D, 0D, 0D, 4D, 4D, 4D)).pivotX(), 2F), "a FORM pivot is a fraction of the bounds");
+        check(new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false).equals(new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false, 0D, 0D, 0D)), "no pivot is the centre");
+
         /* The WORLD space: blocks of the world, whatever the bounds of the form */
         ColorMaskVolume inWorld = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.WORLD, 1000D, 64D, -500D, 0D, 0D, 0D, 4D, 4D, 4D, 0F, false);
 

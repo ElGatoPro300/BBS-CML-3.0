@@ -5,6 +5,9 @@ package mchorse.bbs_mod.modifiers.color.mask;
  * softness (the width of the inward fade in blocks, 0 for a hard edge, whatever the size) follow the conventions of the saved color
  * masks, so a volume in {@link ColorMaskSpace#MODEL} gives the same weights as the mask it was migrated from.
  *
+ * <p>The rotation turns the volume around the pivot, a point given in the same units as the position and measured from
+ * the centre of the volume (0 is the centre): the volume is placed, then turned around that point.</p>
+ *
  * <p>In {@link ColorMaskSpace#WORLD} the numbers are blocks of the world, so the weight functions take world
  * coordinates; the adapter turns the view of the draw into them (see the render side).</p>
  *
@@ -19,9 +22,22 @@ public record ColorMaskVolume(
     double rotationX, double rotationY, double rotationZ,
     double sizeX, double sizeY, double sizeZ,
     float softness,
-    boolean anchorBottom
+    boolean anchorBottom,
+    double pivotX, double pivotY, double pivotZ
 )
 {
+    /** A volume that turns around its own centre. */
+    public ColorMaskVolume(
+        ColorMaskShape shape, ColorMaskSpace space,
+        double positionX, double positionY, double positionZ,
+        double rotationX, double rotationY, double rotationZ,
+        double sizeX, double sizeY, double sizeZ,
+        float softness, boolean anchorBottom
+    )
+    {
+        this(shape, space, positionX, positionY, positionZ, rotationX, rotationY, rotationZ, sizeX, sizeY, sizeZ, softness, anchorBottom, 0D, 0D, 0D);
+    }
+
     /** A box that covers the whole form. */
     public static final ColorMaskVolume WHOLE_FORM = new ColorMaskVolume(
         ColorMaskShape.BOX, ColorMaskSpace.FORM, 0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0F, false
@@ -40,7 +56,7 @@ public record ColorMaskVolume(
      * Where a volume stands once the bounds of the form are known: the centre and the half extents, in the posed
      * model-root space.
      */
-    public record Frame(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ)
+    public record Frame(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ, double pivotX, double pivotY, double pivotZ)
     {}
 
     public ColorMaskVolume
@@ -78,9 +94,12 @@ public record ColorMaskVolume(
         double halfX = frame.halfX();
         double halfY = frame.halfY();
         double halfZ = frame.halfZ();
-        double px = x - centerX;
-        double py = y - centerY;
-        double pz = z - centerZ;
+        double pivotX = frame.pivotX();
+        double pivotY = frame.pivotY();
+        double pivotZ = frame.pivotZ();
+        double px = x - centerX - pivotX;
+        double py = y - centerY - pivotY;
+        double pz = z - centerZ - pivotZ;
 
         /* Inverse of T * Rz * Ry * Rx * S: undo Z, Y, X, then scale. */
         double angle = Math.toRadians(this.rotationZ);
@@ -102,6 +121,9 @@ public record ColorMaskVolume(
         previous = py;
         py = cosine * py + sine * pz;
         pz = -sine * previous + cosine * pz;
+        px += pivotX;
+        py += pivotY;
+        pz += pivotZ;
 
         double radius = this.radius(px / halfX, py / halfY, pz / halfZ);
 
@@ -134,6 +156,9 @@ public record ColorMaskVolume(
         double halfX = this.sizeX / 2D;
         double halfY = this.sizeY / 2D;
         double halfZ = this.sizeZ / 2D;
+        double pivotX = this.pivotX;
+        double pivotY = this.pivotY;
+        double pivotZ = this.pivotZ;
 
         if (this.space == ColorMaskSpace.FORM)
         {
@@ -145,6 +170,9 @@ public record ColorMaskVolume(
             centerX = (box.minX() + box.maxX()) / 2D + this.positionX * box.sizeX();
             centerY = this.anchorBottom ? box.minY() + this.positionY * box.sizeY() : (box.minY() + box.maxY()) / 2D + this.positionY * box.sizeY();
             centerZ = (box.minZ() + box.maxZ()) / 2D + this.positionZ * box.sizeZ();
+            pivotX *= box.sizeX();
+            pivotY *= box.sizeY();
+            pivotZ *= box.sizeZ();
         }
 
         if (this.anchorBottom)
@@ -157,7 +185,7 @@ public record ColorMaskVolume(
             return null;
         }
 
-        return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ);
+        return new Frame(centerX, centerY, centerZ, halfX, halfY, halfZ, pivotX, pivotY, pivotZ);
     }
 
     /**
@@ -205,7 +233,8 @@ public record ColorMaskVolume(
         }
 
         ColorBounds box = region == null ? ColorBounds.UNIT : region;
-        double reach = Math.sqrt(frame.halfX() * frame.halfX() + frame.halfY() * frame.halfY() + frame.halfZ() * frame.halfZ());
+        double reach = Math.sqrt(frame.halfX() * frame.halfX() + frame.halfY() * frame.halfY() + frame.halfZ() * frame.halfZ())
+            + 2D * Math.sqrt(frame.pivotX() * frame.pivotX() + frame.pivotY() * frame.pivotY() + frame.pivotZ() * frame.pivotZ());
         double dx = Math.max(Math.max(box.minX() - margin - frame.centerX(), 0D), frame.centerX() - box.maxX() - margin);
         double dy = Math.max(Math.max(box.minY() - margin - frame.centerY(), 0D), frame.centerY() - box.maxY() - margin);
         double dz = Math.max(Math.max(box.minZ() - margin - frame.centerZ(), 0D), frame.centerZ() - box.maxZ() - margin);
@@ -232,6 +261,7 @@ public record ColorMaskVolume(
     {
         return Double.isFinite(this.positionX) && Double.isFinite(this.positionY) && Double.isFinite(this.positionZ)
             && Double.isFinite(this.rotationX) && Double.isFinite(this.rotationY) && Double.isFinite(this.rotationZ)
-            && Double.isFinite(this.sizeX) && Double.isFinite(this.sizeY) && Double.isFinite(this.sizeZ);
+            && Double.isFinite(this.sizeX) && Double.isFinite(this.sizeY) && Double.isFinite(this.sizeZ)
+            && Double.isFinite(this.pivotX) && Double.isFinite(this.pivotY) && Double.isFinite(this.pivotZ);
     }
 }

@@ -64,7 +64,7 @@ public final class ColorVariables
     {
         List<ExposedVariable> all = new ArrayList<>();
 
-        for (String kind : List.of("position", "rotation", "size"))
+        for (String kind : List.of("position", "rotation", "size", "pivot"))
         {
             double neutral = kind.equals("size") ? 1D : 0D;
 

@@ -272,6 +272,11 @@ public final class ColorLayersShaderCheck
 
         expect("a triangle mask (the base is in, the apex side is out)", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(triangle, ColorMaskOp.UNION, false, 1F)), BLUE, BLUE, RED, RED);
 
+        /* The pivot: a box of 2 turned 90 degrees around a point 1 block to its right ends up at (1, -1), covering the bottom right pixel only */
+        ColorMaskVolume pivoted = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 90D, 2D, 2D, 4D, 0F, false, 1D, 0D, 0D);
+
+        expect("a mask turned around a pivot", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(pivoted, ColorMaskOp.UNION, false, 1F)), RED, BLUE, RED, RED);
+
         /* The WORLD space: the view is 10 blocks east of the world origin, so the right half of the quad is x 10 to 11 */
         ColorMaskVolume worldRight = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.WORLD, 10.5D, 0D, 0D, 0D, 0D, 0D, 1D, 4D, 4D, 0F, false);
 

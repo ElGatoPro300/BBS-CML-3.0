@@ -725,9 +725,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION = L10n.lang("bbs.ui.forms.editors.modifiers.color.op.union");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT = L10n.lang("bbs.ui.forms.editors.modifiers.color.op.intersect");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP_SUBTRACT = L10n.lang("bbs.ui.forms.editors.modifiers.color.op.subtract");
-    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.color.position");
-    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_ROTATION = L10n.lang("bbs.ui.forms.editors.modifiers.color.rotation");
-    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SIZE = L10n.lang("bbs.ui.forms.editors.modifiers.color.size");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.color.targets_empty");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.color.targets_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick");
