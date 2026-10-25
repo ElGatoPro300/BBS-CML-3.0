@@ -12,6 +12,11 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey STORAGE_HELP = L10n.lang("bbs.ui.storage.help");
+    public static final IKey STORAGE_ACTIVE = L10n.lang("bbs.ui.storage.active");
+    public static final IKey STORAGE_LOCAL = L10n.lang("bbs.ui.storage.local");
+    public static final IKey STORAGE_SAVE_FAILED = L10n.lang("bbs.ui.storage.save_failed");
+
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
