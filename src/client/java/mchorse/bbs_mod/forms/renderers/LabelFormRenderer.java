@@ -4,12 +4,15 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
+import mchorse.bbs_mod.effects.color.render.TextPassState;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -30,7 +33,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
@@ -48,6 +50,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     }
 
     private static final float SCALE = 1F / 16F;
+
+    /** Draws and flushes the text; a redraw (glow, luminous paint) is the text alone, in the colour it is given. */
+    private interface TextDraw
+    {
+        void draw(boolean redraw, int color);
+    }
 
     public LabelFormRenderer(LabelForm form)
     {
@@ -134,27 +142,53 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      *
      * @param draw draws the text and flushes it, as the text is drawn while the effects are set
      */
-    private void drawText(FormRenderingContext context, MatrixStack root, int x, int y, int w, int h, Runnable draw)
+    private void drawText(FormRenderingContext context, MatrixStack root, int x, int y, int w, int h, Color color, int light, TextDraw draw)
     {
         if (root == null)
         {
-            draw.run();
+            draw.draw(false, color.getARGBColor());
 
             return;
         }
 
         ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
 
-        TextColorPass.run(ColorModifierPlans.planOf(this.form), bounds, root, (Supplier<ShaderProgram> program) ->
+        TextColorPass.run(ColorModifierPlans.planOf(this.form), bounds, root, color, light, (program, tint, illumination) ->
         {
-            ShaderProgram effect = program.get();
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            boolean redraw = effect != null && effect != BBSShaders.getTextModel();
 
-            if (effect != null)
+            if (!redraw)
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                if (effect != null)
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                }
+
+                draw.draw(false, color.getARGBColor());
+
+                return;
             }
 
-            draw.run();
+            /* A redraw takes its colour from the modulator (it can be brighter than a vertex colour holds) and keeps the glyphs white */
+            Runnable state = TextPassState.capture();
+            int white = ((int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24) | 0xFFFFFF;
+
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                state.run();
+                RenderSystem.setShader(() -> effect);
+            });
+            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
+
+            try
+            {
+                draw.draw(true, white);
+            }
+            finally
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            }
         });
     }
 
@@ -182,9 +216,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         shadowColor.mul(context.color);
         shadowColor.a = this.alpha(context, shadowColor.a);
 
-        this.drawText(context, root, x, y, w, h, () ->
+        this.drawText(context, root, x, y, w, h, color, light, (redraw, argb) ->
         {
-            if (shadowColor.a > 0)
+            if (!redraw && shadowColor.a > 0)
             {
                 context.stack.push();
                 context.stack.translate(0F, 0F, -0.1F);
@@ -206,7 +240,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 content,
                 x,
                 y,
-                color.getARGBColor(), false,
+                argb, false,
                 context.stack.peek().getPositionMatrix(),
                 consumers,
                 TextRenderer.TextLayerType.NORMAL,
@@ -266,12 +300,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         cColor.a = this.alpha(context, cColor.a);
 
-        int color = cColor.getARGBColor();
-        this.drawText(context, root, x, y, width, h, () ->
+        this.drawText(context, root, x, y, width, h, cColor, light, (redraw, argb) ->
         {
             int y2 = y;
 
-            if (shadowColor.a > 0)
+            if (!redraw && shadowColor.a > 0)
             {
                 context.stack.push();
                 context.stack.translate(0F, 0F, -0.1F);
@@ -308,7 +341,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                     line,
                     x2,
                     y2,
-                    color, false,
+                    argb, false,
                     context.stack.peek().getPositionMatrix(),
                     consumers,
                     TextRenderer.TextLayerType.NORMAL,

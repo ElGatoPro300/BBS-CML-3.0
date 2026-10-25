@@ -31,6 +31,13 @@ public final class ModelSurfaceColorPass
     public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, Color color, int light, Draw draw)
     {
+        render(plan, bounds, picking, root, program, ColorShaders.ENTITY, color, light, draw);
+    }
+
+    /** With the shaders of a vertex format, for geometry that has not the entity one (the text of a label). */
+    public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> program, ColorShaders shaders, Color color, int light, Draw draw)
+    {
         if (picking || BBSRendering.isIrisShadowPass())
         {
             draw.render(program, color, light);
@@ -38,29 +45,36 @@ public final class ModelSurfaceColorPass
             return;
         }
 
-        MaskedModelColorPass.render(plan.shaderSteps(), bounds, root, program, graded -> draw.render(graded, color, light));
+        if (shaders == ColorShaders.TEXT)
+        {
+            MaskedModelColorPass.renderText(plan.shaderSteps(), bounds, root, graded -> draw.render(graded, color, light));
+        }
+        else
+        {
+            MaskedModelColorPass.render(plan.shaderSteps(), bounds, root, program, graded -> draw.render(graded, color, light));
+        }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
-            glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e()), ColorPassPlan.of(step), bounds, root, program, color, draw);
+            glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e()), ColorPassPlan.of(step), bounds, root, program, shaders, color, draw);
         }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
         {
-            luminous(step, bounds, root, program, color, draw);
+            luminous(step, bounds, root, program, shaders, color, draw);
         }
     }
 
     /** A glow: the halo of its radius, then the fullbright redraw (or the darkening one when the intensity is negative). */
     private static void glow(SurfaceColor glow, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
-        Supplier<ShaderProgram> program, Color color, Draw draw)
+        Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         if (glow.intensity() == 0F)
         {
             return;
         }
 
-        ModelGlowRenderer.get().capture(glow, layers, bounds, root, color, draw);
+        ModelGlowRenderer.get().capture(glow, layers, bounds, root, shaders, color, draw);
 
         Color emission = color.copy();
         /* Half-float HDR targets cannot represent brighter finite colors. */
@@ -77,7 +91,7 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
-            redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program,
+            redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program, shaders,
                 selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
         }
     }
@@ -87,7 +101,7 @@ public final class ModelSurfaceColorPass
      * The native shader writes premultiplied colour; a shader pack's program does not.
      */
     private static void luminous(ColorPassPlan.Step step, ColorBounds bounds, MatrixStack root,
-        Supplier<ShaderProgram> program, Color color, Draw draw)
+        Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
         Color flat = new Color().set(1F, 1F, 1F, color.a);
@@ -99,7 +113,7 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthMask(false);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(pack ? GL11.GL_SRC_ALPHA : GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program,
+            redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
                 selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
         }
     }

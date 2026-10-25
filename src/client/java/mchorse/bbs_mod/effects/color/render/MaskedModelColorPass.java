@@ -31,17 +31,16 @@ public final class MaskedModelColorPass
     public static void render(ColorPassPlan plan, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, null, geometry);
+        render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, ColorShaders.ENTITY, geometry);
     }
 
     /**
      * The effects the shader runs before lighting, for the text layers of vanilla: their vertices have no normal or
-     * overlay, so they are drawn with the text variant of the model shader. The redraws (glow, luminous paint) are not
-     * available for text.
+     * overlay, so they are drawn with the text variant of the model shader.
      */
     public static void renderText(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, VanillaFormColorPass.PLAIN, BBSShaders.getTextModel(), geometry);
+        render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, geometry);
     }
 
     /**
@@ -49,13 +48,13 @@ public final class MaskedModelColorPass
      * effect alone, with the masks that restrict it.
      */
     public static void renderSurface(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
-        Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
+        Supplier<ShaderProgram> program, ColorShaders shaders, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, null, geometry);
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, shaders, geometry);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
-        MatrixStack root, Supplier<ShaderProgram> program, ShaderProgram fixed, Consumer<Supplier<ShaderProgram>> geometry)
+        MatrixStack root, Supplier<ShaderProgram> program, ColorShaders shaders, Consumer<Supplier<ShaderProgram>> geometry)
     {
         boolean redraw = mode == 2 || mode == 3;
 
@@ -66,8 +65,8 @@ public final class MaskedModelColorPass
             return;
         }
 
-        ShaderProgram shader = fixed != null ? fixed : BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
-            ? program.get() : redraw ? BBSShaders.getSurfaceEmission(mode == 2 && surface.intensity() < 0F) : BBSShaders.getModel();
+        boolean pack = shaders == ColorShaders.ENTITY && BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+        ShaderProgram shader = pack ? program.get() : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
 
         if (shader == BBSShaders.getModel())
         {

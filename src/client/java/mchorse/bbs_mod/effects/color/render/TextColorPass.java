@@ -2,17 +2,15 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * The colour modifiers on the text of a Label form: the executor of the text layers of vanilla. Their glyph quads carry
- * no normal or overlay, so the effects that run in the draw (tint, paint, grade, with their masks) use the text variant
- * of the model shader. The redraws (glow, luminous paint) are not drawn for text.
+ * no normal or overlay, so every program of the passes (the draw itself, the glow capture and the emission redraws) has
+ * a text variant, chosen through {@link ColorShaders#TEXT}.
  */
 public final class TextColorPass
 {
@@ -38,17 +36,17 @@ public final class TextColorPass
      * @param root the stack of the form where the bounds are measured, before the pixels are scaled
      * @param draw draws the text with the given shader ({@link VanillaFormColorPass#PLAIN} when it keeps the one of vanilla)
      */
-    public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Consumer<Supplier<ShaderProgram>> draw)
+    public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
         ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
 
         if (plan.isEmpty())
         {
-            draw.accept(VanillaFormColorPass.PLAIN);
+            draw.render(VanillaFormColorPass.PLAIN, color, light);
 
             return;
         }
 
-        MaskedModelColorPass.renderText(plan.shaderSteps(), bounds, root, draw);
+        ModelSurfaceColorPass.render(plan, bounds, false, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, color, light, draw);
     }
 }

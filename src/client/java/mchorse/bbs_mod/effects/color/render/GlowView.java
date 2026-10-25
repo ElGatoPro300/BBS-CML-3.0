@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -26,7 +25,7 @@ final class GlowView implements AutoCloseable
     final GlowTargets targets = new GlowTargets(true);
     boolean populated;
 
-    void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, Color color, ModelSurfaceColorPass.Draw draw)
+    void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, ColorShaders shaders, Color color, ModelSurfaceColorPass.Draw draw)
     {
         BBSRendering.renderOffscreen(() ->
         {
@@ -52,7 +51,7 @@ final class GlowView implements AutoCloseable
                 state.prepareMask(width, height);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
-                ShaderProgram shader = BBSShaders.getGlowCapture();
+                ShaderProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */

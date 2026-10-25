@@ -17,6 +17,8 @@ public class BBSShaders
 {
     private static ShaderProgram model;
     private static ShaderProgram textModel;
+    private static ShaderProgram textEmission;
+    private static ShaderProgram textGlowCapture;
     private static ShaderProgram colorEffects;
     private static ShaderProgram glowCapture;
     private static ShaderProgram glowVisibility;
@@ -47,6 +49,8 @@ public class BBSShaders
     {
         if (model != null) model.close();
         if (textModel != null) textModel.close();
+        if (textEmission != null) textEmission.close();
+        if (textGlowCapture != null) textGlowCapture.close();
         if (colorEffects != null) colorEffects.close();
         if (glowCapture != null) glowCapture.close();
         if (glowVisibility != null) glowVisibility.close();
@@ -74,6 +78,8 @@ public class BBSShaders
 
             model = new ShaderProgram(factory, "model", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             textModel = new ShaderProgram(factory, "text_model", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            textEmission = new ShaderProgram(factory, "text_emission", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            textGlowCapture = new ShaderProgram(factory, "text_glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             colorEffects = new ShaderProgram(factory, "color_effects", VertexFormats.POSITION_TEXTURE);
             glowCapture = new ShaderProgram(factory, "glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             glowVisibility = new ShaderProgram(factory, "glow_visibility", VertexFormats.POSITION_TEXTURE);
@@ -110,6 +116,18 @@ public class BBSShaders
     public static ShaderProgram getTextModel()
     {
         return textModel;
+    }
+
+    /** The emission shader (glow and luminous redraws) for the text layers of vanilla. */
+    public static ShaderProgram getTextEmission()
+    {
+        return textEmission;
+    }
+
+    /** The glow capture shader for the text layers of vanilla. */
+    public static ShaderProgram getTextGlowCapture()
+    {
+        return textGlowCapture;
     }
 
     public static ShaderProgram getColorEffects()
