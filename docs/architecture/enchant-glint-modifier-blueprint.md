@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14); nothing implemented.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10); nothing implemented.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -26,7 +26,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | Keyed link | `LinkKeyframeFactory`, `ColorMaskModifier#texture` (C10b) | A `ValueLink` that is animatable but not a variable. |
 | Iris | `IrisArmorHooks`, `BBSRendering#isIrisShadersEnabled` | A pack replaces the vanilla glint program by its own. |
 
-**Vanilla glint (1.21.1, from memory, to be verified in G0):** texture `enchanted_glint_item.png` (items, blocks) or `enchanted_glint_entity.png` (entities, armor), colour baked in the PNG; texture matrix = translation `(-f, g)` with `f = (ms * speed * 8 % 110000) / 110000` and `g = (ms * speed * 8 % 30000) / 30000`, rotation 10 degrees about Z, scale 8 (item layers) or 0.16 (entity and armor layers); the glint strength option goes in as the `GlintAlpha` uniform; blend `SRC_COLOR, ONE` (additive, colour squared); depth test equal, no depth write; not lit by the lightmap (fullbright); fog applies. `speed` and strength come from the accessibility options (defaults 0.5 and 0.75).
+**Vanilla glint (1.21.1, verified in G0, section 10; the details below are the first sketch, the corrections are in section 10):** texture `enchanted_glint_item.png` (items, blocks) or `enchanted_glint_entity.png` (entities, armor), colour baked in the PNG; texture matrix = translation `(-f, g)` with `f = (ms * speed * 8 % 110000) / 110000` and `g = (ms * speed * 8 % 30000) / 30000`, rotation 10 degrees about Z, scale 8 (item layers) or 0.16 (entity and armor layers); the glint strength option goes in as the `GlintAlpha` uniform; blend `SRC_COLOR, ONE` (additive, colour squared); depth test equal, no depth write; not lit by the lightmap (fullbright); fog applies. `speed` and strength come from the accessibility options (defaults 0.5 and 0.75).
 
 ## 4. Decisions
 
@@ -77,7 +77,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **G0** | **Low** | Read-only. Verify the vanilla glint values in the sources (matrix, scales, blend, depth, options, `GlintAlpha`). Which Iris program each layer (item, entity, armor) reaches and whether the colour modulator and alpha arrive. How a vanilla layer is drawn over BBS geometry with depth equal, and in the soft queue. How Item and Block forms draw their own glint today. Where `deterministic` finds its tick in the form editor. Results written here. | The unknowns of sections 3 and 4 are answered and D-G3 is confirmed or corrected. |
+| **G0** ✅ | **Low** | Read-only. Verify the vanilla glint values in the sources (matrix, scales, blend, depth, options, `GlintAlpha`). Which Iris program each layer (item, entity, armor) reaches and whether the colour modulator and alpha arrive. How a vanilla layer is drawn over BBS geometry with depth equal, and in the soft queue. How Item and Block forms draw their own glint today. Where `deterministic` finds its tick in the form editor. Results written here. | The unknowns of sections 3 and 4 are answered and D-G3 is confirmed or corrected. |
 | **G1** | **Medium** | Domain only: `GlintModifier` and type (registered, serializable), `GlintStyle`, `GlintTable`, `GlintClock`, the capability and the walk, the exposed variables, strings of types and variables (22 languages), pure check. | The check covers the table (order, no limit), the clock (wall, tick, phase, multipliers, settings on/off) and a round trip. |
 | **G2** | **High** | Render on model forms, FORM scope, cubic models, vanilla layer, defaults identical to vanilla, the clock, `geometry_only`, panel and descriptor with the section strings. | A cubic model with a default Glint looks like an enchanted item next to it. |
 | **G3** | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
@@ -111,3 +111,47 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 - **Mobs and Label** may turn out infeasible (G9).
 - **G8** touches the colour shader and the Iris AST adapter, the riskiest piece of the colour work; it goes after the glint is working.
 - **Translations:** every new key in the 22 languages with real translations, reviewed per language; uncertain ones are reported.
+
+## 10. G0 results ✅ (read-only, October 2026)
+
+Method: the vanilla shaders extracted from the 1.21.1 client jar, the bytecode of `RenderPhase`, `RenderLayer` and `GameOptions` (disassembled with `javap` on the Loom cache, yarn names), the classes of Iris 1.8.8 for 1.21.1 (`MixinGameRenderer`, `ShaderKey`, `ShaderCreator`), and the BBS renderers. No code was changed.
+
+### 10.1 Vanilla glint, verified
+
+- **Shaders.** The five programs (`rendertype_glint`, `_glint_translucent`, `_entity_glint`, `_entity_glint_direct`, `_armor_entity_glint`) have identical `.vsh` and `.fsh`. Vertex: `Position` and `UV0` only, `texCoord0 = (TextureMat * vec4(UV0, 0, 1)).xy`, fog distance. Fragment: `color = texture(Sampler0, texCoord0) * ColorModulator`, `discard` when `color.a < 0.1`, `fragColor = vec4(color.rgb * fade, color.a)` with `fade = linear_fog_fade(...) * GlintAlpha`. There is **no lightmap, no vertex colour and no normal**: the glint is unlit by construction, so a dark surface never darkens it; this is the vanilla "glows in the dark" behaviour.
+- **Texture matrix** (`RenderPhase#setupGlintTexturing(scale)`): `l = (long)(Util.getMeasuringTimeMs() * glintSpeed * 8.0)`, `f = (l % 110000) / 110000`, `g = (l % 30000) / 30000`, matrix = `translation(-f, g, 0)`, then `rotateZ(0.17453292)` (10 degrees), then `scale(scale)`. The clock is the wall clock, as assumed.
+- **Scale and texture per layer.** `glint` and `glint_translucent` (items, blocks): item texture, scale **8** (`GLINT_TEXTURING`). `entity_glint`: entity texture, scale **0.16** (`ENTITY_GLINT_TEXTURING`). `armor_entity_glint` and `entity_glint_direct`: entity texture, scale 0.16; the armor layer also has the view-offset-Z layering, the direct one does not. All of them: colour write only, culling off, depth test equal.
+- **Blend** (`GLINT_TRANSPARENCY`): `blendFuncSeparate(SRC_COLOR, ONE, ZERO, ONE)` (additive, source colour squared), as assumed.
+- **Options.** `glintSpeed` default **0.5**, `glintStrength` default **0.75**. The strength lives in `RenderSystem.shaderGlintAlpha` (`setShaderGlintAlpha`), read by the programs as `GlintAlpha`; the speed is read from the option at every `setupGlintTexturing`.
+- **Consequence for `speed` / `intensity` (D-G5):** with `glint_follow_player_options` on, the draw multiplies the option values by the parameters (speed into the clock, intensity into `GlintAlpha`); off, the vanilla defaults 0.5 and 0.75 are used times the parameter.
+
+### 10.2 Shader packs (Iris 1.8.8, 1.21.1)
+
+- `MixinGameRenderer#iris$overrideGlintShader` replaces **all seven** vanilla glint program getters (`getRendertypeGlint`, `GlintDirect`, `GlintTranslucent`, `ArmorGlint`, `EntityGlintDirect`, `EntityGlint`, `ArmorEntityGlint`) with `ShaderKey.GLINT`, which is `ProgramId.ArmorGlint` (`gbuffers_armor_glint` of the pack), alpha test non-zero, per-vertex fog, lightmap lighting model.
+- **Consequence:** the program is chosen by the **program phase of the layer**, not by its name. Every glint layer built with a vanilla glint program reaches the same pack program, items and entities alike. This confirms open item 3 of S0 of the soft-armor blueprint and removes the worry that item glint and entity glint end in different programs. A layer built with a BBS program (like `soft_armor_glint`) is **not** overridden and is never the pack's program, so D-G3 stands (own program only without a pack).
+- **Uniforms the pack's program receives:** the compatibility shader json of Iris declares `iris_TextureMat`, `iris_ColorModulator` and `iris_GlintAlpha`. So the texture matrix (speed, scale, angle, phase) and the glint alpha reach the pack; whether the pack's own `.fsh` uses the colour modulator is the pack's decision. Unverified until G5 with Complementary r5.8.1.
+- Whether a pack makes the glint emissive is decided inside `gbuffers_armor_glint` of that pack, which BBS cannot see; with the vanilla layer it is the same as an enchanted item in that pack (D-G12).
+
+### 10.3 How BBS draws, and what it means
+
+- **Models are not drawn through render layers.** `ModelInstance#render` sets a `ShaderProgram` with `RenderSystem.setShader`, builds the mesh with `Tessellator` in `POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL` and calls `BufferRenderer.drawWithGlobalProgram` (VAO renderers keep prebuilt entity-format buffers). The vanilla glint programs are declared with `POSITION_TEXTURE`. **A vanilla glint program cannot be fed the entity-format buffer directly**: attribute locations are bound by the format of the program, so the UV0 of the glint program would read the colour of the buffer. This is the main finding of G0. Ways out, to settle at the start of G2: (a) draw the geometry a second time in a `POSITION_TEXTURE` format (cubic and mesh paths; BOBJ VAOs are prebuilt, so it does not fit them); (b) create the glint program with the entity format (the `soft_armor_glint` precedent) and, with a pack, route through the pack program as armor and items already do; (c) a vertex-consumer route like `SoftArmorPass`. Candidate (b) is the cheapest for models and keeps D-G3; it must be proved with a pack in G5.
+- **Depth.** Outside a world the colour redraws (`ModelSurfaceColorPass#redraw`) already note that another program does not give the exact depth of the first draw and use a polygon offset. The glint of vanilla uses depth **equal**; for BBS geometry use **less-or-equal with the same offset technique** in every case, not only for soft forms.
+- **Item form.** It draws with `ItemRenderer#renderItem(...)` through `FormUtilsClient.getProvider()`, so an **enchanted stack already shows the vanilla glint** (item layers, scale 8). A Block form uses `renderBlockAsEntity` and has **no glint**. Forcing glint on a stack with the `enchantment_glint_override` component would give a vanilla glint, but vanilla's `setupGlintTexturing` rewrites the texture matrix on every draw, so no parameter would apply. The modifier therefore needs **its own layers** (clones of the vanilla ones with the same program, texture, blend, depth and layering, but a texturing phase of ours).
+- **Own layers are possible.** `RenderPhase.Texturing` has a **public** constructor `(String, Runnable begin, Runnable end)`. A layer with the vanilla glint program and a Texturing that sets the matrix of the current style (`RenderSystem.setTextureMatrix`, reset at the end) works for the vertex-consumer routes (Item, armor-like) and under packs. Because layers are shared and cached, the texturing runnable reads the style of the draw in progress from a small render-scoped holder, set and cleared around the draw (no other mutable static state).
+- **The clock in the editor.** `ColorModifierPlans#clientTick` returns `player.age + tickDelta`, or 0 with no player, so a tick-driven glint would freeze in the form editor preview. With `deterministic` on, the form editor should use the preview clock of [form-modifier-preview-clock-blueprint.md](form-modifier-preview-clock-blueprint.md) when it exists. With `deterministic` off (default) the wall clock is used everywhere, as vanilla.
+- **Pass order.** The colour redraws run inside `ModelSurfaceColorPass`; the glint is not part of the colour plan (D-G1), so its pass is a separate call right after `meshDraw` in `ModelFormDrawPipeline#renderGeometry` (and in the soft and No-shading queue entry, with a snapshot of the table like the colour plan), before equipment, held items and armor are drawn, so the glint of a limb never lands on top of the vanilla glint of the armor it carries.
+
+### 10.4 Changes to the blueprint
+
+- D-G3: **confirmed**; with a pack the layer must use a vanilla glint **program phase** (the pack's program is picked by that, not by name).
+- D-G10: **generalised**: less-or-equal depth plus the polygon offset of `redraw()` for every form, not only soft ones.
+- G2 starts with the vertex-format decision of 10.3 (candidates a, b, c); it is **High** and may be split in two requests (format and route first, then the rest).
+- G4: the own program is declared with the entity vertex format, as `soft_armor_glint` is.
+- G6: the Item form needs the own-layer route above; nothing to suppress (D-G9).
+- New risk: **layers cache** (one layer per texture and depth variant); the Texturing holder must be cleared on every exit path.
+
+### 10.5 Not verified (for G2 and G5, in game)
+
+- That the pack program really uses `iris_ColorModulator` for the colour tint and that `GlintAlpha` scales the pack glint.
+- That candidate (b) of 10.3 gives the pack's program for a model drawn through the BBS route.
+- Visual equality with an enchanted item at the default values, with and without Complementary r5.8.1.
