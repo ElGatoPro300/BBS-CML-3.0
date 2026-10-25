@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Form kategorisi için bir isim yaz:",
     "bbs.ui.forms.categories.add_category-title": "Kategori ekle",
     "bbs.ui.forms.categories.context.add_category": "Kategori ekle...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Alt kategori ekle...",
     "bbs.ui.forms.categories.context.copy_command": "/bbs morph komutunu kopyala...",
     "bbs.ui.forms.categories.context.copy_form": "Formu kopyala",
     "bbs.ui.forms.categories.context.copy_to": "%s'a kopyala",

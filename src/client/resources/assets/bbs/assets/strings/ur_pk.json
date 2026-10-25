@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "فارم کیٹیگری کے لیے نام درج کریں:",
     "bbs.ui.forms.categories.add_category-title": "کیٹیگری شامل کریں",
     "bbs.ui.forms.categories.context.add_category": "کیٹیگری شامل کریں...",
+    "bbs.ui.forms.categories.context.add_subcategory": "ذیلی زمرہ شامل کریں...",
     "bbs.ui.forms.categories.context.copy_command": "/bbs مورف کمانڈ نقل کریں...",
     "bbs.ui.forms.categories.context.copy_form": "فارم نقل کریں",
     "bbs.ui.forms.categories.context.copy_to": "%s میں نقل کریں",

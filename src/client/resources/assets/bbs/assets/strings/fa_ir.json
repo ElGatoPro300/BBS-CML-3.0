@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "نام دسته فرم را تایپ کنید:",
     "bbs.ui.forms.categories.add_category-title": "افزودن دسته",
     "bbs.ui.forms.categories.context.add_category": "افزودن دسته...",
+    "bbs.ui.forms.categories.context.add_subcategory": "افزودن زیردسته...",
     "bbs.ui.forms.categories.context.copy_command": "کپی دستور /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "کپی فرم",
     "bbs.ui.forms.categories.context.copy_to": "کپی به %s",

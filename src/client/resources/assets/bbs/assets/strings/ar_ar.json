@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "اكتب اسم فئة النموذج:",
     "bbs.ui.forms.categories.add_category-title": "إضافة فئة",
     "bbs.ui.forms.categories.context.add_category": "إضافة فئة...",
+    "bbs.ui.forms.categories.context.add_subcategory": "إضافة فئة فرعية...",
     "bbs.ui.forms.categories.context.copy_command": "نسخ أمر /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "نسخ النموذج",
     "bbs.ui.forms.categories.context.copy_to": "نسخ إلى %s",

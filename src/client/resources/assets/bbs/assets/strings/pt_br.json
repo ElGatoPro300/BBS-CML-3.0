@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Digite o nome da categoria do formulário:",
     "bbs.ui.forms.categories.add_category-title": "Adicionar categoria",
     "bbs.ui.forms.categories.context.add_category": "Acionar categoria...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Adicionar subcategoria...",
     "bbs.ui.forms.categories.context.copy_command": "Copiar comando /bbs morph",
     "bbs.ui.forms.categories.context.copy_form": "Copiar forma",
     "bbs.ui.forms.categories.context.copy_to": "Copiar para %s",

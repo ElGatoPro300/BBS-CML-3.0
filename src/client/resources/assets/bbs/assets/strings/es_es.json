@@ -1173,6 +1173,7 @@
     "bbs.ui.forms.categories.add_category-description": "Escribe el nombre de la categoría de la forma:",
     "bbs.ui.forms.categories.add_category-title": "Añadir categoría",
     "bbs.ui.forms.categories.context.add_category": "Añadir categoría...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Añadir subcategoría...",
     "bbs.ui.forms.categories.context.copy_command": "Copia el comando /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "Copiar forma",
     "bbs.ui.forms.categories.context.copy_to": "Copiar a %s",

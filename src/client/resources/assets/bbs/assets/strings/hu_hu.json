@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Írd be a formakategória nevét:",
     "bbs.ui.forms.categories.add_category-title": "Kategória hozzáadás",
     "bbs.ui.forms.categories.context.add_category": "Kategória hozzáadása...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Alkategória hozzáadása...",
     "bbs.ui.forms.categories.context.copy_command": "\"/bbs morph\" parancs másolása...",
     "bbs.ui.forms.categories.context.copy_form": "Forma másolása",
     "bbs.ui.forms.categories.context.copy_to": "Másolás ide %s",

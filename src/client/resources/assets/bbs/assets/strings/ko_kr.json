@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "폼 카테고리의 이름을 입력하세요:",
     "bbs.ui.forms.categories.add_category-title": "카테고리 추가",
     "bbs.ui.forms.categories.context.add_category": "카테고리 추가...",
+    "bbs.ui.forms.categories.context.add_subcategory": "하위 카테고리 추가...",
     "bbs.ui.forms.categories.context.copy_command": "/bbs morph 명령어 복사...",
     "bbs.ui.forms.categories.context.copy_form": "폼 복사",
     "bbs.ui.forms.categories.context.copy_to": "%s(으)로 복사",

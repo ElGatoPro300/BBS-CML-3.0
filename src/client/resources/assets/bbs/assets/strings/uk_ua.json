@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Введіть назву для категорії форми:",
     "bbs.ui.forms.categories.add_category-title": "Додати категорію",
     "bbs.ui.forms.categories.context.add_category": "Додати категорію...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Додати підкатегорію...",
     "bbs.ui.forms.categories.context.copy_command": "Скопіювати команду /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "Скопіювати форму",
     "bbs.ui.forms.categories.context.copy_to": "Скопіювати до %s",

@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Nhập tên cho danh mục form:",
     "bbs.ui.forms.categories.add_category-title": "Thêm danh mục",
     "bbs.ui.forms.categories.context.add_category": "Thêm danh mục...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Thêm danh mục con...",
     "bbs.ui.forms.categories.context.copy_command": "Sao chép lệnh /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "Sao chép form",
     "bbs.ui.forms.categories.context.copy_to": "Sao chép vào %s",

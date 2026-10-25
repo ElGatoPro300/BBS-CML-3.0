@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Ketik nama untuk kategori formulir:",
     "bbs.ui.forms.categories.add_category-title": "Tambah kategori",
     "bbs.ui.forms.categories.context.add_category": "Tambah kategori...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Tambah subkategori...",
     "bbs.ui.forms.categories.context.copy_command": "Copy /bbs morph command...",
     "bbs.ui.forms.categories.context.copy_form": "Salin formulir",
     "bbs.ui.forms.categories.context.copy_to": "Salin ke %s",

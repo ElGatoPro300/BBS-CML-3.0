@@ -35,6 +35,11 @@ public class FormCategory implements IMapSerializable
         return StringUtils.processColoredText(this.title.get());
     }
 
+    public String getParentId()
+    {
+        return "";
+    }
+
     public boolean canModify(Form form)
     {
         return false;

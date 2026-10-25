@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "พิมพ์ชื่อสำหรับแบบฟอร์ม:",
     "bbs.ui.forms.categories.add_category-title": "เพิ่มหมวดหมู่",
     "bbs.ui.forms.categories.context.add_category": "เพิ่มหมวดหมู่...",
+    "bbs.ui.forms.categories.context.add_subcategory": "เพิ่มหมวดหมู่ย่อย...",
     "bbs.ui.forms.categories.context.copy_command": "คัดลอกคำสั่ง /bbs morph command...",
     "bbs.ui.forms.categories.context.copy_form": "แบบฟอร์มการคัดลอก",
     "bbs.ui.forms.categories.context.copy_to": "คัดลอกไปยัง %s",

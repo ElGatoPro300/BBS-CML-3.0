@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "為形態類別輸入名稱：",
     "bbs.ui.forms.categories.add_category-title": "添加類別",
     "bbs.ui.forms.categories.context.add_category": "添加類別...",
+    "bbs.ui.forms.categories.context.add_subcategory": "新增子分類...",
     "bbs.ui.forms.categories.context.copy_command": "拷貝 /bbs morph 命令...",
     "bbs.ui.forms.categories.context.copy_form": "複製形態",
     "bbs.ui.forms.categories.context.copy_to": "複製到 %s",

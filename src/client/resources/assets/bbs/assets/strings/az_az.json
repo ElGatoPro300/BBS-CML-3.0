@@ -1159,6 +1159,7 @@
     "bbs.ui.forms.categories.add_category-description": "Forma kateqoriyası üçün bir ad yaz:",
     "bbs.ui.forms.categories.add_category-title": "Kateqoriya əlavə et",
     "bbs.ui.forms.categories.context.add_category": "Kateqoriya əlavə et...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Alt kateqoriya əlavə et...",
     "bbs.ui.forms.categories.context.copy_command": "/bbs morph komandasını kopyala...",
     "bbs.ui.forms.categories.context.copy_form": "Formanı kopyala",
     "bbs.ui.forms.categories.context.copy_to": "%s-a kopyala",

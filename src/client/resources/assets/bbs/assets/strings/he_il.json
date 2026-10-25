@@ -1159,6 +1159,7 @@
     "bbs.ui.forms.categories.add_category-description": "הקלד את השם עבור קטגוריית הטפסים:",
     "bbs.ui.forms.categories.add_category-title": "הוסף קטגוריה",
     "bbs.ui.forms.categories.context.add_category": "הוסף קטגוריה...",
+    "bbs.ui.forms.categories.context.add_subcategory": "הוספת תת־קטגוריה...",
     "bbs.ui.forms.categories.context.copy_command": "העתק את פקודת /bbs morph...",
     "bbs.ui.forms.categories.context.copy_form": "העתק טופס",
     "bbs.ui.forms.categories.context.copy_to": "העתק אל %s",

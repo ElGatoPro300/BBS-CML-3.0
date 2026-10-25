@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "Wpisz nazwę kategorii formy:",
     "bbs.ui.forms.categories.add_category-title": "Dodaj kategorię",
     "bbs.ui.forms.categories.context.add_category": "Dodaj kategorię...",
+    "bbs.ui.forms.categories.context.add_subcategory": "Dodaj podkategorię...",
     "bbs.ui.forms.categories.context.copy_command": "Kopiuj komendę /bbs morfu...",
     "bbs.ui.forms.categories.context.copy_form": "Kopiuj formę",
     "bbs.ui.forms.categories.context.copy_to": "Kopiuj do %s",

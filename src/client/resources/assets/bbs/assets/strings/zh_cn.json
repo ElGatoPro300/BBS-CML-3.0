@@ -1165,6 +1165,7 @@
     "bbs.ui.forms.categories.add_category-description": "为形态类别输入名称：",
     "bbs.ui.forms.categories.add_category-title": "添加类别",
     "bbs.ui.forms.categories.context.add_category": "添加类别...",
+    "bbs.ui.forms.categories.context.add_subcategory": "添加子分类...",
     "bbs.ui.forms.categories.context.copy_command": "拷贝 /bbs morph 命令...",
     "bbs.ui.forms.categories.context.copy_form": "复制形态",
     "bbs.ui.forms.categories.context.copy_to": "复制到 %s",
