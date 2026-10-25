@@ -161,7 +161,7 @@ public class BBSRendering
 
     public static File getVideoFolder()
     {
-        File movies = new File(BBSMod.getSettingsFolder().getParentFile(), "movies");
+        File movies = BBSMod.getLocalPath("movies");
         String configured = BBSSettings.videoSettings.path.get();
 
         /* Java 25 treats new File("").isDirectory() as true (cwd). Skip blank paths. */
