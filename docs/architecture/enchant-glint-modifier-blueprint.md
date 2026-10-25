@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -84,7 +84,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G2c** ✅ | **High** | `geometry_only` on a model form: the glint on the armor, held items and head item that the limbs without geometry carry, when the option is off (it needs the glint on the vertex-consumer layers of vanilla with the texture matrix, tint and strength of the style: own layers or a hook on `setupGlintTexturing`, plus the soft armor variants). The `geometry_only` toggle joins the panel here. | With the option off, a non-enchanted armor, item and head item get the glint; with it on (default) an enchanted armor keeps a single glint. |
 | **G3** ✅ | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
 | **G4** ✅ | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
-| **G5** | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
+| **G5** ✅ (audit) | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
 | **G6** | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
 | **G7** | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
 | **G8** | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
@@ -273,3 +273,26 @@ New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the
 3. `Glow in the dark` at 0 in a dark place dims the glint with the light of the model; at 1 it stays bright. `Blend` additive and screen change how it mixes. A custom image repeats over the form.
 4. With Complementary r5.8.1: the glint draws with the program of the pack (UV mapping, no mask, no darkness or blend), with the custom image if one was chosen.
 5. The log has no shader compile error for `enchant_glint`.
+
+## 17. G5 audit notes ✅ (shader packs; nothing could be run, so this phase is a reading of Iris 1.8.8 and a list of what to see in game)
+
+**Answer to the question of the mask.** The glint is limited to what the model draws, as the glint of an enchanted armor is: with the own program by the alpha of the model texture (a transparent texel of the skin shows no glint), and with a pack by the depth test equal against what the first draw wrote (the vanilla mechanism). Armor and held items (G2c) use the vanilla mechanism in both cases.
+
+**What the audit of the pack route found consistent (reading the bytecode of Iris, no change needed):**
+1. *The program.* Iris replaces the seven glint program getters with `ShaderKey.GLINT`, which is `gbuffers_armor_glint` with the vertex format `POSITION_TEXTURE` (section 10.2). `GlintModelPass` asks for the program through the same getters, so it gets the one of the pack; `RenderSystem#setShader` on it is the call a vanilla layer makes.
+2. *The attribute layout.* `MixinShaderInstance#iris$redirectBindAttributeLocation` binds each attribute at the index it has in the format of the program (and its `iris_` twin), so a `POSITION_TEXTURE` program reads the position at slot 0 and the texture at slot 1, which is what the second VAO of `ModelVAO`, the texture-at-the-color-slot of `BOBJModelVAO` (G3) and the `POSITION_TEXTURE` builder of `ModelInstance` (G2a) provide. The identity test `shader.getFormat() == VertexFormats.POSITION_TEXTURE` holds for the Iris program (its key declares `VertexFormats.POSITION_TEXTURE`).
+3. *The uniforms.* The shader json Iris builds declares `iris_TextureMat`, `iris_ColorModulator` and `iris_GlintAlpha`; no Iris class sets them itself, so they are the ones of the vanilla fields (`textureMat`, `colorModulator`, `glintAlpha`) that the render system fills, which is what the pass sets (matrix, tint, strength) and what `ModelVAORenderer#setupUniforms` forwards on the VAO paths. The same inputs make a vanilla enchanted item scroll in a pack.
+4. *The depth.* A model drawn under a pack goes through the entity program of the pack and the glint through the glint program of the pack, the same pair vanilla relies on for an enchanted armor, so depth equal should hold; if a pack computes the two positions differently the glint would not show.
+
+**What stays unverified until it is seen in game, with Complementary Reimagined r5.8.1 (the only supported pack):**
+- The glint of a cubic model, a limb and a BOBJ model with a pack: that it shows, at the position of the skin, and glows in the dark if the pack makes the armor glint glow.
+- The tint, strength, speed, scale and angle with a pack (they pass through the colour modulator, the glint alpha and the texture matrix; a pack may ignore any of them).
+- The image of the Texture section with a pack.
+- The equipment glint (G2c) with a pack.
+- That the form editor preview and the inventory (no world) use the own program with a pack installed.
+
+**Known differences with a pack, by design:** no mask by the texture alpha, no `darkness`, no `blend`, no form mapping (the glint reads the UV of the model); the glow in the dark and the blend are the pack's.
+
+**Decision for the doubtful cases:** if the glint does not show under a pack, the first suspect is the depth test equal (try less-or-equal in `GlintModelPass#vanilla`, at the cost of the glint on transparent shells); if it shows but the tint or the strength do not apply, the pack ignores the modulator and the alpha of the glint, and it is documented as a limit of that pack.
+
+**No code changed in G5.**
