@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Opcje związane z modelami bloków",
     "bbs.config.modifiers.auto_fold_companion_groups": "Automatycznie zwijaj grupy companion według zakresu",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Gdy ścieżki companion są widoczne, podgrupy Maski, Limbs i Powiązania otwierają się lub zamykają przy zmianie zakresu. Wyłącz, aby zachować własne zwinięcia.",
+    "bbs.config.modifiers.color_effect_limit": "Efekty koloru na formę i maski na efekt",
+    "bbs.config.modifiers.color_effect_limit-comment": "Ile efektów odcienia, farby i gradacji shader koloru wykonuje na formie i ile masek może mieć każdy z nich. Poświaty i świecące farby nie mają limitu. Co najmniej 4; wyższa wartość zajmuje więcej miejsca na uniformy i czasu shadera na każdej formie z efektami koloru, a gra ogranicza ją do tego, co obsługuje karta graficzna. Po zmianie przeładuj zasoby (F3 + T) lub uruchom grę ponownie.",
     "bbs.config.modifiers.compact_picker": "Kompaktowe menu modyfikatorów",
     "bbs.config.modifiers.compact_picker-comment": "W menu dodawania modyfikatora widok „Wszystkie” pokazuje tylko ikonę i dwie pierwsze litery nazwy każdego modyfikatora, aby wszystkie kategorie miały tę samą szerokość menu. Najedź na wiersz, aby zobaczyć pełną nazwę.",
     "bbs.config.modifiers.enabled": "Włącz eksperymentalne modyfikatory form",

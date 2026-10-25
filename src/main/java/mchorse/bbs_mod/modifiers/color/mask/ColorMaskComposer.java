@@ -9,8 +9,8 @@ import java.util.List;
  */
 public final class ColorMaskComposer
 {
-    /** The most masks one effect may have; the shader evaluates a bounded array. */
-    public static final int MAX_MASKS = 4;
+    /** The masks an effect may have by default; the planner applies the limit of the shader ({@code ColorLimits}). */
+    public static final int DEFAULT_MASKS = 4;
 
     private ColorMaskComposer()
     {
@@ -30,7 +30,7 @@ public final class ColorMaskComposer
 
         boolean possible = false;
 
-        for (int i = 0; i < layers.size() && i < MAX_MASKS; i++)
+        for (int i = 0; i < layers.size(); i++)
         {
             ColorMaskLayer layer = layers.get(i);
             boolean covers = layer.canCover(bounds, region, margin);
@@ -62,7 +62,7 @@ public final class ColorMaskComposer
 
         float accumulated = 0F;
 
-        for (int i = 0; i < layers.size() && i < MAX_MASKS; i++)
+        for (int i = 0; i < layers.size(); i++)
         {
             ColorMaskLayer layer = layers.get(i);
             float weight = layer.weight(x, y, z, bounds);

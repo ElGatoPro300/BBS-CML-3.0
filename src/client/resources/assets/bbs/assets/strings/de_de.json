@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Optionen zu Modell-Blöcken",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion-Gruppen nach Scope automatisch einklappen",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Wenn Companion-Tracks sichtbar sind, öffnen oder schließen sich die Untergruppen Masken, Limbs und Bindungen automatisch beim Scope-Wechsel. Ausschalten, um den eigenen Klappzustand zu behalten.",
+    "bbs.config.modifiers.color_effect_limit": "Farbeffekte pro Form und Masken pro Effekt",
+    "bbs.config.modifiers.color_effect_limit-comment": "Wie viele Tönungs-, Farb- und Korrektureffekte der Farb-Shader auf einer Form ausführt und wie viele Masken jeder haben darf. Leuchten und leuchtende Farben haben kein Limit. Mindestens 4; ein höherer Wert braucht mehr Uniform-Platz und Shader-Zeit bei jeder Form mit Farbeffekten, und das Spiel begrenzt ihn auf das, was die Grafikkarte unterstützt. Nach der Änderung die Ressourcen neu laden (F3 + T) oder das Spiel neu starten.",
     "bbs.config.modifiers.compact_picker": "Kompaktes Modifikator-Menü",
     "bbs.config.modifiers.compact_picker-comment": "Im Menü „Modifikator hinzufügen“ zeigt die Ansicht „Alle“ nur das Symbol und die ersten zwei Buchstaben jedes Modifikators, damit alle Kategorien dieselbe Menübreite haben. Fahre über eine Zeile, um den vollständigen Namen zu sehen.",
     "bbs.config.modifiers.enabled": "Experimentelle Form-Modifikatoren aktivieren",

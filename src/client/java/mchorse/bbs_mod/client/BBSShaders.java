@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -10,7 +12,13 @@ import net.minecraft.resource.ResourceFactory;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 public class BBSShaders
@@ -48,6 +56,12 @@ public class BBSShaders
 
     public static void setup()
     {
+        /* The arrays of the colour shader have the sizes of the setting, held back by the uniform space of the card; they are
+         * read here because the shaders are compiled with them */
+        int requested = BBSSettings.colorEffectLimit == null ? ColorLimits.MINIMUM : BBSSettings.colorEffectLimit.get();
+
+        ColorLimits.compile(ColorLimits.of(requested, GL11.glGetInteger(GL20.GL_MAX_FRAGMENT_UNIFORM_COMPONENTS)));
+
         if (model != null) model.close();
         if (textModel != null) textModel.close();
         if (textEmission != null) textEmission.close();
@@ -108,6 +122,12 @@ public class BBSShaders
         {
             e.printStackTrace();
         }
+    }
+
+    /** The sizes the colour shader was compiled with: effects of the shader and masks per effect. */
+    public static ColorLimits getColorLimits()
+    {
+        return ColorLimits.compiled();
     }
 
     public static ShaderProgram getModel()
@@ -245,6 +265,20 @@ public class BBSShaders
             if (id.getPath().contains("/core/"))
             {
                 return this.manager.getResource(Identifier.of(BBSMod.MOD_ID, id.getPath()));
+            }
+
+            /* The colour include is written with the limits the shader is compiled with */
+            if (id.getPath().endsWith("/bbs_color_mask.glsl"))
+            {
+                Optional<Resource> include = this.manager.getResource(id);
+
+                return include.map((resource) -> new Resource(resource.getPack(), () ->
+                {
+                    try (InputStream stream = resource.getInputStream())
+                    {
+                        return new ByteArrayInputStream(ColorLimits.compiled().patch(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
+                    }
+                }));
             }
 
             return this.manager.getResource(id);

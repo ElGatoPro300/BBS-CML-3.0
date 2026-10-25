@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.color;
 
-import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 
 import java.util.ArrayList;
@@ -68,34 +67,34 @@ public final class ColorTable
 
     /**
      * The plan: tints, paints and grades (the order of the master plan), then glows and luminous paints, each in the
-     * order it was contributed; effects that change nothing are left out, and so are the effects beyond the limit of
-     * their group (the shader's, the glows, the luminous paints) and the masks beyond theirs.
+     * order it was contributed; effects that change nothing are left out, and so are the effects of the shader beyond its
+     * limit and the masks beyond theirs (the redraws of glows and luminous paints have no limit).
      */
     public ColorPassPlan plan()
+    {
+        return this.plan(ColorLimits.DEFAULT);
+    }
+
+    /** @param limits the sizes the shader was compiled with */
+    public ColorPassPlan plan(ColorLimits limits)
     {
         List<ColorPassPlan.Step> steps = new ArrayList<>();
         int shader = 0;
 
         for (ColorPassPlan.Kind kind : ColorPassPlan.Kind.values())
         {
-            int count = 0;
-
             for (Effect effect : this.effects)
             {
-                if (effect.kind() != kind || isNeutral(effect) || (kind.inShader() ? shader : count) >= ColorPassPlan.MAX_STEPS)
+                if (effect.kind() != kind || isNeutral(effect) || (kind.inShader() && shader >= limits.shaderEffects()))
                 {
                     continue;
                 }
 
-                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect), effect.limbs()));
+                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect, limits.masksPerEffect()), effect.limbs()));
 
                 if (kind.inShader())
                 {
                     shader++;
-                }
-                else
-                {
-                    count++;
                 }
             }
         }
@@ -103,13 +102,13 @@ public final class ColorTable
         return steps.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(steps);
     }
 
-    private List<ColorMaskLayer> masksOf(Effect effect)
+    private List<ColorMaskLayer> masksOf(Effect effect, int limit)
     {
         List<ColorMaskLayer> layers = new ArrayList<>();
 
         for (Mask mask : this.masks)
         {
-            if (mask.targets().contains(effect.instanceId()) && layers.size() < ColorMaskComposer.MAX_MASKS)
+            if (mask.targets().contains(effect.instanceId()) && layers.size() < limit)
             {
                 layers.add(mask.layer());
             }

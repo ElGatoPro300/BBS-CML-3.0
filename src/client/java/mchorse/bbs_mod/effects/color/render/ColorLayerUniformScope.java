@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
@@ -24,9 +25,6 @@ import java.util.function.ToIntFunction;
  */
 public final class ColorLayerUniformScope implements AutoCloseable
 {
-    private static final int STEPS = ColorPassPlan.MAX_STEPS;
-    private static final int MASKS = 4;
-
     private final int program;
     private final int count;
     private final int previousCount;
@@ -57,6 +55,15 @@ public final class ColorLayerUniformScope implements AutoCloseable
     /** @param textures the GL texture of the image of a Texture mask, or 0 when there is none */
     public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld, ToIntFunction<Link> textures)
     {
+        this(program, plan, bounds, rootView, viewToWorld, textures, ColorLimits.compiled());
+    }
+
+    /** @param limits the sizes of the arrays of the program (the ones it was compiled with) */
+    public ColorLayerUniformScope(int program, ColorPassPlan plan, ColorBounds bounds, Matrix4f rootView, Supplier<Matrix4d> viewToWorld, ToIntFunction<Link> textures, ColorLimits limits)
+    {
+        final int STEPS = limits.shaderEffects();
+        final int MASKS = limits.masksPerEffect();
+
         this.program = program;
         this.count = GL20.glGetUniformLocation(program, "bbsFxCount");
         this.previousCount = GL20.glGetUniformi(program, this.count);

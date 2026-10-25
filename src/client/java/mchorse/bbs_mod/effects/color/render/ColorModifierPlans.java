@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -35,10 +36,10 @@ public final class ColorModifierPlans
 
         if (frame.isExplicit())
         {
-            return ColorPlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers());
+            return ColorPlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(), BBSShaders.getColorLimits());
         }
 
-        return ColorPlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick(), null);
+        return ColorPlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick(), null, BBSShaders.getColorLimits());
     }
 
     public static float clientTick()

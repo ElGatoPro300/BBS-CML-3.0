@@ -63,6 +63,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueBoolean glintFollowPlayerOptions;
+	public static ValueInt colorEffectLimit;
 	/**
 	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
 	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
@@ -613,6 +614,7 @@ public class BBSSettings {
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
+		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Tùy chọn liên quan đến khối model",
     "bbs.config.modifiers.auto_fold_companion_groups": "Tự động thu nhóm companion theo phạm vi",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Khi track companion đang hiện, các nhóm con Mặt nạ, Limb và Liên kết tự mở hoặc đóng khi đổi phạm vi. Tắt để giữ trạng thái thu/mở của bạn.",
+    "bbs.config.modifiers.color_effect_limit": "Hiệu ứng màu mỗi form và mặt nạ mỗi hiệu ứng",
+    "bbs.config.modifiers.color_effect_limit-comment": "Số hiệu ứng nhuộm, sơn và chỉnh màu mà shader màu chạy trên một form, và số mặt nạ mỗi hiệu ứng được có. Hiệu ứng phát sáng và sơn phát sáng không bị giới hạn. Tối thiểu 4; giá trị cao hơn chiếm nhiều không gian uniform và thời gian shader hơn trên mọi form có hiệu ứng màu, và game sẽ giảm về mức card đồ họa hỗ trợ. Hãy tải lại tài nguyên (F3 + T) hoặc khởi động lại game sau khi đổi.",
     "bbs.config.modifiers.compact_picker": "Menu bộ điều chỉnh thu gọn",
     "bbs.config.modifiers.compact_picker-comment": "Trong menu thêm bộ điều chỉnh, chế độ xem Tất cả chỉ hiển thị biểu tượng và hai chữ cái đầu của tên mỗi bộ điều chỉnh, để mọi danh mục có cùng độ rộng menu. Di chuột qua một dòng để xem tên đầy đủ.",
     "bbs.config.modifiers.enabled": "Bật modifier form thử nghiệm",

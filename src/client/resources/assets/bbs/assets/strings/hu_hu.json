@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "A modellblokkokkal kapcsolatos beállítások",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion csoportok automatikus összecsukása hatókör szerint",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Ha a companion sávok látszanak, a Maszkok, Limbs és Kötések alcsoportok a hatókör váltásakor automatikusan nyílnak vagy záródnak. Kapcsold ki, ha meg akarod tartani a saját összecsukást.",
+    "bbs.config.modifiers.color_effect_limit": "Színeffektek formánként és maszkok effektenként",
+    "bbs.config.modifiers.color_effect_limit-comment": "Hány árnyalat-, festék- és színkorrekciós effektet futtat a színshader egy formán, és hány maszkja lehet mindegyiknek. A ragyogásoknak és a világító festékeknek nincs korlátjuk. Legalább 4; magasabb érték több uniform-helyet és shaderidőt foglal minden színeffektes formán, és a játék a videókártya által támogatott értékre korlátozza. A módosítás után töltsd újra az erőforrásokat (F3 + T) vagy indítsd újra a játékot.",
     "bbs.config.modifiers.compact_picker": "Kompakt módosítómenü",
     "bbs.config.modifiers.compact_picker-comment": "A módosító hozzáadása menüben a Mind nézet csak az egyes módosítók ikonját és nevük első két betűjét mutatja, így minden kategória menüszélessége azonos marad. Vigye az egérmutatót egy sor fölé a teljes név megtekintéséhez.",
     "bbs.config.modifiers.enabled": "Kísérleti form módosítók engedélyezése",

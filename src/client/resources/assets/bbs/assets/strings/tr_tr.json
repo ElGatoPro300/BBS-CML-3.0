@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Model bloklarıyla ilgili seçenekler",
     "bbs.config.modifiers.auto_fold_companion_groups": "Kapsama göre companion gruplarını otomatik katla",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion track’ler görünürken kapsam değişince Maskeler, Limbs ve Bağlantılar alt grupları otomatik açılır veya kapanır. Kapatırsanız kendi katlama durumunuz korunur.",
+    "bbs.config.modifiers.color_effect_limit": "Form başına renk efekti ve efekt başına maske",
+    "bbs.config.modifiers.color_effect_limit-comment": "Renk gölgelendiricisinin bir formda kaç ton, boya ve derecelendirme efekti çalıştırdığı ve her birinin kaç maskesi olabileceği. Parlamaların ve ışıklı boyaların sınırı yoktur. En az 4; daha yüksek bir değer, renk efektli her formda daha fazla uniform alanı ve gölgelendirici zamanı alır ve oyun onu ekran kartının desteklediği değerle sınırlar. Değiştirdikten sonra kaynakları yeniden yükleyin (F3 + T) veya oyunu yeniden başlatın.",
     "bbs.config.modifiers.compact_picker": "Sıkıştırılmış değiştirici menüsü",
     "bbs.config.modifiers.compact_picker-comment": "Değiştirici ekleme menüsünde Tümü görünümü, her değiştiricinin yalnızca simgesini ve adının ilk iki harfini gösterir; böylece tüm kategorilerde menü genişliği aynı kalır. Tam adı görmek için bir satırın üzerine gelin.",
     "bbs.config.modifiers.enabled": "Deneysel form değiştiricilerini etkinleştir",

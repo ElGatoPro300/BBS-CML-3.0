@@ -264,6 +264,8 @@
     "bbs.config.model_blocks.tooltip": "Options related to model blocks",
     "bbs.config.modifiers.auto_fold_companion_groups": "Auto-fold companion groups by scope",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "When companion tracks are shown, Masks, Limbs, and Bindings subgroups open or close automatically when you change scope. Turn off to keep your fold choices.",
+    "bbs.config.modifiers.color_effect_limit": "Color effects per form and masks per effect",
+    "bbs.config.modifiers.color_effect_limit-comment": "How many tint, paint and grade effects the color shader runs on a form, and how many masks each one may have. Glows and luminous paints have no limit. At least 4; a higher value takes more uniform space and shader time on every form with color effects, and the game holds it back to what the graphics card supports. Reload the resources (F3 + T) or restart the game after changing it.",
     "bbs.config.modifiers.compact_picker": "Compact modifier menu",
     "bbs.config.modifiers.compact_picker-comment": "In the Add modifier menu, the All view shows only each modifier's icon and the first two letters of its name, so every category keeps the same menu width. Hover a row to read the full name.",
     "bbs.config.modifiers.enabled": "Enable experimental form modifiers",

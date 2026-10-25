@@ -4,6 +4,7 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
@@ -175,6 +176,11 @@ public final class ColorLayersShaderCheck
             GLFW.glfwMakeContextCurrent(window);
             GL.createCapabilities();
             run(sources);
+
+            /* The same expectations with the arrays at the size of a higher limit: the strides of the masks change */
+            ColorLimits.compile(new ColorLimits(8, 8));
+            run(ColorMaskShaderTransformer.transform(VERTEX, FRAGMENT));
+            ColorLimits.compile(ColorLimits.DEFAULT);
         }
         finally
         {

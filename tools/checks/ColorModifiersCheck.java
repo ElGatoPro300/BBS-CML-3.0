@@ -3,6 +3,7 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
@@ -187,7 +188,7 @@ public class ColorModifiersCheck
         ColorMaskLayer far = layer(model(ColorMaskShape.BOX, 10D, 0D, 0D, 1D, 1D, 1D), ColorMaskOp.UNION, false, 1F);
         ColorMaskLayer here = layer(model(ColorMaskShape.BOX, 0D, 0D, 0D, 1D, 1D, 1D), ColorMaskOp.UNION, false, 1F);
 
-        check(near(ColorMaskComposer.weight(List.of(far, far, far, far, here), 0D, 0D, 0D, null), 0F), "masks beyond the limit of " + ColorMaskComposer.MAX_MASKS + " are ignored");
+        check(near(ColorMaskComposer.weight(List.of(far, far, far, far, here), 0D, 0D, 0D, null), 1F), "the composer evaluates every mask it is given (the limit is the planner's)");
 
         /* Enum ids */
         check(ColorMaskShape.fromId("nope") == ColorMaskShape.BOX && ColorMaskSpace.fromId("nope") == ColorMaskSpace.FORM && ColorMaskOp.fromId("nope") == ColorMaskOp.UNION, "unknown ids fall back");
@@ -371,8 +372,9 @@ public class ColorModifiersCheck
             extraMask.contributeColor(crowdedTarget, env);
         }
 
-        check(crowded.plan().steps().size() == ColorPassPlan.MAX_STEPS, "the effects of a form are limited to " + ColorPassPlan.MAX_STEPS);
-        check(crowded.plan().steps().get(0).masks().size() == ColorMaskComposer.MAX_MASKS, "the masks of an effect are limited to " + ColorMaskComposer.MAX_MASKS);
+        check(crowded.plan().steps().size() == ColorLimits.DEFAULT.shaderEffects(), "the effects of the shader are limited to the default of " + ColorLimits.DEFAULT.shaderEffects());
+        check(crowded.plan(new ColorLimits(6, 6)).steps().size() == 6 && crowded.plan(new ColorLimits(6, 6)).steps().get(0).masks().size() > ColorLimits.DEFAULT.masksPerEffect(), "a higher limit of the shader lets more effects and masks through");
+        check(crowded.plan().steps().get(0).masks().size() == ColorLimits.DEFAULT.masksPerEffect(), "the masks of an effect are limited to the default of " + ColorLimits.DEFAULT.masksPerEffect());
 
         /* Paint, luminous paint and glow */
         ColorTable looks = new ColorTable();
@@ -430,7 +432,12 @@ public class ColorModifiersCheck
             each.contributeColor(manyTarget, env);
         }
 
-        check(many.plan().passes(ColorPassPlan.Kind.GLOW).size() == ColorPassPlan.MAX_STEPS, "the glows of a form are limited to " + ColorPassPlan.MAX_STEPS);
+        check(many.plan().passes(ColorPassPlan.Kind.GLOW).size() == 6, "the glows of a form have no limit (each one is a redraw)");
+
+        /* The limits the shader is compiled with: the setting, held back by the uniform space of the card */
+        check(ColorLimits.of(2, 16384).shaderEffects() == 4 && ColorLimits.of(8, 16384).shaderEffects() == 8 && ColorLimits.of(99, 16384).shaderEffects() == 16, "the setting is clamped to 4..16");
+        check(ColorLimits.of(16, 4096).shaderEffects() < 16 && ColorLimits.of(16, 4096).shaderEffects() >= 4 && ColorLimits.of(16, 1024).shaderEffects() == 4, "a card with little uniform space gets a smaller limit, never below 4");
+        check(ColorLimits.of(8, 16384).patch("const int BBS_FX = 4;\nconst int BBS_FX_MASKS = 4;").equals("const int BBS_FX = 8;\nconst int BBS_FX_MASKS = 8;"), "the limits are written into the shader include");
 
         /* Limb scope and alpha */
         ColorTable scoped = new ColorTable();

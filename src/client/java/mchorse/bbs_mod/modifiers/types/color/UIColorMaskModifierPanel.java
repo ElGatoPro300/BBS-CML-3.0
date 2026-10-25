@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.modifiers.types.color;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierTargets;
-import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
@@ -316,7 +316,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             this.targets.add(toggle);
         }
 
-        this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT.format(ColorMaskComposer.MAX_MASKS)).color(Colors.setA(Colors.WHITE, 0.6F), true));
+        this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT.format(BBSShaders.getColorLimits().masksPerEffect())).color(Colors.setA(Colors.WHITE, 0.6F), true));
         this.relayoutInspector();
     }
 }

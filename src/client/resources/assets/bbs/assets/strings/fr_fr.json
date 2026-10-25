@@ -254,6 +254,8 @@
     "bbs.config.model_blocks.tooltip": "Options liées aux blocks de modèles",
     "bbs.config.modifiers.auto_fold_companion_groups": "Replier auto. les groupes companion selon la portée",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Quand les pistes companion sont visibles, les sous-groupes Masques, Limbs et Liaisons s’ouvrent ou se ferment automatiquement au changement de portée. Désactivez pour conserver vos plis.",
+    "bbs.config.modifiers.color_effect_limit": "Effets de couleur par forme et masques par effet",
+    "bbs.config.modifiers.color_effect_limit-comment": "Combien d'effets de teinte, de peinture et de gradation le shader de couleur exécute sur une forme, et combien de masques chacun peut avoir. Les lueurs et les peintures lumineuses n'ont pas de limite. Au moins 4 ; une valeur plus haute prend plus d'espace d'uniformes et de temps de shader sur chaque forme avec des effets de couleur, et le jeu la ramène à ce que la carte graphique prend en charge. Rechargez les ressources (F3 + T) ou redémarrez le jeu après l'avoir changée.",
     "bbs.config.modifiers.compact_picker": "Menu de modificateurs compact",
     "bbs.config.modifiers.compact_picker-comment": "Dans le menu d'ajout de modificateur, la vue Tous n'affiche que l'icône et les deux premières lettres de chaque modificateur, afin que toutes les catégories aient la même largeur de menu. Survolez une ligne pour lire le nom complet.",
     "bbs.config.modifiers.enabled": "Activer les modificateurs de form expérimentaux",

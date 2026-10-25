@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
@@ -29,6 +30,21 @@ public final class ColorPlayback
         ModifierStack contextModifiers
     )
     {
+        return collect(form, context, maps, tick, contextModifiers, ColorLimits.DEFAULT);
+    }
+
+    /**
+     * @param limits the sizes the colour shader was compiled with
+     */
+    public static ColorPassPlan collect(
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        ColorLimits limits
+    )
+    {
         ColorTable table = new ColorTable();
         boolean reached = ModifierStackWalk.walk(
             form, context, maps, tick, contextModifiers,
@@ -36,6 +52,6 @@ public final class ColorPlayback
             (modifier, prefix, env) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(form, table, prefix), env)
         );
 
-        return reached ? table.plan() : ColorPassPlan.EMPTY;
+        return reached ? table.plan(limits) : ColorPassPlan.EMPTY;
     }
 }

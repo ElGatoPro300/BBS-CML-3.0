@@ -248,6 +248,8 @@
     "bbs.config.model_blocks.tooltip": "אפשרויות הקשורות לבלוקים מודל",
     "bbs.config.modifiers.auto_fold_companion_groups": "קיפול אוטומטי של קבוצות companion לפי היקף",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "כשמסלולי companion גלויים, תתי-הקבוצות מסכות, Limbs וקישורים נפתחות או נסגרות אוטומטית בעת שינוי היקף. כבו כדי לשמור על מצב הקיפול שלך.",
+    "bbs.config.modifiers.color_effect_limit": "אפקטי צבע לכל צורה ומסכות לכל אפקט",
+    "bbs.config.modifiers.color_effect_limit-comment": "כמה אפקטים של גוון, צבע ותיקון הצבע מריץ שיידר הצבע על צורה, וכמה מסכות מותר לכל אחד. לזוהרים ולצבעים זוהרים אין הגבלה. לפחות 4; ערך גבוה יותר תופס יותר מקום ביוניפורמים וזמן שיידר בכל צורה עם אפקטי צבע, והמשחק מגביל אותו למה שכרטיס המסך תומך. לאחר השינוי טען מחדש את המשאבים (F3 + T) או הפעל מחדש את המשחק.",
     "bbs.config.modifiers.compact_picker": "תפריט משנים קומפקטי",
     "bbs.config.modifiers.compact_picker-comment": "בתפריט הוספת משנה, תצוגת «הכול» מציגה רק את הסמל ואת שתי האותיות הראשונות של שם כל משנה, כך שלכל הקטגוריות יהיה אותו רוחב תפריט. רחפו מעל שורה כדי לקרוא את השם המלא.",
     "bbs.config.modifiers.enabled": "הפעל משני טופס ניסיוניים",

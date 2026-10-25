@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +40,7 @@ public final class ColorMaskShaderTransformer
     {
         SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
         String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_surface_color.glsl")
-            + "\n" + read("bbs_color_mask.glsl");
+            + "\n" + ColorLimits.compiled().patch(read("bbs_color_mask.glsl"));
 
         fragmentParser.setTransformation((unit, root) ->
         {

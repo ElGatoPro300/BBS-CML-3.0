@@ -264,6 +264,8 @@
     "bbs.config.model_blocks.tooltip": "Opciones relacionadas con los bloques de modelos",
     "bbs.config.modifiers.auto_fold_companion_groups": "Plegar grupos companion según ámbito",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Con tracks compañeros visibles, Máscaras, Limbs y Enlaces se abren o cierran al cambiar de ámbito. Desactívalo para conservar tus pliegues.",
+    "bbs.config.modifiers.color_effect_limit": "Efectos de color por forma y máscaras por efecto",
+    "bbs.config.modifiers.color_effect_limit-comment": "Cuántos efectos de tinte, pintura y gradación ejecuta el shader de color en una forma, y cuántas máscaras puede tener cada uno. Los resplandores y las pinturas luminosas no tienen límite. Mínimo 4; un valor mayor ocupa más espacio de uniformes y tiempo de shader en cada forma con efectos de color, y el juego lo recorta a lo que soporta la tarjeta gráfica. Recarga los recursos (F3 + T) o reinicia el juego tras cambiarlo.",
     "bbs.config.modifiers.compact_picker": "Menú de modificadores compacto",
     "bbs.config.modifiers.compact_picker-comment": "En el menú de añadir modificador, la vista Todos muestra solo el icono y las dos primeras letras de cada modificador, para que todas las categorías tengan el mismo ancho de menú. Pasa el cursor sobre una fila para ver el nombre completo.",
     "bbs.config.modifiers.enabled": "Activar modificadores de forma experimentales",
