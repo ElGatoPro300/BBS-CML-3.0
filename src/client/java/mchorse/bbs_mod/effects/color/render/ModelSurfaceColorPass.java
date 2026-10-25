@@ -123,7 +123,7 @@ public final class ModelSurfaceColorPass
      * the editor previews) the fog the emission shaders fade by is not the one of a world, so it is turned off, and the
      * redraw is pulled toward the camera, since another program does not give the exact depth of the first draw.
      */
-    private static void redraw(Runnable draw)
+    public static void redraw(Runnable draw)
     {
         if (BBSRendering.isRenderingWorld())
         {

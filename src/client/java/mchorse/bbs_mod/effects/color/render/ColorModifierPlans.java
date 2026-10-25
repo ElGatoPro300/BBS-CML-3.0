@@ -41,7 +41,7 @@ public final class ColorModifierPlans
         return ColorPlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick(), null);
     }
 
-    private static float clientTick()
+    public static float clientTick()
     {
         MinecraftClient client = MinecraftClient.getInstance();
 

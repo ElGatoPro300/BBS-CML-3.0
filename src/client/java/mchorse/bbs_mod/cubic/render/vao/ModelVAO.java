@@ -123,7 +123,9 @@ public class ModelVAO implements IModelVAO
     public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int piece)
     {
         boolean hasShaders = isShadersEnabled();
-        int vao = hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL ? this.vao : this.vao2;
+        /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
+        boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
+        int vao = !positionTexture && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
 
         GL30.glBindVertexArray(vao);
 
@@ -139,10 +141,13 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttrib4f(3, r, g, b, a);
         }
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+        /* Only the entity layout has the buffers of these two attributes */
+        boolean irisAttributes = hasShaders && vao == this.vao;
+
+        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
         if (piece >= 0 && piece < this.pieceFirst.length)

@@ -20,6 +20,8 @@ import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -29,6 +31,8 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -138,19 +142,20 @@ public final class ModelFormDrawPipeline
 
         /* An effect whose masks cannot reach the form costs nothing */
         ColorPassPlan colorPlan = formPlan.visibleIn(colorBounds);
+        GlintTable glintTable = GlintModifierPlans.tableOf(this.form);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), colorPlan.isEmpty(), program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, shapeKeys.copy(), textures, originalMaterials),
+            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
 
         if (!this.softDraw.submit(request))
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
@@ -193,7 +198,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
     {
         return (geometry) -> () ->
         {
@@ -209,6 +214,10 @@ public final class ModelFormDrawPipeline
 
             ColorLimbDraw.run(model.model, colorPlan, (plan) ->
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
+
+            /* The glint binds its own texture, so the textures of the form stay out of its draw */
+            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, (selected, tint, illumination) ->
+                geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
         };
     }
 

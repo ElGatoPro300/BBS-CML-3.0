@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11); no render yet.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12); no panel yet.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -79,7 +79,8 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 |---|---|---|---|
 | **G0** ✅ | **Low** | Read-only. Verify the vanilla glint values in the sources (matrix, scales, blend, depth, options, `GlintAlpha`). Which Iris program each layer (item, entity, armor) reaches and whether the colour modulator and alpha arrive. How a vanilla layer is drawn over BBS geometry with depth equal, and in the soft queue. How Item and Block forms draw their own glint today. Where `deterministic` finds its tick in the form editor. Results written here. | The unknowns of sections 3 and 4 are answered and D-G3 is confirmed or corrected. |
 | **G1** ✅ | **Medium** | Domain only: `GlintModifier` and type (registered, serializable), `GlintStyle`, `GlintTable`, `GlintClock`, the capability and the walk, the exposed variables, strings of types and variables (22 languages), pure check. | The check covers the table (order, no limit), the clock (wall, tick, phase, multipliers, settings on/off) and a round trip. |
-| **G2** | **High** | Render on model forms, FORM scope, cubic models, vanilla layer, defaults identical to vanilla, the clock, `geometry_only`, panel and descriptor with the section strings. | A cubic model with a default Glint looks like an enchanted item next to it. |
+| **G2a** ✅ | **High** | Route and format decision (section 12) with a minimal slice: a Form-scope Glint with the default values on a cubic model, drawn with the vanilla glint program. No panel, no setting, no limb scope. | A default Glint on a cubic model looks like an enchanted item next to it, with and without Complementary r5.8.1 (to verify in game). |
+| **G2b** | **Medium-High** | The rest of G2: the setting `glint_follow_player_options`, `geometry_only` on the armor and items a limb carries, the soft and No-shading queue check, the panel and descriptor with the section strings (the `*` marker), the editor clock. | The parameters work from a panel, in a film and in the form editor. |
 | **G3** | **High** | LIMB scope (cubic and BOBJ) through the limb machinery; several modifiers stacked. | A glint on one limb; two glints with different styles on different limbs; stacked glints on one. |
 | **G4** | **High** | Own program without a pack: `darkness`, `blend`, the alpha mask, `texture` (keyed link), soft forms with less-or-equal depth and opacity. The `*` marker and tooltip. | Each parameter shows its effect without shaders; defaults still use the vanilla layer. |
 | **G5** | **High** | Shader packs: the vanilla layer under Complementary r5.8.1; compare with an enchanted item in the same pack, including a pack that makes the glint glow. | Same look as an enchanted item with and without glow; limits of ignored parameters recorded. |
@@ -165,3 +166,33 @@ Method: the vanilla shaders extracted from the 1.21.1 client jar, the bytecode o
 - **Checks:** `tools/check_glint.py` (`GlintCheck`): clamping and defaults, fading, blends and families, the clock against the formula of vanilla (cycle, offsets, the rotation of 10 degrees equal to `0.17453292F`, options followed or not, wall or tick, phase), the table (stacking order, 200 layers, `geometry_only`, empty and invisible contributions, clear), the type and its scopes, the keyed list and the variables, a save and load round trip, the contribution by scope (owned and nested forms, limb prefixes, `self`, muted), rules (intensity, a colour channel, the clock switch, `enabled`, another modifier untouched) and two modifiers stacking. It passes with `check_outline.py`, `check_color_modifiers.py` and `check_modifier_type_contract.py` (which now walks the new type); `compileClientJava` passes.
 - **Visible side effect:** the type is registered, so the Add modifier menu lists "Enchant Glint" under Appearance with the generic icon; adding it stores the modifier, which does nothing until G2 (no descriptor, panel or renderer yet).
 - **Not verified in game:** adding and saving the modifier from the menu.
+
+## 12. G2a decision and implementation notes ✅ (route and vertex format)
+
+**Decision: the program of the game, fed with position and texture only.** Of the three ways of section 10.3, none of the three as written. G2a found a fourth that needs no new program: the glint is drawn with the glint program the game itself would use (`GameRenderer#getRenderTypeArmorEntityGlintProgram`; Iris returns its own program for it), and the geometry is built in the `POSITION_TEXTURE` format that program declares. At the default values the look is the one of vanilla by construction, with or without a pack; the pack decides the glow in the dark.
+
+What made it cheap (found in the code):
+- `BufferBuilder` (1.21.1) **ignores the elements its format does not have** (`beginElement` returns -1), so the cubic renderers, which write position, colour, texture, overlay, light and normal, can fill a `POSITION_TEXTURE` builder unchanged.
+- `ModelVAO` already had a second VAO with the layout position at 0 and texture at 1 (`vao2`), chosen by the format of the program. Only the choice under a shader pack needed a case.
+- `ModelVAORenderer#setupUniforms` already sets `TextureMat` from the render system, so the matrix of the style reaches the program as in a vanilla draw.
+
+Changes outside the glint package (all narrow, and neutral for every other program):
+- `ModelInstance#render`: the immediate path builds the mesh in the format of the program when it is `POSITION_TEXTURE` (`formatOf`), the entity format otherwise.
+- `ModelVAO#render`: a `POSITION_TEXTURE` program uses `vao2` even with a shader pack on; the two Iris-only attribute arrays are enabled only on the entity layout (they have no buffer in `vao2`).
+- `ModelVAORenderer#setupUniforms`: a program with a `GlintAlpha` uniform gets it from `RenderSystem` and takes its `ColorModulator` from the shader colour (every other program keeps the white modulator).
+- `ModelSurfaceColorPass#redraw` is public (the glint is a redraw: no fog outside a world, depth less-or-equal with a polygon offset), and `ColorModifierPlans#clientTick` is public (the glint reads the same client tick).
+
+New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the frame, like the colour plans) and `GlintModelPass` (per layer: the texture matrix from `GlintClock`, the glint texture of the family with the filter of vanilla, the blend `SRC_COLOR, ONE, ZERO, ONE`, no depth write, no culling, `GlintAlpha` and the tint, all restored after). `ModelFormDrawPipeline` reads the table next to the colour plan and draws the glint inside the same mesh draw, after the colour passes and only in the normal pass (not picking, not the shadow pass); a form with a glint is not sorted cube by cube in the soft queue (as one with colour effects); the glint draws with no per-bone textures so its sampler stays on the glint image.
+
+**Scope of the slice:** a Form-scope modifier on a **cubic model** (immediate and VAO paths), the default family (entity), speed and strength relative to the options of the player (a constant for now; the setting is G2b), wall or tick clock, tint, scale, angle, phase and intensity read from the style, the fading of a soft form. Limb-scope layers are ignored until G3; `darkness`, `blend` and the image do nothing until G4; `geometry_only` has nothing to leave out on the mesh of a model (the limbs without geometry are drawn by the armor and item renderers, which G2b handles).
+
+**Not covered:** BOBJ models (their single VAO has the entity layout only; G3 gives it the same second layout), Block, Item and the flat forms (their own phases), per-bone textures in the glint draw (deliberately off).
+
+**Checks:** the build passes and the glint, outline, colour and contract checks are unaffected. This is render code: it can only be proved in game.
+
+**Verify in game (G2a):**
+1. Add Enchant Glint to a cubic model form (Form scope, defaults): the model shows the glint, side by side with an enchanted item it looks the same (colour, speed, size, direction).
+2. The glint keeps moving with the timeline paused (wall clock), stays inside the silhouette of the model, and fades with the opacity of the form.
+3. The same with Complementary Reimagined r5.8.1; if the pack makes the glint glow in the dark, the form's glint glows like the item's.
+4. Nothing else changes: a model with no Glint, one with colour modifiers, the outline, picking and the shadow draw look as before; a model with several cubes per limb and one with per-bone textures still draw correctly.
+5. In the editor preview and in the world, with a VAO-rendered model and with one that is not.

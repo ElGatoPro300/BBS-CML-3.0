@@ -103,6 +103,17 @@ public class ModelVAORenderer
             shader.colorModulator.set(1F, 1F, 1F, 1F);
         }
 
+        /* The glint takes its strength and its tint from the state of the render system, as in a vanilla draw */
+        if (shader.glintAlpha != null)
+        {
+            shader.glintAlpha.set(RenderSystem.getShaderGlintAlpha());
+
+            if (shader.colorModulator != null)
+            {
+                shader.colorModulator.set(RenderSystem.getShaderColor());
+            }
+        }
+
         if (shader.gameTime != null)
         {
             shader.gameTime.set(RenderSystem.getShaderGameTime());
