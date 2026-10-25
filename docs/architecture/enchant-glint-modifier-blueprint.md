@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20), G9 ✅ (research of mobs and label, section 21), G10 ✅ (Mob and Label, section 22), G11 ✅ (equipment of the Limb scope, section 23).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20), G9 ✅ (research of mobs and label, section 21), G10 ✅ (Mob and Label, section 22), G11 ✅ (equipment of the Limb scope, section 23), G12 ✅ (closure, section 24). All phases are implemented; the in-game verification of the series is pending.** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -91,7 +91,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G9** ✅ | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
 | **G10** ✅ | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
 | **G11** ✅ (sections 15 and 23) | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
-| **G12** | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
+| **G12** ✅ | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
 
 ## 8. Verification (every phase adds its own to this list)
 
@@ -426,3 +426,34 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 3. The button "Select limbs with geometry" leaves the equipment alone; an enchanted armor keeps a single glint of its own.
 4. Two Limb layers, one on the arm and one on the item bone, with different styles.
 5. A BOBJ model with a held item: the same with weights.
+
+## 24. G12 closure ✅
+
+**What shipped.** An **Enchant Glint** modifier (Appearance, `bbs:enchant_glint`, scopes Form and Limb, no Replay) with the parameters `intensity`, `speed`, `scale`, `angle`, `phase`, `color_r/g/b/a`, `deterministic`, `darkness`, `texture` (keyed) and `blend`, `mapping`, `geometry_only` (stored), every keyed one a declared variable but the image; stacking without a cap; the setting `glint_follow_player_options`; and, riding on it, the colour limits (glow and luminous paint without a limit; the setting `color_effect_limit` for the shader).
+
+| Form | Route | Notes |
+|---|---|---|
+| Model (cubic, BOBJ), Form and Limb | Own program without a pack (mask by skin alpha, glow in the dark, blend, form mapping, image); the glint program of the game with a pack | G2a-G4 |
+| Armor, held items, head item of a model | Layer replacement on the shared provider | Form with `geometry_only` off, or a Limb layer on the bone that carries them (G2c, G11) |
+| Block, Item, Structure | Layer replacement | G6 |
+| Billboard, Video, Extruded, Framebuffer | Second draw with the same pass as the models | G7 |
+| Mob, Label | Layer replacement (inside the animation scope; main text only) | G10 |
+| Trail | Out of scope (not a solid form) | |
+
+**Where it differs from a vanilla enchanted item, by decision:** on models the glint reads the space of the whole form (`mapping` Form, the default) so it flows across limbs; with `Model UV` or with a shader pack it reads the UV of the model as vanilla does. A shader pack always draws its own glint program (glow in the dark and blend are its own, `darkness` and `blend` have no effect there). Blocks, items, structures, mobs and labels always read the UV of their model.
+
+**Known limits (collected).** No glint with No shading; none on the equipment of a soft form, on a soft structure, on the block entities of a structure, on a translucent mob; none in the editor preview of the Block, Item, Structure, Billboard, Extruded and Framebuffer forms; the image of the modifier is not used on the equipment; the per-bone textures of a model are masked by its main texture; a spyglass in use can glint with the head item under the Limb scope; dyed leather armor glints twice where its two shells overlap; changing `color_effect_limit` applies after reloading the resources.
+
+**Translations.** Every string is in the 22 languages; none was reviewed by a native speaker (least certain: ur, th, fa, he, az, ar). The parity report still lists keys missing in other languages that are not from this series.
+
+**Checks that pass:** `check_glint.py`, `check_modifier_type_contract.py`, `check_outline.py`, `check_color_modifiers.py`, `check_color_migration.py`, `check_color_effects.py --gpu` (the real colour shader at the default and at an 8 x 8 size), and `compileClientJava`.
+
+### Final in-game checklist (everything is unverified in game)
+1. **Start-up:** no GLSL error for `enchant_glint` or the colour shaders in the log; the modifier appears in the menu under Appearance with its icon.
+2. **Model, Form scope:** a player skin shows the glint inside the visible skin only, flowing across limbs; `Mapping` Model UV restarts it per face; speed, scale, angle, phase, intensity, tint, `deterministic` (play, pause, restart) and the image behave; `Glow in the dark` and `Blend` change it without a pack.
+3. **Model, Limb scope:** the same pattern on the checked limbs only; the button "Select limbs with geometry"; a BOBJ model; two layers stack; a limb that carries an item or armor (G11) and the toggle "Only limbs with geometry" of the Form scope (G2c).
+4. **Other forms:** Block, Item (with and without an enchanted stack), Structure, Billboard (with a transparent PNG), Video, Extruded, Framebuffer, Mob (with an outline too) and Label (single and wrapped).
+5. **Shader packs:** Complementary Reimagined r5.8.1 and at least one more pack: the glint shows, glows as the pack's enchanted items do, and nothing is drawn twice.
+6. **Soft and queued draws:** a translucent form fades its glint; picking, the shadow pass and No shading draw none and break nothing.
+7. **Settings:** `glint_follow_player_options` (speed and strength of the player's accessibility options against the vanilla defaults) and `color_effect_limit` (more than 4 effects and masks after F3 + T; a shader pack reloaded with it).
+8. **Languages:** switch the language and read the labels, tooltips and settings of the series (the `*` marker on `Glow in the dark` and `Blend`).

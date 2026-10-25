@@ -414,6 +414,18 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ---
 
+## Drawing a modifier that repaints a form (routes found with the Enchant Glint)
+
+A modifier that adds a **pass over the form** (an outline, a glow, a glint) has three routes in the code today; choose by how the form is drawn, never with an `instanceof` in a renderer beyond the one call that hands it the table of the frame:
+
+| The form is drawn by | Route | Example |
+|---|---|---|
+| BBS, with a program and a mesh it builds (models, billboards, extruded, framebuffer) | A second draw after the colour passes, with an own program (and the program of the game when a shader pack is active), restricted to limbs through `ModelPoseSnapshot` or the bone filter of the VAO | `GlintModelPass` |
+| Vanilla, through the shared `CustomVertexConsumerProvider` (items, blocks, structures, mobs, text, the equipment of a model) | Replay the same draw with `setLayerSubstitute` replacing every layer by a layer of yours, and dropping the ones that are not geometry (the vanilla glint, the shadow, the name tag) | `GlintVanillaPass` |
+| Queued by the soft or No-shading draws | The pass is part of the draw that is queued, so it replays with the snapshot of the table taken at submit | `ModelFormDrawPipeline#meshDraw` |
+
+Rules learned: a **replay must run inside the scope that makes the vertices valid** (a mob's animation scope) and **after the first draw was flushed**; a layer drawn by the render system later reads its parameters from a **render-scoped holder** (`GlintContext`), never from a field of the form; a depth test of **equal** limits a replay to what the first draw wrote (the transparent texels of a skin write none), where less-or-equal needs a mask by alpha; and a redraw must be kept out of every capture that reads drawn buffers (`RenderLayerMixin` skips the outline while `GlintContext.isActive()`). The full account, with its limits per form and shader pack, is in [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md).
+
 ## Related
 
 | Doc | Use |
@@ -571,3 +583,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
+| 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
