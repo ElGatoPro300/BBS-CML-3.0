@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Tickek",
     "bbs.config.editor.duration": "Klip időtartama",
     "bbs.config.editor.duration-comment": "Mi legyen a kamera klip alapértelmezett időtartama (tick-ben megadva).",
+    "bbs.config.editor.flight_free_look": "Szabad nézet repülés közben",
+    "bbs.config.editor.flight_free_look-comment": "Ha engedélyezve van, repülési módban az egérgombok nyomva tartása nélkül nézhetsz körbe",
     "bbs.config.editor.guides_color": "Segédvonalak színe",
     "bbs.config.editor.guides_color-comment": "A szín, amelyet a harmadolási szabály és a középpontok (beleértve az átlátszóságot is) jelölésére használnak. ",
     "bbs.config.editor.horizontal_clip_editor": "Vízszintes klipszerkesztő",

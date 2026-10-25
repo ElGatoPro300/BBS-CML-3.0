@@ -53,6 +53,8 @@ import net.minecraft.util.math.Vec3d;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -382,6 +384,11 @@ public class UIDashboard extends UIBaseMenu
             return false;
         }
 
+        if (filmPanel.getFlightLook().isCapturing())
+        {
+            return true;
+        }
+
         return pressed
             ? filmPanel.getController().handleControlMousePress(button)
             : filmPanel.getController().handleControlMouseRelease(button);
@@ -391,7 +398,31 @@ public class UIDashboard extends UIBaseMenu
     protected boolean shouldParkMouseWhileControlling()
     {
         return this.panels.panel instanceof UIFilmPanel filmPanel
-            && filmPanel.getController().shouldParkUiMouse();
+            && (filmPanel.getController().shouldParkUiMouse() || filmPanel.getFlightLook().isCapturing());
+    }
+
+    @Override
+    public boolean handleKey(int key, int scanCode, int action, int mods)
+    {
+        if (key == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
+            && this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().escape())
+        {
+            return true;
+        }
+
+        return super.handleKey(key, scanCode, action, mods);
+    }
+
+    @Override
+    public boolean mouseScrolled(int x, int y, double horizontal, double vertical)
+    {
+        if (this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().isCapturing())
+        {
+            this.orbit.scroll((int) vertical);
+            return true;
+        }
+
+        return super.mouseScrolled(x, y, horizontal, vertical);
     }
 
     @Override

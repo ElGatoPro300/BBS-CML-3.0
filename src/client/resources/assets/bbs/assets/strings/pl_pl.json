@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Tiki",
     "bbs.config.editor.duration": "Długość klipu",
     "bbs.config.editor.duration-comment": "Jaka jest domyślna długość trwania klipu kamery (w tickach)",
+    "bbs.config.editor.flight_free_look": "Swobodny widok w locie",
+    "bbs.config.editor.flight_free_look-comment": "Gdy włączone, możesz rozglądać się w trybie lotu bez przytrzymywania przycisków myszy",
     "bbs.config.editor.guides_color": "Kolor przewodnika",
     "bbs.config.editor.guides_color-comment": "Kolor, który będzie używany w regule trójpodziału i liniach środkowych (w tym przezroczystość)",
     "bbs.config.editor.horizontal_clip_editor": "Poziomy edytor klipów",

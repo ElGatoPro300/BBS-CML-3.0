@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "تیک",
     "bbs.config.editor.duration": "مدت زمان کلیپ",
     "bbs.config.editor.duration-comment": "مدت زمان پیش‌فرض یک کلیپ دوربین چقدر است (بر حسب تیک)",
+    "bbs.config.editor.flight_free_look": "نگاه آزاد در پرواز",
+    "bbs.config.editor.flight_free_look-comment": "در صورت فعال بودن، می‌توانید در حالت پرواز بدون نگه داشتن دکمه‌های ماوس اطراف را ببینید",
     "bbs.config.editor.guides_color": "رنگ راهنماها",
     "bbs.config.editor.guides_color-comment": "رنگی که برای قانون یک سوم و خطوط مرکزی استفاده خواهد شد (شامل شفافیت)",
     "bbs.config.editor.horizontal_clip_editor": "ویرایشگر کلیپ افقی",

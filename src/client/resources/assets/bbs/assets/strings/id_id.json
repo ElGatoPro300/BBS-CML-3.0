@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Tick",
     "bbs.config.editor.duration": "Durasi klip",
     "bbs.config.editor.duration-comment": "Berapa durasi default dari klip kamera (dalam tick)",
+    "bbs.config.editor.flight_free_look": "Pandangan bebas saat terbang",
+    "bbs.config.editor.flight_free_look-comment": "Saat diaktifkan, Anda dapat melihat sekitar dalam mode terbang tanpa menahan tombol mouse",
     "bbs.config.editor.guides_color": "Warna panduan",
     "bbs.config.editor.guides_color-comment": "Warna yang akan digunakan untuk aturan sepertiga dan garis tengah (termasuk transparansi)",
     "bbs.config.editor.horizontal_clip_editor": "Editor klip horizontal",

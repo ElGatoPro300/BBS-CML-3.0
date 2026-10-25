@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Tikler",
     "bbs.config.editor.duration": "Klip süresi",
     "bbs.config.editor.duration-comment": "Bir kamera klibinin varsayılan süresini belirler (tick cinsinden)",
+    "bbs.config.editor.flight_free_look": "Uçuşta serbest bakış",
+    "bbs.config.editor.flight_free_look-comment": "Etkinleştirildiğinde, uçuş modunda fare düğmelerini basılı tutmadan etrafa bakabilirsiniz",
     "bbs.config.editor.guides_color": "Referans rengi",
     "bbs.config.editor.guides_color-comment": "Üçler kuralı ve merkez çizgileri için kullanılacak renk (saydamlık dahil)",
     "bbs.config.editor.horizontal_clip_editor": "Yatay klip düzenleyicisi",

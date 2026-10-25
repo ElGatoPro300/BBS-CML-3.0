@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "ทิก",
     "bbs.config.editor.duration": "ระยะเวลาของคลิป",
     "bbs.config.editor.duration-comment": "ระยะเวลามาตรฐานของคลิปกล้อง (ในหน่วยติ๊ก)",
+    "bbs.config.editor.flight_free_look": "มองอิสระในโหมดบิน",
+    "bbs.config.editor.flight_free_look-comment": "เมื่อเปิดใช้ คุณสามารถมองรอบๆ ในโหมดบินได้โดยไม่ต้องกดปุ่มเมาส์ค้าง",
     "bbs.config.editor.guides_color": "สีของแนวเส้น",
     "bbs.config.editor.guides_color-comment": "ใช้สำหรับตารางกฎ 3 ส่วนและเส้นกึ่งกลาง (รวมถึงสิ่งโปร่งใสด้วย)",
     "bbs.config.editor.horizontal_clip_editor": "เครื่องมือแก้ไขระนาบตัดในแนวนอน",

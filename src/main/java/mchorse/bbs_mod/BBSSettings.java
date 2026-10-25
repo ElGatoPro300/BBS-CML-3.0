@@ -154,6 +154,7 @@ public class BBSSettings {
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
 	public static ValueBoolean editorHorizontalFlight;
+	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
@@ -573,6 +574,7 @@ public class BBSSettings {
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
+		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));

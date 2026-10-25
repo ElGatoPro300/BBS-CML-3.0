@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "刻 (Ticks)",
     "bbs.config.editor.duration": "剪輯持續時間",
     "bbs.config.editor.duration-comment": "相機剪輯的默認持續時間（以「刻」為單位）",
+    "bbs.config.editor.flight_free_look": "飛行自由視角",
+    "bbs.config.editor.flight_free_look-comment": "啟用後，可在飛行模式下不必按住滑鼠鍵即可四處查看",
     "bbs.config.editor.guides_color": "參考線顏色",
     "bbs.config.editor.guides_color-comment": "用於三分法和中心線的顏色（包括透明度）",
     "bbs.config.editor.horizontal_clip_editor": "橫向排列剪輯編輯器",

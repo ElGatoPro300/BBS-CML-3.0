@@ -116,6 +116,8 @@
     "bbs.config.editor.display_time.ticks": "Ticks",
     "bbs.config.editor.duration": "Duración del clip",
     "bbs.config.editor.duration-comment": "Cuál es la duración predeterminada de un clip de cámara (en ticks)",
+    "bbs.config.editor.flight_free_look": "Vuelo libre",
+    "bbs.config.editor.flight_free_look-comment": "Cuando está habilitado, puedes mirar en modo vuelo sin mantener presionado el mouse",
     "bbs.config.editor.guides_color": "Color de guías",
     "bbs.config.editor.guides_color-comment": "Color que se utilizará para la regla de tercios y líneas centrales (incluida la transparencia)",
     "bbs.config.editor.horizontal_clip_editor": "Editor de clips horizontal",

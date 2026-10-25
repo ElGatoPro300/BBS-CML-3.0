@@ -97,6 +97,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
+    final FilmFlightLook flightLook = new FilmFlightLook(this);
     private FilmShellActions shellActions;
     FilmEditorTickLogic tickLogic;
     FilmTabVisibilityCoordinator tabVisibility;
@@ -839,6 +840,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void setFlight(boolean flight)
     {
         this.lifecycle.setFlight(flight);
+    }
+
+    public FilmFlightLook getFlightLook()
+    {
+        return this.flightLook;
     }
 
     public Vector2i getLoopingRange()

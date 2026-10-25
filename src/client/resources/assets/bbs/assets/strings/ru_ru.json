@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Тики",
     "bbs.config.editor.duration": "Длительность клипа",
     "bbs.config.editor.duration-comment": "Какой будет длительности клипа камеру по умолчанию (в тиках)",
+    "bbs.config.editor.flight_free_look": "Свободный обзор в полёте",
+    "bbs.config.editor.flight_free_look-comment": "Если включено, можно осматриваться в режиме полёта без удержания кнопок мыши",
     "bbs.config.editor.guides_color": "Цвет линий",
     "bbs.config.editor.guides_color-comment": "Этот цвет используется для отрисовки правила третей и центральных линий (включая прозрачность)",
     "bbs.config.editor.horizontal_clip_editor": "Гориз. редактор клипов",

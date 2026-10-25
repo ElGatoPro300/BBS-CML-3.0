@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "틱",
     "bbs.config.editor.duration": "클립 길이",
     "bbs.config.editor.duration-comment": "카메라 클립의 기본 길이(틱 단위)",
+    "bbs.config.editor.flight_free_look": "비행 자유 시야",
+    "bbs.config.editor.flight_free_look-comment": "활성화 시 비행 모드에서 마우스 버튼을 누르지 않고도 둘러볼 수 있습니다",
     "bbs.config.editor.guides_color": "가이드 색상",
     "bbs.config.editor.guides_color-comment": "삼분할 법칙 및 중앙선에 사용될 색상(투명도 포함)",
     "bbs.config.editor.horizontal_clip_editor": "Horizontal clip editor",

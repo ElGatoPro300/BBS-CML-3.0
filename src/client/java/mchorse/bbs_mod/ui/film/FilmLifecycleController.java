@@ -58,6 +58,8 @@ public class FilmLifecycleController
         void fillData();
 
         void applyRecordedKeyframes(Recorder recorder, Film film);
+
+        FilmFlightLook flightLook();
     }
 
     private final Host host;
@@ -181,6 +183,7 @@ public class FilmLifecycleController
 
             this.host.runner().setManual(flight ? this.host.flightPosition() : null);
             this.host.dashboard().orbitUI.setControl(flight);
+            this.host.flightLook().captureIfAvailable();
         }
     }
 

@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "ٹکس",
     "bbs.config.editor.duration": "کلپ کی مدت",
     "bbs.config.editor.duration-comment": "کیمرہ کلپ کی طے شدہ مدت (ٹِکس)",
+    "bbs.config.editor.flight_free_look": "پرواز میں آزادانہ نظر",
+    "bbs.config.editor.flight_free_look-comment": "فعال ہونے پر، آپ پرواز کے موڈ میں ماؤس کے بٹن دبائے رکھے بغیر ارد گرد دیکھ سکتے ہیں",
     "bbs.config.editor.guides_color": "رہنما لکیروں کا رنگ",
     "bbs.config.editor.guides_color-comment": "رول آف تھرڈز اور مرکزی لکیروں کے لیے استعمال ہونے والا رنگ (شفافیت سمیت)",
     "bbs.config.editor.horizontal_clip_editor": "افقی کلپ ایڈیٹر",

@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "Tick",
     "bbs.config.editor.duration": "Thời lượng clip",
     "bbs.config.editor.duration-comment": "Thời lượng mặc định của một clip máy ảnh (đơn vị: tick, 20 tick = 1 giây)",
+    "bbs.config.editor.flight_free_look": "Nhìn tự do khi bay",
+    "bbs.config.editor.flight_free_look-comment": "Khi bật, có thể nhìn xung quanh ở chế độ bay mà không cần giữ nút chuột",
     "bbs.config.editor.guides_color": "Màu hướng dẫn",
     "bbs.config.editor.guides_color-comment": "Màu sẽ được sử dụng cho quy tắc một phần ba và đường trung tâm (bao gồm cả độ trong suốt)",
     "bbs.config.editor.horizontal_clip_editor": "Chỉnh sửa clip dạng dọc",

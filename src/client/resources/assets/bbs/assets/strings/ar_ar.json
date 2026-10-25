@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "تكات",
     "bbs.config.editor.duration": "مدة المقطع",
     "bbs.config.editor.duration-comment": "ﺍﻟﻤﺪﺓ ﺍﻻﻓﺘﺮﺍﺿﻴﺔ ﻟﻤﻘﻄﻊ ﺍﻟﻜﺎﻣﻴﺮﺍ (ﺑﺎﻟﻘﺮﺍﺩ)",
+    "bbs.config.editor.flight_free_look": "نظرة حرة أثناء الطيران",
+    "bbs.config.editor.flight_free_look-comment": "عند التفعيل، يمكنك النظر حولك في وضع الطيران دون الضغط على أزرار الفأرة",
     "bbs.config.editor.guides_color": "لون الأدلة",
     "bbs.config.editor.guides_color-comment": "ﺍﻟﻠﻮﻥ ﺍﻟﻤﺴﺘﺨﺪﻡ ﻟﻘﺎﻋﺪﺓ ﺍﻟﺜﻠﺜﻴﻦ ﻭﺍﻟﺨﻄﻮﻁ ﺍﻟﻤﺮﻛﺰﻳﺔ (ﺑﻤﺎ ﻓﻲ ﺫﻟﻚ ﺍﻟﺸﻔﺎﻓﻴﺔ)",
     "bbs.config.editor.horizontal_clip_editor": "محرر المقاطع الأفقية",

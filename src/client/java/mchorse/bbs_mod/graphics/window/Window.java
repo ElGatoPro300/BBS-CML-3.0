@@ -181,6 +181,17 @@ public class Window
         syncClientMouseTo(x, y);
     }
 
+    public static void setCursorCaptured(boolean captured)
+    {
+        if (captured)
+        {
+            centerCursor();
+        }
+
+        GLFW.glfwSetInputMode(getWindow(), GLFW.GLFW_CURSOR,
+            captured ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+    }
+
     public static void syncClientMouseTo(double x, double y)
     {
         Mouse mouse = MinecraftClient.getInstance().mouse;

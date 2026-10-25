@@ -114,6 +114,8 @@
     "bbs.config.editor.display_time.ticks": "טיקים",
     "bbs.config.editor.duration": "משך קליפ",
     "bbs.config.editor.duration-comment": "מהו משך ברירת המחדל של קליפ מצלמה (בתיקיות)",
+    "bbs.config.editor.flight_free_look": "מבט חופשי בטיסה",
+    "bbs.config.editor.flight_free_look-comment": "כאשר האפשרות מופעלת, ניתן להביט סביב במצב טיסה בלי להחזיק את לחצני העכבר לחוצים",
     "bbs.config.editor.guides_color": "צבע מנחה",
     "bbs.config.editor.guides_color-comment": "צבע שישמש עבור כלל שליש וקווי מרכז (כולל שקיפות)",
     "bbs.config.editor.horizontal_clip_editor": "עורך קליפים אופקי",

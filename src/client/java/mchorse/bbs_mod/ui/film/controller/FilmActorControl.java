@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -16,18 +17,14 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.input.MouseLookTracker;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.Window;
 
 import org.joml.Vector2f;
-import org.joml.Vector2i;
-
-import org.lwjgl.glfw.GLFW;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -61,11 +58,9 @@ public class FilmActorControl
     private final Host host;
 
     private IEntity controlled;
-    private final Vector2i lastMouse = new Vector2i();
+    private final MouseLookTracker look = new MouseLookTracker();
     private int mouseMode;
     private final Vector2f mouseStick = new Vector2f();
-
-    private boolean lookPrimed;
 
     private IEntity previousEntity;
     private Form playerForm;
@@ -126,23 +121,16 @@ public class FilmActorControl
 
     public void toggleMousePointer(boolean disable)
     {
-        Window window = MinecraftClient.getInstance().getWindow();
-
-        this.lookPrimed = false;
+        this.look.reset();
 
         if (disable)
         {
-            /* Center before DISABLED so look deltas are not relative to the UI click */
-            mchorse.bbs_mod.graphics.window.Window.centerCursor();
-            GLFW.glfwSetInputMode(window.getHandle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
-
-            Mouse mouse = MinecraftClient.getInstance().mouse;
-
-            this.lastMouse.set((int) mouse.getX(), (int) mouse.getY());
+            this.host.panel().getFlightLook().yieldToActor();
+            Window.setCursorCaptured(true);
         }
-        else
+        else if (!this.host.panel().getFlightLook().captureIfAvailable())
         {
-            GLFW.glfwSetInputMode(window.getHandle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+            Window.setCursorCaptured(false);
         }
     }
 
@@ -324,15 +312,15 @@ public class FilmActorControl
     {
         if (this.canControl())
         {
-            if (!this.lookPrimed)
+            if (!this.look.sample(x, y))
             {
-                /* First frame after the grab: arm the baseline and apply no delta */
-                this.lookPrimed = true;
+                return;
             }
-            else if (this.isMouseLookMode() && ClientNetwork.isIsBBSModOnServer())
+
+            if (this.isMouseLookMode() && ClientNetwork.isIsBBSModOnServer())
             {
-                float cursorDeltaX = (x - this.lastMouse.x) / 2F;
-                float cursorDeltaY = (y - this.lastMouse.y) / 2F;
+                float cursorDeltaX = (float) this.look.getDeltaX() / 2F;
+                float cursorDeltaY = (float) this.look.getDeltaY() / 2F;
 
                 MinecraftClient.getInstance().player.changeLookDirection(cursorDeltaX, cursorDeltaY);
             }
@@ -341,16 +329,18 @@ public class FilmActorControl
                 /* Control sticks and triggers variables */
                 float sensitivity = 100F;
 
-                float xx = (y - this.lastMouse.y) / sensitivity;
-                float yy = (x - this.lastMouse.x) / sensitivity;
+                float xx = (float) this.look.getDeltaY() / sensitivity;
+                float yy = (float) this.look.getDeltaX() / sensitivity;
 
                 this.mouseStick.add(xx, yy);
                 this.mouseStick.x = MathUtils.clamp(this.mouseStick.x, -1F, 1F);
                 this.mouseStick.y = MathUtils.clamp(this.mouseStick.y, -1F, 1F);
             }
         }
-
-        this.lastMouse.set(x, y);
+        else
+        {
+            this.look.reset();
+        }
     }
 
     /**
