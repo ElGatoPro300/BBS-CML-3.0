@@ -63,6 +63,8 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
     {
         super(UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS_TITLE, IKey.EMPTY, null);
 
+        this.resizable(480, 320);
+
         this.host = host;
         this.normal = new UINormalProcessView(host);
 
