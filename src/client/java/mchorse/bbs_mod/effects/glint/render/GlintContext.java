@@ -5,6 +5,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.function.Predicate;
+
 /**
  * The style of the glint that the layers of {@link GlintLayers} draw. The layers are shared and cached, and the render
  * system draws them later (when the vertex consumers are flushed), so the style travels in this holder: it is set for the
@@ -13,6 +15,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 public final class GlintContext
 {
     private static GlintStyle current;
+    private static Predicate<String> hostFilter;
     private static float previousAlpha;
     private static float[] previousColor;
 
@@ -25,12 +28,30 @@ public final class GlintContext
         return current != null;
     }
 
+    /**
+     * @param host the bones whose equipment (what a bone carries: armor, held items, the head item) this draw is for, or
+     *             {@code null} for all of it
+     * @return whether the equipment hosted by a bone is drawn now: always outside a glint redraw
+     */
+    public static boolean acceptsHost(String bone)
+    {
+        return current == null || hostFilter == null || hostFilter.test(bone);
+    }
+
     /** Runs a draw whose glint layers show {@code style}. */
     public static void run(GlintStyle style, Runnable draw)
     {
+        run(style, null, draw);
+    }
+
+    /** Runs a draw whose glint layers show {@code style}, for the equipment hosted by the bones {@code host} accepts. */
+    public static void run(GlintStyle style, Predicate<String> host, Runnable draw)
+    {
         GlintStyle previous = current;
+        Predicate<String> previousHost = hostFilter;
 
         current = style;
+        hostFilter = host;
 
         try
         {
@@ -39,6 +60,7 @@ public final class GlintContext
         finally
         {
             current = previous;
+            hostFilter = previousHost;
         }
     }
 

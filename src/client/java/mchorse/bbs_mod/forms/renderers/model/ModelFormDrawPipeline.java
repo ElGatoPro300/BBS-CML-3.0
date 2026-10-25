@@ -194,7 +194,13 @@ public final class ModelFormDrawPipeline
                     this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
                 }
             };
-            Runnable head = () -> this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
+            Runnable head = () ->
+            {
+                if (GlintContext.acceptsHost(model.getHeadBone()))
+                {
+                    this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
+                }
+            };
 
             held.run();
 
@@ -207,7 +213,7 @@ public final class ModelFormDrawPipeline
             head.run();
 
             /* The glint over what the limbs without geometry carry, when a Glint modifier asks for it */
-            GlintEquipmentPass.render(glintTable, color.a, held, worn, head);
+            GlintEquipmentPass.render(glintTable, color.a, (bone) -> !this.hasGeometry(model, bone), held, worn, head);
         }
     }
 
@@ -363,8 +369,41 @@ public final class ModelFormDrawPipeline
         return SoftArmorPolicy.armorAlpha(this.form.armorOpacity.get(), limbApplies, formAlpha, limbAlpha);
     }
 
+    /** Whether a bone of the model has geometry of its own: cubes or meshes, or for a BOBJ model, weights on the mesh. */
+    private boolean hasGeometry(ModelInstance model, String bone)
+    {
+        if (model.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(bone))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (model.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone candidate : bobj.getAllBOBJBones())
+            {
+                if (candidate.name.equals(bone))
+                {
+                    return bobj.boneDeformsMesh(candidate.index);
+                }
+            }
+        }
+
+        return false;
+    }
+
     private void renderArmor(IEntity target, ModelInstance model, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
+        /* A glint redraw for some bones only: the armor anchored elsewhere is not part of it */
+        if (!GlintContext.acceptsHost(armorSlot.group))
+        {
+            return;
+        }
+
         List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
 
         float armorAlpha = this.armorAlpha(model, armorSlot, color.a);
@@ -423,7 +462,7 @@ public final class ModelFormDrawPipeline
             return;
         }
 
-        if (this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, ui, overlay, light))
+        if (GlintContext.acceptsHost(model.getHeadBone()) && this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, ui, overlay, light))
         {
             return;
         }
@@ -440,6 +479,11 @@ public final class ModelFormDrawPipeline
 
         for (ArmorSlot armorSlot : items)
         {
+            if (!GlintContext.acceptsHost(armorSlot.group))
+            {
+                continue;
+            }
+
             Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
             if (matrix != null)

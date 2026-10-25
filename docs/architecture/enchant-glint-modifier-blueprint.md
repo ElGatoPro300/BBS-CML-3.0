@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20), G9 ✅ (research of mobs and label, section 21), G10 ✅ (Mob and Label, section 22).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20), G9 ✅ (research of mobs and label, section 21), G10 ✅ (Mob and Label, section 22), G11 ✅ (equipment of the Limb scope, section 23).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -90,7 +90,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G8** ✅ | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
 | **G9** ✅ | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
 | **G10** ✅ | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
-| **G11** ✅ (in part, section 15) | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
+| **G11** ✅ (sections 15 and 23) | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
 | **G12** | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
 
 ## 8. Verification (every phase adds its own to this list)
@@ -404,3 +404,25 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 3. An outlined mob with a glint: the outline is the same as without the glint.
 4. A Label with a glint: the letters (not boxes) shimmer, with their shadow and plate unchanged; a wrapped label with several lines, anchored differently.
 5. With Complementary r5.8.1 and another pack: the glint appears on both.
+
+## 23. G11 implementation notes ✅ (the Limb scope and the equipment a limb carries)
+
+**State of the bone tree.** Nothing new had landed in the tree of the modifiers when this phase ran, so G11 is closed with what exists: the button under the tree ("Select limbs with geometry", section 15) was the option of the Limb scope, and this phase adds what was missing for the Limb scope to match the Form scope: the equipment that a limb carries.
+
+**The rule.** A Limb-scope Glint reaches the armor, held items and head item that a limb **carries** when that limb has **no geometry of its own** (a bone that only places them) and is checked in the tree. Selecting a limb with geometry glints its mesh only: the equipment hosted by a geometry limb (armor is usually anchored on `body` or `head`) is not touched, which is what keeps the button, that checks the limbs with geometry, from putting a second glint on an enchanted armor. To glint a piece of equipment from the Limb scope, check the bone that carries it (the tree shows the bones without geometry as ordinary rows). The Form scope keeps its toggle (`geometry_only` off reaches all the equipment).
+
+**How.**
+- `GlintContext` holds which hosts the redraw in progress is for (`run(style, host, draw)`, `acceptsHost(bone)`; always true outside a glint redraw).
+- `GlintEquipmentPass.render` now walks the layers of the table in stack order: a whole-form layer with `geometry_only` off redraws all the equipment; a Limb-scope layer redraws the equipment whose host bone it names and that has no geometry (`ModelFormDrawPipeline#hasGeometry`: cubes or meshes for a cubic model, weights on the mesh for a BOBJ one).
+- The equipment draws honour the host: `renderItems` skips the slots hosted by other bones, `renderArmor` skips the armor anchored elsewhere, the head item is drawn only when the head bone is accepted (and the spyglass held at the eye with it).
+
+**Limits:** a spyglass in use, drawn at the head bone, can glint with the head item when the Limb scope names the hand that holds it and not the head (the known edge of the spyglass path); the equipment of a soft form still gets no glint (G2c); the options the user plans to add to the tree for all modifiers are not part of this phase.
+
+**Checks:** glint, colour and contract checks pass and the project compiles. Render code; only the game proves it.
+
+**Verify in game (G11):**
+1. A model with armor and a held item, Limb scope on a bone **with** geometry (the arm): the arm glints, the held item and the armor do not.
+2. Check the bone that carries the held item (a bone without geometry): the held item glints and the arm does not (unless it is checked too).
+3. The button "Select limbs with geometry" leaves the equipment alone; an enchanted armor keeps a single glint of its own.
+4. Two Limb layers, one on the arm and one on the item bone, with different styles.
+5. A BOBJ model with a held item: the same with weights.

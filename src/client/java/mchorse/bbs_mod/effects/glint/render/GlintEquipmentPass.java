@@ -4,8 +4,11 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
-import mchorse.bbs_mod.modifiers.glint.GlintStyle;
+import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+
+import java.util.function.Predicate;
 
 /**
  * The glint over what the limbs without geometry carry: held items, armor and the head item, which vanilla draws through
@@ -26,11 +29,13 @@ public final class GlintEquipmentPass
     {}
 
     /**
-     * @param items the draw of the held items (the item layers: scale 8)
-     * @param armor the draw of the armor and the elytra (the entity layers: scale 0.16)
-     * @param head  the draw of the head item
+     * @param noGeometry whether a bone has no geometry of its own (it only places what it carries); a layer of the Limb
+     *                   scope reaches the equipment of the bones it names that have none
+     * @param items      the draw of the held items (the item layers: scale 8)
+     * @param armor      the draw of the armor and the elytra (the entity layers: scale 0.16)
+     * @param head       the draw of the head item
      */
-    public static void render(GlintTable table, float opacity, Runnable items, Runnable armor, Runnable head)
+    public static void render(GlintTable table, float opacity, Predicate<String> noGeometry, Runnable items, Runnable armor, Runnable head)
     {
         if (table == null || opacity < OPAQUE || BBSRendering.isIrisShadowPass())
         {
@@ -39,14 +44,18 @@ public final class GlintEquipmentPass
 
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
 
-        for (GlintStyle style : table.equipmentStyles())
+        for (GlintLayer layer : table.layers())
         {
-            if (!style.isVisible())
+            if (!layer.style().isVisible() || layer.whole() && layer.geometryOnly())
             {
                 continue;
             }
 
-            GlintContext.run(style, () ->
+            /* The whole form with geometry only off reaches all the equipment; a layer of the Limb scope, the equipment of the
+             * limbs it names that carry it without geometry (a limb with geometry already gets the glint on its own mesh) */
+            Predicate<String> host = layer.whole() ? null : (bone) -> layer.limbs().contains(LimbTarget.boneId(bone)) && noGeometry.test(bone);
+
+            GlintContext.run(layer.style(), host, () ->
             {
                 GlintVanillaPass.redraw(provider, GlintFamily.ITEM, false, items);
                 GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, false, armor);
