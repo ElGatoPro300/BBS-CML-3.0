@@ -1,6 +1,6 @@
 # Enchant Glint modifier — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, signed off in conversation (decisions D-G1 to D-G14). G0 ✅ (read-only, section 10), G1 ✅ (domain, section 11), G2a ✅ (route, section 12), G2b ✅ (panel and setting, section 13), G2c ✅ (equipment, section 14), G3 ✅ and the fix of the first in-game test (section 15), G4 ✅ (own program and the form mapping, section 16), G5 ✅ (shader pack audit, section 17), G6 ✅ (Block, Item, Structure, section 18), G7 ✅ (flat forms, section 19), G8 ✅ (colour limits, section 20), G9 ✅ (research of mobs and label, section 21).** Phases **G0–G12**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the closest render precedent: redraws, limb draws, per-family executors), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (per-limb table, composition), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (the only glint code today: `SoftArmorLayers`, `soft_armor_glint`), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities).
 
 ## 1. Problem
@@ -88,7 +88,7 @@ Spanish UI name: "Brillo de encantamiento". Id `bbs:enchant_glint`.
 | **G6** ✅ | **High** | Block, Item and Structure (`VanillaFormColorPass` pattern, item layers and scale 8). | Parity with an enchanted item on each. |
 | **G7** ✅ | **Medium** | Billboard, Extruded and Framebuffer. | A glint on each, with and without shaders. |
 | **G8** ✅ | **High** | Raise the colour caps: remove the planner limit of glows and luminous paints; measure the cost of 8 and 16 in the shader arrays, then add `color_effect_limit` (minimum 4), the Iris AST adaptation and the strings. | More than 4 glows and, with the setting raised, more than 4 shader effects and masks work; saved content is unchanged. |
-| **G9** | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
+| **G9** ✅ | **Medium** | Research: glint on mob forms (the `captureLayer` route of the Outline) and on Label (text drawn by vanilla). Feasibility, cost, limits. | A decision per form recorded here (implement, limit or drop). |
 | **G10** | **High** | Mob (FORM scope) and Label, as G9 decides. | As decided in G9. |
 | **G11** ✅ (in part, section 15) | **Medium** | The LIMB-scope option equivalent to `geometry_only`, once the new options of the bone tree of all modifiers exist. | Works with the new tree. |
 | **G12** | **Low** | Closure: docs rows, the how-to note, checklist verified. | Checklist verified. |
@@ -359,3 +359,26 @@ New code: `effects/glint/render/GlintModifierPlans` (the table of a form for the
 **Checks:** `check_color_modifiers.py` (the planner with the default and with a higher limit, the glows without a limit, the clamp of the setting and of the card, the patch of the include) and `check_color_migration.py` pass; **`check_color_effects.py --gpu` compiles and draws the real shader at the default size and again at 8 x 8**, with all its expectations (tints, grades, shapes, operations, strength, invert), and passes on this machine's card; the project compiles.
 
 **Not verified in game:** the setting in the config screen and its tooltip, more than 4 shader effects and more than 4 masks on one effect after raising it and reloading the resources, and a shader pack (Complementary r5.8.1) after reloading it with a higher limit; the frame time of a form with many effects.
+
+## 21. G9 research results ✅ (Mob and Label forms; read-only, plus one small fix)
+
+**Verdict: both are feasible with the route of G2c and G6 (redraw the form with every layer replaced by the glint layer), so G10 implements them.** Neither needs a new program or a change of vertex format.
+
+### Mob form (`MobFormRenderer`)
+- The mob is drawn by the vanilla `EntityRenderDispatcher#render` into the shared provider (`renderEntity`), so a replay under `GlintVanillaPass` gives the glint of the whole mob, its layers (outer skin layers, armor, held items) included. The outer layer of a player skin is masked as in vanilla by the depth test equal (the first draw writes no depth on its transparent texels).
+- **Order matters.** The vertices are written inside the animation scope (`MobAnimationRenderScope`, `MobPoseRenderContext`) but the layers are drawn when the provider is flushed, which today happens after the scope closes. The glint redraw has to run **inside** the scope (the pose and the animation values are only valid there) and after a flush of the first draw, or the glint layer would be drawn before the geometry it must match.
+- **Layers to leave out of the redraw:** the vanilla glint layers (so the glint of an enchanted armor is not drawn twice and mixes with the modifier's), and also the shadow of the entity, the name tag and debug lines (`shadow`, `text`, `lines` layers), which `EntityRenderDispatcher#render` would otherwise draw too. `GlintLayers#isVanillaGlint` is widened to that set (the shadow is the one that would visibly go wrong).
+- **Texture hijack.** The mob form binds its texture from a per-layer hook; `GlintVanillaPass#redraw` clears hooks before the replay, which is what the glint needs (its sampler must stay on the glint image).
+- **Translucent mobs** (sorted faces or depth-only passes) are left out, as the equipment of soft forms was. Picking and the shadow pass draw no glint. The family is the entity one (scale 0.16, the armor glint program), which is what vanilla uses on mobs. `geometry_only` has no meaning (a mob has no limbs): the whole mob, armor included, gets the glint. The scope is Form only, as agreed.
+- **Cost:** the entity is rendered twice per glint (animation values are read, not advanced, by the render, so the second pass cannot drift).
+
+### Label form (`LabelFormRenderer`)
+- The text is drawn by `TextRenderer#draw` into the shared provider with the vanilla text layers; the glyph quads write depth only on the pixels the text shader keeps (it discards the transparent ones), so the glint layer with depth equal lands **on the letters**, not on the quads, exactly like the glint on an armor.
+- The replay re-runs the `draw` of the main text only (not its shadow text or the background plate, which the form draws separately), after the text was flushed. The family is the item one (scale 8): a glyph covers a small piece of the font atlas, so a larger pattern scale gives each letter a visible piece of the glint.
+- The UV is the one of the font atlas, so the glint shimmers per glyph and `mapping`, `darkness`, `blend` and the image of the modifier do not apply (as for Block and Item). No glint with the colour effects that redraw the text (the redraw of a glow replaces its program) in the same pass; no glint in picking.
+
+### Found while reading: a fix applied now
+`RenderLayerMixin` hands every drawn buffer to the outline capture, so a **glint redraw of a form that also has an Outline** (the equipment of G2c, Block, Item, Structure of G6, and the mob and label to come) was captured into the silhouette mask in a format it does not expect. The capture is now skipped while a glint draw is in progress (`GlintContext#isActive`). Compiles; not seen in game (an outlined form with a glint on its equipment is the case to look at).
+
+### What G10 does
+Mob (Form scope, not translucent, with the order above) and Label (main text), each with the widened layer filter and the outline fix; verification in game with an outlined mob and a label with a shadow.
