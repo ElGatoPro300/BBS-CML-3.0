@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.settings.values.base;
 
+import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
@@ -17,6 +18,19 @@ public class BaseKeyframeFactoryValue<T> extends BaseValueBasic<T>
     public IKeyframeFactory<T> getFactory()
     {
         return this.factory;
+    }
+
+    @Override
+    public void set(T value, int flag)
+    {
+        if (this.getEditBinding() != null && !this.getEditBinding().isApplying())
+        {
+            this.delegateEdit(this.factory.toData(value), flag, Origin.LOCAL);
+
+            return;
+        }
+
+        super.set(value, flag);
     }
 
     @Override

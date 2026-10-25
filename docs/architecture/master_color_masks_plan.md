@@ -255,7 +255,7 @@ La función `bbsApplyFormColorGrade()` también está duplicada en `model.fsh` y
 Cada renderer (Block, Item, Structure, Billboard, Label, Shape, Trail) implementa su **propia copia** de la lógica de:
 1. Decidir si se ejecuta paint/glow/color overlay
 2. Configurar OpenGL state (blend, depth, polygon offset)
-3. Manejar Iris deferral (world paint deferral, soft post-deferred, noshading)
+3. Manejar Iris deferral (world paint deferral, soft post-deferred ✅ S1–S4, noshading ✅ S5b; el world paint deferral no existe en 3.0: los efectos de color van dentro del pase del modelo)
 4. Snapshot de estado para lambdas diferidas
 5. Restaurar OpenGL state en finally blocks
 
@@ -787,7 +787,7 @@ public interface RenderApiAdapter
 - [ ] Comparación A/B con las capturas de referencia de Fase 0.
 - [ ] Test con shader packs: Complementary, BSL, Iris default.
 - [ ] Test sin shaders (vanilla).
-- [ ] Test de soft opacity, noshading, shadow casting.
+- [ ] Test de soft opacity, noshading, shadow casting. *(Implementado en el blueprint de soft transparency, S0–S6 ✅: [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md); falta verificarlo en el juego.)*
 - [ ] Profiling de rendimiento (FPS before/after con estructura grande + paint + glow + grade).
 
 **Total estimado: 20-30 días de desarrollo**
@@ -818,10 +818,10 @@ Para cada form type × cada escenario de color:
 | 14 | Color Grade hue +180 | [ ] Color shift correcto |
 | 15 | Color Grade saturation −1 | [ ] Desaturado |
 | 16 | Combined: paint + glow + tint | [ ] Sin artefactos, orden correcto |
-| 17 | Soft opacity (alpha = 0.5) | [ ] Post-deferred queue correcto |
-| 18 | Shadow pass | [ ] Ground shadow intacto, no color bleeding |
+| 17 | Soft opacity (alpha = 0.5) | [ ] Post-deferred queue correcto *(implementado: cola `SoftDrawQueue`, S1–S4 ✅)* |
+| 18 | Shadow pass | [ ] Ground shadow intacto, no color bleeding *(dither de sombras implementado, S6 ✅)* |
 | 19 | Entity-visual (sign) | [ ] BE tint correcto, no atlas corruption |
-| 20 | Structure form con translucent blocks | [ ] Leaves dithering correcto |
+| 20 | Structure form con translucent blocks | [ ] Leaves dithering correcto *(Structure suave por bloque, S4c ✅)* |
 
 ### 11.2 Profiling Targets
 

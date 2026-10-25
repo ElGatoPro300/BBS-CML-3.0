@@ -43,6 +43,8 @@ public abstract class Form extends ValueGroup
     public final ValueFloat uiScale = new ValueFloat("uiScale", 1F);
     public final ValueAnchor anchor = new ValueAnchor("anchor", new Anchor());
     public final ValueBoolean shaderShadow = new ValueBoolean("shaderShadow", true);
+    /** Draw without the shader pack lighting under Iris; the flag of the colour keyframe, never edited as a property. */
+    public final ValueBoolean noshadingOpacity = new ValueBoolean("noshading_opacity", false);
 
     public final List<ValueTransform> additionalTransforms = new ArrayList<>();
 
@@ -57,6 +59,12 @@ public abstract class Form extends ValueGroup
     public final ValueFloat hp = new ValueFloat("hp", 20F);
     public final ValueFloat speed = new ValueFloat("movement_speed", 0.1F);
     public final ValueFloat stepHeight = new ValueFloat("step_height", 0.5F);
+
+    /**
+     * Default actor invulnerability when the replay's invulnerable track has no
+     * keyframes. Keyframes on that track override it.
+     */
+    public final ValueBoolean filmInvulnerable = new ValueBoolean("film_invulnerable", false);
 
     public final ValueInt hotkey = new ValueInt("keybind", 0);
 
@@ -77,6 +85,7 @@ public abstract class Form extends ValueGroup
         this.name.invisible();
         this.uiScale.invisible();
         this.shaderShadow.invisible();
+        this.noshadingOpacity.invisible();
 
         this.add(this.visible);
         this.add(this.animatable);
@@ -97,6 +106,7 @@ public abstract class Form extends ValueGroup
         this.add(this.uiScale);
         this.add(this.anchor);
         this.add(this.shaderShadow);
+        this.add(this.noshadingOpacity);
 
         this.hitbox.invisible();
         this.hitboxWidth.invisible();
@@ -113,10 +123,12 @@ public abstract class Form extends ValueGroup
         this.hp.invisible();
         this.speed.invisible();
         this.stepHeight.invisible();
+        this.filmInvulnerable.invisible();
 
         this.add(this.hp);
         this.add(this.speed);
         this.add(this.stepHeight);
+        this.add(this.filmInvulnerable);
 
         this.hotkey.invisible();
 

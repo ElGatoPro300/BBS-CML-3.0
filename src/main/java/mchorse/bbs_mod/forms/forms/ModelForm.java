@@ -36,6 +36,8 @@ public class ModelForm extends Form implements IPosedForm
     public final ValueColorEffects colorEffects = new ValueColorEffects("color_effects");
     public final ValueShapeKeys shapeKeys = new ValueShapeKeys("shape_keys", new ShapeKeys());
     public final ValueBoolean boneTracks = new ValueBoolean("bone_tracks", true);
+    /** Whether the opacity of the form also applies to the armor it wears; off keeps the armor opaque (invisibility-like effects). */
+    public final ValueBoolean armorOpacity = new ValueBoolean("armor_opacity", false);
     public final ValueBones bones = new ValueBones("bones");
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
     public final ValueBoolean outline = new ValueBoolean("outline", false);
@@ -77,6 +79,8 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.shapeKeys);
         this.boneTracks.invisible();
         this.add(this.boneTracks);
+        this.armorOpacity.invisible();
+        this.add(this.armorOpacity);
         this.add(this.bones);
         this.add(this.wind);
         this.add(this.outline);

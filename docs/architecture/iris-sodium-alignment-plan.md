@@ -128,6 +128,8 @@ Feature code should keep calling these instead of Iris APIs directly.
 
 **Now:** no unified executor class; compliance is via `BBSRendering` gates + per-renderer early returns.
 
+**Update:** the soft (translucent) queue and the post-composite (No shading) queue now exist as `client.rendering.soft` (see [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md)); they are queues with a scheduler, not a general pass executor, so the deferral below still stands.
+
 **Defer:** introducing `PassPipelineExecutor` (or similar) until Phase D has measured FPS evidence and a concrete multi-pass form feature that needs shared deferral/post-deferred queueing. Building it empty would be architecture theater.
 
 #### Manual profiling checklist (when chasing FPS)

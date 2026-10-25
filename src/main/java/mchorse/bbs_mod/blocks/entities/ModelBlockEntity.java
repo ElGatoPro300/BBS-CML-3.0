@@ -17,6 +17,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -124,9 +125,15 @@ public class ModelBlockEntity extends BlockEntity
     {
         super.writeNbt(nbt);
 
-        MapType data = this.properties.toData();
+        WrapperLookup registryLookup = this.world != null ? this.world.getRegistryManager() : BBSMod.getRegistryManager();
 
-        DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+        /* Chunk threads have no registries of their own: without the lookup the stacks of the slots encode as empty. */
+        BBSMod.runWithRegistryManager(registryLookup, () ->
+        {
+            MapType data = this.properties.toData(registryLookup);
+
+            DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
+        });
     }
 
     @Override
@@ -138,14 +145,18 @@ public class ModelBlockEntity extends BlockEntity
 
         if (baseType instanceof MapType mapType)
         {
-            this.properties.fromData(mapType);
+            WrapperLookup registryLookup = this.world != null ? this.world.getRegistryManager() : BBSMod.getRegistryManager();
+
+            BBSMod.runWithRegistryManager(registryLookup, () -> this.properties.fromData(mapType, registryLookup));
             ModelBlockSolidCollisions.updateRegistration(this);
         }
     }
 
     public void updateForm(MapType data, World world)
     {
-        this.properties.fromData(data);
+        WrapperLookup registries = world != null ? world.getRegistryManager() : null;
+
+        BBSMod.runWithRegistryManager(registries, () -> this.properties.fromData(data, registries));
 
         BlockPos pos = this.getPos();
         BlockState blockState = world.getBlockState(pos);

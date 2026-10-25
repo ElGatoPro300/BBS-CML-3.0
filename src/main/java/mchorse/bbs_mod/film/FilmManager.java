@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
+import mchorse.bbs_mod.api.film.FilmDocumentOwner;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.manager.BaseManager;
@@ -10,16 +11,90 @@ import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.function.Supplier;
 
 public class FilmManager extends BaseManager<Film>
 {
+    private final FilmDocumentClaims documents;
+
     public FilmManager(Supplier<File> folder)
     {
         super(folder);
 
         this.backUps = true;
         this.storage = new CompressedDataStorage();
+        this.documents = new FilmDocumentClaims(this::getFolder, this.storage);
+    }
+
+    public FilmDocumentOwner claimDocument(String id, Supplier<MapType> snapshot)
+    {
+        return this.documents.claim(id, snapshot);
+    }
+
+    @Override
+    public boolean save(String id, MapType data)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canWrite(id) && super.save(id, data);
+        }
+    }
+
+    @Override
+    public boolean rename(String from, String to)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canWrite(from) && this.documents.canWrite(to) && super.rename(from, to);
+        }
+    }
+
+    @Override
+    public boolean delete(String id)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canWrite(id) && super.delete(id);
+        }
+    }
+
+    @Override
+    public boolean renameFolder(String from, String to)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canChangeFolder(from) && this.documents.canChangeFolder(to) && super.renameFolder(from, to);
+        }
+    }
+
+    @Override
+    public boolean deleteFolder(String path)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canChangeFolder(path) && super.deleteFolder(path);
+        }
+    }
+
+    @Override
+    public boolean addFolder(String path)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canChangeFolder(path) && super.addFolder(path);
+        }
+    }
+
+    @Override
+    public Collection<String> getKeys()
+    {
+        Collection<String> keys = new HashSet<>(super.getKeys());
+
+        keys.addAll(this.documents.ids());
+
+        return keys;
     }
 
     @Override
@@ -31,7 +106,7 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public boolean exists(String id)
     {
-        return super.exists(id) || new File(this.getFolder(), id + ".json").isFile();
+        return this.documents.isClaimed(id) || super.exists(id) || new File(this.getFolder(), id + ".json").isFile();
     }
 
     @Override
@@ -39,6 +114,13 @@ public class FilmManager extends BaseManager<Film>
     {
         try
         {
+            MapType live = this.documents.snapshot(id);
+
+            if (live != null)
+            {
+                return this.create(id, live);
+            }
+
             Path root = this.getFolder().toPath().toRealPath();
             Path source = this.getFile(id).toPath().toAbsolutePath().normalize();
             boolean json = !Files.isRegularFile(source);

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.renderer.item;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
+import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -73,11 +74,15 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
                 ItemEditorGizmo.capture(stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                RenderSystem.enableDepthTest();
-                FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getTickDelta())
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-                RenderSystem.disableDepthTest();
+                /* The form pipeline leaves blend, the depth state and the lightmap changed; the pass that asked for
+                 * this item (the hotbar, the hand, the ground) must get its own state back. */
+                try (RenderStateGuard guard = new RenderStateGuard())
+                {
+                    RenderSystem.enableDepthTest();
+                    FormUtilsClient.render(form, new FormRenderingContext()
+                        .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getTickDelta())
+                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                }
 
                 matrices.pop();
             }
@@ -108,6 +113,9 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         }
 
         entity.readNbt(nbt.getCompound("BlockEntityTag"));
+
+        /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */
+        entity.getProperties().update(item.formEntity);
 
         return item;
     }

@@ -190,6 +190,22 @@ public class IrisUtils
         config.setShadersEnabledAndApply(!config.areShadersEnabled());
     }
 
+    /** Reloads the active shader pack so its sources go through the patches again. */
+    public static void reloadShaders()
+    {
+        try
+        {
+            if (isShaderPackEnabled())
+            {
+                Iris.reload();
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
     public static boolean isShadowPass()
     {
         return IrisApi.getInstance().isRenderingShadowPass();
