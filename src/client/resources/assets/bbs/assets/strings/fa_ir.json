@@ -2281,6 +2281,8 @@
     "bbs.ui.video_settings.presets.1440p": "۱۴۴۰p (۲۵۶۰×۱۴۴۰ - ۶۰ فریم بر ثانیه)",
     "bbs.ui.video_settings.presets.4k": "۴K (۳۸۴۰×۲۱۶۰ - ۶۰ فریم بر ثانیه)",
     "bbs.ui.video_settings.presets.720p": "۷۲۰p (۱۲۸۰×۷۲۰ - ۶۰ فریم بر ثانیه)",
+    "bbs.ui.video_settings.presets.cinemascope_1080p": "CinemaScope 1080p (1920 × 804)",
+    "bbs.ui.video_settings.presets.cinemascope_4k": "CinemaScope 4K (3840 × 1608)",
     "bbs.ui.video_settings.presets.shorts_1080p": "1080p برای شورت‌ها (1080x1920 - 60 FPS)",
     "bbs.ui.video_settings.resolution": "رزولوشن فریم",
     "bbs.ui.video_settings.title": "تنظیمات خروجی ویدیو",

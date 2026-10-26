@@ -36,6 +36,9 @@ public class Film extends ValueGroup
     public final ValueFloat xpProgress = new ValueFloat("xp_progress", 0F);
     
     public final ValueString description = new ValueString("description", "");
+    public final FilmResolution resolution = new FilmResolution();
+    /** Small PNG encoded as Base64, portable across repositories and document copies. */
+    public final ValueString thumbnail = new ValueString("thumbnail", "");
     /** UTC instant as ISO-8601 ({@link Instant#toString()}), set when the film is first created. */
     public final ValueString createdAt = new ValueString("created_at", "");
     /** Time spent editing with recent input (excludes AFK idle in the film editor). */
@@ -56,6 +59,8 @@ public class Film extends ValueGroup
         this.add(this.xpProgress);
         
         this.add(this.description);
+        this.add(this.resolution);
+        this.add(this.thumbnail);
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
     }

@@ -2281,6 +2281,8 @@
     "bbs.ui.video_settings.presets.1440p": "1440p (2560x1440 - 60 FPS)",
     "bbs.ui.video_settings.presets.4k": "4K (3840x2160 - 60 FPS)",
     "bbs.ui.video_settings.presets.720p": "720p (1280x720 - 60 FPS)",
+    "bbs.ui.video_settings.presets.cinemascope_1080p": "CinemaScope 1080p (1920 × 804)",
+    "bbs.ui.video_settings.presets.cinemascope_4k": "CinemaScope 4K (3840 × 1608)",
     "bbs.ui.video_settings.presets.shorts_1080p": "Shorts için 1080p (1080x1920 - 60 FPS)",
     "bbs.ui.video_settings.resolution": "Ekran çözünürlüğü",
     "bbs.ui.video_settings.title": "Video dışa aktarma ayarları",
