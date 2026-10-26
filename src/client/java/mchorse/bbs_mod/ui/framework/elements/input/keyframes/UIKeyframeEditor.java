@@ -94,6 +94,12 @@ public class UIKeyframeEditor extends UIElement
         return this.editPanelTopOffsetPx != null ? this.editPanelTopOffsetPx.get() : EDIT_PANEL_TOP_OFFSET_PX;
     }
 
+    /** @return the side panel mounted for the picked key (or the one shown by {@link #showEditPanel}), or {@code null} */
+    public UIElement getEditPanel()
+    {
+        return this.editPanel;
+    }
+
     private void clearEditPanel()
     {
         UIKeyframeFactory.saveScroll(this.editor);

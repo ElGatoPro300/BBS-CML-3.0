@@ -77,6 +77,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Shared Modifiers timeline: form stack mirrored + context stack owned here (4i).
@@ -108,6 +109,13 @@ public class UIModifiersTimelineView extends UIElement
     /** Rebuild sheets without clearing {@link #lastFingerprint} (avoids {@code resetView} zoom). */
     private boolean forceSheetRebuild;
     private UIModifierPanel boundTimelineInspector;
+    /** Scroll of the inspector as of the last frame and the modifier it belongs to (see {@link #keepInspectorScroll}). */
+    private double inspectorScroll;
+    private String inspectorScrollOwner = "";
+    private UIElement inspectorScrollPanel;
+    private int inspectorScrollFrames;
+    /** The bone row that had the focus in the inspector that a rebuild of the sheets is about to replace. */
+    private String inspectorFocus = "";
     private double lastInspectorSyncTick = Double.NaN;
     private String lastInspectorSyncToken = "";
     /**
@@ -230,6 +238,11 @@ public class UIModifiersTimelineView extends UIElement
          * selected key — otherwise a later Ctrl+Z can pickKeyframe(null).
          */
         SelectionRestore restore = identityChanged ? null : this.captureSelectionForSheetRebuild();
+
+        if (!identityChanged)
+        {
+            this.inspectorFocus = this.mountedInspectorFocus();
+        }
         /* First mount only — do not use an emptied fingerprint (fold used to). */
         boolean resetView = this.lastForm == null || this.lastFingerprint.isEmpty();
 
@@ -468,6 +481,7 @@ public class UIModifiersTimelineView extends UIElement
     {
         this.sync();
         this.syncBoundTimelineInspector();
+        this.keepInspectorScroll();
         super.render(context);
         this.renderEmptyGraphState(context);
 
@@ -475,6 +489,99 @@ public class UIModifiersTimelineView extends UIElement
         {
             ModifierTrackPickVisuals.renderHint(context, this.keyframeEditor.view.area, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK_HINT);
         }
+    }
+
+    /**
+     * A change in the inspector (a bone checked, for one) can rebuild the sheets and mount a new side panel for the same
+     * modifier, which starts at the top. The scroll of the panel is read every frame, and a new panel of the same modifier
+     * gets it back for a few frames, while its content is measured and the scroll would be clamped.
+     */
+    private void keepInspectorScroll()
+    {
+        UIElement panel = this.keyframeEditor.getEditPanel();
+        UIScrollView view = panel == null ? null : this.firstScrollView(panel);
+
+        if (panel == null || view == null)
+        {
+            return;
+        }
+
+        UIModifierPanel inspector = panel.getChildren(UIModifierPanel.class, new ArrayList<>(), true).stream().findFirst().orElse(null);
+        String owner = inspector == null || inspector.getModifier() == null ? "" : inspector.getModifier().instanceId.get();
+
+        if (panel != this.inspectorScrollPanel)
+        {
+            this.inspectorScrollPanel = panel;
+            this.inspectorScrollFrames = !owner.isEmpty() && owner.equals(this.inspectorScrollOwner) ? 6 : 0;
+
+            if (this.inspectorScrollFrames <= 0)
+            {
+                this.inspectorFocus = "";
+            }
+
+            if (this.inspectorScrollFrames > 0)
+            {
+                /* Measure the new content now, so the scroll is not clamped against an empty panel on the frame it first shows;
+                 * and set it again right before the scroll view draws, after the rest of this frame has laid it out. */
+                panel.resize();
+
+                Consumer<UIContext> previous = view.preRenderCallback;
+
+                view.preRender((context) ->
+                {
+                    if (this.inspectorScrollFrames > 0 && this.inspectorScrollPanel == panel)
+                    {
+                        view.scroll.setScroll(this.inspectorScroll);
+                    }
+
+                    if (previous != null)
+                    {
+                        previous.accept(context);
+                    }
+                });
+            }
+        }
+
+        if (this.inspectorScrollFrames > 0)
+        {
+            view.scroll.setScroll(this.inspectorScroll);
+            this.inspectorScrollFrames -= 1;
+
+            /* The new panel has no focused bone: the one that was clicked gets it back, so its weight shows and stays */
+            if (inspector != null && !this.inspectorFocus.isEmpty())
+            {
+                inspector.restoreFocusedLimb(this.inspectorFocus);
+            }
+
+            return;
+        }
+
+        this.inspectorScroll = view.scroll.getScroll();
+        this.inspectorScrollOwner = owner;
+    }
+
+    private String mountedInspectorFocus()
+    {
+        UIElement panel = this.keyframeEditor.getEditPanel();
+
+        if (panel == null)
+        {
+            return "";
+        }
+
+        for (UIModifierPanel inspector : panel.getChildren(UIModifierPanel.class, new ArrayList<>(), true))
+        {
+            return inspector.getFocusedLimb();
+        }
+
+        return "";
+    }
+
+    private UIScrollView firstScrollView(UIElement root)
+    {
+        List<UIScrollView> views = root.getChildren(UIScrollView.class, new ArrayList<>(), true);
+
+        return views.isEmpty() ? null : views.get(0);
     }
 
     /**

@@ -546,3 +546,15 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 **Fix.** `UIModifierPanel#displayedScope` returns, for a type that keys its scope on a keyed host, the scope the weights give at the playhead (Limb when its weight is above the epsilon and not below the Form one, Form otherwise); the label, the chrome and the cycle start from it. The form editor and the types that do not key their scope keep showing the stored one. Shared panel, so it applies to every type with `supportsKeyedScopeWeights()` (Glint, Shake, Variables).
 
 **Other modifiers.** Color, Outline and Trail offer Form and Limb but do not key the scope (no mask options, so `supportsKeyedScopeWeights()` is false and their reach reads the stored scope): changing it in one key changes it everywhere, as the Glint did before section 28. Not changed here.
+
+## 33. Scroll of the inspector kept for good
+
+**Cause found.** Checking a bone writes a target channel, which changes the fingerprint of the timeline view; the view then rebuilds the sheets and mounts a **new** side panel for the same key (`pickKeyframe`), and a new panel starts at the top. The `keepScroll` of section 26 only fixed the scroll of the panel that was being changed, so it could not help once the panel was replaced (which is why it worked on some checks and not on others).
+
+**Fix.** `UIModifiersTimelineView#keepInspectorScroll` reads the scroll of the mounted side panel every frame and, when a new panel of the same modifier is mounted, puts it back for six frames (the content is measured after the first one and would clamp it). `UIKeyframeEditor#getEditPanel` exposes the panel. The panel's own `keepScroll` now also holds for six frames instead of two (form editor).
+
+**Verify in game:** in a film and in the form editor, scroll the inspector down, check bones one after another and use the eye and the four icons: the scroll stays.
+
+**Follow-up (one frame at the top).** The new panel was drawn once before the scroll took hold, because it was clamped against content not yet measured. `keepInspectorScroll` now calls `panel.resize()` when it detects the new panel and also sets the scroll again from the `preRender` callback of the scroll view (right before it draws, after the frame has laid the content out), for the same six frames.
+
+**Follow-up (weight row for one frame).** The side panel that replaces the old one after a check has no focused bone, so the weight row seen on the clicked bone disappeared and the bone lost its focus. The view now remembers the focused bone of the panel that is about to be replaced (`mountedInspectorFocus`, read when the sheets are rebuilt) and gives it to the new panel of the same modifier during the same six frames (`UIModifierPanel#restoreFocusedLimb`), so the clicked bone stays focused and its weight stays shown.

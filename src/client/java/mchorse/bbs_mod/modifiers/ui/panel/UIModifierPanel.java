@@ -81,6 +81,7 @@ public abstract class UIModifierPanel extends UIElement
 
     /** The scroll of the inspector to put back after a change of the bone tree, which must not move it. */
     private double pendingScroll = Double.NaN;
+    private int pendingScrollFrames;
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
@@ -545,6 +546,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             view.scroll.setScroll(before);
             this.pendingScroll = before;
+            this.pendingScrollFrames = 6;
         }
     }
 
@@ -560,7 +562,13 @@ public abstract class UIModifierPanel extends UIElement
                 view.scroll.setScroll(this.pendingScroll);
             }
 
-            this.pendingScroll = Double.NaN;
+            /* Several frames: the layout that measures the new content can run after the first one */
+            this.pendingScrollFrames -= 1;
+
+            if (this.pendingScrollFrames <= 0)
+            {
+                this.pendingScroll = Double.NaN;
+            }
         }
 
         super.render(context);
@@ -1316,6 +1324,21 @@ public abstract class UIModifierPanel extends UIElement
         return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
             ModifiersConstants.modifierTrackFoldKey(this.modifier.instanceId.get()), true
         );
+    }
+
+    /** @return the bone row that has the focus in the bone tree ({@code ""} for none) */
+    public final String getFocusedLimb()
+    {
+        return this.bones.getFocusedId();
+    }
+
+    /** Gives the focus back to a bone row, as a panel rebuilt around a change has none (the weight row follows it). */
+    public final void restoreFocusedLimb(String id)
+    {
+        if (id != null && !id.isEmpty() && !id.equals(this.bones.getFocusedId()))
+        {
+            this.bones.setFocusedId(id);
+        }
     }
 
     private void refreshLimbWeightChrome()
