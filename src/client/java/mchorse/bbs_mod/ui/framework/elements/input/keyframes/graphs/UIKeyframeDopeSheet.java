@@ -232,6 +232,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return this.poseTabParents.contains(sheet) || this.poseTree.hasChildren(sheet);
     }
 
+    /** The cut label under the cursor while Alt is held: drawn in full over the tracks after the labels (see {@link #renderExpandedLabel}). */
+    private String expandedLabel;
+    private UIKeyframeElement expandedElement;
+    private int expandedOffset;
+    private int expandedX;
+    private int expandedY;
+    private int expandedTextX;
+    private int expandedTrailing;
+
     private List<UIKeyframeSheet> getInteractiveSheets()
     {
         List<UIKeyframeSheet> sheets = new ArrayList<>();
@@ -1361,6 +1370,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             label = font.limitToWidth(label, maxTextWidth);
         }
 
+        this.markExpandedLabel(context, group, group.title.get(), label, lx, y, lx + 5 + offset + chromePad, w, offset);
         context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
 
         if (showFold)
@@ -1451,6 +1461,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             label = font.limitToWidth(label, maxTextWidth);
         }
 
+        this.markExpandedLabel(context, sheet, sheet.title.get(), label, lx, y, lx + 4 + textOffset, w, offset);
         context.batcher.textShadow(label, lx + 4 + textOffset, my - font.getHeight() / 2, textColor);
 
         if (this.isPoseTabParent(sheet) && this.trackHeight >= 12D)
@@ -1486,6 +1497,70 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
 
         return pad + chrome.extraButtons(element) * 18;
+    }
+
+    /**
+     * Remembers a label that is cut with an ellipsis while Alt is held and the cursor is on its row, in the column of the
+     * names, so it can be drawn in full afterwards.
+     */
+    private void markExpandedLabel(UIContext context, UIKeyframeElement element, String full, String shown, int lx, int y, int textX, int w, int offset)
+    {
+        boolean row = context.mouseY >= y && context.mouseY < y + this.trackHeight;
+
+        if (!Window.isAltPressed() || !row || context.mouseX < lx || context.mouseX >= lx + w || full.equals(shown))
+        {
+            return;
+        }
+
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
+
+        this.expandedLabel = full;
+        this.expandedElement = element;
+        this.expandedOffset = offset;
+        this.expandedX = lx;
+        this.expandedY = y;
+        this.expandedTextX = textX;
+        this.expandedTrailing = Math.max(18, chrome != null && chrome.applies(element) ? chrome.trailingWidth(element) : 0);
+    }
+
+    /**
+     * Draws the marked row again over the tracks with a wider label strip: the name fits in full and the icons (the fold
+     * arrow, the state icons) are drawn by the same code at the new right edge, so they stay visible.
+     */
+    private void renderExpandedLabel(UIContext context)
+    {
+        if (this.expandedLabel == null)
+        {
+            return;
+        }
+
+        FontRenderer font = context.batcher.getFont();
+        Area area = this.keyframes.area;
+        String label = this.expandedLabel;
+        UIKeyframeElement element = this.expandedElement;
+        int offset = this.expandedOffset;
+        int y = this.expandedY;
+        int width = Math.min(area.w, this.expandedTextX - this.expandedX + font.getWidth(label) + this.expandedTrailing + 8);
+
+        this.expandedLabel = null;
+        this.expandedElement = null;
+
+        context.batcher.box(this.expandedX, y, this.expandedX + width, y + (int) this.trackHeight, Colors.A100 | 0x1c1c1c);
+        context.batcher.clip(area.x, y, area.x + width, y + (int) this.trackHeight, context);
+
+        if (element instanceof UIKeyframeSheet sheet)
+        {
+            this.renderSheetLabel(context, area, sheet, offset, y, width);
+        }
+        else if (element instanceof UIKeyframeGroup group)
+        {
+            this.renderGroupLabel(context, area, group, offset, y, width);
+        }
+
+        context.batcher.unclip(context);
+
+        /* The wider strip is fully shown now, so the row must not be marked again */
+        this.expandedLabel = null;
     }
 
     private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
@@ -1813,9 +1888,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public void postRender(UIContext context)
     {
+        this.expandedLabel = null;
+
         if (!this.elements.isEmpty())
         {
             this.renderLabels(context, this.elements, 0, this.getDopeSheetY());
+            this.renderExpandedLabel(context);
         }
 
         this.dopeSheet.renderScrollbar(context.batcher);
