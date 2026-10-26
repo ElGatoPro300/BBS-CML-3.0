@@ -13,7 +13,8 @@ public enum TransformCurveComponent
     ROTATE_X(1, 0), ROTATE_Y(1, 1), ROTATE_Z(1, 2),
     SCALE_X(2, 0), SCALE_Y(2, 1), SCALE_Z(2, 2),
     PIVOT_X(3, 0), PIVOT_Y(3, 1), PIVOT_Z(3, 2),
-    ROTATION(4, 0);
+    ROTATION(4, 0),
+    ROTATE2_X(5, 0), ROTATE2_Y(5, 1), ROTATE2_Z(5, 2);
 
     private static final List<TransformCurveComponent> COMPONENTS = List.of(values());
 
@@ -36,7 +37,7 @@ public enum TransformCurveComponent
             {
                 float progress = (float) curve.sample(x);
 
-                result.quat.set(a.createRotation().slerp(b.createRotation(), progress));
+                result.quat.set(a.createPrimaryRotation().slerp(b.createPrimaryRotation(), progress));
                 result.rotationMode = Transform.RotationMode.QUATERNION;
             }
             else
@@ -85,6 +86,7 @@ public enum TransformCurveComponent
             case 0 -> transform.translate;
             case 1 -> transform.rotate;
             case 2 -> transform.scale;
+            case 5 -> transform.rotate2;
             default -> transform.pivot;
         };
     }

@@ -12,6 +12,9 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey TRANSFORMS_ROTATE2 = L10n.lang("bbs.ui.transforms.rotate2");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
     public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
     public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
     public static final IKey FILM_WORK_LOG = L10n.lang("bbs.ui.film.work_log");

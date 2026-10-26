@@ -75,7 +75,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             return new Quaternionf(this.orient);
         }
 
-        return this.current.createRotation();
+        return this.current.createRotationDegrees();
     }
 
     @Override
