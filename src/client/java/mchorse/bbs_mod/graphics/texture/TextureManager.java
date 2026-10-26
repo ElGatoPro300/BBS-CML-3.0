@@ -2,6 +2,7 @@ package mchorse.bbs_mod.graphics.texture;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -30,6 +31,7 @@ public class TextureManager implements IWatchDogListener
     private Texture error;
     private TextureExtruder extruder = new TextureExtruder();
     private int tick;
+    private final FilmThumbnailLibrary filmThumbnails = new FilmThumbnailLibrary();
 
     public TextureManager(AssetProvider provider)
     {
@@ -39,6 +41,11 @@ public class TextureManager implements IWatchDogListener
     public TextureExtruder getExtruder()
     {
         return this.extruder;
+    }
+
+    public FilmThumbnailLibrary getFilmThumbnails()
+    {
+        return this.filmThumbnails;
     }
 
     public Texture getError()
@@ -260,6 +267,7 @@ public class TextureManager implements IWatchDogListener
 
     public void delete()
     {
+        this.filmThumbnails.clear();
         for (Texture texture : this.textures.values())
         {
             texture.delete();

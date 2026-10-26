@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import org.joml.Quaternionf;
@@ -268,6 +269,13 @@ public class UIPoseEditor extends UIElement
      */
     private class UIPosePropTransform extends UIPropTransform
     {
+        @Override
+        protected void editSecondaryRotation(Consumer<Transform> edit)
+        {
+            super.editSecondaryRotation(edit);
+            UIPoseEditor.this.syncPoseTransformToSelection();
+        }
+
         UIPosePropTransform()
         {
             this.enableHotkeys();
