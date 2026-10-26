@@ -34,6 +34,8 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
     {
         super(title, message);
 
+        this.resizable(280, 140);
+
         this.callback = callback;
 
         this.all = new UIIcon(Icons.SPHERE, (b) -> this.submit(null));
@@ -58,7 +60,12 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
 
         this.bar = UI.row(this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
 
-        this.bar.relative(this.content).x(0.5F).y(1F, -6).w(1F, -12).anchor(0.5F, 1F).row().resize();
+        for (UIIcon icon : this.bar.getChildren(UIIcon.class))
+        {
+            icon.w(0);
+        }
+
+        this.bar.relative(this.content).x(0.5F).y(1F, -6).w(1F, -12).anchor(0.5F, 1F);
         this.content.add(this.bar);
 
         this.keys().register(Keys.RECORDING_GROUP_ALL, this.all::clickItself);

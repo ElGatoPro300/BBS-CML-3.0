@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.ui.DockPlacementMath;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,11 +36,25 @@ public class DockPanelDragController
     private String draggingPanelId;
     private String dropTargetPanelId;
     private int dropTargetZone = DROP_ZONE_CENTER;
+    private boolean insertBefore;
+    private DockStackTabs insertionTabs;
+    private EditorLayoutNode proposedRoot;
+    private final UIElement preview = new UIElement();
 
     public DockPanelDragController(FilmDockLayout layout, DockLayoutHost host)
     {
         this.layout = layout;
         this.host = host;
+    }
+
+    public DockStackTabs getInsertionTabs()
+    {
+        return this.insertionTabs;
+    }
+
+    public Area getDropPreviewArea()
+    {
+        return this.proposedRoot == null ? null : this.preview.area;
     }
 
     public Map<String, UIDraggable> getDragHandlesById()
@@ -142,17 +158,24 @@ public class DockPanelDragController
 
         this.dropTargetPanelId = null;
         this.dropTargetZone = DROP_ZONE_CENTER;
+        this.insertBefore = false;
+        this.insertionTabs = null;
+        this.proposedRoot = null;
 
         for (DockStackTabs tabs : this.layout.getDockStackTabs())
         {
             if (tabs.isVisible() && tabs.area.isInside(mouseX, mouseY))
             {
-                String targetPanelId = tabs.getPanelIdAt(mouseX);
+                DockStackTabs.TabInsertion insertion = tabs.getInsertionAt(mouseX);
+                String targetPanelId = insertion.panelId();
 
                 if (targetPanelId != null && !targetPanelId.equals(this.draggingPanelId))
                 {
                     this.dropTargetPanelId = targetPanelId;
                     this.dropTargetZone = DROP_ZONE_CENTER;
+                    this.insertBefore = insertion.before();
+                    this.insertionTabs = tabs;
+                    this.prepareDrop();
 
                     return;
                 }
@@ -170,6 +193,7 @@ public class DockPanelDragController
             {
                 this.dropTargetPanelId = e.getKey();
                 this.dropTargetZone = this.computeDropZone(e.getValue().area, mouseX, mouseY);
+                this.prepareDrop();
 
                 return;
             }
@@ -178,9 +202,11 @@ public class DockPanelDragController
 
     public void endPanelDrag()
     {
-        if (this.draggingPanelId != null && this.dropTargetPanelId != null && !this.draggingPanelId.equals(this.dropTargetPanelId))
+        if (!this.host.isLayoutLocked() && !this.layout.isMaximized() && this.proposedRoot != null)
         {
-            this.applyPanelDropResult(this.draggingPanelId, this.dropTargetPanelId, this.dropTargetZone);
+            this.layout.pushLayoutUndoSnapshot();
+            this.host.setLayoutRoot(this.proposedRoot);
+            this.layout.setup(true);
         }
 
         this.clearPanelDragState();
@@ -191,6 +217,8 @@ public class DockPanelDragController
         this.draggingPanelId = null;
         this.dropTargetPanelId = null;
         this.dropTargetZone = DROP_ZONE_CENTER;
+        this.insertionTabs = null;
+        this.proposedRoot = null;
     }
 
     public void render(UIContext context)
@@ -200,49 +228,10 @@ public class DockPanelDragController
             return;
         }
 
-        if (this.dropTargetPanelId != null)
+        Area area = this.getDropPreviewArea();
+        if (area != null)
         {
-            UIElement target = this.host.getDockPanels().get(this.dropTargetPanelId);
-
-            if (target != null)
-            {
-                Area a = target.area;
-                int border = BBSSettings.primaryColor(Colors.A100);
-                int fill = BBSSettings.primaryColor(Colors.A25);
-
-                if (this.dropTargetZone == DROP_ZONE_CENTER)
-                {
-                    this.renderDropZoneRect(context, a, border, fill);
-                }
-                else
-                {
-                    float m = DROP_EDGE_MARGIN;
-                    int strip = 2;
-
-                    switch (this.dropTargetZone)
-                    {
-                        case EditorLayoutNode.EDGE_LEFT:
-                            context.batcher.box(a.x, a.y, a.x + (int) (a.w * m), a.ey(), fill);
-                            context.batcher.box(a.x + (int) (a.w * m) - strip, a.y, a.x + (int) (a.w * m) + strip, a.ey(), border);
-                            break;
-                        case EditorLayoutNode.EDGE_RIGHT:
-                            context.batcher.box(a.ex() - (int) (a.w * m), a.y, a.ex(), a.ey(), fill);
-                            context.batcher.box(a.ex() - (int) (a.w * m) - strip, a.y, a.ex() - (int) (a.w * m) + strip, a.ey(), border);
-                            break;
-                        case EditorLayoutNode.EDGE_TOP:
-                            context.batcher.box(a.x, a.y, a.ex(), a.y + (int) (a.h * m), fill);
-                            context.batcher.box(a.x, a.y + (int) (a.h * m) - strip, a.ex(), a.y + (int) (a.h * m) + strip, border);
-                            break;
-                        case EditorLayoutNode.EDGE_BOTTOM:
-                            context.batcher.box(a.x, a.ey() - (int) (a.h * m), a.ex(), a.ey(), fill);
-                            context.batcher.box(a.x, a.ey() - (int) (a.h * m) - strip, a.ex(), a.ey() - (int) (a.h * m) + strip, border);
-                            break;
-                        default:
-                            this.renderDropZoneRect(context, a, border, fill);
-                            break;
-                    }
-                }
-            }
+            this.renderDropZoneRect(context, area, BBSSettings.primaryColor(Colors.A100), BBSSettings.primaryColor(Colors.A25));
         }
 
         this.renderFloatingPanelGhost(context);
@@ -278,21 +267,35 @@ public class DockPanelDragController
         context.batcher.text(label, x + 23, y + (cardHeight - font.getHeight()) / 2, Colors.WHITE);
     }
 
-    private void applyPanelDropResult(String dragId, String targetId, int zone)
+    private void prepareDrop()
     {
         EditorLayoutNode root = this.host.getLayoutRoot();
-        EditorLayoutNode newRoot = zone == DROP_ZONE_CENTER
-            ? EditorLayoutNode.copyWithInsertStackAt(root, targetId, dragId)
-            : EditorLayoutNode.copyWithInsertSplitAt(root, targetId, dragId, zone);
-
-        if (newRoot != null && newRoot != root)
+        EditorLayoutNode next = this.dropTargetZone == DROP_ZONE_CENTER
+            ? EditorLayoutNode.copyWithInsertStackAt(root, this.dropTargetPanelId, this.draggingPanelId, this.insertBefore)
+            : EditorLayoutNode.copyWithInsertSplitAt(root, this.dropTargetPanelId, this.draggingPanelId, this.dropTargetZone);
+        if (next == null || next == root)
         {
-            this.layout.pushLayoutUndoSnapshot();
-            newRoot = EditorLayoutNode.copyWithStackActivePanel(newRoot, targetId, dragId);
-            this.host.setLayoutRoot(newRoot);
-            this.layout.setup(true);
-            this.layout.activateDockStackTab(targetId, dragId);
+            return;
         }
+        next = EditorLayoutNode.copyWithStackActivePanel(next, this.draggingPanelId, this.draggingPanelId);
+        Map<String, float[]> cells = new HashMap<>();
+        next.computeBounds(0F, 0F, 1F, 1F, cells);
+        float[] cell = cells.get(this.draggingPanelId);
+        if (cell == null)
+        {
+            return;
+        }
+        int inset = 0;
+        for (DockStackInfo stack : DockStackCollector.collect(next))
+        {
+            if (stack.panelIds.contains(this.draggingPanelId) && this.layout.hasHeader(stack))
+            {
+                inset = FilmDockLayout.DOCK_STACK_TABS_HEIGHT_PX;
+            }
+        }
+        EditorLayoutApplier.applyCell(this.preview, this.host.getDockParent(), cell, inset, FilmDockLayout.PANEL_HALF_GAP);
+        this.preview.resize();
+        this.proposedRoot = next;
     }
 
     private UIDraggable createPanelDragHandle(String panelId)
@@ -327,34 +330,7 @@ public class DockPanelDragController
 
     private int computeDropZone(Area area, int mouseX, int mouseY)
     {
-        int ax = area.x;
-        int ay = area.y;
-        int aw = area.w;
-        int ah = area.h;
-        float nx = aw <= 0 ? 0.5F : (mouseX - ax) / (float) aw;
-        float ny = ah <= 0 ? 0.5F : (mouseY - ay) / (float) ah;
-
-        if (nx < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_LEFT;
-        }
-
-        if (nx > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_RIGHT;
-        }
-
-        if (ny < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_TOP;
-        }
-
-        if (ny > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_BOTTOM;
-        }
-
-        return DROP_ZONE_CENTER;
+        return DockPlacementMath.dropEdge(area.w, area.h, mouseX - area.x, mouseY - area.y, DROP_EDGE_MARGIN);
     }
 
     private void renderDropZoneRect(UIContext context, Area a, int border, int fill)

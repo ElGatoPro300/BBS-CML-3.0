@@ -18,4 +18,14 @@ public interface IImporter
     public boolean canImport(ImporterContext context);
 
     public void importFiles(ImporterContext context);
+
+    public default boolean reportsCompletion()
+    {
+        return false;
+    }
+
+    public default boolean requiresFFmpeg()
+    {
+        return true;
+    }
 }

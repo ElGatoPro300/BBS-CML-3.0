@@ -5,6 +5,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -30,7 +32,8 @@ final class FilmLayoutController
         this.panel = panel;
         this.settings = BBSSettings.editorLayoutSettings;
         this.presets = new UICopyPasteController(PresetManager.LAYOUTS, "_CopyFilmLayout")
-            .supplier(this::presetData).consumer(this::applyPreset);
+            .supplier(this::presetData).consumer(this::applyPreset)
+            .preview(FilmLayoutPresetTooltip::new);
     }
 
     boolean isLocked()
@@ -139,6 +142,14 @@ final class FilmLayoutController
 
         data.put("film_layout", this.settings.getFilmLayoutRoot().toData());
         data.put("hidden_panels", hidden);
+        Film film = this.panel.getData();
+        if (film != null)
+        {
+            MapType size = new MapType();
+            size.putInt("width", FilmPreviewSizing.width(film));
+            size.putInt("height", FilmPreviewSizing.height(film));
+            data.put("resolution", size);
+        }
 
         return data;
     }
@@ -170,6 +181,15 @@ final class FilmLayoutController
         this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
         this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        Film film = this.panel.getData();
+        if (film != null && data.has("resolution", BaseType.TYPE_MAP))
+        {
+            MapType size = data.getMap("resolution");
+            if (size.getInt("width") >= 2 && size.getInt("height") >= 2)
+            {
+                BaseValue.edit(film.resolution, value -> value.set(size.getInt("width"), size.getInt("height")));
+            }
+        }
         this.refresh();
     }
 }

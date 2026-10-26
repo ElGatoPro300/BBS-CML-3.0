@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UIOverlayCloseEvent;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -35,7 +36,7 @@ public class UIOverlayPanel extends UIElement
     private int lastX;
     private int lastY;
 
-    /* Windows style edge and corner resizing, opt in per panel */
+    /* Shared edge and corner resizing for every overlay window. */
     private static final int RESIZE_BORDER = 4;
     private static final int EDGE_LEFT = 1;
     private static final int EDGE_RIGHT = 2;
@@ -71,6 +72,8 @@ public class UIOverlayPanel extends UIElement
     {
         super();
 
+        this.resizable(this.minWidth, this.minHeight);
+
         this.title = UI.label(title);
         this.close = new UIIcon(Icons.CLOSE, (b) -> this.close());
         this.content = new UIElement();
@@ -83,12 +86,13 @@ public class UIOverlayPanel extends UIElement
         this.icons.add(this.close);
 
         this.add(this.title, this.icons, this.content);
+        this.add(new UIRenderable(this::renderResizeHandle));
 
         this.mouseEventPropagataion(EventPropagation.BLOCK_INSIDE);
     }
 
     /**
-     * Let this panel be resized by dragging its edges and corners. Relative sizes are
+     * Customize the minimum size for edge and corner dragging. Relative sizes are
      * converted to pixels only when the user starts resizing.
      */
     public UIOverlayPanel resizable(int minWidth, int minHeight)
@@ -465,6 +469,17 @@ public class UIOverlayPanel extends UIElement
         super.render(context);
 
         matrices.pop();
+    }
+
+    private void renderResizeHandle(UIContext context)
+    {
+        int color = this.getEdges(context) != 0 ? Colors.LIGHTEST_GRAY : Colors.GRAY;
+        int x = this.area.ex() - 4;
+        int y = this.area.ey() - 4;
+
+        context.batcher.box(x, y, x + 2, y + 2, color);
+        context.batcher.box(x - 3, y, x - 1, y + 2, color);
+        context.batcher.box(x, y - 3, x + 2, y - 1, color);
     }
 
     protected void renderBackground(UIContext context)

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.IValueNotifier;
@@ -32,8 +33,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -69,9 +72,12 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
 
     private int rows = 5;
     private boolean uniformScaleSync = true;
+    public final UISecondaryRotation secondaryRotation;
 
     public UIPropTransform()
     {
+        this.secondaryRotation = new UISecondaryRotation(this);
+        this.addAfter(this.rotateRow, this.secondaryRotation);
         this.buildQuaternionFields();
 
         this.context((menu) ->
@@ -296,6 +302,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public void setRotationVisible(boolean visible)
     {
         this.setRowVisible(this.rotateRow, visible);
+        this.syncSecondaryVisibility();
     }
 
     public void setPivotVisible(boolean visible)
@@ -461,6 +468,8 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public void setTransform(Transform transform)
     {
         this.transform = transform;
+        this.syncSecondaryVisibility();
+        this.secondaryRotation.fill(transform);
         this.syncRotationMode();
 
         if (transform == null)
@@ -677,10 +686,73 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void render(UIContext context)
     {
+        this.syncSecondaryVisibility();
         this.gesture.pump(context);
 
         super.render(context);
 
         TransformGestureHud.render(context, this.gesture, this.area);
+    }
+
+    private void syncSecondaryVisibility()
+    {
+        boolean visible = this.rotateRow.isVisible() && !this.isRotationChannelOnly()
+            && BBSSettings.editorRotation2 != null && BBSSettings.editorRotation2.get();
+        if (this.secondaryRotation.isVisible() != visible)
+        {
+            this.setRowVisible(this.secondaryRotation, visible);
+            UIElement container = this.getParentContainer();
+            if (container != null) container.resize();
+        }
+    }
+
+    public void setR2(Axis axis, double x, double y, double z)
+    {
+        if (this.transform == null) return;
+        Vector3f target = new Vector3f(MathUtils.toRad((float) x), MathUtils.toRad((float) y), MathUtils.toRad((float) z));
+        if (axis == null) this.editSecondaryRotation(value -> value.rotate2.set(target));
+        else
+        {
+            Vector3f delta = target.sub(this.transform.rotate2);
+            this.editSecondaryRotation(value -> value.rotate2.add(delta));
+        }
+        this.refillTransform();
+    }
+
+    protected void editSecondaryRotation(Consumer<Transform> edit)
+    {
+        this.preCallback();
+        edit.accept(this.transform);
+        this.postCallback();
+    }
+
+    @Override
+    protected void appendClipboard(ListType list)
+    {
+        list.addDouble(this.secondaryRotation.x.value);
+        list.addDouble(this.secondaryRotation.y.value);
+        list.addDouble(this.secondaryRotation.z.value);
+    }
+
+    @Override
+    public void pasteAll(ListType list)
+    {
+        super.pasteAll(list);
+        Vector3d rotation = list.size() >= 15 ? this.getVector(list, 12) : new Vector3d();
+        this.setR2(null, rotation.x, rotation.y, rotation.z);
+    }
+
+    @Override
+    protected void reset()
+    {
+        super.reset();
+        this.setR2(null, 0D, 0D, 0D);
+    }
+
+    @Override
+    public void invert()
+    {
+        super.invert();
+        this.setR2(null, -this.secondaryRotation.x.value, -this.secondaryRotation.y.value, -this.secondaryRotation.z.value);
     }
 }

@@ -221,6 +221,16 @@ public abstract BaseType toData();
     /** Returns a new tree with droppedPanel added into target panel's stack (center drop behavior). */
     public static EditorLayoutNode copyWithInsertStackAt(EditorLayoutNode root, String targetPanelId, String droppedPanelId)
     {
+        return copyWithInsertStackAt(root, targetPanelId, droppedPanelId, false);
+    }
+
+    /** Insert before or after the indicated tab, including moves within the same stack. */
+    public static EditorLayoutNode copyWithInsertStackAt(EditorLayoutNode root, String targetPanelId, String droppedPanelId, boolean before)
+    {
+        if (root == null || targetPanelId == null || targetPanelId.equals(droppedPanelId) || !containsPanel(root, targetPanelId))
+        {
+            return root;
+        }
         EditorLayoutNode root2 = copyWithRemovedPanel(root, droppedPanelId);
 
         if (root2 == null)
@@ -228,7 +238,7 @@ public abstract BaseType toData();
             return root;
         }
 
-        return copyWithInsertedIntoStack(root2, targetPanelId, droppedPanelId);
+        return copyWithInsertedIntoStack(root2, targetPanelId, droppedPanelId, before);
     }
 
     /** Returns a new tree with active tab changed in stack that contains panelId. */
@@ -540,7 +550,7 @@ public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
             : new SplitterNode(horizontal, 1F - SPLIT_RATIO, node, dropped);
     }
 
-    private static EditorLayoutNode copyWithInsertedIntoStack(EditorLayoutNode node, String targetPanelId, String droppedPanelId)
+    private static EditorLayoutNode copyWithInsertedIntoStack(EditorLayoutNode node, String targetPanelId, String droppedPanelId, boolean before)
     {
         if (node == null)
         {
@@ -557,8 +567,8 @@ public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
             }
 
             List<String> ids = new ArrayList<>();
-            ids.add(panel.getPanelId());
-            ids.add(droppedPanelId);
+            ids.add(before ? droppedPanelId : panel.getPanelId());
+            ids.add(before ? panel.getPanelId() : droppedPanelId);
 
             return new StackNode(ids, droppedPanelId);
         }
@@ -587,7 +597,7 @@ public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
             }
             else
             {
-                ids.add(targetIndex + 1, droppedPanelId);
+                ids.add(targetIndex + (before ? 0 : 1), droppedPanelId);
             }
 
             return new StackNode(ids, droppedPanelId);
@@ -597,7 +607,7 @@ public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
 
         if (containsPanel(splitter.first, targetPanelId))
         {
-            EditorLayoutNode first = copyWithInsertedIntoStack(splitter.first, targetPanelId, droppedPanelId);
+            EditorLayoutNode first = copyWithInsertedIntoStack(splitter.first, targetPanelId, droppedPanelId, before);
 
             if (first != splitter.first)
             {
@@ -607,7 +617,7 @@ public static void collectPanelIds(EditorLayoutNode node, Set<String> out)
 
         if (containsPanel(splitter.second, targetPanelId))
         {
-            EditorLayoutNode second = copyWithInsertedIntoStack(splitter.second, targetPanelId, droppedPanelId);
+            EditorLayoutNode second = copyWithInsertedIntoStack(splitter.second, targetPanelId, droppedPanelId, before);
 
             if (second != splitter.second)
             {

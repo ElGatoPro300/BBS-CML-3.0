@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.ui.DockPlacementMath;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -16,6 +17,8 @@ import org.joml.Vector4f;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -30,7 +33,8 @@ public final class UIFloatingDockWindow extends UIElement
     private final Supplier<Boolean> collapsed;
     private final UIIcon collapse;
     private final UIDraggable move;
-    private final UIDraggable resizeHandle;
+    private final List<UIDraggable> resizeHandles = new ArrayList<>();
+    private Vector4f resizeStart;
     private Vector4f dragBounds;
 
     public UIFloatingDockWindow(IKey title, UIElement content, Supplier<Vector4f> bounds,
@@ -43,15 +47,10 @@ public final class UIFloatingDockWindow extends UIElement
         this.collapsed = collapsed;
         this.mouseEventPropagataion(EventPropagation.BLOCK_INSIDE);
         this.content.relative(this).xy(1, HEADER).w(1F, -2).h(1F, -HEADER - 1);
-        this.move = new UIDraggable(context -> this.place(context.mouseX, context.mouseY, false));
+        this.move = new UIDraggable(context -> this.place(context.mouseX, context.mouseY));
         this.move.reference(() -> new Vector2i(this.area.x - this.getParent().area.x, this.area.y - this.getParent().area.y));
         this.move.relative(this).xy(0, 0).w(1F, -72).h(HEADER);
         this.move.rendering(context -> {}).dragEnd(this::saveBounds);
-        this.resizeHandle = new UIDraggable(context -> this.place(context.mouseX, context.mouseY, true));
-        this.resizeHandle.reference(() -> new Vector2i(this.area.w, this.area.h));
-        this.resizeHandle.relative(this).x(1F, -12).y(1F, -12).wh(12, 12);
-        this.resizeHandle.cursor(GLFW.GLFW_RESIZE_NWSE_CURSOR).dragCursor(GLFW.GLFW_RESIZE_NWSE_CURSOR);
-        this.resizeHandle.rendering(context -> {}).dragEnd(this::saveBounds);
         this.collapse = new UIIcon(Icons.ARROW_DOWN, button -> toggleCollapsed.run());
         this.collapse.tooltip(UIKeys.DOCK_COLLAPSE);
         this.collapse.relative(this).x(1F, -72).y(0).wh(24, HEADER);
@@ -61,14 +60,61 @@ public final class UIFloatingDockWindow extends UIElement
         UIIcon closeButton = new UIIcon(Icons.CLOSE, button -> this.getContext().defer(close));
         closeButton.tooltip(UIKeys.GENERAL_CLOSE);
         closeButton.relative(this).x(1F, -24).y(0).wh(24, HEADER);
-        this.add(this.content, this.move, this.resizeHandle, this.collapse, dockButton, closeButton);
+        this.add(this.content, this.move, this.collapse, dockButton, closeButton);
+        for (int edges : new int[] {1, 2, 4, 8, 5, 6, 9, 10})
+        {
+            UIDraggable handle = this.createResizeHandle(edges);
+            this.resizeHandles.add(handle);
+            this.add(handle);
+        }
     }
 
-    private void place(int x, int y, boolean resizing)
+    private UIDraggable createResizeHandle(int edges)
+    {
+        boolean left = (edges & DockPlacementMath.LEFT) != 0;
+        boolean right = (edges & DockPlacementMath.RIGHT) != 0;
+        boolean top = (edges & DockPlacementMath.TOP) != 0;
+        boolean bottom = (edges & DockPlacementMath.BOTTOM) != 0;
+        boolean corner = (left || right) && (top || bottom);
+        UIDraggable handle = new UIDraggable(context -> this.resizeWindow(edges, context.mouseX, context.mouseY));
+        handle.reference(() ->
+        {
+            this.resizeStart = new Vector4f(this.area.x - this.getParent().area.x,
+                this.area.y - this.getParent().area.y, this.area.w, this.area.h);
+            return new Vector2i();
+        });
+        int cursor = corner ? (left == top ? GLFW.GLFW_RESIZE_NWSE_CURSOR : GLFW.GLFW_RESIZE_NESW_CURSOR)
+            : (left || right ? GLFW.GLFW_HRESIZE_CURSOR : GLFW.GLFW_VRESIZE_CURSOR);
+        handle.cursors(cursor, cursor).rendering(context -> {}).dragEnd(this::saveBounds);
+        handle.relative(this);
+        if (corner)
+        {
+            handle.x(left ? 0F : 1F, left ? 0 : -8).y(top ? 0F : 1F, top ? 0 : -8).wh(8, 8);
+        }
+        else if (left || right)
+        {
+            handle.x(left ? 0F : 1F, left ? 0 : -5).y(8).w(5).h(1F, -16);
+        }
+        else
+        {
+            handle.x(8).y(top ? 0F : 1F, top ? 0 : -5).w(1F, -16).h(5);
+        }
+        return handle;
+    }
+
+    private void resizeWindow(int edges, int dx, int dy)
+    {
+        int[] rect = DockPlacementMath.resize((int) this.resizeStart.x, (int) this.resizeStart.y,
+            (int) this.resizeStart.z, (int) this.resizeStart.w, edges, dx, dy,
+            this.getParent().area.w, this.getParent().area.h, 180, 100);
+        this.dragBounds = new Vector4f(rect[0], rect[1], rect[2], rect[3]);
+        this.applyBounds();
+    }
+
+    private void place(int x, int y)
     {
         Vector4f current = this.dragBounds == null ? new Vector4f(this.bounds.get()) : this.dragBounds;
-        this.dragBounds = resizing ? new Vector4f(current.x, current.y, x, y)
-            : new Vector4f(x, y, current.z, current.w);
+        this.dragBounds = new Vector4f(x, y, current.z, current.w);
         this.applyBounds();
     }
 
@@ -112,7 +158,10 @@ public final class UIFloatingDockWindow extends UIElement
         this.relative(this.getParent()).xy(x, y).wh(width, height);
         super.resize();
         this.content.setVisible(!this.collapsed.get());
-        this.resizeHandle.setVisible(!this.collapsed.get());
+        for (UIDraggable handle : this.resizeHandles)
+        {
+            handle.setVisible(!this.collapsed.get());
+        }
     }
 
     @Override
