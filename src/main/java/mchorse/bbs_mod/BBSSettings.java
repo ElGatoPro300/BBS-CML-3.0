@@ -62,6 +62,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
 	public static ValueBoolean modifiersCompactPicker;
+	public static ValueBoolean modifiersInspectorTitleOnTop;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueInt colorEffectLimit;
 	/**
@@ -613,6 +614,7 @@ public class BBSSettings {
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
+		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 

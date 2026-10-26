@@ -1386,7 +1386,7 @@ public class UIModifiersTimelineView extends UIElement
 
             if (common != null)
             {
-                header.scroll.add(common.marginTop(UIConstants.SECTION_GAP));
+                this.addInspectorToFactory(header, common);
             }
 
             return header;
@@ -1425,10 +1425,31 @@ public class UIModifiersTimelineView extends UIElement
 
         if (inspector != null)
         {
-            factory.scroll.add(inspector.marginTop(UIConstants.SECTION_GAP));
+            this.addInspectorToFactory(factory, inspector);
         }
 
         return factory;
+    }
+
+    /**
+     * Adds the inspector under the header of a key. With the title setting on, the title row goes above that header instead
+     * (the real start of the panel), not between the header and the inspector.
+     */
+    private void addInspectorToFactory(UIKeyframeFactory factory, UIElement inspector)
+    {
+        boolean top = BBSSettings.modifiersInspectorTitleOnTop != null && BBSSettings.modifiersInspectorTitleOnTop.get();
+
+        if (top && inspector instanceof UIModifierInspectorFrame frame)
+        {
+            UIElement row = frame.detachTitleRow();
+
+            factory.scroll.prepend(row.marginBottom(UIConstants.SECTION_GAP));
+            factory.scroll.add(inspector);
+
+            return;
+        }
+
+        factory.scroll.add(inspector.marginTop(UIConstants.SECTION_GAP));
     }
 
     private void applyCompanionFactoryChrome(

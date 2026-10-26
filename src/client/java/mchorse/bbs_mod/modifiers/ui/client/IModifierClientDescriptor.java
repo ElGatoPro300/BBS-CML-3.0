@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 /**
@@ -18,6 +19,15 @@ public interface IModifierClientDescriptor
     public IKey getDisplayName();
 
     public Icon getIcon();
+
+    /**
+     * Short summary (two or three lines) of what the type does, shown when the name of a modifier is hovered. Null for no
+     * hint. Default: {@code bbs.ui.forms.editors.modifiers.type_descriptions.<typeId>}.
+     */
+    public default IKey getDescription()
+    {
+        return UIKeys.C_MODIFIER_DESCRIPTION.get(this.getTypeId());
+    }
 
     public int getMenuAccentColor();
 

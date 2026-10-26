@@ -1896,6 +1896,7 @@ public class UIKeys
     public static final IKey MODIFIER_CATEGORY_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.categories.all");
     public static final KeyCollection C_MODIFIER_CATEGORY = new KeyCollection("bbs.ui.forms.editors.modifiers.categories.^");
     public static final KeyCollection C_MODIFIER_TYPE = new KeyCollection("bbs.ui.forms.editors.modifiers.types.^");
+    public static final KeyCollection C_MODIFIER_DESCRIPTION = new KeyCollection("bbs.ui.forms.editors.modifiers.type_descriptions.^");
 
     public static final KeyCollection C_CURVE_TYPE = new KeyCollection("bbs.ui.snowstorm.curves.types.^")
         .load(EnumUtils.getKeys(ParticleCurveType.class, (c) -> c.id));
