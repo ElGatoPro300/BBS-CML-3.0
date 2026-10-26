@@ -11,6 +11,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -50,6 +51,8 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -880,9 +883,9 @@ public abstract class UIModifierPanel extends UIElement
     protected abstract void fillTypeFields();
 
     /**
-     * The scope the chrome shows. On a keyed host (a film or a state) the scope of a type that keys it is the one the keyed
-     * weights give at the playhead, so each parent key shows its own; the stored scope is only the last one written and is
-     * what the form editor shows.
+     * The scope the chrome shows. On a keyed host (a film or a state) the scope of a type that keys it is the one chosen at
+     * the parent key that holds at the playhead, so each parent key shows its own; the stored scope is only the last one
+     * written and is what the form editor shows.
      */
     private ModifierScope displayedScope()
     {
@@ -906,17 +909,63 @@ public abstract class UIModifierPanel extends UIElement
         ModifierKeyframeContext context = this.animatableSink.getKeyContext();
         ModifierKeyframeMaps maps = this.animatableSink.getMaps();
         String id = this.modifier.instanceId.get();
-        float tick = this.animatableSink.getTick();
-        float form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.modifier.targetFilter);
-        float limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.modifier.targetFilter);
-        float epsilon = ModifierScopeWeights.applyEpsilon();
+        ModifierKeyframeBank bank = maps.getActiveBank(id);
+        float tick = this.scopeKeyTick(maps, id, bank, this.animatableSink.getTick());
 
-        if (limb > epsilon && limb >= form)
+        if (Float.isNaN(tick))
         {
-            return ModifierScope.LIMB;
+            return stored;
         }
 
-        return form > epsilon ? ModifierScope.FORM : stored;
+        /* The scope chosen at that key, not a comparison of the blended weights: a key written by the button has one weight
+         * on and the other ones off, and a mix (or nothing) keeps the stored scope */
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+        boolean form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.modifier.targetFilter) > epsilon;
+        boolean limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.modifier.targetFilter) > epsilon;
+
+        if (limb != form)
+        {
+            return limb ? ModifierScope.LIMB : ModifierScope.FORM;
+        }
+
+        return stored;
+    }
+
+    /**
+     * The tick of the scope key that holds at {@code tick}: the last one at or before it, or the first one when the playhead
+     * is before all of them (the keys hold backward). {@code NaN} when the scope has no keys.
+     */
+    private float scopeKeyTick(ModifierKeyframeMaps maps, String id, ModifierKeyframeBank bank, float tick)
+    {
+        float best = Float.NaN;
+        float first = Float.NaN;
+
+        for (String path : new String[] {ModifierKeyframePaths.scopeFormPath(id, bank), ModifierKeyframePaths.scopeLimbPath(id, bank)})
+        {
+            KeyframeChannel<?> channel = maps.get(path);
+
+            if (channel == null)
+            {
+                continue;
+            }
+
+            for (Object object : channel.getKeyframes())
+            {
+                float keyTick = ((Keyframe<?>) object).getTick();
+
+                if (Float.isNaN(first) || keyTick < first)
+                {
+                    first = keyTick;
+                }
+
+                if (keyTick <= tick + 0.001F && (Float.isNaN(best) || keyTick > best))
+                {
+                    best = keyTick;
+                }
+            }
+        }
+
+        return Float.isNaN(best) ? first : best;
     }
 
     private void cycleScope()
