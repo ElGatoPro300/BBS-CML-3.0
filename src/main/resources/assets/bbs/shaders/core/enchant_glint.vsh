@@ -16,6 +16,7 @@ uniform mat4 ProjMat;
 uniform mat4 TextureMat;
 uniform mat4 ViewToForm;
 uniform mat3 NormalMat;
+uniform mat3 RootNormalInv;
 uniform int FogShape;
 
 out float vertexDistance;
@@ -38,6 +39,7 @@ void main()
     glintCoord = (TextureMat * vec4(UV0, 0.0, 1.0)).xy;
     maskCoord = UV0;
     formPosition = (ViewToForm * vec4(viewPosition, 1.0)).xyz;
-    formNormal = mat3(ViewToForm) * (NormalMat * Normal);
+    /* NormalMat takes the normal to the space of the stack of the form, which has no view rotation: undo the stack of the form, not the view */
+    formNormal = RootNormalInv * (NormalMat * Normal);
     lightColor = texelFetch(Sampler2, UV2 / 16, 0);
 }

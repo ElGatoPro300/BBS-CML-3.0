@@ -457,3 +457,13 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 6. **Soft and queued draws:** a translucent form fades its glint; picking, the shadow pass and No shading draw none and break nothing.
 7. **Settings:** `glint_follow_player_options` (speed and strength of the player's accessibility options against the vanilla defaults) and `color_effect_limit` (more than 4 effects and masks after F3 + T; a shader pack reloaded with it).
 8. **Languages:** switch the language and read the labels, tooltips and settings of the series (the `*` marker on `Glow in the dark` and `Blend`).
+
+## 25. Fix: the glint changed with the viewing angle (form mapping)
+
+**Symptom (in game):** looking at a form from the side, the glint of the own program stretched into lines instead of keeping its pattern, unlike the vanilla glint.
+
+**Cause.** The form mapping blends three projections by the normal of the surface. The normal reaches the program in the space of the stack of the form (`NormalMat` is the normal matrix of the stack, which carries no view rotation), but `enchant_glint.vsh` treated it as a view-space normal and took it to the form with the rotation of `ViewToForm`, which includes the inverse of the camera. The normal was therefore rotated by the camera, so the blend of the three planes changed as the camera turned and, at some angles, put all the weight on a projection that is edge-on to the surface: lines. The position was right (`ViewToForm` takes a view position to the form space whatever the camera); only the normal was wrong.
+
+**Fix.** The normal is taken to the form space by undoing the stack of the form only: new uniform `RootNormalInv` (the inverse of the normal matrix of the stack of the form, set by `GlintModelPass` with an identity fallback if it is singular), used as `formNormal = RootNormalInv * (NormalMat * Normal)`. The pattern now depends on the surface and not on the camera, which is what the vanilla glint does. The same program serves the models and the flat forms, so the fix covers both. Compiles; the GLSL is compiled when the game starts.
+
+**Verify in game:** turn around a form with the Form mapping and look at it from every side and from above: the glint keeps its pattern; compare with `Mapping` Model UV.

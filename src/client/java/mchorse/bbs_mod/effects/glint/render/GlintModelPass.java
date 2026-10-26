@@ -29,6 +29,7 @@ import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -174,7 +175,13 @@ public final class GlintModelPass
 
             Matrix4f viewToForm = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
 
+            Matrix3f rootNormal = new Matrix3f(root.peek().getNormalMatrix());
+
+            /* The normals the program receives are in the space of the stack of the form (no view rotation) */
+            rootNormal = Math.abs(rootNormal.determinant()) < 1.0E-8F ? new Matrix3f() : rootNormal.invert();
+
             set(program, "ViewToForm", viewToForm);
+            set(program, "RootNormalInv", rootNormal);
             set(program, "Mapping", style.mapping() == GlintMapping.FORM ? 1 : 0);
             set(program, "Darkness", style.darkness());
 
@@ -212,6 +219,16 @@ public final class GlintModelPass
 
         client.getTextureManager().getTexture(id).setFilter(true, false);
         RenderSystem.setShaderTexture(0, id);
+    }
+
+    private static void set(ShaderProgram program, String name, Matrix3f value)
+    {
+        GlUniform uniform = program.getUniform(name);
+
+        if (uniform != null)
+        {
+            uniform.set(value);
+        }
     }
 
     private static void set(ShaderProgram program, String name, Matrix4f value)
