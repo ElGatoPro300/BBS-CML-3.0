@@ -19,6 +19,8 @@ import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Regression checks for action-track configuration changes without advancing a game tick. */
@@ -139,6 +141,86 @@ public final class ActionTrackCheck implements BBSAddonMod
         require(custom.active != null && custom.active == custom.idle,
             "A model without a default idle animation ignored its first mapped keyframe");
         System.out.println("PASS: paused action bindings, backward seek, speed, fade, disabled and secondary actions");
+        checkCrossFade(animations);
+    }
+
+    private static void checkCrossFade(Animations animations)
+    {
+        List<String> applied = new ArrayList<>();
+        List<Float> weights = new ArrayList<>();
+        IModel armature = (IModel) Proxy.newProxyInstance(IModel.class.getClassLoader(), new Class<?>[] {IModel.class},
+            (proxy, method, args) ->
+            {
+                if (method.getName().equals("apply"))
+                {
+                    applied.add(((Animation) args[1]).id);
+                    weights.add((Float) args[3]);
+                }
+                return null;
+            });
+        IModelInstance model = new IModelInstance()
+        {
+            @Override
+            public IModel getModel()
+            {
+                return armature;
+            }
+
+            @Override
+            public Pose getSneakingPose()
+            {
+                return null;
+            }
+
+            @Override
+            public Animations getAnimations()
+            {
+                return animations;
+            }
+        };
+        Animator animator = new Animator();
+        ActionsConfig config = new ActionsConfig();
+        config.actions.put("idle", new ActionConfig("running"));
+        animator.setup(model, config, false);
+        ActionPlayback outgoing = animator.active;
+        ActionConfig incoming = new ActionConfig("idle");
+        incoming.fade = 8F;
+        config.actions.put("idle", incoming);
+        animator.setup(model, config, true);
+        require(animator.lastActive == outgoing && animator.active.isFading(),
+            "Action-track replacement discarded the outgoing animation or skipped fade-in");
+        animator.applyActions(null, model, 0F);
+        require(applied.equals(List.of("running", "idle")) && weights.equals(List.of(1F, 0F)),
+            "Cross-fade did not start at the outgoing pose");
+        for (int tick = 0; tick < 4; tick++)
+        {
+            animator.active.update();
+        }
+        applied.clear();
+        weights.clear();
+        animator.setup(model, config, true);
+        animator.applyActions(null, model, 0F);
+        require(applied.equals(List.of("running", "idle")) && weights.equals(List.of(1F, 0.5F)),
+            "Refreshing the track restarted or interrupted its cross-fade");
+        for (int tick = 0; tick < 4; tick++)
+        {
+            animator.active.update();
+        }
+        applied.clear();
+        weights.clear();
+        animator.applyActions(null, model, 0F);
+        require(applied.equals(List.of("idle")) && weights.equals(List.of(1F)),
+            "Cross-fade did not finish at the incoming pose");
+        incoming = new ActionConfig("alternate");
+        incoming.fade = 0F;
+        config.actions.put("idle", incoming);
+        animator.setup(model, config, true);
+        applied.clear();
+        weights.clear();
+        animator.applyActions(null, model, 0F);
+        require(applied.equals(List.of("alternate")) && weights.equals(List.of(1F)),
+            "Zero fade did not switch animations immediately");
+        System.out.println("PASS: action-track cross-fade weights, duration, refresh and zero fade");
     }
 
     @Subscribe

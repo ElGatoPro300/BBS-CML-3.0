@@ -256,6 +256,12 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         }
 
         @Override
+        protected void editSecondaryRotation(Consumer<Transform> edit)
+        {
+            apply(this.editor.editor, this.editor.keyframe, edit::accept);
+        }
+
+        @Override
         public void setR(Axis axis, double x, double y, double z)
         {
             Transform transform = this.getTransform();

@@ -12,14 +12,23 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIOpenAssetOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.UISelectFolderOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
+import mchorse.bbs_mod.ui.dashboard.textures.UIResizeTextureOverlayPanel;
+import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
+import mchorse.bbs_mod.ui.forms.editors.utils.UISetupFaceOverlayPanel;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIStructureOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UITextareaOverlayPanel;
+import mchorse.bbs_mod.ui.textures.UINewTextureOverlayPanel;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
@@ -233,10 +242,66 @@ public final class OverlayWindowCheck implements BBSAddonMod
         overlay.closeItself();
         dialog = new UIConfirmOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null);
         overlay = UIOverlay.addOverlay(menu.context, dialog, 320, 180);
-        require(!dialog.isResizable() && dialog.area.x == x && dialog.area.y == y
+        require(dialog.isResizable() && dialog.area.x == x && dialog.area.y == y
             && dialog.area.w == 320 && dialog.area.h == 180, "Compact dialog position or fixed size changed");
         overlay.closeItself();
-        System.out.println("PASS: all eight resize directions at odd dimensions and fixed dialog position retention");
+        resizeAndReopen(draw, new UIConfirmOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null),
+            new UIConfirmOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null));
+        System.out.println("PASS: all eight resize directions at odd dimensions and resizable dialog geometry retention");
+    }
+
+    private static void adaptiveContent(DrawContext draw)
+    {
+        UIBaseMenu menu = menu(draw);
+        UIStructureOverlayPanel structure = new UIStructureOverlayPanel(UIKeys.CONFIG_TITLE, null);
+        UIOverlay overlay = UIOverlay.addOverlay(menu.context, structure, 520, 330);
+        int width = structure.list.list.area.w;
+        int height = structure.list.list.area.h;
+        drag(menu, structure, structure.area.ex() - 1, structure.area.ey() - 1, 80, 60);
+        require(structure.list.list.area.w == width + 80 && structure.list.list.area.h == height + 60,
+            "Structure picker list did not grow with its window");
+        require(structure.list.list.area.ey() <= structure.content.area.ey(), "Structure list left the content bounds");
+        overlay.closeItself();
+        for (UIOverlayPanel panel : List.of(new UINewTextureOverlayPanel(request -> true),
+            new UIResizeTextureOverlayPanel(64, 64, request -> {}), new UISetupFaceOverlayPanel((name, offset) -> {})))
+        {
+            overlay = UIOverlay.addOverlay(menu.context, panel, 520, 330);
+            drag(menu, panel, panel.area.ex() - 1, panel.area.ey() - 1, -2000, -2000);
+            menu.resize(300, 100);
+            UIScrollView fields = panel.getChildren(UIScrollView.class).get(0);
+            require(fields.area.h > 0 && fields.scroll.scrollSize > fields.area.h,
+                "Compact form cannot scroll to its controls: " + panel.getLayoutId());
+            for (UIButton button : panel.getChildren(UIButton.class))
+            {
+                require(button.area.x >= fields.area.x && button.area.ex() <= fields.area.ex(),
+                    "Form button overflowed horizontally: " + panel.getLayoutId());
+            }
+            overlay.closeItself();
+            menu.resize(1000, 700);
+        }
+        UIRecordOverlayPanel record = new UIRecordOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null);
+        overlay = UIOverlay.addOverlay(menu.context, record, 520, 330);
+        drag(menu, record, record.area.ex() - 1, record.area.ey() - 1, -2000, -2000);
+        require(record.all.area.w > 0 && record.posRot.area.ex() <= record.content.area.ex(),
+            "Recording controls overflowed the resized window");
+        overlay.closeItself();
+        System.out.println("PASS: structure list expands, compact forms scroll and recording controls fit");
+    }
+
+    private static void defaultWindows(DrawContext draw)
+    {
+        resizeAndReopen(draw, new UIOverlayPanel(UIKeys.CONFIG_TITLE), new UIOverlayPanel(UIKeys.CONFIG_TITLE));
+        resizeAndReopen(draw, new UIStructureOverlayPanel(UIKeys.CONFIG_TITLE, null), new UIStructureOverlayPanel(UIKeys.CONFIG_TITLE, null));
+        resizeAndReopen(draw, new UIPromptOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE),
+            new UIPromptOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE));
+        resizeAndReopen(draw, new UINumberOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null),
+            new UINumberOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null));
+        resizeAndReopen(draw, new UINewTextureOverlayPanel(request -> true), new UINewTextureOverlayPanel(request -> true));
+        resizeAndReopen(draw, new UIResizeTextureOverlayPanel(64, 64, request -> {}), new UIResizeTextureOverlayPanel(64, 64, request -> {}));
+        resizeAndReopen(draw, new UISetupFaceOverlayPanel((name, offset) -> {}), new UISetupFaceOverlayPanel((name, offset) -> {}));
+        resizeAndReopen(draw, new UIRecordOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null),
+            new UIRecordOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, null));
+        adaptiveContent(draw);
     }
 
     private static void check(DrawContext draw) throws Exception
@@ -256,8 +321,7 @@ public final class OverlayWindowCheck implements BBSAddonMod
             resizeAndReopen(draw, new UIAddonsOverlayPanel(List.of()), new UIAddonsOverlayPanel(List.of()));
             resizeAndReopen(draw, new UITextareaOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE),
                 new UITextareaOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE));
-            require(!new UIConfirmOverlayPanel(UIKeys.CONFIG_TITLE, UIKeys.CONFIG_TITLE, confirmed -> {}).isResizable(),
-                "Compact confirmation became resizable");
+            defaultWindows(draw);
             System.out.println("PASS: Open Asset, Settings, folders, lists, strings, addons and text editor retain independent geometry");
             anchorsAndViewports(draw);
             edgesAndDialogs(draw);

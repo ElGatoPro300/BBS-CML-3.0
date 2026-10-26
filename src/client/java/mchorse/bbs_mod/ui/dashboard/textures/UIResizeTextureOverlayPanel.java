@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.textures.TextureResizeRequest;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -24,6 +25,7 @@ public class UIResizeTextureOverlayPanel extends UIOverlayPanel
     public UIResizeTextureOverlayPanel(int width, int height, Consumer<TextureResizeRequest> callback)
     {
         super(UIKeys.TEXTURES_RESIZE_TITLE);
+        this.resizable(260, 160);
         this.aspect = width / (double) height;
         this.scale = new UIToggle(UIKeys.TEX_RESCALE, true, (button) -> {});
         this.center = new UIToggle(UIKeys.GIZMO_ANCHOR_CENTER, true, (button) -> {});
@@ -38,9 +40,10 @@ public class UIResizeTextureOverlayPanel extends UIOverlayPanel
                 this.scale.getValue(), this.center.getValue() ? 1 : 0, this.center.getValue() ? 1 : 0));
             this.close();
         });
-        this.content.column(6).vertical().stretch().padding(10);
-        this.content.add(UI.labelRow(UIKeys.SNOWSTORM_APPEARANCE_WIDTH, this.width),
+        UIScrollView fields = UI.scrollView(6, 10, UI.labelRow(UIKeys.SNOWSTORM_APPEARANCE_WIDTH, this.width),
             UI.labelRow(UIKeys.SNOWSTORM_APPEARANCE_HEIGHT, this.height), this.scale.h(20), this.center.h(20), this.ratio.h(20), apply.h(20));
+        fields.full(this.content);
+        this.content.add(fields);
     }
 
     private void adjust(boolean width, double value)
