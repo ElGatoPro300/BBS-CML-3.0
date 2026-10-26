@@ -538,3 +538,11 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 - **Select left/right:** `KeyframeSelection#after` tolerates float noise between the keys of one column (0.001 tick) and `UIKeyframes` snaps the cursor to a key column when it is within 4 pixels, so the keys of the column under the cursor are included. Applies to every keyframe view.
 
 **Verify in game:** a long modifier name (ellipsis, no overlap with the icons, with the eye/padlock on); right click on a child track (short name); "Remove" with the red bar and gradient; Clear keys then Ctrl+Z (keys back without folding); select left/right with the cursor on a key column.
+
+## 32. The scope button follows the keyed scope
+
+**Problem.** The scope button and the chrome it drives (bone tree, component mask) read the stored scope, which is one value for the whole modifier, so in a film every parent key showed the scope last written even though the keyed weights (`scope/form`, `scope/limb`) were different.
+
+**Fix.** `UIModifierPanel#displayedScope` returns, for a type that keys its scope on a keyed host, the scope the weights give at the playhead (Limb when its weight is above the epsilon and not below the Form one, Form otherwise); the label, the chrome and the cycle start from it. The form editor and the types that do not key their scope keep showing the stored one. Shared panel, so it applies to every type with `supportsKeyedScopeWeights()` (Glint, Shake, Variables).
+
+**Other modifiers.** Color, Outline and Trail offer Form and Limb but do not key the scope (no mask options, so `supportsKeyedScopeWeights()` is false and their reach reads the stored scope): changing it in one key changes it everywhere, as the Glint did before section 28. Not changed here.

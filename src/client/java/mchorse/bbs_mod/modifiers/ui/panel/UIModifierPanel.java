@@ -11,9 +11,11 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -324,7 +326,7 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.commonChromeOnly = commonChromeOnly;
 
-        ModifierScope scope = this.modifier == null ? null : this.modifier.targetFilter.getScope();
+        ModifierScope scope = this.modifier == null ? null : this.displayedScope();
         boolean channelOverlay = scope != null && scope.isChannelOverlay();
         boolean wantLimb = scope == ModifierScope.LIMB;
 
@@ -339,7 +341,7 @@ public abstract class UIModifierPanel extends UIElement
      */
     private void remountFilterChrome(boolean wantLimb)
     {
-        ModifierScope scope = this.modifier == null ? null : this.modifier.targetFilter.getScope();
+        ModifierScope scope = this.modifier == null ? null : this.displayedScope();
         boolean channelOverlay = scope != null && scope.isChannelOverlay();
 
         this.remountFilterChrome(wantLimb && !channelOverlay, channelOverlay);
@@ -636,7 +638,7 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope scope = this.modifier.targetFilter.getScope();
+        ModifierScope scope = this.displayedScope();
         boolean channelOverlay = scope.isChannelOverlay();
         boolean clipScope = scope == ModifierScope.CLIP;
         boolean wantLimb = scope == ModifierScope.LIMB;
@@ -869,6 +871,46 @@ public abstract class UIModifierPanel extends UIElement
 
     protected abstract void fillTypeFields();
 
+    /**
+     * The scope the chrome shows. On a keyed host (a film or a state) the scope of a type that keys it is the one the keyed
+     * weights give at the playhead, so each parent key shows its own; the stored scope is only the last one written and is
+     * what the form editor shows.
+     */
+    private ModifierScope displayedScope()
+    {
+        ModifierScope stored = this.modifier.targetFilter.getScope();
+
+        if (this.animatableSink == null
+            || this.animatableSink.getMaps() == null
+            || this.animatableSink.getKeyContext() == ModifierKeyframeContext.FORM_DEFAULTS
+            || (stored != ModifierScope.FORM && stored != ModifierScope.LIMB))
+        {
+            return stored;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        if (type == null || !type.supportsKeyedScopeWeights())
+        {
+            return stored;
+        }
+
+        ModifierKeyframeContext context = this.animatableSink.getKeyContext();
+        ModifierKeyframeMaps maps = this.animatableSink.getMaps();
+        String id = this.modifier.instanceId.get();
+        float tick = this.animatableSink.getTick();
+        float form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.modifier.targetFilter);
+        float limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.modifier.targetFilter);
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+
+        if (limb > epsilon && limb >= form)
+        {
+            return ModifierScope.LIMB;
+        }
+
+        return form > epsilon ? ModifierScope.FORM : stored;
+    }
+
     private void cycleScope()
     {
         if (this.modifier == null)
@@ -892,7 +934,7 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope current = this.modifier.targetFilter.getScope();
+        ModifierScope current = this.displayedScope();
         int index = supported.indexOf(current);
 
         if (index < 0)
@@ -1187,7 +1229,7 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope scope = this.modifier.targetFilter.getScope();
+        ModifierScope scope = this.displayedScope();
         boolean channelOverlay = scope.isChannelOverlay();
         /* Chrome follows the scope button enum, not resolved weights. */
         boolean wantLimb = scope == ModifierScope.LIMB;
