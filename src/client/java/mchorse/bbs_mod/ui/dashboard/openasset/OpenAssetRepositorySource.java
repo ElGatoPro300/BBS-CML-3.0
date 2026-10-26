@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
 import mchorse.bbs_mod.projects.ProjectTrail;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UISelectionScreen;
@@ -45,6 +46,12 @@ public class OpenAssetRepositorySource implements OpenAssetSource
     public Icon getFileIcon()
     {
         return this.icon;
+    }
+
+    @Override
+    public IRepository<? extends ValueGroup> thumbnailRepository()
+    {
+        return this.type == ContentType.FILMS ? this.type.getRepository() : null;
     }
 
     @Override

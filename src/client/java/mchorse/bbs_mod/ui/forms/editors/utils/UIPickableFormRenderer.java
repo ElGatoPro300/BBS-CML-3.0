@@ -30,6 +30,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewport
@@ -44,6 +45,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
 
     private IEntity target;
+    private IntSupplier previewLight;
     private Supplier<Boolean> renderForm;
     /** When set, controls mesh/grid draw separately from gizmos (model-block F7). */
     private Supplier<Boolean> renderFormMesh;
@@ -101,6 +103,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     public void setTarget(IEntity target)
     {
         this.target = target;
+    }
+
+    /** Optional live lighting source for previews whose target has no world position. */
+    public void setPreviewLight(IntSupplier previewLight)
+    {
+        this.previewLight = previewLight;
     }
 
     private void ensureFramebuffer()
@@ -192,8 +200,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         this.formEditor.preFormRender(context, this.form);
 
         IEntity previewEntity = this.target == null ? this.entity : this.target;
-        int previewLight = BBSRendering.resolveEntityBlockLight(
-            previewEntity, LightmapTextureManager.pack(15, 15));
+        int previewLight = this.previewLight == null
+            ? BBSRendering.resolveEntityBlockLight(previewEntity, LightmapTextureManager.pack(15, 15))
+            : this.previewLight.getAsInt();
         /* F7 / world mesh on: seed world stack like ENTITY (player/block pose) and match
          * Framebuffer look-at to the live world draw. Orbit mesh-only keeps PREVIEW. */
         boolean worldAlignedGizmos = !this.shouldRenderFormMesh();

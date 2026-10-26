@@ -37,7 +37,9 @@ import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -116,6 +118,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean newFilm;
+    final FilmPresentationController presentation = new FilmPresentationController(this);
 
     /* Docking: layout panels and drag-to-swap/split */
     final Map<String, UIElement> panelById = new LinkedHashMap<>();
@@ -264,8 +267,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             if (this.isVisible()) this.applyPreviewSizeToBBS();
         };
-        BBSSettings.videoSettings.width.postCallback(refreshPreviewOnVideoResolution);
-        BBSSettings.videoSettings.height.postCallback(refreshPreviewOnVideoResolution);
+        BBSSettings.videoSettings.width.postCallback((v, f) -> this.presentation.defaultsChanged());
+        BBSSettings.videoSettings.height.postCallback((v, f) -> this.presentation.defaultsChanged());
         BBSSettings.editorPreviewSizeMode.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorPreviewCustomWidth.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorPreviewCustomHeight.postCallback(refreshPreviewOnVideoResolution);
@@ -543,7 +546,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      */
     public static void applyExportSizeToBBS()
     {
-        FilmPreviewSizing.applyExportSizeToBBS();
+        UIBaseMenu menu = UIScreen.getCurrentMenu();
+        UIFilmPanel panel = menu instanceof UIDashboard dashboard ? dashboard.getPanel(UIFilmPanel.class) : null;
+        FilmPreviewSizing.applyExportSizeToBBS(panel == null ? null : panel.getData());
     }
 
     /**
@@ -562,6 +567,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     void applyPreviewSizeToBBS()
     {
         FilmPreviewSizing.applyPreviewSizeToBBS(
+            this.data,
             this.recorder.isExporting(),
             this.getPanelIndex() == 0,
             this.preview.getViewportWidth(),
@@ -716,6 +722,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         data.camera.addClip(clip);
 
         data.stampCreationTimeNow();
+        this.presentation.initialize(data);
 
         this.newFilm = true;
     }
@@ -748,6 +755,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.undoHandler = new UIFilmUndoHandler(this);
 
             data.preCallback(this.undoHandler::handlePreValues);
+            data.resolution.postCallback((value, flags) ->
+            {
+                if (this.data == data)
+                {
+                    this.applyPreviewSizeToBBS();
+                }
+            });
         }
         else
         {
@@ -771,6 +785,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
             this.cameraEditor.clips.setSelected(main);
             this.cameraEditor.pickClip(main);
+            this.getContext().defer(() ->
+            {
+                if (this.data == data)
+                {
+                    this.presentation.openProperties();
+                }
+            });
         }
 
         this.newFilm = false;
@@ -785,6 +806,28 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.updateTabVisibility();
+    }
+
+    @Override
+    public void forceSave()
+    {
+        this.presentation.initialize(this.data);
+        super.forceSave();
+        this.presentation.saved();
+    }
+
+    void persistThumbnail(Film film, String encoded)
+    {
+        if (this.data == film && !film.thumbnail.get().equals(encoded))
+        {
+            film.thumbnail.set(encoded);
+            super.forceSave();
+        }
+    }
+
+    public void openFilmProperties()
+    {
+        this.presentation.openProperties();
     }
 
     @Override
@@ -897,6 +940,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void render(UIContext context)
     {
+        this.presentation.capture(BBSRendering.getTexture());
         this.videoWindows.sync();
         this.filmUserActivity.updateActiveTime(MinecraftClient.getInstance(), context, this.getData());
 
