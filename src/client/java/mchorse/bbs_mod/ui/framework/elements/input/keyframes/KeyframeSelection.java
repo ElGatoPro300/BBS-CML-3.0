@@ -13,6 +13,9 @@ import java.util.Set;
 
 public class KeyframeSelection
 {
+    /** Keys of one column can differ by float noise: a key this close to the tick counts as on it. */
+    private static final float TICK_EPSILON = 0.001F;
+
     private static final List<Integer> tmpIndices = new ArrayList<>();
 
     private KeyframeChannel channel;
@@ -60,7 +63,7 @@ public class KeyframeSelection
             {
                 Keyframe keyframe = (Keyframe) keyframes.get(i);
 
-                if (keyframe.getTick() > tick) return;
+                if (keyframe.getTick() > tick + TICK_EPSILON) return;
 
                 this.selected.add(i);
             }
@@ -71,7 +74,7 @@ public class KeyframeSelection
             {
                 Keyframe keyframe = (Keyframe) keyframes.get(i);
 
-                if (keyframe.getTick() < tick) return;
+                if (keyframe.getTick() < tick - TICK_EPSILON) return;
 
                 this.selected.add(i);
             }

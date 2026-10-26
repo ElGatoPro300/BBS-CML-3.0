@@ -322,6 +322,29 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     }
 
     @Override
+    public int trailingWidth(UIKeyframeElement element)
+    {
+        if (!(element instanceof ModifierTrackGroup group))
+        {
+            return 0;
+        }
+
+        Modifier state = this.modifierOf(element);
+        int width = (group.children.isEmpty() ? 0 : 18) + (group.ownershipIcon != null ? 18 : 0);
+
+        if (state != null && state.muted.get())
+        {
+            width = Math.max(width, group.children.isEmpty() ? 34 : 52) + 16;
+        }
+        else if (state != null && state.locked.get())
+        {
+            width = Math.max(width, group.children.isEmpty() ? 34 : 52);
+        }
+
+        return width;
+    }
+
+    @Override
     public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
         int index = this.topLevelIndex(element);

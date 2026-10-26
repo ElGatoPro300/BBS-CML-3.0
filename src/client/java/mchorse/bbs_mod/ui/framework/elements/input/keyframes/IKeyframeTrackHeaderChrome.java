@@ -65,6 +65,12 @@ public interface IKeyframeTrackHeaderChrome
         return false;
     }
 
+    /** Width at the right edge of the label strip that {@link #renderExtras} and the fold arrow draw over, so the title stops before it. */
+    public default int trailingWidth(UIKeyframeElement element)
+    {
+        return 0;
+    }
+
     public default void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
     }

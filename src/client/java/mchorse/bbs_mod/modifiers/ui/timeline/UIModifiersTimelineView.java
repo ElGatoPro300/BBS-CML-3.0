@@ -1079,6 +1079,9 @@ public class UIModifiersTimelineView extends UIElement
             builder.append(this.isTrackGroupCollapsed(id) ? 'C' : 'E').append('\n');
             builder.append('S').append(entry.modifier().targetFilter.getScope().id).append('\n');
 
+            /* An undo can swap the channel objects the sheets point to: rebuild so the keys show up at once */
+            builder.append('K').append(maps.channelIdentityDigest(id)).append('\n');
+
             ModifierKeyframeBank bank = maps.getActiveBank(id);
 
             /* scope/* sheets always mounted when companions on — fingerprint keys. */

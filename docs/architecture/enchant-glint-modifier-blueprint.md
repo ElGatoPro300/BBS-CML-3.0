@@ -528,3 +528,13 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 **Fix.** `UIModifiersTimelineView#createKeyframeEditor` now builds the usual key factory for the package key too (value field hidden, as in the collapsed track) and puts the common-chrome inspector inside its scroll. Applies to every modifier, not only the Glint.
 
 **Verify in game:** expand a track, select the parent key: tick, duration and interpolation are editable and the inspector is below them.
+
+## 31. Timeline polish (labels, menus, undo, selection)
+
+- **Long names:** the title of a group row is cut with an ellipsis before the icons at the right (fold arrow, ownership icon, eye and padlock). New `IKeyframeTrackHeaderChrome#trailingWidth`, implemented by `ModifierTrackHeaderChrome`; `UIKeyframeDopeSheet#renderGroupLabel` limits the label as the sheet labels already were.
+- **"Edit track":** the context entry shows the name the timeline shows (`sheet.title`) instead of the path with the instance id.
+- **Red "Remove":** `ColorfulContextAction` kept the alpha of the color it was given (`Colors.RED` is opaque), so the layers that OR their own alpha were painted solid. It keeps only the RGB now, which also fixes the other menus that pass an opaque color.
+- **Undo of "Clear keys":** an undo swaps the channel objects, and the sheets kept the old ones until the track was folded. `ModifierKeyframeMaps#channelIdentityDigest` goes into the fingerprint of the view, so the sheets are rebuilt at once.
+- **Select left/right:** `KeyframeSelection#after` tolerates float noise between the keys of one column (0.001 tick) and `UIKeyframes` snaps the cursor to a key column when it is within 4 pixels, so the keys of the column under the cursor are included. Applies to every keyframe view.
+
+**Verify in game:** a long modifier name (ellipsis, no overlap with the icons, with the eye/padlock on); right click on a child track (short name); "Remove" with the red bar and gradient; Clear keys then Ctrl+Z (keys back without folding); select left/right with the cursor on a key column.

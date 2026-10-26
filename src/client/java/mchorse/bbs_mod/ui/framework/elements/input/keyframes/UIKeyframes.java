@@ -216,7 +216,7 @@ public class UIKeyframes extends UIElement
 
                     if (sheet != null && (KeyframeFactories.isNumeric(sheet.channel.getFactory()) || UITransformKeyframeGraph.supports(sheet)))
                     {
-                        menu.action(Icons.EDIT, UIKeys.KEYFRAMES_CONTEXT_EDIT_TRACK.format(sheet.id), () -> this.editSheet(sheet));
+                        menu.action(Icons.EDIT, UIKeys.KEYFRAMES_CONTEXT_EDIT_TRACK.format(sheet.title.get()), () -> this.editSheet(sheet));
                     }
                 }
             }
@@ -454,7 +454,7 @@ public class UIKeyframes extends UIElement
 
     private void selectAfter(int mouseX, int mouseY, int direction)
     {
-        float tick = (float) this.fromGraphX(mouseX);
+        float tick = this.snapToKeyColumn((float) this.fromGraphX(mouseX), (float) Math.abs(this.fromGraphX(mouseX + 4) - this.fromGraphX(mouseX)));
 
         if (!Window.isShiftPressed())
         {
@@ -465,6 +465,29 @@ public class UIKeyframes extends UIElement
             this.currentGraph.getSheet(mouseY).selection.after(tick, direction);
             this.currentGraph.pickSelected();
         }
+    }
+
+    /** A cursor a few pixels off a key column is on it, so the keys of that column are included in the selection. */
+    private float snapToKeyColumn(float tick, float tolerance)
+    {
+        float best = tick;
+        float distance = tolerance;
+
+        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        {
+            for (Object object : sheet.channel.getKeyframes())
+            {
+                float keyTick = ((Keyframe) object).getTick();
+
+                if (Math.abs(keyTick - tick) <= distance)
+                {
+                    distance = Math.abs(keyTick - tick);
+                    best = keyTick;
+                }
+            }
+        }
+
+        return best;
     }
 
     private void selectSame()

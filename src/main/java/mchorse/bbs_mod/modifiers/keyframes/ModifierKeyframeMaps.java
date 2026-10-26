@@ -159,6 +159,33 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
     }
 
+    /**
+     * Order-independent digest of the channel objects of an instance (count and identity): it changes when a channel is
+     * removed, added or replaced, as an undo does, even if the paths stay the same.
+     */
+    public int channelIdentityDigest(String instanceId)
+    {
+        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+        int digest = 0;
+        int count = 0;
+
+        if (prefix.isEmpty())
+        {
+            return 0;
+        }
+
+        for (Map.Entry<String, KeyframeChannel<?>> entry : this.channels.entrySet())
+        {
+            if (entry.getKey().startsWith(prefix))
+            {
+                digest += System.identityHashCode(entry.getValue());
+                count += 1;
+            }
+        }
+
+        return digest * 31 + count;
+    }
+
     public boolean hasNonEmptyChannelsForInstance(String instanceId)
     {
         if (instanceId == null || instanceId.isEmpty())

@@ -1347,12 +1347,21 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         FontRenderer font = context.batcher.getFont();
         String label = group.title.get();
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
-        context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
 
         /* Fold arrow: always when children exist; otherwise only without chrome. */
         boolean showFold = !group.children.isEmpty()
             || chrome == null
             || !chrome.applies(group);
+        int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group) : (showFold ? 18 : 0);
+        int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - 2;
+
+        /* A long name is cut with an ellipsis before the icons at the right, as the sheet labels are */
+        if (maxTextWidth > 10)
+        {
+            label = font.limitToWidth(label, maxTextWidth);
+        }
+
+        context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
 
         if (showFold)
         {

@@ -13,7 +13,8 @@ public class ColorfulContextAction extends ContextAction
     {
         super(icon, label, runnable);
 
-        this.color = color;
+        /* Only the tint counts: the alpha of each layer is set below, so an opaque color would paint every layer solid */
+        this.color = color & Colors.RGB;
     }
 
     @Override
