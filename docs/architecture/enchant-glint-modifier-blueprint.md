@@ -467,3 +467,64 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 **Fix.** The normal is taken to the form space by undoing the stack of the form only: new uniform `RootNormalInv` (the inverse of the normal matrix of the stack of the form, set by `GlintModelPass` with an identity fallback if it is singular), used as `formNormal = RootNormalInv * (NormalMat * Normal)`. The pattern now depends on the surface and not on the camera, which is what the vanilla glint does. The same program serves the models and the flat forms, so the fix covers both. Compiles; the GLSL is compiled when the game starts.
 
 **Verify in game:** turn around a form with the Form mapping and look at it from every side and from above: the glint keeps its pattern; compare with `Mapping` Model UV.
+
+## 26. Fixes and improvements after the in-game test (UX round)
+
+**Glint.**
+- **Remove the texture:** an X icon next to "Pick texture" in the Texture section. In the form editor it clears the stored image; in a film or a state it keys "no image" at the playhead, which is the image of vanilla.
+- **Hue and rainbow:** three new keyed parameters, all declared variables (3 new descriptions in the 22 languages; the names reuse the Color Grade "Hue" and the Outline "Rainbow" and "Speed" labels). `hue` turns the hue of the tint in degrees and is circular, so animating it from 0 to 360 goes through the whole spectrum instead of blending the two colors (the effect of the hue of the Color Grade); a grey or white tint has no hue to turn. `rainbow` (held between keys) replaces the tint by a full-saturation hue that goes through the spectrum `rainbow_speed` times a second (default 0.25) and keeps the alpha of the color, on the clock of the glint (wall or tick). The pure math is `GlintColor`, tested in `check_glint.py`.
+- **No limits in the UI:** intensity, speed, scale, angle and phase are free trackpads with no `limit`, and the style no longer clamps them (only the glint cannot be negative and the scale cannot be zero; the hue and the phase keep a very large bound). The stored parameters use the full float range.
+
+**Bone tree of every Limb-scope modifier (the widget `UIModifierLimbSelector`, now measuring itself, so there are no gaps).**
+- **Eye above the list, right half:** closed by default ("Show hidden bones"), open lists the bones the form hides in its configuration (the `body` of the player form, for example) so they can be checked. Closing it again does not uncheck them: their targets stay and only the rows are left out.
+- **Four icons below, sharing the width in equal parts:** select all bones, deselect all bones, select limbs with geometry (a BOBJ model: with weights) and deselect limbs with geometry (red tint). They work on the rows shown now (so hidden bones only when the eye is open), are additive (the geometry buttons add or remove only the geometry limbs; the `self` row of the form and lost targets are not touched by the "all" buttons) and write the targets the usual way (stored in the form editor, keyed weights in a film). They replace the glint's own button, whose strings were removed; the geometry test moved to the base panel (`hasGeometry`).
+
+**Scroll jump.** Checking a bone sent the inspector to the top. The exact trigger was not reproduced here; the panel now remembers the scroll of its scroll view before a change of the bone tree (a check, the focus of a row, the new buttons, the eye, the choice of a form of the tree) and puts it back right after and once more on the next frame (`keepScroll`), which covers a layout pass that clamps it while the content is measured again. If the jump still happens in some case, the case is what is needed to find the real cause.
+
+**Console error with the first keyframe of a modifier track.** `latest.log` showed `IllegalStateException: Property by path .../modifier_keyframes/instances/<id>/expanded/enabled can't be found!` on the server thread: the client sends the new value of a channel it has just created and the server copy of the film does not have that channel yet. `ActionPlayer#syncData` now ignores a path the server does not have (the channel reaches the server whole with the next save); nothing changed in the game, only the error is gone.
+
+**Checks:** `check_glint.py` (new limits and the tint), the contract, outline and colour checks pass; the project compiles.
+
+**Verify in game:** the X next to the texture (stored and keyed); hue from 0 to 360 between two keys goes through the spectrum; the rainbow toggle and its speed; typing large values in intensity, speed, scale and angle; the eye on the player form shows `body` and its check survives closing the eye; the four icons (evenly spaced, tooltips, additive behavior); selecting bones keeps the scroll of the panel; adding a keyframe to an empty Shake track writes nothing to the console.
+
+## 27. Second UX round: the X of the textures, the intensity, the "Limbs" section
+
+**Why the X did nothing in the film.** The timeline sink ignored a write of `null` (a track of images cannot hold it), so removing the image of a keyed track wrote nothing.
+
+**The X of an image, now (Glint and Color Mask, in the parent keyframe panel).** In the form editor it clears the stored image. In a film or a state the sink's new `clearLink(param)` acts on the key at the tick of the panel: if that key is the **only** one of the texture track it is **removed** (the track has no keys and falls back to the default image); if other keys remain it becomes a key with the **"default image" value** (`ModifierLinks.NONE`, `bbs:default_image`), which the resolution turns back into `null` (the glint of vanilla, no image for a mask), so the key stays and the animation around it is not broken. Undo and redo go through the same cache and submit as any other edit of the timeline.
+
+**The same X on the child keyframe of the texture track.** The editor of a link key (`UILinkKeyframeFactory`) shows an X beside "Pick texture" when the track belongs to the modifiers timeline (`UIKeyframes#defaultLink`, set by `UIModifiersTimelineView`); it never deletes the key, it changes its image to the default one. The editors of image tracks elsewhere (form textures, clips) are unchanged. The string of the tooltip is shared now (`modifiers.clear_texture`), and the Color Mask texture row has its X too; any future modifier with an image picks up the key of the track and the editor for free and only needs the X in its panel.
+
+**Intensity.** The trackpad has a minimum of 0 and no maximum (the stored value and the style already clamped below 0). A glint with intensity 0 is not visible for the table (`GlintStyle#isVisible`, `GlintTable#contribute`), so no layer, no pass, no redraw is made; it needed no change. The scroll of the glint is a function of the clock (wall or tick), not an accumulation, so when the intensity goes up again the pattern is where the time says it is, in both modes.
+
+**The "Limbs" section.** The bone tree widget (forms, bones, the eye and the four icons) is wrapped in a foldable section titled like the scope (`UIModifierPanel#limbSection`, the same `UISection` of the other groups, remembering open or closed), so the title no longer floats away from the widget and the zone can be collapsed. The Shake panel, which adds a row after the tree, and the weight row follow the section.
+
+**Checks:** `check_glint.py` (the key with no image), the contract, outline, colour and migration checks pass; the project compiles.
+
+**Verify in game:** in a film, a texture track with one key: the X removes it and the glint goes back to the default image; with two keys: the X leaves the key with the default image and the other key unchanged; the X in the keyframe editor of the child track changes that key to the default image; the same in the Color Mask; intensity cannot go below 0 and accepts large values, and bringing it from 0 up shows the pattern where the clock is; the "Limbs" section folds, titled and with no gap.
+
+## 28. Animatable scope (like the Shake)
+
+**Problem.** The scope of the glint was one stored value, so changing it in one parent keyframe changed it in all of them.
+
+**Fix.** `GlintModifierType#supportsKeyedScopeWeights()` is now true, so the panel keys the scope in a film as the Shake does (the `scope/form` and `scope/limb` channels). `GlintModifier#contributeGlint` reads both weights with `ModifierScopeWeights`: each one above the epsilon contributes its own layer, with a `LimbReach` read as that scope (new overload `LimbReach.of(modifier, env, prefix, scope)`) and the intensity scaled by the weight (`GlintStyle#weighted`). A form to limb change is a crossfade; both at once reach the form and its limbs. Without keys (form editor, `maps == null`) the stored scope is read as before.
+
+**Verify in game:** in a film, key Form in a parent keyframe and Limb in another and play through them; the form editor keeps the stored scope.
+
+## 29. Keys hold backward (every modifier)
+
+**Problem.** Before its first key a keyed scope (`scope/form`, `scope/limb`) went back to the stored default, while every other channel holds its first key backward. A lone key therefore applied only from its tick on.
+
+**Cause.** `ModifierScopeWeights#resolveScopeChannel` and the pre-first branch of `ModifierAmountScopeMti` returned the fallback before the first key (a rule written so a lone Form key would not force Form on earlier Limb-only ticks). Both are shared by every modifier with a keyed scope (Shake, Color, Outline, Glint...), so the fix is global.
+
+**Fix.** Both read the channel as is: the first key holds backward and only a second key makes the value change. The parameters (intensity, color, enabled...) already behaved like this.
+
+**Verify in game:** one key on any parameter or scope of a modifier in a film changes the whole timeline, before and after the key; a second key interpolates between them.
+
+## 30. Common key header on an expanded parent key
+
+**Problem.** With the track expanded, the parent (package) key showed only the modifier inspector: tick, forced duration, interpolation and the rest of the common header of a key were gone.
+
+**Fix.** `UIModifiersTimelineView#createKeyframeEditor` now builds the usual key factory for the package key too (value field hidden, as in the collapsed track) and puts the common-chrome inspector inside its scroll. Applies to every modifier, not only the Glint.
+
+**Verify in game:** expand a track, select the parent key: tick, duration and interpolation are editable and the inspector is below them.

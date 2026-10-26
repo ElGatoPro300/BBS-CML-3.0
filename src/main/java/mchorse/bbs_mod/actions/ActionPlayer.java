@@ -470,7 +470,18 @@ public class ActionPlayer
 
     public void syncData(DataPath key, BaseType data)
     {
-        BaseValue baseValue = this.film.getRecursively(key);
+        BaseValue baseValue;
+
+        try
+        {
+            baseValue = this.film.getRecursively(key);
+        }
+        catch (IllegalStateException missing)
+        {
+            /* A channel the client has just created (the first keyframe of a modifier track) does not exist in this copy of the
+             * film yet; it arrives whole with the next save, so there is nothing to apply and nothing to report */
+            return;
+        }
 
         if (baseValue != null)
         {

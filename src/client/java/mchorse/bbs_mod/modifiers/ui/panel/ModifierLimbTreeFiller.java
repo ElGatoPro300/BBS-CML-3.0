@@ -43,6 +43,22 @@ public final class ModifierLimbTreeFiller
         Set<String> resolved
     )
     {
+        fillNode(list, nodeForm, prefix, targets, resolved, false);
+    }
+
+    /**
+     * @param showHidden whether the bones the form hides in its configuration are listed too (they stay selected when
+     *                   they are not)
+     */
+    public static void fillNode(
+        UIBoneTreeList list,
+        Form nodeForm,
+        String prefix,
+        Set<String> targets,
+        Set<String> resolved,
+        boolean showHidden
+    )
+    {
         list.beginCustomFill();
 
         Set<String> shown = new HashSet<>();
@@ -59,7 +75,7 @@ public final class ModifierLimbTreeFiller
             if (instance != null)
             {
                 Collection<String> hidden = instance.getEffectiveDisabledBones();
-                Predicate<String> hide = hidden == null || hidden.isEmpty() ? null : hidden::contains;
+                Predicate<String> hide = showHidden || hidden == null || hidden.isEmpty() ? null : hidden::contains;
 
                 emitBones(list, instance.model, instance.model.getRootGroupKeys(), prefix, 0, 0, hide, shown);
             }

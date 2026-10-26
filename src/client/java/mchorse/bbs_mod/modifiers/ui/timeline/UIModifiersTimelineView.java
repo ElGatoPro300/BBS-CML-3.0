@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
@@ -161,6 +162,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.afterBulkTickMutation(this::onModifierBulkTickMutation);
         this.keyframeEditor.view.preSubmitKeyframes(this::finalizeModifierColumnMerges);
         this.keyframeEditor.view.groupCollapseListener(this::onModifierGroupCollapsed);
+        this.keyframeEditor.view.defaultLink = ModifierLinks.NONE;
         this.keyframeEditor.view.trackPickHandler((sheet) -> this.instancePick.pick(ModifierKeyframePaths.extractInstanceId(sheet.id)));
         this.keyframeEditor.view.trackPickHighlight((sheet) -> this.instancePick.highlights(ModifierKeyframePaths.extractInstanceId(sheet.id)));
         this.keyframeEditor.view.trackPickActive(this.instancePick::isActive);
@@ -1205,10 +1207,30 @@ public class UIModifiersTimelineView extends UIElement
         if (this.isExpandedPackageSheet(sheet))
         {
             String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            UIElement common = this.createModifierInspectorForInstance(instanceId, true);
+            UIKeyframeFactory header = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
 
-            return this.asScrollableSidePanel(
-                this.createModifierInspectorForInstance(instanceId, true)
-            );
+            /* The package key keeps the common header (tick, duration, interpolation...) of every key */
+            if (header == null)
+            {
+                return this.asScrollableSidePanel(common);
+            }
+
+            if (header instanceof UINumericKeyframeFactory numeric)
+            {
+                numeric.hidePrimaryValueField();
+            }
+            else if (header instanceof UIBooleanKeyframeFactory bool)
+            {
+                bool.hidePrimaryValueField();
+            }
+
+            if (common != null)
+            {
+                header.scroll.add(common.marginTop(UIConstants.SECTION_GAP));
+            }
+
+            return header;
         }
 
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);

@@ -3,6 +3,7 @@ import mchorse.bbs_mod.modifiers.effects.GlintTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
+import mchorse.bbs_mod.modifiers.glint.GlintColor;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
@@ -36,7 +38,7 @@ public class GlintCheck
 
     private static GlintStyle style(float intensity, int color)
     {
-        return GlintStyle.of(intensity, 1F, 1F, 10F, 0F, color, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        return GlintStyle.of(intensity, 1F, 1F, 10F, 0F, color, 0F, false, 1F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
     }
 
     private static boolean everythingStyles()
@@ -55,14 +57,29 @@ public class GlintCheck
     public static void main(String[] args)
     {
         /* Styles */
-        GlintStyle clamped = GlintStyle.of(99F, -99F, 1000F, 999F, 1E9F, 0xFFFFFFFF, false, 0F, 5F, null, null, null);
+        GlintStyle clamped = GlintStyle.of(99F, -99F, 1000F, 999F, 1E9F, 0xFFFFFFFF, 0F, false, 1F, false, 0F, 5F, null, null, null);
 
-        check(clamped.intensity() == GlintStyle.MAX_INTENSITY && clamped.speed() == -GlintStyle.MAX_SPEED && clamped.scale() == GlintStyle.MAX_SCALE && clamped.angle() == GlintStyle.MAX_ANGLE && clamped.phase() == GlintStyle.MAX_PHASE && clamped.darkness() == 1F, "numbers are clamped to the range of the renderer");
+        check(clamped.intensity() == 99F && clamped.speed() == -99F && clamped.scale() == 1000F && clamped.angle() == 999F && clamped.phase() == GlintStyle.MAX_PHASE && clamped.darkness() == 1F, "intensity, speed, scale and angle have no limit, the phase and the darkness do");
+        check(GlintStyle.of(-3F, 1F, 0F, 10F, 0F, 0xFFFFFFFF, 0F, false, 1F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null).intensity() == 0F && GlintStyle.of(1F, 1F, 0F, 10F, 0F, 0xFFFFFFFF, 0F, false, 1F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null).scale() == GlintStyle.MIN_SCALE, "the glint is never negative and the scale is never zero");
         check(clamped.blend() == GlintBlend.VANILLA, "no blend falls back to the vanilla one");
-        check(GlintStyle.of(Float.NaN, Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, Float.NaN, 0xFFFFFFFF, false, Float.NaN, Float.NaN, GlintBlend.VANILLA, GlintMapping.FORM, null).equals(GlintStyle.DEFAULT), "a non-finite number falls back to its default");
+        check(GlintStyle.of(Float.NaN, Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, Float.NaN, 0xFFFFFFFF, 0F, false, Float.NaN, false, Float.NaN, Float.NaN, GlintBlend.VANILLA, GlintMapping.FORM, null).equals(GlintStyle.DEFAULT), "a non-finite number falls back to its default");
         check(GlintStyle.DEFAULT.isVisible() && !style(0F, 0xFFFFFFFF).isVisible() && !style(1F, 0x00FFFFFF).isVisible(), "no strength or a transparent color draws nothing");
         check(GlintStyle.DEFAULT.intensity() == 1F && GlintStyle.DEFAULT.speed() == 1F && GlintStyle.DEFAULT.scale() == 1F && GlintStyle.DEFAULT.angle() == 10F && GlintStyle.DEFAULT.phase() == 0F && GlintStyle.DEFAULT.color() == 0xFFFFFFFF && !GlintStyle.DEFAULT.deterministic() && GlintStyle.DEFAULT.darkness() == 1F && GlintStyle.DEFAULT.blend() == GlintBlend.VANILLA && GlintStyle.DEFAULT.texture() == null, "the default style is the glint of an enchanted item");
         check(GlintStyle.DEFAULT.faded(1F) == GlintStyle.DEFAULT && GlintStyle.DEFAULT.faded(0.25F).intensity() == 0.5F && !GlintStyle.DEFAULT.faded(0.01F).isVisible() && GlintStyle.DEFAULT.faded(0.25F).speed() == 1F, "a fading form scales the intensity like soft armor does, and a nearly hidden one has no glint");
+
+        /* The tint: the hue turns the color, the rainbow replaces it, and a hue is circular */
+        GlintStyle red = GlintStyle.of(1F, 1F, 1F, 10F, 0F, 0xFFFF0000, 120F, false, 0.25F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle plainRed = GlintStyle.of(1F, 1F, 1F, 10F, 0F, 0x80FF0000, 0F, false, 0.25F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle grey = GlintStyle.of(1F, 1F, 1F, 10F, 0F, 0xFF808080, 90F, false, 0.25F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle rainbow = GlintStyle.of(1F, 1F, 1F, 10F, 0F, 0x80FFFFFF, 0F, true, 0.25F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+
+        check(GlintColor.tint(red, 0D) == 0xFF00FF00 && GlintColor.tint(plainRed, 0D) == 0x80FF0000, "a hue of 120 degrees turns red into green and a hue of 0 changes nothing");
+        check(GlintColor.tint(grey, 0D) == 0xFF808080 && GlintColor.tint(GlintStyle.DEFAULT, 5D) == 0xFFFFFFFF, "a grey or a white has no hue to turn");
+        check(GlintColor.tint(red, 0D) == GlintColor.tint(GlintStyle.of(1F, 1F, 1F, 10F, 0F, 0xFFFF0000, 480F, false, 0.25F, false, 0F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null), 0D), "a hue is circular: 480 degrees is 120");
+        check(GlintColor.tint(rainbow, 0D) == 0x80FF0000 && GlintColor.tint(rainbow, 4D / 3D) == 0x8000FF00 && GlintColor.tint(rainbow, 8D / 3D) == 0x800000FF && GlintColor.tint(rainbow, 4D) == 0x80FF0000, "the rainbow goes through the spectrum at its speed, keeps the alpha of the color and ignores its channels");
+
+        /* The key that takes an image off */
+        check(ModifierLinks.normalize(ModifierLinks.NONE) == null && Link.bbs("glint_test").equals(ModifierLinks.normalize(Link.bbs("glint_test"))) && ModifierLinks.normalize(null) == null, "the key with no image resolves to the default image and any other image stays");
 
         /* The enum and the families */
         check(GlintBlend.fromId("screen") == GlintBlend.SCREEN && GlintBlend.fromId("additive") == GlintBlend.ADDITIVE && GlintBlend.fromId("nonsense") == GlintBlend.VANILLA && GlintBlend.fromId(null) == GlintBlend.VANILLA, "blends are read by id and an unknown one is the vanilla blend");
@@ -80,8 +97,8 @@ public class GlintCheck
         check(GlintClock.speedFactor(true, 0.8D, 2F) == 1.6D && GlintClock.speedFactor(false, 0.8D, 2F) == 1D && GlintClock.speedFactor(false, 0.8D, 1F) == 0.5D, "the speed follows the option of the player, or the vanilla default when not following");
         check(GlintClock.strength(true, 0.4D, 1F) == 0.4F && GlintClock.strength(false, 0.4D, 1F) == 0.75F && GlintClock.strength(true, 0.5D, 2F) == 1F, "the strength follows the option of the player, or the vanilla default when not following");
 
-        GlintStyle wallStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, false, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
-        GlintStyle tickStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, true, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle wallStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, 0F, false, 1F, false, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
+        GlintStyle tickStyle = GlintStyle.of(1F, 1F, 1F, 10F, 2F, 0xFFFFFFFF, 0F, false, 1F, true, 40F, 1F, GlintBlend.VANILLA, GlintMapping.FORM, null);
 
         check(GlintClock.timeMs(wallStyle, 1000L) == 3000L && GlintClock.timeMs(tickStyle, 1000L) == 2000L + 2000L, "the wall clock or the tick of the modifier (50 ms a tick) plus the phase in seconds");
         check(GlintClock.timeMs(tickStyle, 1000L) == GlintClock.timeMs(tickStyle, 999999L), "a deterministic glint does not depend on the wall clock");

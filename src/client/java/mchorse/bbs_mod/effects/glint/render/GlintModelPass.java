@@ -273,7 +273,7 @@ public final class GlintModelPass
 
         UniformScope(GlintStyle style)
         {
-            int tint = style.color();
+            int tint = GlintUniforms.tint(style);
 
             RenderSystem.enableBlend();
             RenderSystem.depthMask(false);

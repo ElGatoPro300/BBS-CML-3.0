@@ -1,31 +1,26 @@
 package mchorse.bbs_mod.modifiers.types.glint;
 
-import mchorse.bbs_mod.bobj.BOBJBone;
-import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.data.model.Model;
-import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
-import mchorse.bbs_mod.modifiers.glint.GlintStyle;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.function.BiConsumer;
@@ -41,6 +36,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public static final IKey SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.speed");
     public static final IKey SCALE = L10n.lang("bbs.ui.transforms.scale");
     public static final IKey ANGLE = L10n.lang("bbs.ui.camera.panels.angle");
+    public static final IKey HUE = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.hue");
+    public static final IKey RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline.rainbow");
+    public static final IKey RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline.rainbow_speed");
     public static final IKey PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.var.shake.phase");
     public static final IKey DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
     public static final IKey GEOMETRY_ONLY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only");
@@ -49,8 +47,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public static final IKey MAPPING = L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping_label");
     public static final IKey SHADER_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.glint.shader_note");
     public static final IKey MAPPING_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping_note");
-    public static final IKey SELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry");
-    public static final IKey SELECT_GEOMETRY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.select_geometry.tooltip");
     public static final IKey GEOMETRY_ONLY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.glint.geometry_only.tooltip");
 
     public final UIColor color;
@@ -59,13 +55,16 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UITrackpad scale;
     public final UITrackpad angle;
     public final UITrackpad phase;
+    public final UITrackpad hue;
+    public final UIToggle rainbow;
+    public final UITrackpad rainbowSpeed;
     public final UIToggle deterministic;
     public final UITrackpad darkness;
     public final UICirculate blend;
     public final UICirculate mapping;
     public final UIToggle geometryOnly;
-    public final UIButton selectGeometry;
     public final UIButton pickTexture;
+    private final UIElement textureRow = new UIElement().h(20);
 
     private GlintModifier glint;
     private boolean suppressColorSync;
@@ -76,19 +75,36 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.color.direction(Direction.LEFT);
 
         this.intensity = this.floatTrackpad("intensity", (m, v) -> m.intensity.set(v));
-        this.intensity.limit(0D, GlintStyle.MAX_INTENSITY);
+        this.intensity.limit(0D);
 
         this.speed = this.floatTrackpad("speed", (m, v) -> m.speed.set(v));
-        this.speed.limit(-GlintStyle.MAX_SPEED, GlintStyle.MAX_SPEED);
 
         this.scale = this.floatTrackpad("scale", (m, v) -> m.scale.set(v));
-        this.scale.limit(GlintStyle.MIN_SCALE, GlintStyle.MAX_SCALE);
 
         this.angle = this.floatTrackpad("angle", (m, v) -> m.angle.set(v));
-        this.angle.limit(-GlintStyle.MAX_ANGLE, GlintStyle.MAX_ANGLE);
 
         this.phase = this.floatTrackpad("phase", (m, v) -> m.phase.set(v));
-        this.phase.limit(-GlintStyle.MAX_PHASE, GlintStyle.MAX_PHASE);
+
+        this.hue = this.floatTrackpad("hue", (m, v) -> m.hue.set(v));
+
+        this.rainbow = new UIToggle(RAINBOW, false, (b) ->
+        {
+            if (this.glint == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("rainbow", b.getValue());
+            }
+            else
+            {
+                this.glint.rainbow.set(b.getValue());
+            }
+        });
+
+        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
 
         this.darkness = this.floatTrackpad("darkness", (m, v) -> m.darkness.set(v));
         this.darkness.limit(0D, 1D);
@@ -158,6 +174,29 @@ public class UIGlintModifierPanel extends UIModifierPanel
             });
         });
 
+        /* The image goes back to the one of vanilla: the stored image is cleared, a keyed one gets a key with no image */
+        UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
+        {
+            if (this.glint == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.clearLink(GlintModifier.TEXTURE);
+            }
+            else
+            {
+                this.glint.texture.set(null);
+            }
+        });
+
+        clearTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+        this.pickTexture.relative(this.textureRow).xy(0, 0).w(1F, -22).h(20);
+        clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
+        this.textureRow.add(this.pickTexture, clearTexture);
+
         /* Not keyed: it only says which limbs the glint of the Form scope reaches */
         this.geometryOnly = new UIToggle(GEOMETRY_ONLY, true, (b) ->
         {
@@ -167,11 +206,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
             }
         });
         this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
-
-        /* Below the bone tree of the Limb scope: checks the limbs that have geometry (a BOBJ model: weights) */
-        this.selectGeometry = new UIButton(SELECT_GEOMETRY, (b) -> this.selectLimbs(this::hasGeometry));
-        this.selectGeometry.tooltip(SELECT_GEOMETRY_TOOLTIP);
-        this.setLimbFooter(this.selectGeometry);
 
         this.mountLayout();
     }
@@ -206,6 +240,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.addTypeControl(UIModifierSections.section(
             "glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.color),
+            UI.labelRow(HUE, this.hue),
+            this.rainbow,
+            UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed),
             UI.labelRow(INTENSITY, this.intensity),
             UI.labelRow(SPEED, this.speed),
             UI.labelRow(SCALE, this.scale),
@@ -216,7 +253,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "glint.look", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false,
-            this.pickTexture,
+            this.textureRow,
             UI.labelRow(MAPPING, this.mapping),
             UI.labelRow(DARKNESS, this.darkness),
             UI.labelRow(BLEND, this.blend)
@@ -234,43 +271,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
     protected void onLimbTreeRemoved()
     {
         this.geometryOnly.setVisible(true);
-    }
-
-    /** Whether a limb target of the tree draws something: cubes or meshes, or for a BOBJ model, weights on the mesh. */
-    private boolean hasGeometry(String target)
-    {
-        ModelInstance instance = this.selectedLimbForm() == null ? null : ModifierLimbTreeFiller.modelOf(this.selectedLimbForm());
-
-        if (instance == null)
-        {
-            return false;
-        }
-
-        String prefix = this.selectedLimbPrefix();
-        String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
-
-        if (instance.model instanceof Model cubic)
-        {
-            for (ModelGroup group : cubic.getAllGroups())
-            {
-                if (local.equals(LimbTarget.boneId(group.id)))
-                {
-                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
-                }
-            }
-        }
-        else if (instance.model instanceof BOBJModel bobj)
-        {
-            for (BOBJBone bone : bobj.getAllBOBJBones())
-            {
-                if (local.equals(LimbTarget.boneId(bone.name)))
-                {
-                    return bobj.boneDeformsMesh(bone.index);
-                }
-            }
-        }
-
-        return false;
     }
 
     @Override
@@ -305,6 +305,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.angle.setValue(this.read("angle", this.glint.angle.get()));
         this.phase.setValue(this.read("phase", this.glint.phase.get()));
         this.geometryOnly.setValue(this.glint.geometryOnly.get());
+        this.hue.setValue(this.read("hue", this.glint.hue.get()));
+        this.rainbow.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow", this.glint.rainbow.get()) : this.glint.rainbow.get());
+        this.rainbowSpeed.setValue(this.read("rainbow_speed", this.glint.rainbowSpeed.get()));
         this.darkness.setValue(this.read("darkness", this.glint.darkness.get()));
         this.blend.setValue(GlintBlend.fromId(this.glint.blend.get()).ordinal());
         this.mapping.setValue(GlintMapping.fromId(this.glint.mapping.get()).ordinal());

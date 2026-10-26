@@ -125,9 +125,8 @@ public final class ModifierScopeWeights
     }
 
     /**
-     * Scope channels must not inherit {@link KeyframeChannel}'s hold of the
-     * <em>first</em> key backward: a lone Form key later in the clip would
-     * otherwise force {@code wForm=1} on earlier Limb-only ticks.
+     * Scope channels hold their <em>first</em> key backward like every other channel: a lone key is the value of the
+     * whole timeline, and only a second key makes it change.
      */
     private static float resolveScopeChannel(
         ModifierKeyframeContext context,
@@ -137,21 +136,6 @@ public final class ModifierScopeWeights
         float fallback
     )
     {
-        if (maps != null && path != null && !path.isEmpty())
-        {
-            KeyframeChannel<?> channel = maps.get(path);
-
-            if (channel != null && !channel.isEmpty())
-            {
-                float firstTick = channel.getKeyframes().get(0).getTick();
-
-                if (tick < firstTick)
-                {
-                    return clamp01(fallback);
-                }
-            }
-        }
-
         return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, fallback));
     }
 

@@ -74,7 +74,7 @@ public final class GlintContext
             return;
         }
 
-        int tint = style.color();
+        int tint = GlintUniforms.tint(style);
 
         previousAlpha = RenderSystem.getShaderGlintAlpha();
         previousColor = RenderSystem.getShaderColor().clone();

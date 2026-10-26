@@ -114,7 +114,7 @@ public final class ModifierKeyframeResolver
         @SuppressWarnings("unchecked")
         Link result = ((KeyframeChannel<Link>) raw).interpolate(tick, stored);
 
-        return result != null ? result : stored;
+        return result != null ? ModifierLinks.normalize(result) : stored;
     }
 
     /* -------------------------------------------------------------------

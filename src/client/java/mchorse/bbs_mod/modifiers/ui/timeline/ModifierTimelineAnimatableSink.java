@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -221,6 +223,73 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     public void writeLink(String paramId, Link value)
     {
         this.insertValue(paramId, value);
+    }
+
+    @Override
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public void clearLink(String paramId)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return;
+        }
+
+        String path = this.resolveWritePath(paramId);
+        KeyframeChannel channel = path.isEmpty() ? null : this.maps.get(path);
+
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        float tick = this.activeTick();
+        int index = -1;
+
+        for (int i = 0; i < channel.getKeyframes().size(); i++)
+        {
+            if (Math.abs(((Keyframe) channel.getKeyframes().get(i)).getTick() - tick) < 0.001F)
+            {
+                index = i;
+            }
+        }
+
+        /* Other keys remain, or there is no key at this tick: the image goes by a key of its own */
+        if (index < 0 || channel.getKeyframes().size() > 1)
+        {
+            this.writeLink(paramId, ModifierLinks.NONE);
+
+            return;
+        }
+
+        boolean singleShot = !this.batching;
+        boolean useCacheSubmit = this.keyframes != null;
+
+        if (singleShot && useCacheSubmit)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+
+        if (useCacheSubmit)
+        {
+            this.keyframes.ensureCachedChannels(List.of(channel));
+        }
+
+        channel.remove(index, !useCacheSubmit);
+
+        if (useCacheSubmit)
+        {
+            this.keyframes.triggerChange();
+        }
+
+        if (singleShot)
+        {
+            if (useCacheSubmit)
+            {
+                this.keyframes.submitKeyframes();
+            }
+
+            this.afterCommit.run();
+        }
     }
 
     @Override

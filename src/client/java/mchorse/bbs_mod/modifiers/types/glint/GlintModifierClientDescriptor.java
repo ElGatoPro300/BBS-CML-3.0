@@ -73,6 +73,12 @@ public class GlintModifierClientDescriptor implements IModifierClientDescriptor
                 return L10n.lang("bbs.ui.forms.editors.modifiers.var.color.color_b");
             case "color_a":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A;
+            case "hue":
+                return UIGlintModifierPanel.HUE;
+            case "rainbow":
+                return UIGlintModifierPanel.RAINBOW;
+            case "rainbow_speed":
+                return UIGlintModifierPanel.RAINBOW_SPEED;
             case "darkness":
                 return UIGlintModifierPanel.DARKNESS;
             case GlintModifier.TEXTURE:

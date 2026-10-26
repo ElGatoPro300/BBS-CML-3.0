@@ -1,6 +1,11 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
@@ -10,6 +15,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -26,6 +32,8 @@ import mchorse.bbs_mod.modifiers.ui.timeline.ModifierCompanionFoldPolicy;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
@@ -34,7 +42,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -63,12 +70,15 @@ public abstract class UIModifierPanel extends UIElement
     public final UITrackpad envelope;
     public final UIButton scopeButton;
     public final UIModifierComponentMaskSection componentMask;
-    public final UILabel limbsLabel;
+    public final UISection limbSection;
     public final UIBoneTreeList bones;
     public final UIModifierLimbSelector limbSelector;
 
-    /** Extra controls a type shows right below the bone tree of the Limb scope (see {@link #setLimbFooter}). */
-    private UIElement limbFooter;
+    /** Whether the bones that the form hides are listed in the tree (the eye of the widget). */
+    private boolean showHiddenBones;
+
+    /** The scroll of the inspector to put back after a change of the bone tree, which must not move it. */
+    private double pendingScroll = Double.NaN;
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
@@ -166,24 +176,58 @@ public abstract class UIModifierPanel extends UIElement
         this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginAddBinding());
         this.replayBindings = new UIModifierReplayBindingsSection();
 
-        this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
-        this.bones = new UIBoneTreeList((selected) ->
+        this.bones = new UIBoneTreeList((selected) -> this.keepScroll(() ->
         {
             this.writeTargets(selected);
             this.refreshLimbWeightChrome();
             this.onLimbSelectionChanged();
-        });
+        }));
         this.bones.checks();
-        this.bones.rowFocus((id) ->
+        this.bones.rowFocus((id) -> this.keepScroll(() ->
         {
             this.refreshLimbWeightChrome();
             this.onLimbSelectionChanged();
-        });
+        }));
         this.bones.background();
         this.bones.context(this::fillBoneContextMenu);
         this.limbSelector = new UIModifierLimbSelector(
-            this.bones, UIStringList.DEFAULT_HEIGHT * BONE_ROWS, this::onLimbNodeSelected
+            this.bones, UIStringList.DEFAULT_HEIGHT * BONE_ROWS, this::onLimbNodeSelected, new UIModifierLimbSelector.Actions()
+            {
+                @Override
+                public void hiddenBones(boolean shown)
+                {
+                    UIModifierPanel.this.showHiddenBones = shown;
+                    UIModifierPanel.this.keepScroll(UIModifierPanel.this::fillBoneTree);
+                }
+
+                @Override
+                public void selectAll()
+                {
+                    UIModifierPanel.this.keepScroll(() -> UIModifierPanel.this.selectLimbs((id) -> UIModifierPanel.this.isBoneRow(id) || UIModifierPanel.this.isLimbChecked(id)));
+                }
+
+                @Override
+                public void deselectAll()
+                {
+                    UIModifierPanel.this.keepScroll(() -> UIModifierPanel.this.selectLimbs((id) -> !UIModifierPanel.this.isBoneRow(id) && UIModifierPanel.this.isLimbChecked(id)));
+                }
+
+                @Override
+                public void selectGeometry()
+                {
+                    UIModifierPanel.this.keepScroll(() -> UIModifierPanel.this.selectLimbs((id) -> UIModifierPanel.this.isLimbChecked(id) || UIModifierPanel.this.isBoneRow(id) && UIModifierPanel.this.hasGeometry(id)));
+                }
+
+                @Override
+                public void deselectGeometry()
+                {
+                    UIModifierPanel.this.keepScroll(() -> UIModifierPanel.this.selectLimbs((id) -> UIModifierPanel.this.isLimbChecked(id) && !(UIModifierPanel.this.isBoneRow(id) && UIModifierPanel.this.hasGeometry(id))));
+                }
+            }
         );
+
+        /* The tree and its buttons are a foldable section of their own, titled like the scope */
+        this.limbSection = UIModifierSections.section("limbs", UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS, true, this.limbSelector);
 
         this.limbWeight = new UITrackpad((v) -> this.writeFocusedLimbWeight(v.floatValue()));
         this.limbWeight.limit(0D, 1D);
@@ -417,29 +461,107 @@ public abstract class UIModifierPanel extends UIElement
 
         if (wantLimb)
         {
-            this.addAfter(after, this.limbsLabel);
-            this.addAfter(this.limbsLabel, this.limbSelector);
-            this.limbsLabel.setVisible(true);
-            this.limbSelector.setVisible(true);
-
-            if (this.limbFooter != null)
-            {
-                this.addAfter(this.limbSelector, this.limbFooter);
-                this.limbFooter.setVisible(true);
-            }
+            this.addAfter(after, this.limbSection);
+            this.limbSection.setVisible(true);
 
             this.mountLimbWeightRow();
             this.onLimbTreeMounted();
         }
     }
 
-    /**
-     * A type panel may show controls right below the bone tree of the Limb scope (a button that picks limbs by a
-     * property, say). Call it from the constructor, before {@link #mountLayout}.
-     */
-    protected final void setLimbFooter(UIElement footer)
+    /** Whether a row of the tree is a bone of the model (not the {@code self} row of the form, nor a target that was lost). */
+    private boolean isBoneRow(String target)
     {
-        this.limbFooter = footer;
+        String prefix = this.selectedLimbPrefix();
+        String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
+
+        return local.startsWith(LimbTarget.LIMB_SEGMENT + "/") && !this.bones.isOrphan(target);
+    }
+
+    /** Whether a bone of the tree draws something: cubes or meshes, or for a BOBJ model, weights on the mesh. */
+    private boolean hasGeometry(String target)
+    {
+        ModelInstance instance = this.selectedLimbForm() == null ? null : ModifierLimbTreeFiller.modelOf(this.selectedLimbForm());
+
+        if (instance == null)
+        {
+            return false;
+        }
+
+        String prefix = this.selectedLimbPrefix();
+        String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
+
+        if (instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (local.equals(LimbTarget.boneId(group.id)))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getAllBOBJBones())
+            {
+                if (local.equals(LimbTarget.boneId(bone.name)))
+                {
+                    return bobj.boneDeformsMesh(bone.index);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private UIScrollView scrollOwner()
+    {
+        for (UIElement node = this.getParent(); node != null; node = node.getParent())
+        {
+            if (node instanceof UIScrollView view)
+            {
+                return view;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Runs a change of the bone tree and puts the scroll of the inspector back where it was: the layout that follows a
+     * change would otherwise clamp it while the content is measured again, which sent the panel to the top.
+     */
+    private void keepScroll(Runnable change)
+    {
+        UIScrollView view = this.scrollOwner();
+        double before = view == null ? Double.NaN : view.scroll.getScroll();
+
+        change.run();
+
+        if (view != null)
+        {
+            view.scroll.setScroll(before);
+            this.pendingScroll = before;
+        }
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (!Double.isNaN(this.pendingScroll))
+        {
+            UIScrollView view = this.scrollOwner();
+
+            if (view != null)
+            {
+                view.scroll.setScroll(this.pendingScroll);
+            }
+
+            this.pendingScroll = Double.NaN;
+        }
+
+        super.render(context);
     }
 
     /** @return the form of the node picked in the tree of the Limb scope, or {@code null} */
@@ -518,7 +640,7 @@ public abstract class UIModifierPanel extends UIElement
         boolean channelOverlay = scope.isChannelOverlay();
         boolean clipScope = scope == ModifierScope.CLIP;
         boolean wantLimb = scope == ModifierScope.LIMB;
-        boolean hasLimb = this.limbsLabel.getParent() == this;
+        boolean hasLimb = this.limbSection.getParent() == this;
         boolean hasReplayAdd = this.addReplayBinding.getParent() == this;
         boolean hasBindings = this.replayBindings.getParent() == this;
         boolean hasScopeRow = this.scopeRow != null && this.scopeRow.getParent() == this;
@@ -1102,13 +1224,7 @@ public abstract class UIModifierPanel extends UIElement
     private void removeLimbChrome()
     {
         this.onLimbTreeRemoved();
-        this.limbsLabel.removeFromParent();
-        this.limbSelector.removeFromParent();
-
-        if (this.limbFooter != null)
-        {
-            this.limbFooter.removeFromParent();
-        }
+        this.limbSection.removeFromParent();
 
         this.limbWeightRow.removeFromParent();
     }
@@ -1117,21 +1233,15 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.limbWeightRow.removeFromParent();
 
-        if (!this.shouldOfferCompactLimbWeight() || this.limbSelector.getParent() != this)
+        if (!this.shouldOfferCompactLimbWeight() || this.limbSection.getParent() != this)
         {
             this.limbWeightRow.setVisible(false);
 
             return;
         }
 
-        this.addAfter(this.limbChromeEnd(), this.limbWeightRow);
+        this.addAfter(this.limbSection, this.limbWeightRow);
         this.refreshLimbWeightChrome();
-    }
-
-    /** The last element of the bone tree chrome: the footer of the type, or the tree. */
-    private UIElement limbChromeEnd()
-    {
-        return this.limbFooter != null && this.limbFooter.getParent() == this ? this.limbFooter : this.limbSelector;
     }
 
     /**
@@ -1174,13 +1284,13 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         boolean offer = this.shouldOfferCompactLimbWeight()
-            && this.limbSelector.getParent() == this;
+            && this.limbSection.getParent() == this;
         String focus = this.bones.getFocusedId();
         boolean checked = offer && !focus.isEmpty() && this.isLimbChecked(focus);
 
-        if (offer && this.limbWeightRow.getParent() != this && this.limbSelector.getParent() == this)
+        if (offer && this.limbWeightRow.getParent() != this && this.limbSection.getParent() == this)
         {
-            this.addAfter(this.limbChromeEnd(), this.limbWeightRow);
+            this.addAfter(this.limbSection, this.limbWeightRow);
         }
 
         if (!offer && this.limbWeightRow.getParent() == this)
@@ -1321,7 +1431,8 @@ public abstract class UIModifierPanel extends UIElement
                 node == null ? null : node.form(),
                 this.limbNodePrefix,
                 targets,
-                ModifierLimbTreeFiller.resolveTree(this.form)
+                ModifierLimbTreeFiller.resolveTree(this.form),
+                this.showHiddenBones
             );
             this.applySinkBoneChecks();
         }
@@ -1393,7 +1504,7 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.limbNodePrefix = node.prefix();
         this.bones.clearFocus();
-        this.fillBoneTree();
+        this.keepScroll(this::fillBoneTree);
     }
 
     /**

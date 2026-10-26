@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
@@ -35,6 +37,11 @@ public class GlintModifier extends Modifier implements IGlintModifier
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
     public final ValueFloat colorB = new ValueFloat("color_b", 1F, 0F, 1F);
     public final ValueFloat colorA = new ValueFloat("color_a", 1F, 0F, 1F);
+    /** Turns the hue of the color, in degrees; animated from 0 to 360 it goes through the whole spectrum. */
+    public final ValueFloat hue = new ValueFloat("hue", 0F, -GlintStyle.MAX_HUE, GlintStyle.MAX_HUE);
+    /** The tint goes through every hue by itself (held between keys). */
+    public final ValueBoolean rainbow = new ValueBoolean("rainbow", false);
+    public final ValueFloat rainbowSpeed = new ValueFloat("rainbow_speed", GlintStyle.DEFAULT_RAINBOW_SPEED, -GlintStyle.MAX_SPEED, GlintStyle.MAX_SPEED);
     /** Follow the tick of the modifier instead of the wall clock. Animatable (held between keys). */
     public final ValueBoolean deterministic = new ValueBoolean("deterministic", false);
     public final ValueFloat darkness = new ValueFloat("darkness", GlintStyle.DEFAULT_DARKNESS, 0F, 1F);
@@ -58,6 +65,9 @@ public class GlintModifier extends Modifier implements IGlintModifier
         this.add(this.colorG);
         this.add(this.colorB);
         this.add(this.colorA);
+        this.add(this.hue);
+        this.add(this.rainbow);
+        this.add(this.rainbowSpeed);
         this.add(this.deterministic);
         this.add(this.darkness);
         this.add(this.blend);
@@ -114,6 +124,9 @@ public class GlintModifier extends Modifier implements IGlintModifier
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "angle", tick, this.angle.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "phase", tick, this.phase.get()),
             color,
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "hue", tick, this.hue.get()),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow", tick, this.rainbow.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
             tick,
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "darkness", tick, this.darkness.get()),
@@ -135,13 +148,38 @@ public class GlintModifier extends Modifier implements IGlintModifier
             return;
         }
 
-        LimbReach reach = LimbReach.of(this, env, target.prefix());
+        GlintStyle style = this.style(env.keyContext(), env.maps(), env.tick());
 
-        if (reach.isNone())
+        /* A host with no keys (the form editor) reads the scope that is stored */
+        if (env.maps() == null || env.keyContext() == ModifierKeyframeContext.FORM_DEFAULTS)
         {
+            this.contribute(target, style, LimbReach.of(this, env, target.prefix()));
+
             return;
         }
 
-        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.geometryOnly.get());
+        /* The scope is animatable, as in the Shake: the form and the limbs each have a weight (the stored scope when nothing is
+         * keyed), and a glint with both weights reaches the form and its limbs, each in proportion */
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+        float form = ModifierScopeWeights.resolveForm(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
+        float limb = ModifierScopeWeights.resolveLimb(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
+
+        if (form > epsilon)
+        {
+            this.contribute(target, style.weighted(form), LimbReach.of(this, env, target.prefix(), ModifierScope.FORM));
+        }
+
+        if (limb > epsilon)
+        {
+            this.contribute(target, style.weighted(limb), LimbReach.of(this, env, target.prefix(), ModifierScope.LIMB));
+        }
+    }
+
+    private void contribute(GlintTarget target, GlintStyle style, LimbReach reach)
+    {
+        if (!reach.isNone())
+        {
+            target.table().contribute(style, reach.limbs(), reach.whole(), this.geometryOnly.get());
+        }
     }
 }

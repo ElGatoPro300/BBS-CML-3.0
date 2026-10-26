@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -72,14 +71,6 @@ public final class ModifierAmountScopeMti
         }
 
         KeyframeChannel<Float> amountChannel = (KeyframeChannel<Float>) raw;
-        Keyframe<Float> first = amountChannel.getKeyframes().get(0);
-
-        if (tick < first.getTick())
-        {
-            /* Match amount hold + scope pre-first fallback (not product-at-first). */
-            return classicProduct(context, maps, instanceId, tick, amountFallback, filter, form);
-        }
-
         KeyframeSegment<Float> segment = amountChannel.findSegment(tick);
 
         if (segment == null)

@@ -745,6 +745,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.softness");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_INVERT = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.invert");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_ANCHOR_BOTTOM = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.anchor_bottom");
+    public static final IKey FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE = L10n.lang("bbs.ui.forms.editors.modifiers.clear_texture");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.show_hidden");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.hide_hidden");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SELECT_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.limb.select_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_DESELECT_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.limb.deselect_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.limb.select_geometry");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_DESELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.limb.deselect_geometry");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline.section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_R = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_r");

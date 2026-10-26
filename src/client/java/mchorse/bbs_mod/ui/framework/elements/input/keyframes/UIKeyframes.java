@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.Operation;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -64,6 +65,9 @@ public class UIKeyframes extends UIElement
 
     public final UIPosePendingKeyframe posePending = new UIPosePendingKeyframe(this);
     public boolean anchorKeepWorld = true;
+
+    /** The value of a key of an image track that takes the image off, or {@code null} when the track has no such value (it shows an X in the editor of the key). */
+    public Link defaultLink;
 
     private boolean selecting;
     private boolean navigating;

@@ -21,6 +21,15 @@ public interface ModifierAnimatableSink
     {
     }
 
+    /**
+     * Takes the image of a keyed track off at the tick of the sink: when that key is the only one of the track it is removed
+     * (the track falls back to the default image); with other keys around it, it becomes a key with no image. No-op for a
+     * host with no keys.
+     */
+    default void clearLink(String paramId)
+    {
+    }
+
     float readFloat(String paramId, float formDefault);
 
     /** Maps for pair-aware scope fallbacks; {@code null} when not timeline-backed. */

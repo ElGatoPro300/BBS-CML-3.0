@@ -68,6 +68,13 @@ public class GlintModifierType implements IModifierType
         return GlintVariables.ALL;
     }
 
+    /** The scope is animatable, like the Shake's: the form and the limbs each get a keyed weight. */
+    @Override
+    public boolean supportsKeyedScopeWeights()
+    {
+        return true;
+    }
+
     @Override
     public List<ModifierScope> getSupportedScopes()
     {

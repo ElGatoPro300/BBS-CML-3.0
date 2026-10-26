@@ -41,7 +41,15 @@ public record LimbReach(boolean whole, List<String> limbs)
      */
     public static LimbReach of(Modifier modifier, ModifierEnv env, String prefix)
     {
-        ModifierScope scope = modifier.targetFilter.getScope();
+        return of(modifier, env, prefix, modifier.targetFilter.getScope());
+    }
+
+    /**
+     * @param scope the scope to read the reach as, which is not the stored one when the scope of the modifier is keyed (a
+     *              modifier with a weight on both scopes at once reaches the form and its limbs)
+     */
+    public static LimbReach of(Modifier modifier, ModifierEnv env, String prefix, ModifierScope scope)
+    {
 
         if (scope == ModifierScope.FORM)
         {

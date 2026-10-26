@@ -25,6 +25,9 @@ public final class GlintVariables
         variable("color_g", ValueType.FLOAT, 1D, COLOR_PREFIX + "color_g", COLOR_PREFIX + "channel.description"),
         variable("color_b", ValueType.FLOAT, 1D, COLOR_PREFIX + "color_b", COLOR_PREFIX + "channel.description"),
         variable("color_a", ValueType.FLOAT, 1D, "bbs.ui.forms.editors.modifiers.var.outline.color_a", COLOR_PREFIX + "channel.description"),
+        variable("hue", ValueType.FLOAT, 0D, COLOR_PREFIX + "hue", PREFIX + "hue.description"),
+        variable("rainbow", ValueType.BOOL, 0D, "bbs.ui.forms.editors.modifiers.var.outline.rainbow", PREFIX + "rainbow.description"),
+        variable("rainbow_speed", ValueType.FLOAT, GlintStyle.DEFAULT_RAINBOW_SPEED, "bbs.ui.forms.editors.modifiers.var.outline.rainbow_speed", PREFIX + "rainbow_speed.description"),
         variable("deterministic", ValueType.BOOL, 0D, "bbs.ui.camera.panels.deterministic", PREFIX + "deterministic.description"),
         variable("darkness", ValueType.FLOAT, GlintStyle.DEFAULT_DARKNESS, PREFIX + "darkness", PREFIX + "darkness.description"),
         variable("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", COLOR_PREFIX + "enabled.description")

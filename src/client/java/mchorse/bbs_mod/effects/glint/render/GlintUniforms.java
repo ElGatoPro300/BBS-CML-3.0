@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
+import mchorse.bbs_mod.modifiers.glint.GlintColor;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
@@ -36,6 +37,12 @@ public final class GlintUniforms
             .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
             .rotateZ(GlintClock.rotation(style.angle()))
             .scale(family.scale(style.scale()));
+    }
+
+    /** @return the tint of the draw (packed ARGB): the color of the style with its hue and the rainbow at this moment */
+    public static int tint(GlintStyle style)
+    {
+        return GlintColor.tint(style, GlintClock.timeMs(style, Util.getMeasuringTimeMs()) / 1000D);
     }
 
     /** @return the glint alpha (the strength) of the draw */

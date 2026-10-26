@@ -16,11 +16,13 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.HashSet;
@@ -64,6 +66,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             });
         }
     });
+    private final UIElement textureRow = new UIElement().h(20);
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
     public UIColorMaskModifierPanel()
@@ -98,6 +101,29 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.strength.limit(0D, 1D);
         this.invert = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_INVERT, "invert", (m, v) -> m.invert.set(v));
         this.anchorBottom = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_ANCHOR_BOTTOM, "anchor_bottom", (m, v) -> m.anchorBottom.set(v));
+
+        /* The X takes the image off: the stored image is cleared, a keyed one loses its key or becomes a key with no image */
+        UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
+        {
+            if (this.color == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.clearLink(ColorMaskModifier.TEXTURE);
+            }
+            else
+            {
+                this.color.texture.set(null);
+            }
+        });
+
+        clearTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+        this.pickTexture.relative(this.textureRow).xy(0, 0).w(1F, -22).h(20);
+        clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
+        this.textureRow.add(this.pickTexture, clearTexture);
 
         this.mountLayout();
     }
@@ -165,7 +191,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         ));
         /* The image of the Texture shape: reachable always, open by default only when the shape is the texture */
         this.addTypeControl(UIModifierSections.section(
-            "color.mask.texture", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false, this.pickTexture
+            "color.mask.texture", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false, this.textureRow
         ));
         this.addTypeControl(UIModifierSections.section(
             "color.mask.combine", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_MASK, true,
