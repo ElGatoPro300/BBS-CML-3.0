@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.importers;
 
+import mchorse.bbs_mod.importers.types.FilmProjectImporter;
 import mchorse.bbs_mod.importers.types.GIFImporter;
 import mchorse.bbs_mod.importers.types.IImporter;
 import mchorse.bbs_mod.importers.types.OldSkinImporter;
@@ -33,6 +34,7 @@ public class Importers
 
     static
     {
+        importers.add(new FilmProjectImporter());
         importers.add(new SceneImporter());
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_JPEG, ".jpg", ".jpeg"));
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_WEBP, ".webp"));

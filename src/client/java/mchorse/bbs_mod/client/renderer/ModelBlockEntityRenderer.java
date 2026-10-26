@@ -31,7 +31,6 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -187,7 +186,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 MatrixStackUtils.applyTransform(matrices, applied);
 
-                int lightAbove = LevelRenderer.getLightCoords(entity.getLevel(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
+                int lightAbove = BBSRendering.resolveModelBlockLight(entity);
                 Camera camera = mc.gameRenderer.getMainCamera();
 
                 GlStateManager._enableDepthTest();

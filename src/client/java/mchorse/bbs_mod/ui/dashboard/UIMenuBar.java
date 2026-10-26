@@ -12,6 +12,8 @@ import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
+import mchorse.bbs_mod.ui.film.project.FilmProjectActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -278,6 +280,14 @@ public class UIMenuBar extends UIElement
         }
 
         menu.action(new UISubmenu(Icons.TIME, UIKeys.MENU_RECENT, this::recentMenu));
+        UIFilmPanel film = this.dashboard.getPanels().panel instanceof UIFilmPanel active
+            ? active : this.dashboard.getPanel(UIFilmPanel.class);
+        if (film != null)
+        {
+            if (this.dashboard.getPanels().panel == film && film.getData() != null)
+                this.row(menu, Icons.UPLOAD, UIKeys.FILM_PROJECT_EXPORT, () -> FilmProjectActions.exportProject(film));
+            this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));
+        }
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
     }
 
@@ -394,6 +404,8 @@ public class UIMenuBar extends UIElement
             if (film.getData() != null)
             {
                 this.appendActions(menu, film::fillToolsMenu);
+                this.row(menu, Icons.TIME, UIKeys.FILM_WORK_LOG, () ->
+                    UIOverlay.addOverlay(this.getContext(), new UIFilmWorkLogOverlay(film.getData()), 360, 0.6F));
                 this.checkRow(menu, BBSSettings.editorLoop.get(),
                     UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get()));
             }

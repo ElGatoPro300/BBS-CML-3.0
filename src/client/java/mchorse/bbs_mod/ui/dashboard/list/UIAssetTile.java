@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.ui.film.thumbnails.FilmThumbnailEntry;
+import mchorse.bbs_mod.ui.film.thumbnails.FilmThumbnailView;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -11,6 +14,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.repos.IRepository;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -69,6 +73,18 @@ public class UIAssetTile extends UIElement
     public DataPath getPath()
     {
         return this.path;
+    }
+
+    public UIAssetTile filmThumbnail(IRepository<? extends ValueGroup> repository, String id)
+    {
+        if (repository != null && !this.path.folder)
+        {
+            FilmThumbnailEntry entry = new FilmThumbnailEntry(repository, id);
+            FilmThumbnailView image = new FilmThumbnailView(entry::get);
+            image.relative(this).xy(PAD, PAD).w(1F, -PAD * 2).h(1F, -NAME_H - PAD * 2);
+            this.add(image);
+        }
+        return this;
     }
 
     /** Lay a surface's neutral tone down and wash it with the primary when colored. */

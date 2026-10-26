@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
@@ -24,6 +25,8 @@ public class UITextureExtractOverlayPanel extends UIOverlayPanel
     public UITextureExtractOverlayPanel(Link link, Pixels pixels)
     {
         super(UIKeys.TEXTURES_EXTRACT_FRAMES_TITLE);
+
+        this.resizable(260, 180);
 
         this.title.tooltip(UIKeys.TEXTURES_EXTRACT_FRAMES_TOOLTIP);
 
@@ -56,10 +59,12 @@ public class UITextureExtractOverlayPanel extends UIOverlayPanel
             }
         });
 
-        this.content.column(UIConstants.MARGIN).vertical().stretch().padding(UIConstants.SCROLL_PADDING);
-        this.content.add(UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_FRAMES), this.frames);
-        this.content.add(UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_RESOLUTION).marginTop(UIConstants.SECTION_GAP), this.frameWidth, this.frameHeight);
-        this.content.add(UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_STEP).marginTop(UIConstants.SECTION_GAP), this.frameStepX, this.frameStepY);
-        this.content.add(this.extract.marginTop(UIConstants.SECTION_GAP));
+        UIScrollView fields = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING,
+            UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_FRAMES), this.frames,
+            UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_RESOLUTION).marginTop(UIConstants.SECTION_GAP), this.frameWidth, this.frameHeight,
+            UI.label(UIKeys.TEXTURES_EXTRACT_FRAMES_STEP).marginTop(UIConstants.SECTION_GAP), this.frameStepX, this.frameStepY,
+            this.extract.marginTop(UIConstants.SECTION_GAP));
+        fields.full(this.content);
+        this.content.add(fields);
     }
 }

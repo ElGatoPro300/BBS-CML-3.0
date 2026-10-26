@@ -268,6 +268,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.translate.set(0F, 0F, 0F);
                 poseT.scale.set(1F, 1F, 1F);
                 poseT.resetRotation();
+                poseT.rotate2.zero();
             });
             this.refillTransform();
         }
@@ -356,6 +357,12 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.y += dy;
                 poseT.scale.z += dz;
             });
+        }
+
+        @Override
+        protected void editSecondaryRotation(Consumer<Transform> edit)
+        {
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), edit::accept);
         }
 
         @Override

@@ -254,13 +254,6 @@ public class UIScreen extends Screen implements IFileDropListener
     {
         if (this.menu != null)
         {
-            if (!FFMpegUtils.checkFFMPEG())
-            {
-                this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
-
-                return;
-            }
-
             File directory = null;
             boolean open = true;
 
@@ -294,7 +287,14 @@ public class UIScreen extends Screen implements IFileDropListener
             {
                 if (importer.canImport(context))
                 {
+                    if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
+                    {
+                        this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
+                        return;
+                    }
                     importer.importFiles(context);
+
+                    if (importer.reportsCompletion()) return;
 
                     if (open)
                     {

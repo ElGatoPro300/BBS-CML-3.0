@@ -61,6 +61,26 @@ public class DockStackTabs extends UIElement
         return this.anchorPanelId;
     }
 
+    /** A tab midpoint chooses before/after; empty strip space appends at the end. */
+    public TabInsertion getInsertionAt(int mouseX)
+    {
+        int x = this.area.x - this.scrollOffset;
+        int[] widths = this.calculateTabWidths(Batcher2D.getDefaultTextRenderer());
+        for (int i = 0; i < widths.length; i++)
+        {
+            if (mouseX < x + widths[i])
+            {
+                boolean before = mouseX < x + widths[i] / 2;
+                return new TabInsertion(this.panelIds.get(i), before, before ? x : x + widths[i]);
+            }
+            x += widths[i];
+        }
+        return new TabInsertion(this.panelIds.get(this.panelIds.size() - 1), false, x);
+    }
+
+    public record TabInsertion(String panelId, boolean before, int markerX)
+    {}
+
     public void configure(DockStackInfo info)
     {
         this.anchorPanelId = info.getAnchorPanelId();
@@ -223,6 +243,12 @@ public class DockStackTabs extends UIElement
             x += w;
         }
 
+        if (this.dockLayout.getDragController().getInsertionTabs() == this)
+        {
+            int markerX = this.getInsertionAt(context.mouseX).markerX();
+            markerX = Math.max(this.area.x + 1, Math.min(this.area.ex() - DRAG_HANDLE_INSET - 1, markerX));
+            context.batcher.box(markerX - 1, y, markerX + 1, ey, this.dockLayout.getHost().getDockTabAccent());
+        }
         context.batcher.unclip(context);
         super.render(context);
     }

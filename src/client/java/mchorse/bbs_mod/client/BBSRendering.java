@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -41,6 +42,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -670,6 +672,20 @@ public class BBSRendering
         BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
         return LevelRenderer.getLightCoords(entity.getWorld(), pos);
+    }
+
+    /** World and editor previews sample the same position, including the model-block offset. */
+    public static int resolveModelBlockLight(ModelBlockEntity entity)
+    {
+        if (entity == null || entity.getLevel() == null)
+        {
+            return LightTexture.pack(15, 15);
+        }
+
+        Transform transform = entity.getProperties().getTransform();
+        BlockPos pos = entity.getBlockPos().offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
+
+        return LevelRenderer.getLightCoords(entity.getLevel(), pos);
     }
 
     /**
