@@ -12,6 +12,9 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
+    public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_WORK_LOG = L10n.lang("bbs.ui.film.work_log");
     public static final IKey STORAGE_HELP = L10n.lang("bbs.ui.storage.help");
     public static final IKey STORAGE_ACTIVE = L10n.lang("bbs.ui.storage.active");
     public static final IKey STORAGE_LOCAL = L10n.lang("bbs.ui.storage.local");

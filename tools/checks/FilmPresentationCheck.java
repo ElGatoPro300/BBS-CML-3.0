@@ -20,9 +20,11 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.dashboard.UIMenuBar;
 import mchorse.bbs_mod.ui.film.FilmPreviewSizing;
 import mchorse.bbs_mod.ui.film.UIFilmDetailsOverlayPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
@@ -31,6 +33,7 @@ import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetsOverlayPanel;
 import mchorse.bbs_mod.utils.presets.PresetManager;
@@ -246,12 +249,60 @@ public final class FilmPresentationCheck implements BBSAddonMod
             overlay.render(menu.context);
             menu.context.popViewport();
             container.closeItself();
+            workLogAndMenus(draw);
         }
         finally
         {
             BBSSettings.editorLayoutSettings = original;
         }
         System.out.println("PASS: properties edits, layout resolution presets and older layout presets");
+    }
+
+    private static void workLogAndMenus(DrawContext draw) throws Exception
+    {
+        Film film = new Film();
+        film.setId("work_fixture");
+        film.addWork("uuid-a", "First", 40L);
+        film.addWork("uuid-a", "Renamed", 20L);
+        film.addWork("uuid-b", "Other", 100L);
+        require(film.timeSpentActive.get() == 160L && film.contributors.getList().size() == 2,
+            "Work attribution split a renamed UUID or lost total time");
+        require(film.contributors.getList().getFirst().name.get().equals("Renamed")
+            && film.contributors.getList().getFirst().ticks.get() == 60L, "Contributor data was not updated");
+        Film restored = new Film();
+        restored.fromData(film.toData());
+        require(restored.contributors.getList().size() == 2 && restored.timeSpentActive.get() == 160L,
+            "Work attribution did not serialize");
+        UIBaseMenu menu = new UIBaseMenu() {};
+        menu.context.setup(new UIRenderingContext(draw));
+        menu.resize(1000, 700);
+        UIFilmWorkLogOverlay log = new UIFilmWorkLogOverlay(film);
+        UIOverlay container = UIOverlay.addOverlay(menu.context, log, 360, 400);
+        menu.context.pushViewport(menu.viewport);
+        log.render(menu.context);
+        menu.context.popViewport();
+        container.closeItself();
+        DashboardHost dashboard = new DashboardHost();
+        FilmHost panel = new FilmHost();
+        panel.fill(film);
+        dashboard.getPanels().registerHiddenPanel(panel);
+        dashboard.getPanels().panel = panel;
+        UIMenuBar bar = new UIMenuBar(dashboard);
+        ContextMenuManager actions = new ContextMenuManager();
+        Method fileMenu = UIMenuBar.class.getDeclaredMethod("fileMenu", ContextMenuManager.class);
+        fileMenu.setAccessible(true);
+        fileMenu.invoke(bar, actions);
+        require(actions.actions.stream().anyMatch(action -> action.label == UIKeys.FILM_PROJECT_EXPORT),
+            "File menu omitted Export project");
+        require(actions.actions.stream().anyMatch(action -> action.label == UIKeys.FILM_PROJECT_IMPORT),
+            "File menu omitted Import project");
+        actions.actions.clear();
+        Method toolsMenu = UIMenuBar.class.getDeclaredMethod("toolsMenu", ContextMenuManager.class);
+        toolsMenu.setAccessible(true);
+        toolsMenu.invoke(bar, actions);
+        require(actions.actions.stream().anyMatch(action -> action.label == UIKeys.FILM_WORK_LOG),
+            "Tools menu omitted Work log");
+        System.out.println("PASS: work attribution by UUID, document persistence, work log and File/Tools menu placement");
     }
 
     private static void resolutionTyping(UIContext context, UITrackpad field, Film film)

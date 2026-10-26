@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -43,6 +44,14 @@ public class Film extends ValueGroup
     public final ValueString createdAt = new ValueString("created_at", "");
     /** Time spent editing with recent input (excludes AFK idle in the film editor). */
     public final ValueLong timeSpentActive = new ValueLong("time_spent_active", 0L);
+    public final ValueList<FilmContributor> contributors = new ValueList<>("contributors")
+    {
+        @Override
+        protected FilmContributor create(String id)
+        {
+            return new FilmContributor(id);
+        }
+    };
 
     public Film()
     {
@@ -63,6 +72,30 @@ public class Film extends ValueGroup
         this.add(this.thumbnail);
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
+        this.add(this.contributors);
+    }
+
+    public void addWork(String uuid, String name, long ticks)
+    {
+        if (ticks <= 0L)
+        {
+            return;
+        }
+        this.timeSpentActive.set(this.timeSpentActive.get() + ticks);
+        if (uuid == null || uuid.isEmpty())
+        {
+            return;
+        }
+        FilmContributor contributor = this.contributors.getList().stream()
+            .filter(entry -> entry.uuid.get().equals(uuid)).findFirst().orElse(null);
+        if (contributor == null)
+        {
+            contributor = new FilmContributor(Integer.toString(this.contributors.getList().size()));
+            contributor.uuid.set(uuid);
+            this.contributors.add(contributor);
+        }
+        contributor.name.set(name);
+        contributor.ticks.set(contributor.ticks.get() + ticks);
     }
 
     public void stampCreationTimeNow()
