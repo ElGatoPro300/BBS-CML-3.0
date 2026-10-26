@@ -332,13 +332,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         Modifier state = this.modifierOf(element);
         int width = (group.children.isEmpty() ? 0 : 18) + (group.ownershipIcon != null ? 18 : 0);
 
-        if (state != null && state.muted.get())
+        /* The first state icon starts at the same offset renderExtras uses and each further one sits 16 to its left */
+        int states = state == null ? 0 : (state.muted.get() ? 1 : 0) + (state.locked.get() ? 1 : 0);
+
+        if (states > 0)
         {
-            width = Math.max(width, group.children.isEmpty() ? 34 : 52) + 16;
-        }
-        else if (state != null && state.locked.get())
-        {
-            width = Math.max(width, group.children.isEmpty() ? 34 : 52);
+            width = Math.max(width, (group.children.isEmpty() ? 34 : 52) + 16 * (states - 1));
         }
 
         return width;
