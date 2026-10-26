@@ -562,3 +562,9 @@ Mob (Form scope, not translucent, with the order above) and Label (main text), e
 ## 34. The scope button shows the scope chosen at the key
 
 Section 32 compared the blended weights at the playhead (Limb when it was not below Form), which could not show a Form scope chosen on purpose. `UIModifierPanel#displayedScope` now takes the scope key that holds at the playhead (the last one at or before it, or the first one when the playhead is before all of them, as the keys hold backward) and reads the scope written there: one weight on gives that scope; both on, both off, or no keys keep the stored scope. The button writes exactly one weight on, so each parent key shows what was chosen on it. The stored scope is still needed (it is what the form editor, the rules and the types that do not key their scope read), so the change of section 32 was kept and only its rule was replaced.
+
+## 35. Scroll adopted when the panel is mounted
+
+Choosing another key mounts the new side panel in the middle of a frame (after `keepInspectorScroll` already ran for it), so the panel was drawn once at the top and only the next frame gave it the scroll. `UIKeyframeEditor` now calls a `mountListener` right after it mounts and lays out a panel, and `UIModifiersTimelineView#adoptInspectorPanel` gives it the scroll (and the bone focus when it is the same modifier) there, before anything is drawn. It applies when both panels show the same inspector (a modifier of the same type); the per-frame check stays as a fallback and keeps the scroll for six frames.
+
+**Verify in game:** scroll the inspector, then select a key of another modifier of the same type (and another key of the same one): no frame at the top.

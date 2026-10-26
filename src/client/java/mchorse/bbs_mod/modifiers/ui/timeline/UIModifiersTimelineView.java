@@ -112,6 +112,7 @@ public class UIModifiersTimelineView extends UIElement
     /** Scroll of the inspector as of the last frame and the modifier it belongs to (see {@link #keepInspectorScroll}). */
     private double inspectorScroll;
     private String inspectorScrollOwner = "";
+    private String inspectorScrollKind = "";
     private UIElement inspectorScrollPanel;
     private int inspectorScrollFrames;
     /** The bone row that had the focus in the inspector that a rebuild of the sheets is about to replace. */
@@ -157,6 +158,8 @@ public class UIModifiersTimelineView extends UIElement
         {
             editor.pickListener(this.host.getPickListener());
         }
+
+        editor.mountListener(this::adoptInspectorPanel);
 
         this.keyframeEditor = editor;
         this.keyframeEditor.setUndoId(this.host.getUndoId());
@@ -506,41 +509,13 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        UIModifierPanel inspector = panel.getChildren(UIModifierPanel.class, new ArrayList<>(), true).stream().findFirst().orElse(null);
-        String owner = inspector == null || inspector.getModifier() == null ? "" : inspector.getModifier().instanceId.get();
-
+        /* Normally done when the panel is mounted; this catches a panel that was mounted some other way */
         if (panel != this.inspectorScrollPanel)
         {
-            this.inspectorScrollPanel = panel;
-            this.inspectorScrollFrames = !owner.isEmpty() && owner.equals(this.inspectorScrollOwner) ? 6 : 0;
-
-            if (this.inspectorScrollFrames <= 0)
-            {
-                this.inspectorFocus = "";
-            }
-
-            if (this.inspectorScrollFrames > 0)
-            {
-                /* Measure the new content now, so the scroll is not clamped against an empty panel on the frame it first shows;
-                 * and set it again right before the scroll view draws, after the rest of this frame has laid it out. */
-                panel.resize();
-
-                Consumer<UIContext> previous = view.preRenderCallback;
-
-                view.preRender((context) ->
-                {
-                    if (this.inspectorScrollFrames > 0 && this.inspectorScrollPanel == panel)
-                    {
-                        view.scroll.setScroll(this.inspectorScroll);
-                    }
-
-                    if (previous != null)
-                    {
-                        previous.accept(context);
-                    }
-                });
-            }
+            this.adoptInspectorPanel(panel);
         }
+
+        UIModifierPanel inspector = this.inspectorOf(panel);
 
         if (this.inspectorScrollFrames > 0)
         {
@@ -557,7 +532,81 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.inspectorScroll = view.scroll.getScroll();
-        this.inspectorScrollOwner = owner;
+        this.inspectorScrollOwner = this.ownerOf(inspector);
+        this.inspectorScrollKind = this.kindOf(inspector);
+    }
+
+    /**
+     * A new side panel was mounted (it can happen in the middle of a frame, after the scroll was kept for that frame, so
+     * this is called by the editor itself): it gets the scroll of the one it replaces when both show the same inspector (a
+     * modifier of the same type), before it is drawn once at the top.
+     */
+    private void adoptInspectorPanel(UIElement panel)
+    {
+        UIScrollView view = panel == null ? null : this.firstScrollView(panel);
+
+        if (panel == null || view == null || panel == this.inspectorScrollPanel)
+        {
+            return;
+        }
+
+        UIModifierPanel inspector = this.inspectorOf(panel);
+        String owner = this.ownerOf(inspector);
+        String kind = this.kindOf(inspector);
+
+        this.inspectorScrollPanel = panel;
+        this.inspectorScrollFrames = !kind.isEmpty() && kind.equals(this.inspectorScrollKind) ? 6 : 0;
+
+        if (this.inspectorScrollFrames <= 0 || !owner.equals(this.inspectorScrollOwner))
+        {
+            this.inspectorFocus = "";
+        }
+
+        if (this.inspectorScrollFrames <= 0)
+        {
+            return;
+        }
+
+        /* Measure the new content now, so the scroll is not clamped against an empty panel; and set it again right before the
+         * scroll view draws, after the rest of the frame has laid it out. */
+        panel.resize();
+        view.scroll.setScroll(this.inspectorScroll);
+
+        Consumer<UIContext> previous = view.preRenderCallback;
+
+        view.preRender((context) ->
+        {
+            if (this.inspectorScrollFrames > 0 && this.inspectorScrollPanel == panel)
+            {
+                view.scroll.setScroll(this.inspectorScroll);
+            }
+
+            if (previous != null)
+            {
+                previous.accept(context);
+            }
+        });
+
+        if (inspector != null && !this.inspectorFocus.isEmpty())
+        {
+            inspector.restoreFocusedLimb(this.inspectorFocus);
+        }
+    }
+
+    private UIModifierPanel inspectorOf(UIElement panel)
+    {
+        return panel == null ? null : panel.getChildren(UIModifierPanel.class, new ArrayList<>(), true).stream().findFirst().orElse(null);
+    }
+
+    private String ownerOf(UIModifierPanel inspector)
+    {
+        return inspector == null || inspector.getModifier() == null ? "" : inspector.getModifier().instanceId.get();
+    }
+
+    /** Two modifiers of one type have the same inspector, so the scroll goes from one to the other. */
+    private String kindOf(UIModifierPanel inspector)
+    {
+        return inspector == null || inspector.getModifier() == null ? "" : String.valueOf(inspector.getModifier().getType());
     }
 
     private String mountedInspectorFocus()

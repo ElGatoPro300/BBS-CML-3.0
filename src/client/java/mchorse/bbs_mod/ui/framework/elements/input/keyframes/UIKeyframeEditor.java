@@ -37,6 +37,7 @@ public class UIKeyframeEditor extends UIElement
     private UIElement editPanel;
     private Supplier<Integer> editPanelTopOffsetPx;
     private Runnable pickListener;
+    private Consumer<UIElement> mountListener;
     private Function<Keyframe, UIElement> editPanelProvider;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
@@ -60,6 +61,14 @@ public class UIKeyframeEditor extends UIElement
         this.target = target;
 
         this.view.resetFlex().full(this).w(1F);
+
+        return this;
+    }
+
+    /** Called right after a side panel is mounted and laid out, before anything is drawn (a frame can mount one mid-render). */
+    public UIKeyframeEditor mountListener(Consumer<UIElement> mountListener)
+    {
+        this.mountListener = mountListener;
 
         return this;
     }
@@ -163,6 +172,15 @@ public class UIKeyframeEditor extends UIElement
         }
 
         this.resize();
+        this.notifyMounted();
+    }
+
+    private void notifyMounted()
+    {
+        if (this.mountListener != null && this.editPanel != null)
+        {
+            this.mountListener.accept(this.editPanel);
+        }
     }
 
     private void pickKeyframe(Keyframe keyframe)
@@ -196,6 +214,7 @@ public class UIKeyframeEditor extends UIElement
             }
 
             this.resize();
+            this.notifyMounted();
         }
 
         this.resize();
