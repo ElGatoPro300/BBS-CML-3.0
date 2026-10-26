@@ -170,8 +170,10 @@ public class SelectionListingView
 
         for (DataPath path : this.namesList.getVisibleList())
         {
+            ContentType type = this.host.typeOf(path.toString());
             this.mosaic.add(new UIAssetTile(path, this.host.getIconFor(path), this.selection::contains,
-                this.namesList::setCurrent, (picked) -> this.host.openData(picked.toString())));
+                this.namesList::setCurrent, (picked) -> this.host.openData(picked.toString()))
+                .filmThumbnail(type == ContentType.FILMS ? type.getRepository() : null, path.toString()));
         }
 
         this.mosaic.resize();
@@ -337,6 +339,11 @@ public class SelectionListingView
      */
     public interface Host
     {
+        default ContentType typeOf(String path)
+        {
+            return null;
+        }
+
         UIContext getContext();
 
         boolean isScreenVisible();

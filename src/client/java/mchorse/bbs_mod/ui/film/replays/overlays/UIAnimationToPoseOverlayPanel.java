@@ -5,7 +5,7 @@ import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -29,13 +29,15 @@ public class UIAnimationToPoseOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FILM_REPLAY_ANIMATION_TO_POSE_TITLE);
 
+        this.resizable(280, 220);
+
         this.callback = callback;
         this.modelForm = modelForm;
 
         ModelInstance model = ModelFormRenderer.getModel(modelForm);
 
         this.list = new UIStringList((l) -> this.pickAnimation(l.get(0)));
-        this.list.h(UIStringList.DEFAULT_HEIGHT * 6);
+        this.list.relative(this.content).xy(6, 6).w(1F, -12).h(1F, -92);
         this.list.background();
         this.list.add(model.animations.animations.keySet());
         this.list.sort();
@@ -62,10 +64,9 @@ public class UIAnimationToPoseOverlayPanel extends UIOverlayPanel
             this.close();
         });
 
-        UIScrollView scroll = UI.scrollView(5, 6, this.list, this.onlyKeyframes, UI.row(this.length, this.step), this.generate);
-
-        scroll.full(this.content);
-        this.content.add(scroll);
+        UIElement controls = UI.column(5, this.onlyKeyframes, UI.row(this.length, this.step), this.generate);
+        controls.relative(this.content).x(6).y(1F, -6).w(1F, -12).anchorY(1F);
+        this.content.add(this.list, controls);
     }
 
     private void pickAnimation(String s)

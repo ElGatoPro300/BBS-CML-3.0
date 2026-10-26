@@ -146,13 +146,16 @@ public class Animator implements IAnimator
         ActionPlayback next = this.createAction(previous, config.getConfig(role), looping, priority);
         this.configuredActions.put(role, next);
 
-        if (role.equals(this.activeRole))
+        if (role.equals(this.activeRole) && previous != next)
         {
-            this.active = next;
-            if (previous != next)
+            if (next == null)
             {
-                /* A render-only refresh must not wait for a game tick or fade clock. */
+                this.active = null;
                 this.lastActive = null;
+            }
+            else
+            {
+                this.setActiveAction(next);
             }
         }
         if (role.equals(this.itemRole))

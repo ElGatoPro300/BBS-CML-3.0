@@ -1,13 +1,14 @@
 package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.settings.values.ui.DockPlacementMath;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
-import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
@@ -26,7 +27,7 @@ public class FilmDockLayout
 {
     public static final int SPLITTER_HANDLE_PX = 6;
     private static final int LAYOUT_UNDO_CAP = 32;
-    private static final int PANEL_HALF_GAP = 1;
+    static final int PANEL_HALF_GAP = 1;
     public static final int EDITOR_MIN_SIZE_FOR_PX_HANDLES = 10;
     public static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
 
@@ -43,6 +44,7 @@ public class FilmDockLayout
     private final List<DockLayoutSnapshot> layoutUndo = new ArrayList<>();
     private EditorLayoutNode splitterDragUndoRoot;
     private String maximizedPanelId;
+    private final DockPlacementMath.SplitterDrag splitterDrag = new DockPlacementMath.SplitterDrag();
 
     public FilmDockLayout(DockLayoutHost host)
     {
@@ -269,7 +271,7 @@ public class FilmDockLayout
         UIElement editor = this.host.getDockParent();
         Map<String, UIElement> panels = this.host.getDockPanels();
 
-        if (!this.host.isLayoutLocked() && !this.isMaximized() && resize && splitters.size() == this.splitterHandles.size())
+        if (!this.host.isLayoutLocked() && !this.isMaximized() && resize && this.matchesSplitterAxes(splitters))
         {
             this.updateBoundsOnly(root, passRoot);
             this.host.requestDockResize();
@@ -326,7 +328,7 @@ public class FilmDockLayout
                 {
                     float ratio = this.getSplitterRatioFromMouse(index, context.mouseX, context.mouseY);
 
-                    if (ratio >= 0F)
+                    if (ratio >= 0F && ratio != this.splitterHandleInfos.get(index).splitter.getRatio())
                     {
                         if (this.splitterDragUndoRoot == null)
                         {
@@ -546,6 +548,22 @@ public class FilmDockLayout
         this.splitterDragUndoRoot = null;
     }
 
+    private boolean matchesSplitterAxes(List<EditorLayoutNode.SplitterNode> splitters)
+    {
+        if (splitters.size() != this.splitterHandles.size() || splitters.size() != this.splitterHandleInfos.size())
+        {
+            return false;
+        }
+        for (int i = 0; i < splitters.size(); i++)
+        {
+            if (splitters.get(i).isHorizontal() != this.splitterHandleInfos.get(i).horizontal)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     boolean hasHeader(DockStackInfo info)
     {
         if (info == null)
@@ -675,15 +693,11 @@ public class FilmDockLayout
 
         EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
         UIElement editor = this.host.getDockParent();
-        int ex = editor.area.x;
-        int ey = editor.area.y;
         int ew = Math.max(1, editor.area.w);
         int eh = Math.max(1, editor.area.h);
-        float ratio = info.horizontal
-            ? (mouseY - (ey + info.sy * eh)) / (info.sh * eh)
-            : (mouseX - (ex + info.sx * ew)) / (info.sw * ew);
-
-        return MathUtils.clamp(ratio, EditorLayoutNode.MIN_RATIO, EditorLayoutNode.MAX_RATIO);
+        float input = info.horizontal ? mouseY : mouseX;
+        float extent = info.horizontal ? info.sh * eh : info.sw * ew;
+        return this.splitterDrag.update(input, extent, Window.isShiftPressed(), Window.isCtrlPressed());
     }
 
     private Vector2i getSplitterHandleReferencePosition(int index, List<EditorLayoutNode.SplitterNode> splitters)
@@ -703,6 +717,8 @@ public class FilmDockLayout
         int eh = Math.max(1, editor.area.h);
         int hx = ex + (int) ((info.sx + (info.horizontal ? info.sw * 0.5F : r * info.sw)) * ew);
         int hy = ey + (int) ((info.sy + (info.horizontal ? r * info.sh : info.sh * 0.5F)) * eh);
+
+        this.splitterDrag.begin(r, info.horizontal ? hy : hx);
 
         return new Vector2i(hx, hy);
     }

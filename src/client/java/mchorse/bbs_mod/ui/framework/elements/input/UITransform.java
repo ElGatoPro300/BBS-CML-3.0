@@ -402,6 +402,7 @@ public abstract class UITransform extends UIElement
         list.addDouble(this.px.value);
         list.addDouble(this.py.value);
         list.addDouble(this.pz.value);
+        this.appendClipboard(list);
 
         Window.setClipboard(list);
     }
@@ -438,7 +439,7 @@ public abstract class UITransform extends UIElement
         this.fillSetP(pivot.x, pivot.y, pivot.z);
     }
 
-    private Vector3d getVector(ListType list, int offset)
+    protected Vector3d getVector(ListType list, int offset)
     {
         Vector3d result = new Vector3d();
 
@@ -464,6 +465,9 @@ public abstract class UITransform extends UIElement
     }
 
     protected void addGeneralTabActions(UITabbedContextMenu.Tab tab, ListType transforms)
+    {}
+
+    protected void appendClipboard(ListType list)
     {}
 
     protected void reset()
