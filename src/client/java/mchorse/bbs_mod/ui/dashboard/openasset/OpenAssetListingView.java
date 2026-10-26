@@ -192,7 +192,8 @@ public class OpenAssetListingView
         for (DataPath path : this.names.getVisibleList())
         {
             this.mosaic.add(new UIAssetTile(path, this.host.iconFor(path), OpenAssetLayout.TILE_H,
-                (p) -> this.names.getCurrent().contains(p), this.names::pick, this::openEntry));
+                (p) -> this.names.getCurrent().contains(p), this.names::pick, this::openEntry)
+                .filmThumbnail(this.host.source().thumbnailRepository(), path.toString()));
         }
 
         this.mosaic.resize();

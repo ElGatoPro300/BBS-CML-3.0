@@ -4,8 +4,10 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 public class UICopyPasteController
@@ -14,6 +16,7 @@ public class UICopyPasteController
     public final String copyPrefix;
     private Supplier<MapType> supplier;
     private IPaste consumer;
+    private BiFunction<String, MapType, ITooltip> preview;
 
     private Supplier<Boolean> canCopy;
     private Supplier<Boolean> canPaste;
@@ -55,6 +58,18 @@ public class UICopyPasteController
     public IPaste getConsumer()
     {
         return this.consumer;
+    }
+
+    public UICopyPasteController preview(BiFunction<String, MapType, ITooltip> preview)
+    {
+        this.preview = preview;
+
+        return this;
+    }
+
+    public BiFunction<String, MapType, ITooltip> getPreview()
+    {
+        return this.preview;
     }
 
     public Supplier<MapType> getSupplier()

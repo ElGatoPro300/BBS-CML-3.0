@@ -41,7 +41,6 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
@@ -195,7 +194,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 MatrixStackUtils.applyTransform(matrices, applied);
 
-                int lightAbove = LightCoordsUtil.getLightCoords(entity.getLevel(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
+                int lightAbove = BBSRendering.resolveModelBlockLight(entity);
                 Camera camera = mc.gameRenderer.mainCamera();
 
                 GlStateManager._enableDepthTest();
