@@ -1,0 +1,21 @@
+package mchorse.bbs_mod.modifiers.step;
+
+import java.util.List;
+
+/** The ids of the groups of targets of the Step Interpolation modifier; each one is also a keyed parameter. */
+public final class StepGroups
+{
+    public static final String MOVEMENT = "group_movement";
+    public static final String POSE = "group_pose";
+    public static final String PROPERTIES = "group_properties";
+    /** Every numeric track of every clip, whatever the clip is: a new clip type is covered without a list to edit. */
+    public static final String CLIP = "group_clip";
+
+    /** The channels of the entity transform that the Movement group covers (the ids of the replay channels). */
+    public static final List<String> MOVEMENT_CHANNELS = List.of("x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw");
+
+    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROPERTIES, CLIP);
+
+    private StepGroups()
+    {}
+}

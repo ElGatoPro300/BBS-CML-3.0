@@ -1,0 +1,130 @@
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.step.StepClock;
+import mchorse.bbs_mod.modifiers.step.StepGroups;
+import mchorse.bbs_mod.modifiers.step.StepModifier;
+import mchorse.bbs_mod.modifiers.step.StepModifierType;
+import mchorse.bbs_mod.modifiers.step.StepSettings;
+
+import java.util.List;
+
+/** Checks the data of the Step Interpolation modifier: the grid of time, the settings, the type and a round trip. */
+public class StepCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        /* The grid */
+        check(StepClock.stepped(0F, 2F, 0F) == 0F && StepClock.stepped(1F, 2F, 0F) == 0F && StepClock.stepped(2F, 2F, 0F) == 2F, "a step of 2 holds ticks 0 and 1 and jumps at 2");
+        check(StepClock.stepped(3.9F, 2F, 0F) == 2F && StepClock.stepped(4F, 2F, 0F) == 4F, "a fractional tick falls in the step it is in (the edge belongs to the next one)");
+        check(StepClock.stepped(5F, 3F, 1F) == 4F && StepClock.stepped(4F, 3F, 1F) == 4F && StepClock.stepped(3.5F, 3F, 1F) == 1F, "the offset shifts the grid (steps of 3 starting at 1)");
+        check(StepClock.stepped(-0.5F, 2F, 0F) == -2F && StepClock.stepped(-2F, 2F, 0F) == -2F, "negative ticks step downwards");
+        check(StepClock.stepped(2.7F, 1F, 0F) == 2F, "a step of 1 removes the fraction of the tick");
+        check(StepClock.stepped(7F, 0.2F, 0F) == 7F && StepClock.stepped(7.5F, -4F, 0F) == 7F, "a step below the minimum counts as 1");
+        check(StepClock.stepped(2500F, 5000F, 0F) == 2000F, "a step above the maximum counts as the maximum");
+        check(StepClock.stepped(Float.NaN, 2F, 0F) != StepClock.stepped(Float.NaN, 2F, 0F) && StepClock.stepped(Float.POSITIVE_INFINITY, 2F, 0F) == Float.POSITIVE_INFINITY, "a tick that is not a number is returned as it is");
+        check(StepClock.stepped(5F, Float.NaN, 0F) == 4F && StepClock.stepped(5F, 2F, Float.NaN) == 4F, "a step or an offset that is not a number falls back to the default");
+
+        float previous = StepClock.stepped(-10F, 3F, 0.5F);
+        boolean monotonic = true;
+        boolean idempotent = true;
+
+        for (float t = -10F; t < 10F; t += 0.25F)
+        {
+            float stepped = StepClock.stepped(t, 3F, 0.5F);
+
+            monotonic &= stepped >= previous && stepped <= t;
+            idempotent &= StepClock.stepped(stepped, 3F, 0.5F) == stepped;
+            previous = stepped;
+        }
+
+        check(monotonic && idempotent, "stepping never goes forward, never goes back in time and stepping twice changes nothing");
+        check(StepClock.index(0F, 2F, 0F) == 0L && StepClock.index(1.9F, 2F, 0F) == 0L && StepClock.index(2F, 2F, 0F) == 1L && StepClock.index(-0.1F, 2F, 0F) == -1L, "the index counts the steps");
+        check(StepClock.index(5F, 3F, 1F) == StepClock.index(4F, 3F, 1F) && StepClock.index(5F, 3F, 1F) != StepClock.index(3.9F, 3F, 1F), "the index changes exactly where the stepped tick does");
+
+        /* The modifier */
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+
+        StepModifierType type = new StepModifierType();
+        StepModifier modifier = (StepModifier) type.create();
+
+        check(type.getId().equals(modifier.getType()) && type.getUiCategory() == ModifierUiCategory.TIMING, "the type creates the modifier and is in the Timing category");
+        check(type.supportsScope(ModifierScope.FORM) && type.supportsScope(ModifierScope.LIMB) && !type.supportsScope(ModifierScope.REPLAY) && type.supportsClipModifiers(), "scopes are form and limb, no replay, and it works in the clip workspace");
+        check(ModifierRegistry.INSTANCE.get(StepModifierType.ID) != null, "the type is registered");
+
+        List<String> animatable = type.getAnimatableParams();
+
+        check(animatable.get(0).equals("step") && animatable.containsAll(List.of("step", "offset", "enabled")) && animatable.containsAll(StepGroups.ALL), "the step is the first keyed parameter and every group and the offset are keyed");
+        check(!type.getDopeTrackParams().contains("enabled") && type.getDopeTrackParams().size() == animatable.size() - 1, "enabled is the package row, the rest are child rows");
+        check(type.getExposedVariables().size() == animatable.size(), "every keyed parameter is a declared variable");
+
+        StepSettings defaults = modifier.settings(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
+
+        check(defaults.equals(StepSettings.DEFAULT) && defaults.step() == 2F && defaults.offset() == 0F, "a new modifier steps by 2 with no offset");
+        check(defaults.movement() && defaults.pose() && defaults.properties() && defaults.clip() && defaults.covers(StepGroups.MOVEMENT) && defaults.covers(StepGroups.CLIP) && !defaults.covers("nothing"), "every group is on by default and an unknown group is not covered");
+        check(defaults.stepped(5.9F) == 4F, "the settings step a tick");
+        check(modifier.isActive(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F), "a new modifier is active");
+
+        modifier.muted.set(true);
+
+        check(!modifier.isActive(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F), "a muted modifier is not active");
+
+        modifier.muted.set(false);
+        modifier.step.set(4F);
+        modifier.offset.set(1F);
+        modifier.groupPose.set(false);
+        modifier.groupClip.set(false);
+
+        BaseType data = modifier.toData();
+        StepModifier loaded = new StepModifier();
+
+        loaded.fromData(data);
+
+        StepSettings loadedSettings = loaded.settings(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
+
+        check(loadedSettings.step() == 4F && loadedSettings.offset() == 1F && loadedSettings.movement() && !loadedSettings.pose() && loadedSettings.properties() && !loadedSettings.clip(), "the parameters survive saving and loading");
+
+        /* A rule drives a parameter and only the modifier it names */
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        ModifierOverrides rules = new ModifierOverrides();
+        StepModifier ruled = new StepModifier();
+        StepModifier other = new StepModifier();
+
+        maps.setEvaluationOverrides(rules);
+        rules.add(ruled.instanceId.get(), "step", OverrideOp.SET, 6D);
+        rules.add(ruled.instanceId.get(), StepGroups.MOVEMENT, OverrideOp.SET, 0D);
+
+        StepSettings driven = ruled.settings(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
+
+        check(driven.step() == 6F && !driven.movement() && driven.pose(), "a rule drives the step and a group switch of the modifier");
+        check(other.settings(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(StepSettings.DEFAULT), "a rule on one modifier does not touch another");
+
+        rules.add(ruled.instanceId.get(), "enabled", OverrideOp.SET, 0D);
+
+        check(!ruled.isActive(ModifierKeyframeContext.FILM_REPLAY, maps, 0F) && other.isActive(ModifierKeyframeContext.FILM_REPLAY, maps, 0F), "a rule can switch the modifier off");
+
+        if (failures > 0)
+        {
+            System.exit(1);
+        }
+
+        System.out.println("StepCheck OK");
+    }
+}
