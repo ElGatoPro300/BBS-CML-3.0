@@ -77,7 +77,6 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public UIPropTransform()
     {
         this.secondaryRotation = new UISecondaryRotation(this);
-        this.addAfter(this.rotateRow, this.secondaryRotation);
         this.buildQuaternionFields();
 
         this.context((menu) ->
@@ -701,6 +700,8 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         if (this.secondaryRotation.isVisible() != visible)
         {
             this.setRowVisible(this.secondaryRotation, visible);
+            if (visible) this.addAfter(this.rotateRow, this.secondaryRotation);
+            else this.secondaryRotation.removeFromParent();
             UIElement container = this.getParentContainer();
             if (container != null) container.resize();
         }
