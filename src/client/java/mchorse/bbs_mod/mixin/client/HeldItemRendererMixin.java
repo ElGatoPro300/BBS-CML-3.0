@@ -77,7 +77,7 @@ public class HeldItemRendererMixin
         }
     }
 
-    @WrapOperation(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getSwingAnimation()Lnet/minecraft/world/item/component/SwingAnimation;"))
+    @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getSwingAnimation()Lnet/minecraft/world/item/component/SwingAnimation;"))
     private SwingAnimation bbs$recordedSwingType(ItemStack stack, Operation<SwingAnimation> original)
     {
         SwingAnimation component = original.call(stack);
