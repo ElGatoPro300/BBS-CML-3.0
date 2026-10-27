@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Varlığın hareketini basamaklandırır: konumunu ve açılarını (gövde, baş, eğim).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Poz",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Formun pozunu (kemiklerini) basamaklandırır.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Prosedürel",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Formun prosedürel animasyonlarını (bekleme, yürüme sallanması, fizik) basamaklandırır.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Özellikler",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Formun özelliklerini basamaklandırır: dönüşüm, renkler, şekiller ve geri kalanı.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Kaydırma",

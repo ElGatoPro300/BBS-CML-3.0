@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Lépcsőzi az entitás mozgását: a pozícióját és a szögeit (test, fej, dőlés).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Póz",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Lépcsőzi az alak pózát (a csontjait).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Procedurális",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Lépcsőzi az alak procedurális animációit (üresjárat, járási lengés, fizika).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Tulajdonságok",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Lépcsőzi az alak tulajdonságait: transzformáció, színek, alakzatok és a többi.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Eltolás",

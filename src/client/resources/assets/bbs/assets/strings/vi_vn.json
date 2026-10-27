@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Chia bậc chuyển động của thực thể: vị trí và các góc (thân, đầu, độ nghiêng).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Tư thế",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Chia bậc tư thế của hình (các xương).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Thủ tục",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Chia bậc các hoạt ảnh thủ tục của hình (đứng yên, độ đung đưa khi đi, vật lý).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Thuộc tính",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Chia bậc các thuộc tính của hình: biến đổi, màu, hình dạng và phần còn lại.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Độ lệch",

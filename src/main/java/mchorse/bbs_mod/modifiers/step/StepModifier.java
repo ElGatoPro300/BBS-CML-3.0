@@ -21,6 +21,7 @@ public class StepModifier extends Modifier
     public final ValueFloat offset = new ValueFloat("offset", 0F, -StepClock.MAX_OFFSET, StepClock.MAX_OFFSET);
     public final ValueBoolean groupMovement = new ValueBoolean(StepGroups.MOVEMENT, true);
     public final ValueBoolean groupPose = new ValueBoolean(StepGroups.POSE, true);
+    public final ValueBoolean groupProcedural = new ValueBoolean(StepGroups.PROCEDURAL, true);
     public final ValueBoolean groupProperties = new ValueBoolean(StepGroups.PROPERTIES, true);
     public final ValueBoolean groupClip = new ValueBoolean(StepGroups.CLIP, true);
 
@@ -32,6 +33,7 @@ public class StepModifier extends Modifier
         this.add(this.offset);
         this.add(this.groupMovement);
         this.add(this.groupPose);
+        this.add(this.groupProcedural);
         this.add(this.groupProperties);
         this.add(this.groupClip);
     }
@@ -52,6 +54,7 @@ public class StepModifier extends Modifier
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "offset", tick, this.offset.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.MOVEMENT, tick, this.groupMovement.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.POSE, tick, this.groupPose.get()),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROCEDURAL, tick, this.groupProcedural.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROPERTIES, tick, this.groupProperties.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.CLIP, tick, this.groupClip.get())
         );

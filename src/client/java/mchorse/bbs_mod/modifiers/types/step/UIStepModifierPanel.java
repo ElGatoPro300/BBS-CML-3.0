@@ -54,7 +54,7 @@ public class UIStepModifierPanel extends UIModifierPanel
     public UIStepModifierPanel()
     {
         this.step = this.floatTrackpad("step", (m, v) -> m.step.set(v));
-        this.step.limit(StepClock.MIN_STEP, StepClock.MAX_STEP);
+        this.step.limit(StepClock.MIN_STEP);
         this.step.tooltip(L10n.lang(StepVariables.PREFIX + "step.description"), Direction.BOTTOM);
 
         this.offset = this.floatTrackpad("offset", (m, v) -> m.offset.set(v));
@@ -63,6 +63,7 @@ public class UIStepModifierPanel extends UIModifierPanel
 
         this.group(StepGroups.MOVEMENT, (m) -> m.groupMovement);
         this.group(StepGroups.POSE, (m) -> m.groupPose);
+        this.group(StepGroups.PROCEDURAL, (m) -> m.groupProcedural);
         this.group(StepGroups.PROPERTIES, (m) -> m.groupProperties);
         this.group(StepGroups.CLIP, (m) -> m.groupClip);
 

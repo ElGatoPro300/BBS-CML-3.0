@@ -208,8 +208,8 @@ public final class StepLiveHold
 
         /* The procedural animation of the form (the age, the limb swing and the partial tick the animators read) belongs to the Pose
          * group: it is held at the stepped time of the pose, apart from the position and the angles of the Movement group */
-        boolean motion = StepTimeline.poseCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        float poseTime = motion ? StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, clock) : clock;
+        boolean motion = StepTimeline.proceduralCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        float poseTime = motion ? StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, clock) : clock;
         float partialHeld = partial;
 
         if (motion)
@@ -318,7 +318,7 @@ public final class StepLiveHold
             {
                 /* No movement held: the body shows a stepped pose (its procedural animation), if any */
                 return this.motion
-                    ? StepTimeline.propertyTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
+                    ? StepTimeline.proceduralTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
                     : trailTime;
             }
 
@@ -341,7 +341,7 @@ public final class StepLiveHold
         public float poseShift(float trailTime, Modifier trail)
         {
             float pose = this.motion
-                ? StepTimeline.propertyTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
+                ? StepTimeline.proceduralTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
                 : trailTime;
 
             return pose - this.time(trailTime, trail);

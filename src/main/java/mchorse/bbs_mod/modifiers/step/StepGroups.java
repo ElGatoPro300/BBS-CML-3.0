@@ -7,6 +7,8 @@ public final class StepGroups
 {
     public static final String MOVEMENT = "group_movement";
     public static final String POSE = "group_pose";
+    /** The procedural animation of the form: the idle, the swing of the limbs when it walks, the physics. */
+    public static final String PROCEDURAL = "group_procedural";
     public static final String PROPERTIES = "group_properties";
     /** Every numeric track of every clip, whatever the clip is: a new clip type is covered without a list to edit. */
     public static final String CLIP = "group_clip";
@@ -14,7 +16,7 @@ public final class StepGroups
     /** The channels of the entity transform that the Movement group covers (the ids of the replay channels). */
     public static final List<String> MOVEMENT_CHANNELS = List.of("x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw");
 
-    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROPERTIES, CLIP);
+    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROCEDURAL, PROPERTIES, CLIP);
 
     private StepGroups()
     {}

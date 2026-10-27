@@ -1825,6 +1825,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Steps the movement of the entity: its position and its angles (body, head, pitch).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Pose",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Steps the pose of the form (its bones).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Procedural",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Steps the procedural animations of the form (idle, walking swing, physics).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Properties",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Steps the properties of the form: transform, colors, shapes and the rest.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Offset",

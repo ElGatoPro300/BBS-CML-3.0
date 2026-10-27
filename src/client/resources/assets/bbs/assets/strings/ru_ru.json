@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Делает ступенчатым движение сущности: её позицию и углы (тело, голова, наклон).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Поза",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Делает ступенчатой позу формы (её кости).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Процедурная",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Делает ступенчатыми процедурные анимации формы (покой, раскачивание при ходьбе, физику).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Свойства",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Делает ступенчатыми свойства формы: трансформацию, цвета, фигуры и остальное.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Смещение",

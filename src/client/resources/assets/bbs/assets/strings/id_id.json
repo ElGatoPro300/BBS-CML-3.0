@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Membuat gerakan entitas bertahap: posisi dan sudutnya (badan, kepala, pitch).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Pose",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Membuat pose bentuk (tulangnya) bertahap.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Prosedural",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Membuat animasi prosedural bentuk (diam, ayunan berjalan, fisika) bertahap.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Properti",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Membuat properti bentuk bertahap: transformasi, warna, bentuk, dan lainnya.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Offset",

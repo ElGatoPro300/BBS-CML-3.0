@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "يجعل حركة الكيان متدرجة: موضعه وزواياه (الجسم والرأس والميل).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "الوضعية",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "يجعل وضعية الشكل (عظامه) متدرجة.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "إجرائي",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "يجعل الرسوم المتحركة الإجرائية للشكل (الخمول، تأرجح المشي، الفيزياء) متدرجة.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "الخصائص",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "يجعل خصائص الشكل متدرجة: التحويل والألوان والأشكال وغيرها.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "إزاحة",

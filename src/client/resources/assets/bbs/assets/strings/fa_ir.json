@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "حرکت موجودیت را پله‌ای می‌کند: موقعیت و زاویه‌های آن (بدن، سر، شیب).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "ژست",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "ژست شکل (استخوان‌هایش) را پله‌ای می‌کند.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "رویه‌ای",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "انیمیشن‌های رویه‌ای شکل (حالت سکون، نوسان راه رفتن، فیزیک) را پله‌ای می‌کند.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "ویژگی‌ها",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "ویژگی‌های شکل را پله‌ای می‌کند: تبدیل، رنگ‌ها، شکل‌ها و بقیه.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "جابه‌جایی",

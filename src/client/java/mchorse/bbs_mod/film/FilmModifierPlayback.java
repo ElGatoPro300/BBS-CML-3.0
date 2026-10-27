@@ -110,7 +110,7 @@ public final class FilmModifierPlayback
         };
     }
 
-    /** The time the pose of the form (its procedural animation) is shown at: stepped by the Pose group of the Steps of the replay. */
+    /** The time the procedural animation of the form is shown at: stepped by the Procedural group of the Steps of the replay. */
     public static float poseTime(Replay replay, Form form, float tick)
     {
         List<Modifier> stack = stepStack(replay, form);
@@ -120,7 +120,7 @@ public final class FilmModifierPlayback
             return tick;
         }
 
-        return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, true, "", null, null, tick);
+        return StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, "", null, tick);
     }
 
     /** The time the Properties group of the Steps of the replay shows at a tick. */

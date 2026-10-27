@@ -329,7 +329,15 @@ public class StepCheck
 
         lead.groupMovement.set(false);
         lead.groupPose.set(false);
+        lead.groupProcedural.set(true);
         lead.groupProperties.set(false);
+
+        check(StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) != 5.5F
+            && StepTimeline.propertyTime(leadStack, null, film2, null, true, "", null, "arm", 5.5F) == 5.5F, "the Procedural group steps the procedural animation and not the keyed pose");
+
+        lead.groupProcedural.set(false);
+        check(!StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) == 5.5F, "with the Procedural group off nothing procedural is stepped");
+
 
         check(StepTimeline.leadTime(leadStack, film2, null, 5.5F) == 5.5F, "a Step that covers nothing does not step the lead time");
 

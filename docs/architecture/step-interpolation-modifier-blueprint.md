@@ -516,3 +516,18 @@ With a single Step that covers the group the shift is zero (as before). Modifier
 ## 37. Decimal step and no preset buttons
 
 The step is a decimal number: `StepClock.MIN_STEP` goes from 1 to 0.1 tick (a step of 1.5 or 0.5 is valid), and the panel loses the 2/3/4 preset buttons (the field was already a `UITrackpad`). The time is continuous (partial ticks), so a step below one tick is a real grid; the age that the procedural animation reads stays whole ticks and the fraction goes to the held transition. The history window keeps the bound of at least one tick (`leadLag`). For a frame rate: step = 20 / fps (12 fps = 1.667, 24 fps = 0.833).
+
+The step field still drew as a slider: `UITrackpad#isSlider` is true for any bounded range of at most 1000, and the step range (0.1 to 1000) fell inside it. The field now only has the lower limit (the maximum is still enforced by the value and by `StepClock`), so it is a classic trackpad. The offset (range 2000) already was one.
+
+## 38. Procedural group
+
+The Pose group did two things: stepping the keyed pose (bone tracks) and the procedural animation (the age the animators read, the swing of the limbs, the physics). They are now separate chips.
+
+- **Pose** (`group_pose`): only the keyed pose, read with `StepTimeline.propertyTime(pose = true, ...)`.
+- **Procedural** (`group_procedural`, new, on by default): the age and animation time, the limb swing and the held partial tick (`StepFilmHold`, `StepLiveHold`), and the physics clock of a bone (`ModelPhysicsRuntime`). Read with `StepTimeline.proceduralTime` / `proceduralCovered`; the Limb/Form scope reaches it as before.
+- `StepSettings` gets `procedural`; `StepModifier#groupProcedural`; keyed parameter and Variables entry; dope-sheet track; the chip with its strings in the 22 languages; `FilmModifierPlayback#poseTime` now returns the procedural time.
+- A Step that covers only the Procedural group counts for the lead time and the history lag.
+- Saved Steps have no such value and read it as on: a Step saved with Pose off now also steps the procedural animation until its new chip is turned off.
+- The baked poses of the Trail copies (which contain both) are read at the procedural time; with Pose on and Procedural off, the keyed pose of a copy follows the real time.
+
+**Verify in game.** Pose off + Procedural on: the idle and the swing step, a keyed pose is smooth; Procedural off + Pose on: the reverse; both off: neither steps.

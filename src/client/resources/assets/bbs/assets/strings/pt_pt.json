@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Escalona o movimento da entidade: a sua posição e os seus ângulos (corpo, cabeça, pitch).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Pose",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Escalona a pose da forma (os seus ossos).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Procedural",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Escalona as animações procedurais da forma (repouso, balanço ao andar, física).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Propriedades",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Escalona as propriedades da forma: transformação, cores, formas e o resto.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Deslocamento",

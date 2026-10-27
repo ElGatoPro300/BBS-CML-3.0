@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "ทำให้การเคลื่อนที่ของเอนทิตีเป็นขั้น: ตำแหน่งและมุม (ลำตัว ศีรษะ พิตช์)",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "ท่าทาง",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "ทำให้ท่าทางของฟอร์ม (กระดูก) เป็นขั้น",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "เชิงกระบวนการ",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "ทำให้แอนิเมชันเชิงกระบวนการของฟอร์ม (ท่าอยู่นิ่ง การแกว่งขณะเดิน ฟิสิกส์) เป็นขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "คุณสมบัติ",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "ทำให้คุณสมบัติของฟอร์มเป็นขั้น: การแปลง สี รูปทรง และอื่น ๆ",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "ออฟเซ็ต",

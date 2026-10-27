@@ -279,7 +279,7 @@ public final class ModelPhysicsRuntime
         if (steps != null)
         {
             float clock = age + transition;
-            float stepped = StepTimeline.propertyTime(steps, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, ids.get(0), clock);
+            float stepped = StepTimeline.proceduralTime(steps, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", ids.get(0), clock);
 
             if (stepped != clock)
             {

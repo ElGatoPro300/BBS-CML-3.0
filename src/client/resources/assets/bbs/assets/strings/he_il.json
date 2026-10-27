@@ -1666,6 +1666,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "מדרג את תנועת הישות: המיקום והזוויות שלה (גוף, ראש, פיץ').",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "תנוחה",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "מדרג את תנוחת הצורה (העצמות שלה).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "פרוצדורלי",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "מדרג את האנימציות הפרוצדורליות של הצורה (מנוחה, תנודת הליכה, פיזיקה).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "מאפיינים",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "מדרג את מאפייני הצורה: טרנספורמציה, צבעים, צורות והשאר.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "היסט",

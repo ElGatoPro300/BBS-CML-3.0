@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "엔티티의 움직임을 계단식으로 만듭니다: 위치와 각도(몸, 머리, 피치).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "포즈",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "형태의 포즈(뼈대)를 계단식으로 만듭니다.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "절차적",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "형태의 절차적 애니메이션(대기, 걷기 흔들림, 물리)을 계단식으로 만듭니다.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "속성",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "형태의 속성을 계단식으로 만듭니다: 변형, 색상, 모양 등.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "오프셋",

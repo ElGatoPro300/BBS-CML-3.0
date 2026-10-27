@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Ustawia skokowo ruch encji: jej pozycję i kąty (ciało, głowa, pochylenie).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Poza",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Ustawia skokowo pozę formy (jej kości).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Proceduralne",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Ustawia skokowo proceduralne animacje formy (bezczynność, kołysanie przy chodzeniu, fizykę).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Właściwości",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Ustawia skokowo właściwości formy: transformację, kolory, kształty i resztę.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Przesunięcie",

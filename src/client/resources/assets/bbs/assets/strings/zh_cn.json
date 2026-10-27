@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "对实体的移动应用阶梯效果：位置和角度（身体、头部、俯仰）。",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "姿势",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "对形态的姿势（骨骼）应用阶梯效果。",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "程序化",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "对形态的程序化动画（待机、行走摆动、物理）应用阶梯效果。",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "属性",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "对形态的属性应用阶梯效果：变换、颜色、形状等。",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "偏移",

@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Робить ступінчастим рух сутності: її позицію та кути (тіло, голова, нахил).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Поза",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Робить ступінчастою позу форми (її кістки).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Процедурна",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Робить ступінчастими процедурні анімації форми (спокій, розгойдування під час ходьби, фізику).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Властивості",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Робить ступінчастими властивості форми: трансформацію, кольори, фігури та решту.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Зсув",

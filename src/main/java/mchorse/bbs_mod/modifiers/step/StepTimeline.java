@@ -163,7 +163,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if (settings.movement() || settings.pose() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     time = settings.stepped(time);
                 }
@@ -200,7 +200,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, tick);
 
-                if (settings.movement() || settings.pose() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     lag += Math.max(1F, settings.step()) + Math.abs(settings.offset());
                 }
@@ -231,8 +231,8 @@ public final class StepTimeline
         return reach.whole() || (bone != null && reach.limbs().contains(LimbTarget.LIMB_SEGMENT + "/" + bone));
     }
 
-    /** Whether any active Step of the stack steps the pose of the form itself (the Pose group in the scope that reaches it). */
-    public static boolean poseCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    /** Whether any active Step of the stack steps the procedural animation of the form (the Procedural group in the scope that reaches it). */
+    public static boolean proceduralCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         for (Modifier modifier : stack)
         {
@@ -240,7 +240,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, tick);
 
-                if (settings.pose() && reachesPose(step, context, maps, "", null, tick))
+                if (settings.procedural() && reachesPose(step, context, maps, "", null, tick))
                 {
                     return true;
                 }
@@ -248,6 +248,35 @@ public final class StepTimeline
         }
 
         return false;
+    }
+
+    /**
+     * The tick the procedural animation of a form (the age the animators read, the swing of the limbs, the physics of a bone) is
+     * read at: stepped by the Procedural group of the Steps before {@code until}.
+     */
+    public static float proceduralTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String prefix, String bone, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier == until)
+            {
+                break;
+            }
+
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.procedural() && reachesPose(step, context, maps, prefix, bone, time))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
     }
 
     /** Whether any active Step of the stack steps a channel of the entity at a tick. */

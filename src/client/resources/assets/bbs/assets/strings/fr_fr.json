@@ -1672,6 +1672,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Applique des paliers au mouvement de l'entité : sa position et ses angles (corps, tête, tangage).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Pose",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Applique des paliers à la pose de la forme (ses os).",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Procédural",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Applique des paliers aux animations procédurales de la forme (repos, balancement de la marche, physique).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Propriétés",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Applique des paliers aux propriétés de la forme : transformation, couleurs, formes et le reste.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Décalage",

@@ -1666,6 +1666,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_movement.description": "Obyektin hərəkətini pilləli edir: mövqeyini və bucaqlarını (bədən, baş, meyl).",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose": "Poza",
     "bbs.ui.forms.editors.modifiers.var.step.group_pose.description": "Formanın pozasını (sümüklərini) pilləli edir.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural": "Prosedural",
+    "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Formanın prosedural animasiyalarını (sakit vəziyyət, yeriş yelləncəyi, fizika) pilləli edir.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Xüsusiyyətlər",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Formanın xüsusiyyətlərini pilləli edir: transformasiya, rənglər, formalar və qalanı.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Sürüşmə",
