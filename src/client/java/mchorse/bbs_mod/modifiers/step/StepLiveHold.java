@@ -46,6 +46,8 @@ public final class StepLiveHold
         private final double[] value = new double[CHANNELS.length];
         /* The animation that follows the movement (the age and the limb swing of a mob form): held while a position channel is */
         private boolean motionValid;
+        /* The real partial tick of the frame the held values were refreshed for (the clock the physics ask for) */
+        private float realPartial;
         private float motionTime;
         private float limbPos;
         private float limbSpeed;
@@ -115,6 +117,7 @@ public final class StepLiveHold
 
             if (this.motion)
             {
+                StepAgeShift.clear(this.living);
                 this.living.age = this.age;
 
                 if (this.living.limbAnimator instanceof LimbAnimatorAccessor accessor)
@@ -216,6 +219,8 @@ public final class StepLiveHold
         boolean motion = StepTimeline.proceduralCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         float poseTime = motion ? StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, clock) : clock;
         float partialHeld = partial;
+
+        state.realPartial = partial;
 
         if (motion)
         {
@@ -389,6 +394,7 @@ public final class StepLiveHold
 
             if (this.motion)
             {
+                StepAgeShift.set(living, (living.age + this.state.realPartial) - this.leadTime);
                 living.age = (int) Math.floor(this.leadTime);
 
                 if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)

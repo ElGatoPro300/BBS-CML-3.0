@@ -11,8 +11,12 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.step.StepAgeShift;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
@@ -180,11 +184,44 @@ public final class ModelPhysicsRuntime
         int age = entity == null ? 0 : entity.getAge();
 
         /* A Step Interpolation in the stack of the form makes the simulation advance on steps (only built when there is one) */
-        List<Modifier> steps = ModifiersFeatures.isEnabled() && StepTimeline.hasStep(form.modifiers.getAllTyped())
-            ? ModifierEvaluationOrder.merge(form.modifiers, null)
-            : null;
+        StepSource steps = stepSource(entity, form);
 
         applyCompiled(world, age, transition, model, instance, form, compiled.chains(), wind, joints, state, baseTransform, steps);
+    }
+
+    /**
+     * The Steps that can step the physics of a form: the ones of the form and, in a film or an animation state, the ones of the
+     * context, read with the keys of that context.
+     *
+     * @param lookup the film tick the keys are read at ({@code NaN}: the clock of the chain)
+     * @param lag    ticks the Procedural group put the clock of the entity behind
+     */
+    private record StepSource(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float lookup, float lag)
+    {}
+
+    private static StepSource stepSource(IEntity entity, ModelForm form)
+    {
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return null;
+        }
+
+        ModifierPlaybackFrame frame = form.modifierPlayback;
+        boolean armed = frame.getContext() != ModifierKeyframeContext.FORM_DEFAULTS && frame.getMaps() != null;
+        ModifierStack contextModifiers = armed ? frame.getContextModifiers() : null;
+
+        if (!StepTimeline.hasStep(form.modifiers.getAllTyped()) && (contextModifiers == null || !StepTimeline.hasStep(contextModifiers.getAllTyped())))
+        {
+            return null;
+        }
+
+        return new StepSource(
+            ModifierEvaluationOrder.merge(form.modifiers, contextModifiers),
+            armed ? frame.getContext() : ModifierKeyframeContext.FORM_DEFAULTS,
+            armed ? frame.getMaps() : null,
+            armed ? frame.getTick() : Float.NaN,
+            StepAgeShift.of(entity)
+        );
     }
 
     private static ModelPhysicsConfig.Wind resolveWindDirection(ModelPhysicsConfig.Wind wind, Matrix4f baseTransform)
@@ -201,7 +238,7 @@ public final class ModelPhysicsRuntime
         return new ModelPhysicsConfig.Wind(wind.strength(), dir.x, dir.y, dir.z, wind.turbulence(), wind.turbulenceSpeed(), wind.turbulenceScale(), false);
     }
 
-    private static void applyCompiled(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform, List<Modifier> steps)
+    private static void applyCompiled(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform, StepSource steps)
     {
         Set<String> wanted = new HashSet<>();
         Set<String> chainIds = new HashSet<>();
@@ -239,7 +276,7 @@ public final class ModelPhysicsRuntime
         }
     }
 
-    private static void applyChain(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState, List<Modifier> steps)
+    private static void applyChain(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState, StepSource steps)
     {
         List<String> ids = chain.chainRootToEnd();
         int pivotCount = ids.size();
@@ -278,10 +315,12 @@ public final class ModelPhysicsRuntime
          * advances by the ticks of a step at once and the drawn state holds until the next one. */
         if (steps != null)
         {
-            float clock = age + transition;
-            float stepped = StepTimeline.physicsTime(steps, ModifierKeyframeContext.FORM_DEFAULTS, null, "", ids.get(0), clock);
+            /* What the Procedural group of a Step put behind is given back: the physics answer to their own chip */
+            float clock = age + transition + steps.lag();
+            float lookup = Float.isNaN(steps.lookup()) ? clock : steps.lookup();
+            float stepped = clock - (lookup - StepTimeline.physicsTime(steps.stack(), steps.context(), steps.maps(), "", ids.get(0), lookup));
 
-            if (stepped != clock)
+            if (stepped != age + transition)
             {
                 age = (int) Math.floor(stepped);
                 transition = stepped - age;

@@ -553,3 +553,12 @@ The physics of the bone chains (`ModelPhysicsRuntime`) are no longer part of the
 ## 41. Transform group
 
 Yes: the transform that the Properties group stepped is the `transform` track of the forms (and its overlays and the one of a body part). It is now `group_transform` (on by default) with its own chip, parameter, Variables entry, dope-sheet track and strings in the 22 languages (the Properties description no longer mentions it). `StepTimeline#isTransformChannel` (a transform-factory track that is not a bone of a pose) and `StepTimeline#transformTime` pick the group per channel in `StepProperties`; a binding on the property or on one of its components still steps it. The Trail copies of films read the transform at its own shift (`FilmModifierPlayback#transformTime`) and the other properties at theirs. Live forms have no keyed properties, so the chip acts in films and animation states. A Step saved before reads Transform as on.
+
+## 42. Physics: the real clock and the stack of the film
+
+Two gaps of the Physics chip (section 40):
+
+- **Procedural dragged the physics.** The physics read the age and the partial tick the draw shows, which the Procedural group holds. `StepAgeShift` (set by `StepFilmHold` and `StepLiveHold.Plan#begin`, cleared when the draw ends) says how far behind the real clock that is, and `ModelPhysicsRuntime` adds it back before applying its own group. Procedural on + Physics off now leaves the physics in real time; the reverse still works.
+- **The film was not seen.** The physics only read `form.modifiers` with the form defaults. They now take the stack of the form plus the context modifiers of the replay or state, the context and the keys armed on the form (`form.modifierPlayback`), so a Step in the replay and a keyed Physics chip reach them. The keys are read at the film tick; the simulation moves by the lag of that tick, so the age of the entity does not have to match the film tick. Only built when a Step exists.
+
+Cost: one identity-map lookup and, with a Step, a merge of the two stacks per physics draw; no extra simulation.

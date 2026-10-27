@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.step.StepAgeShift;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -83,6 +84,7 @@ public final class StepFilmHold
 
             this.context.heldAnimationTick = Float.NaN;
             this.context.heldTransition = Float.NaN;
+            StepAgeShift.clear(this.entity);
         }
     }
 
@@ -188,6 +190,7 @@ public final class StepFilmHold
             /* An actor has no animation tick and does not get one (the particles and videos read it) */
             context.heldAnimationTick = Float.isNaN(context.animationTick) ? Float.NaN : heldTick;
             context.heldTransition = posed - heldTick;
+            StepAgeShift.set(entity, time - posed);
         }
 
         if (posed == time)
