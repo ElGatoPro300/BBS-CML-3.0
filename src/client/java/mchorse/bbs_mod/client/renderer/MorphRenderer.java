@@ -66,12 +66,15 @@ public class MorphRenderer
                 float bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
                 int overlay = LivingEntityRenderer.getOverlay(player, 0F);
 
+                /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
+                StepLiveHold.Plan plan = StepLiveHold.plan(morph.getForm(), player, g);
+
                 TrailLiveRenderer.renderCopies(morph.getForm(), new FormRenderingContext()
                     .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g);
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g, plan);
 
-                /* A Step Interpolation holds the drawn position and angles; the entity is put back after the draw */
-                StepLiveHold.Frame held = StepLiveHold.apply(morph.getForm(), player, g);
+                /* The entity is put back after the draw */
+                StepLiveHold.Frame held = plan == null ? null : plan.begin();
 
                 try
                 {
@@ -148,12 +151,15 @@ public class MorphRenderer
 
             float bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
 
+            /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
+            StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
+
             TrailLiveRenderer.renderCopies(form, new FormRenderingContext()
                 .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
-                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g);
+                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g, plan);
 
-            /* A Step Interpolation holds the drawn position and angles; the entity is put back after the draw */
-            StepLiveHold.Frame held = StepLiveHold.apply(form, livingEntity, g);
+            /* The entity is put back after the draw */
+            StepLiveHold.Frame held = plan == null ? null : plan.begin();
 
             try
             {

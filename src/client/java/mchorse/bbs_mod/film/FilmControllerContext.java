@@ -30,6 +30,11 @@ public class FilmControllerContext
 
     public float transition;
     public float animationTick = Float.NaN;
+    /** The animation time and transition a Step Interpolation holds the form at for this draw (NaN: the real ones). */
+    /** The film tick of the replay when the draw has no animation tick (an actor): only the Step Interpolation reads it. */
+    public float stepTick = Float.NaN;
+    public float heldAnimationTick = Float.NaN;
+    public float heldTransition = Float.NaN;
     public int color;
     public float shadowRadius;
 
@@ -53,6 +58,9 @@ public class FilmControllerContext
     private void reset()
     {
         this.animationTick = Float.NaN;
+        this.stepTick = Float.NaN;
+        this.heldAnimationTick = Float.NaN;
+        this.heldTransition = Float.NaN;
         this.map = null;
         this.shadowRadius = 0F;
         this.color = Colors.WHITE;
@@ -84,6 +92,13 @@ public class FilmControllerContext
         this.stack = stack;
         this.consumers = consumers;
         this.transition = transition;
+
+        return this;
+    }
+
+    public FilmControllerContext stepTick(float tick)
+    {
+        this.stepTick = tick;
 
         return this;
     }

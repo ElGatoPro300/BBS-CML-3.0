@@ -137,10 +137,11 @@ public final class StepLiveHold
     }
 
     /**
-     * Holds what the Step modifiers of the form cover on this frame: the position is returned as an offset, the angles are set on
-     * the entity until {@link Frame#restore()}. {@code null} when nothing is held (no Step, first person...).
+     * What the Step modifiers of the form cover on this frame, with the held values refreshed (nothing is changed on the entity
+     * yet: {@link Plan#begin()} does that for the draw). The Trail reads it to follow the held movement. {@code null} when
+     * nothing is held (no Step, first person...).
      */
-    public static Frame apply(Form form, LivingEntity living, float partial)
+    public static Plan plan(Form form, LivingEntity living, float partial)
     {
         if (form == null || living == null || !ModifiersFeatures.isEnabled())
         {
@@ -169,7 +170,6 @@ public final class StepLiveHold
         double[] drawn = drawn(living, partial);
         double[] offset = new double[3];
         boolean angles = false;
-        Frame frame = null;
         double[] held = new double[CHANNELS.length];
         boolean[] covered = new boolean[CHANNELS.length];
 
@@ -206,14 +206,15 @@ public final class StepLiveHold
             angles |= covered[i];
         }
 
-        /* What animates with the movement: the age and the limb swing, held at the stepped time of the first position channel held */
-        int lead = covered[X] ? X : (covered[Z] ? Z : (covered[Y] ? Y : -1));
-        boolean motion = lead >= 0;
+        /* The procedural animation of the form (the age, the limb swing and the partial tick the animators read) belongs to the Pose
+         * group: it is held at the stepped time of the pose, apart from the position and the angles of the Movement group */
+        boolean motion = StepTimeline.poseCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        float poseTime = motion ? StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, clock) : clock;
         float partialHeld = partial;
 
         if (motion)
         {
-            float time = state.time[lead];
+            float time = poseTime;
 
             if (!state.motionValid || state.motionTime != time)
             {
@@ -235,45 +236,156 @@ public final class StepLiveHold
             state.motionValid = false;
         }
 
-        frame = new Frame(offset[X], offset[Y], offset[Z], partialHeld, living, angles, motion);
+        /* The channel whose stepped time the copies of a Trail sample the past at */
+        String timeChannel = null;
 
-        if (motion)
+        for (int i : new int[] {X, Z, Y, BODY_YAW, YAW, HEAD_YAW, PITCH})
         {
-            living.age = (int) Math.floor(state.time[lead]);
-
-            if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+            if (covered[i])
             {
-                accessor.setPos(state.limbPos);
-                accessor.setSpeed(state.limbSpeed);
-                accessor.setPrevSpeed(state.limbPrevSpeed);
+                timeChannel = CHANNELS[i];
+
+                break;
             }
         }
 
-        if (covered[YAW])
+        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel);
+    }
+
+    /** What a frame holds: the values, the offset, and the time the past is read at. */
+    public static final class Plan
+    {
+        private final LivingEntity living;
+        private final State state;
+        private final List<Modifier> stack;
+        private final boolean[] covered;
+        private final double[] held;
+        private final double[] offset;
+        private final boolean angles;
+        private final boolean motion;
+        private final float leadTime;
+        private final float partial;
+        private final String timeChannel;
+
+        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel)
         {
-            living.setYaw((float) held[YAW]);
-            living.prevYaw = (float) held[YAW];
+            this.living = living;
+            this.state = state;
+            this.stack = stack;
+            this.covered = covered;
+            this.held = held;
+            this.offset = offset;
+            this.angles = angles;
+            this.motion = motion;
+            this.leadTime = leadTime;
+            this.partial = partial;
+            this.timeChannel = timeChannel;
         }
 
-        if (covered[PITCH])
+        /** The position of the form on an axis: the held one when a Step holds it, the given drawn one otherwise. */
+        public double position(int axis, double drawn)
         {
-            living.setPitch((float) held[PITCH]);
-            living.prevPitch = (float) held[PITCH];
+            return this.covered[axis] ? this.held[axis] : drawn;
         }
 
-        if (covered[HEAD_YAW])
+        public double x(double drawn)
         {
-            living.headYaw = (float) held[HEAD_YAW];
-            living.prevHeadYaw = (float) held[HEAD_YAW];
+            return this.position(X, drawn);
         }
 
-        if (covered[BODY_YAW])
+        public double y(double drawn)
         {
-            living.bodyYaw = (float) held[BODY_YAW];
-            living.prevBodyYaw = (float) held[BODY_YAW];
+            return this.position(Y, drawn);
         }
 
-        return frame;
+        public double z(double drawn)
+        {
+            return this.position(Z, drawn);
+        }
+
+        public double bodyYaw(double drawn)
+        {
+            return this.position(BODY_YAW, drawn);
+        }
+
+        /**
+         * The time a copy of a Trail reads its past at: the one the body showed at that time, so the copies step with the body.
+         * The Trail counts its time one tick behind the clock of the entity ({@code age - 1 + partial}).
+         */
+        public float time(float trailTime)
+        {
+            if (this.timeChannel == null)
+            {
+                /* No movement held: the body shows a stepped pose (its procedural animation), if any */
+                return this.motion
+                    ? StepTimeline.propertyTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
+                    : trailTime;
+            }
+
+            return StepTimeline.channelTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, trailTime + 1F) - 1F;
+        }
+
+        /** How far behind the clock the stepped time can be (what a history of the past has to cover in addition). */
+        public float lag(float clock)
+        {
+            return StepTimeline.leadLag(this.stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        }
+
+        /** The same stepped time for a time in the clock of the entity (the baked poses of the copies are read at it). */
+        public float clockTime(float time)
+        {
+            if (this.timeChannel == null)
+            {
+                return time;
+            }
+
+            return StepTimeline.channelTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, time);
+        }
+
+        /** Puts the held values on the entity for the draw; call {@link Frame#restore()} in a {@code finally}. */
+        public Frame begin()
+        {
+            Frame frame = new Frame(this.offset[X], this.offset[Y], this.offset[Z], this.partial, this.living, this.angles, this.motion);
+            LivingEntity living = this.living;
+
+            if (this.motion)
+            {
+                living.age = (int) Math.floor(this.leadTime);
+
+                if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                {
+                    accessor.setPos(this.state.limbPos);
+                    accessor.setSpeed(this.state.limbSpeed);
+                    accessor.setPrevSpeed(this.state.limbPrevSpeed);
+                }
+            }
+
+            if (this.covered[YAW])
+            {
+                living.setYaw((float) this.held[YAW]);
+                living.prevYaw = (float) this.held[YAW];
+            }
+
+            if (this.covered[PITCH])
+            {
+                living.setPitch((float) this.held[PITCH]);
+                living.prevPitch = (float) this.held[PITCH];
+            }
+
+            if (this.covered[HEAD_YAW])
+            {
+                living.headYaw = (float) this.held[HEAD_YAW];
+                living.prevHeadYaw = (float) this.held[HEAD_YAW];
+            }
+
+            if (this.covered[BODY_YAW])
+            {
+                living.bodyYaw = (float) this.held[BODY_YAW];
+                living.prevBodyYaw = (float) this.held[BODY_YAW];
+            }
+
+            return frame;
+        }
     }
 
     /** The values the entity is drawn with now: the lerp of the previous and the current ones. */

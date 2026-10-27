@@ -353,3 +353,76 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 8. *Languages.* The strings (type, description, six variables, targets, none, preview note) in the 22 languages; Thai, Urdu, Persian, Hebrew, Azerbaijani, Hungarian and Vietnamese need a native look.
 
 **Open points left on purpose.** The `Step` per channel (D-S10, out of the first version); the preview motion with presets (D-S13, optional); a Color provider so the color tracks of clips can be bound by component; the context stack of a replay for a live entity (S6); a pose of a nested form whose path cannot be placed (S4).
+
+## 25. The Trail follows the stepped movement (fix after the closure, third attempt)
+
+**Problem (reported three times).** With a Step in the stack, the copies of a Trail were drawn ahead of the stepped body, in any order of the two modifiers. Two attempts that fixed one place each did not change what was seen; this one was written after reading every path that places a copy.
+
+**Where the copies get their position (read in the code).**
+- **Film.** `TrailFilmRenderer#drawCopy` calls `FilmModifierPlayback#applyEntityTransformOverlays(entity, replay, time)` with no track filter, which **moves the entity to the keyed position and angles at the time of the copy** (`replay.keyframes.x.interpolate(tick)` and so on) and draws the copy there. Since S3b the body is drawn at the stepped keys, but the copies read the keys at the real time: a copy one tick behind is at a real keyed position that is ahead of a body held at the last step. This was the main cause for films, and S3b / the first two attempts never touched this read.
+- **Live.** `TrailLiveRenderer` places the copies at the absolute positions of a history of real positions; the body is drawn at the position held at the last step, so a copy one tick behind the real position is ahead of it.
+
+**What the copies must show.** A copy at a lag shows what the body showed at that time, and the body shows a value at the stepped time. And the copies must be **generated at the stepped time** (the idea of the report): the instant the plan of the Trail works from (`now`) is the stepped time of the body (`StepTimeline#leadTime`, every active Step that covers anything), so the instants of all the copies, their opacity and their fade only change when the body steps, all at once; between steps nothing about the copies moves. Each copy then reads its past at the stepped time of its own lag, which is constant between steps because the instant it starts from is.
+
+**Film.** `TrailFilmRenderer` builds the plan with the stepped `now`; the properties of a copy and the restore after the copies use `FilmModifierPlayback#applyProperties` (before, the restore re-applied the properties of the original unstepped, so with a Trail the original itself could be drawn smooth); the baked poses and mob states are read at the stepped time; and `applyEntityTransformOverlays` reads the keys of the copy at the stepped time of each movement channel (`movementTime`), so the position and angles of a copy are those of the body at that time.
+
+**Live.** `StepLiveHold#plan` (the held values, nothing changed) is separate from `Plan#begin` (the swap for the draw); `MorphRenderer` makes the plan, gives it to `TrailLiveRenderer#renderCopies`, and begins the frame after the copies. The plan of the Trail is built at the stepped `now` (`Plan#time`), each copy samples the history at the stepped time of its lag, the baked poses and mob states are read at the stepped time (`Plan#clockTime`), and the copies that travel with the form (frozen, not world-anchored) go to the held position and body angle. The positions of the history stay absolute and real: only the time they are read at changes, because the stack is at the real position of the entity.
+
+**Why the first attempts did nothing.** The first one moved the reference position of the copies to the held one: the copies are drawn relative to the real position, so every copy was shifted back by `real - held`. The second one fixed the live time but left the film as it was.
+
+**Not covered.** The path-length axis of the Trail (`TrailFilmAxes`, the distance mode and the break distance) still measures the real path; a Step that is only in the context stack of a replay is not seen by the live Trail; copies of a nested form.
+
+**Checks.** `StepCheck` covers `leadTime`: a copy is read at or before the stepped time of the body, which is not after the real one; the copies do not change while the body is held; no Step, or a Step that covers nothing, leaves the time. The Step, contract, replay-order and the four trail checks pass and the project compiles. The drawing itself is an in-game check.
+
+**Verify in game.** A Step and a Trail in either order: in a film and with a transformed player walking in third person, the copies appear and move only when the body steps, all together, each at or behind the body and never ahead of it; the fade of the copies changes in jumps; the original is not smooth when a Trail is present; the Trail without a Step is as before; the distance mode.
+
+## 26. Three bugs after the Trail fix (animations in films, vanishing copies, the Pose and Movement toggles)
+
+**1. The procedural animations were lost in films, and the idle arms did not step.**
+- *Walk.* `StubEntity#update` measures the walk from `x - prevX`. S3b pinned the previous value to the current one for every stepped channel (to stop the render from lerping it), so the delta was always zero and the walk animation never ran. Now `ReplayKeyframes#apply` gives a stepped channel the value of the **previous step** as its previous value (`time.of(channel, tick - 1)`): the walk sees the jump at each step and pulses, and does not move between steps. The no-lerp is done **only for the draw**: `StepFilmHold` (new, `BaseFilmController#renderEntity`) pins the previous values of the stepped channels to the current ones before drawing and puts them back in a `finally`, so what the update reads next tick is untouched.
+- *Idle arms.* They are time-based (the age of the entity and the animation time), and in a film nothing held them. `StepFilmHold` holds them at the stepped time of the **Pose group** (`FilmModifierPlayback#poseTime`): the age of the entity (restored after the draw) and the animation tick and transition of the form context (`FilmControllerContext#heldAnimationTick` and `#heldTransition`, used only by the entity draw, not by the copies).
+
+**2. Copies vanished under a Step above a Trail.** The previous fix also stepped the time each copy reads: two copies whose lags fell in the same step read the same time and were drawn on top of each other. The copies are generated at the **stepped now** (all at once) and keep their own lag, so the number of copies is the same and each one is held at its lag until the body steps: the live sampler (`TrailLiveRenderer`) and the copies of a film (properties, keys of the entity, baked poses) read the **plain time** of the copy again. They are never ahead of the body because the time they start from is the stepped one and a lag only moves it back.
+
+**3. Movement off moved everything smooth; Pose did nothing.** In a live form the pose is not keyed: it is the procedural animation (the age, the limb swing and the partial tick the animators read). S8 had tied that hold to the position (the Movement group), so with Movement off nothing was held, and the Pose group had no effect at all. Now they are separate, as the groups say: **Movement** holds the position and the angles (and the Trail follows them); **Pose** holds the procedural animation, with the stepped time of the Pose group (`StepTimeline#poseCovered`, `#propertyTime`), whatever the position does. With Movement off and Pose on the form moves smooth in the world and its pose steps; with Pose off and Movement on it steps in the world and animates smooth. In films the same split holds (item 1). The Trail takes the stepped time of the movement when a channel is held and the one of the pose otherwise.
+
+**Behaviour changed on purpose.** S8 stepped the walk cycle together with the position; now the walk cycle belongs to the Pose group (with Movement only, the body jumps and the legs animate smooth).
+
+**Not covered.** The limb swing of a film stub still comes from the position delta (it pulses with Movement even with Pose off); the distance mode of the Trail.
+
+**Checks.** Step, contract, replay-order and the four trail checks pass and the project compiles; all three are in-game checks.
+
+**Verify in game.** A film with a walking replay entity and a Step (defaults): the legs pulse with the steps, the idle arms step, nothing slides; Pose off: the arms animate smooth; Movement off: the entity moves smooth and the pose steps; a Step above a Trail: the same number of copies, each held at its lag and all changing together when the body steps; live: Movement off keeps the position smooth and the animation stepped, Pose off the opposite.
+
+## 27. The procedural animation of the actors of a film
+
+**Problem.** Only the replays of type **actor** kept their idle and their swing smooth under a Step; the other replays of a film (and live forms) stepped.
+
+**Cause (found by reading the path of an actor).** The world entity of an actor is drawn by `ActorEntityRenderer`, which hands the draw to `ActorReplayPresentation#render`, and that calls `BaseFilmController#renderEntity` with the **stub entity of the film** (the same one the other replays use) but **without an animation tick**: the context keeps `NaN`. `StepFilmHold#begin` returned at once when the animation tick was `NaN`, so for an actor nothing was pinned or held (the movement was stepped, since the stub is moved by `applyReplay`, but its procedural animation was not). The earlier attempt of this section looked at the live renderer (`MorphRenderer`), which an actor never goes through.
+
+**Fix.**
+- `FilmControllerContext#stepTick`: the film tick of the replay for a draw that has no animation tick. `ActorReplayPresentation.Sample` carries it (`replay.getTick(getTick())`, as the other replays use for their animation tick) and the presentation sets it. The animation tick of an actor stays `NaN`: the particle and video forms read it, and giving it to actors would change them.
+- `StepFilmHold#begin` takes the tick from the animation tick or, if there is none, from the step tick; and it does not turn a `NaN` animation tick into a number when it holds the animation (it holds the age and the transition).
+- The limb swing is held too (`StepFilmHold`): the stub updates its limb animator every real tick, so with the age held the swing kept running. The held values are kept per entity in a weak map, with the time of the step they belong to, and the real ones are put back after the draw.
+
+**Not covered.** The Trail copies of an actor: `TrailFilmRenderer` returns when the animation tick is `NaN`, so an actor has no copies (as before; not changed here).
+
+**Checks.** The Step, contract, replay-order, glint and trail checks pass and the project compiles; it is an in-game check.
+
+**Verify in game.** A film with an actor replay and a Step (defaults) in the form or in the film: the idle arms and the swing of the legs step with the position, like the other replays; Pose off: smooth; a replay that is not an actor is as before; videos and particle forms of an actor are as before.
+
+## 28. Step above a Trail: the history has to reach the stepped time
+
+**Report.** With a Step above a Trail the procedural movement (swing of legs and arms, other animations) seemed to take longer to complete, instead of showing the snapshot the form had at each step.
+
+**What was verified.** The snapshot semantics are right in the code: the original is drawn with the age, the limb swing and the partial tick held at the step, `TrailPoseBake` records the pose it ends up with once per frame (so the history is constant between steps), and a copy reads that history at its time. Nothing in the bake smooths a step (it blends between consecutive frames, a few milliseconds).
+
+**The defect found.** The copies start from the **stepped** time, which is behind the real one by up to a step, but the history of the baked poses, the history of the positions (live) and the window the bake is armed with were sized for the longest lag counted from the **real** time. A copy whose time fell before the oldest recorded sample read nothing (`bakedAt` returned `null`, the live sampler returned hidden) and was **solved the ordinary way**: its model form ran the animators, the IK and the physics again with the time of the copy (`ModelFormWorldDraw#render3D`, the branch without a baked pose), which advances state shared with the original (animator, physics chain). That is what makes the movement of the original run late, and it also made copies vanish when the step was longer than the margin of the history (two ticks).
+
+**Fix.** `StepTimeline#leadLag` is an upper bound of how far the stepped time can be behind (the sum of the steps and offsets of the Steps that cover something). The window of the bake (`TrailFilmRenderer`) and of the baked poses and the position history of a live Trail (`TrailLiveRenderer`, `StepLiveHold.Plan#lag`) is extended by it, so every copy finds its sample.
+
+**Not verified.** I could not run the game: this explains why the original's movement can slow down and why copies disappear with a long step, but if a late movement remains with a short step there is another cause, and the first thing to look at is whether a copy still goes through the unbaked branch (a form that is not a model form, or a body part drawn without a bake).
+
+**Checks.** `StepCheck` covers the bound (the lag never exceeds it, none without a Step); the Step, contract, replay-order and trail checks pass and the project compiles.
+
+**Verify in game.** A Step above a Trail with a long step (8 or more ticks): the swing and the arms complete at the same speed as without the Trail, every copy is there, the copies show the snapshot of the pose at their moment.

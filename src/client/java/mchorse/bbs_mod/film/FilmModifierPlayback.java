@@ -110,6 +110,19 @@ public final class FilmModifierPlayback
         };
     }
 
+    /** The time the pose of the form (its procedural animation) is shown at: stepped by the Pose group of the Steps of the replay. */
+    public static float poseTime(Replay replay, Form form, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            return tick;
+        }
+
+        return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, true, "", null, null, tick);
+    }
+
     /** The modifiers of the replay in the order they run: the ones of the form it plays and the ones of the replay itself. */
     private static List<Modifier> stepStack(Replay replay, Form form)
     {
@@ -274,9 +287,11 @@ public final class FilmModifierPlayback
         /* ... and the Variables rules see the copy: its index and count, and the present time */
         InstanceContext instance = entityForm == null ? InstanceContext.ROOT : entityForm.modifierPlayback.getInstance();
 
-        float keyedBodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
-        float keyedHeadYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
-        float keyedPitch = replay.keyframes.pitch.interpolate(tick).floatValue();
+        /* A Trail copy reads the keys at the stepped time of each channel (the body is drawn at it), so it is never ahead of the body */
+        ReplayKeyframes.ChannelTime time = ReplayKeyframes.ChannelTime.NONE;
+        float keyedBodyYaw = replay.keyframes.bodyYaw.interpolate(time.of("bodyYaw", tick)).floatValue();
+        float keyedHeadYaw = replay.keyframes.headYaw.interpolate(time.of("headYaw", tick)).floatValue();
+        float keyedPitch = replay.keyframes.pitch.interpolate(time.of("pitch", tick)).floatValue();
         float bodyYaw = overlayEntityChannel("bodyYaw", keyedBodyYaw, replay, tick, ticks, stack, instance);
         float headYaw = overlayEntityChannel("headYaw", keyedHeadYaw, replay, tick, ticks, stack, instance);
         float pitch = overlayEntityChannel("pitch", keyedPitch, replay, tick, ticks, stack, instance);
@@ -289,9 +304,9 @@ public final class FilmModifierPlayback
 
         if (only == null || only.contains("x") || only.contains("y") || only.contains("z"))
         {
-            double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
-            double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
-            double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+            double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(time.of("x", tick)).floatValue(), replay, tick, ticks, stack, instance);
+            double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(time.of("y", tick)).floatValue(), replay, tick, ticks, stack, instance);
+            double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(time.of("z", tick)).floatValue(), replay, tick, ticks, stack, instance);
 
             entity.setPosition(x, y, z);
             entity.setPrevX(x);
@@ -302,7 +317,7 @@ public final class FilmModifierPlayback
         if (only == null || only.contains("yaw"))
         {
             float yaw = overlayEntityChannel(
-                "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
+                "yaw", replay.keyframes.yaw.interpolate(time.of("yaw", tick)).floatValue(), replay, tick, ticks, stack, instance
             );
 
             entity.setYaw(yaw);

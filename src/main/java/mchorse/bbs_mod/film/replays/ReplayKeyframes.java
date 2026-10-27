@@ -587,8 +587,9 @@ public class ReplayKeyframes extends ValueGroup
     }
 
     /**
-     * The time each channel of the movement is read at: the tick itself, or a stepped one when a modifier steps the channel. A
-     * channel that is stepped is drawn without the lerp between the previous and the current value (it jumps).
+     * The time each channel of the movement is read at: the tick itself, or a stepped one when a modifier steps the channel. The
+     * previous value of a channel is the one of the previous step, so the animation that follows the movement (the walk) sees the
+     * jump of each step; the render pins the previous value to the current one for the draw only (see StepFilmHold).
      */
     public interface ChannelTime
     {
@@ -645,11 +646,11 @@ public class ReplayKeyframes extends ValueGroup
             entity.setFallDistance(this.fall.interpolate(tick).floatValue());
 
             KeyframeSegment<Double> x = this.x.findSegment(tx);
-            Vector2d xx = this.snap(this.getPrev(x, this.x.interpolate(tx - 1), tx), time.steps("x", tick));
+            Vector2d xx = this.getPrev(x, this.x.interpolate(time.of("x", tick - 1)), tx);
             KeyframeSegment<Double> y = this.y.findSegment(ty);
-            Vector2d yy = this.snap(this.getPrev(y, this.y.interpolate(ty - 1), ty), time.steps("y", tick));
+            Vector2d yy = this.getPrev(y, this.y.interpolate(time.of("y", tick - 1)), ty);
             KeyframeSegment<Double> z = this.z.findSegment(tz);
-            Vector2d zz = this.snap(this.getPrev(z, this.z.interpolate(tz - 1), tz), time.steps("z", tick));
+            Vector2d zz = this.getPrev(z, this.z.interpolate(time.of("z", tick - 1)), tz);
 
             entity.setPosition(xx.x, yy.x, zz.x);
             entity.setPrevX(xx.y);
@@ -665,13 +666,13 @@ public class ReplayKeyframes extends ValueGroup
             float tBody = time.of("bodyYaw", tick);
 
             KeyframeSegment<Double> yaw = this.yaw.findSegment(tYaw);
-            Vector2d yyaw = this.snap(this.getPrev(yaw, this.yaw.interpolate(tYaw - 1), tYaw), time.steps("yaw", tick));
+            Vector2d yyaw = this.getPrev(yaw, this.yaw.interpolate(time.of("yaw", tick - 1)), tYaw);
             KeyframeSegment<Double> pitch = this.pitch.findSegment(tPitch);
-            Vector2d ppitch = this.snap(this.getPrev(pitch, this.pitch.interpolate(tPitch - 1), tPitch), time.steps("pitch", tick));
+            Vector2d ppitch = this.getPrev(pitch, this.pitch.interpolate(time.of("pitch", tick - 1)), tPitch);
             KeyframeSegment<Double> headYaw = this.headYaw.findSegment(tHead);
-            Vector2d hheadYaw = this.snap(this.getPrev(headYaw, this.headYaw.interpolate(tHead - 1), tHead), time.steps("headYaw", tick));
+            Vector2d hheadYaw = this.getPrev(headYaw, this.headYaw.interpolate(time.of("headYaw", tick - 1)), tHead);
             KeyframeSegment<Double> bodyYaw = this.bodyYaw.findSegment(tBody);
-            Vector2d bbodyYaw = this.snap(this.getPrev(bodyYaw, this.bodyYaw.interpolate(tBody - 1), tBody), time.steps("bodyYaw", tick));
+            Vector2d bbodyYaw = this.getPrev(bodyYaw, this.bodyYaw.interpolate(time.of("bodyYaw", tick - 1)), tBody);
 
             entity.setYaw((float) yyaw.x);
             entity.setPitch((float) ppitch.x);
@@ -745,12 +746,6 @@ public class ReplayKeyframes extends ValueGroup
     /**
      * Force teleportation for the previous keyframe being constant
      */
-    /** A stepped channel is drawn at its current value: the previous one is the same, so the render does not lerp it. */
-    private Vector2d snap(Vector2d value, boolean stepped)
-    {
-        return stepped ? new Vector2d(value.x, value.x) : value;
-    }
-
     private Vector2d getPrev(KeyframeSegment<Double> frame, double prev, float tick)
     {
         if (frame == null)

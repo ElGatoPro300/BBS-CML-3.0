@@ -284,6 +284,53 @@ public class StepCheck
 
         check(StepTimeline.propertyComponentTime(shapeStack, film2, null, "shape_keys", "frown", 5.5F) == 4F, "the Properties group steps every shape key");
 
+        /* The copies of a Trail: generated at the stepped time of the body, all at once, never ahead of it */
+        StepModifier lead = new StepModifier();
+        List<Modifier> leadStack = List.of(lead);
+
+        lead.step.set(4F);
+
+        boolean never = true;
+        boolean together = true;
+        float lastBody = Float.NaN;
+        float lastCopy = Float.NaN;
+
+        for (float now = 8F; now < 20F; now += 0.25F)
+        {
+            float body = StepTimeline.leadTime(leadStack, film2, null, now);
+            float copy = StepTimeline.channelTime(leadStack, null, film2, null, "x", body - 1.3F);
+
+            never &= copy <= body && body <= now;
+
+            if (body == lastBody)
+            {
+                together &= copy == lastCopy;
+            }
+
+            lastBody = body;
+            lastCopy = copy;
+        }
+
+        check(never, "a copy at a lag is read at or before the stepped time of the body, which is not after the real time");
+        check(together, "the copies do not move while the body is held: they change together when it steps");
+        check(StepTimeline.leadTime(List.of(after), film2, null, 5.5F) == 5.5F, "without a Step the lead time is the real time");
+
+        /* The history of a Trail has to reach back as far as the stepped time can be behind */
+        boolean reaches = true;
+
+        for (float now = 8F; now < 20F; now += 0.25F)
+        {
+            reaches &= now - StepTimeline.leadTime(leadStack, film2, null, now) <= StepTimeline.leadLag(leadStack, film2, null, now);
+        }
+
+        check(reaches && StepTimeline.leadLag(List.of(after), film2, null, 5F) == 0F, "the lag of the stepped time never exceeds what the history is extended by, and there is none without a Step");
+
+        lead.groupMovement.set(false);
+        lead.groupPose.set(false);
+        lead.groupProperties.set(false);
+
+        check(StepTimeline.leadTime(leadStack, film2, null, 5.5F) == 5.5F, "a Step that covers nothing does not step the lead time");
+
         if (failures > 0)
         {
             System.exit(1);

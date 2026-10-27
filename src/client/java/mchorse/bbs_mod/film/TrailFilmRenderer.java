@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
@@ -92,7 +93,8 @@ public final class TrailFilmRenderer
             trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
             (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
         );
-        List<TrailInstance> plan = TrailNesting.plan(levels, now);
+        /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
+        List<TrailInstance> plan = TrailNesting.plan(levels, StepTimeline.leadTime(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now));
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -115,10 +117,11 @@ public final class TrailFilmRenderer
         finally
         {
             saved.restore(entity);
-            replay.properties.applyProperties(form, now);
+            FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
-            TrailCopies.armBake(form, now, TrailNesting.window(levels));
+            /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
+            TrailCopies.armBake(form, now, TrailNesting.window(levels) + StepTimeline.leadLag(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now));
             TrailCopies.armPoseResultSide(form, trail, ordered);
         }
     }
@@ -149,6 +152,7 @@ public final class TrailFilmRenderer
 
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
 
+        /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
         replay.properties.applyProperties(form, time);
         FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
         TrailCopies.setModifierTicks(form, ticks, instance.context());

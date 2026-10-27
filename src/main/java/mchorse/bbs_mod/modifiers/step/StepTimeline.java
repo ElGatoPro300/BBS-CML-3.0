@@ -137,6 +137,57 @@ public final class StepTimeline
         return out.toString();
     }
 
+    /**
+     * The time the whole form shows at a tick: every active Step of the stack that covers something steps it. The copies of a
+     * Trail are generated at this time (the instant that moves back by each lag), so they change all at once when the body
+     * steps instead of sliding between steps.
+     */
+    public static float leadTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.movement() || settings.pose() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
+    /**
+     * The most the stepped time of {@link #leadTime} can be behind the real one: the sum of the steps of the active Steps that
+     * cover something. The copies of a Trail start from the stepped time, so what they read (the history of the positions, the
+     * baked poses) has to reach back that far more than the longest lag; a history that is too short makes a copy read nothing
+     * and be solved the ordinary way, which runs the animators with its own time.
+     */
+    public static float leadLag(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        float lag = 0F;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, tick))
+            {
+                StepSettings settings = step.settings(context, maps, tick);
+
+                if (settings.movement() || settings.pose() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                {
+                    lag += Math.max(1F, settings.step()) + Math.abs(settings.offset());
+                }
+            }
+        }
+
+        return lag;
+    }
+
     /** Whether the scope of the Step reaches a bone of a pose: the whole form, or the chosen limbs of the Limb scope. */
     private static boolean reachesPose(StepModifier step, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String prefix, String bone, float time)
     {
@@ -156,6 +207,25 @@ public final class StepTimeline
         LimbReach reach = LimbReach.of(step, new ModifierEnv(time, context, maps, InstanceContext.ROOT), prefix, ModifierScope.LIMB);
 
         return reach.whole() || (bone != null && reach.limbs().contains(LimbTarget.LIMB_SEGMENT + "/" + bone));
+    }
+
+    /** Whether any active Step of the stack steps the pose of the form itself (the Pose group in the scope that reaches it). */
+    public static boolean poseCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, tick))
+            {
+                StepSettings settings = step.settings(context, maps, tick);
+
+                if (settings.pose() && reachesPose(step, context, maps, "", null, tick))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** Whether any active Step of the stack steps a channel of the entity at a tick. */

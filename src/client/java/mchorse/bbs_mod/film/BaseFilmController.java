@@ -97,6 +97,24 @@ public abstract class BaseFilmController
 
     public static void renderEntity(FilmControllerContext context)
     {
+        /* A Step Interpolation: the stepped channels are drawn without lerp and the procedural animation is held; put back after */
+        StepFilmHold.Pin pin = StepFilmHold.begin(context);
+
+        try
+        {
+            renderEntityDirect(context);
+        }
+        finally
+        {
+            if (pin != null)
+            {
+                pin.restore();
+            }
+        }
+    }
+
+    private static void renderEntityDirect(FilmControllerContext context)
+    {
         IntObjectMap<IEntity> entities = context.entities;
         IEntity entity = context.entity;
         Camera camera = context.camera;
@@ -162,9 +180,9 @@ public abstract class BaseFilmController
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
+            .set(FormRenderType.ENTITY, entity, stack, light, overlay, Float.isNaN(context.heldTransition) ? transition : context.heldTransition)
             .camera(camera)
-            .animationTick(context.animationTick)
+            .animationTick(Float.isNaN(context.heldAnimationTick) ? context.animationTick : context.heldAnimationTick)
             .stencilMap(context.map)
             .color(context.color);
 
@@ -937,7 +955,7 @@ public abstract class BaseFilmController
             if (id != null && id == actor.getId() && replay.enabled.get() && entity != null
                 && this.canUpdate(i, replay, entity, UpdateMode.RENDER))
             {
-                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition));
+                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition), replay.getTick(this.getTick()));
             }
         }
 
