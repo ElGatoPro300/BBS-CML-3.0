@@ -8,6 +8,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(LivingEntity.class)
 public interface LivingEntityAccessor
 {
+    @Invoker("getCurrentSwingDuration")
+    int bbs$getHandSwingDuration();
+
     @Invoker("setLivingEntityFlag")
     void invokeSetLivingFlag(int mask, boolean value);
 }

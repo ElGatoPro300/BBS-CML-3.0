@@ -23,6 +23,7 @@ public final class PlayerItemPose
 
     public static void prepare(HumanoidRenderState biped, IEntity target)
     {
+        biped.swingAnimationType = PlayerAnimationAdapter.getSwingType(target);
         HumanoidModel.ArmPose main = getArmPose(target, InteractionHand.MAIN_HAND);
         HumanoidModel.ArmPose off = getArmPose(target, InteractionHand.OFF_HAND);
 
@@ -80,7 +81,8 @@ public final class PlayerItemPose
             {
                 case BLOCK -> HumanoidModel.ArmPose.BLOCK;
                 case BOW -> HumanoidModel.ArmPose.BOW_AND_ARROW;
-                case SPEAR -> HumanoidModel.ArmPose.THROW_TRIDENT;
+                case TRIDENT -> HumanoidModel.ArmPose.THROW_TRIDENT;
+                case SPEAR -> HumanoidModel.ArmPose.SPEAR;
                 case CROSSBOW -> HumanoidModel.ArmPose.CROSSBOW_CHARGE;
                 case SPYGLASS -> HumanoidModel.ArmPose.SPYGLASS;
                 case TOOT_HORN -> HumanoidModel.ArmPose.TOOT_HORN;
