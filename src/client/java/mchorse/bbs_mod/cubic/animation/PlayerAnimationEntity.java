@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
@@ -9,11 +10,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.authlib.GameProfile;
@@ -49,14 +48,13 @@ public final class PlayerAnimationEntity extends RemotePlayer
         this.target = target;
         this.state = target.getPlayerAnimationState();
         this.setPose(target.getEntityPose());
-        InteractionHand hand = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         this.deathTime = this.state.deathTicks();
         float swing0 = target.getHandSwingProgress(0F);
         float swing1 = target.getHandSwingProgress(1F);
 
         if (swing1 > 0F || swing0 > 0F)
         {
-            this.swingState.currentSwing = new LivingEntity.SwingDescription(hand, SwingAnimation.DEFAULT, 6);
+            this.swingState.currentSwing = PlayerAnimationAdapter.getSwing(target);
             this.swingState.oldAnimation = swing0;
             this.swingState.animation = swing1;
         }
