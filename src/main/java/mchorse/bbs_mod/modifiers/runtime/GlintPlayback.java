@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.GlintTarget;
 import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
+import mchorse.bbs_mod.modifiers.glint.GlintClock;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -28,11 +29,37 @@ public final class GlintPlayback
         ModifierStack contextModifiers
     )
     {
+        return collect(form, context, maps, tick, contextModifiers, Float.NaN);
+    }
+
+    /**
+     * @param realTick the tick of the original when this is a Trail copy ({@code NaN} otherwise): a glint that runs on the wall
+     *                 clock is put back by how far its modifier is behind that tick, so each copy shows the glint it had then
+     */
+    public static GlintTable collect(
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        float realTick
+    )
+    {
         GlintTable table = new GlintTable();
         boolean reached = ModifierStackWalk.walk(
             form, context, maps, tick, contextModifiers,
             (modifier) -> modifier instanceof IGlintModifier,
-            (modifier, prefix, env) -> ((IGlintModifier) modifier).contributeGlint(new GlintTarget(form, table, prefix), env)
+            (modifier, prefix, env) ->
+            {
+                int before = table.size();
+
+                ((IGlintModifier) modifier).contributeGlint(new GlintTarget(form, table, prefix), env);
+
+                if (!Float.isNaN(realTick) && realTick > env.tick())
+                {
+                    table.delayFrom(before, (realTick - env.tick()) * GlintClock.TICK_MS / 1000F);
+                }
+            }
         );
 
         return reached && !table.isEmpty() ? table : null;

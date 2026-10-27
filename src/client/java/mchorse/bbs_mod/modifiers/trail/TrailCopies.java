@@ -462,10 +462,12 @@ public final class TrailCopies
                 if (entry.explicit())
                 {
                     frame.set(entry.context(), entry.maps(), (float) (entry.tick() - offset), entry.contextModifiers());
+                    frame.setRealTick(entry.tick());
                 }
                 else
                 {
                     frame.set(ModifierKeyframeContext.FORM_DEFAULTS, null, (float) (fallbackTick - offset));
+                    frame.setRealTick(fallbackTick);
                 }
             }
 

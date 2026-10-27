@@ -43,6 +43,22 @@ public final class FilmModifierPlayback
     {
     }
 
+    /** Says which tick the original is at on {@code form} and every nested body-part form: the frames are the ones of a Trail copy. */
+    public static void setRealTick(Form form, float realTick)
+    {
+        if (form == null)
+        {
+            return;
+        }
+
+        form.modifierPlayback.setRealTick(realTick);
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            setRealTick(part.getForm(), realTick);
+        }
+    }
+
     /**
      * Clears {@link Form#modifierPlayback} on {@code form} and every nested
      * body-part form. Safe for {@code null}.

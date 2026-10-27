@@ -39,6 +39,22 @@ public final class GlintTable
         this.layers.add(new GlintLayer(style, whole, new LinkedHashSet<>(limbs), whole && geometryOnly));
     }
 
+    public int size()
+    {
+        return this.layers.size();
+    }
+
+    /** Puts the clock of the layers from an index on back by some seconds (a Trail copy). */
+    public void delayFrom(int from, float seconds)
+    {
+        for (int i = Math.max(0, from); i < this.layers.size(); i++)
+        {
+            GlintLayer layer = this.layers.get(i);
+
+            this.layers.set(i, new GlintLayer(layer.style().delayed(seconds), layer.whole(), layer.limbs(), layer.geometryOnly()));
+        }
+    }
+
     public boolean isEmpty()
     {
         return this.layers.isEmpty();

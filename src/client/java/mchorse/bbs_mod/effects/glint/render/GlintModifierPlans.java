@@ -34,7 +34,7 @@ public final class GlintModifierPlans
 
         if (frame.isExplicit())
         {
-            return GlintPlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers());
+            return GlintPlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(), frame.getRealTick());
         }
 
         return GlintPlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, ColorModifierPlans.clientTick(), null);

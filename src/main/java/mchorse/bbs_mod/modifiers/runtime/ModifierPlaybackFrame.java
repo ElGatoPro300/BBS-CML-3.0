@@ -26,6 +26,8 @@ public final class ModifierPlaybackFrame
     private ModifierStack contextModifiers;
     private float tick;
     private boolean explicit;
+    /* The tick of the original when the frame is the one of a Trail copy (NaN otherwise): what a clock that is the wall one is put back from */
+    private float realTick = Float.NaN;
     /* Trail copies: modifiers that run at a tick other than {@link #tick}; reset by set / clear. */
     private Map<Modifier, Float> modifierTicks;
     /* Trail copies: the modifiers below the Trail, applied in the frame of the group instead of inside the form; reset by set / clear. */
@@ -56,6 +58,7 @@ public final class ModifierPlaybackFrame
         this.tick = tick;
         this.contextModifiers = contextModifiers;
         this.explicit = true;
+        this.realTick = Float.NaN;
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
@@ -69,6 +72,7 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = null;
         this.tick = 0F;
         this.explicit = false;
+        this.realTick = Float.NaN;
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
@@ -144,6 +148,16 @@ public final class ModifierPlaybackFrame
         }
 
         return chain;
+    }
+
+    public void setRealTick(float realTick)
+    {
+        this.realTick = realTick;
+    }
+
+    public float getRealTick()
+    {
+        return this.realTick;
     }
 
     public boolean isExplicit()

@@ -72,6 +72,22 @@ public record GlintStyle(float intensity, float speed, float scale, float angle,
         return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 
+    /**
+     * The same style with its clock put back by some seconds, for a Trail copy that shows the glint as it was that long ago. Only
+     * the wall clock is delayed: a deterministic glint already reads the tick of the copy.
+     */
+    public GlintStyle delayed(float seconds)
+    {
+        if (this.deterministic || !(seconds > 0F) || !Float.isFinite(seconds))
+        {
+            return this;
+        }
+
+        float phase = Math.max(-MAX_PHASE, this.phase - seconds);
+
+        return new GlintStyle(this.intensity, this.speed, this.scale, this.angle, phase, this.color, this.hue, this.rainbow, this.rainbowSpeed, this.deterministic, this.tick, this.darkness, this.blend, this.mapping, this.texture);
+    }
+
     /** The same style with its intensity scaled by a weight (0 to 1): how much of a keyed scope the glint has. */
     public GlintStyle weighted(float weight)
     {

@@ -562,3 +562,7 @@ Two gaps of the Physics chip (section 40):
 - **The film was not seen.** The physics only read `form.modifiers` with the form defaults. They now take the stack of the form plus the context modifiers of the replay or state, the context and the keys armed on the form (`form.modifierPlayback`), so a Step in the replay and a keyed Physics chip reach them. The keys are read at the film tick; the simulation moves by the lag of that tick, so the age of the entity does not have to match the film tick. Only built when a Step exists.
 
 Cost: one identity-map lookup and, with a Step, a merge of the two stacks per physics draw; no extra simulation.
+
+## 43. Glint on the copies of a Trail
+
+The wall-clock glint of a copy is delayed to the moment of the copy (see the section at the end of the Glint blueprint). Both live and film copies; deterministic glints unchanged.

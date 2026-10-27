@@ -177,6 +177,8 @@ public final class TrailFilmRenderer
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
         replay.properties.applyProperties(form, time, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
         FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
+        /* The wall clock of a glint is put back to the moment of the copy */
+        FilmModifierPlayback.setRealTick(form, now);
         TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift);
