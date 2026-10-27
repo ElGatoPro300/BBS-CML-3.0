@@ -438,3 +438,27 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Checks.** `StepCheck` covers it: a step back within a tick keeps the past and drops only the future samples, a longer rewind restarts. The Step, contract, trail and replay-order checks pass and the project compiles.
 
 **Verify in game.** A form with a Trail moving: pause the film at any moment: the copies keep the pose each one had; resume; seek backwards by a lot (the copies restart, as before); also with a Step above the Trail.
+
+## 30. Does the order of a Step and a Trail matter? (read-only investigation)
+
+**Answer.** Between the two of them, **no**: the same stack gives the same body and the same copies with the Step above or below the Trail. The order matters only for **a third modifier** and in one small case of the Trail itself.
+
+**Why it does not matter for the body and the copies.** Everything the two do to each other reads the Steps of the **whole** stack, not those before the Trail: the body (the keys of a film in `FilmModifierPlayback`, the hold of `StepLiveHold`, the pose and the properties of a state in `StepProperties`) is stepped by every active Step; the copies are generated at `StepTimeline#leadTime` / `StepLiveHold.Plan#time` and the history and bake windows are extended by `leadLag`, all of them over the whole stack. This was decided with the user ("the copies follow the same movement as the base form"), so it is not the Blender rule (in Blender a Step below would not affect what is above it) and it is on purpose.
+
+**Where the order does matter.**
+1. **A third modifier (a Shake, a keyed Glint, a Color...).** It reads the stepped time only if it is **after the Step** (S3a), and the Trail shifts it back by the age of the copy only if it is **before the Trail** (`TrailTiming#modifierTicks`, unless `laterUseCopyTime`). So `[Step, M, Trail]`: each copy shows M at the stepped time of its own past (a snapshot); `[M, Step, Trail]` or `[M, Trail, Step]`: M is smooth in the body and shifted in the copies; `[Step, Trail, M]` and `[Trail, Step, M]`: M is stepped and every copy shows it at the present time (the same in all copies). In particular the order of the Step and the Trail among themselves does not change M, only the position of M with respect to each of them.
+2. **The keyed parameters of the Trail itself** (its enabled fade, envelope, density, opacity curve keys): `TrailCopies#active` and `TrailFactors#master` read them at the real tick in **both** orders; the Trail is not walked as a modifier after the Step, so the S3a rule ("what comes after a Step reads the stepped time") does not apply to it. The copies are generated at the stepped time, so their positions and their fade steps with the body; but a keyed parameter of the Trail between two steps still changes smoothly (for example a fade-out by a key curve). This is a limitation, not an order effect: it is the same above or below.
+
+**About the earlier procedural-animation bugs.** From the code the order was not a cause: both orders went through the same paths. The causes found were the ones fixed (the actor draw without a step tick, the short history window with a long step, the history cleared by a pause).
+
+**Possible follow-up (not done).** Make the keyed parameters of the Trail read the stepped time when a Step is above it, so the fade of the copies also holds between steps.
+
+## 31. The Trail's own keyed parameters read the stepped time (the follow-up of section 30)
+
+**Question answered first.** If the Blender rule were followed (what is below a Step does not affect what is above it), the case `[Step, Trail]` (Step above) would **not** have to be reverted: the Trail is below the Step, so it reads the stepped time and its copies are held, which is what the code does. What the rule would change is `[Trail, Step]`: the Trail above would read the real time, its copies would slide smoothly while the body steps, and the copies would be ahead of the held body again (the bug of section 25), so the copies would need another rule to be placed. That is why the Trail follows the Steps of the whole stack (decided with the user) and the Blender rule is applied only to the third modifiers.
+
+**Change.** The keyed parameters of the Trail itself (the enabled fade, the envelope, the density, the opacity curve, the number of copies) now read the stepped time of the **Steps above it** in the stack (`StepTimeline#leadTime(stack, until, ...)`, new overload with the modifier that asks; `TrailCopies#active` and `#levels`). With a Step above, the fade of the copies holds between steps instead of changing smooth; with the Step below the Trail it is as before (the real time), which follows the rule for the Trail's own parameters.
+
+**Checks.** `StepCheck`: a modifier between two Steps reads only the first, one above every Step reads the real time, and no modifier asked is every Step. The Step, contract, trail and replay-order checks pass and the project compiles.
+
+**Verify in game.** `[Step, Trail]` with a keyed fade (a key curve on the opacity or the enabled): the fade changes only at the steps; `[Trail, Step]`: the fade is smooth as before; the copies are held in both.

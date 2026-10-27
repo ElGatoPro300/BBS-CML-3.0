@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 
 import java.util.ArrayList;
@@ -72,9 +73,12 @@ public final class TrailCopies
 
         for (Modifier modifier : ordered)
         {
+            /* The keyed parameters of a Trail read the stepped time of the Steps above it (its fade holds between steps) */
+            float own = modifier instanceof TrailModifier ? StepTimeline.leadTime(ordered, modifier, context, maps, tick) : tick;
+
             if (modifier instanceof TrailModifier trail
-                && master(trail, context, maps, tick) > 0D
-                && trail.settings(context, maps, tick).copies() > 0)
+                && master(trail, context, maps, own) > 0D
+                && trail.settings(context, maps, own).copies() > 0)
             {
                 trails.add(trail);
             }
@@ -116,14 +120,15 @@ public final class TrailCopies
 
         for (TrailModifier trail : trails)
         {
-            TrailSettings settings = trail.settings(context, maps, tick);
+            float own = StepTimeline.leadTime(ordered, trail, context, maps, tick);
+            TrailSettings settings = trail.settings(context, maps, own);
 
             if (!allowDistance)
             {
                 settings = settings.withTimeSpacing();
             }
 
-            settings = settings.withMaster(master(trail, context, maps, tick));
+            settings = settings.withMaster(master(trail, context, maps, own));
 
             TrailAxis axis = axes == null ? null : axes.of(trail, settings.distanceSpacing());
             /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */

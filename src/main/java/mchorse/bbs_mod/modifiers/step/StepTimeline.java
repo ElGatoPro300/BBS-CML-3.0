@@ -144,10 +144,21 @@ public final class StepTimeline
      */
     public static float leadTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
+        return leadTime(stack, null, context, maps, tick);
+    }
+
+    /** Same, for the Steps that come before {@code until} only (what a modifier below them reads); {@code null}: all of them. */
+    public static float leadTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
         float time = tick;
 
         for (Modifier modifier : stack)
         {
+            if (modifier == until)
+            {
+                break;
+            }
+
             if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
             {
                 StepSettings settings = step.settings(context, maps, time);

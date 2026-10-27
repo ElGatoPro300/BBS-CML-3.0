@@ -349,6 +349,19 @@ public class StepCheck
 
         check(history.firstTime() == 1D && history.lastTime() == 1D, "a rewind of more than a tick restarts the history, as before");
 
+        /* What a modifier below the Steps reads: only the Steps above it */
+        StepModifier above = new StepModifier();
+        StepModifier below = new StepModifier();
+
+        above.step.set(4F);
+        below.step.set(3F);
+
+        List<Modifier> ordering = List.of(above, before, below);
+
+        check(StepTimeline.leadTime(ordering, before, film2, null, 11.5F) == 8F, "a modifier between two Steps reads only the first one");
+        check(StepTimeline.leadTime(ordering, above, film2, null, 11.5F) == 11.5F, "a modifier above every Step reads the real time");
+        check(StepTimeline.leadTime(ordering, null, film2, null, 11.5F) == StepTimeline.leadTime(ordering, film2, null, 11.5F), "no modifier asked is every Step");
+
         if (failures > 0)
         {
             System.exit(1);
