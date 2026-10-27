@@ -90,7 +90,7 @@ public class MorphRenderer
                     matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
                     FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                        .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
+                        .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, held == null ? g : held.partial)
                         .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
 
                     matrixStack.pop();
@@ -172,7 +172,7 @@ public class MorphRenderer
                 matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
                 FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
+                    .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, held == null ? g : held.partial)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
 
                 matrixStack.pop();

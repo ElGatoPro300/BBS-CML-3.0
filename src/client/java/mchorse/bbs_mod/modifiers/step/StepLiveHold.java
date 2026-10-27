@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.step;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -42,10 +43,17 @@ public final class StepLiveHold
         private final boolean[] valid = new boolean[CHANNELS.length];
         private final float[] time = new float[CHANNELS.length];
         private final double[] value = new double[CHANNELS.length];
+        /* The animation that follows the movement (the age and the limb swing of a mob form): held while a position channel is */
+        private boolean motionValid;
+        private float motionTime;
+        private float limbPos;
+        private float limbSpeed;
+        private float limbPrevSpeed;
 
         public void reset()
         {
             Arrays.fill(this.valid, false);
+            this.motionValid = false;
         }
     }
 
@@ -55,8 +63,15 @@ public final class StepLiveHold
         public final double dx;
         public final double dy;
         public final double dz;
+        /** The partial tick the form is drawn with: the real one, or the held one while the movement is held. */
+        public final float partial;
 
         private final LivingEntity living;
+        private final boolean motion;
+        private final int age;
+        private final float limbPos;
+        private final float limbSpeed;
+        private final float limbPrevSpeed;
         private final boolean angles;
         private final float yaw;
         private final float prevYaw;
@@ -67,13 +82,19 @@ public final class StepLiveHold
         private final float bodyYaw;
         private final float prevBodyYaw;
 
-        private Frame(double dx, double dy, double dz, LivingEntity living, boolean angles)
+        private Frame(double dx, double dy, double dz, float partial, LivingEntity living, boolean angles, boolean motion)
         {
             this.dx = dx;
             this.dy = dy;
             this.dz = dz;
+            this.partial = partial;
             this.living = living;
             this.angles = angles;
+            this.motion = motion;
+            this.age = living.age;
+            this.limbPos = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPos() : 0F;
+            this.limbSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getSpeed() : 0F;
+            this.limbPrevSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPrevSpeed() : 0F;
             this.yaw = living.getYaw();
             this.prevYaw = living.prevYaw;
             this.pitch = living.getPitch();
@@ -87,6 +108,18 @@ public final class StepLiveHold
         /** Puts the angles of the entity back. Always call it, in a {@code finally}. */
         public void restore()
         {
+            if (this.motion)
+            {
+                this.living.age = this.age;
+
+                if (this.living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                {
+                    accessor.setPos(this.limbPos);
+                    accessor.setSpeed(this.limbSpeed);
+                    accessor.setPrevSpeed(this.limbPrevSpeed);
+                }
+            }
+
             if (!this.angles)
             {
                 return;
@@ -173,7 +206,48 @@ public final class StepLiveHold
             angles |= covered[i];
         }
 
-        frame = new Frame(offset[X], offset[Y], offset[Z], living, angles);
+        /* What animates with the movement: the age and the limb swing, held at the stepped time of the first position channel held */
+        int lead = covered[X] ? X : (covered[Z] ? Z : (covered[Y] ? Y : -1));
+        boolean motion = lead >= 0;
+        float partialHeld = partial;
+
+        if (motion)
+        {
+            float time = state.time[lead];
+
+            if (!state.motionValid || state.motionTime != time)
+            {
+                state.motionTime = time;
+                state.motionValid = true;
+
+                if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                {
+                    state.limbPos = accessor.getPos();
+                    state.limbSpeed = accessor.getSpeed();
+                    state.limbPrevSpeed = accessor.getPrevSpeed();
+                }
+            }
+
+            partialHeld = time - (float) Math.floor(time);
+        }
+        else
+        {
+            state.motionValid = false;
+        }
+
+        frame = new Frame(offset[X], offset[Y], offset[Z], partialHeld, living, angles, motion);
+
+        if (motion)
+        {
+            living.age = (int) Math.floor(state.time[lead]);
+
+            if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+            {
+                accessor.setPos(state.limbPos);
+                accessor.setSpeed(state.limbSpeed);
+                accessor.setPrevSpeed(state.limbPrevSpeed);
+            }
+        }
 
         if (covered[YAW])
         {
