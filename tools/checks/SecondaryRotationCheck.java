@@ -133,10 +133,15 @@ public final class SecondaryRotationCheck implements BBSAddonMod
             menu.getRoot().add(editor);
             menu.getRoot().resize();
             require(!editor.secondaryRotation.isVisible(), "Secondary controls are visible by default");
+            require(!editor.getChildren().contains(editor.secondaryRotation), "Hidden secondary row occupies layout space");
+            int compactHeight = editor.area.h;
             Matrix4f hidden = value.createMatrix();
             BBSSettings.editorRotation2.set(true);
             editor.setTransform(value);
             require(editor.secondaryRotation.isVisible() && value.createMatrix().equals(hidden), "Visibility modified stored orientation");
+            menu.getRoot().resize();
+            require(editor.getChildren().contains(editor.secondaryRotation) && editor.area.h > compactHeight,
+                "Enabled secondary row was not restored to the layout");
             editor.secondaryRotation.x.callback.accept(45D);
             require(Math.abs(value.rotate2.x - (float) Math.PI / 4F) < 0.0001F
                 && notifications[0] == 1 && notifications[1] == 1, "Secondary edit bypassed undo notifications");
@@ -151,6 +156,9 @@ public final class SecondaryRotationCheck implements BBSAddonMod
             BBSSettings.editorRotation2.set(false);
             editor.setTransform(value);
             require(!editor.secondaryRotation.isVisible() && value.rotate2.lengthSquared() > 0F, "Hiding secondary controls erased data");
+            menu.getRoot().resize();
+            require(!editor.getChildren().contains(editor.secondaryRotation) && editor.area.h == compactHeight,
+                "Disabling secondary rotation left an empty row");
             MatrixStack stack = new MatrixStack();
             MatrixStackUtils.applyTransform(stack, value);
             require(stack.peek().getPositionMatrix().equals(value.createMatrix(), 0.00001F), "Rendering adapter omitted secondary rotation");
