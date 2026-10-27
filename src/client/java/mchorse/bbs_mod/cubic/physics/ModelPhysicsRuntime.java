@@ -9,6 +9,11 @@ import mchorse.bbs_mod.cubic.render.ModelRotationBlender;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.minecraft.world.World;
@@ -174,7 +179,12 @@ public final class ModelPhysicsRuntime
         World world = entity == null ? null : entity.getWorld();
         int age = entity == null ? 0 : entity.getAge();
 
-        applyCompiled(world, age, transition, model, instance, form, compiled.chains(), wind, joints, state, baseTransform);
+        /* A Step Interpolation in the stack of the form makes the simulation advance on steps (only built when there is one) */
+        List<Modifier> steps = ModifiersFeatures.isEnabled() && StepTimeline.hasStep(form.modifiers.getAllTyped())
+            ? ModifierEvaluationOrder.merge(form.modifiers, null)
+            : null;
+
+        applyCompiled(world, age, transition, model, instance, form, compiled.chains(), wind, joints, state, baseTransform, steps);
     }
 
     private static ModelPhysicsConfig.Wind resolveWindDirection(ModelPhysicsConfig.Wind wind, Matrix4f baseTransform)
@@ -191,7 +201,7 @@ public final class ModelPhysicsRuntime
         return new ModelPhysicsConfig.Wind(wind.strength(), dir.x, dir.y, dir.z, wind.turbulence(), wind.turbulenceSpeed(), wind.turbulenceScale(), false);
     }
 
-    private static void applyCompiled(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform)
+    private static void applyCompiled(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform, List<Modifier> steps)
     {
         Set<String> wanted = new HashSet<>();
         Set<String> chainIds = new HashSet<>();
@@ -225,11 +235,11 @@ public final class ModelPhysicsRuntime
 
         for (ModelPhysicsCache.CompiledChain chain : compiledChains)
         {
-            applyChain(world, age, transition, model, instance, form, chain, wind, constraints, frames, state);
+            applyChain(world, age, transition, model, instance, form, chain, wind, constraints, frames, state, steps);
         }
     }
 
-    private static void applyChain(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState)
+    private static void applyChain(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState, List<Modifier> steps)
     {
         List<String> ids = chain.chainRootToEnd();
         int pivotCount = ids.size();
@@ -262,6 +272,20 @@ public final class ModelPhysicsRuntime
         if (weight <= 0F)
         {
             return;
+        }
+
+        /* The clock of the chain: the real one, or the stepped one of the Pose group for the bone it starts at. The simulation then
+         * advances by the ticks of a step at once and the drawn state holds until the next one. */
+        if (steps != null)
+        {
+            float clock = age + transition;
+            float stepped = StepTimeline.propertyTime(steps, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, ids.get(0), clock);
+
+            if (stepped != clock)
+            {
+                age = (int) Math.floor(stepped);
+                transition = stepped - age;
+            }
         }
 
         float gravity = control.gravity;
