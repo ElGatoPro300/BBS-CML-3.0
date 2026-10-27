@@ -333,7 +333,7 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         }
         else
         {
-            base = channel.interpolate(t);
+            base = channel.interpolate(ModifierClipOverlay.trackTick(this.overlayContext, this, channel.getId(), t));
         }
 
         /* Overlay on uniform or keyed base; out-of-range → 0 via ModifierClipOverlay. */
@@ -356,7 +356,7 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         }
         else
         {
-            base = channel.interpolate(t, fallback);
+            base = channel.interpolate(ModifierClipOverlay.trackTick(this.overlayContext, this, channel.getId(), t), fallback);
         }
 
         return ModifierClipOverlay.overlayBoolean(

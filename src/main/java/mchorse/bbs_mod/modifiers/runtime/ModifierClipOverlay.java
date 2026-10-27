@@ -65,6 +65,50 @@ public final class ModifierClipOverlay
         return context.ticks + context.transition;
     }
 
+    /**
+     * The clip-relative tick a numeric track of a clip is read at: the tick itself, or a stepped one when a Step Interpolation
+     * of the clip workspace covers that track (the group of the clip tracks, or a binding on it). The Step steps the film
+     * time; the clip-relative tick is moved by the same amount, so the clip keeps its own start. The tick of a clip that the
+     * film tick is not inside, or of a film with no Step, is returned as it is.
+     */
+    public static float trackTick(ClipContext<?, ?> context, Clip clip, String trackId, float clipRelativeTick)
+    {
+        if (!ModifiersFeatures.isEnabled() || clip == null || trackId == null || trackId.isEmpty())
+        {
+            return clipRelativeTick;
+        }
+
+        Film film = resolveFilm(context);
+
+        if (film == null || film.clipModifiers == null || film.clipModifiers.size() == 0)
+        {
+            return clipRelativeTick;
+        }
+
+        List<Modifier> ordered = film.clipModifiers.getAllTyped();
+
+        if (!StepTimeline.hasStep(ordered))
+        {
+            return clipRelativeTick;
+        }
+
+        float filmTick = filmTick(context);
+        String clipUid = clip.uid.get();
+
+        if (clipUid == null || clipUid.isEmpty() || !clip.isInside((int) Math.floor(filmTick)))
+        {
+            return clipRelativeTick;
+        }
+
+        ModifierKeyframeMaps maps = film.clipModifierKeyframes;
+
+        ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, ordered);
+
+        float stepped = StepTimeline.clipTime(ordered, null, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, filmTick);
+
+        return clipRelativeTick - (filmTick - stepped);
+    }
+
     public static float overlayFloat(
         ClipContext<?, ?> context,
         Clip clip,
@@ -100,7 +144,7 @@ public final class ModifierClipOverlay
             return 0D;
         }
 
-        double base = channel.interpolate(clipRelativeTick);
+        double base = channel.interpolate(trackTick(context, clip, channel.getId(), clipRelativeTick));
 
         return overlayDouble(context, clip, channel.getId(), base);
     }
@@ -152,7 +196,7 @@ public final class ModifierClipOverlay
 
         boolean base = channel.isEmpty()
             ? fallback
-            : channel.interpolate(clipRelativeTick, fallback);
+            : channel.interpolate(trackTick(context, clip, channel.getId(), clipRelativeTick), fallback);
 
         return overlayBoolean(context, clip, channel.getId(), base);
     }

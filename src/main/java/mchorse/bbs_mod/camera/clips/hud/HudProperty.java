@@ -36,9 +36,11 @@ public class HudProperty<T> extends ValueGroup
 
         if (animated && !this.track.isEmpty())
         {
+            float at = clip == null || context == null ? tick : ModifierClipOverlay.trackTick(context, clip, this.track.getId(), tick);
+
             base = this.discrete
-                ? this.track.findSegment(tick).a.getValue()
-                : this.track.interpolate(tick, this.value.get());
+                ? this.track.findSegment(at).a.getValue()
+                : this.track.interpolate(at, this.value.get());
         }
         else
         {

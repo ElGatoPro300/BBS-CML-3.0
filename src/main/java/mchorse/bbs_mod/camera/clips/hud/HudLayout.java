@@ -78,7 +78,7 @@ public class HudLayout extends ValueGroup
     {
         ValueDouble value = (ValueDouble) this.uniform.get(channel.getId());
         double base = this.useKeyframes.get() && !channel.isEmpty()
-            ? channel.interpolate(tick, value.get())
+            ? channel.interpolate(clip == null || context == null ? tick : ModifierClipOverlay.trackTick(context, clip, channel.getId(), tick), value.get())
             : value.get();
 
         return ModifierClipOverlay.overlayDouble(context, clip, channel.getId(), base);
