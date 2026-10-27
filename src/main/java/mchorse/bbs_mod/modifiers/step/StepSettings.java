@@ -5,11 +5,12 @@ package mchorse.bbs_mod.modifiers.step;
  * chosen bones are the other targets and are read from the modifier itself.
  *
  * @param procedural the procedural animation (idle, swing of the limbs, physics), apart from the keyed pose
+ * @param textures the frame of the animated textures (.mcmeta) the form draws
  * @param clip every numeric track of every clip (in the clip workspace)
  */
-public record StepSettings(float step, float offset, boolean movement, boolean pose, boolean procedural, boolean properties, boolean clip)
+public record StepSettings(float step, float offset, boolean movement, boolean pose, boolean procedural, boolean properties, boolean textures, boolean clip)
 {
-    public static final StepSettings DEFAULT = new StepSettings(StepClock.DEFAULT_STEP, 0F, true, true, true, true, true);
+    public static final StepSettings DEFAULT = new StepSettings(StepClock.DEFAULT_STEP, 0F, true, true, true, true, true, true);
 
     /** The tick a covered value is read at. */
     public float stepped(float tick)
@@ -29,6 +30,8 @@ public record StepSettings(float step, float offset, boolean movement, boolean p
                 return this.procedural;
             case StepGroups.PROPERTIES:
                 return this.properties;
+            case StepGroups.TEXTURES:
+                return this.textures;
             case StepGroups.CLIP:
                 return this.clip;
             default:

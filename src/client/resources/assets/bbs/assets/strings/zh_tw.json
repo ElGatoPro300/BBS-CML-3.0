@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "對形態的程序化動畫（待機、行走擺動、物理）套用階梯效果。",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "屬性",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "對形態的屬性套用階梯效果：變換、顏色、形狀等。",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "紋理",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "對形態的動畫紋理（.mcmeta 影格）套用階梯效果。",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "偏移",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "步的整體偏移刻數。",
     "bbs.ui.forms.editors.modifiers.var.step.step": "步長",

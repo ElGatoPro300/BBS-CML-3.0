@@ -123,6 +123,19 @@ public final class FilmModifierPlayback
         return StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, "", null, tick);
     }
 
+    /** How many ticks the animated textures are behind the clock at a tick: the Textures group steps their frame. */
+    public static int textureShift(Replay replay, Form form, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack) || !StepTimeline.texturesCovered(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick))
+        {
+            return 0;
+        }
+
+        return (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick)) - Math.floor(tick));
+    }
+
     /** The time the Properties group of the Steps of the replay shows at a tick. */
     public static float propertiesTime(Replay replay, Form form, float tick)
     {

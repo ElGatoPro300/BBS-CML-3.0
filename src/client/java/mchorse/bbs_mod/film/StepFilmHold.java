@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -36,6 +37,7 @@ public final class StepFilmHold
         private final float prevHeadYaw;
         private final float prevBodyYaw;
         private final int age;
+        private final int textureOffset;
         private final float limbPos;
         private final float limbSpeed;
         private final float limbPrevSpeed;
@@ -53,6 +55,7 @@ public final class StepFilmHold
             this.prevHeadYaw = entity.getPrevHeadYaw();
             this.prevBodyYaw = entity.getPrevBodyYaw();
             this.age = entity.getAge();
+            this.textureOffset = BBSModClient.getTextures().getTickOffset();
             this.limbPos = entity.getLimbAnimator() instanceof LimbAnimatorAccessor a ? a.getPos() : 0F;
             this.limbSpeed = entity.getLimbAnimator() instanceof LimbAnimatorAccessor a ? a.getSpeed() : 0F;
             this.limbPrevSpeed = entity.getLimbAnimator() instanceof LimbAnimatorAccessor a ? a.getPrevSpeed() : 0F;
@@ -60,6 +63,8 @@ public final class StepFilmHold
 
         public void restore()
         {
+            BBSModClient.getTextures().setTickOffset(this.textureOffset);
+
             this.entity.setPrevX(this.prevX);
             this.entity.setPrevY(this.prevY);
             this.entity.setPrevZ(this.prevZ);
@@ -108,12 +113,20 @@ public final class StepFilmHold
         boolean pinned = movement.steps("x", time) || movement.steps("y", time) || movement.steps("z", time)
             || movement.steps("yaw", time) || movement.steps("pitch", time) || movement.steps("headYaw", time) || movement.steps("bodyYaw", time);
 
-        if (!pinned && posed == time)
+        int textureShift = FilmModifierPlayback.textureShift(replay, form, time);
+
+        if (!pinned && posed == time && textureShift == 0)
         {
             return null;
         }
 
         Pin pin = new Pin(entity, context);
+
+        /* The animated textures show the frame of the stepped time */
+        if (textureShift != 0)
+        {
+            BBSModClient.getTextures().setTickOffset(textureShift);
+        }
 
         if (movement.steps("x", time))
         {

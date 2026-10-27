@@ -17,6 +17,7 @@ public final class StepVariables
         variable(StepGroups.POSE, ValueType.BOOL, 1D),
         variable(StepGroups.PROCEDURAL, ValueType.BOOL, 1D),
         variable(StepGroups.PROPERTIES, ValueType.BOOL, 1D),
+        variable(StepGroups.TEXTURES, ValueType.BOOL, 1D),
         variable(StepGroups.CLIP, ValueType.BOOL, 1D),
         ExposedVariable.instance("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", "bbs.ui.forms.editors.modifiers.var.color.enabled.description")
     );

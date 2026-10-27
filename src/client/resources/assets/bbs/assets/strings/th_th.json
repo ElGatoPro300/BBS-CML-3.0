@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "ทำให้แอนิเมชันเชิงกระบวนการของฟอร์ม (ท่าอยู่นิ่ง การแกว่งขณะเดิน ฟิสิกส์) เป็นขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "คุณสมบัติ",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "ทำให้คุณสมบัติของฟอร์มเป็นขั้น: การแปลง สี รูปทรง และอื่น ๆ",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "เท็กซ์เจอร์",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "ทำให้เท็กซ์เจอร์แบบเคลื่อนไหวของฟอร์ม (เฟรม .mcmeta) เป็นขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "ออฟเซ็ต",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "จำนวนติ๊กที่เลื่อนขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.step": "ขั้น",

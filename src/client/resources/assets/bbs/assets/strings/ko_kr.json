@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "형태의 절차적 애니메이션(대기, 걷기 흔들림, 물리)을 계단식으로 만듭니다.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "속성",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "형태의 속성을 계단식으로 만듭니다: 변형, 색상, 모양 등.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "텍스처",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "형태의 애니메이션 텍스처(.mcmeta 프레임)를 계단식으로 만듭니다.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "오프셋",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "단계가 밀리는 틱 수.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "단계",

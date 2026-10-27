@@ -1670,6 +1670,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "מדרג את האנימציות הפרוצדורליות של הצורה (מנוחה, תנודת הליכה, פיזיקה).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "מאפיינים",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "מדרג את מאפייני הצורה: טרנספורמציה, צבעים, צורות והשאר.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "מרקמים",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "מדרג את המרקמים המונפשים של הצורה (פריימים של .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "היסט",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "בכמה טיקים הצעדים מוזזים.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "צעד",

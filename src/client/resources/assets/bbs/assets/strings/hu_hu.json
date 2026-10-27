@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Lépcsőzi az alak procedurális animációit (üresjárat, járási lengés, fizika).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Tulajdonságok",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Lépcsőzi az alak tulajdonságait: transzformáció, színek, alakzatok és a többi.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Textúrák",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Lépcsőzi az alak animált textúráit (.mcmeta képkockák).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Eltolás",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Hány tickkel vannak eltolva a lépések.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Lépés",

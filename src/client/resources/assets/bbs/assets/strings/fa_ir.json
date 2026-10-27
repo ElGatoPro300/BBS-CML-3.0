@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "انیمیشن‌های رویه‌ای شکل (حالت سکون، نوسان راه رفتن، فیزیک) را پله‌ای می‌کند.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "ویژگی‌ها",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "ویژگی‌های شکل را پله‌ای می‌کند: تبدیل، رنگ‌ها، شکل‌ها و بقیه.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "بافت‌ها",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "بافت‌های متحرک شکل (فریم‌های .mcmeta) را پله‌ای می‌کند.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "جابه‌جایی",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "تعداد تیکی که گام‌ها جابه‌جا می‌شوند.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "گام",

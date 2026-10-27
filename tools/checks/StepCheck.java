@@ -335,6 +335,11 @@ public class StepCheck
         check(StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) != 5.5F
             && StepTimeline.propertyTime(leadStack, null, film2, null, true, "", null, "arm", 5.5F) == 5.5F, "the Procedural group steps the procedural animation and not the keyed pose");
 
+        lead.groupTextures.set(true);
+        check(StepTimeline.texturesCovered(leadStack, film2, null, 5.5F) && Math.floor(StepTimeline.textureTime(leadStack, film2, null, 5.5F)) < Math.floor(5.5F) + 1, "the Textures group steps the frame of the animated textures");
+        lead.groupTextures.set(false);
+        check(!StepTimeline.texturesCovered(leadStack, film2, null, 5.5F) && StepTimeline.textureTime(leadStack, film2, null, 5.5F) == 5.5F, "with the Textures group off the textures are read in real time");
+
         lead.groupProcedural.set(false);
         check(!StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) == 5.5F, "with the Procedural group off nothing procedural is stepped");
 

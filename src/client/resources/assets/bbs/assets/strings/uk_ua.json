@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Робить ступінчастими процедурні анімації форми (спокій, розгойдування під час ходьби, фізику).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Властивості",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Робить ступінчастими властивості форми: трансформацію, кольори, фігури та решту.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Текстури",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Робить ступінчастими анімовані текстури форми (кадри .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Зсув",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "На скільки тіків зсунуто кроки.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Крок",

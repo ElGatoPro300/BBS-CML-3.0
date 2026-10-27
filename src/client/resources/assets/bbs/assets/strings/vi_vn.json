@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Chia bậc các hoạt ảnh thủ tục của hình (đứng yên, độ đung đưa khi đi, vật lý).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Thuộc tính",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Chia bậc các thuộc tính của hình: biến đổi, màu, hình dạng và phần còn lại.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Texture",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Chia bậc các texture hoạt ảnh của hình (khung .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Độ lệch",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Số tick mà các bước bị dịch đi.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Bước",

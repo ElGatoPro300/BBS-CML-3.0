@@ -531,3 +531,15 @@ The Pose group did two things: stepping the keyed pose (bone tracks) and the pro
 - The baked poses of the Trail copies (which contain both) are read at the procedural time; with Pose on and Procedural off, the keyed pose of a copy follows the real time.
 
 **Verify in game.** Pose off + Procedural on: the idle and the swing step, a keyed pose is smooth; Procedural off + Pose on: the reverse; both off: neither steps.
+
+## 39. Textures group (animated textures, .mcmeta)
+
+**Finding.** The frame of an animated texture (`AnimatedTexture#getTexture(tick)`) came from one global counter of `TextureManager`, advanced every client tick, so a Step never reached it. Texture tracks of a form (the link property) were already stepped by the Properties group.
+
+**Chip.** `group_textures` (on by default): `StepSettings#textures`, `StepModifier#groupTextures`, keyed parameter, Variables entry, dope-sheet track, the chip and its strings in the 22 languages; a Step that covers only it counts for the lead time and the lag.
+
+**How.** `StepTimeline#textureTime` / `texturesCovered`. The textures are asked for by link from many places, so the draw does not change them: `TextureManager#setTickOffset` shifts the counter by `floor(stepped) - floor(time)` while a held form is drawn, and the draw puts the previous offset back (`StepFilmHold.Pin` in films, `StepLiveHold.Frame` in live forms, which covers mob forms that use BBS textures). `FilmModifierPlayback#textureShift` gives the shift of a replay.
+
+**Limits.** The frame is the same for the copies of a Trail (they use the offset of the original's draw). Vanilla entity textures animated by Minecraft's own atlas are not reachable. While the film is paused the textures keep running with the real clock, as before.
+
+**Verify in game.** A form with a `.mcmeta` texture and a Step (defaults): the frames change at each step; Textures off: smooth as before; also in a film replay and a mob form.

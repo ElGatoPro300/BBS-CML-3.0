@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Ustawia skokowo proceduralne animacje formy (bezczynność, kołysanie przy chodzeniu, fizykę).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Właściwości",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Ustawia skokowo właściwości formy: transformację, kolory, kształty i resztę.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Tekstury",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Ustawia skokowo animowane tekstury formy (klatki .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Przesunięcie",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "O ile ticków przesunięte są kroki.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Krok",

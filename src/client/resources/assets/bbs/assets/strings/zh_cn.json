@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "对形态的程序化动画（待机、行走摆动、物理）应用阶梯效果。",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "属性",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "对形态的属性应用阶梯效果：变换、颜色、形状等。",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "纹理",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "对形态的动画纹理（.mcmeta 帧）应用阶梯效果。",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "偏移",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "步的整体偏移刻数。",
     "bbs.ui.forms.editors.modifiers.var.step.step": "步长",

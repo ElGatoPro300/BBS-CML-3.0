@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Membuat animasi prosedural bentuk (diam, ayunan berjalan, fisika) bertahap.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Properti",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Membuat properti bentuk bertahap: transformasi, warna, bentuk, dan lainnya.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Tekstur",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Membuat tekstur animasi bentuk (bingkai .mcmeta) bertahap.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Offset",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Jumlah tick pergeseran langkah.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Langkah",

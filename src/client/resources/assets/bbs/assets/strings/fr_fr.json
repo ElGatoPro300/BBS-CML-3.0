@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Applique des paliers aux animations procédurales de la forme (repos, balancement de la marche, physique).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Propriétés",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Applique des paliers aux propriétés de la forme : transformation, couleurs, formes et le reste.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Textures",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Applique des paliers aux textures animées de la forme (images .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Décalage",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks de décalage des paliers.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Palier",

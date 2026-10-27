@@ -19,7 +19,7 @@ public class StepModifierType implements IModifierType
     public static final Link ID = Link.bbs("step_interpolation");
 
     /* The compact package track uses the first parameter: keep a float curve (the step) first. */
-    private static final List<String> DOPE_TRACKS = List.of("step", "offset", StepGroups.MOVEMENT, StepGroups.POSE, StepGroups.PROCEDURAL, StepGroups.PROPERTIES, StepGroups.CLIP);
+    private static final List<String> DOPE_TRACKS = List.of("step", "offset", StepGroups.MOVEMENT, StepGroups.POSE, StepGroups.PROCEDURAL, StepGroups.PROPERTIES, StepGroups.TEXTURES, StepGroups.CLIP);
 
     @Override
     public Link getId()

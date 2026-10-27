@@ -10,13 +10,15 @@ public final class StepGroups
     /** The procedural animation of the form: the idle, the swing of the limbs when it walks, the physics. */
     public static final String PROCEDURAL = "group_procedural";
     public static final String PROPERTIES = "group_properties";
+    /** The animated textures (.mcmeta) the form draws: the frame they show. */
+    public static final String TEXTURES = "group_textures";
     /** Every numeric track of every clip, whatever the clip is: a new clip type is covered without a list to edit. */
     public static final String CLIP = "group_clip";
 
     /** The channels of the entity transform that the Movement group covers (the ids of the replay channels). */
     public static final List<String> MOVEMENT_CHANNELS = List.of("x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw");
 
-    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROCEDURAL, PROPERTIES, CLIP);
+    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROCEDURAL, PROPERTIES, TEXTURES, CLIP);
 
     private StepGroups()
     {}

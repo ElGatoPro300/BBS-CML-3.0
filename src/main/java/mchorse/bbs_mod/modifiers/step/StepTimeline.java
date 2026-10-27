@@ -163,7 +163,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     time = settings.stepped(time);
                 }
@@ -200,7 +200,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, tick);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     lag += Math.max(1F, settings.step()) + Math.abs(settings.offset());
                 }
@@ -270,6 +270,42 @@ public final class StepTimeline
                 StepSettings settings = step.settings(context, maps, time);
 
                 if (settings.procedural() && reachesPose(step, context, maps, prefix, bone, time))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
+    /** Whether any active Step of the stack steps the animated textures at a tick. */
+    public static boolean texturesCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, tick)
+                && step.settings(context, maps, tick).textures())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The tick the frame of the animated textures is read at: stepped by the Textures group of the Steps of the stack. */
+    public static float textureTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.textures())
                 {
                     time = settings.stepped(time);
                 }

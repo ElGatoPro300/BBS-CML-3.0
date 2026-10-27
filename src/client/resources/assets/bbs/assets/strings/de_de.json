@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Stuft die prozeduralen Animationen der Form (Leerlauf, Gehschwung, Physik).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Eigenschaften",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Stuft die Eigenschaften der Form: Transformation, Farben, Formen und den Rest.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Texturen",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Stuft die animierten Texturen der Form (.mcmeta-Frames).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Versatz",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks, um die die Schritte verschoben werden.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Schritt",

@@ -1676,6 +1676,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Escalona as animações procedurais da forma (repouso, balanço ao andar, física).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Propriedades",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Escalona as propriedades da forma: transformação, cores, formas e o resto.",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Texturas",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Escalona as texturas animadas da forma (quadros .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Deslocamento",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks em que os passos são deslocados.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Passo",

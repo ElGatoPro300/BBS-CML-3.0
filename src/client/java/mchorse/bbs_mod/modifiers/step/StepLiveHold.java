@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.step;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
@@ -73,6 +74,7 @@ public final class StepLiveHold
         private final float limbSpeed;
         private final float limbPrevSpeed;
         private final boolean angles;
+        private final int textureOffset;
         private final float yaw;
         private final float prevYaw;
         private final float pitch;
@@ -92,6 +94,7 @@ public final class StepLiveHold
             this.angles = angles;
             this.motion = motion;
             this.age = living.age;
+            this.textureOffset = BBSModClient.getTextures().getTickOffset();
             this.limbPos = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPos() : 0F;
             this.limbSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getSpeed() : 0F;
             this.limbPrevSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPrevSpeed() : 0F;
@@ -108,6 +111,8 @@ public final class StepLiveHold
         /** Puts the angles of the entity back. Always call it, in a {@code finally}. */
         public void restore()
         {
+            BBSModClient.getTextures().setTickOffset(this.textureOffset);
+
             if (this.motion)
             {
                 this.living.age = this.age;
@@ -249,7 +254,12 @@ public final class StepLiveHold
             }
         }
 
-        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel);
+        /* The frame of the animated textures follows the stepped time: the clock of the textures is shifted by the lag */
+        int textureShift = StepTimeline.texturesCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock)
+            ? (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock)) - Math.floor(clock))
+            : 0;
+
+        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel, textureShift);
     }
 
     /** What a frame holds: the values, the offset, and the time the past is read at. */
@@ -266,8 +276,9 @@ public final class StepLiveHold
         private final float leadTime;
         private final float partial;
         private final String timeChannel;
+        private final int textureShift;
 
-        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel)
+        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel, int textureShift)
         {
             this.living = living;
             this.state = state;
@@ -280,6 +291,7 @@ public final class StepLiveHold
             this.leadTime = leadTime;
             this.partial = partial;
             this.timeChannel = timeChannel;
+            this.textureShift = textureShift;
         }
 
         /** The position of the form on an axis: the held one when a Step holds it, the given drawn one otherwise. */
@@ -369,6 +381,11 @@ public final class StepLiveHold
         {
             Frame frame = new Frame(this.offset[X], this.offset[Y], this.offset[Z], this.partial, this.living, this.angles, this.motion);
             LivingEntity living = this.living;
+
+            if (this.textureShift != 0)
+            {
+                BBSModClient.getTextures().setTickOffset(this.textureShift);
+            }
 
             if (this.motion)
             {
