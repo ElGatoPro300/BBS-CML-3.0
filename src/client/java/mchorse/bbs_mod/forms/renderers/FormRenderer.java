@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.modifiers.trail.TrailPhases;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
@@ -51,6 +52,8 @@ public abstract class FormRenderer <T extends Form>
     protected T form;
     /** Trail history of a live entity wearing this form (see TrailLiveRenderer). */
     public final TrailLiveState trailLive = new TrailLiveState();
+    /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
+    public final StepLiveHold.State stepLive = new StepLiveHold.State();
 
     public FormRenderer(T form)
     {

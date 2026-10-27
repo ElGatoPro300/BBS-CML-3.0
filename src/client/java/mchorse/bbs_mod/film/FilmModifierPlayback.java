@@ -2,11 +2,8 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.film.replays.FormProperties;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
-import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -17,9 +14,9 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.List;
 import java.util.Map;
@@ -80,58 +77,9 @@ public final class FilmModifierPlayback
      */
     public static void applyProperties(Replay replay, Form form, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack))
-        {
-            replay.properties.applyProperties(form, tick);
-
-            return;
-        }
-
-        ModifierKeyframeMaps maps = replay.modifierKeyframes;
-        boolean paths = StepTimeline.hasPropertyBinding(stack);
         Form source = replay.form.get() != null ? replay.form.get() : form;
 
-        replay.properties.applyProperties(form, tick, 1F, new FormProperties.ChannelTick()
-        {
-            @Override
-            public boolean perComponent()
-            {
-                return paths;
-            }
-
-            @Override
-            public float ofComponent(KeyframeChannel channel, String componentId, float at)
-            {
-                return StepTimeline.propertyComponentTime(stack, ModifierKeyframeContext.FILM_REPLAY, maps, FormPropertyPaths.toStable(source, channel.getId()), componentId, at);
-            }
-
-            @Override
-            public float of(KeyframeChannel channel, boolean pose, float at)
-            {
-            String stable = null;
-            String bone = null;
-            String prefix = "";
-
-            PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(channel.getId());
-            String propertyKey = bonePath != null ? bonePath.propertyKey() : channel.getId();
-
-            bone = bonePath == null ? null : bonePath.bone();
-
-            /* The pose of a nested body part is placed by the persistent ids of its chain, as the limbs of the Limb scope are written */
-            String stableKey = propertyKey.contains("/") ? FormPropertyPaths.toStable(source, propertyKey) : propertyKey;
-
-            prefix = StepTimeline.limbPrefix(stableKey);
-
-            if (paths)
-            {
-                stable = stableKey;
-            }
-
-            return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, pose, prefix, stable, bone, at);
-            }
-        });
+        StepProperties.apply(replay.properties, form, source, stepStack(replay, form), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick, 1F);
     }
 
     /** The time each movement channel of the entity of a replay is read at: stepped by the Step modifiers that cover it. */

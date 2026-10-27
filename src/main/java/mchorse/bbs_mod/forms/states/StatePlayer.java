@@ -2,7 +2,9 @@ package mchorse.bbs_mod.forms.states;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 public class StatePlayer
@@ -67,7 +69,8 @@ public class StatePlayer
             blend *= this.kill ? (this.killTimer - transition) / (float) this.state.fadeOut.get() : 1F;
         }
 
-        this.state.properties.applyProperties(form, t, blend);
+        /* A Step Interpolation of the form steps the keyed properties of the state */
+        StepProperties.apply(this.state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, this.state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, this.state.modifierKeyframes, t, blend);
         form.modifierPlayback.set(
             ModifierKeyframeContext.ANIMATION_STATE,
             this.state.modifierKeyframes,

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.selectors.ISelectorOwnerProvider;
@@ -69,14 +70,38 @@ public class MorphRenderer
                     .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g);
 
-                matrixStack.push();
-                matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+                /* A Step Interpolation holds the drawn position and angles; the entity is put back after the draw */
+                StepLiveHold.Frame held = StepLiveHold.apply(morph.getForm(), player, g);
 
-                FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                try
+                {
+                    if (held != null)
+                    {
+                        bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
+                    }
 
-                matrixStack.pop();
+                    matrixStack.push();
+
+                    if (held != null)
+                    {
+                        matrixStack.translate(held.dx, held.dy, held.dz);
+                    }
+
+                    matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+
+                    FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
+                        .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
+                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+
+                    matrixStack.pop();
+                }
+                finally
+                {
+                    if (held != null)
+                    {
+                        held.restore();
+                    }
+                }
 
                 RenderSystem.disableDepthTest();
             }
@@ -127,14 +152,38 @@ public class MorphRenderer
                 .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g);
 
-            matrixStack.push();
-            matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+            /* A Step Interpolation holds the drawn position and angles; the entity is put back after the draw */
+            StepLiveHold.Frame held = StepLiveHold.apply(form, livingEntity, g);
 
-            FormUtilsClient.render(form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
-                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            try
+            {
+                if (held != null)
+                {
+                    bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
+                }
 
-            matrixStack.pop();
+                matrixStack.push();
+
+                if (held != null)
+                {
+                    matrixStack.translate(held.dx, held.dy, held.dz);
+                }
+
+                matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+
+                FormUtilsClient.render(form, new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+
+                matrixStack.pop();
+            }
+            finally
+            {
+                if (held != null)
+                {
+                    held.restore();
+                }
+            }
 
             RenderSystem.disableDepthTest();
 
