@@ -545,3 +545,7 @@ The Pose group did two things: stepping the keyed pose (bone tracks) and the pro
 **Verify in game.** A form with a `.mcmeta` texture and a Step (defaults): the frames change at each step; Textures off: smooth as before; also in a film replay and a mob form.
 
 The chip is labelled "Animated textures" (not "Textures") in the 22 languages, so it is not mistaken for the keyed texture tracks of a form (those follow the Properties chip).
+
+## 40. Physics group
+
+The physics of the bone chains (`ModelPhysicsRuntime`) are no longer part of the Procedural group: `group_physics` (on by default) has its own chip, parameter, Variables entry, dope-sheet track and strings in the 22 languages (the description of Procedural lost its mention of the physics). `StepTimeline#physicsTime` gives the clock of the chain (the Limb scope reaches it by the first bone of the chain); a Step that covers only Physics counts for the lead time and the lag. The IK has no chip: it follows the pose it is solved on. A Step saved before this change reads Physics as on.

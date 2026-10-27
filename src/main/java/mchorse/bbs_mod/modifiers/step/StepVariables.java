@@ -16,6 +16,7 @@ public final class StepVariables
         variable(StepGroups.MOVEMENT, ValueType.BOOL, 1D),
         variable(StepGroups.POSE, ValueType.BOOL, 1D),
         variable(StepGroups.PROCEDURAL, ValueType.BOOL, 1D),
+        variable(StepGroups.PHYSICS, ValueType.BOOL, 1D),
         variable(StepGroups.PROPERTIES, ValueType.BOOL, 1D),
         variable(StepGroups.TEXTURES, ValueType.BOOL, 1D),
         variable(StepGroups.CLIP, ValueType.BOOL, 1D),

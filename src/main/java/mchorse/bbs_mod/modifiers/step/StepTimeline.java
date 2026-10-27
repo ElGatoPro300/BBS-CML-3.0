@@ -163,7 +163,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     time = settings.stepped(time);
                 }
@@ -200,7 +200,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, tick);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     lag += Math.max(1F, settings.step()) + Math.abs(settings.offset());
                 }
@@ -270,6 +270,30 @@ public final class StepTimeline
                 StepSettings settings = step.settings(context, maps, time);
 
                 if (settings.procedural() && reachesPose(step, context, maps, prefix, bone, time))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
+    /**
+     * The tick the physics of the chain that starts at a bone is read at: stepped by the Physics group of the Steps of the stack
+     * (the Limb scope reaches the chain when it chose its first bone).
+     */
+    public static float physicsTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String prefix, String bone, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.physics() && reachesPose(step, context, maps, prefix, bone, time))
                 {
                     time = settings.stepped(time);
                 }

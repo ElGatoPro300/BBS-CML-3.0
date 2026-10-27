@@ -341,6 +341,11 @@ public class StepCheck
         check(!StepTimeline.texturesCovered(leadStack, film2, null, 5.5F) && StepTimeline.textureTime(leadStack, film2, null, 5.5F) == 5.5F, "with the Textures group off the textures are read in real time");
 
         lead.groupProcedural.set(false);
+        lead.groupPhysics.set(true);
+        check(StepTimeline.physicsTime(leadStack, film2, null, "", "bone", 5.5F) < 5.5F && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) == 5.5F, "the Physics group steps the physics apart from the procedural animation");
+        lead.groupPhysics.set(false);
+        check(StepTimeline.physicsTime(leadStack, film2, null, "", "bone", 5.5F) == 5.5F, "with the Physics group off the physics run in real time");
+        lead.groupProcedural.set(false);
         check(!StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) == 5.5F, "with the Procedural group off nothing procedural is stepped");
 
 
