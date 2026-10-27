@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.mixin.LivingEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -68,7 +69,8 @@ public class MCEntity implements IEntity
 
             return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
                 living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
-                living.attackAnim, direction == null ? 0F : direction.toYRot());
+                living.attackAnim, direction == null ? 0F : direction.toYRot(), "",
+                living.getMainHandItem().getSwingAnimation().type().name(), Math.max(1, ((LivingEntityAccessor) living).bbs$getHandSwingDuration()));
         }
 
         return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);
