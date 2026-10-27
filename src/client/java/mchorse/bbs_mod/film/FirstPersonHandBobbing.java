@@ -25,7 +25,7 @@ import java.util.Map;
 /** Applies replay locomotion to the common vanilla/Iris hand pass, independently of the camera. */
 public final class FirstPersonHandBobbing
 {
-    public record Sample(Replay replay, int tick, float transition)
+    public record Sample(Replay replay, int tick, float transition, IEntity entity)
     {}
 
     private FirstPersonHandBobbing()
@@ -102,7 +102,7 @@ public final class FirstPersonHandBobbing
                     tick += 1;
                 }
 
-                return new Sample(replay, replay.getTick(tick), controller.getTransition(entity, transition));
+                return new Sample(replay, replay.getTick(tick), controller.getTransition(entity, transition), entity);
             }
         }
 

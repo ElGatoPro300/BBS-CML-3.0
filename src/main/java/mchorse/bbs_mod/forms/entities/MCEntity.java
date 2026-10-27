@@ -66,10 +66,13 @@ public class MCEntity implements IEntity
             flags |= living.getUsedItemHand() == InteractionHand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
             flags |= (living.getCurrentSwing() != null && living.getCurrentSwing().hand() == InteractionHand.OFF_HAND) ? PlayerAnimationState.SWINGING_OFFHAND : 0;
             Direction direction = living.getBedOrientation();
+            LivingEntity.SwingDescription swing = living.getCurrentSwing();
 
             return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
                 living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
-                living.getSwingAnimation(1F), direction == null ? 0F : direction.toYRot());
+                living.getSwingAnimation(1F), direction == null ? 0F : direction.toYRot(), "",
+                (swing == null ? living.getMainHandItem().getAttackAnimation() : swing.animation()).type().name(),
+                Math.max(1, swing == null ? living.getMainHandItem().getAttackAnimation().duration() : swing.durationTicks()));
         }
 
         return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);
