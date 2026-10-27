@@ -1,6 +1,6 @@
 # Step Interpolation modifier — blueprint
 
-> **Status:** **Blueprint written from a design conversation (decisions D-S1 to D-S14). S0 ✅ (read-only research, section 10): the assumptions of section 3 are confirmed or corrected there, and the phases of section 7 were adjusted to what the code showed. S1 ✅ (domain, section 11), S2 ✅ (panel, section 12; in-game verification pending). S3a ✅ (stack order, section 13), S3b ✅ (resample in a film, section 14; in-game verification pending). S4 ✅ (Limb scope, section 15; in-game verification pending). S5 ✅ (clips, section 16; in-game verification pending). S5b ✅ (components of a form property in a film, sections 17 to 19; the clip side was dropped, section 19; in-game verification pending). S6 ✅ (live hold, section 20; in-game verification pending). S7 ✅ (physics, section 21; in-game verification pending). S8 ✅ (mobs, section 22; in-game verification pending). S9 ✅ (form editor, section 23; in-game verification pending). S10 (closure) is next.**
+> **Status:** **Blueprint written from a design conversation (decisions D-S1 to D-S14). S0 ✅ (read-only research, section 10): the assumptions of section 3 are confirmed or corrected there, and the phases of section 7 were adjusted to what the code showed. S1 ✅ (domain, section 11), S2 ✅ (panel, section 12; in-game verification pending). S3a ✅ (stack order, section 13), S3b ✅ (resample in a film, section 14; in-game verification pending). S4 ✅ (Limb scope, section 15; in-game verification pending). S5 ✅ (clips, section 16; in-game verification pending). S5b ✅ (components of a form property in a film, sections 17 to 19; the clip side was dropped, section 19; in-game verification pending). S6 ✅ (live hold, section 20; in-game verification pending). S7 ✅ (physics, section 21; in-game verification pending). S8 ✅ (mobs, section 22; in-game verification pending). S9 ✅ (form editor, section 23; in-game verification pending). S10 ✅ (closure, section 24). **All phases are implemented; the in-game verification of S2 to S9 is pending (checklist in section 24).**
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) (stack order), [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) and [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (bindings of the Shake), [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md) (clip modifiers), [form-modifier-preview-clock-blueprint.md](form-modifier-preview-clock-blueprint.md) (the preview clock of the form editor), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (the most recent modifier, for the keyed scope and the UI conventions).
 
 ## 1. Problem
@@ -84,7 +84,7 @@ Description strings in the 22 languages, like every parameter.
 | **S7** ✅ | **Medium** | Physics with hold (feed `ModelPhysicsRuntime.apply` a held transition and entity; IK needs nothing, it is solved from the stepped pose, section 10 F11). | An IK or physics form steps; scrubbing limits written down. |
 | **S8** ✅ | **Low** | Mob forms: held age and partial tick for the animations that do not come from movement (`MobFormRenderer` copies the getters of the `IEntity`, so the decorator of S6 already covers most). | A mob form steps. |
 | **S9** ✅ | **Low** | Form editor: the preview clock (`ModifierPreviewClock`) stepped for the modifiers after the Step and for the animation states editor; the note on Movement. | Pausing the preview shows one step; playing shows the steps. |
-| **S10** | **Low** | Closure: README row, the how-to note, checklist verified. Optional afterwards: preview motion with presets (D-S13). | Checklist verified. |
+| **S10** ✅ | **Low** | Closure: README row, the how-to note, checklist verified. Optional afterwards: preview motion with presets (D-S13). | Checklist verified. |
 
 ## 8. Verification (every phase adds its own to this list)
 
@@ -333,3 +333,23 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Checks.** The Step, contract and parity checks pass and the project compiles; the editor behaviour is an in-game check.
 
 **Verify in game.** In the form editor: a Shake after a Step shakes on the steps in the preview and a Shake before it smoothly; the note shows in the form editor and not in a film; the animation states editor with keyed properties and a Step steps them (play and scrub).
+
+## 24. S10 closure ✅ (documents and checklist)
+
+**Documents.** The README row says where the phases stand; `how-to-modifier.md` has a section for a modifier that changes the time of others (stack order, resample or hold, targets without a scope per kind) and a changelog line.
+
+**Checks run in the closure.** `check_step.py` (grid, order, groups, bindings, bones, components of a form property), `check_modifier_type_contract.py`, `check_glint.py`, `check_replay_order.py`, `check_action_track.py`, `check_outline.py`, `check_color_modifiers.py`, `organize_lang.py --parity` for the new keys, and `compileJava` / `compileClientJava`: see the last line of the conversation for the result of each.
+
+**What no pure check can cover (all in-game).** The read of `ReplayKeyframes` with a stepped channel and its snap (S3b), the clip sites of S5, the live hold (S6, S8), the physics clock (S7), the editor behaviour (S2, S9).
+
+**In-game checklist (the verification of the user).**
+1. *Panel (S2).* Add the modifier (Timing); step, presets 2, 3, 4, offset, the group toggles, *None*; keys on the step and the toggles in a film; in the clip workspace only *Clip tracks*; a binding added in the form editor from *Entity* (`entity/bodyYaw`) and one with the track pick in a film; the bone tree in the Limb scope; other modifiers keep their panels.
+2. *Order (S3a).* A Shake or a keyed Glint after a Step reads on steps, before it smoothly; a Shake on `bodyYaw` after a Step with Movement; a Shake clip binding after a Step in the clip workspace.
+3. *Film (S3b, S4).* Pose, properties and the movement of the replay entity step every 2 ticks; each group off in turn; *None* + `bodyYaw` binding; a binding on one property, on one shape key and on one bone; no lerp between steps; the Limb scope with a bone, with `self`, with a nested body part; gizmos and onion skins show real keys; the controlled actor is not stepped.
+4. *Clips (S5).* A keyframe clip, effects, image, video, HUD, hotbar and boss bar step on the film grid; two clips together on one grid; a clip binding steps its track only.
+5. *Live (S6, S8).* A transformed player in third person: body and angles on steps, camera smooth, first person smooth, hands unaffected; `bodyYaw` only; Movement off; animation states with keyed properties; a mob form: the walk cycle pulses; Pose only leaves it smooth; angles, age and limb swing restored after every draw.
+6. *Physics (S7).* A model with a chain steps its simulation; Pose off, smooth; Limb scope by root bone.
+7. *Editor (S9).* A Shake after a Step in the preview; the note on Movement in the form editor and not in a film; the states editor steps.
+8. *Languages.* The strings (type, description, six variables, targets, none, preview note) in the 22 languages; Thai, Urdu, Persian, Hebrew, Azerbaijani, Hungarian and Vietnamese need a native look.
+
+**Open points left on purpose.** The `Step` per channel (D-S10, out of the first version); the preview motion with presets (D-S13, optional); a Color provider so the color tracks of clips can be bound by component; the context stack of a replay for a live entity (S6); a pose of a nested form whose path cannot be placed (S4).

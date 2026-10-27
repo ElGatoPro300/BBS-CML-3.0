@@ -426,6 +426,14 @@ A modifier that adds a **pass over the form** (an outline, a glow, a glint) has 
 
 Rules learned: a **replay must run inside the scope that makes the vertices valid** (a mob's animation scope) and **after the first draw was flushed**; a layer drawn by the render system later reads its parameters from a **render-scoped holder** (`GlintContext`), never from a field of the form; a depth test of **equal** limits a replay to what the first draw wrote (the transparent texels of a skin write none), where less-or-equal needs a mask by alpha; and a redraw must be kept out of every capture that reads drawn buffers (`RenderLayerMixin` skips the outline while `GlintContext.isActive()`). The full account, with its limits per form and shader pack, is in [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md).
 
+## A modifier that changes the time of other modifiers or values (found with the Step Interpolation)
+
+A modifier that does not draw or add anything but **changes the time something is read at** (the Step Interpolation snaps it to a grid) needs three decisions, in this order:
+
+1. **Which time it changes.** The stack order is the contract: what comes after it in the stack reads the changed time, what comes before reads the real one. The walks that loop over a stack (`ModifierStackWalk`, `ModifierPosePlayback`, `ModifierReplayOverlay`, `ModifierClipOverlay`) ask a pure helper (`StepTimeline`) for the tick of each modifier, so a new walk over a stack has to do the same or it will disagree with the others.
+2. **Where the value comes from.** A **keyed** source (a replay, a clip, an animation state) is read again at the new time (`FormProperties.ChannelTick`, `ReplayKeyframes.ChannelTime`, `ModifierClipOverlay#trackTick`: the previous value is pinned to the current one so the render does not lerp it). A **live** source (a transformed player, an entity with a form, physics) has nothing to read again: hold the drawn value and refresh it when the changed time changes (`StepLiveHold`, state on the form renderer like the Trail's), swapping entity fields only for the draw and restoring them in a `finally`.
+3. **What it targets without a scope per kind.** A union of groups (keyed switches), bindings (single channels, shown in every scope with `IModifierType#alwaysShowsBindings`, gated in one place by `ModifierBindingChrome`), and the bones or body parts of the Limb scope. The entity channels (`bodyYaw`, `x`...) are offered next to the form properties in the form editor with `IModifierType#getEntityChannelCandidates`. The whole account, with its limits, is in [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md).
+
 ## Related
 
 | Doc | Use |
@@ -584,3 +592,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
+| 2026-10-27 | A modifier that changes the time of other modifiers or values (stack order, resample or hold, targets without a scope per kind) from the Step Interpolation |
