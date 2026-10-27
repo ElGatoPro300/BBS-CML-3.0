@@ -265,6 +265,25 @@ public class StepCheck
 
         check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "bp/a/", null, "leg", 5.5F) == 4F && StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "leg", 5.5F) == 5.5F, "choosing a body part steps all its bones and not the ones of the form");
 
+        /* Components of a form property that holds several numbers (shape keys) */
+        StepModifier shapes = new StepModifier();
+        List<Modifier> shapeStack = List.of(shapes, after);
+        ModifierReplayBinding shapeBinding = new ModifierReplayBinding();
+
+        shapes.step.set(4F);
+        shapes.groupProperties.set(false);
+        shapeBinding.setKind(ModifierReplayBindingKind.FORM_VALUE);
+        shapeBinding.targetPath.set("shape_keys");
+        shapeBinding.channels.set(Set.of("smile"));
+        shapes.replayBindings.addBinding(shapeBinding);
+
+        check(StepTimeline.propertyComponentTime(shapeStack, film2, null, "shape_keys", "smile", 5.5F) == 4F && StepTimeline.propertyComponentTime(shapeStack, film2, null, "shape_keys", "frown", 5.5F) == 5.5F, "a binding on a shape key of a form property steps that shape key only");
+        check(StepTimeline.propertyTime(shapeStack, null, film2, null, false, "", "shape_keys", null, 5.5F) == 5.5F, "the whole property is not stepped when only a shape key is bound");
+
+        shapes.groupProperties.set(true);
+
+        check(StepTimeline.propertyComponentTime(shapeStack, film2, null, "shape_keys", "frown", 5.5F) == 4F, "the Properties group steps every shape key");
+
         if (failures > 0)
         {
             System.exit(1);

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.List;
 import java.util.Map;
@@ -91,8 +93,23 @@ public final class FilmModifierPlayback
         boolean paths = StepTimeline.hasPropertyBinding(stack);
         Form source = replay.form.get() != null ? replay.form.get() : form;
 
-        replay.properties.applyProperties(form, tick, 1F, (channel, pose, at) ->
+        replay.properties.applyProperties(form, tick, 1F, new FormProperties.ChannelTick()
         {
+            @Override
+            public boolean perComponent()
+            {
+                return paths;
+            }
+
+            @Override
+            public float ofComponent(KeyframeChannel channel, String componentId, float at)
+            {
+                return StepTimeline.propertyComponentTime(stack, ModifierKeyframeContext.FILM_REPLAY, maps, FormPropertyPaths.toStable(source, channel.getId()), componentId, at);
+            }
+
+            @Override
+            public float of(KeyframeChannel channel, boolean pose, float at)
+            {
             String stable = null;
             String bone = null;
             String prefix = "";
@@ -113,6 +130,7 @@ public final class FilmModifierPlayback
             }
 
             return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, pose, prefix, stable, bone, at);
+            }
         });
     }
 

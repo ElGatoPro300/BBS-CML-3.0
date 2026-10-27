@@ -17,6 +17,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -128,6 +129,21 @@ public class FormProperties extends ValueGroup
     public interface ChannelTick
     {
         public float of(KeyframeChannel channel, boolean pose, float tick);
+
+        /**
+         * The time one component of a property that holds several numbers (a shape key) is read at, when it is not the one of
+         * the whole property. The default is the time of the property.
+         */
+        public default float ofComponent(KeyframeChannel channel, String componentId, float tick)
+        {
+            return this.of(channel, false, tick);
+        }
+
+        /** Whether components can be read at their own time (the stack has a Step that could select some). */
+        public default boolean perComponent()
+        {
+            return false;
+        }
     }
 
     public void applyProperties(Form form, float tick, float blend)
@@ -149,7 +165,7 @@ public class FormProperties extends ValueGroup
         {
             if (!PerLimbService.isPoseBoneChannel(value.getId()))
             {
-                this.applyProperty(channelTick == null ? tick : channelTick.of(value, value.getFactory() == KeyframeFactories.POSE, tick), form, value, clampedBlend);
+                this.applyProperty(channelTick == null ? tick : channelTick.of(value, value.getFactory() == KeyframeFactories.POSE, tick), form, value, clampedBlend, channelTick == null || !channelTick.perComponent() ? null : channelTick, tick);
             }
             else
             {
@@ -189,6 +205,16 @@ public class FormProperties extends ValueGroup
     }
 
     private void applyProperty(float tick, Form form, KeyframeChannel value, float blend)
+    {
+        this.applyProperty(tick, form, value, blend, null, tick);
+    }
+
+    /**
+     * @param components when not {@code null}, the components of a property that holds several numbers are read at the time
+     *                   this says, apart from the one of the whole property ({@code tick})
+     * @param realTick   the tick before any stepping
+     */
+    private void applyProperty(float tick, Form form, KeyframeChannel value, float blend, ChannelTick components, float realTick)
     {
         PerLimbService.PoseBonePath poseBonePath = PerLimbService.parsePoseBonePath(value.getId());
 
@@ -247,6 +273,12 @@ public class FormProperties extends ValueGroup
             }
 
             Object interpolated = this.interpolateValue(value, property.get(), segment, blend);
+
+            if (components != null)
+            {
+                interpolated = this.mixComponents(value, interpolated, components, realTick, tick);
+            }
+
             property.setRuntimeValue(interpolated);
         }
         else if (blend >= 1F)
@@ -258,6 +290,53 @@ public class FormProperties extends ValueGroup
 
             property.setRuntimeValue(null);
         }
+    }
+
+    /** A component that is read at another time than the whole property takes its value from that time (shape keys). */
+    private Object mixComponents(KeyframeChannel value, Object interpolated, ChannelTick components, float realTick, float wholeTick)
+    {
+        IOverlayChannelProvider provider = IOverlayChannelProvider.of(value.getFactory());
+
+        if (provider == null || interpolated == null)
+        {
+            return interpolated;
+        }
+
+        List<String> ids = provider.listOverlayChannels(interpolated);
+
+        if (ids.size() <= 1)
+        {
+            return interpolated;
+        }
+
+        IKeyframeFactory factory = value.getFactory();
+        Object mixed = null;
+
+        for (String id : ids)
+        {
+            float own = components.ofComponent(value, id, realTick);
+
+            if (own == wholeTick)
+            {
+                continue;
+            }
+
+            KeyframeSegment other = value.find(own);
+
+            if (other == null)
+            {
+                continue;
+            }
+
+            if (mixed == null)
+            {
+                mixed = factory.copy(interpolated);
+            }
+
+            mixed = provider.writeOverlayChannel(mixed, id, provider.readOverlayChannel(other.createInterpolated(), id));
+        }
+
+        return mixed == null ? interpolated : mixed;
     }
 
     /** The colour track of a form or of one of its body parts (the carrier of the no shading flag). */

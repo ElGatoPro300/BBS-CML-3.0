@@ -12,8 +12,10 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The time a modifier or a value is read at when Step Interpolation modifiers are in the stack, in the order of the stack: the
@@ -175,6 +177,30 @@ public final class StepTimeline
         return false;
     }
 
+    /**
+     * The tick one component of a form property that holds several numbers (a shape key) is read at: the Properties group and a
+     * binding on the whole property step it, and so does a binding that selects that component.
+     */
+    public static float propertyComponentTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String stablePath, String componentId, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.properties() || bindsProperty(step, false, stablePath, null, componentId))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
     /** Whether any Step of the stack has a binding on a property of the form (so the walk needs the stable paths). */
     public static boolean hasPropertyBinding(List<Modifier> stack)
     {
@@ -198,6 +224,12 @@ public final class StepTimeline
     /** Whether a binding of the Step points at a property of the form, or at a bone of a pose. */
     public static boolean bindsProperty(StepModifier step, boolean pose, String stablePath, String bone)
     {
+        return bindsProperty(step, pose, stablePath, bone, null);
+    }
+
+    /** Same, for the whole property ({@code componentId} {@code null}) or for one component of it. */
+    public static boolean bindsProperty(StepModifier step, boolean pose, String stablePath, String bone, String componentId)
+    {
         if (stablePath == null)
         {
             return false;
@@ -212,7 +244,7 @@ public final class StepTimeline
                 continue;
             }
 
-            if (!pose && kind == ModifierReplayBindingKind.FORM_VALUE)
+            if (!pose && kind == ModifierReplayBindingKind.FORM_VALUE && selectsComponent(binding.channels.get(), stablePath, componentId))
             {
                 return true;
             }
@@ -276,6 +308,21 @@ public final class StepTimeline
         }
 
         return time;
+    }
+
+    /**
+     * Whether the components a binding selects include one: the whole track when {@code componentId} is {@code null}, a component
+     * otherwise. A binding that selects everything ({@code *}), the id of the track or nothing selects the whole track and every
+     * component; a binding that lists components selects only them (and not the whole track).
+     */
+    static boolean selectsComponent(Set<String> channels, String trackId, String componentId)
+    {
+        if (channels == null || channels.isEmpty() || channels.contains(KeyframeOverlayChannels.SCALAR) || (trackId != null && channels.contains(trackId)))
+        {
+            return true;
+        }
+
+        return componentId != null && channels.contains(componentId);
     }
 
     /** Whether a binding of the Step points at a channel of the entity. */
