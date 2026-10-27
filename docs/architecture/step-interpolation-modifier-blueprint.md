@@ -549,3 +549,7 @@ The chip is labelled "Animated textures" (not "Textures") in the 22 languages, s
 ## 40. Physics group
 
 The physics of the bone chains (`ModelPhysicsRuntime`) are no longer part of the Procedural group: `group_physics` (on by default) has its own chip, parameter, Variables entry, dope-sheet track and strings in the 22 languages (the description of Procedural lost its mention of the physics). `StepTimeline#physicsTime` gives the clock of the chain (the Limb scope reaches it by the first bone of the chain); a Step that covers only Physics counts for the lead time and the lag. The IK has no chip: it follows the pose it is solved on. A Step saved before this change reads Physics as on.
+
+## 41. Transform group
+
+Yes: the transform that the Properties group stepped is the `transform` track of the forms (and its overlays and the one of a body part). It is now `group_transform` (on by default) with its own chip, parameter, Variables entry, dope-sheet track and strings in the 22 languages (the Properties description no longer mentions it). `StepTimeline#isTransformChannel` (a transform-factory track that is not a bone of a pose) and `StepTimeline#transformTime` pick the group per channel in `StepProperties`; a binding on the property or on one of its components still steps it. The Trail copies of films read the transform at its own shift (`FilmModifierPlayback#transformTime`) and the other properties at theirs. Live forms have no keyed properties, so the chip acts in films and animation states. A Step saved before reads Transform as on.

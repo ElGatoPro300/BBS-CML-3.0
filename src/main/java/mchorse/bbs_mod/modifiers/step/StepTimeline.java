@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.step;
 
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -12,6 +13,8 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.List;
@@ -163,7 +166,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.transform() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     time = settings.stepped(time);
                 }
@@ -200,7 +203,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, tick);
 
-                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
+                if (settings.movement() || settings.pose() || settings.procedural() || settings.physics() || settings.transform() || settings.properties() || settings.textures() || !step.replayBindings.getAllTyped().isEmpty())
                 {
                     lag += Math.max(1F, settings.step()) + Math.abs(settings.offset());
                 }
@@ -303,6 +306,33 @@ public final class StepTimeline
         return time;
     }
 
+    /** Whether a channel of the properties of a form is a transform track of the form (not a bone of a pose). */
+    public static boolean isTransformChannel(KeyframeChannel<?> channel)
+    {
+        return channel.getFactory() == KeyframeFactories.TRANSFORM && !PerLimbService.isPoseBoneChannel(channel.getId());
+    }
+
+    /** The tick a transform track of the form is read at: the Transform group, or a binding on that property. */
+    public static float transformTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String stablePath, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if (settings.transform() || bindsProperty(step, false, stablePath, null))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
     /** Whether any active Step of the stack steps the animated textures at a tick. */
     public static boolean texturesCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
@@ -364,6 +394,12 @@ public final class StepTimeline
      */
     public static float propertyComponentTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String stablePath, String componentId, float tick)
     {
+        return propertyComponentTime(stack, context, maps, stablePath, componentId, false, tick);
+    }
+
+    /** Same; {@code transform} says the property is a transform track, which the Transform group steps instead of the Properties group. */
+    public static float propertyComponentTime(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String stablePath, String componentId, boolean transform, float tick)
+    {
         float time = tick;
 
         for (Modifier modifier : stack)
@@ -372,7 +408,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if (settings.properties() || bindsProperty(step, false, stablePath, null, componentId))
+                if ((transform ? settings.transform() : settings.properties()) || bindsProperty(step, false, stablePath, null, componentId))
                 {
                     time = settings.stepped(time);
                 }

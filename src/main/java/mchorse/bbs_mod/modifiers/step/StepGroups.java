@@ -11,6 +11,8 @@ public final class StepGroups
     public static final String PROCEDURAL = "group_procedural";
     /** The physics of the bone chains of the form. */
     public static final String PHYSICS = "group_physics";
+    /** The transform of the form (the {@code transform} tracks: position, rotation, scale), apart from the other properties. */
+    public static final String TRANSFORM = "group_transform";
     public static final String PROPERTIES = "group_properties";
     /** The animated textures (.mcmeta) the form draws: the frame they show. */
     public static final String TEXTURES = "group_textures";
@@ -20,7 +22,7 @@ public final class StepGroups
     /** The channels of the entity transform that the Movement group covers (the ids of the replay channels). */
     public static final List<String> MOVEMENT_CHANNELS = List.of("x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw");
 
-    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROCEDURAL, PHYSICS, PROPERTIES, TEXTURES, CLIP);
+    public static final List<String> ALL = List.of(MOVEMENT, POSE, PROCEDURAL, PHYSICS, TRANSFORM, PROPERTIES, TEXTURES, CLIP);
 
     private StepGroups()
     {}

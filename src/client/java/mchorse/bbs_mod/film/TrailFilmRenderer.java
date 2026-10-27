@@ -112,6 +112,7 @@ public final class TrailFilmRenderer
         /* Each group reads the copies at its own time: the pose and the properties are not stepped when their chip is off */
         float poseShift = FilmModifierPlayback.poseTime(replay, form, now) - lead;
         float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
+        float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -127,7 +128,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, shift, poseShift, propertiesShift);
+                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
@@ -161,7 +162,8 @@ public final class TrailFilmRenderer
         float now,
         float shift,
         float poseShift,
-        float propertiesShift
+        float propertiesShift,
+        float transformShift
     )
     {
         InstanceDrawState state = CopyRenderer.stateOf(
@@ -173,7 +175,7 @@ public final class TrailFilmRenderer
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
-        replay.properties.applyProperties(form, time + propertiesShift);
+        replay.properties.applyProperties(form, time, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
         FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
         TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);

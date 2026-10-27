@@ -47,7 +47,7 @@ public final class StepProperties
             @Override
             public float ofComponent(KeyframeChannel channel, String componentId, float at)
             {
-                return StepTimeline.propertyComponentTime(stack, context, maps, FormPropertyPaths.toStable(source, channel.getId()), componentId, at);
+                return StepTimeline.propertyComponentTime(stack, context, maps, FormPropertyPaths.toStable(source, channel.getId()), componentId, StepTimeline.isTransformChannel(channel), at);
             }
 
             @Override
@@ -65,6 +65,11 @@ public final class StepProperties
                 if (paths)
                 {
                     stable = stableKey;
+                }
+
+                if (StepTimeline.isTransformChannel(channel))
+                {
+                    return StepTimeline.transformTime(stack, context, maps, paths ? stableKey : null, at);
                 }
 
                 return StepTimeline.propertyTime(stack, null, context, maps, pose, prefix, stable, bone, at);

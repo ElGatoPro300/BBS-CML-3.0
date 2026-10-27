@@ -65,6 +65,7 @@ public class UIStepModifierPanel extends UIModifierPanel
         this.group(StepGroups.POSE, (m) -> m.groupPose);
         this.group(StepGroups.PROCEDURAL, (m) -> m.groupProcedural);
         this.group(StepGroups.PHYSICS, (m) -> m.groupPhysics);
+        this.group(StepGroups.TRANSFORM, (m) -> m.groupTransform);
         this.group(StepGroups.PROPERTIES, (m) -> m.groupProperties);
         this.group(StepGroups.TEXTURES, (m) -> m.groupTextures);
         this.group(StepGroups.CLIP, (m) -> m.groupClip);

@@ -23,6 +23,7 @@ public class StepModifier extends Modifier
     public final ValueBoolean groupPose = new ValueBoolean(StepGroups.POSE, true);
     public final ValueBoolean groupProcedural = new ValueBoolean(StepGroups.PROCEDURAL, true);
     public final ValueBoolean groupPhysics = new ValueBoolean(StepGroups.PHYSICS, true);
+    public final ValueBoolean groupTransform = new ValueBoolean(StepGroups.TRANSFORM, true);
     public final ValueBoolean groupProperties = new ValueBoolean(StepGroups.PROPERTIES, true);
     public final ValueBoolean groupTextures = new ValueBoolean(StepGroups.TEXTURES, true);
     public final ValueBoolean groupClip = new ValueBoolean(StepGroups.CLIP, true);
@@ -37,6 +38,7 @@ public class StepModifier extends Modifier
         this.add(this.groupPose);
         this.add(this.groupProcedural);
         this.add(this.groupPhysics);
+        this.add(this.groupTransform);
         this.add(this.groupProperties);
         this.add(this.groupTextures);
         this.add(this.groupClip);
@@ -60,6 +62,7 @@ public class StepModifier extends Modifier
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.POSE, tick, this.groupPose.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROCEDURAL, tick, this.groupProcedural.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PHYSICS, tick, this.groupPhysics.get()),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.TRANSFORM, tick, this.groupTransform.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROPERTIES, tick, this.groupProperties.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.TEXTURES, tick, this.groupTextures.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.CLIP, tick, this.groupClip.get())

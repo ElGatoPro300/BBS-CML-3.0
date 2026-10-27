@@ -136,6 +136,19 @@ public final class FilmModifierPlayback
         return (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick)) - Math.floor(tick));
     }
 
+    /** The time the Transform group of the Steps of the replay shows at a tick. */
+    public static float transformTime(Replay replay, Form form, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            return tick;
+        }
+
+        return StepTimeline.transformTime(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, null, tick);
+    }
+
     /** The time the Properties group of the Steps of the replay shows at a tick. */
     public static float propertiesTime(Replay replay, Form form, float tick)
     {

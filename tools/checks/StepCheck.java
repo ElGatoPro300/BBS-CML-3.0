@@ -331,6 +331,10 @@ public class StepCheck
         lead.groupPose.set(false);
         lead.groupProcedural.set(true);
         lead.groupProperties.set(false);
+        lead.groupTransform.set(true);
+        check(StepTimeline.transformTime(leadStack, film2, null, null, 5.5F) < 5.5F && StepTimeline.propertyTime(leadStack, null, film2, null, false, "", null, null, 5.5F) == 5.5F, "the Transform group steps the transform tracks apart from the other properties");
+        lead.groupTransform.set(false);
+        check(StepTimeline.transformTime(leadStack, film2, null, null, 5.5F) == 5.5F, "with the Transform group off the transform tracks are read in real time");
 
         check(StepTimeline.proceduralCovered(leadStack, film2, null, 5.5F) && StepTimeline.proceduralTime(leadStack, null, film2, null, "", null, 5.5F) != 5.5F
             && StepTimeline.propertyTime(leadStack, null, film2, null, true, "", null, "arm", 5.5F) == 5.5F, "the Procedural group steps the procedural animation and not the keyed pose");
