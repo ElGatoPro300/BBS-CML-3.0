@@ -95,16 +95,24 @@ public final class FilmModifierPlayback
         {
             String stable = null;
             String bone = null;
+            String prefix = "";
+
+            PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(channel.getId());
+            String propertyKey = bonePath != null ? bonePath.propertyKey() : channel.getId();
+
+            bone = bonePath == null ? null : bonePath.bone();
+
+            /* The pose of a nested body part is placed by the persistent ids of its chain, as the limbs of the Limb scope are written */
+            String stableKey = propertyKey.contains("/") ? FormPropertyPaths.toStable(source, propertyKey) : propertyKey;
+
+            prefix = StepTimeline.limbPrefix(stableKey);
 
             if (paths)
             {
-                PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(channel.getId());
-
-                stable = FormPropertyPaths.toStable(source, bonePath != null ? bonePath.propertyKey() : channel.getId());
-                bone = bonePath == null ? null : bonePath.bone();
+                stable = stableKey;
             }
 
-            return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, pose, stable, bone, at);
+            return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, pose, prefix, stable, bone, at);
         });
     }
 

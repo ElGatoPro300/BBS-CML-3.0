@@ -1,12 +1,17 @@
 package mchorse.bbs_mod.modifiers.step;
 
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 
 import java.util.List;
 
@@ -73,10 +78,16 @@ public final class StepTimeline
      * The tick a channel of the properties of the form is read at: the Pose group for a pose (a bone track), the Properties
      * group for the rest, or a binding of the Step on that property (a form value) or on that bone of that pose.
      *
+     * <p>The scope of the Step narrows the Pose group: with the Form weight on it reaches every bone; with only the Limb weight
+     * on it reaches the chosen bones (or the whole pose when {@code self} is chosen). The Properties group and the bindings
+     * do not depend on the scope.</p>
+     *
+     * @param prefix     the body-part chain of the form the pose belongs to, relative to the owner of the stack ({@code ""}
+     *                   for the owner itself), or {@code null} when it is not known (a nested form): a Limb scope then reaches nothing
      * @param stablePath the stable path of the property, or {@code null} when no Step has such a binding
      * @param bone       the bone of a pose track, or {@code null}
      */
-    public static float propertyTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, boolean pose, String stablePath, String bone, float tick)
+    public static float propertyTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, boolean pose, String prefix, String stablePath, String bone, float tick)
     {
         float time = tick;
 
@@ -91,7 +102,7 @@ public final class StepTimeline
             {
                 StepSettings settings = step.settings(context, maps, time);
 
-                if ((pose ? settings.pose() : settings.properties()) || bindsProperty(step, pose, stablePath, bone))
+                if ((pose ? settings.pose() && reachesPose(step, context, maps, prefix, bone, time) : settings.properties()) || bindsProperty(step, pose, stablePath, bone))
                 {
                     time = settings.stepped(time);
                 }
@@ -99,6 +110,50 @@ public final class StepTimeline
         }
 
         return time;
+    }
+
+    /**
+     * The chain of body parts the limbs of the Limb scope are written with, for the pose property at a stable path: the
+     * persistent ids before the name of the property become {@code bp/<id>/} each ({@code a/b/pose} gives {@code bp/a/bp/b/}),
+     * and a property of the form itself gives {@code ""}.
+     */
+    public static String limbPrefix(String stablePropertyPath)
+    {
+        if (stablePropertyPath == null)
+        {
+            return null;
+        }
+
+        String[] segments = stablePropertyPath.split("/");
+        StringBuilder out = new StringBuilder();
+
+        for (int i = 0; i < segments.length - 1; i++)
+        {
+            out.append(LimbTarget.BODY_PART_SEGMENT).append('/').append(segments[i]).append('/');
+        }
+
+        return out.toString();
+    }
+
+    /** Whether the scope of the Step reaches a bone of a pose: the whole form, or the chosen limbs of the Limb scope. */
+    private static boolean reachesPose(StepModifier step, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String prefix, String bone, float time)
+    {
+        String id = step.instanceId.get();
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+
+        if (ModifierScopeWeights.resolveForm(context, maps, id, time, step.targetFilter) > epsilon)
+        {
+            return true;
+        }
+
+        if (prefix == null || ModifierScopeWeights.resolveLimb(context, maps, id, time, step.targetFilter) <= epsilon)
+        {
+            return false;
+        }
+
+        LimbReach reach = LimbReach.of(step, new ModifierEnv(time, context, maps, InstanceContext.ROOT), prefix, ModifierScope.LIMB);
+
+        return reach.whole() || (bone != null && reach.limbs().contains(LimbTarget.LIMB_SEGMENT + "/" + bone));
     }
 
     /** Whether any active Step of the stack steps a channel of the entity at a tick. */

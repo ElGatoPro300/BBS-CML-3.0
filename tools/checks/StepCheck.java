@@ -206,7 +206,7 @@ public class StepCheck
         props.step.set(4F);
         props.groupPose.set(false);
 
-        check(StepTimeline.propertyTime(propStack, null, film2, null, false, null, null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, null, null, 5.5F) == 5.5F, "the Properties group steps the properties and the Pose group the poses, each one alone");
+        check(StepTimeline.propertyTime(propStack, null, film2, null, false, "", null, null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, "", null, null, 5.5F) == 5.5F, "the Properties group steps the properties and the Pose group the poses, each one alone");
 
         props.groupProperties.set(false);
 
@@ -217,7 +217,7 @@ public class StepCheck
         props.replayBindings.addBinding(valueBinding);
 
         check(StepTimeline.hasPropertyBinding(propStack) && !StepTimeline.hasPropertyBinding(List.of(after)), "a binding on a property of the form is found");
-        check(StepTimeline.propertyTime(propStack, null, film2, null, false, "transform", null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, false, "color", null, 5.5F) == 5.5F && StepTimeline.propertyTime(propStack, null, film2, null, false, null, null, 5.5F) == 5.5F, "a binding steps only its property");
+        check(StepTimeline.propertyTime(propStack, null, film2, null, false, "", "transform", null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, false, "", "color", null, 5.5F) == 5.5F && StepTimeline.propertyTime(propStack, null, film2, null, false, "", null, null, 5.5F) == 5.5F, "a binding steps only its property");
 
         ModifierReplayBinding poseBinding = new ModifierReplayBinding();
 
@@ -226,9 +226,44 @@ public class StepCheck
         poseBinding.bones.set(Set.of("arm"));
         props.replayBindings.addBinding(poseBinding);
 
-        check(StepTimeline.propertyTime(propStack, null, film2, null, true, "pose", "arm", 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, "pose", "leg", 5.5F) == 5.5F, "a binding on a pose steps its bones only");
+        check(StepTimeline.propertyTime(propStack, null, film2, null, true, "", "pose", "arm", 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, "", "pose", "leg", 5.5F) == 5.5F, "a binding on a pose steps its bones only");
 
         check(StepTimeline.channelCovered(stack, film2, null, "bodyYaw", 5F) && StepTimeline.channelCovered(List.of(new StepModifier()), film2, null, "bodyYaw", 5F) && !StepTimeline.channelCovered(List.of(new StepModifier()), film2, null, "sneaking", 5F), "a channel is covered by Movement or a binding");
+
+        /* The Limb scope narrows the Pose group to the chosen bones */
+        StepModifier limbs = new StepModifier();
+        List<Modifier> limbStack = List.of(limbs);
+
+        limbs.step.set(4F);
+        limbs.targetFilter.scope.set(ModifierScope.LIMB.id);
+        limbs.targetFilter.targets.set(Set.of("limb/arm"));
+
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "arm", 5.5F) == 4F, "in the Limb scope a chosen bone is stepped");
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "leg", 5.5F) == 5.5F, "in the Limb scope a bone that is not chosen is read in real time");
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, null, null, "arm", 5.5F) == 5.5F, "in the Limb scope a pose of an unplaced nested form is not stepped");
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, false, "", null, null, 5.5F) == 4F, "the Properties group does not depend on the scope");
+
+        limbs.targetFilter.targets.set(Set.of("self"));
+
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "leg", 5.5F) == 4F, "choosing the form itself in the Limb scope reaches every bone");
+
+        limbs.targetFilter.scope.set(ModifierScope.FORM.id);
+        limbs.targetFilter.targets.set(Set.of());
+
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "leg", 5.5F) == 4F, "in the Form scope every bone is stepped");
+
+        /* Nested body parts: the chain of the pose is the one the limbs are written with */
+        check("bp/a/bp/b/".equals(StepTimeline.limbPrefix("a/b/pose")) && "bp/a/".equals(StepTimeline.limbPrefix("a/pose")) && "".equals(StepTimeline.limbPrefix("pose")) && StepTimeline.limbPrefix(null) == null, "the chain of a pose is made of the persistent ids before the property");
+
+        limbs.targetFilter.scope.set(ModifierScope.LIMB.id);
+        limbs.targetFilter.targets.set(Set.of("bp/a/limb/arm"));
+
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "bp/a/", null, "arm", 5.5F) == 4F && StepTimeline.propertyTime(limbStack, null, film2, null, true, "bp/a/", null, "leg", 5.5F) == 5.5F, "a bone of a nested body part is stepped when it is chosen");
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "arm", 5.5F) == 5.5F && StepTimeline.propertyTime(limbStack, null, film2, null, true, "bp/b/", null, "arm", 5.5F) == 5.5F, "the same bone name of the form itself or of another body part is not");
+
+        limbs.targetFilter.targets.set(Set.of("bp/a/self"));
+
+        check(StepTimeline.propertyTime(limbStack, null, film2, null, true, "bp/a/", null, "leg", 5.5F) == 4F && StepTimeline.propertyTime(limbStack, null, film2, null, true, "", null, "leg", 5.5F) == 5.5F, "choosing a body part steps all its bones and not the ones of the form");
 
         if (failures > 0)
         {
