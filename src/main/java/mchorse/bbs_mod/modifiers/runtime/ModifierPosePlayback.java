@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -240,13 +241,14 @@ public final class ModifierPosePlayback
         ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         );
+        List<Modifier> order = ModifierStackWalk.stepOrder(form, chain, split);
 
         for (int i = 0; i < chain.depth(); i++)
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
                 i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
-                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks, accept
+                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks, order, accept
             );
         }
 
@@ -254,20 +256,20 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks, accept
+                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks, order, accept
             );
         }
         else
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                split.head(), "", "", context, maps, tick, ticks, accept
+                split.head(), "", "", context, maps, tick, ticks, order, accept
             );
         }
 
         walkStack(
             form, formTransform, pose, bodyPartTransform, bodyPart,
-            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks, accept
+            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks, order, accept
         );
     }
 
@@ -288,6 +290,7 @@ public final class ModifierPosePlayback
         ModifierKeyframeMaps maps,
         float baseTick,
         Map<Modifier, Float> ticks,
+        List<Modifier> order,
         Predicate<Modifier> accept
     )
     {
@@ -302,6 +305,12 @@ public final class ModifierPosePlayback
             }
 
             float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
+
+            /* The modifiers after a Step read the stepped time of the form */
+            if (order != null)
+            {
+                tick = StepTimeline.formTime(order, modifier, context, maps, tick);
+            }
 
             effect.applyPose(target, new ModifierEnv(tick, context, maps, instance));
         }

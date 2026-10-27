@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -196,11 +198,19 @@ public final class ModifierClipOverlay
 
         ModifierEnv env = new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT);
 
-        for (Modifier modifier : stack.getAllTyped())
+        List<Modifier> ordered = stack.getAllTyped();
+        boolean steps = StepTimeline.hasStep(ordered);
+
+        for (Modifier modifier : ordered)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                total += (float) effect.clipTrackDelta(clipUid, trackId, env);
+                /* The modifiers after a Step read the stepped time of that clip track */
+                ModifierEnv own = steps
+                    ? env.withTick(StepTimeline.clipTime(ordered, modifier, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, filmTick))
+                    : env;
+
+                total += (float) effect.clipTrackDelta(clipUid, trackId, own);
             }
         }
 

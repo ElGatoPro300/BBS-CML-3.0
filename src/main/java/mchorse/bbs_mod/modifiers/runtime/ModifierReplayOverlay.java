@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -487,11 +488,21 @@ public final class ModifierReplayOverlay
         /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
         Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
 
+        boolean steps = StepTimeline.hasStep(stack);
+
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                effect.overlayFormProperties(form, ticks == null ? env : env.withTick(ticks.getOrDefault(modifier, tick)));
+                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
+
+                /* The modifiers after a Step read the stepped time of the form */
+                if (steps)
+                {
+                    own = StepTimeline.formTime(stack, modifier, context, maps, own);
+                }
+
+                effect.overlayFormProperties(form, ticks == null && !steps ? env : env.withTick(own));
             }
         }
     }
@@ -798,12 +809,21 @@ public final class ModifierReplayOverlay
         }
 
         ModifierEnv env = new ModifierEnv(tick, context, maps, instance);
+        boolean steps = StepTimeline.hasStep(stack);
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                total[0] += (float) effect.replayTrackDelta(trackId, ticks == null ? env : env.withTick(ticks.getOrDefault(modifier, tick)));
+                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
+
+                /* The modifiers after a Step read the stepped time of that channel */
+                if (steps)
+                {
+                    own = StepTimeline.channelTime(stack, modifier, context, maps, trackId, own);
+                }
+
+                total[0] += (float) effect.replayTrackDelta(trackId, ticks == null && !steps ? env : env.withTick(own));
             }
         }
     }

@@ -1,6 +1,10 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
@@ -12,6 +16,7 @@ import mchorse.bbs_mod.modifiers.step.StepGroups;
 import mchorse.bbs_mod.modifiers.step.StepModifier;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.step.StepSettings;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 
 import java.util.List;
 
@@ -119,6 +124,79 @@ public class StepCheck
         rules.add(ruled.instanceId.get(), "enabled", OverrideOp.SET, 0D);
 
         check(!ruled.isActive(ModifierKeyframeContext.FILM_REPLAY, maps, 0F) && other.isActive(ModifierKeyframeContext.FILM_REPLAY, maps, 0F), "a rule can switch the modifier off");
+
+        /* The time in the order of the stack */
+        ModifierKeyframeContext film2 = ModifierKeyframeContext.FILM_REPLAY;
+        StepModifier first = new StepModifier();
+        GlintModifier before = new GlintModifier();
+        GlintModifier after = new GlintModifier();
+
+        first.step.set(4F);
+
+        List<Modifier> stack = List.of(before, first, after);
+
+        check(StepTimeline.hasStep(stack) && !StepTimeline.hasStep(List.of(before, after)), "a stack with a Step is told apart from one without");
+        check(StepTimeline.formTime(stack, before, film2, null, 5.5F) == 5.5F, "a modifier before the Step reads the real time");
+        check(StepTimeline.formTime(stack, after, film2, null, 5.5F) == 4F, "a modifier after the Step reads the stepped time");
+        check(StepTimeline.formTime(stack, null, film2, null, 5.5F) == 4F, "the value itself (no modifier asked) reads the time every Step gives");
+
+        first.groupPose.set(false);
+        first.groupProperties.set(false);
+
+        check(StepTimeline.formTime(stack, null, film2, null, 5.5F) == 5.5F, "a Step with the pose and the properties off does not step the form time");
+
+        first.groupPose.set(true);
+        first.muted.set(true);
+
+        check(StepTimeline.formTime(stack, null, film2, null, 5.5F) == 5.5F, "a muted Step steps nothing");
+
+        first.muted.set(false);
+
+        StepModifier second = new StepModifier();
+
+        second.step.set(3F);
+
+        List<Modifier> two = List.of(first, second, after);
+
+        check(StepTimeline.formTime(two, null, film2, null, 11.5F) == 6F && StepTimeline.formTime(two, second, film2, null, 11.5F) == 8F, "two Steps compose in order (4 then 3: 11.5 gives 8 and then 6)");
+
+        check(StepTimeline.channelTime(stack, after, film2, null, "bodyYaw", 5.5F) == 4F && StepTimeline.channelTime(stack, after, film2, null, "sneaking", 5.5F) == 5.5F, "the Movement group steps the channels of the entity transform and no other");
+
+        first.groupMovement.set(false);
+
+        check(StepTimeline.channelTime(stack, after, film2, null, "bodyYaw", 5.5F) == 5.5F, "with Movement off a channel is not stepped");
+
+        ModifierReplayBinding binding = new ModifierReplayBinding();
+
+        binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
+        binding.targetPath.set("bodyYaw");
+        first.replayBindings.addBinding(binding);
+
+        check(StepTimeline.channelTime(stack, after, film2, null, "bodyYaw", 5.5F) == 4F && StepTimeline.channelTime(stack, after, film2, null, "headYaw", 5.5F) == 5.5F, "a binding steps only its channel");
+
+        StepModifier clipStep = new StepModifier();
+        List<Modifier> clips = List.of(clipStep, after);
+
+        clipStep.targetFilter.scope.set(ModifierScope.CLIP.id);
+        clipStep.step.set(5F);
+
+        check(StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "fov", 12F) == 10F, "the clip group steps every clip track");
+        check(StepTimeline.formTime(clips, null, film2, null, 12F) == 12F && StepTimeline.channelTime(clips, null, film2, null, "bodyYaw", 12F) == 12F, "a Step of the clip workspace does not step the time of a form");
+
+        clipStep.groupClip.set(false);
+
+        check(StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "fov", 12F) == 12F, "with the clip group off a track is not stepped");
+
+        ModifierReplayBinding clipBinding = new ModifierReplayBinding();
+
+        clipBinding.setKind(ModifierReplayBindingKind.CLIP_NUMERIC_TRACK);
+        clipBinding.targetPath.set("fov");
+        clipBinding.clipId.set("uid");
+        clipStep.replayBindings.addBinding(clipBinding);
+
+        check(StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "fov", 12F) == 10F
+            && StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "yaw", 12F) == 12F
+            && StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "other", "fov", 12F) == 12F, "a clip binding steps its track of its clip only");
 
         if (failures > 0)
         {

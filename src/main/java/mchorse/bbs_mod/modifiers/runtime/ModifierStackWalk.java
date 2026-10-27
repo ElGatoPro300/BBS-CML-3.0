@@ -8,8 +8,10 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -64,6 +66,7 @@ public final class ModifierStackWalk
 
         Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
         InstanceContext instance = form.modifierPlayback.getInstance();
+        List<Modifier> order = stepOrder(form, chain, split);
 
         ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers), instance
@@ -71,13 +74,44 @@ public final class ModifierStackWalk
 
         for (int i = 0; i < chain.depth(); i++)
         {
-            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), relevant, visitor, context, maps, tick, ticks, instance);
+            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), relevant, visitor, context, maps, tick, ticks, order, instance);
         }
 
-        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", relevant, visitor, context, maps, tick, ticks, instance);
-        walkStack(split.tail(), chain.prefixFrom(0), relevant, visitor, context, maps, tick, ticks, instance);
+        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", relevant, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(split.tail(), chain.prefixFrom(0), relevant, visitor, context, maps, tick, ticks, order, instance);
 
         return true;
+    }
+
+    /**
+     * The modifiers of every stack the walk visits, in the order it visits them, when a Step is among them; {@code null}
+     * otherwise (the common case: nothing is allocated and nothing is asked of the Step).
+     */
+    static List<Modifier> stepOrder(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split)
+    {
+        boolean steps = StepTimeline.hasStep(split.head()) || StepTimeline.hasStep(split.tail()) || StepTimeline.hasStep(form.modifiers.getAllTyped());
+
+        for (int i = 1; i < chain.depth() && !steps; i++)
+        {
+            steps = StepTimeline.hasStep(chain.ancestor(i).modifiers.getAllTyped());
+        }
+
+        if (!steps)
+        {
+            return null;
+        }
+
+        List<Modifier> order = new ArrayList<>();
+
+        for (int i = 0; i < chain.depth(); i++)
+        {
+            order.addAll(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped());
+        }
+
+        order.addAll(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head());
+        order.addAll(split.tail());
+
+        return order;
     }
 
     private static boolean any(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split, Predicate<Modifier> relevant)
@@ -120,6 +154,7 @@ public final class ModifierStackWalk
         ModifierKeyframeMaps maps,
         float baseTick,
         Map<Modifier, Float> ticks,
+        List<Modifier> order,
         InstanceContext instance
     )
     {
@@ -131,6 +166,12 @@ public final class ModifierStackWalk
             }
 
             float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
+
+            /* The modifiers after a Step read the stepped time of the form */
+            if (order != null)
+            {
+                tick = StepTimeline.formTime(order, modifier, context, maps, tick);
+            }
 
             visitor.visit(modifier, prefix, new ModifierEnv(tick, context, maps, instance));
         }
