@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -94,7 +95,9 @@ public class FilmEditorController extends BaseFilmController
 
         if (entity != this.controller.getControlled() || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && groups != null))
         {
-            replay.keyframes.apply(ticks, entity, entity == this.controller.getControlled() ? groups : null);
+            boolean controlled = entity == this.controller.getControlled();
+
+            replay.keyframes.apply(ticks, entity, controlled ? groups : null, controlled ? ReplayKeyframes.ChannelTime.NONE : FilmModifierPlayback.movementTime(replay, entity.getForm()));
             FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
             replay.applyClientActions(ticks, entity, this.film);
         }

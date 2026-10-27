@@ -2,17 +2,24 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -62,6 +69,79 @@ public final class FilmModifierPlayback
     public static void apply(Form form, Replay replay, float tick)
     {
         apply(form, replay, tick, null, null);
+    }
+
+    /**
+     * Applies the properties and the poses of a replay to a form in a film. When a Step Interpolation modifier covers the pose,
+     * the properties or a single property, each channel is read at the stepped time of the stack (section 13 of the Step blueprint);
+     * without a Step it is the plain {@code replay.properties.applyProperties}.
+     */
+    public static void applyProperties(Replay replay, Form form, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            replay.properties.applyProperties(form, tick);
+
+            return;
+        }
+
+        ModifierKeyframeMaps maps = replay.modifierKeyframes;
+        boolean paths = StepTimeline.hasPropertyBinding(stack);
+        Form source = replay.form.get() != null ? replay.form.get() : form;
+
+        replay.properties.applyProperties(form, tick, 1F, (channel, pose, at) ->
+        {
+            String stable = null;
+            String bone = null;
+
+            if (paths)
+            {
+                PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(channel.getId());
+
+                stable = FormPropertyPaths.toStable(source, bonePath != null ? bonePath.propertyKey() : channel.getId());
+                bone = bonePath == null ? null : bonePath.bone();
+            }
+
+            return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, pose, stable, bone, at);
+        });
+    }
+
+    /** The time each movement channel of the entity of a replay is read at: stepped by the Step modifiers that cover it. */
+    public static ReplayKeyframes.ChannelTime movementTime(Replay replay, Form form)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            return ReplayKeyframes.ChannelTime.NONE;
+        }
+
+        ModifierKeyframeMaps maps = replay.modifierKeyframes;
+
+        return new ReplayKeyframes.ChannelTime()
+        {
+            @Override
+            public float of(String channelId, float tick)
+            {
+                return StepTimeline.channelTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, channelId, tick);
+            }
+
+            @Override
+            public boolean steps(String channelId, float tick)
+            {
+                return StepTimeline.channelCovered(stack, ModifierKeyframeContext.FILM_REPLAY, maps, channelId, tick);
+            }
+        };
+    }
+
+    /** The modifiers of the replay in the order they run: the ones of the form it plays and the ones of the replay itself. */
+    private static List<Modifier> stepStack(Replay replay, Form form)
+    {
+        Form source = replay.form.get() != null ? replay.form.get() : form;
+
+        return source == null ? List.of() : ModifierEvaluationOrder.merge(source.modifiers, replay.contextModifiers);
     }
 
     /**

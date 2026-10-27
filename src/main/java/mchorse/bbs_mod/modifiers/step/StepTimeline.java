@@ -69,6 +69,108 @@ public final class StepTimeline
         return time;
     }
 
+    /**
+     * The tick a channel of the properties of the form is read at: the Pose group for a pose (a bone track), the Properties
+     * group for the rest, or a binding of the Step on that property (a form value) or on that bone of that pose.
+     *
+     * @param stablePath the stable path of the property, or {@code null} when no Step has such a binding
+     * @param bone       the bone of a pose track, or {@code null}
+     */
+    public static float propertyTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, boolean pose, String stablePath, String bone, float tick)
+    {
+        float time = tick;
+
+        for (Modifier modifier : stack)
+        {
+            if (modifier == until)
+            {
+                break;
+            }
+
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, time))
+            {
+                StepSettings settings = step.settings(context, maps, time);
+
+                if ((pose ? settings.pose() : settings.properties()) || bindsProperty(step, pose, stablePath, bone))
+                {
+                    time = settings.stepped(time);
+                }
+            }
+        }
+
+        return time;
+    }
+
+    /** Whether any active Step of the stack steps a channel of the entity at a tick. */
+    public static boolean channelCovered(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String channelId, float tick)
+    {
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, tick))
+            {
+                StepSettings settings = step.settings(context, maps, tick);
+
+                if ((settings.movement() && StepGroups.MOVEMENT_CHANNELS.contains(channelId)) || bindsChannel(step, channelId))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether any Step of the stack has a binding on a property of the form (so the walk needs the stable paths). */
+    public static boolean hasPropertyBinding(List<Modifier> stack)
+    {
+        for (Modifier modifier : stack)
+        {
+            if (modifier instanceof StepModifier step)
+            {
+                for (ModifierReplayBinding binding : step.replayBindings.getAllTyped())
+                {
+                    if (binding.getKind() == ModifierReplayBindingKind.FORM_VALUE || binding.getKind() == ModifierReplayBindingKind.POSE_TRACK)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether a binding of the Step points at a property of the form, or at a bone of a pose. */
+    public static boolean bindsProperty(StepModifier step, boolean pose, String stablePath, String bone)
+    {
+        if (stablePath == null)
+        {
+            return false;
+        }
+
+        for (ModifierReplayBinding binding : step.replayBindings.getAllTyped())
+        {
+            ModifierReplayBindingKind kind = binding.getKind();
+
+            if (!stablePath.equals(binding.targetPath.get()))
+            {
+                continue;
+            }
+
+            if (!pose && kind == ModifierReplayBindingKind.FORM_VALUE)
+            {
+                return true;
+            }
+
+            if (pose && kind == ModifierReplayBindingKind.POSE_TRACK && (binding.bones.get().isEmpty() || (bone != null && binding.bones.get().contains(bone))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The tick a numeric channel of the entity ({@code bodyYaw}, {@code x}...) is read at. */
     public static float channelTime(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, String channelId, float tick)
     {

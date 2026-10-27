@@ -121,7 +121,21 @@ public class FormProperties extends ValueGroup
         this.applyProperties(form, tick, 1F);
     }
 
+    /**
+     * The time a channel is read at: the tick, or a stepped one. {@code pose} is true for the channels of the pose of a limb
+     * (a bone track or a whole pose), false for the other properties.
+     */
+    public interface ChannelTick
+    {
+        public float of(KeyframeChannel channel, boolean pose, float tick);
+    }
+
     public void applyProperties(Form form, float tick, float blend)
+    {
+        this.applyProperties(form, tick, blend, null);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, ChannelTick channelTick)
     {
         if (form == null)
         {
@@ -135,7 +149,7 @@ public class FormProperties extends ValueGroup
         {
             if (!PerLimbService.isPoseBoneChannel(value.getId()))
             {
-                this.applyProperty(tick, form, value, clampedBlend);
+                this.applyProperty(channelTick == null ? tick : channelTick.of(value, value.getFactory() == KeyframeFactories.POSE, tick), form, value, clampedBlend);
             }
             else
             {
@@ -165,7 +179,7 @@ public class FormProperties extends ValueGroup
 
         for (KeyframeChannel value : poseBoneChannels)
         {
-            this.applyProperty(tick, form, value, clampedBlend);
+            this.applyProperty(channelTick == null ? tick : channelTick.of(value, true, tick), form, value, clampedBlend);
         }
     }
 

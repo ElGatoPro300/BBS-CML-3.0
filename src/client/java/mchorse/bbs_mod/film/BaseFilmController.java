@@ -9,6 +9,7 @@ import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -740,7 +741,8 @@ public abstract class BaseFilmController
 
     protected void applyReplay(Replay replay, int ticks, IEntity entity)
     {
-        replay.keyframes.apply(ticks, entity);
+        /* A Step Interpolation steps the movement of the entity only when the film is what moves it */
+        replay.keyframes.apply(ticks, entity, null, this.replayDrivesEntity(entity) ? FilmModifierPlayback.movementTime(replay, entity.getForm()) : ReplayKeyframes.ChannelTime.NONE);
         FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
         replay.applyClientActions(ticks, entity, this.film);
     }
@@ -779,7 +781,7 @@ public abstract class BaseFilmController
             Form form1 = entity.getForm();
             float propertyTick = tick + delta;
 
-            replay.properties.applyProperties(form1, propertyTick);
+            FilmModifierPlayback.applyProperties(replay, form1, propertyTick);
             FilmModifierPlayback.apply(form1, replay, propertyTick);
 
             /* Replay entity-channel Shake at the same fractional tick as Form/Limb, and only for the tracks it is bound to: writing the
@@ -800,7 +802,7 @@ public abstract class BaseFilmController
                     {
                         Form form = actor.getForm();
 
-                        replay.properties.applyProperties(form, propertyTick);
+                        FilmModifierPlayback.applyProperties(replay, form, propertyTick);
                         FilmModifierPlayback.apply(form, replay, propertyTick);
 
                         if (this.replayDrivesEntity(entity) && FilmModifierPlayback.touchesAngles(tracks))
@@ -816,7 +818,7 @@ public abstract class BaseFilmController
                         {
                             Form form = morph.getForm();
 
-                            replay.properties.applyProperties(form, propertyTick);
+                            FilmModifierPlayback.applyProperties(replay, form, propertyTick);
                             FilmModifierPlayback.apply(form, replay, propertyTick);
                         }
 

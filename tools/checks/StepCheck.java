@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.step.StepSettings;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 
 import java.util.List;
+import java.util.Set;
 
 /** Checks the data of the Step Interpolation modifier: the grid of time, the settings, the type and a round trip. */
 public class StepCheck
@@ -197,6 +198,37 @@ public class StepCheck
         check(StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "fov", 12F) == 10F
             && StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "uid", "yaw", 12F) == 12F
             && StepTimeline.clipTime(clips, after, ModifierKeyframeContext.FILM_CLIP, null, "other", "fov", 12F) == 12F, "a clip binding steps its track of its clip only");
+
+        /* The properties of the form and the movement of the entity */
+        StepModifier props = new StepModifier();
+        List<Modifier> propStack = List.of(props, after);
+
+        props.step.set(4F);
+        props.groupPose.set(false);
+
+        check(StepTimeline.propertyTime(propStack, null, film2, null, false, null, null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, null, null, 5.5F) == 5.5F, "the Properties group steps the properties and the Pose group the poses, each one alone");
+
+        props.groupProperties.set(false);
+
+        ModifierReplayBinding valueBinding = new ModifierReplayBinding();
+
+        valueBinding.setKind(ModifierReplayBindingKind.FORM_VALUE);
+        valueBinding.targetPath.set("transform");
+        props.replayBindings.addBinding(valueBinding);
+
+        check(StepTimeline.hasPropertyBinding(propStack) && !StepTimeline.hasPropertyBinding(List.of(after)), "a binding on a property of the form is found");
+        check(StepTimeline.propertyTime(propStack, null, film2, null, false, "transform", null, 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, false, "color", null, 5.5F) == 5.5F && StepTimeline.propertyTime(propStack, null, film2, null, false, null, null, 5.5F) == 5.5F, "a binding steps only its property");
+
+        ModifierReplayBinding poseBinding = new ModifierReplayBinding();
+
+        poseBinding.setKind(ModifierReplayBindingKind.POSE_TRACK);
+        poseBinding.targetPath.set("pose");
+        poseBinding.bones.set(Set.of("arm"));
+        props.replayBindings.addBinding(poseBinding);
+
+        check(StepTimeline.propertyTime(propStack, null, film2, null, true, "pose", "arm", 5.5F) == 4F && StepTimeline.propertyTime(propStack, null, film2, null, true, "pose", "leg", 5.5F) == 5.5F, "a binding on a pose steps its bones only");
+
+        check(StepTimeline.channelCovered(stack, film2, null, "bodyYaw", 5F) && StepTimeline.channelCovered(List.of(new StepModifier()), film2, null, "bodyYaw", 5F) && !StepTimeline.channelCovered(List.of(new StepModifier()), film2, null, "sneaking", 5F), "a channel is covered by Movement or a binding");
 
         if (failures > 0)
         {
