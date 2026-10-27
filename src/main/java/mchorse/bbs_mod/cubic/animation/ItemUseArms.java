@@ -97,7 +97,7 @@ public final class ItemUseArms
         {
             case BOW -> Kind.BOW;
             case CROSSBOW -> Kind.CROSSBOW_CHARGE;
-            case SPEAR -> Kind.SPEAR;
+            case TRIDENT -> Kind.SPEAR;
             case SPYGLASS -> Kind.SPYGLASS;
             case TOOT_HORN -> Kind.HORN;
             case BRUSH -> Kind.BRUSH;

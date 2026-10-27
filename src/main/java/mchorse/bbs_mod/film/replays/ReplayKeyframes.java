@@ -89,7 +89,7 @@ public class ReplayKeyframes extends ValueGroup
             ids.add(channel.getId());
         }
 
-        ids.addAll(List.of("player_use_ticks", "player_flight_ticks", "player_death_ticks", "player_lean", "player_swing", "player_sleep_yaw"));
+        ids.addAll(List.of("player_use_ticks", "player_flight_ticks", "player_death_ticks", "player_lean", "player_swing", "player_swing_duration", "player_sleep_yaw"));
 
         return List.copyOf(ids);
     }

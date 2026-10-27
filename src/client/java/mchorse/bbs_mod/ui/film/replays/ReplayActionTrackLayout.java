@@ -38,9 +38,12 @@ public final class ReplayActionTrackLayout
             new Track("action_creative_flying", 0x60e2c4), new Track("action_riptide", 0x3cb8bf))),
         new Family("combat", 0xeb6265, List.of(
             new Track("action_attack", 0xf15b62), new Track("player_swing", 0xff8b91, "action_attack"),
+            new Track("player_swing_duration", 0xffb0a0, "action_attack"),
+            new Track("action_swing_none", 0xb59b9d, "action_attack"), new Track("action_swing_whack", 0xe88670, "action_attack"),
+            new Track("action_swing_stab", 0xf5a15c, "action_attack"),
             new Track("action_block", 0xcc7479), new Track("action_bow", 0xe28d52),
             new Track("action_crossbow", 0xc56345), new Track("action_crossbow_hold", 0xe6ad83, "action_crossbow"),
-            new Track("action_spear", 0xd04f83))),
+            new Track("action_spear", 0xd04f83), new Track("action_spear_charge", 0xb97551))),
         new Family("items", 0xe9a34e, List.of(
             new Track("action_eat", 0xf0ad43), new Track("action_drink", 0xe7c170),
             new Track("action_spyglass", 0xcd994d), new Track("action_toot_horn", 0xd88340),
