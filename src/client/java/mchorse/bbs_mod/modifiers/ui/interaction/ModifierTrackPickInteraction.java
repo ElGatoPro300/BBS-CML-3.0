@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 
 import java.util.Objects;
@@ -138,8 +139,9 @@ public final class ModifierTrackPickInteraction
         {
             binding = ModifierClipBindingFromSheet.create(sheet, this.clipId);
         }
-        else if (scope == ModifierScope.REPLAY)
+        else if (scope == ModifierScope.REPLAY || ModifierBindingChrome.shown(this.modifier))
         {
+            /* A type that keeps its bindings in the Form or Limb scope (the Step) picks the track like a Replay one */
             binding = ModifierReplayBindingFromSheet.create(sheet, this.form, this.ownerPath);
         }
         else

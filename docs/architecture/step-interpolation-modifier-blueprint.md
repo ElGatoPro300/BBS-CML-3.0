@@ -566,3 +566,11 @@ Cost: one identity-map lookup and, with a Step, a merge of the two stacks per ph
 ## 43. Glint on the copies of a Trail
 
 The wall-clock glint of a copy is delayed to the moment of the copy (see the section at the end of the Glint blueprint). Both live and film copies; deterministic glints unchanged.
+
+## 44. Add link in films did nothing
+
+**Cause.** In a film, "Add link" opens the wizard and then the track pick (`ModifierTrackPickInteraction#tryPick`), which only made a binding for a Clip or a Replay scope modifier and, for any other scope, cancelled the pick and consumed the click. The Step works in the Form and Limb scopes (it has no Replay scope), so the pick always ended with nothing added. The form editor does not go through this pick (it opens the value picker), which is why it worked there.
+
+**Fix.** The pick makes the binding from the sheet for a type that keeps its bindings outside the Replay scope (`ModifierBindingChrome.shown`, which is the case of the Step), the same as for a Replay one.
+
+**Verify in game.** A film with a Step in the Form scope: Add link, pick a category and a track (an entity channel such as x, a form property, a pose bone): the link appears in the list of the modifier and the target steps with it.
