@@ -69,14 +69,16 @@ public final class TrailFilmRenderer
     {
         Replay replay = context.replay;
         IEntity entity = context.entity;
+        /* The draws of the film have an animation tick; the actors (drawn with the sample of the film) have the step tick */
+        float tick = Float.isNaN(context.animationTick) ? context.stepTick : context.animationTick;
 
-        if (replay == null || entity == null || context.map != null || Float.isNaN(context.animationTick)
+        if (replay == null || entity == null || context.map != null || Float.isNaN(tick)
             || !ModifiersFeatures.isEnabled() || context.stack == null)
         {
             return;
         }
 
-        float now = context.animationTick + context.transition;
+        float now = tick + context.transition;
         ModifierKeyframeMaps maps = replay.modifierKeyframes;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, replay.contextModifiers);
         List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);

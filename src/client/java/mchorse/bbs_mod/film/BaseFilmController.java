@@ -187,8 +187,11 @@ public abstract class BaseFilmController
             .stencilMap(context.map)
             .color(context.color);
 
-        /* Trail copies go behind the original (oldest first). */
-        TrailFilmRenderer.renderCopies(context, form, cx, cy, cz, relative);
+        /* Trail copies go behind the original (oldest first). The gizmo pass of an actor only adds the axes: the draw of the actor has its copies */
+        if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
+        {
+            TrailFilmRenderer.renderCopies(context, form, cx, cy, cz, relative);
+        }
 
         stack.push();
 

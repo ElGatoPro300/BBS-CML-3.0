@@ -574,3 +574,13 @@ The wall-clock glint of a copy is delayed to the moment of the copy (see the sec
 **Fix.** The pick makes the binding from the sheet for a type that keeps its bindings outside the Replay scope (`ModifierBindingChrome.shown`, which is the case of the Step), the same as for a Replay one.
 
 **Verify in game.** A film with a Step in the Form scope: Add link, pick a category and a track (an entity channel such as x, a form property, a pose bone): the link appears in the list of the modifier and the target steps with it.
+
+## 45. Trail copies of an actor in every category
+
+**Report.** In the film editor the copies of a Trail were seen only in the Player category, and vanished in Pose, Model and Actions.
+
+**Cause.** An actor replay is drawn by the world entity (`ActorEntityRenderer` → `ActorReplayPresentation`), whose draw has no animation tick, and `TrailFilmRenderer` returned when it was `NaN` (section 27 left this as "not covered"). The only draw that gave the copies was the extra gizmo pass of the editor (`FilmEditorController#renderEntity`), which runs only when the replay gizmo is active, that is in the Player category. The category was not what hid them: it was which pass drew them.
+
+**Fix.** `TrailFilmRenderer` reads the tick from the animation tick or, if there is none, from the step tick the actor presentation already carries, so the draw of the actor has its copies in every category (and outside the editor). The gizmo pass of an actor no longer draws copies, so they are not drawn twice.
+
+**Verify in game.** An actor replay with a Trail: the copies are seen in the Player, Model, Pose and Actions categories, once (not doubled), and also when the film plays.
