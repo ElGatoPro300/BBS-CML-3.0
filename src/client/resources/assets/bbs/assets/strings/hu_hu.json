@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Sebesség",
     "bbs.ui.forms.editors.modifiers.step.none": "Egyik sem",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Az előnézetben nincs mozgás: a Mozgás csoport akkor lépcsőzik, amikor egy játékos ezt az alakot viseli.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Célok",
     "bbs.ui.forms.editors.modifiers.title": "Módosítók",
     "bbs.ui.forms.editors.modifiers.track_pick": "Kötés hozzáadása…",

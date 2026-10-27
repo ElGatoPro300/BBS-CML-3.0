@@ -1619,6 +1619,7 @@
     "bbs.ui.forms.editors.modifiers.shake.section.motion": "Movimiento",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidad",
     "bbs.ui.forms.editors.modifiers.step.none": "Ninguno",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "La vista previa no tiene movimiento: el grupo Movimiento escalona cuando un jugador lleva esta forma.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Destinos",
     "bbs.ui.forms.editors.modifiers.title": "Modificadores",
     "bbs.ui.forms.editors.modifiers.track_pick": "Añadir enlace…",

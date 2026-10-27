@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidade",
     "bbs.ui.forms.editors.modifiers.step.none": "Nenhum",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "A pré-visualização não tem movimento: o grupo Movimento escalona quando um jogador usa esta forma.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Alvos",
     "bbs.ui.forms.editors.modifiers.title": "Modificadores",
     "bbs.ui.forms.editors.modifiers.track_pick": "Adicionar ligação…",

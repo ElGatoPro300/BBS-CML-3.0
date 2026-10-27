@@ -22,8 +22,10 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -831,7 +833,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
                 float stateTick = this.cursor + (this.playing ? context.getTransition() : 0);
 
-                state.properties.applyProperties(form, stateTick);
+                StepProperties.apply(state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, stateTick, 1F);
                 form.modifierPlayback.set(
                     ModifierKeyframeContext.ANIMATION_STATE,
                     state.modifierKeyframes,
@@ -973,7 +975,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         if (state != null && this.renderer.form != null)
         {
-            state.properties.applyProperties(this.renderer.form, tick);
+            StepProperties.apply(state.properties, this.renderer.form, this.renderer.form, ModifierEvaluationOrder.merge(this.renderer.form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, tick, 1F);
             this.renderer.form.modifierPlayback.set(
                 ModifierKeyframeContext.ANIMATION_STATE,
                 state.modifierKeyframes,

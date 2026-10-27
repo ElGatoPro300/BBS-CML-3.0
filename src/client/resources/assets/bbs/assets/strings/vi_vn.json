@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Tốc độ",
     "bbs.ui.forms.editors.modifiers.step.none": "Không có",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Bản xem trước không có chuyển động: nhóm Chuyển động chia bậc khi người chơi mặc hình này.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Mục tiêu",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.track_pick": "Thêm liên kết…",

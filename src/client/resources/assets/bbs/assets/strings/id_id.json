@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Kecepatan",
     "bbs.ui.forms.editors.modifiers.step.none": "Tidak ada",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Pratinjau tidak memiliki gerakan: grup Gerakan bertahap saat pemain memakai bentuk ini.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Target",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.track_pick": "Tambah binding…",

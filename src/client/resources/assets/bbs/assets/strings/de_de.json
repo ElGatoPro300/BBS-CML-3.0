@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Geschwindigkeit",
     "bbs.ui.forms.editors.modifiers.step.none": "Keine",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Die Vorschau hat keine Bewegung: Die Gruppe Bewegung wirkt, wenn ein Spieler diese Form trägt.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Ziele",
     "bbs.ui.forms.editors.modifiers.title": "Modifikatoren",
     "bbs.ui.forms.editors.modifiers.track_pick": "Bindung hinzufügen…",

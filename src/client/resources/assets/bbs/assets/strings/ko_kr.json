@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "속도",
     "bbs.ui.forms.editors.modifiers.step.none": "없음",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "미리보기에는 움직임이 없습니다. 플레이어가 이 형태를 입었을 때 움직임 그룹이 계단식으로 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.step.targets": "대상",
     "bbs.ui.forms.editors.modifiers.title": "수정자",
     "bbs.ui.forms.editors.modifiers.track_pick": "바인딩 추가…",

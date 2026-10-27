@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "سرعت",
     "bbs.ui.forms.editors.modifiers.step.none": "هیچ‌کدام",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "پیش‌نمایش حرکتی ندارد: گروه حرکت وقتی بازیکن این شکل را می‌پوشد پله‌ای می‌شود.",
     "bbs.ui.forms.editors.modifiers.step.targets": "هدف‌ها",
     "bbs.ui.forms.editors.modifiers.title": "اصلاح‌گرها",
     "bbs.ui.forms.editors.modifiers.track_pick": "افزودن اتصال…",

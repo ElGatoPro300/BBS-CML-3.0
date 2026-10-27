@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "速度",
     "bbs.ui.forms.editors.modifiers.step.none": "無",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "預覽中沒有移動：當玩家穿上此形態時，移動組才會生效。",
     "bbs.ui.forms.editors.modifiers.step.targets": "目標",
     "bbs.ui.forms.editors.modifiers.title": "修改器",
     "bbs.ui.forms.editors.modifiers.track_pick": "新增綁定…",

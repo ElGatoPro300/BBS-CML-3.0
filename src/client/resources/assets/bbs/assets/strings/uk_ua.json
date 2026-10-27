@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Швидкість",
     "bbs.ui.forms.editors.modifiers.step.none": "Нічого",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "У попередньому перегляді немає руху: група «Рух» діє, коли гравець носить цю форму.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Цілі",
     "bbs.ui.forms.editors.modifiers.title": "Модифікатори",
     "bbs.ui.forms.editors.modifiers.track_pick": "Додати прив’язку…",

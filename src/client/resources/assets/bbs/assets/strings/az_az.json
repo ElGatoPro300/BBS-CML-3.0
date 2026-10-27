@@ -1528,6 +1528,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Sürət",
     "bbs.ui.forms.editors.modifiers.step.none": "Heç biri",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Önbaxışda hərəkət yoxdur: Hərəkət qrupu oyunçu bu formanı geyindikdə pilləli olur.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Hədəflər",
     "bbs.ui.forms.editors.modifiers.title": "Modifikatorlar",
     "bbs.ui.forms.editors.modifiers.track_pick": "Bağlama əlavə et…",

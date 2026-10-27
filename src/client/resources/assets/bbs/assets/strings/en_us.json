@@ -1619,6 +1619,7 @@
     "bbs.ui.forms.editors.modifiers.shake.section.motion": "Motion",
     "bbs.ui.forms.editors.modifiers.speed": "Speed",
     "bbs.ui.forms.editors.modifiers.step.none": "None",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "The preview has no movement: the Movement group steps when a player wears this form.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Targets",
     "bbs.ui.forms.editors.modifiers.title": "Modifiers",
     "bbs.ui.forms.editors.modifiers.track_pick": "Add binding…",

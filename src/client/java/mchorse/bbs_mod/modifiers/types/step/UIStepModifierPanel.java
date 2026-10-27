@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
@@ -37,6 +38,7 @@ public class UIStepModifierPanel extends UIModifierPanel
     public static final IKey OFFSET = L10n.lang(StepVariables.PREFIX + "offset");
     public static final IKey TARGETS = L10n.lang("bbs.ui.forms.editors.modifiers.step.targets");
     public static final IKey NONE = L10n.lang("bbs.ui.forms.editors.modifiers.step.none");
+    public static final IKey PREVIEW_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.step.preview_note");
 
     /* Presets of the step, in ticks: on twos, threes and fours */
     private static final int[] PRESETS = {2, 3, 4};
@@ -44,6 +46,8 @@ public class UIStepModifierPanel extends UIModifierPanel
     public final UITrackpad step;
     public final UITrackpad offset;
     public final UIButton none;
+    /** The preview of the form editor has no movement: says that the Movement group acts when a player wears the form. */
+    private final UILabel previewNote = UI.label(PREVIEW_NOTE);
 
     private final Map<String, UIToggle> groups = new LinkedHashMap<>();
     private final Map<String, Function<StepModifier, ValueBoolean>> accessors = new LinkedHashMap<>();
@@ -169,7 +173,7 @@ public class UIStepModifierPanel extends UIModifierPanel
             UI.labelRow(OFFSET, this.offset)
         ));
 
-        UIElement[] rows = new UIElement[this.groups.size() + 1];
+        UIElement[] rows = new UIElement[this.groups.size() + 2];
         int i = 0;
 
         for (UIToggle toggle : this.groups.values())
@@ -177,7 +181,8 @@ public class UIStepModifierPanel extends UIModifierPanel
             rows[i++] = toggle;
         }
 
-        rows[i] = this.none;
+        rows[i++] = this.none;
+        rows[i] = this.previewNote;
 
         this.addTypeControl(UIModifierSections.section("step.targets", TARGETS, true, rows));
     }
@@ -214,6 +219,13 @@ public class UIStepModifierPanel extends UIModifierPanel
     private void showGroupsForScope()
     {
         boolean clip = this.stepModifier.targetFilter.getScope() == ModifierScope.CLIP;
+        boolean note = this.animatableSink == null && !clip;
+
+        if (note != this.previewNote.isVisible())
+        {
+            this.previewNote.setVisible(note);
+            this.clipLayout = !clip;
+        }
 
         for (Map.Entry<String, UIToggle> entry : this.groups.entrySet())
         {

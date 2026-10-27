@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Vitesse",
     "bbs.ui.forms.editors.modifiers.step.none": "Aucune",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "L'aperçu n'a pas de mouvement : le groupe Mouvement agit quand un joueur porte cette forme.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Cibles",
     "bbs.ui.forms.editors.modifiers.title": "Modificateurs",
     "bbs.ui.forms.editors.modifiers.track_pick": "Ajouter une liaison…",

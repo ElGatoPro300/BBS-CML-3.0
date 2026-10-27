@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Hız",
     "bbs.ui.forms.editors.modifiers.step.none": "Hiçbiri",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "Önizlemede hareket yok: Hareket grubu, bir oyuncu bu formu giydiğinde basamaklanır.",
     "bbs.ui.forms.editors.modifiers.step.targets": "Hedefler",
     "bbs.ui.forms.editors.modifiers.title": "Değiştiriciler",
     "bbs.ui.forms.editors.modifiers.track_pick": "Bağlama ekle…",

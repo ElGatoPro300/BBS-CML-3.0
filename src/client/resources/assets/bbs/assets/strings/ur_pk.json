@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "رفتار",
     "bbs.ui.forms.editors.modifiers.step.none": "کوئی نہیں",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "پیش منظر میں حرکت نہیں ہے: حرکت کا گروپ تب مرحلہ وار ہوتا ہے جب کوئی کھلاڑی یہ شکل پہنتا ہے۔",
     "bbs.ui.forms.editors.modifiers.step.targets": "اہداف",
     "bbs.ui.forms.editors.modifiers.title": "موڈيفائرز",
     "bbs.ui.forms.editors.modifiers.track_pick": "بائنڈنگ شامل کریں…",

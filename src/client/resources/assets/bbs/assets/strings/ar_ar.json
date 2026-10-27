@@ -1534,6 +1534,7 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "السرعة",
     "bbs.ui.forms.editors.modifiers.step.none": "لا شيء",
+    "bbs.ui.forms.editors.modifiers.step.preview_note": "المعاينة لا تحتوي على حركة: تعمل مجموعة الحركة بخطوات متدرجة عندما يرتدي لاعب هذا الشكل.",
     "bbs.ui.forms.editors.modifiers.step.targets": "الأهداف",
     "bbs.ui.forms.editors.modifiers.title": "المعدّلات",
     "bbs.ui.forms.editors.modifiers.track_pick": "إضافة ربط…",
