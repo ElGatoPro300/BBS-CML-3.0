@@ -44,7 +44,7 @@ public final class ReplayActionTrackLayout
         new Family("items", 0xe9a34e, List.of(
             new Track("action_eat", 0xf0ad43), new Track("action_drink", 0xe7c170),
             new Track("action_spyglass", 0xcd994d), new Track("action_toot_horn", 0xd88340),
-            new Track("action_brush", 0xf2ce93), new Track("player_use_ticks", 0xbca76b))),
+            new Track("action_brush", 0xf2ce93), new Track("action_bundle", 0xbda06b), new Track("player_use_ticks", 0xbca76b))),
         new Family("states", 0xb58be5, List.of(
             new Track("action_riding", 0x9b8be0), new Track("action_sleeping", 0x8795ef),
             new Track("player_sleep_yaw", 0xacb6ff, "action_sleeping"), new Track("damage", 0xd787d5),
