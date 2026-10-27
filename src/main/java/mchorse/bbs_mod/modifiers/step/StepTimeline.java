@@ -181,10 +181,21 @@ public final class StepTimeline
      */
     public static float leadLag(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
+        return leadLag(stack, null, context, maps, tick);
+    }
+
+    /** Same, for the Steps that come before {@code until} only; {@code null}: all of them. */
+    public static float leadLag(List<Modifier> stack, Modifier until, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
         float lag = 0F;
 
         for (Modifier modifier : stack)
         {
+            if (modifier == until)
+            {
+                break;
+            }
+
             if (modifier instanceof StepModifier step && step.targetFilter.getScope() != ModifierScope.CLIP && step.isActive(context, maps, tick))
             {
                 StepSettings settings = step.settings(context, maps, tick);

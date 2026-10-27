@@ -462,3 +462,15 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Checks.** `StepCheck`: a modifier between two Steps reads only the first, one above every Step reads the real time, and no modifier asked is every Step. The Step, contract, trail and replay-order checks pass and the project compiles.
 
 **Verify in game.** `[Step, Trail]` with a keyed fade (a key curve on the opacity or the enabled): the fade changes only at the steps; `[Trail, Step]`: the fade is smooth as before; the copies are held in both.
+
+## 32. Blender parity for `[Trail, Step]` (the Trail above a Step)
+
+**Decision (with the user).** The Trail follows the Steps **above it** in the stack, as Blender does, and ignores the ones below it. `[Step, Trail]` is unchanged (the Trail reads the stepped time, its copies are held). In `[Trail, Step]` the Trail reads the real time: its copies are generated at the real time and slide smoothly, while the body, which is the final value, is stepped.
+
+**Change.** What section 25 made depend on the Steps of the whole stack now depends on the Steps before the Trail: the instant the copies are generated from (`TrailFilmRenderer`: `StepTimeline#leadTime(stack, trail, ...)`; live: `StepLiveHold.Plan#time(trailTime, trail)`) and the extension of the history and bake windows (`leadLag(stack, trail, ...)`, `Plan#lag(clock, trail)`). The keyed parameters of the Trail already followed that rule (section 31), so **the fade did not need to change**. The body is stepped by every Step of the stack in both orders, as before.
+
+**What the user will see in `[Trail, Step]`.** The copies are not held: they follow the real movement, so they can be **ahead of the stepped body** (the situation of section 25, now chosen). A stack with the Step first is the way to get held copies.
+
+**Checks.** `StepCheck`: the lag counts only the Steps above the modifier that asks. The Step, contract, trail and replay-order checks pass and the project compiles.
+
+**Verify in game.** `[Step, Trail]` as before (held copies, fade holding); `[Trail, Step]`: the body steps, the copies and their fade move smoothly.

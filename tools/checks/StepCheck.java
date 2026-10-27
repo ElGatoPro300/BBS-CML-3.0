@@ -362,6 +362,9 @@ public class StepCheck
         check(StepTimeline.leadTime(ordering, above, film2, null, 11.5F) == 11.5F, "a modifier above every Step reads the real time");
         check(StepTimeline.leadTime(ordering, null, film2, null, 11.5F) == StepTimeline.leadTime(ordering, film2, null, 11.5F), "no modifier asked is every Step");
 
+        /* The lag a Trail has to cover is the one of the Steps above it only */
+        check(StepTimeline.leadLag(ordering, before, film2, null, 11.5F) < StepTimeline.leadLag(ordering, null, film2, null, 11.5F) && StepTimeline.leadLag(ordering, above, film2, null, 11.5F) == 0F, "the lag counts only the Steps above the modifier that asks");
+
         if (failures > 0)
         {
             System.exit(1);

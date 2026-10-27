@@ -94,7 +94,7 @@ public final class TrailFilmRenderer
             (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        List<TrailInstance> plan = TrailNesting.plan(levels, StepTimeline.leadTime(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now));
+        List<TrailInstance> plan = TrailNesting.plan(levels, StepTimeline.leadTime(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now));
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -121,7 +121,7 @@ public final class TrailFilmRenderer
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
             /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            TrailCopies.armBake(form, now, TrailNesting.window(levels) + StepTimeline.leadLag(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now));
+            TrailCopies.armBake(form, now, TrailNesting.window(levels) + StepTimeline.leadLag(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now));
             TrailCopies.armPoseResultSide(form, trail, ordered);
         }
     }

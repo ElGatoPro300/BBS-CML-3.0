@@ -312,23 +312,23 @@ public final class StepLiveHold
          * The time a copy of a Trail reads its past at: the one the body showed at that time, so the copies step with the body.
          * The Trail counts its time one tick behind the clock of the entity ({@code age - 1 + partial}).
          */
-        public float time(float trailTime)
+        public float time(float trailTime, Modifier trail)
         {
             if (this.timeChannel == null)
             {
                 /* No movement held: the body shows a stepped pose (its procedural animation), if any */
                 return this.motion
-                    ? StepTimeline.propertyTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
+                    ? StepTimeline.propertyTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
                     : trailTime;
             }
 
-            return StepTimeline.channelTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, trailTime + 1F) - 1F;
+            return StepTimeline.channelTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, trailTime + 1F) - 1F;
         }
 
         /** How far behind the clock the stepped time can be (what a history of the past has to cover in addition). */
-        public float lag(float clock)
+        public float lag(float clock, Modifier trail)
         {
-            return StepTimeline.leadLag(this.stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+            return StepTimeline.leadLag(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         }
 
         /** The same stepped time for a time in the clock of the entity (the baked poses of the copies are read at it). */

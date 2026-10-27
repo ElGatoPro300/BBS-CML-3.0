@@ -77,7 +77,7 @@ public final class TrailLiveRenderer
         /* The copies start from the stepped time, which can be behind now by a step: the history has to reach back that much more */
         if (hold != null)
         {
-            window += hold.lag(clock);
+            window += hold.lag(clock, trail);
         }
         Transform offset = form.transform.get();
 
@@ -93,7 +93,7 @@ public final class TrailLiveRenderer
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        List<TrailInstance> plan = TrailNesting.plan(levels, hold == null ? now : hold.time(now));
+        List<TrailInstance> plan = TrailNesting.plan(levels, hold == null ? now : hold.time(now, trail));
         double curX = Lerps.lerp(living.prevX, living.getX(), partial);
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
