@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Sebesség",
+    "bbs.ui.forms.editors.modifiers.step.none": "Egyik sem",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Célok",
     "bbs.ui.forms.editors.modifiers.title": "Módosítók",
     "bbs.ui.forms.editors.modifiers.track_pick": "Kötés hozzáadása…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Kategória választása",

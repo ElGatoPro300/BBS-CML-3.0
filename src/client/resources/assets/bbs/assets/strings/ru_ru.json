@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Скорость",
+    "bbs.ui.forms.editors.modifiers.step.none": "Ничего",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Цели",
     "bbs.ui.forms.editors.modifiers.title": "Модификаторы",
     "bbs.ui.forms.editors.modifiers.track_pick": "Добавить привязку…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Выберите категорию",

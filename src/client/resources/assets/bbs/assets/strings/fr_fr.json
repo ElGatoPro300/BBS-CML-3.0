@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Vitesse",
+    "bbs.ui.forms.editors.modifiers.step.none": "Aucune",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Cibles",
     "bbs.ui.forms.editors.modifiers.title": "Modificateurs",
     "bbs.ui.forms.editors.modifiers.track_pick": "Ajouter une liaison…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Choisir la catégorie",

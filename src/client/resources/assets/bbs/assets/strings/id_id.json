@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Kecepatan",
+    "bbs.ui.forms.editors.modifiers.step.none": "Tidak ada",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Target",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.track_pick": "Tambah binding…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Pilih kategori",

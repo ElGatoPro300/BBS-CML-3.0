@@ -23,6 +23,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormValue;
@@ -73,6 +74,9 @@ public abstract class UIModifierPanel extends UIElement
 
     public final UIToggle enabled;
     public final UITrackpad envelope;
+    /** Prefix of the entity channels in the list of the form value picker. */
+    private static final String ENTITY_PREFIX = "entity/";
+
     public final UIButton scopeButton;
     public final UIModifierComponentMaskSection componentMask;
     public final UISection limbSection;
@@ -408,7 +412,13 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        if (channelOverlay)
+        if (!channelOverlay)
+        {
+            this.addAfter(after, this.componentMask);
+            after = this.componentMask;
+        }
+
+        if (ModifierBindingChrome.shown(this.modifier))
         {
             boolean canAddBinding = this.bindingPickLauncher != null
                 || this.trackPickInteraction != null
@@ -442,8 +452,6 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
-            this.addAfter(after, this.componentMask);
-            after = this.componentMask;
             this.addReplayBinding.setVisible(false);
             this.replayBindings.clearBindings();
         }
@@ -657,7 +665,8 @@ public abstract class UIModifierPanel extends UIElement
         boolean hasReplayAdd = this.addReplayBinding.getParent() == this;
         boolean hasBindings = this.replayBindings.getParent() == this;
         boolean hasScopeRow = this.scopeRow != null && this.scopeRow.getParent() == this;
-        boolean wantReplayAdd = channelOverlay && (
+        boolean showBindings = ModifierBindingChrome.shown(this.modifier);
+        boolean wantReplayAdd = showBindings && (
             this.bindingPickLauncher != null
                 || this.trackPickInteraction != null
                 || (!clipScope && this.form != null)
@@ -668,7 +677,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (wantLimb != hasLimb
             || wantReplayAdd != hasReplayAdd
-            || channelOverlay != hasBindings
+            || showBindings != hasBindings
             || wantScopeRow != hasScopeRow)
         {
             this.suppressTargetSync = true;
@@ -690,7 +699,8 @@ public abstract class UIModifierPanel extends UIElement
             {
                 this.componentMask.refreshToggleStates();
             }
-            else
+
+            if (showBindings)
             {
                 /* Binding Phase / toggles / compact weight — undo must refresh UI. */
                 this.replayBindings.resyncFromSink();
@@ -1057,7 +1067,7 @@ public abstract class UIModifierPanel extends UIElement
 
         ModifierScope scope = this.modifier.targetFilter.getScope();
 
-        if (!scope.isChannelOverlay())
+        if (!ModifierBindingChrome.shown(this.modifier))
         {
             return;
         }
@@ -1159,6 +1169,16 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         List<String> paths = ModifierFormPropertyCandidates.collect(this.form);
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        /* The channels of the entity (position, angles) go in the same list with a prefix, for the types that bind them */
+        if (type != null)
+        {
+            for (String channel : type.getEntityChannelCandidates())
+            {
+                paths.add(ENTITY_PREFIX + channel);
+            }
+        }
 
         if (paths.isEmpty())
         {
@@ -1183,7 +1203,9 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierReplayBinding binding = ModifierReplayBindingFromFormValue.create(this.form, path);
+        ModifierReplayBinding binding = path.startsWith(ENTITY_PREFIX)
+            ? ModifierReplayBindingFromFormValue.createEntityChannel(path.substring(ENTITY_PREFIX.length()))
+            : ModifierReplayBindingFromFormValue.create(this.form, path);
 
         if (binding == null)
         {

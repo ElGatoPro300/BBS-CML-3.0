@@ -1618,6 +1618,8 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.shake.section.motion": "Movimiento",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidad",
+    "bbs.ui.forms.editors.modifiers.step.none": "Ninguno",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Destinos",
     "bbs.ui.forms.editors.modifiers.title": "Modificadores",
     "bbs.ui.forms.editors.modifiers.track_pick": "Añadir enlace…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Elegir categoría",

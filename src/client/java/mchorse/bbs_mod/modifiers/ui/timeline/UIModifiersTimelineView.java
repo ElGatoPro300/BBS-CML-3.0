@@ -31,6 +31,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
@@ -702,8 +703,7 @@ public class UIModifiersTimelineView extends UIElement
 
     private void appendReplayBindingSyncToken(StringBuilder token, Modifier modifier)
     {
-        if (token == null || modifier == null
-            || !modifier.targetFilter.getScope().isChannelOverlay())
+        if (token == null || !ModifierBindingChrome.shown(modifier))
         {
             return;
         }

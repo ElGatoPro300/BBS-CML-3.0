@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "重播",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "速度",
+    "bbs.ui.forms.editors.modifiers.step.none": "無",
+    "bbs.ui.forms.editors.modifiers.step.targets": "目標",
     "bbs.ui.forms.editors.modifiers.title": "修改器",
     "bbs.ui.forms.editors.modifiers.track_pick": "新增綁定…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "選擇類別",

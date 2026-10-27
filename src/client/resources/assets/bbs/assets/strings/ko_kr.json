@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "리플레이",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "속도",
+    "bbs.ui.forms.editors.modifiers.step.none": "없음",
+    "bbs.ui.forms.editors.modifiers.step.targets": "대상",
     "bbs.ui.forms.editors.modifiers.title": "수정자",
     "bbs.ui.forms.editors.modifiers.track_pick": "바인딩 추가…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "카테고리 선택",

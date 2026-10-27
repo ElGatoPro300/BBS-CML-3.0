@@ -1618,6 +1618,8 @@
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.shake.section.motion": "Motion",
     "bbs.ui.forms.editors.modifiers.speed": "Speed",
+    "bbs.ui.forms.editors.modifiers.step.none": "None",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Targets",
     "bbs.ui.forms.editors.modifiers.title": "Modifiers",
     "bbs.ui.forms.editors.modifiers.track_pick": "Add binding…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Choose category",

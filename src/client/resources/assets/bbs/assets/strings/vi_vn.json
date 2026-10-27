@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Tốc độ",
+    "bbs.ui.forms.editors.modifiers.step.none": "Không có",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Mục tiêu",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.track_pick": "Thêm liên kết…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Chọn danh mục",

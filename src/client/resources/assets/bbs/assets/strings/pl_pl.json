@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "Prędkość",
+    "bbs.ui.forms.editors.modifiers.step.none": "Brak",
+    "bbs.ui.forms.editors.modifiers.step.targets": "Cele",
     "bbs.ui.forms.editors.modifiers.title": "Modyfikatory",
     "bbs.ui.forms.editors.modifiers.track_pick": "Dodaj powiązanie…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "Wybierz kategorię",

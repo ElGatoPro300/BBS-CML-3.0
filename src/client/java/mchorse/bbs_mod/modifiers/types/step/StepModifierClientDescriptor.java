@@ -4,6 +4,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.step.StepModifier;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.step.StepVariables;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -13,7 +14,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/** Picker presentation of {@link StepModifierType}; the inspector comes with phase S2. */
+/** Picker presentation of {@link StepModifierType}; its inspector is {@link UIStepModifierPanel}. */
 public class StepModifierClientDescriptor implements IModifierClientDescriptor
 {
     public static final int MENU_COLOR = 0x4fb8b0;
@@ -62,6 +63,6 @@ public class StepModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public UIModifierPanel createEditorPanel(Modifier modifier)
     {
-        return null;
+        return modifier instanceof StepModifier ? new UIStepModifierPanel() : null;
     }
 }

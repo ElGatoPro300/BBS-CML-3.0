@@ -74,6 +74,19 @@ public class StepModifierType implements IModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
+    /** The targets are groups, bindings and bones together, so the bindings are shown in every scope. */
+    @Override
+    public boolean alwaysShowsBindings()
+    {
+        return true;
+    }
+
+    @Override
+    public List<String> getEntityChannelCandidates()
+    {
+        return StepGroups.MOVEMENT_CHANNELS;
+    }
+
     @Override
     public boolean supportsClipModifiers()
     {

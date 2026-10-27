@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "ریپلی",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "سرعت",
+    "bbs.ui.forms.editors.modifiers.step.none": "هیچ‌کدام",
+    "bbs.ui.forms.editors.modifiers.step.targets": "هدف‌ها",
     "bbs.ui.forms.editors.modifiers.title": "اصلاح‌گرها",
     "bbs.ui.forms.editors.modifiers.track_pick": "افزودن اتصال…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "انتخاب دسته",

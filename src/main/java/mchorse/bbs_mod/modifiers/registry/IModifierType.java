@@ -139,6 +139,24 @@ public interface IModifierType
     }
 
     /**
+     * Whether the inspector shows the bindings (single channels) in every scope, not only in the ones that are channel
+     * overlays. For a type whose targets are a union of groups, bindings and bones. Default: false.
+     */
+    public default boolean alwaysShowsBindings()
+    {
+        return false;
+    }
+
+    /**
+     * Ids of the entity channels (replay channels such as {@code bodyYaw}) the form editor picker offers next to the
+     * properties of the form, for a type whose bindings can point at them. Default: none.
+     */
+    public default List<String> getEntityChannelCandidates()
+    {
+        return Collections.emptyList();
+    }
+
+    /**
      * Whether this type may be added in the film <em>Clip modifiers</em> workspace.
      * Default: same as supporting {@link ModifierScope#REPLAY}. Override to
      * {@code false} for documented exceptions (see how-to-modifier).

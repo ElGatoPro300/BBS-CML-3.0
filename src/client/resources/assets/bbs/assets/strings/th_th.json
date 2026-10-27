@@ -1533,6 +1533,8 @@
     "bbs.ui.forms.editors.modifiers.scope.replay": "รีเพลย์",
     "bbs.ui.forms.editors.modifiers.scope_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.speed": "ความเร็ว",
+    "bbs.ui.forms.editors.modifiers.step.none": "ไม่มี",
+    "bbs.ui.forms.editors.modifiers.step.targets": "เป้าหมาย",
     "bbs.ui.forms.editors.modifiers.title": "ตัวปรับแต่ง",
     "bbs.ui.forms.editors.modifiers.track_pick": "เพิ่มการผูก…",
     "bbs.ui.forms.editors.modifiers.track_pick_category_title": "เลือกหมวดหมู่",
