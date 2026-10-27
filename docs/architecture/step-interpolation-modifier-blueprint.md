@@ -474,3 +474,15 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Checks.** `StepCheck`: the lag counts only the Steps above the modifier that asks. The Step, contract, trail and replay-order checks pass and the project compiles.
 
 **Verify in game.** `[Step, Trail]` as before (held copies, fade holding); `[Trail, Step]`: the body steps, the copies and their fade move smoothly.
+
+## 33. The limb swing of a stepped entity came from the stepped movement
+
+**Report.** With a Step above a Trail the limbs of the form (and of the copies, which bake the pose of the original) did not follow the movement of the same replay without the Step: lower amplitude, late or slow.
+
+**Cause.** The swing of the limbs of a stub entity is measured by `StubEntity#update` from the distance it moved since the last tick. With a Step on the movement the position the film applies is stepped, so that distance is a jump on the tick of each step and zero on the others: the speed spikes (clamped to 1) and decays, and the position of the swing integrates something else than the real walk. `StepFilmHold` held that swing at the step, so the snapshot was a snapshot of the wrong swing, and `TrailPoseBake` recorded it.
+
+**Fix.** `BaseFilmController#feedRealMotion` runs just before the update of an entity that the film drives, only when the Step steps its x or z at that tick: it gives the entity the real (unstepped) positions of the two previous ticks, so the update measures the real distance; the stepped position is applied right after, as before. Without a Step on the movement nothing changes.
+
+**Not covered.** The limbs of an actor (a real entity animated by the server) and of the live forms (`StepLiveHold`, which reads the limbs of the living entity that really moves): they are not driven by this update.
+
+**Verify in game.** A replay with a walk and a Trail: with the Step first the limbs of the original and of the copies show the amplitude and rhythm of the same walk without the Step, held at each step.

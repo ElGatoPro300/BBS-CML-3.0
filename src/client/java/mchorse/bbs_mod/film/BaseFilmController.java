@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -431,6 +432,7 @@ public abstract class BaseFilmController
             {
                 int localTick = replay.getTick(ticks);
 
+                this.feedRealMotion(replay, localTick, entity);
                 this.updateEntityAndForm(entity, localTick);
                 this.applyReplay(replay, localTick, entity);
 
@@ -745,6 +747,31 @@ public abstract class BaseFilmController
                 }
             }
         }
+    }
+
+    /**
+     * The update of the entity measures the swing of the limbs from the distance it moved. A Step on the movement makes that distance
+     * a jump on one tick and nothing on the others, so the swing would not be the one of the real movement and the snapshot the Step
+     * holds (and the Trail bakes) would have another amplitude and phase. The update is given the real distance instead; the stepped
+     * position is applied right after it.
+     */
+    protected void feedRealMotion(Replay replay, int tick, IEntity entity)
+    {
+        if (!ModifiersFeatures.isEnabled() || !this.replayDrivesEntity(entity) || entity.getForm() == null)
+        {
+            return;
+        }
+
+        ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, entity.getForm());
+
+        if (!movement.steps("x", tick) && !movement.steps("z", tick))
+        {
+            return;
+        }
+
+        entity.setPosition(replay.keyframes.x.interpolate(tick - 1), entity.getY(), replay.keyframes.z.interpolate(tick - 1));
+        entity.setPrevX(replay.keyframes.x.interpolate(tick - 2));
+        entity.setPrevZ(replay.keyframes.z.interpolate(tick - 2));
     }
 
     protected void updateEntityAndForm(IEntity entity, int tick)
