@@ -486,3 +486,33 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Not covered.** The limbs of an actor (a real entity animated by the server) and of the live forms (`StepLiveHold`, which reads the limbs of the living entity that really moves): they are not driven by this update.
 
 **Verify in game.** A replay with a walk and a Trail: with the Step first the limbs of the original and of the copies show the amplitude and rhythm of the same walk without the Step, held at each step.
+
+## 34. Live Trail copies held the position with Movement off
+
+**Report.** In a live form with `[Step, Trail]` and the Movement chip off, the copies still held the position instead of following the movement smoothly.
+
+**Cause (a gap, not intended).** With Movement off and Pose on the copies are generated at the stepped time of the pose (their baked poses are read at it), and `TrailLiveRenderer` used that same time to read their positions from the history of positions, so the positions stepped too.
+
+**Fix.** `StepLiveHold.Plan#positionShift` is the difference between the real and the stepped time when no movement channel is held (zero otherwise); the positions are sampled at `instance.time() + shift`. The pose keeps the stepped time. Not changed: the film path, and the mirror case (Movement on, Pose off), which keeps its stepped pose time.
+
+**Verify in game.** Live form, `[Step, Trail]`, Movement off, Pose on: copies move smoothly with the real movement, their poses step.
+
+## 35. Film Trail copies held the position with Movement off
+
+Same gap as section 34, in the film path. The copies are generated at the stepped lead time and `drawCopy` read the entity position and angles of the replay at that time, so they stepped even when no movement channel is held. `TrailFilmRenderer` now computes `shift = now - lead` when `FilmModifierPlayback.movementTime(...)` steps none of x, y, z, yaw, pitch, headYaw, bodyYaw, and reads `applyEntityTransformOverlays` at `time + shift`; properties, modifiers and baked poses keep the stepped time. With Movement held the shift is zero (as before).
+
+**Verify in game.** Film replay, `[Step, Trail]`, Movement off, Pose on: copies follow the movement smoothly, their poses step.
+
+## 36. Copies read each group at its own time (Pose and Properties)
+
+Sections 34 and 35 separated the position. The same gap existed for the other chips: the copies are generated at the lead time (stepped if any chip is on) and everything was read at it. Now each group has a shift from the lead time to its own time (`group time now - lead time now`), and the copy reads that group at `copy time + shift`:
+
+- **Pose** (live and film): the baked poses and the mob states are read at `+ poseShift` (`StepLiveHold.Plan#poseShift`; `FilmModifierPlayback.poseTime(...) - lead`). Pose off gives the real time, so the copies no longer step their pose.
+- **Properties** (film): `replay.properties.applyProperties` reads at `+ propertiesShift` (`FilmModifierPlayback#propertiesTime`). Bindings on a single property are not part of this shift.
+- **Movement**: as in 34/35.
+
+With a single Step that covers the group the shift is zero (as before). Modifier ticks keep the generation time. Not verified in game.
+
+## 37. Decimal step and no preset buttons
+
+The step is a decimal number: `StepClock.MIN_STEP` goes from 1 to 0.1 tick (a step of 1.5 or 0.5 is valid), and the panel loses the 2/3/4 preset buttons (the field was already a `UITrackpad`). The time is continuous (partial ticks), so a step below one tick is a real grid; the age that the procedural animation reads stays whole ticks and the fraction goes to the held transition. The history window keeps the bound of at least one tick (`leadLag`). For a frame rate: step = 20 / fps (12 fps = 1.667, 24 fps = 0.833).

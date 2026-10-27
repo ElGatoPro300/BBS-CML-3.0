@@ -94,6 +94,9 @@ public final class TrailLiveRenderer
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
         List<TrailInstance> plan = TrailNesting.plan(levels, hold == null ? now : hold.time(now, trail));
+        /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the pose steps */
+        float shift = hold == null ? 0F : hold.positionShift(now, trail);
+        float poseShift = hold == null ? 0F : hold.poseShift(now, trail);
         double curX = Lerps.lerp(living.prevX, living.getX(), partial);
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
@@ -116,7 +119,7 @@ public final class TrailLiveRenderer
                 continue;
             }
 
-            TrailSampler.Sample<double[]> sample = sampler.sample(instance.time(), state.firstAge());
+            TrailSampler.Sample<double[]> sample = sampler.sample(instance.time() + shift, state.firstAge());
 
             if (sample.kind() == TrailSampler.Kind.HIDDEN)
             {
@@ -131,7 +134,7 @@ public final class TrailLiveRenderer
             double z = frozen && anchor != TrailAnchor.WORLD ? heldZ : pose[2];
             double yaw = frozen && anchor == TrailAnchor.FOLLOW_ALL ? heldYaw : pose[3];
 
-            draw(form, base, trail, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold);
+            draw(form, base, trail, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
         }
 
         TrailCopies.armBake(form, clock, window);
@@ -157,7 +160,8 @@ public final class TrailLiveRenderer
         double dy,
         double dz,
         double yaw,
-        StepLiveHold.Plan hold
+        StepLiveHold.Plan hold,
+        float poseShift
     )
     {
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, clock);
@@ -168,7 +172,8 @@ public final class TrailLiveRenderer
         InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
-        double at = clock - instance.context().getTimeOffset();
+        /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at */
+        double at = clock - instance.context().getTimeOffset() + poseShift;
 
         CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights));
         copy.mobStates = TrailCopies.mobStatesAt(form, at);

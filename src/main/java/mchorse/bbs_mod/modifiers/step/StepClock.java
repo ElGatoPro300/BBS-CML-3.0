@@ -8,7 +8,7 @@ package mchorse.bbs_mod.modifiers.step;
 public final class StepClock
 {
     public static final float DEFAULT_STEP = 2F;
-    public static final float MIN_STEP = 1F;
+    public static final float MIN_STEP = 0.1F;
     public static final float MAX_STEP = 1000F;
     public static final float MAX_OFFSET = 1000F;
 

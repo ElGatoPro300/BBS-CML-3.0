@@ -325,6 +325,28 @@ public final class StepLiveHold
             return StepTimeline.channelTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, trailTime + 1F) - 1F;
         }
 
+        /**
+         * How much later than {@link #time} the positions of the copies are read. When the movement is not held (its group is off)
+         * the time of the copies is the stepped one of the pose, but where they are has to follow the real movement smoothly.
+         */
+        public float positionShift(float trailTime, Modifier trail)
+        {
+            return this.timeChannel == null ? trailTime - this.time(trailTime, trail) : 0F;
+        }
+
+        /**
+         * How much later than {@link #time} the baked poses of the copies are read: the time of the copies follows the movement when
+         * it is held, but a pose that is not stepped (Pose off) has to be read at the real time, and one that is, at its own step.
+         */
+        public float poseShift(float trailTime, Modifier trail)
+        {
+            float pose = this.motion
+                ? StepTimeline.propertyTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, true, "", null, null, trailTime + 1F) - 1F
+                : trailTime;
+
+            return pose - this.time(trailTime, trail);
+        }
+
         /** How far behind the clock the stepped time can be (what a history of the past has to cover in addition). */
         public float lag(float clock, Modifier trail)
         {

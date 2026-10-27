@@ -44,7 +44,8 @@ public class StepCheck
         check(StepClock.stepped(5F, 3F, 1F) == 4F && StepClock.stepped(4F, 3F, 1F) == 4F && StepClock.stepped(3.5F, 3F, 1F) == 1F, "the offset shifts the grid (steps of 3 starting at 1)");
         check(StepClock.stepped(-0.5F, 2F, 0F) == -2F && StepClock.stepped(-2F, 2F, 0F) == -2F, "negative ticks step downwards");
         check(StepClock.stepped(2.7F, 1F, 0F) == 2F, "a step of 1 removes the fraction of the tick");
-        check(StepClock.stepped(7F, 0.2F, 0F) == 7F && StepClock.stepped(7.5F, -4F, 0F) == 7F, "a step below the minimum counts as 1");
+        check(Math.abs(StepClock.stepped(7.54F, 0.5F, 0F) - 7.5F) < 1.0E-5F && Math.abs(StepClock.stepped(2.5F, 1.5F, 0F) - 1.5F) < 1.0E-5F, "a step can have decimals (1.5, 0.5)");
+        check(Math.abs(StepClock.stepped(7.54F, 0.01F, 0F) - 7.5F) < 1.0E-5F && Math.abs(StepClock.stepped(7.54F, -4F, 0F) - 7.5F) < 1.0E-5F, "a step below the minimum (0.1) counts as the minimum");
         check(StepClock.stepped(2500F, 5000F, 0F) == 2000F, "a step above the maximum counts as the maximum");
         check(StepClock.stepped(Float.NaN, 2F, 0F) != StepClock.stepped(Float.NaN, 2F, 0F) && StepClock.stepped(Float.POSITIVE_INFINITY, 2F, 0F) == Float.POSITIVE_INFINITY, "a tick that is not a number is returned as it is");
         check(StepClock.stepped(5F, Float.NaN, 0F) == 4F && StepClock.stepped(5F, 2F, Float.NaN) == 4F, "a step or an offset that is not a number falls back to the default");

@@ -123,6 +123,19 @@ public final class FilmModifierPlayback
         return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, true, "", null, null, tick);
     }
 
+    /** The time the Properties group of the Steps of the replay shows at a tick. */
+    public static float propertiesTime(Replay replay, Form form, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            return tick;
+        }
+
+        return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, false, "", null, null, tick);
+    }
+
     /** The modifiers of the replay in the order they run: the ones of the form it plays and the ones of the replay itself. */
     private static List<Modifier> stepStack(Replay replay, Form form)
     {

@@ -40,9 +40,6 @@ public class UIStepModifierPanel extends UIModifierPanel
     public static final IKey NONE = L10n.lang("bbs.ui.forms.editors.modifiers.step.none");
     public static final IKey PREVIEW_NOTE = L10n.lang("bbs.ui.forms.editors.modifiers.step.preview_note");
 
-    /* Presets of the step, in ticks: on twos, threes and fours */
-    private static final int[] PRESETS = {2, 3, 4};
-
     public final UITrackpad step;
     public final UITrackpad offset;
     public final UIButton none;
@@ -157,19 +154,9 @@ public class UIStepModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        UIElement[] buttons = new UIElement[PRESETS.length];
-
-        for (int i = 0; i < PRESETS.length; i++)
-        {
-            int ticks = PRESETS[i];
-
-            buttons[i] = new UIButton(IKey.constant(String.valueOf(ticks)), (b) -> this.step.setValueAndNotify(ticks));
-        }
-
         this.addTypeControl(UIModifierSections.section(
             "step.timing", UIKeys.C_MODIFIER_TYPE.get(StepModifierType.ID), true,
             UI.labelRow(STEP, this.step),
-            UI.row(buttons),
             UI.labelRow(OFFSET, this.offset)
         ));
 

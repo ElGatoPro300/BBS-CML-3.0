@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -54,6 +55,8 @@ import java.util.Map;
  */
 public final class TrailFilmRenderer
 {
+    private static final String[] MOVEMENT_CHANNELS = {"x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw"};
+
     private TrailFilmRenderer()
     {
     }
@@ -94,7 +97,21 @@ public final class TrailFilmRenderer
             (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        List<TrailInstance> plan = TrailNesting.plan(levels, StepTimeline.leadTime(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now));
+        float lead = StepTimeline.leadTime(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        List<TrailInstance> plan = TrailNesting.plan(levels, lead);
+        /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
+        ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
+        boolean held = false;
+
+        for (String channel : MOVEMENT_CHANNELS)
+        {
+            held |= movement.steps(channel, now);
+        }
+
+        float shift = held ? 0F : now - lead;
+        /* Each group reads the copies at its own time: the pose and the properties are not stepped when their chip is off */
+        float poseShift = FilmModifierPlayback.poseTime(replay, form, now) - lead;
+        float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -110,7 +127,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now);
+                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, shift, poseShift, propertiesShift);
                 }
             }
         }
@@ -141,7 +158,10 @@ public final class TrailFilmRenderer
         double cy,
         double cz,
         boolean relative,
-        float now
+        float now,
+        float shift,
+        float poseShift,
+        float propertiesShift
     )
     {
         InstanceDrawState state = CopyRenderer.stateOf(
@@ -153,11 +173,11 @@ public final class TrailFilmRenderer
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
-        replay.properties.applyProperties(form, time);
+        replay.properties.applyProperties(form, time + propertiesShift);
         FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
         TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
-        FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time);
+        FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift);
 
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
         {
@@ -216,8 +236,8 @@ public final class TrailFilmRenderer
             .camera(context.camera)
             .animationTick(whole);
 
-        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time, weights));
-        formContext.mobStates = TrailCopies.mobStatesAt(form, time);
+        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time + poseShift, weights));
+        formContext.mobStates = TrailCopies.mobStatesAt(form, time + poseShift);
 
         try
         {
