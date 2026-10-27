@@ -543,3 +543,5 @@ The Pose group did two things: stepping the keyed pose (bone tracks) and the pro
 **Limits.** The frame is the same for the copies of a Trail (they use the offset of the original's draw). Vanilla entity textures animated by Minecraft's own atlas are not reachable. While the film is paused the textures keep running with the real clock, as before.
 
 **Verify in game.** A form with a `.mcmeta` texture and a Step (defaults): the frames change at each step; Textures off: smooth as before; also in a film replay and a mob form.
+
+The chip is labelled "Animated textures" (not "Textures") in the 22 languages, so it is not mistaken for the keyed texture tracks of a form (those follow the Properties chip).

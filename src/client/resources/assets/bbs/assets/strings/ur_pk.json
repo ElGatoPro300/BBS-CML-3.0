@@ -1676,7 +1676,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "شکل کی طریقہ کار پر مبنی حرکات (سکون، چلتے وقت جھولنا، طبیعیات) کو مرحلہ وار بناتا ہے۔",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "خصوصیات",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "شکل کی خصوصیات کو مرحلہ وار بناتا ہے: ٹرانسفارم، رنگ، شکلیں اور باقی سب۔",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "ٹیکسچرز",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "متحرک ٹیکسچرز",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "شکل کے متحرک ٹیکسچرز (.mcmeta فریمز) کو مرحلہ وار بناتا ہے۔",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "آفسیٹ",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "قدموں کو کتنے ٹکس سے کھسکایا جاتا ہے۔",

@@ -1670,7 +1670,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Formanın prosedural animasiyalarını (sakit vəziyyət, yeriş yelləncəyi, fizika) pilləli edir.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Xüsusiyyətlər",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Formanın xüsusiyyətlərini pilləli edir: transformasiya, rənglər, formalar və qalanı.",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Teksturalar",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Animasiyalı teksturalar",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Formanın animasiyalı teksturalarını (.mcmeta kadrları) pilləli edir.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Sürüşmə",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Addımların sürüşdürüldüyü tik sayı.",

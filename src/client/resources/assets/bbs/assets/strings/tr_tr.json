@@ -1676,7 +1676,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Formun prosedürel animasyonlarını (bekleme, yürüme sallanması, fizik) basamaklandırır.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Özellikler",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Formun özelliklerini basamaklandırır: dönüşüm, renkler, şekiller ve geri kalanı.",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Dokular",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Animasyonlu dokular",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Formun animasyonlu dokularını (.mcmeta kareleri) basamaklandırır.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Kaydırma",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Adımların kaydırıldığı tik sayısı.",

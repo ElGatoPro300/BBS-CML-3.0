@@ -1676,7 +1676,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Делает ступенчатыми процедурные анимации формы (покой, раскачивание при ходьбе, физику).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Свойства",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Делает ступенчатыми свойства формы: трансформацию, цвета, фигуры и остальное.",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Текстуры",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Анимированные текстуры",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Делает ступенчатыми анимированные текстуры формы (кадры .mcmeta).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Смещение",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "На сколько тиков сдвинуты шаги.",

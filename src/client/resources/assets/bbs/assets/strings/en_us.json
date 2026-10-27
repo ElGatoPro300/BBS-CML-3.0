@@ -1829,7 +1829,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "Steps the procedural animations of the form (idle, walking swing, physics).",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "Properties",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "Steps the properties of the form: transform, colors, shapes and the rest.",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Textures",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "Animated textures",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "Steps the animated textures of the form (.mcmeta frames).",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "Offset",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks the steps are shifted by.",

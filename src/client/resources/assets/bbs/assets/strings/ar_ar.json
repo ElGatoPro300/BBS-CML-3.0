@@ -1676,7 +1676,7 @@
     "bbs.ui.forms.editors.modifiers.var.step.group_procedural.description": "يجعل الرسوم المتحركة الإجرائية للشكل (الخمول، تأرجح المشي، الفيزياء) متدرجة.",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties": "الخصائص",
     "bbs.ui.forms.editors.modifiers.var.step.group_properties.description": "يجعل خصائص الشكل متدرجة: التحويل والألوان والأشكال وغيرها.",
-    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "الخامات",
+    "bbs.ui.forms.editors.modifiers.var.step.group_textures": "الخامات المتحركة",
     "bbs.ui.forms.editors.modifiers.var.step.group_textures.description": "يجعل الخامات المتحركة للشكل (إطارات .mcmeta) متدرجة.",
     "bbs.ui.forms.editors.modifiers.var.step.offset": "إزاحة",
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "عدد الدقّات التي تُزاح بها الخطوات.",

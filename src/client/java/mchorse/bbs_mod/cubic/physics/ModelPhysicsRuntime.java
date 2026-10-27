@@ -274,7 +274,7 @@ public final class ModelPhysicsRuntime
             return;
         }
 
-        /* The clock of the chain: the real one, or the stepped one of the Pose group for the bone it starts at. The simulation then
+        /* The clock of the chain: the real one, or the stepped one of the Procedural group for the bone it starts at. The simulation then
          * advances by the ticks of a step at once and the drawn state holds until the next one. */
         if (steps != null)
         {
