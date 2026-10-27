@@ -17,6 +17,8 @@ public final class TimedHistory<S>
     }
 
     private static final double EPSILON = 1.0E-6D;
+    /** A step back in time of at most this many ticks (pausing mid-tick drops the partial tick) re-records the present: it is not a rewind. */
+    private static final double SMALL_REWIND = 1D;
 
     private final List<Entry<S>> entries = new ArrayList<>();
     private final double maxGap;
@@ -47,11 +49,21 @@ public final class TimedHistory<S>
         {
             Entry<S> last = this.entries.get(this.entries.size() - 1);
 
-            if (time < last.time - EPSILON || time - last.time > this.maxGap)
+            if (time < last.time - EPSILON && last.time - time <= SMALL_REWIND)
+            {
+                /* The time went back within the same tick (a paused film shows the tick without its partial part): keep the past
+                 * and drop only the samples that are now in the future, so the copies of a Trail keep their poses */
+                while (!this.entries.isEmpty() && this.entries.get(this.entries.size() - 1).time > time + EPSILON)
+                {
+                    this.entries.remove(this.entries.size() - 1);
+                }
+            }
+            else if (time < last.time - EPSILON || time - last.time > this.maxGap)
             {
                 this.entries.clear();
             }
-            else if (Math.abs(time - last.time) <= EPSILON)
+
+            if (!this.entries.isEmpty() && Math.abs(time - this.entries.get(this.entries.size() - 1).time) <= EPSILON)
             {
                 this.entries.set(this.entries.size() - 1, new Entry<>(time, state));
 

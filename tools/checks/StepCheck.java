@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.step.StepModifier;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.step.StepSettings;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.trail.TimedHistory;
 
 import java.util.List;
 import java.util.Set;
@@ -330,6 +331,23 @@ public class StepCheck
         lead.groupProperties.set(false);
 
         check(StepTimeline.leadTime(leadStack, film2, null, 5.5F) == 5.5F, "a Step that covers nothing does not step the lead time");
+
+        /* A paused film shows its tick without the partial part: the history of the copies keeps its past */
+        TimedHistory<Double> history = new TimedHistory<>(10D, 4D, 100);
+
+        for (double t = 0D; t <= 5.6D; t += 0.5D)
+        {
+            history.record(t, t);
+        }
+
+        history.record(5D, 5D);
+
+        check(history.covers(1D) && history.covers(4.5D) && history.sample(2D, (a, b, x) -> a) != null, "a step back within the same tick keeps the past of the history");
+        check(history.lastTime() == 5D && !history.covers(5.6D), "and drops only the samples that are in the future");
+
+        history.record(1D, 1D);
+
+        check(history.firstTime() == 1D && history.lastTime() == 1D, "a rewind of more than a tick restarts the history, as before");
 
         if (failures > 0)
         {

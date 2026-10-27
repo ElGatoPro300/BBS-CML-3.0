@@ -426,3 +426,15 @@ Nothing changes for a stack with no Step (no allocation, same ticks).
 **Checks.** `StepCheck` covers the bound (the lag never exceeds it, none without a Step); the Step, contract, replay-order and trail checks pass and the project compiles.
 
 **Verify in game.** A Step above a Trail with a long step (8 or more ticks): the swing and the arms complete at the same speed as without the Trail, every copy is there, the copies show the snapshot of the pose at their moment.
+
+## 29. Pausing a film kept the Trail copies from keeping their poses
+
+**Report.** Pausing the film while a form with a Trail moves made every copy take the pose of the base form instead of keeping the one it had.
+
+**Cause.** The copies read their poses from `TrailPoseBake`, a `TimedHistory` filled once per frame by the time of the draw. While the film plays that time is the tick plus the partial tick; when it is paused the controller returns a transition of `0` (`BaseFilmController#getTransition`), so the time of the next draw is **behind** the last recorded one by the partial tick (up to one tick). `TimedHistory#record` treated any step back as a rewind and **cleared** the whole history; the copies then found no baked pose and were solved the ordinary way, with the pose of the base form. It was independent of the Step (a Trail alone does it) and the same happens in a Mob state bake and in the positions of a live Trail that use the same class.
+
+**Fix.** `TimedHistory#record` separates a **small rewind** (up to one tick: the partial part dropped by a pause) from a real one: for a small one it keeps the past and drops only the samples that are now in the future, then records the present; a larger rewind or a gap still restarts the history, as before (a seek can change what was shown).
+
+**Checks.** `StepCheck` covers it: a step back within a tick keeps the past and drops only the future samples, a longer rewind restarts. The Step, contract, trail and replay-order checks pass and the project compiles.
+
+**Verify in game.** A form with a Trail moving: pause the film at any moment: the copies keep the pose each one had; resume; seek backwards by a lot (the copies restart, as before); also with a Step above the Trail.
