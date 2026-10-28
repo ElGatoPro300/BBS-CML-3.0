@@ -11,11 +11,12 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -32,10 +33,9 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormats;
@@ -189,7 +189,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     }
                     else
                     {
-                        super.renderBodyParts(context);
+                        ModelOutlineRenderer.get().renderTarget(() -> super.renderBodyParts(context));
                     }
                 });
             }
@@ -298,13 +298,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void drawQuad(VertexFormat format, Texture texture, RenderPipeline pipeline, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
     {
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry entry = matrices.peek();
-
-
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
+        ModelOutlineRenderer.get().captureLayer(() -> this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
+        ImmediateDraw.draw(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light), pipeline);
+    }
+
+    private BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
@@ -326,8 +330,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
         this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
 
-        RenderLayer layer = RenderLayer.of(BBSMod.MOD_ID + "_framebuffer", RenderSetup.builder(pipeline).translucent().build());
-        Draw.flush(builder, layer);
+        return builder.end();
     }
 
     private VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, MatrixStack.Entry entry, float nz)

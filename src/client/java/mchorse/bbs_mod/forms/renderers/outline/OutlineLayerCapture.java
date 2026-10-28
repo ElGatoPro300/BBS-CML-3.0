@@ -1,12 +1,15 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -58,11 +61,9 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
-        ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
-        GlStateManager._glUseProgram(shader.getGlRef());
-
-        try
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()), false))
         {
+            ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
             if (parameters.mode() == VertexFormat.DrawMode.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
@@ -72,10 +73,6 @@ final class OutlineLayerCapture implements AutoCloseable
             {
                 GL11.glDrawArrays(toGlMode(parameters.mode()), 0, parameters.vertexCount());
             }
-        }
-        finally
-        {
-            GlStateManager._glUseProgram(0);
         }
     }
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
@@ -99,7 +100,9 @@ public class Window
 
     public static MapType getClipboardMap()
     {
-        return DataToString.mapFromString(getClipboard());
+        BaseType data = getClipboardData();
+
+        return data instanceof MapType ? (MapType) data : null;
     }
 
     /**
@@ -107,14 +110,29 @@ public class Window
      */
     public static MapType getClipboardMap(String verificationKey)
     {
-        MapType data = DataToString.mapFromString(getClipboard());
+        MapType data = getClipboardMap();
 
         return data != null && data.getBool(verificationKey) ? data : null;
     }
 
     public static ListType getClipboardList()
     {
-        return DataToString.listFromString(getClipboard());
+        BaseType data = getClipboardData();
+
+        return data instanceof ListType ? (ListType) data : null;
+    }
+
+    private static BaseType getClipboardData()
+    {
+        try
+        {
+            return DataParser.parse(getClipboard());
+        }
+        catch (Exception invalid)
+        {
+            /* Unrelated or malformed clipboard text is normal while checking paste availability. */
+            return null;
+        }
     }
 
     public static void setClipboard(String string)

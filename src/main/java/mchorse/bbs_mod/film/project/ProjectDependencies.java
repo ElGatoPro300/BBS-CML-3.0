@@ -5,24 +5,30 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 
 import java.io.IOException;
-import java.nio.file.Files;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /** Resolves serialized Film references and dependencies within JSON assets without UI state. */
 public final class ProjectDependencies
 {
-    private final Path root;
+    private final ProjectAssetSource assets;
     private final Set<String> files = new LinkedHashSet<>();
     private final Deque<String> pending = new ArrayDeque<>();
 
     public ProjectDependencies(Path root)
     {
-        this.root = root.toAbsolutePath().normalize();
+        this(ProjectAssetSource.directory(root));
+    }
+
+    public ProjectDependencies(ProjectAssetSource assets)
+    {
+        this.assets = assets;
     }
 
     public Set<String> collect(MapType film) throws IOException
@@ -35,15 +41,19 @@ public final class ProjectDependencies
             String file = this.pending.removeFirst();
             if (file.endsWith(".json") || file.endsWith(".gltf") || file.endsWith(".bbmodel"))
             {
-                Path path = ProjectPaths.resolve(this.root, file);
-                if (Files.size(path) > 16L * 1024L * 1024L)
+                try (InputStream input = this.assets.open(file))
                 {
-                    throw new IOException("JSON dependency is too large: " + file);
-                }
-                BaseType data = DataParser.parse(Files.readString(path));
-                if (data != null)
-                {
-                    this.scan(data, "", path.getParent());
+                    int limit = 16 * 1024 * 1024;
+                    byte[] bytes = input.readNBytes(limit + 1);
+                    if (bytes.length > limit)
+                    {
+                        throw new IOException("JSON dependency is too large: " + file);
+                    }
+                    BaseType data = DataParser.parse(new String(bytes, StandardCharsets.UTF_8));
+                    if (data != null)
+                    {
+                        this.scan(data, "", Path.of(file).resolveSibling(""));
+                    }
                 }
             }
         }
@@ -72,10 +82,11 @@ public final class ProjectDependencies
             else if (key.equals("structure_file") && !value.isEmpty()) this.add(value, true);
             else if (relativeTo != null && !value.isEmpty() && !value.contains(":") && !value.startsWith("#"))
             {
-                Path candidate = relativeTo.resolve(value).normalize();
-                if (candidate.startsWith(this.root.toAbsolutePath().normalize()) && Files.isRegularFile(candidate))
+                Path candidate = ProjectPaths.relativeCandidate(relativeTo, value);
+                if (candidate != null
+                    && this.assets.isFile(candidate.toString().replace('\\', '/')))
                 {
-                    this.add(this.root.toAbsolutePath().normalize().relativize(candidate).toString().replace('\\', '/'), true);
+                    this.add(candidate.toString().replace('\\', '/'), true);
                 }
             }
         }
@@ -83,26 +94,15 @@ public final class ProjectDependencies
 
     private void add(String name, boolean required) throws IOException
     {
-        Path path = ProjectPaths.resolve(this.root, name);
-        if (!Files.exists(path))
-        {
-            if (required) throw new IOException("Missing project asset: " + name);
-            return;
-        }
-        if (Files.isDirectory(path))
-        {
-            try (Stream<Path> children = Files.walk(path))
-            {
-                for (Path file : children.filter(Files::isRegularFile).toList())
-                {
-                    this.add(this.root.toAbsolutePath().normalize().relativize(file).toString().replace('\\', '/'), true);
-                }
-            }
-        }
-        else
+        ProjectPaths.validate(name);
+        if (this.assets.isFile(name))
         {
             if (this.files.add(name)) this.pending.addLast(name);
             if (this.files.size() > 10000) throw new IOException("Too many project assets");
+            return;
         }
+        List<String> children = this.assets.list(name);
+        if (children.isEmpty() && required) throw new IOException("Missing project asset: " + name);
+        for (String child : children) this.add(child, true);
     }
 }

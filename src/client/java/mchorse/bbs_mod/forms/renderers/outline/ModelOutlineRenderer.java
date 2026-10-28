@@ -21,6 +21,7 @@ import org.lwjgl.opengl.GL20;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** GameRenderer-owned lifetime; a scope carries the root's style through all attached forms. */
 public final class ModelOutlineRenderer implements AutoCloseable
@@ -37,6 +38,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private Group active;
     private boolean worldFrame;
     private boolean capturing;
+    private int targetDepth;
 
     public static ModelOutlineRenderer get()
     {
@@ -81,7 +83,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return new Scope(previous, null);
         }
 
-        boolean inWorld = this.worldFrame && !ui && !offscreen;
+        boolean inWorld = this.worldFrame && !ui && !offscreen && this.targetDepth == 0;
         OutlineView view = inWorld ? this.world : this.previews.pollFirst();
 
         if (view == null)
@@ -92,6 +94,25 @@ public final class ModelOutlineRenderer implements AutoCloseable
         this.active = new Group(view, model, offscreen, inWorld);
 
         return new Scope(previous, inWorld ? null : view);
+    }
+
+    /** Captures nested forms in their own target, before its texture returns to the parent view. */
+    public void renderTarget(Runnable render)
+    {
+        Group previous = this.active;
+
+        this.active = null;
+        this.targetDepth++;
+
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            this.targetDepth--;
+            this.active = previous;
+        }
     }
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
@@ -118,6 +139,17 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public void captureLayer(BuiltBuffer buffer)
     {
         this.capture(() -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+    }
+
+    public void captureLayer(Supplier<BuiltBuffer> geometry)
+    {
+        this.capture(() ->
+        {
+            try (BuiltBuffer buffer = geometry.get())
+            {
+                this.layers.draw(buffer, BBSShaders.getOutlineMask());
+            }
+        });
     }
 
     private void capture(Runnable draw)

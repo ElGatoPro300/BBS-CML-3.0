@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
@@ -60,6 +61,9 @@ public final class ScreenClipResolutionCheck implements BBSAddonMod
     private boolean tested;
 
     private record Bounds(double x, double y, double width, double height)
+    {}
+
+    private record Foreground(long mask, int count, long alpha)
     {}
 
     private static void require(boolean condition, String message)
@@ -111,7 +115,7 @@ public final class ScreenClipResolutionCheck implements BBSAddonMod
         int width = target.textureWidth;
         int height = target.textureHeight;
         ByteBuffer pixels = MemoryUtil.memAlloc(width * height * 4);
-        try
+        try (PixelReadScope read = new PixelReadScope())
         {
             mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
             GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
@@ -377,6 +381,106 @@ public final class ScreenClipResolutionCheck implements BBSAddonMod
         System.out.println("PASS: framebuffer child paths, projected gizmo positions and intact rotation basis at landscape/portrait/square sizes");
     }
 
+    private static Foreground foreground(Framebuffer target)
+    {
+        ByteBuffer pixels = MemoryUtil.memAlloc(target.textureWidth * target.textureHeight * 4);
+        try (PixelReadScope read = new PixelReadScope())
+        {
+            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
+            GL11.glReadPixels(0, 0, target.textureWidth, target.textureHeight, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+            long mask = 1L;
+            long alphaHash = 1L;
+            int count = 0;
+            for (int i = 0; i < pixels.capacity(); i += 4)
+            {
+                int alpha = Byte.toUnsignedInt(pixels.get(i + 3));
+                alphaHash = 31L * alphaHash + alpha;
+                if (alpha >= 250 && Byte.toUnsignedInt(pixels.get(i)) >= 250
+                    && Byte.toUnsignedInt(pixels.get(i + 1)) >= 250 && Byte.toUnsignedInt(pixels.get(i + 2)) >= 250)
+                {
+                    mask = 31L * mask + i / 4;
+                    count++;
+                }
+            }
+            return new Foreground(mask, count, alphaHash);
+        }
+        finally
+        {
+            MemoryUtil.memFree(pixels);
+            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
+        }
+    }
+
+    private static void shadowChecks(Framebuffer target, Batcher2D batcher) throws Exception
+    {
+        target.resize(960, 540);
+        for (int scene = 0; scene < 3; scene++)
+        {
+            SubtitleClip clip = new SubtitleClip();
+            clip.duration.set(100);
+            clip.content.text.value.set(scene == 2 ? "Mais si je quoicoubeh.\nStable glyphs" : "Mais si je quoicoubeh.");
+            clip.content.size.value.set(scene == 0 ? 2.3D : 8.2D);
+            clip.content.maxWidth.value.set(scene == 2 ? 52D : 0D);
+            clip.layout.uniform.windowY.set(0.5D);
+            clip.layout.uniform.anchorY.set(0.5D);
+            clip.layout.uniform.y.set(0D);
+            if (scene == 1)
+            {
+                clip.legacyLayout.set(true);
+                clip.anchorX.set(1F);
+                clip.anchorY.set(0F);
+                clip.windowX.set(1F);
+                clip.windowY.set(0F);
+                clip.x.set(-30);
+                clip.y.set(30);
+            }
+            else if (scene == 2)
+            {
+                clip.layout.uniform.rotation.set(11D);
+                clip.layout.uniform.anchorX.set(1D);
+                clip.layout.uniform.anchorY.set(1D);
+                clip.layout.uniform.windowX.set(0.8D);
+                clip.layout.uniform.windowY.set(0.8D);
+            }
+            Subtitle subtitle = clip.getSubtitle();
+            subtitle.clip = clip;
+            subtitle.tick = 20F;
+            for (boolean opaque : new boolean[] {false, true})
+            {
+                clip.content.opaque.value.set(opaque);
+                Foreground expected = null;
+                Bounds expectedBounds = null;
+                long expectedRaster = 0L;
+                boolean changedShadow = false;
+                for (int step = 0; step <= 50; step++)
+                {
+                    double radius = step < 49 ? step / 4D : step == 49 ? 32D : 0D;
+                    clip.content.shadow.value.set(radius);
+                    clear(target);
+                    UISubtitleRenderer.renderSubtitle(new MatrixStack(), batcher, subtitle);
+                    Foreground actual = foreground(target);
+                    Texture texture = BBSModClient.getFramebuffers().framebuffers.get(Link.bbs("camera_subtitles")).getMainTexture();
+                    long raster = rasterHash(texture);
+                    if (expected == null)
+                    {
+                        expected = actual;
+                        expectedBounds = bounds(clip.layout.overlay.box);
+                        expectedRaster = raster;
+                        require(actual.count() > 10, "No white text to verify shadow stability");
+                    }
+                    require(actual.mask() == expected.mask() && actual.count() == expected.count(),
+                        "Shadow moved or distorted glyphs: scene=" + scene + " opaque=" + opaque + " radius=" + radius);
+                    require(raster == expectedRaster, "Shadow changed intrinsic text raster");
+                    require(bounds(clip.layout.overlay.box).equals(expectedBounds), "Shadow changed placement bounds or anchors");
+                    changedShadow |= actual.alpha() != expected.alpha();
+                    if (step == 0 || step == 32) visibleWidth(target, "shadow-" + scene + "-" + opaque + "-" + step);
+                }
+                require(changedShadow, "Shadow effect was disabled instead of stabilized");
+            }
+        }
+        System.out.println("PASS: 306 fractional shadow changes preserve exact foreground pixels, intrinsic raster and anchors in soft/solid, legacy and rotated multiline layouts");
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -398,9 +502,12 @@ public final class ScreenClipResolutionCheck implements BBSAddonMod
             {
                 framebufferMatrices();
                 Batcher2D batcher = new Batcher2D(new DrawContext(client, new GuiRenderState(), width, height));
+                /* Submit the title screen before clearing the diagnostic target. */
+                batcher.flush();
                 resolutionChecks(target, batcher);
                 animationChecks(target, batcher);
                 formatChecks(target, batcher);
+                shadowChecks(target, batcher);
                 System.out.println("PASS: screen overlays at 720p/1080p/1440p/4K, gizmo bounds, Hermite size raster stability and unrestricted subtitle growth");
                 if (Boolean.getBoolean("bbs.screenCheck.shaders"))
                 {
@@ -413,6 +520,7 @@ public final class ScreenClipResolutionCheck implements BBSAddonMod
                     resolutionChecks(target, batcher);
                     animationChecks(target, batcher);
                     formatChecks(target, batcher);
+                    shadowChecks(target, batcher);
                     System.out.println("PASS: screen overlay checks with Complementary shader pipeline loaded");
                 }
             }

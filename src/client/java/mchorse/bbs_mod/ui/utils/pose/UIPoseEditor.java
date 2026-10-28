@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.ui.utils.pose;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -40,6 +43,7 @@ public class UIPoseEditor extends UIElement
 
     public UIPoseBoneStringList groups;
     public UISearchList<String> groupsSearch;
+    public UIPoseBoneFilter boneFilter;
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
@@ -57,6 +61,11 @@ public class UIPoseEditor extends UIElement
 
     public UIPoseEditor()
     {
+        this(BBSSettings.poseBoneMarks, BBSSettings.poseBonesFilterMarked);
+    }
+
+    public UIPoseEditor(ValueBoneMarks marks, ValueBoolean onlyMarked)
+    {
         this.groups = new UIPoseBoneStringList(this::pickBones);
         this.groups.background();
         this.groups.scroll.cancelScrolling();
@@ -70,10 +79,6 @@ public class UIPoseEditor extends UIElement
 
             return menu;
         });
-
-        this.groupsSearch = new UISearchList<>(this.groups);
-        this.groupsSearch.label(UIKeys.GENERAL_SEARCH);
-        this.groupsSearch.h(20 + UIConstants.LIST_ITEM_HEIGHT * 6);
 
         this.fix = new UITrackpad((v) -> this.applyFixToSelection(v.floatValue()));
         this.fix.limit(0D, 1D).increment(1D).values(0.1, 0.05D, 0.2D);
@@ -127,6 +132,8 @@ public class UIPoseEditor extends UIElement
         });
         this.transform = this.createTransformEditor();
         this.transform.setModel();
+        this.boneFilter = new UIPoseBoneFilter(this.groups, marks, onlyMarked);
+        this.groupsSearch = this.boneFilter.search;
 
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
@@ -233,6 +240,8 @@ public class UIPoseEditor extends UIElement
     private void updateGroupsState(boolean reset)
     {
         boolean hasBones = !this.groups.getList().isEmpty();
+        String preferred = lastLimb;
+        this.boneFilter.bind(this.group);
 
         this.fix.setVisible(hasBones);
         this.color.setVisible(hasBones);
@@ -242,8 +251,8 @@ public class UIPoseEditor extends UIElement
         this.transform.setVisible(hasBones);
         this.texture.setVisible(hasBones && this.model != null);
 
-        List<String> list = this.groups.getList();
-        int i = Math.max(reset ? 0 : list.indexOf(lastLimb), 0);
+        List<String> list = this.groups.getVisibleList();
+        int i = Math.max(reset ? 0 : list.indexOf(preferred), 0);
 
         this.groups.setCurrentScroll(CollectionUtils.getSafe(list, i));
         this.pickBones(this.groups.getCurrent());
@@ -251,6 +260,7 @@ public class UIPoseEditor extends UIElement
 
     public void selectBone(String bone)
     {
+        this.boneFilter.reveal(bone);
         lastLimb = bone;
 
         this.groups.setCurrentScroll(bone);

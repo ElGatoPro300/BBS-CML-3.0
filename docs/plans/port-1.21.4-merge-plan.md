@@ -42,3 +42,51 @@ Validation completed on the isolated 1.21.4 client (Iris 1.8.8, Sodium 0.6.13):
 Runtime fixtures, logs and captures are under build/port-1214 and are not shipped.
 These are representative port checks, not exhaustive coverage of every shader
 pack, multiplayer server or replay action. Other branches and Gradle are unchanged.
+
+
+## Follow-up merge of the nine master fixes (2026-10-28)
+
+The merge direction is master into 1.21.4. The target retains Minecraft 1.21.4,
+its mappings, Java release and renderer adapters; build.gradle and
+gradle.properties are unchanged relative to the target branch.
+
+The explicit conflicts were UISubtitleRenderer and ScreenClipResolutionCheck.
+Subtitle raster dimensions and maximum blur padding come from master, while
+ProjectionType.ORTHOGRAPHIC and HudRenderScope.bindSurface retain the 1.21.4
+rendering contract. The fixture keeps both the framebuffer gizmo matrix checks
+and the fractional-shadow pixel stability checks.
+
+New fixtures from master use the 1.21.4 projection, framebuffer constructor,
+clear and fog APIs. No assertions are removed to make the port pass. The checks
+run in build/merge1214/run, isolated from user worlds and settings. Temporary
+Gradle init configuration and fixture binaries stay under ignored build output.
+
+Compilation and remapping pass. The archive and persisted bone-mark checks
+pass. Native screen-overlay checks pass at multiple resolutions, including
+306 shadow changes without shaders and with Complementary; framebuffer outlines
+pass for nested parent/child targets in world and UI scopes in both modes.
+Further fixture results are recorded in build/merge1214/results.json.
+
+The five localization keys introduced by the merge exist in every supported
+locale. Global language parity still reports the same pre-existing gaps as
+before the merge (nine keys in most locales, sixteen in Azerbaijani and Hebrew).
+Those existing localization gaps are not silently treated as a passing global
+parity check.
+
+The merge remains staged for review until a merge commit is requested. The newer
+branches still need this merge propagated in order: 1.21.4 -> 1.21.11 -> 26.1 ->
+26.2 -> 26.3. The 1.20.4 and 1.20.1 branches already contain master 01936aa89.
+
+The bone-filter GPU fixture declares its native test surface through the existing
+HudRenderScope hook and restores the GUI model-view depth after scope entry.
+Without this 1.21.4 fixture adaptation, font layers rebind the main target and the
+brightness readback measures unrelated pixels. With the actual test surface,
+unchecked checkmarks measure 76/255 and checked checkmarks 255/255; the original
+30-percent assertions remain unchanged. Filtering and controls render across all
+22 locales. No production opacity workaround or relaxed assertion is introduced.
+
+All eleven follow-up checks passed: FilmProjectCheck, PoseBoneMarksCheck,
+ScreenClipResolutionCheck, FramebufferOutlineClientCheck,
+FormNullableUndoClientCheck, TextureBrowserLiveCheck, PoseBoneFilterClientCheck,
+BodyPartTrackCollapseCheck, PoseEditorLayoutCheck, ClipboardClientCheck and
+FilmProjectAssetsClientCheck. Imports and staged whitespace checks pass.
