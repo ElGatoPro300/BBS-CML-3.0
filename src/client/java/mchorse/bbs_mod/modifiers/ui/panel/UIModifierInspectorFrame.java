@@ -112,7 +112,13 @@ public class UIModifierInspectorFrame extends UIElement
     {
         this.panel.removeFromParent();
         this.catalog.removeFromParent();
-        this.helpRow.removeFromParent();
+
+        /* A detached row lives in another parent (above the header of the key): taking it out of there would lose the "?" for good */
+        if (!this.rowDetached)
+        {
+            this.helpRow.removeFromParent();
+        }
+
         boolean top = BBSSettings.modifiersInspectorTitleOnTop != null && BBSSettings.modifiersInspectorTitleOnTop.get();
 
         if (top && !this.rowDetached)
