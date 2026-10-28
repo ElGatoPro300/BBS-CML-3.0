@@ -862,6 +862,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     public void tick(IEntity entity)
     {
+        /* The item renderer keeps ticking its forms while the world is closing (saving and quitting), when there is no world to make an entity in */
+        if (MinecraftClient.getInstance().world == null)
+        {
+            return;
+        }
+
         this.ensureEntity();
 
         if (this.entity != null)
