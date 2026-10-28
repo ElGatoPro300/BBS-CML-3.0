@@ -64,6 +64,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
 	public static ValueBoolean glintFollowPlayerOptions;
+	public static ValueFloat modifiersGeometryMinWeight;
 	public static ValueInt colorEffectLimit;
 	/**
 	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
@@ -616,6 +617,7 @@ public class BBSSettings {
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
 		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
+		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 
 		builder.category("replays");

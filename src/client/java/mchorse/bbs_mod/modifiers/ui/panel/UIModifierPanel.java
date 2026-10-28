@@ -521,7 +521,7 @@ public abstract class UIModifierPanel extends UIElement
             {
                 if (local.equals(LimbTarget.boneId(bone.name)))
                 {
-                    return bobj.boneDeformsMesh(bone.index);
+                    return bobj.boneHasWeightOf(bone.index, BBSSettings.modifiersGeometryMinWeight.get());
                 }
             }
         }
