@@ -8,6 +8,8 @@ import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
@@ -56,6 +58,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
@@ -347,7 +350,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), null);
+                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form));
 
             if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
             {
@@ -356,7 +359,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking || tinted && tint.a < 1F ? null : GlintModifierPlans.tableOf(this.form)));
+            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form)));
     }
 
     /**
@@ -462,10 +465,40 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         consumers.draw();
 
-        GlintVanillaPass.render(draw.glint(), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, false, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), () ->
+        /* The entity glint layer is pulled toward the camera (view offset), which the layers of the mob are not: an equal depth test would
+         * never pass, so it tests less-or-equal */
+        /* The Form mapping: the layer of the game reads the UV only, so the vertices get their place in the space of the mob form as UV */
+        Matrix4f toForm = new Matrix4f(draw.stack().peek().getPositionMatrix());
+        Matrix3f normalToForm = new Matrix3f(draw.stack().peek().getNormalMatrix());
+        boolean invertible = Math.abs(toForm.determinant()) > 1.0E-8F && Math.abs(normalToForm.determinant()) > 1.0E-8F;
+
+        if (invertible)
         {
-            this.renderEntity(draw, consumers);
-            consumers.draw();
+            toForm.invert();
+            normalToForm.invert();
+        }
+
+        GlintVanillaPass.render(draw.glint(), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), () ->
+        {
+            boolean form = invertible && GlintContext.isFormMapping();
+
+            if (form)
+            {
+                consumers.setSubstitute((buffer) -> new GlintFormUvConsumer(buffer, toForm, normalToForm));
+            }
+
+            try
+            {
+                this.renderEntity(draw, consumers);
+                consumers.draw();
+            }
+            finally
+            {
+                if (form)
+                {
+                    consumers.setSubstitute(null);
+                }
+            }
         });
     }
 
@@ -579,6 +612,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                         this.renderEntity(draw, consumers);
                         sorter.flush();
                     }
+
+                    /* A translucent mob (the copies of a Trail) has its glint too, faded by its opacity */
+                    if (draw.glint() != null)
+                    {
+                        this.drawGlint(draw, consumers);
+                    }
                 }
                 else if (translucent && picking == null)
                 {
@@ -592,6 +631,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     RenderSystem.depthFunc(GL11.GL_LEQUAL);
                     first.bool = false;
                     this.renderEntity(draw, consumers);
+
+                    if (draw.glint() != null)
+                    {
+                        this.drawGlint(draw, consumers);
+                    }
                 }
                 else
                 {

@@ -622,3 +622,9 @@ BOBJ models (the emoticons) give the Form mapping under a shader pack too: `BOBJ
 ## Limbs with geometry in a BOBJ model
 
 "Select limbs with geometry" counted a BOBJ bone with any weight, so the anchor of an emoticon (a parent with stray weights between 0.01 and 0.04 on a few vertices) was selected. The modifiers category of the settings has now `geometry_min_weight` (default 0.05, 0 to 1): a bone counts as a limb with geometry when some vertex takes at least that weight from it (`BOBJModel#boneHasWeightOf`, the strongest weight of each bone is computed once). `UIModifierPanel#hasGeometry` reads the setting; `boneDeformsMesh` is unchanged for the IK and the armor anchors. Not verified in game.
+
+## Mob forms
+
+A mob form draws a vanilla entity through vertex consumers and the layer of the game, which reads the UV: both mappings looked like the UV one (a piece of the pattern per part). `MobFormRenderer#drawGlint` now wraps the buffer of the layer in `GlintFormUvConsumer` for a Form mapping (`GlintContext#isFormMapping`): the vertices get their place in the space of the form (the stack the entity is drawn from, inverted), projected on the plane of the dominant axis of the normal. The glint layer is the soft one (less-or-equal) because the entity layer is pulled toward the camera. The UV mapping is as it was. Not verified in game.
+
+The glint of a mob form is also drawn when the mob is translucent (the copies of a Trail, a form with opacity), in the sorted and the depth-first paths and in the queued draw, faded by the opacity (`MobFormRenderer`): before, a translucent mob had no glint. Not verified in game.

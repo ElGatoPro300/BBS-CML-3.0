@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -36,6 +37,12 @@ public final class GlintContext
     public static boolean acceptsHost(String bone)
     {
         return current == null || hostFilter == null || hostFilter.test(bone);
+    }
+
+    /** @return whether the style of the glint draw in progress reads the space of the form (the draw may write the UV for it) */
+    public static boolean isFormMapping()
+    {
+        return current != null && current.mapping() == GlintMapping.FORM;
     }
 
     /** Runs a draw whose glint layers show {@code style}. */
