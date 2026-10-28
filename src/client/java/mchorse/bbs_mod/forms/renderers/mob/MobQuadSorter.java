@@ -64,18 +64,6 @@ public final class MobQuadSorter implements AutoCloseable
         return sorter == null ? real : sorter.recorderFor(real);
     }
 
-    /**
-     * Marks that a cuboid starts writing into {@code vertices}, so the quads it writes can be told apart from the ones of the
-     * cuboid before it. Does nothing when {@code vertices} is not a recorder (no sorter is active, or the part is not sorted).
-     */
-    public static void beginCuboid(VertexConsumer vertices)
-    {
-        if (vertices instanceof Recorder recorder)
-        {
-            recorder.beginGroup();
-        }
-    }
-
     /** Writes what the active sorter has recorded, if there is one. */
     public static void flushActive()
     {
@@ -130,12 +118,20 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         this.modelView.set(modelView);
+        MobCuboidFilter.replaying(true);
 
-        for (int i = 0; i < this.order.size(); i++)
+        try
         {
-            VertexConsumer real = this.order.get(i);
+            for (int i = 0; i < this.order.size(); i++)
+            {
+                VertexConsumer real = this.order.get(i);
 
-            this.recorders.get(real).replay(real, this.modelView, this.center);
+                this.recorders.get(real).replay(real, this.modelView, this.center);
+            }
+        }
+        finally
+        {
+            MobCuboidFilter.replaying(false);
         }
 
         this.recorders.clear();
@@ -161,34 +157,11 @@ public final class MobQuadSorter implements AutoCloseable
         private float[] floats = new float[FLOATS * 256];
         private int[] ints = new int[INTS * 256];
         private long[] keys = new long[64];
-        /* The vertex where each cuboid starts, in the order they were written; a cuboid ends where the next one starts. */
-        private int[] groups = new int[16];
-        private int groupCount;
         private int count = -1;
 
         private void reset()
         {
             this.count = -1;
-            this.groupCount = 0;
-        }
-
-        private void beginGroup()
-        {
-            int start = this.count + 1;
-
-            /* A cuboid that wrote nothing is replaced by the one that follows it. */
-            if (this.groupCount > 0 && this.groups[this.groupCount - 1] == start)
-            {
-                return;
-            }
-
-            if (this.groupCount == this.groups.length)
-            {
-                this.groups = Arrays.copyOf(this.groups, this.groups.length * 2);
-            }
-
-            this.groups[this.groupCount] = start;
-            this.groupCount += 1;
         }
 
         @Override

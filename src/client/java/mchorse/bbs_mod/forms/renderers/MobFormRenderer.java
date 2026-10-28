@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobCuboidFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
@@ -370,6 +371,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
                 MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds);
 
+            if (this.deferPieces(draw))
+            {
+                return;
+            }
+
             if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
             {
                 return;
@@ -440,6 +446,138 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
     }
 
+    /** The queued draw of a piece of a translucent mob: the cuboid it draws, or what is not a cuboid, is the one of the filter. */
+    private void replayFiltered(MobDraw draw, MobCuboidFilter filter)
+    {
+        try (MobCuboidFilter ignored = filter.open())
+        {
+            this.replay(draw);
+        }
+    }
+
+    /**
+     * Queues a translucent mob as one entry per cuboid, each sorted by its own distance, plus one for what is not a cuboid, so its
+     * parts are blended in the right order against the other soft forms and not only against each other. Every entry draws the
+     * whole mob through its filter (the animation is the same each time), so the color effects and the glint go with it.
+     *
+     * @return whether it was queued; otherwise (the setting is off, or it is not a sorted translucent mob) the caller queues it whole
+     */
+    private boolean deferPieces(MobDraw draw)
+    {
+        boolean pieces = BBSSettings.mobPieceSorting == null || BBSSettings.mobPieceSorting.get();
+        boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
+
+        if (!pieces || !sorted || draw.tint() == null || draw.tint().a >= 1F)
+        {
+            return false;
+        }
+
+        MobCuboidFilter probe = MobCuboidFilter.probe();
+
+        try (MobCuboidFilter ignored = probe.open())
+        {
+            this.withEntityState(draw, () -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), probe.provider(), draw.light()));
+        }
+
+        if (probe.cuboidCount() == 0)
+        {
+            return false;
+        }
+
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+        float alpha = draw.tint().a;
+
+        for (int i = 0; i < probe.cuboidCount(); i++)
+        {
+            double distance = probe.distanceSq(i, modelView);
+            MobCuboidFilter piece = MobCuboidFilter.piece(i);
+
+            if (distance >= 0D)
+            {
+                SoftFlatDraw.tryDefer(alpha, draw.ui(), false, true, () -> distance, () -> this.replayFiltered(draw, piece));
+            }
+        }
+
+        SoftFlatDraw.tryDefer(alpha, draw.ui(), false, true, () -> SoftFlatDraw.eyeDistanceSq(draw.stack()), () -> this.replayFiltered(draw, MobCuboidFilter.rest()));
+
+        return true;
+    }
+
+    /**
+     * The state of the entity for one draw of the mob: the walk cycle and head it shows, the pose, the animation values. The body runs
+     * inside it and everything is put back as it was after.
+     */
+    private void withEntityState(MobDraw draw, Runnable body)
+    {
+        LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
+        FormRenderingContext picking = draw.picking();
+        Runnable restoreState = null;
+
+        draw.stack().push();
+
+        try
+        {
+            if (mob != null && draw.baked() != null)
+            {
+                /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
+                restoreState = MobAnimationCapture.apply(mob, draw.baked());
+            }
+            else if (mob != null && draw.target() != null)
+            {
+                restoreState = this.syncHeldMotion(mob, draw.target());
+            }
+
+            if (draw.dragon())
+            {
+                draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            }
+
+            if (mob != null)
+            {
+                int v = draw.overlay() >> 16 & '￿';
+
+                mob.hurtTime = v != 10 ? 100 : 0;
+            }
+
+            if (picking != null)
+            {
+                MobPoseRenderContext.enterPicking(this.getSkeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
+            }
+            else
+            {
+                MobPoseRenderContext.enter(this.getSkeleton(), draw.pose(), draw.poseOverlay());
+            }
+
+            if (this.entity instanceof PlayerAnimationEntity player)
+            {
+                player.prepare(draw.target());
+            }
+
+            try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, draw.values(), draw.delta()))
+            {
+                body.run();
+            }
+            finally
+            {
+                if (this.entity instanceof PlayerAnimationEntity player)
+                {
+                    player.clearAnimationTarget();
+                }
+
+                MobPoseRenderContext.exit();
+            }
+        }
+        finally
+        {
+            draw.stack().pop();
+
+            if (restoreState != null)
+            {
+                restoreState.run();
+            }
+        }
+    }
+
     /**
      * What a mob draw needs, kept when it is queued.
      *
@@ -486,6 +624,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers, int light)
     {
+        /* Every draw of the mob goes through its cuboids from the first */
+        MobCuboidFilter.restart();
+
         MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, light);
     }
 
@@ -641,9 +782,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private void drawMob(MobDraw draw)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
         BooleanHolder first = new BooleanHolder();
-        Runnable restoreState = null;
         boolean translucent = draw.tint() != null && draw.tint().a < 1F;
         FormRenderingContext picking = draw.picking();
         /* Whether the faces of a translucent mob are sorted; otherwise a first pass writes only its depth, and the color pass shows the nearest surface. */
@@ -713,45 +852,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 consumers.setSubstitute(BBSRendering.getColorConsumer(draw.tint()));
             }
 
-            draw.stack().push();
-
-            if (mob != null && draw.baked() != null)
-            {
-                /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
-                restoreState = MobAnimationCapture.apply(mob, draw.baked());
-            }
-            else if (mob != null && draw.target() != null)
-            {
-                restoreState = this.syncHeldMotion(mob, draw.target());
-            }
-
-            if (draw.dragon())
-            {
-                draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            }
-
-            if (mob != null)
-            {
-                int v = draw.overlay() >> 16 & '\uffff';
-
-                mob.hurtTime = v != 10 ? 100 : 0;
-            }
-
-            if (picking != null)
-            {
-                MobPoseRenderContext.enterPicking(this.getSkeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
-            }
-            else
-            {
-                MobPoseRenderContext.enter(this.getSkeleton(), draw.pose(), draw.poseOverlay());
-            }
-
-            if (this.entity instanceof PlayerAnimationEntity player)
-            {
-                player.prepare(draw.target());
-            }
-
-            try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, draw.values(), draw.delta()))
+            this.withEntityState(draw, () ->
             {
                 if (translucent && picking == null && sorted)
                 {
@@ -816,28 +917,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                         this.drawGlint(draw, consumers, first);
                     }
                 }
-            }
-            finally
-            {
-                if (this.entity instanceof PlayerAnimationEntity player)
-                {
-                    player.clearAnimationTarget();
-                }
-
-                MobPoseRenderContext.exit();
-            }
+            });
 
             consumers.draw();
-
-            draw.stack().pop();
         }
         finally
         {
-            if (restoreState != null)
-            {
-                restoreState.run();
-            }
-
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);

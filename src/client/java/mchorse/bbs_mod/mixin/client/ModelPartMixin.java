@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.renderers.mob.MobCuboidFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
@@ -93,15 +94,24 @@ public class ModelPartMixin implements MobModelPart
         original.call(part, entry, MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
     }
 
-    /** Tells the sorter where each cuboid of the part starts, so a translucent mob can be sorted by cuboid. */
+    /** Lets a filter pick which cuboids of a mob a draw writes (see MobCuboidFilter), so a translucent mob can be queued by cuboid. */
     @WrapOperation(
         method = "renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart$Cuboid;renderCuboid(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V")
     )
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
-        MobQuadSorter.beginCuboid(vertices);
-        original.call(cuboid, entry, vertices, light, overlay, color);
+        try
+        {
+            if (MobCuboidFilter.begin())
+            {
+                original.call(cuboid, entry, vertices, light, overlay, color);
+            }
+        }
+        finally
+        {
+            MobCuboidFilter.end();
+        }
     }
 
 }
