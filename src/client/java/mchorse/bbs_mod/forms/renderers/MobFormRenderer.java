@@ -492,8 +492,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      *
      * @param first    the flag that makes the first layer of a draw bind the texture of the form again
      * @param program  the program the layers of the pass are drawn with, read by the hook of the draw
+     * @param sorted   whether each pass sorts the faces of a translucent mob back to front (every pass has its own sorter)
      */
-    private void renderEffects(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program)
+    private void renderEffects(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
@@ -509,7 +510,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try
             {
-                this.renderEntity(draw, consumers, illumination);
+                if (sorted)
+                {
+                    try (MobQuadSorter sorter = MobQuadSorter.begin())
+                    {
+                        this.renderEntity(draw, consumers, illumination);
+                        sorter.flush();
+                    }
+                }
+                else
+                {
+                    this.renderEntity(draw, consumers, illumination);
+                }
+
                 consumers.draw();
             }
             finally
@@ -615,7 +628,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 {
                     /* The layers of a mob are mostly cutouts, which do not blend: a translucent mob blends, and its faces are sorted back to front (MobQuadSorter) instead of being culled. */
                     RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
+
+                    /* A pass of an effect brings its own blend (a glow adds) */
+                    if (effect[0] == null)
+                    {
+                        RenderSystem.defaultBlendFunc();
+                    }
 
                     if (depthOnly[0])
                     {
@@ -679,10 +697,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 if (translucent && picking == null && sorted)
                 {
-                    try (MobQuadSorter sorter = MobQuadSorter.begin())
+                    if (draw.colors().isEmpty())
                     {
-                        this.renderEntity(draw, consumers);
-                        sorter.flush();
+                        try (MobQuadSorter sorter = MobQuadSorter.begin())
+                        {
+                            this.renderEntity(draw, consumers);
+                            sorter.flush();
+                        }
+                    }
+                    else
+                    {
+                        this.renderEffects(draw, consumers, first, effect, true);
                     }
 
                     /* A translucent mob (the copies of a Trail) has its glint too, faded by its opacity */
@@ -702,7 +727,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     RenderSystem.colorMask(true, true, true, true);
                     RenderSystem.depthFunc(GL11.GL_LEQUAL);
                     first.bool = false;
-                    this.renderEntity(draw, consumers);
+
+                    if (draw.colors().isEmpty())
+                    {
+                        this.renderEntity(draw, consumers);
+                    }
+                    else
+                    {
+                        this.renderEffects(draw, consumers, first, effect, false);
+                    }
 
                     if (draw.glint() != null)
                     {
@@ -713,7 +746,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 {
                     if (picking == null && !draw.colors().isEmpty())
                     {
-                        this.renderEffects(draw, consumers, first, effect);
+                        this.renderEffects(draw, consumers, first, effect, false);
                     }
                     else
                     {
