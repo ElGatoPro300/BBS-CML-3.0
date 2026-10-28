@@ -324,6 +324,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int trailingWidth(UIKeyframeElement element)
     {
+        return this.trailingWidth(element, false);
+    }
+
+    @Override
+    public int trailingWidth(UIKeyframeElement element, boolean hover)
+    {
         if (!(element instanceof ModifierTrackGroup group))
         {
             return 0;
@@ -333,7 +339,8 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         int width = (group.children.isEmpty() ? 0 : 18) + (group.ownershipIcon != null ? 18 : 0);
 
         /* The first state icon starts at the same offset renderExtras uses and each further one sits 16 to its left */
-        int states = state == null ? 0 : (state.muted.get() ? 1 : 0) + (state.locked.get() ? 1 : 0);
+        /* On hover the eye and the padlock are the buttons at the left, so they are not repeated here */
+        int states = state == null || (hover && this.extraButtons(element) > 0) ? 0 : (state.muted.get() ? 1 : 0) + (state.locked.get() ? 1 : 0);
 
         if (states > 0)
         {
@@ -346,6 +353,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
+        this.renderExtras(context, element, lx, y, w, th, false);
+    }
+
+    @Override
+    public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th, boolean hover)
+    {
         int index = this.topLevelIndex(element);
         int highlight = this.dragHighlightIndex();
 
@@ -357,7 +370,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         /* The eye and padlock stay visible when they are on, even without hover. */
         Modifier state = this.modifierOf(element);
 
-        if (state != null && th >= 12)
+        if (state != null && th >= 12 && !(hover && this.extraButtons(element) > 0))
         {
             int stateX = lx + w - (element instanceof ModifierTrackGroup group2 && !group2.children.isEmpty() ? 52 : 34);
 

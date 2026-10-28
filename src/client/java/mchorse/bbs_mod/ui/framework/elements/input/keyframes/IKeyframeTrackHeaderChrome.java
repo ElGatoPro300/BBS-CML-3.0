@@ -76,6 +76,21 @@ public interface IKeyframeTrackHeaderChrome
     }
 
     /**
+     * Like {@link #trailingWidth(UIKeyframeElement)} for a row the cursor is on. While it is, the {@link #extraButtons} are drawn at
+     * the left, so a chrome should not keep a copy of the same state icons at the right: it returns the room it really uses.
+     */
+    public default int trailingWidth(UIKeyframeElement element, boolean hover)
+    {
+        return this.trailingWidth(element);
+    }
+
+    /** Like {@link #renderExtras(UIContext, UIKeyframeElement, int, int, int, int)} for a row the cursor may be on (see {@link #trailingWidth(UIKeyframeElement, boolean)}). */
+    public default void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th, boolean hover)
+    {
+        this.renderExtras(context, element, lx, y, w, th);
+    }
+
+    /**
      * Label-strip click outside drag/expand icons (e.g. open a side inspector).
      * @return true if the click was consumed
      */

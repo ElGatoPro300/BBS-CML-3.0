@@ -1343,7 +1343,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (chrome != null && chrome.applies(group))
         {
-            chrome.renderExtras(context, group, lx, y, w, th);
+            chrome.renderExtras(context, group, lx, y, w, th, hover);
         }
 
         /* Subtle row divider at bottom */
@@ -1364,7 +1364,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         boolean showFold = !group.children.isEmpty()
             || chrome == null
             || !chrome.applies(group);
-        int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group) : (showFold ? 18 : 0);
+        int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group, hover) : (showFold ? 18 : 0);
         int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - 2;
 
         /* A long name is cut with an ellipsis before the icons at the right, as the sheet labels are. A narrow strip (the icons of a
@@ -1430,7 +1430,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (chrome != null && chrome.applies(sheet))
         {
-            chrome.renderExtras(context, sheet, lx, y, w, th);
+            chrome.renderExtras(context, sheet, lx, y, w, th, hover);
         }
 
         /* Subtle row divider at bottom */
@@ -1518,7 +1518,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.expandedX = lx;
         this.expandedY = y;
         this.expandedTextX = textX;
-        this.expandedTrailing = Math.max(18, chrome != null && chrome.applies(element) ? chrome.trailingWidth(element) : 0);
+        this.expandedTrailing = Math.max(18, chrome != null && chrome.applies(element) ? chrome.trailingWidth(element, true) : 0);
     }
 
     /**
