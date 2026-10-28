@@ -42,3 +42,43 @@ are expected because that fixture is not saved. This is representative regressio
 coverage, not exhaustive testing of every shader pack, clip option or gameplay
 interaction. Other port branches were not changed. Leave the merge uncommitted
 until the developer requests its commit.
+
+
+## Follow-up parity merge (2026-10-28)
+
+The developer authorized the merge commit and propagation through the newer
+version branches. Preserve the 1.21.11 render-pipeline, immutable GPU projection
+slice and deferred GUI adapters. No Gradle changes are required.
+
+Framebuffer children enter ModelOutlineRenderer.renderTarget in the existing
+scoped offscreen path. The composite's geometry is built separately for outline
+capture and ImmediateDraw submission; no obsolete BufferRenderer or ShaderProgramKey
+is restored. Picking keeps its native target and index contract.
+
+Subtitles keep master raster padding and placement while rendering glyphs through
+HudGuiRenderer with raster dimensions. The blur uniform keeps the version's raw
+GL program binding and uses the shared radius/raster constants. Bone checkmark
+alpha remains in the submitted vertex color; the deferred GUI pipeline owns
+blending instead of obsolete immediate RenderSystem blend calls.
+
+The modern regression fixtures isolate pixel-pack buffers and submit pending
+title-screen GUI commands before clearing diagnostic targets. MergeCommonUiClientCheck
+uses the real deferred GUI painter for opacity, filtering, nested channel folding
+and undo snapshots. The original data/selection assertions are reused, not replaced
+with implementation-only mocks. Other 1.21.4-specific fixtures remain historical;
+modern runs use the adapted screen/outline fixtures and the combined GUI fixture.
+
+Full build and remapping pass. Follow-up native results are recorded in
+build/merge12111/results.json; archive and bone-mark persistence checks run there
+as standalone Java checks. Global locale gaps predate this merge and are tracked
+separately from the five newly merged keys, which exist across all supported locales.
+
+### Cached framebuffer bindings
+
+The native outline regression check exposed a cached framebuffer binding left behind when a raw GL deletion released the currently bound framebuffer. Reusing its numeric ID caused Minecraft to skip a necessary bind. `Framebuffer.delete()` now uses `GlStateManager._glDeleteFramebuffers`; outline depth copying also uses the cached binding entry point so read bindings remain synchronized. The check retains its binding and pixel assertions.
+
+The retained-layer mask draw now enters `ShaderDrawScope`, matching retained model rendering. Minecraft 1.21.11 stores projection and dynamic transforms in uniform buffers; setting legacy individual uniforms alone does not bind those blocks. The scope also preserves samplers and the destination target.
+
+Native outline checks pass all 32 parent/internal/nested/world/UI combinations across vanilla and Complementary r5.9.3. GUI checks preserve 30% / 100% checkmark brightness (76 / 255), nullable undo, marked-bone state, independent body-part folding, persistence, and rendering all 22 locales. GUI pixel readback uses the actual window surface dimensions and scale because Minecraft converts deferred scissors using that window.
+
+Pose layout resize/scroll checks, repeated clipboard probing, and bundled asset export/import checks also pass in the native 1.21.11 client. Standalone film archive and bone mark persistence checks pass. Full build/remap and formatting checks are required before the authorized merge commit. Global localization parity still reports the unchanged pre-existing gaps (9 keys in most locales, 16 in az_az/he_il); all five incoming keys are supplied in every locale.

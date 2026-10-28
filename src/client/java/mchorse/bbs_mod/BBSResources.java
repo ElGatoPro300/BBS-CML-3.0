@@ -49,4 +49,9 @@ public class BBSResources
             watchDog.getProxy().tick();
         }
     }
+
+    public static long getAssetRevision()
+    {
+        return watchDog == null ? -1L : watchDog.getProxy().getRevision();
+    }
 }

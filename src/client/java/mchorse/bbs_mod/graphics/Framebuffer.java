@@ -186,7 +186,7 @@ public class Framebuffer
 
     public void delete()
     {
-        GL30.glDeleteFramebuffers(this.id);
+        GlStateManager._glDeleteFramebuffers(this.id);
 
         if (this.deleteTextures)
         {

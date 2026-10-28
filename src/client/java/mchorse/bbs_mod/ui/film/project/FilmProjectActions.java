@@ -39,6 +39,7 @@ public final class FilmProjectActions
             String name = panel.getData().getId();
             MapType snapshot = (MapType) panel.getData().toData().copy();
             Path assets = BBSMod.getAssetsFolder().toPath();
+            ProviderProjectAssets source = new ProviderProjectAssets(BBSMod.getProvider(), assets);
             UIContext context = panel.getContext();
             CompletableFuture.runAsync(() ->
             {
@@ -46,7 +47,7 @@ public final class FilmProjectActions
                 {
                     String base = name.replaceAll("[^a-zA-Z0-9_-]", "_");
                     Path destination = folder.toPath().resolve(base + "_" + UUID.randomUUID().toString().substring(0, 8) + ".bbsproject");
-                    FilmProjectArchive.write(destination, snapshot, assets, name);
+                    FilmProjectArchive.write(destination, snapshot, source, name);
                     Minecraft.getInstance().execute(() ->
                     {
                         context.notifySuccess(UIKeys.GENERAL_SUCCESS);

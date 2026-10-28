@@ -13,15 +13,15 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.DepthConvention;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -37,7 +37,6 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
@@ -54,6 +53,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -194,7 +194,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     }
                     else
                     {
-                        super.renderBodyParts(context);
+                        ModelOutlineRenderer.get().renderTarget(() -> super.renderBodyParts(context));
                     }
                 });
             }
@@ -303,13 +303,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void drawQuad(VertexFormat format, Texture texture, RenderPipeline pipeline, PoseStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
     {
-        Matrix4f matrix = matrices.last().pose();
-        PoseStack.Pose entry = matrices.last();
-
-
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
+        ModelOutlineRenderer.get().captureLayer(() -> this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
+        ImmediateDraw.draw(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light), pipeline);
+    }
+
+    private MeshData buildQuad(VertexFormat format, PoseStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        Matrix4f matrix = matrices.last().pose();
+        PoseStack.Pose entry = matrices.last();
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, format);
 
@@ -331,8 +335,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
         this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
 
-        RenderType layer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_framebuffer", pipeline);
-        Draw.flush(builder, layer);
+        return builder.buildOrThrow();
     }
 
     private VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, PoseStack.Pose entry, float nz)
