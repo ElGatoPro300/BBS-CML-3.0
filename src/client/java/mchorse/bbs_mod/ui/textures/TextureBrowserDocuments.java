@@ -171,6 +171,10 @@ public final class TextureBrowserDocuments
         editor.backgroundSupplier(() -> (float) this.browser.tools.brightness.getValue());
         editor.setBrushSize((int) this.browser.tools.brushSize.getValue());
         editor.setDocument(link, pixels, ignoreNative);
+        if (this.browser.picker != null)
+        {
+            editor.getPreviewModel().model.set(this.browser.picker.getPreviewModel());
+        }
         this.browser.tools.bind(editor);
         editor.full(this.browser.tools.canvasHost);
 

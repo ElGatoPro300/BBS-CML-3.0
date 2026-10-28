@@ -36,6 +36,9 @@ import java.util.List;
 /** Subtitle orchestration shares offscreen state and overlay placement contracts. */
 public final class UISubtitleRenderer
 {
+    private static final float RASTER_SCALE = 2F;
+    private static final float MAX_BLUR = 32F;
+
     private static Framebuffer surface()
     {
         Link link = Link.bbs("camera_subtitles");
@@ -92,8 +95,11 @@ public final class UISubtitleRenderer
             subtitle.surfaceWidth = Math.max(legacy ? 0F : (float) subtitle.clip.nativeWidth(), unitsW * subtitle.size);
             subtitle.surfaceHeight = Math.max(legacy ? 0F : (float) subtitle.clip.nativeHeight(), unitsH * subtitle.size);
             int limit = Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
-            int pixelsW = Math.max(1, Math.min(limit, (int) Math.ceil(unitsW * 2F)));
-            int pixelsH = Math.max(1, Math.min(limit, (int) Math.ceil(unitsH * 2F)));
+            /* Reserve the maximum shadow radius on a fixed texel grid, outside the placement frame. */
+            float rasterW = rasterUnits(unitsW);
+            float rasterH = rasterUnits(unitsH);
+            int pixelsW = Math.max(1, Math.min(limit, (int) (rasterW * RASTER_SCALE)));
+            int pixelsH = Math.max(1, Math.min(limit, (int) (rasterH * RASTER_SCALE)));
             Framebuffer framebuffer = surface();
             Texture texture = framebuffer.getMainTexture();
             if (texture.width != pixelsW || texture.height != pixelsH)
@@ -108,10 +114,10 @@ public final class UISubtitleRenderer
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, unitsW, 0F, unitsH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             blend();
             scope.bindSurface(framebuffer);
-            paint(batcher, font, subtitle, measured, unitsW, unitsH);
+            paint(batcher, font, subtitle, measured, rasterW, rasterH);
             batcher.flush();
             scope.restoreTarget();
             ImageOverlay overlay = subtitle.clip.layout.overlay;
@@ -122,9 +128,14 @@ public final class UISubtitleRenderer
                     subtitle.windowX, subtitle.windowY, subtitle.factor);
             }
             compose(stack, batcher, subtitle, overlay, texture,
-                unitsW * subtitle.size / subtitle.surfaceWidth, unitsH * subtitle.size / subtitle.surfaceHeight);
+                rasterW * subtitle.size / subtitle.surfaceWidth, rasterH * subtitle.size / subtitle.surfaceHeight);
             batcher.flush();
         }
+    }
+
+    private static float rasterUnits(float units)
+    {
+        return (float) Math.ceil((units + MAX_BLUR / RASTER_SCALE * 2F) * RASTER_SCALE) / RASTER_SCALE;
     }
 
     private static void paint(Batcher2D batcher, FontRenderer font, Subtitle subtitle, SubtitleTextLayout measured, float width, float height)
@@ -193,7 +204,7 @@ public final class UISubtitleRenderer
         GlUniform size = program.getUniform("TextureSize");
         if (blur != null)
         {
-            blur.set(Math.min(32F, subtitle.shadow * 2F / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
+            blur.set(Math.min(MAX_BLUR, subtitle.shadow * RASTER_SCALE / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
         }
         if (size != null)
         {

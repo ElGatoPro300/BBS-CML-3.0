@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.Framebuffer;
@@ -31,6 +32,7 @@ import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -185,7 +187,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         try
         {
-            BBSRendering.renderOffscreen(() -> super.renderBodyParts(context));
+            BBSRendering.renderOffscreen(() -> ModelOutlineRenderer.get().renderTarget(() -> super.renderBodyParts(context)));
         }
         finally
         {
@@ -273,6 +275,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
+        /* Capture while the parent's outline scope is active, even if the color draw is deferred. */
+        ModelOutlineRenderer.get().captureLayer(() ->
+        {
+            RenderSystem.setShaderTexture(0, texture.id);
+
+            return this.buildQuad(format, drawStack, color, quadXY, uvXY, overlay, light);
+        });
+
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
@@ -310,8 +320,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void drawQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
     {
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry entry = matrices.peek();
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
         gameRenderer.getLightmapTextureManager().enable();
@@ -321,6 +329,19 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         RenderSystem.bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
         RenderSystem.setShader(shader);
+
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableBlend();
+        BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
+
+        gameRenderer.getLightmapTextureManager().disable();
+        gameRenderer.getOverlayTexture().teardownOverlayColor();
+    }
+
+    private BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
@@ -342,12 +363,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
         this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
 
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-
-        gameRenderer.getLightmapTextureManager().disable();
-        gameRenderer.getOverlayTexture().teardownOverlayColor();
+        return builder.end();
     }
 
     private VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, MatrixStack.Entry entry, float nz)

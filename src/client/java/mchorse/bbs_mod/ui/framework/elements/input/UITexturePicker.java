@@ -58,6 +58,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
     public Link current;
 
     private boolean canBeClosed = true;
+    private String previewModel = "";
 
     public static UITexturePicker open(UIContext context, Link current, Consumer<Link> callback)
     {
@@ -214,6 +215,18 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         this.keys().ignoreFocus();
 
         this.markContainer().eventPropagataion(EventPropagation.BLOCK);
+    }
+
+    public UITexturePicker previewModel(String model)
+    {
+        this.previewModel = model;
+
+        return this;
+    }
+
+    public String getPreviewModel()
+    {
+        return this.previewModel;
     }
 
     public boolean isCanBeClosed()

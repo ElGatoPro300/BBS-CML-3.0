@@ -11,6 +11,12 @@ public class WatchDogProxy implements IWatchDogListener
     private List<IWatchDogListener> listeners = new ArrayList<>();
     private List<Pair<Path, WatchDogEvent>> queue = new ArrayList<>();
     private int tick;
+    private long revision;
+
+    public long getRevision()
+    {
+        return this.revision;
+    }
 
     public void register(IWatchDogListener listener)
     {
@@ -36,6 +42,7 @@ public class WatchDogProxy implements IWatchDogListener
     @Override
     public void accept(Path path, WatchDogEvent event)
     {
+        this.revision++;
         /* this.tick = 5;
 
         this.queue.add(new Pair<>(path, event)); */
