@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.replays.TrackPresentation;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -31,6 +32,17 @@ public final class UIKeyframeTrackLayout
             this.color = color;
             this.collapsed = collapsed;
         }
+
+        @Override
+        public List<UIKeyframeElement> getVisibleChildren()
+        {
+            if (!this.collapsed || !this.id.startsWith("body:")) return super.getVisibleChildren();
+
+            /* Attached body parts keep their own disclosure state when the owner's channels are folded. */
+            return this.children.stream()
+                .filter(child -> child instanceof TrackGroup group && group.id.startsWith("body:"))
+                .toList();
+        }
     }
 
     private final Map<String, Boolean> collapsed = new HashMap<>();
@@ -49,6 +61,11 @@ public final class UIKeyframeTrackLayout
     }
 
     public static List<UIKeyframeElement> arrange(List<UIKeyframeSheet> sheets, Map<String, Boolean> collapsed)
+    {
+        return arrange(sheets, collapsed, BBSSettings.editorBodyPartsCollapsed != null && BBSSettings.editorBodyPartsCollapsed.get());
+    }
+
+    public static List<UIKeyframeElement> arrange(List<UIKeyframeSheet> sheets, Map<String, Boolean> collapsed, boolean bodyPartsCollapsed)
     {
         List<UIKeyframeElement> elements = new ArrayList<>();
         Map<String, TrackGroup> groups = new LinkedHashMap<>();
@@ -73,7 +90,7 @@ public final class UIKeyframeTrackLayout
                         String name = bodyName(form, prefix);
                         IKey title = () -> name + " · " + L10n.lang("bbs.ui.forms.editor.body_part").get();
                         int color = Colors.HSVtoRGB(Math.floorMod(prefix.hashCode() * 137, 360) / 360F, 0.45F, 0.9F).getRGBColor();
-                        body = new TrackGroup(id, title, color, collapsed.getOrDefault(id, false));
+                        body = new TrackGroup(id, title, color, collapsed.getOrDefault(id, bodyPartsCollapsed));
                         groups.put(id, body);
                         container.add(body);
                     }

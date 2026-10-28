@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.data.DataParser;
+import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
 import mchorse.bbs_mod.film.project.ProjectImport;
@@ -26,7 +27,12 @@ public final class FilmProjectCheck
         Files.createDirectories(assets.resolve("textures"));
         Files.createDirectories(assets.resolve("particles"));
         Files.writeString(assets.resolve("textures/hero.png"), "fixture image");
-        Files.writeString(assets.resolve("models/hero/model.json"), "{\"texture\":\"assets:textures/hero.png\"}");
+        String expression = "query.head_yaw=90\nquery.head_pitch=0\njoystick.l_x = 1\njoystick.l_y = -1\n";
+        MapType model = new MapType();
+        model.putString("texture", "assets:textures/hero.png");
+        model.putString("initialize", expression);
+        model.putString("other_text", "value < 2 ? \"yes\" : \"no\"");
+        Files.writeString(assets.resolve("models/hero/model.json"), DataToString.toString(model, true));
         Files.writeString(assets.resolve("particles/spark.json"), "{\"texture\":\"../textures/hero.png\"}");
         MapType film = DataParser.parse("{\"model\":\"hero\",\"effect\":\"spark\",\"resolution\":{\"width\":1920,\"height\":804},\"thumbnail\":\"fixture\",\"contributors\":[{\"uuid\":\"fixture\",\"ticks\":100}]} ").asMap();
         Path archive = root.resolve("first.bbsproject");
@@ -42,6 +48,9 @@ public final class FilmProjectCheck
             Path particle = target.resolve("particles/imported_projects/first/spark.json");
             String texture = DataParser.parse(Files.readString(particle)).asMap().getString("texture");
             require(particle.getParent().resolve(texture).normalize().equals(target.resolve("textures/imported_projects/first/hero.png")), "Relative dependency was not rewritten");
+            MapType importedModel = DataParser.parse(Files.readString(target.resolve("models/imported_projects/first/hero/model.json"))).asMap();
+            require(importedModel.getString("initialize").equals(expression), "Multiline expression was changed during import");
+            require(importedModel.getString("other_text").equals(model.getString("other_text")), "Non-path text was changed during import");
             staged.commit();
         }
         FilmProjectArchive.write(root.resolve("second.bbsproject"), imported, target, "second");

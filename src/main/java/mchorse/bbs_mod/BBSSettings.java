@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
@@ -61,6 +62,8 @@ public class BBSSettings {
 	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
 	 */
 	public static ValueBoolean applyModelBoneFilters;
+    public static ValueBoneMarks poseBoneMarks;
+    public static ValueBoolean poseBonesFilterMarked;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -166,6 +169,7 @@ public class BBSSettings {
 	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
 	public static ValueBoolean editorTrackLines;
+    public static ValueBoolean editorBodyPartsCollapsed;
 	public static ValueInt editorTrackWidth;
 	public static ValueInt keyframeDefaultShape;
 	public static ValueInt editorPreviewSizeMode;
@@ -461,10 +465,16 @@ public class BBSSettings {
 		forceQwerty = builder.getBoolean("force_qwerty", false);
 		freezeModels = builder.getBoolean("freeze_models", false);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
+        poseBoneMarks = new ValueBoneMarks("pose_bone_marks");
+        poseBoneMarks.invisible();
+        builder.register(poseBoneMarks);
+        poseBonesFilterMarked = builder.getBoolean("pose_bones_filter_marked", false);
+        poseBonesFilterMarked.invisible();
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
 		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
+        editorBodyPartsCollapsed = builder.getBoolean("body_parts_collapsed", false);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
 		favoriteColors = new ValueColors("favorite_colors");

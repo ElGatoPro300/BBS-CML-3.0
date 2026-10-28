@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -23,9 +24,15 @@ import java.util.function.Predicate;
 public class UITextureEditor extends UIPixelsEditor
 {
     private Link texture;
+    private final ModelForm previewModel = new ModelForm();
     private Consumer<Link> saveCallback;
     private Consumer<Link> renameCallback;
     private Predicate<Link> saveTargetAllowed = (link) -> true;
+
+    public ModelForm getPreviewModel()
+    {
+        return this.previewModel;
+    }
 
     public void openSaveOverlay()
     {
