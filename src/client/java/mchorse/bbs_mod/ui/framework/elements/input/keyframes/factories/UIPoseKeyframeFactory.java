@@ -67,7 +67,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             {
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
-                this.poseEditor.setPose(keyframe.getValue(), "");
+                this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
                 this.poseEditor.fillGroups(bones, false);
                 this.poseEditor.color.setVisible(false);
                 this.poseEditor.lighting.setVisible(false);
