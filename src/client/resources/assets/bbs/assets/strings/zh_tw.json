@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "3D 小工具、變換手柄和吸附選項",
     "bbs.config.gizmos.trackball_sensitivity": "軌跡球靈敏度",
     "bbs.config.gizmos.trackball_sensitivity-comment": "游標每移動一像素時軌跡球旋轉的速度",
+    "bbs.config.iris_improvements.mob_piece_sorting": "依部件對半透明生物排序",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "開啟（預設）：半透明生物會被拆分為部件，與其他柔性形態一起排序，從而與它們正確混合。關閉：生物只在自身內部排序。",
     "bbs.config.iris_improvements.noshading_opaque_forms": "不透明表格上沒有陰影",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "啟用（預設）後，即使在 100% 不透明度（普通無陰影外觀）下，形狀和姿勢上的「無陰影」切換也會繞過著色器照明並打包陰影。停用後，「無著色」僅在不透明度低於 100% 時啟動（舊行為）。",
     "bbs.config.iris_improvements.shader_shadow_dither": "着色器阴影抖动（实验）",

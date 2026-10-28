@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "3D gizmos, çevirmə tutacaqları və snapping üçün seçimlər",
     "bbs.config.gizmos.trackball_sensitivity": "Trackball həssaslığı",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Sərbəst fırlanan sfera (trackball) kursor hərəkətinin hər pikselinə nə qədər sürətlə fırlanır",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Şəffaf mobları hissələrə görə sırala",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Aktiv (defolt): şəffaf mob digər yumşaq formlarla birlikdə sıralanan hissələrə bölünür, beləliklə onlarla düzgün qarışır. Deaktiv: mob yalnız öz daxilində sıralanır.",
     "bbs.config.model_blocks.click": "Kliklənə bilən",
     "bbs.config.model_blocks.click-comment": "Model bloklarının model blok paneli redaktorunda üzərlərinə kliklənərək seçilib-seçilə bilməyəcəyini müəyyən edir",
     "bbs.config.model_blocks.render_all": "Hamısını render et",

@@ -233,6 +233,8 @@ public class BBSSettings {
 	public static ValueInt softSortPieces;
 	/** Translucent mob forms sort their faces back to front (ON); OFF draws them twice, depth first, so only the nearest surface shows. */
 	public static ValueBoolean mobFaceSorting;
+	/** Translucent mob forms are sorted by pieces against the other soft forms (ON); OFF keeps the sorting inside one mob. */
+	public static ValueBoolean mobPieceSorting;
 
 	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
 	public static ValueBoolean eatingArmAnimation;
@@ -654,6 +656,7 @@ public class BBSSettings {
 		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 		mobFaceSorting = builder.getBoolean("mob_face_sorting", true);
+		mobPieceSorting = builder.getBoolean("mob_piece_sorting", true);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);

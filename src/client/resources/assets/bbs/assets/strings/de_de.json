@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "Optionen für 3D-Gizmos, Transformationsgriffe und Einrasten",
     "bbs.config.gizmos.trackball_sensitivity": "Trackball-Empfindlichkeit",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Drehgeschwindigkeit der Trackball-Kugel pro Cursor-Pixel",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Transluzente Mobs nach Teilen sortieren",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "AN (Standard): Ein transluzenter Mob wird in Teile zerlegt, die zusammen mit den anderen weichen Formen sortiert werden, damit er sich korrekt mit ihnen mischt. AUS: Der Mob wird nur in sich selbst sortiert.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Keine Schattierung auf undurchsichtigen Formen",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Wenn diese Option aktiviert ist (Standardeinstellung), umgeht der Schalter „Keine Schattierung“ bei Formen und Posen die Shader-Beleuchtung und packt Schatten, selbst bei 100 % Deckkraft (Vanille-unschattiertes Erscheinungsbild). Wenn die Option „Keine Schattierung“ deaktiviert ist, wird sie nur aktiviert, wenn die Deckkraft unter 100 % liegt (altes Verhalten).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Shader-Schatten-Dithering (experimentell)",

@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "Tùy chọn cho gizmo 3D, tay cầm biến đổi và bắt dính",
     "bbs.config.gizmos.trackball_sensitivity": "Độ nhạy Trackball",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Tốc độ xoay của Trackball trên mỗi pixel di chuyển chuột",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Sắp xếp mob trong suốt theo từng phần",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Bật (mặc định): mob trong suốt được chia thành các phần được sắp xếp cùng các form mềm khác, nhờ đó hòa trộn đúng với chúng. Tắt: mob chỉ được sắp xếp bên trong chính nó.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Không có bóng trên các hình thức mờ đục",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Khi được bật (mặc định), nút chuyển đổi Không tạo bóng trên biểu mẫu và tư thế sẽ bỏ qua ánh sáng đổ bóng và đóng gói bóng ngay cả ở độ mờ 100% (hình dạng không bóng mờ màu vani). Khi bị tắt, Không tạo bóng chỉ kích hoạt khi độ mờ dưới 100% (hành vi cũ).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Hòa sắc bóng Shader (Thử nghiệm)",

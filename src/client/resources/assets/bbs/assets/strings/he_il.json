@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "אפשרויות לגיזמו תלת-ממד, ידיות שינוי וצילום",
     "bbs.config.gizmos.trackball_sensitivity": "רגישות לכדור עקיבה",
     "bbs.config.gizmos.trackball_sensitivity-comment": "כמה מהר מסתובב כדור הסיבוב החופשי (כדור עקיבה) לכל פיקסל של תנועת הסמן",
+    "bbs.config.iris_improvements.mob_piece_sorting": "מיון מובים שקופים למחצה לפי חלקים",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "פעיל (ברירת מחדל): מוב שקוף למחצה מחולק לחלקים שממוינים יחד עם שאר הצורות הרכות, כך שהוא משתלב נכון איתן. כבוי: המוב ממוין רק בתוך עצמו.",
     "bbs.config.model_blocks.click": "ניתן ללחוץ",
     "bbs.config.model_blocks.click-comment": "האם ניתן לבחור בלוקים של מודל בעורך חלונית בלוקים של מודל על ידי לחיצה עליהם",
     "bbs.config.model_blocks.render_all": "עבד הכל",

@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "Opsi untuk gizmo 3D, pegangan transformasi, dan snap",
     "bbs.config.gizmos.trackball_sensitivity": "Sensitivitas trackball",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Kecepatan putaran trackball per piksel gerakan kursor",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Urutkan mob tembus pandang per bagian",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Aktif (default): mob tembus pandang dibagi menjadi bagian yang diurutkan bersama form lunak lainnya, sehingga bercampur dengan benar. Nonaktif: mob hanya diurutkan di dalam dirinya sendiri.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Tidak ada bayangan pada bentuk buram",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Saat diaktifkan (default), tombol No Shading pada bentuk dan pose melewati pencahayaan shader dan mengemas bayangan bahkan pada opasitas 100% (tampilan vanilla tanpa bayangan). Saat dinonaktifkan, No Shading hanya aktif ketika opacity di bawah 100% (perilaku lama).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Dithering bayangan shader (Eksperimental)",

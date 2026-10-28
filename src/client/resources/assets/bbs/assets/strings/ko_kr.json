@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "3D 기즈모, 변환 핸들 및 스냅 옵션",
     "bbs.config.gizmos.trackball_sensitivity": "트랙볼 민감도",
     "bbs.config.gizmos.trackball_sensitivity-comment": "커서 이동 픽셀당 트랙볼 회전 속도",
+    "bbs.config.iris_improvements.mob_piece_sorting": "반투명 몹을 조각 단위로 정렬",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "켜짐(기본값): 반투명 몹이 다른 소프트 폼과 함께 정렬되는 조각으로 나뉘어 올바르게 섞입니다. 꺼짐: 몹은 자기 자신 안에서만 정렬됩니다.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "불투명한 형태에는 음영이 없습니다.",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "활성화되면(기본값) 양식 및 포즈의 음영 없음 토글은 100% 불투명도(바닐라 음영 처리되지 않은 모양)에서도 셰이더 조명 및 팩 그림자를 우회합니다. 비활성화되면 음영 없음은 불투명도가 100% 미만인 경우에만 활성화됩니다(기존 동작).",
     "bbs.config.iris_improvements.shader_shadow_dither": "셰이더 그림자 디더링(실험적)",

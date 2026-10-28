@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "3D gizmos، ٹرانسفارم ہینڈلز اور اسنیپنگ کے اختیارات",
     "bbs.config.gizmos.trackball_sensitivity": "ٹریک بال کی حساسیت",
     "bbs.config.gizmos.trackball_sensitivity-comment": "کرسر کے پکسل پر ٹریک بال کی گردش کی رفتار",
+    "bbs.config.iris_improvements.mob_piece_sorting": "نیم شفاف موبز کو حصوں کے لحاظ سے ترتیب دیں",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "آن (ڈیفالٹ): نیم شفاف موب حصوں میں تقسیم ہوتا ہے جو دوسرے نرم فارمز کے ساتھ ترتیب پاتے ہیں، تاکہ وہ ان کے ساتھ درست طور پر ملے۔ آف: موب صرف اپنے اندر ترتیب پاتا ہے۔",
     "bbs.config.iris_improvements.noshading_opaque_forms": "مبہم شکلوں پر کوئی شیڈنگ نہیں۔",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "فعال ہونے پر (پہلے سے طے شدہ)، نو شیڈنگ ٹوگل فارمز اور پوز پر شیڈر لائٹنگ کو نظرانداز کرتا ہے اور شیڈو پیک کرتا ہے یہاں تک کہ 100% دھندلاپن (ونیلا غیر شیڈڈ ظاہری شکل) پر بھی۔ غیر فعال ہونے پر، کوئی شیڈنگ صرف اس وقت فعال نہیں ہوتی جب دھندلاپن 100% سے کم ہو (میراثی رویہ)۔",
     "bbs.config.iris_improvements.shader_shadow_dither": "شیڈر شیڈو ڈیتھرنگ (تجرباتی)",

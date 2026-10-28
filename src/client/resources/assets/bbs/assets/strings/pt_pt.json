@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "Opções para gizmos 3D, alças de transformação e alinhamento",
     "bbs.config.gizmos.trackball_sensitivity": "Sensibilidade do trackball",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Velocidade de rotação do trackball por píxel de movimento",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Ordenar mobs translúcidos por peças",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Ativado (predefinição): um mob translúcido é dividido em peças que são ordenadas junto com as outras formas suaves, para se misturar corretamente com elas. Desativado: o mob é ordenado apenas dentro de si próprio.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Sem sombreamento em formas opacas",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Quando ativado (padrão), a alternância Sem sombreamento em formas e poses ignora a iluminação do sombreador e compacta sombras mesmo com 100% de opacidade (aparência baunilha sem sombra). Quando desativado, Sem sombreamento só é ativado quando a opacidade está abaixo de 100% (comportamento legado).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Pontilhamento de sombra do shader (experimental)",

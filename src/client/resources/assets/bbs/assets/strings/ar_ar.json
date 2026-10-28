@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "خيارات الأدوات المساعدة ثلاثية الأبعاد ومقابض التحويل والمحاذاة",
     "bbs.config.gizmos.trackball_sensitivity": "حساسية كرة التتبع",
     "bbs.config.gizmos.trackball_sensitivity-comment": "سرعة دوران كرة التتبع لكل بكسل من حركة المؤشر",
+    "bbs.config.iris_improvements.mob_piece_sorting": "ترتيب الكائنات الشفافة حسب القطع",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "مفعّل (افتراضي): يُقسَّم الكائن الشفاف إلى قطع تُرتَّب مع بقية الأشكال الناعمة، فيمتزج معها بشكل صحيح. معطّل: يُرتَّب الكائن داخل نفسه فقط.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "لا يوجد تظليل على الأشكال غير الشفافة",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "عند التمكين (افتراضي)، فإن تبديل No Shading على النماذج والوضعيات يتجاوز إضاءة التظليل وحزم الظلال حتى عند العتامة بنسبة 100% (مظهر الفانيليا غير المظلل). عند التعطيل، يتم تنشيط No Shading فقط عندما تكون العتامة أقل من 100% (سلوك قديم).",
     "bbs.config.iris_improvements.shader_shadow_dither": "ثبات الظل في التظليل (تجريبي)",

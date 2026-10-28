@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "3D gizmo'lar, dönüştürme tutamaçları ve yakalama seçenekleri",
     "bbs.config.gizmos.trackball_sensitivity": "Trackball duyarlılığı",
     "bbs.config.gizmos.trackball_sensitivity-comment": "İmleç hareketi başına trackball dönüş hızı",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Yarı saydam mobları parçalara göre sırala",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Açık (varsayılan): yarı saydam bir mob, diğer yumuşak formlarla birlikte sıralanan parçalara bölünür; böylece onlarla doğru karışır. Kapalı: mob yalnızca kendi içinde sıralanır.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Opak formlarda gölgeleme yok",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Etkinleştirildiğinde (varsayılan), formlar ve pozlar üzerindeki Gölgeleme Yok geçişi gölgelendirici aydınlatmasını atlar ve %100 opaklıkta (vanilya gölgesiz görünüm) bile gölgeleri paketler. Devre dışı bırakıldığında Gölgeleme Yok yalnızca opaklık %100'ün altında olduğunda etkinleştirilir (eski davranış).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Gölgelendirici gölge taklidi (Deneysel)",

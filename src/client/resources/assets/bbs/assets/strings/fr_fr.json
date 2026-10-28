@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "Options pour les gizmos 3D, les poignées de transformation et le magnétisme",
     "bbs.config.gizmos.trackball_sensitivity": "Sensibilité du trackball",
     "bbs.config.gizmos.trackball_sensitivity-comment": "Vitesse de rotation du trackball par pixel de curseur",
+    "bbs.config.iris_improvements.mob_piece_sorting": "Trier les mobs translucides par pièces",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "Activé (par défaut) : un mob translucide est découpé en pièces triées avec les autres formes douces, pour se mélanger correctement avec elles. Désactivé : le mob n'est trié qu'à l'intérieur de lui-même.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Pas d'ombrage sur les formulaires opaques",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Lorsqu'elle est activée (par défaut), l'option No Shading sur les formes et les poses contourne l'éclairage du shader et regroupe les ombres même à 100 % d'opacité (apparence vanille non ombrée). Lorsqu'il est désactivé, No Shading s'active uniquement lorsque l'opacité est inférieure à 100 % (comportement hérité).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Tramage des ombres du shader (expérimental)",

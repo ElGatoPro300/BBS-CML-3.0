@@ -240,6 +240,8 @@
     "bbs.config.gizmos.tooltip": "ตัวเลือกสำหรับกิซโม 3D ด้ามจับการแปลง และการสแน็ป",
     "bbs.config.gizmos.trackball_sensitivity": "ความไวของ Trackball",
     "bbs.config.gizmos.trackball_sensitivity-comment": "ความเร็วการหมุนของ Trackball ต่อนิ้วพิกเซลของเคอร์เซอร์",
+    "bbs.config.iris_improvements.mob_piece_sorting": "จัดเรียงม็อบโปร่งแสงตามชิ้นส่วน",
+    "bbs.config.iris_improvements.mob_piece_sorting-comment": "เปิด (ค่าเริ่มต้น): ม็อบโปร่งแสงจะถูกแบ่งเป็นชิ้นส่วนที่จัดเรียงร่วมกับฟอร์มนุ่มอื่น ๆ ทำให้ผสมกับฟอร์มเหล่านั้นได้ถูกต้อง ปิด: ม็อบจะจัดเรียงภายในตัวเองเท่านั้น",
     "bbs.config.iris_improvements.noshading_opaque_forms": "ไม่มีการแรเงาในรูปแบบทึบแสง",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "เมื่อเปิดใช้งาน (ค่าเริ่มต้น) การไม่มีการแรเงาจะสลับบนแบบฟอร์มและโพสท่าจะข้ามแสงเชดเดอร์และเงาแพ็คแม้ที่ความทึบ 100% (ลักษณะที่ไม่มีการแรเงาวานิลลา) เมื่อปิดใช้งาน No Shading จะเปิดใช้งานเฉพาะเมื่อความทึบต่ำกว่า 100% (ลักษณะการทำงานแบบเดิม)",
     "bbs.config.iris_improvements.shader_shadow_dither": "การทำสีเงาของ Shader (ทดลอง)",
