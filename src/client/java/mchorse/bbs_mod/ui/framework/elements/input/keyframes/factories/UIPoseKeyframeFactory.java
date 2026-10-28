@@ -96,9 +96,15 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         if (this.getFlex().getW() > 240)
         {
-            this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
+            int headerHeight = this.scroll.getChildren(UIElement.class).getFirst().getFlex().getH();
+            int padding = Math.max(UIConstants.SCROLL_PADDING, 4);
+            int availableHeight = this.getFlex().getH() - headerHeight - UIConstants.MARGIN - padding * 2;
+
+            int bodyHeight = Math.max(UIConstants.LIST_ITEM_HEIGHT + 20, availableHeight);
+
+            this.poseEditor.groupsSearch.h(bodyHeight);
             this.poseEditor.add(UI.row(
-                UI.column(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform),
+                UI.scrollView(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform).h(bodyHeight),
                 this.poseEditor.groupsSearch
             ));
         }
