@@ -29,6 +29,8 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
@@ -45,6 +47,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -339,10 +342,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         tint.mul(this.form.color.get());
 
-        if (!picking)
-        {
-            tint.a = VanillaFormColorPass.planOf(this.form).alphaOfForm(tint.a);
-        }
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+
+        tint.a = formPlan.alphaOfForm(tint.a);
+
+        /* The effects of the color modifiers are redraws of the mob, measured in the box of the entity (none with a shader pack) */
+        ColorBounds bounds = this.mobBounds();
+        ColorPassPlan colors = VanillaFormColorPass.effectsOf(formPlan, bounds);
 
         boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
 
@@ -359,7 +365,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form));
+                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds);
 
             if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
             {
@@ -368,7 +374,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form)));
+            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds));
     }
 
     /**
@@ -455,13 +461,63 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         Pose poseOverlay,
         Link texture,
         boolean dragon,
-        GlintTable glint
+        GlintTable glint,
+        ColorPassPlan colors,
+        ColorBounds bounds
     )
     {}
 
+    /** The box of the entity on the ground of the form: what the masks of the color effects that are relative to the form measure against. */
+    private ColorBounds mobBounds()
+    {
+        double half = this.entity == null ? 0.5D : this.entity.getWidth() / 2D;
+        double height = this.entity == null ? 1D : this.entity.getHeight();
+
+        return new ColorBounds(-half, 0D, -half, half, height, half);
+    }
+
     private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers)
     {
-        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+        this.renderEntity(draw, consumers, draw.light());
+    }
+
+    private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers, int light)
+    {
+        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, light);
+    }
+
+    /**
+     * The mob once per pass of the color effects, each with the program of the effect (the layers of the mob are drawn with the BBS model
+     * shader, which takes the layer uniforms); with no effect it is the one draw there always was.
+     *
+     * @param first    the flag that makes the first layer of a draw bind the texture of the form again
+     * @param program  the program the layers of the pass are drawn with, read by the hook of the draw
+     */
+    private void renderEffects(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program)
+    {
+        Color base = draw.tint() == null ? Color.white() : draw.tint();
+
+        VanillaFormColorPass.run(draw.colors(), draw.bounds(), draw.stack(), base, draw.light(), (selected, shade, illumination) ->
+        {
+            program[0] = VanillaFormColorPass.shaderOf(selected);
+            first.bool = false;
+
+            if (program[0] != null || draw.tint() != null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            }
+
+            try
+            {
+                this.renderEntity(draw, consumers, illumination);
+                consumers.draw();
+            }
+            finally
+            {
+                program[0] = null;
+                consumers.setSubstitute(null);
+            }
+        });
     }
 
     /**
@@ -522,6 +578,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* Whether the faces of a translucent mob are sorted; otherwise a first pass writes only its depth, and the color pass shows the nearest surface. */
         boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
         boolean[] depthOnly = new boolean[1];
+        ShaderProgram[] effect = new ShaderProgram[1];
 
         if (picking != null)
         {
@@ -546,6 +603,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     this.bindTexture(draw.texture());
 
                     first.bool = true;
+                }
+
+                if (effect[0] != null)
+                {
+                    RenderSystem.enableBlend();
+                    RenderSystem.setShader(() -> effect[0]);
                 }
 
                 if (translucent)
@@ -648,7 +711,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
                 else
                 {
-                    this.renderEntity(draw, consumers);
+                    if (picking == null && !draw.colors().isEmpty())
+                    {
+                        this.renderEffects(draw, consumers, first, effect);
+                    }
+                    else
+                    {
+                        this.renderEntity(draw, consumers);
+                    }
 
                     if (draw.glint() != null)
                     {
