@@ -238,8 +238,18 @@ public final class ModelFormDrawPipeline
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
-            GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+            Runnable glint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+
+            /* A BOBJ mesh (an emoticon) can give the Form mapping to the glint of a shader pack as the UV of its rest pose */
+            if (model.model instanceof BOBJModel)
+            {
+                GlintModelPass.supportingFormUv(glint);
+            }
+            else
+            {
+                glint.run();
+            }
         };
     }
 

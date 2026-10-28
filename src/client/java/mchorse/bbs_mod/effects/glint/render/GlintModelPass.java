@@ -54,8 +54,38 @@ import java.util.function.Supplier;
  */
 public final class GlintModelPass
 {
+    private static boolean formUv;
+    private static boolean formUvSupported;
+
     private GlintModelPass()
     {}
+
+    /**
+     * Marks the draw that follows as one of a form that writes the position of its vertices as UV when {@link #isFormUv()} asks (the
+     * rest keep the UV they have, sized by the texture). Run the call to {@link #render} inside it.
+     */
+    public static void supportingFormUv(Runnable draw)
+    {
+        formUvSupported = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            formUvSupported = false;
+        }
+    }
+
+    /**
+     * @return whether the glint being drawn is the layer of the game (a shader pack's program) with the Form mapping: the form
+     *         should give the position of each vertex, projected on its face, as its UV (see ModelVAOData#withFormUv)
+     */
+    public static boolean isFormUv()
+    {
+        return formUv;
+    }
 
     /**
      * Draws the glints of the table.
@@ -171,7 +201,9 @@ public final class GlintModelPass
     private static void vanilla(GlintStyle style, GlintFamily family, float opacity, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
         /* The program of a pack reads the UV as it comes, so the size of the pattern is put right for the texture (see GlintUvScale) */
-        GlintStyle sized = GlintUvScale.scaled(style, modelTexture);
+        boolean form = formUvSupported && style.mapping() == GlintMapping.FORM;
+        /* The Form mapping is given by the UV the form writes; the size of the UV mapping is estimated from the texture */
+        GlintStyle sized = form ? style : GlintUvScale.scaled(style, modelTexture);
 
         Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
 
@@ -182,7 +214,16 @@ public final class GlintModelPass
             RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family));
 
-            ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
+            formUv = form;
+
+            try
+            {
+                ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
+            }
+            finally
+            {
+                formUv = false;
+            }
         }
     }
 

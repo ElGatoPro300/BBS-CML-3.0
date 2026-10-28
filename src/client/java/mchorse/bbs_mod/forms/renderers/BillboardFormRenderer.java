@@ -263,8 +263,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     /** The glint of the modifier over the image: the quad drawn again with the glint program, limited by the alpha of the image. */
     private void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, float[] quadXY, float[] uvXY, int overlay, int light)
     {
-        GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light, (program, tint, illumination) ->
-            this.drawGlintQuad(program, drawStack, quadXY, uvXY, overlay, illumination));
+        GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light, (program, tint, illumination) ->
+            this.drawGlintQuad(program, drawStack, quadXY, uvXY, overlay, illumination)));
     }
 
     /** One glint pass: no texture of the form is bound and the blend is the one the glint pass set. */
@@ -281,14 +281,17 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         VertexFormat format = program.get().getFormat();
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
+        /* The Form mapping under a shader pack: the position on the quad (the plane of the face) is the UV, two units per block */
+        boolean formUv = GlintModelPass.isFormUv();
+
         for (int i : FRONT)
         {
-            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, 1F);
         }
 
         for (int i : BACK)
         {
-            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, -1F);
         }
 
         BufferRenderer.drawWithGlobalProgram(builder.end());

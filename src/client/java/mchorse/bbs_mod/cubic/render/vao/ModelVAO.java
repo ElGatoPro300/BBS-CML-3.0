@@ -19,6 +19,9 @@ public class ModelVAO implements IModelVAO
     private int[] pieceFirst = new int[0];
     private int[] pieceCount = new int[0];
     private float[] pieceCenters = new float[0];
+    /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
+    private ModelVAOData formUvSource;
+    private ModelVAO formUv;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -33,6 +36,11 @@ public class ModelVAO implements IModelVAO
     {
         GL30.glDeleteVertexArrays(this.vao);
         GL30.glDeleteVertexArrays(this.vao2);
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+        }
     }
 
     public void upload(ModelVAOData data)
@@ -93,6 +101,30 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(3);
 
         this.count = data.vertices().length / 3;
+    }
+
+    /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
+    public ModelVAO keepFormUvSource(ModelVAOData data)
+    {
+        this.formUvSource = data;
+
+        return this;
+    }
+
+    /** @return the VAO with the positions as UV (the Form mapping of the glint), or this one when it keeps no data */
+    public ModelVAO formUv()
+    {
+        if (this.formUvSource == null)
+        {
+            return this;
+        }
+
+        if (this.formUv == null)
+        {
+            this.formUv = new ModelVAO(this.formUvSource.withFormUv());
+        }
+
+        return this.formUv;
     }
 
     public void setPieces(int[] first, int[] count, float[] centers)

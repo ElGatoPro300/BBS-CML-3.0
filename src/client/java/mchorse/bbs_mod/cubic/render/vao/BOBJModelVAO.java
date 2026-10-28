@@ -7,6 +7,7 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -48,6 +49,8 @@ public class BOBJModelVAO
     public int texCoordBuffer;
     public int tangentBuffer;
     private int colorBuffer;
+    /* The rest-pose positions as UV (the Form mapping of the glint under a shader pack), uploaded on first use */
+    private int formUvBuffer;
 
     private float[] tmpVertices;
     private float[] tmpNormals;
@@ -143,8 +146,30 @@ public class BOBJModelVAO
     /**
      * Clean up resources which were used by this  
      */
+    /**
+     * The rest-pose positions of the mesh, projected on the plane of the dominant axis of their normals, as UV: all the limbs share
+     * the space of the armature, so the pattern is one mask over them, attached to the mesh (it does not follow the pose).
+     */
+    private int formUvBuffer()
+    {
+        if (this.formUvBuffer == 0)
+        {
+            this.formUvBuffer = GL30.glGenBuffers();
+
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.formUvBuffer);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, ModelVAOData.formUv(this.data.posData, this.data.normData), GL15.GL_STATIC_DRAW);
+        }
+
+        return this.formUvBuffer;
+    }
+
     public void delete()
     {
+        if (this.formUvBuffer != 0)
+        {
+            GL15.glDeleteBuffers(this.formUvBuffer);
+        }
+
         if (this.gpuSkinning != null)
         {
             this.gpuSkinning.delete();
@@ -534,7 +559,7 @@ public class BOBJModelVAO
 
         if (positionTexture)
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, GlintModelPass.isFormUv() ? this.formUvBuffer() : this.texCoordBuffer);
             GL30.glVertexAttribPointer(Attributes.COLOR, 2, GL30.GL_FLOAT, false, 0, 0);
             GL30.glEnableVertexAttribArray(Attributes.COLOR);
         }

@@ -164,14 +164,14 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
     private void drawGlint(GlintTable glint, float opacity, ModelVAO data, MatrixStack drawStack, int maskTexture, int light, int overlay)
     {
-        GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
+        GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
         {
             GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
             gameRenderer.getLightmapTextureManager().enable();
-            ModelVAORenderer.render(program.get(), data, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);
+            ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? data.formUv() : data, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);
             gameRenderer.getLightmapTextureManager().disable();
-        });
+        }));
     }
 
     private void drawModel(Supplier<ShaderProgram> shader, ModelVAO data, MatrixStack matrices, float r, float g, float b, float a, int light, int overlay)
