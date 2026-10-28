@@ -21,7 +21,10 @@ import java.util.function.Consumer;
  */
 public class UIModifierList extends UIList<Modifier>
 {
+    private static final int DOT_SIZE = 4;
+    private static final int DOT_GAP = 6;
     private static final int ICON_GAP = 4;
+    private static final int DISABLED_ICON = 0x66FFFFFF;
     private static final int TEXT_INSET = 4;
 
     private ModifierStack stack;
@@ -76,13 +79,17 @@ public class UIModifierList extends UIList<Modifier>
         IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(element.getType());
         Icon icon = descriptor == null ? Icons.MORE : descriptor.getIcon();
 
-        /* The icon of the type starts the row; its tint tells whether the modifier is enabled */
-        context.batcher.icon(icon, dotColor, x + TEXT_INSET, midY - icon.h / 2);
+        /* The icon of the type starts the row with its own colors (dimmed when the modifier is off), then the dot of its state */
+        context.batcher.icon(icon, enabled ? Colors.WHITE : DISABLED_ICON, x + TEXT_INSET, midY - icon.h / 2);
+
+        int dotX = x + TEXT_INSET + icon.w + ICON_GAP;
+
+        context.batcher.box(dotX, midY - DOT_SIZE / 2, dotX + DOT_SIZE, midY + DOT_SIZE / 2, dotColor);
 
         String type = element.getType().toString();
         String id = element.instanceId.get();
         String shortId = id.length() > 8 ? id.substring(0, 8) : id;
-        int textX = x + TEXT_INSET + icon.w + ICON_GAP;
+        int textX = dotX + DOT_SIZE + DOT_GAP;
         int textY = y + (rowH - context.batcher.getFont().getHeight()) / 2;
         int typeColor = hover ? Colors.HIGHLIGHT : Colors.WHITE;
         int idColor = hover ? Colors.LIGHTER_GRAY : Colors.GRAY;
