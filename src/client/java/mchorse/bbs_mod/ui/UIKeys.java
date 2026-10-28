@@ -1183,6 +1183,9 @@ public class UIKeys
     public static final IKey PANELS_PARTICLES = L10n.lang("bbs.ui.panels.particles");
     public static final IKey PANELS_SAVED_NOTIFICATION = L10n.lang("bbs.ui.panels.saved-notification");
     public static final IKey PANELS_UI_CREATOR = L10n.lang("bbs.ui.panels.ui_creator");
+    public static final IKey POSE_BONES_FILTER_MARKED_TOOLTIP = L10n.lang("bbs.ui.pose.bones.filter_marked_tooltip");
+    public static final IKey POSE_BONES_MARK_TOOLTIP = L10n.lang("bbs.ui.pose.bones.mark_tooltip");
+    public static final IKey POSE_BONES_EMPTY = L10n.lang("bbs.ui.pose.bones.empty");
     public static final IKey POSE_CONTEXT_APPLY = L10n.lang("bbs.ui.pose.context.apply");
     public static final IKey POSE_CONTEXT_COPY = L10n.lang("bbs.ui.pose.context.copy");
     public static final IKey POSE_CONTEXT_FIX = L10n.lang("bbs.ui.pose.context.fix");

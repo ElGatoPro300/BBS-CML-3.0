@@ -14,3 +14,13 @@ Adapt imported client classes and regression fixtures to the exact APIs in the l
 - GPU checks with shaders disabled and the Complementary pipeline loaded passed for screen clips, panel/scroll isolation, per-bone materials, interpolation curves and export overlays. Reviewed interpolation and translated portrait export captures. Logs and temporary fixtures are in ignored build/merge-26.1-check.
 
 These are representative client/GPU checks rather than an exhaustive world or shader-pack compatibility test. Leave the merge uncommitted until requested.
+
+## Master parity follow-up (2026-10-28)
+
+The user approved committing each verified merge and continuing the hierarchy 1.21.4 -> 1.21.11 -> 26.1 -> 26.2 -> 26.3. That approval supersedes earlier instructions in this plan to leave the merge uncommitted.
+
+Reuse the existing native adapters rather than introducing another rendering backend. Resolve export snapshots with ProviderProjectAssets and the native Minecraft dispatcher. Framebuffer composites retain native pipelines, MeshData ownership, PoseStack geometry, isolated child outline targets and supplier-based outline capture. Retained outline layers use ShaderDrawScope for projection/dynamic uniform blocks. Framebuffer deletion and outline depth copy keep Minecraft's cached bindings synchronized. Subtitles retain fixed raster padding with the native deferred GUI painter.
+
+Preserve the target Gradle setup and Minecraft 26.1/Java 25 APIs. Validate full build/remap, standalone archive and bone mark checks, native screen/shadow stability, framebuffer outline combinations with and without Complementary shaders, and combined native GUI state/opacity checks. Temporary launch configuration, logs, classpaths and captures live under ignored build/merge261. Historical fixtures retain their original-version APIs unless selected for this port.
+
+Verification completed: full build/remap and all five selected fixtures pass. Screen checks include 720p through 4K, 306 fractional shadow changes per shader mode, and projected framebuffer gizmos. All 32 outline combinations pass across vanilla/Complementary. Native GUI checks report checkmark brightness 76/255 and pass undo, filtering, folding, persistence and 22 rendered locales. Language parity and import organization pass. Complementary logs an unknown BIOME_SULFUR_CAVES expression, but its pipeline loads and both shader checks pass; this is not an exhaustive shader-pack compatibility test.

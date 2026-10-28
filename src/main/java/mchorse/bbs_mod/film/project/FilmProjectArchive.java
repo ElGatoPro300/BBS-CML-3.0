@@ -40,6 +40,11 @@ public final class FilmProjectArchive
 
     public static void write(Path destination, MapType film, Path assets, String name) throws IOException
     {
+        write(destination, film, ProjectAssetSource.directory(assets), name);
+    }
+
+    public static void write(Path destination, MapType film, ProjectAssetSource assets, String name) throws IOException
+    {
         Set<String> files = new ProjectDependencies(assets).collect(film);
         MapType manifest = new MapType();
         manifest.putString("format", "bbs-film-project");
@@ -61,11 +66,18 @@ public final class FilmProjectArchive
                 long total = 0L;
                 for (String file : files.stream().sorted().toList())
                 {
-                    Path path = ProjectPaths.resolve(assets, file);
-                    total += Files.size(path);
-                    if (total > MAX_TOTAL) throw new IOException("Project exceeds archive size limit");
                     zip.putNextEntry(new ZipEntry("assets/" + file));
-                    Files.copy(path, zip);
+                    try (InputStream input = assets.open(file))
+                    {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = input.read(buffer)) != -1)
+                        {
+                            total += count;
+                            if (total > MAX_TOTAL) throw new IOException("Project exceeds archive size limit");
+                            zip.write(buffer, 0, count);
+                        }
+                    }
                     zip.closeEntry();
                 }
             }

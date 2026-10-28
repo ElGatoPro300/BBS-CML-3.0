@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
@@ -71,6 +72,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     private final List<TextureEntry> entries = new ArrayList<>();
     private TextureSort sort = TextureSort.NAME;
     private String query = "";
+    private long assetRevision = -1L;
 
     public UITextureBrowser(UITexturePicker picker)
     {
@@ -611,6 +613,14 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     public void refreshEntries()
     {
+        this.refreshEntries(false);
+    }
+
+    private void refreshEntries(boolean preserveView)
+    {
+        List<Link> selected = this.grid.getSelected().stream().map(TextureEntry::link).toList();
+        double scroll = this.grid.scroll.getScroll();
+
         this.entries.clear();
 
         if (this.currentPath.source.isEmpty())
@@ -640,7 +650,31 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         }
 
         this.entries.sort(this.sort::compare);
-        this.grid.scroll.setScroll(0);
+        if (preserveView)
+        {
+            this.grid.clearSelection();
+            this.info.set(null);
+            for (TextureEntry entry : this.entries)
+            {
+                if (selected.contains(entry.link()))
+                {
+                    this.grid.select(entry, true);
+                }
+            }
+        }
+        this.grid.scroll.setScroll(preserveView ? scroll : 0D);
+    }
+
+    public void refreshResources()
+    {
+        long revision = BBSResources.getAssetRevision();
+
+        if (revision != this.assetRevision && !this.isCurrentTabEditor())
+        {
+            this.assetRevision = revision;
+            this.refreshEntries(true);
+            this.tree.refresh();
+        }
     }
 
     public void pickTexture(Link link)
@@ -704,6 +738,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     @Override
     public void render(UIContext context)
     {
+        this.refreshResources();
         TextureBrowserRenderer.renderBackground(this, context);
         super.render(context);
     }

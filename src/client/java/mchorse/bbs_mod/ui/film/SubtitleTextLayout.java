@@ -45,7 +45,7 @@ public record SubtitleTextLayout(List<String> lines, float textWidth, float text
         }
         float imageHeight = image == null ? 0F : Math.max(font.getHeight(), subtitle.lineHeight) * subtitle.imageScale;
         float imageWidth = image == null ? 0F : image.width * imageHeight / image.height;
-        float padding = Math.max(5F, subtitle.backgroundOffset + subtitle.shadow + 1F);
+        float padding = Math.max(5F, subtitle.backgroundOffset + 1F);
         return new SubtitleTextLayout(List.copyOf(lines), width, height, image, imageWidth, imageHeight,
             width + (imageHeight > 0F ? imageWidth + 6F : 0F), Math.max(height, imageHeight), padding);
     }

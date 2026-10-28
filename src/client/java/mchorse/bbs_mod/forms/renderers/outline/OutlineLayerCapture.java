@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -17,7 +20,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.nio.IntBuffer;
 
-/** Draws a layer's existing vertices into the mask without consuming its BuiltBuffer. */
+/** Draws a layer's existing vertices into the mask without consuming its MeshData. */
 final class OutlineLayerCapture implements AutoCloseable
 {
     private int vao;
@@ -57,11 +60,9 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
-        ModelVAORenderer.setupUniforms(new PoseStack(), shader);
-        GlStateManager._glUseProgram(shader.getProgramId());
-
-        try
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()), false))
         {
+            ModelVAORenderer.setupUniforms(new PoseStack(), shader);
             if (parameters.mode() == VertexFormat.Mode.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
@@ -71,10 +72,6 @@ final class OutlineLayerCapture implements AutoCloseable
             {
                 GL11.glDrawArrays(toGlMode(parameters.mode()), 0, parameters.vertexCount());
             }
-        }
-        finally
-        {
-            GlStateManager._glUseProgram(0);
         }
     }
 
