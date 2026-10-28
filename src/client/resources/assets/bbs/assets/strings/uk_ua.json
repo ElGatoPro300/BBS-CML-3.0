@@ -3,6 +3,8 @@
     "bbs.config.appearance.apply_model_bone_filters-comment": "Якщо увімкнено, конфіг моделі ховає disabledBones і застосовує picking_overrides у редакторі форм (наприклад torso гравця → low_body). Вимкніть, щоб вибирати всі кістки, зокрема body і torso.",
     "bbs.config.appearance.auto_spectator_in_editors": "Автоматичний режим спостерігача в редакторі фільмів",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Поки відкрито редактор фільмів, ви переключені в режим спостерігача, щоб ваше тіло не стикалося із записами. Після виходу з редактора або BBS попередній режим гри відновлюється. Керування актором тимчасово повертає ігровий режим. Інші меню ніколи не змінюють режим гри.",
+    "bbs.config.appearance.body_parts_collapsed": "Згортати частини тіла за замовчуванням",
+    "bbs.config.appearance.body_parts_collapsed-comment": "Нові групи доріжок частин тіла спочатку згорнуті. Запам’ятовані стани згортання зберігаються.",
     "bbs.config.appearance.click_sound": "Звук клацання мишею",
     "bbs.config.appearance.click_sound-comment": "Якщо ця опція увімкнена, то звук клацання буде програватись як з ББС Студії",
     "bbs.config.appearance.clip_auto_name": "Автоматична назва кліпу",

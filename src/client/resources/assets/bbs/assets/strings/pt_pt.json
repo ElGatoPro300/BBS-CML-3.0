@@ -3,6 +3,8 @@
     "bbs.config.appearance.apply_model_bone_filters-comment": "Quando ativado, a config do modelo oculta disabledBones e remapeia picking_overrides no editor de formas (por exemplo torso do jogador para low_body). Desative para selecionar todos os ossos, incluindo body e torso.",
     "bbs.config.appearance.auto_spectator_in_editors": "Espectador automático no editor de filmes",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Enquanto o editor de filmes está aberto, passas para o modo Espectador, para que o teu corpo não colida com os replays. Sair do editor ou do BBS repõe o modo de jogo anterior. Controlar um ator volta temporariamente a um modo jogável. Os outros menus nunca alteram o modo de jogo.",
+    "bbs.config.appearance.body_parts_collapsed": "Recolher partes do corpo por predefinição",
+    "bbs.config.appearance.body_parts_collapsed-comment": "Os novos grupos de pistas de partes do corpo aparecem recolhidos. Os estados de recolhimento memorizados são preservados.",
     "bbs.config.appearance.click_sound": "Sons de clique",
     "bbs.config.appearance.click_sound-comment": "Ao habilitar essa opção, os cliques nos botões reproduzirão o som de efeito de clique personalizado do BBS Studio",
     "bbs.config.appearance.clip_auto_name": "Nome automático de clips",

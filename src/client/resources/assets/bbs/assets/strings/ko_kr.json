@@ -3,6 +3,8 @@
     "bbs.config.appearance.apply_model_bone_filters-comment": "켜면 모델 설정이 폼 편집기에서 disabledBones를 숨기고 picking_overrides를 적용합니다(예: 플레이어 torso → low_body). body와 torso를 포함해 모든 본을 선택하려면 끄세요.",
     "bbs.config.appearance.auto_spectator_in_editors": "필름 편집기 자동 관전 모드",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "필름 편집기가 열려 있는 동안 관전 모드로 전환되어 몸이 리플레이와 충돌하지 않습니다. 편집기나 BBS를 나가면 이전 게임 모드로 복원됩니다. 액터를 조종하는 동안에는 일시적으로 플레이 가능한 모드로 돌아갑니다. 다른 메뉴는 게임 모드를 바꾸지 않습니다.",
+    "bbs.config.appearance.body_parts_collapsed": "신체 부위를 기본적으로 접기",
+    "bbs.config.appearance.body_parts_collapsed-comment": "새 신체 부위 트랙 그룹은 접힌 상태로 시작합니다. 기억된 접기 상태는 유지됩니다.",
     "bbs.config.appearance.click_sound": "클릭 사운드",
     "bbs.config.appearance.click_sound-comment": "이 옵션을 활성화하면 버튼 클릭으로 BBS Studio의 맞춤형 클릭 사운드 효과가 재생됩니다",
     "bbs.config.appearance.clip_auto_name": "클립 자동 이름 지정",
