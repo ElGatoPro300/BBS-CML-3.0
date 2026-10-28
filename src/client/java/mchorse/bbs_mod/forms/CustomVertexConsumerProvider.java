@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
-import mchorse.bbs_mod.forms.renderers.mob.MobCuboidFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 
@@ -118,11 +117,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
             if (apply != null)
             {
-                return MobCuboidFilter.gate(apply);
+                return apply;
             }
         }
 
-        return MobCuboidFilter.gate(buffer);
+        return buffer;
     }
 
     public void draw()

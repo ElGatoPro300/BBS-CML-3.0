@@ -118,20 +118,12 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         this.modelView.set(modelView);
-        MobCuboidFilter.replaying(true);
 
-        try
+        for (int i = 0; i < this.order.size(); i++)
         {
-            for (int i = 0; i < this.order.size(); i++)
-            {
-                VertexConsumer real = this.order.get(i);
+            VertexConsumer real = this.order.get(i);
 
-                this.recorders.get(real).replay(real, this.modelView, this.center);
-            }
-        }
-        finally
-        {
-            MobCuboidFilter.replaying(false);
+            this.recorders.get(real).replay(real, this.modelView, this.center);
         }
 
         this.recorders.clear();

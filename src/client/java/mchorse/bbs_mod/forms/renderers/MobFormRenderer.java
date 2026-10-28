@@ -24,7 +24,7 @@ import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
-import mchorse.bbs_mod.forms.renderers.mob.MobCuboidFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
@@ -78,6 +78,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
@@ -369,7 +370,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds);
+                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1);
 
             if (this.deferPieces(draw))
             {
@@ -383,7 +384,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds));
+            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1));
     }
 
     /**
@@ -446,19 +447,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
     }
 
-    /** The queued draw of a piece of a translucent mob: the cuboid it draws, or what is not a cuboid, is the one of the filter. */
-    private void replayFiltered(MobDraw draw, MobCuboidFilter filter)
-    {
-        try (MobCuboidFilter ignored = filter.open())
-        {
-            this.replay(draw);
-        }
-    }
-
     /**
      * Queues a translucent mob as one entry per cuboid, each sorted by its own distance, plus one for what is not a cuboid, so its
-     * parts are blended in the right order against the other soft forms and not only against each other. Every entry draws the
-     * whole mob through its filter (the animation is the same each time), so the color effects and the glint go with it.
+     * parts are blended in the right order against the other soft forms and not only against each other. The mob is drawn once, into
+     * a capture; every entry replays the vertices of its piece through the draw of the mob, so the tint, the color effects and the
+     * glint apply to it as to the whole mob.
      *
      * @return whether it was queued; otherwise (the setting is off, or it is not a sorted translucent mob) the caller queues it whole
      */
@@ -472,35 +465,70 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return false;
         }
 
-        MobCuboidFilter probe = MobCuboidFilter.probe();
+        MobCapture capture = new MobCapture();
 
-        try (MobCuboidFilter ignored = probe.open())
+        try (MobCapture ignored = capture.open())
         {
-            this.withEntityState(draw, () -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), probe.provider(), draw.light()));
+            this.withEntityState(draw, () -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), capture.provider(), draw.light()));
         }
 
-        if (probe.cuboidCount() == 0)
+        if (capture.cuboidCount() == 0)
         {
+            capture.recycle();
+
             return false;
         }
 
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-        float alpha = draw.tint().a;
+        boolean rest = capture.has(-1);
+        double[] distances = new double[capture.cuboidCount()];
+        int entries = rest ? 1 : 0;
 
-        for (int i = 0; i < probe.cuboidCount(); i++)
+        for (int i = 0; i < distances.length; i++)
         {
-            double distance = probe.distanceSq(i, modelView);
-            MobCuboidFilter piece = MobCuboidFilter.piece(i);
+            distances[i] = capture.distanceSq(i, modelView);
+            entries += distances[i] >= 0D ? 1 : 0;
+        }
 
-            if (distance >= 0D)
+        capture.retain(entries);
+
+        for (int i = 0; i < distances.length; i++)
+        {
+            if (distances[i] >= 0D)
             {
-                SoftFlatDraw.tryDefer(alpha, draw.ui(), false, true, () -> distance, () -> this.replayFiltered(draw, piece));
+                double distance = distances[i];
+
+                this.deferPiece(draw, capture, i, () -> distance);
             }
         }
 
-        SoftFlatDraw.tryDefer(alpha, draw.ui(), false, true, () -> SoftFlatDraw.eyeDistanceSq(draw.stack()), () -> this.replayFiltered(draw, MobCuboidFilter.rest()));
+        if (rest)
+        {
+            this.deferPiece(draw, capture, -1, () -> SoftFlatDraw.eyeDistanceSq(draw.stack()));
+        }
 
         return true;
+    }
+
+    private void deferPiece(MobDraw draw, MobCapture capture, int piece, DoubleSupplier distance)
+    {
+        MobDraw entry = draw.withPiece(capture, piece);
+        boolean queued = SoftFlatDraw.tryDefer(draw.tint().a, draw.ui(), false, true, distance, () ->
+        {
+            try
+            {
+                this.replay(entry);
+            }
+            finally
+            {
+                capture.release();
+            }
+        });
+
+        if (!queued)
+        {
+            capture.release();
+        }
     }
 
     /**
@@ -509,6 +537,28 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      */
     private void withEntityState(MobDraw draw, Runnable body)
     {
+        if (draw.capture() != null)
+        {
+            /* A piece of a captured mob replays vertices: there is no entity to pose, only the matrix of the draw */
+            draw.stack().push();
+
+            try
+            {
+                if (draw.dragon())
+                {
+                    draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                }
+
+                body.run();
+            }
+            finally
+            {
+                draw.stack().pop();
+            }
+
+            return;
+        }
+
         LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
         FormRenderingContext picking = draw.picking();
         Runnable restoreState = null;
@@ -604,9 +654,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         boolean dragon,
         GlintTable glint,
         ColorPassPlan colors,
-        ColorBounds bounds
+        ColorBounds bounds,
+        MobCapture capture,
+        int piece
     )
-    {}
+    {
+        /** The same draw replaying the vertices of one piece of {@code capture}: a cuboid, or -1 for what is not a cuboid */
+        private MobDraw withPiece(MobCapture capture, int piece)
+        {
+            return new MobDraw(this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint, this.depthWrite, this.ui,
+                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, this.colors, this.bounds, capture, piece);
+        }
+    }
 
     /** The box of the entity on the ground of the form: what the masks of the color effects that are relative to the form measure against. */
     private ColorBounds mobBounds()
@@ -624,8 +683,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers, int light)
     {
-        /* Every draw of the mob goes through its cuboids from the first */
-        MobCuboidFilter.restart();
+        if (draw.capture() != null)
+        {
+            draw.capture().replay(consumers, draw.piece(), draw.light(), light, true);
+
+            return;
+        }
 
         MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, light);
     }

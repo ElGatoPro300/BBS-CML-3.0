@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.forms.renderers.mob.MobCuboidFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
@@ -94,23 +94,22 @@ public class ModelPartMixin implements MobModelPart
         original.call(part, entry, MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
     }
 
-    /** Lets a filter pick which cuboids of a mob a draw writes (see MobCuboidFilter), so a translucent mob can be queued by cuboid. */
+    /** Tells a capture where each cuboid of a mob starts and ends (see MobCapture), so a translucent mob can be queued by cuboid. */
     @WrapOperation(
         method = "renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart$Cuboid;renderCuboid(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V")
     )
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
+        MobCapture.cuboidStart();
+
         try
         {
-            if (MobCuboidFilter.begin())
-            {
-                original.call(cuboid, entry, vertices, light, overlay, color);
-            }
+            original.call(cuboid, entry, vertices, light, overlay, color);
         }
         finally
         {
-            MobCuboidFilter.end();
+            MobCapture.cuboidEnd();
         }
     }
 
