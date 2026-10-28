@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
@@ -333,8 +334,16 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             baked = baked.withOffsets(offsets);
         }
 
-        /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
+        /* The color of the form times the one of the context (the copies of a Trail); the Alpha modifiers that reach the whole form set the opacity */
         Color tint = new Color().set(context.color);
+
+        tint.mul(this.form.color.get());
+
+        if (!picking)
+        {
+            tint.a = VanillaFormColorPass.planOf(this.form).alphaOfForm(tint.a);
+        }
+
         boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
 
         /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
