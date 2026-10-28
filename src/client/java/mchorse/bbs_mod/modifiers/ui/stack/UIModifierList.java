@@ -3,9 +3,13 @@ package mchorse.bbs_mod.modifiers.ui.stack;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
@@ -17,8 +21,7 @@ import java.util.function.Consumer;
  */
 public class UIModifierList extends UIList<Modifier>
 {
-    private static final int DOT_SIZE = 4;
-    private static final int DOT_GAP = 6;
+    private static final int ICON_GAP = 4;
     private static final int TEXT_INSET = 4;
 
     private ModifierStack stack;
@@ -70,18 +73,16 @@ public class UIModifierList extends UIList<Modifier>
             ? (Colors.A100 | BBSSettings.primaryColor.get())
             : Colors.GRAY;
 
-        context.batcher.box(
-            x + TEXT_INSET,
-            midY - DOT_SIZE / 2,
-            x + TEXT_INSET + DOT_SIZE,
-            midY + DOT_SIZE / 2,
-            dotColor
-        );
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(element.getType());
+        Icon icon = descriptor == null ? Icons.MORE : descriptor.getIcon();
+
+        /* The icon of the type starts the row; its tint tells whether the modifier is enabled */
+        context.batcher.icon(icon, dotColor, x + TEXT_INSET, midY - icon.h / 2);
 
         String type = element.getType().toString();
         String id = element.instanceId.get();
         String shortId = id.length() > 8 ? id.substring(0, 8) : id;
-        int textX = x + TEXT_INSET + DOT_SIZE + DOT_GAP;
+        int textX = x + TEXT_INSET + icon.w + ICON_GAP;
         int textY = y + (rowH - context.batcher.getFont().getHeight()) / 2;
         int typeColor = hover ? Colors.HIGHLIGHT : Colors.WHITE;
         int idColor = hover ? Colors.LIGHTER_GRAY : Colors.GRAY;
