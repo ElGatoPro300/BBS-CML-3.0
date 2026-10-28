@@ -72,10 +72,9 @@ public final class ProjectReferences
         }
         if (sourceFile != null && !value.isEmpty() && !value.contains(":") && !value.startsWith("#"))
         {
-            Path sourceParent = Path.of(sourceFile).getParent();
-            String candidate = (sourceParent == null ? Path.of(value) : sourceParent.resolve(value))
-                .normalize().toString().replace('\\', '/');
-            String mapped = paths.get(candidate);
+            Path candidate = ProjectPaths.relativeCandidate(Path.of(sourceFile).resolveSibling(""), value);
+            if (candidate == null) return value;
+            String mapped = paths.get(candidate.toString().replace('\\', '/'));
             if (mapped != null)
             {
                 return Path.of(targetFile).getParent().relativize(Path.of(mapped)).toString().replace('\\', '/');
