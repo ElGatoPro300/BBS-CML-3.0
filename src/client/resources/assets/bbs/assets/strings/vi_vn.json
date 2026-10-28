@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Số hiệu ứng nhuộm, sơn và chỉnh màu mà shader màu chạy trên một form, và số mặt nạ mỗi hiệu ứng được có. Hiệu ứng phát sáng và sơn phát sáng không bị giới hạn. Tối thiểu 4; giá trị cao hơn chiếm nhiều không gian uniform và thời gian shader hơn trên mọi form có hiệu ứng màu, và game sẽ giảm về mức card đồ họa hỗ trợ. Hãy tải lại tài nguyên (F3 + T) hoặc khởi động lại game sau khi đổi.",
     "bbs.config.modifiers.compact_picker": "Menu bộ điều chỉnh thu gọn",
     "bbs.config.modifiers.compact_picker-comment": "Trong menu thêm bộ điều chỉnh, chế độ xem Tất cả chỉ hiển thị biểu tượng và hai chữ cái đầu của tên mỗi bộ điều chỉnh, để mọi danh mục có cùng độ rộng menu. Di chuột qua một dòng để xem tên đầy đủ.",
+    "bbs.config.modifiers.compact_picker_letters": "Số chữ cái hiển thị trong menu gọn",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Khi menu bộ điều chỉnh gọn được bật, chế độ xem Tất cả hiển thị bao nhiêu chữ cái của tên mỗi bộ điều chỉnh bên cạnh biểu tượng. Đặt về 0 để chỉ hiển thị biểu tượng.",
     "bbs.config.modifiers.enabled": "Bật modifier form thử nghiệm",
     "bbs.config.modifiers.enabled-comment": "Ngăn xếp modifier kiểu Blender (WIP) trên form. Mở lại trình sửa form sau khi đổi.",
     "bbs.config.modifiers.geometry_min_weight": "Trọng số tối thiểu cho chi có hình học",

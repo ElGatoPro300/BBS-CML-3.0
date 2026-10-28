@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Hány árnyalat-, festék- és színkorrekciós effektet futtat a színshader egy formán, és hány maszkja lehet mindegyiknek. A ragyogásoknak és a világító festékeknek nincs korlátjuk. Legalább 4; magasabb érték több uniform-helyet és shaderidőt foglal minden színeffektes formán, és a játék a videókártya által támogatott értékre korlátozza. A módosítás után töltsd újra az erőforrásokat (F3 + T) vagy indítsd újra a játékot.",
     "bbs.config.modifiers.compact_picker": "Kompakt módosítómenü",
     "bbs.config.modifiers.compact_picker-comment": "A módosító hozzáadása menüben a Mind nézet csak az egyes módosítók ikonját és nevük első két betűjét mutatja, így minden kategória menüszélessége azonos marad. Vigye az egérmutatót egy sor fölé a teljes név megtekintéséhez.",
+    "bbs.config.modifiers.compact_picker_letters": "Látható betűk a kompakt menüben",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Ha a kompakt módosítómenü be van kapcsolva, a Mind nézet az egyes módosítók nevéből hány betűt mutat az ikon mellett. Állítsa 0-ra, ha csak az ikonokat szeretné látni.",
     "bbs.config.modifiers.enabled": "Kísérleti form módosítók engedélyezése",
     "bbs.config.modifiers.enabled-comment": "Blender-stílusú módosító verem (WIP) formokon. Változtatás után nyisd meg újra a form szerkesztőt.",
     "bbs.config.modifiers.geometry_min_weight": "Minimális súly a geometriás végtagokhoz",

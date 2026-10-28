@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "顏色著色器在一個形態上執行多少個著色、塗色與調色效果，以及每個效果可以有多少個遮罩。發光與發光塗色沒有上限。最少為 4；較高的值會在每個帶顏色效果的形態上佔用更多 uniform 空間與著色器時間，遊戲會把它限制在顯示卡支援的範圍內。變更後請重新載入資源（F3 + T）或重新啟動遊戲。",
     "bbs.config.modifiers.compact_picker": "精簡修改器選單",
     "bbs.config.modifiers.compact_picker-comment": "在新增修改器選單中，「全部」檢視只顯示每個修改器的圖示與名稱的前兩個字元，使所有分類的選單寬度一致。將滑鼠移到某一列上即可查看完整名稱。",
+    "bbs.config.modifiers.compact_picker_letters": "精簡選單中顯示的字元數",
+    "bbs.config.modifiers.compact_picker_letters-comment": "啟用精簡修改器選單時，「全部」檢視在圖示旁顯示每個修改器名稱的多少個字元。設為 0 則只顯示圖示。",
     "bbs.config.modifiers.enabled": "啟用實驗性形態修改器",
     "bbs.config.modifiers.enabled-comment": "形態上的 Blender 風格修改器堆疊（WIP）。變更後請重新開啟形態編輯器。",
     "bbs.config.modifiers.geometry_min_weight": "帶幾何體肢體的最小權重",

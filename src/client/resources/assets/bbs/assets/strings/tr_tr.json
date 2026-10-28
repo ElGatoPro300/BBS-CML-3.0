@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Renk gölgelendiricisinin bir formda kaç ton, boya ve derecelendirme efekti çalıştırdığı ve her birinin kaç maskesi olabileceği. Parlamaların ve ışıklı boyaların sınırı yoktur. En az 4; daha yüksek bir değer, renk efektli her formda daha fazla uniform alanı ve gölgelendirici zamanı alır ve oyun onu ekran kartının desteklediği değerle sınırlar. Değiştirdikten sonra kaynakları yeniden yükleyin (F3 + T) veya oyunu yeniden başlatın.",
     "bbs.config.modifiers.compact_picker": "Sıkıştırılmış değiştirici menüsü",
     "bbs.config.modifiers.compact_picker-comment": "Değiştirici ekleme menüsünde Tümü görünümü, her değiştiricinin yalnızca simgesini ve adının ilk iki harfini gösterir; böylece tüm kategorilerde menü genişliği aynı kalır. Tam adı görmek için bir satırın üzerine gelin.",
+    "bbs.config.modifiers.compact_picker_letters": "Kompakt menüde görünen harf sayısı",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Kompakt değiştirici menüsü açıkken, Tümü görünümünün her değiştiricinin adından simgesinin yanında kaç harf göstereceği. Yalnızca simgeleri göstermek için 0 yapın.",
     "bbs.config.modifiers.enabled": "Deneysel form değiştiricilerini etkinleştir",
     "bbs.config.modifiers.enabled-comment": "Formlarda Blender tarzı değiştirici yığını (WIP). Değiştirdikten sonra form düzenleyiciyi yeniden açın.",
     "bbs.config.modifiers.geometry_min_weight": "Geometrili uzuvlar için en düşük ağırlık",

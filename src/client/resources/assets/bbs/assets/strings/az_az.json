@@ -252,6 +252,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Rəng şeyderinin bir formada neçə çalar, boya və dərəcələmə effekti işlətdiyi və hər birinin neçə maskası ola biləcəyi. Parıltıların və işıqlı boyaların həddi yoxdur. Ən azı 4; daha yüksək dəyər rəng effektli hər formada daha çox uniform yeri və şeyder vaxtı alır və oyun onu qrafik kartın dəstəklədiyi həddə qədər məhdudlaşdırır. Dəyişdikdən sonra resursları yenidən yükləyin (F3 + T) və ya oyunu yenidən başladın.",
     "bbs.config.modifiers.compact_picker": "Yığcam dəyişdirici menyusu",
     "bbs.config.modifiers.compact_picker-comment": "Dəyişdirici əlavə et menyusunda Hamısı görünüşü hər dəyişdiricinin yalnız ikonunu və adının ilk iki hərfini göstərir, beləliklə bütün kateqoriyalarda menyunun eni eyni qalır. Tam adı görmək üçün sətrin üzərinə gətirin.",
+    "bbs.config.modifiers.compact_picker_letters": "Yığcam menyuda görünən hərflər",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Yığcam dəyişdirici menyusu aktiv olduqda, Hamısı görünüşünün hər dəyişdiricinin adından ikonun yanında neçə hərf göstərəcəyi. Yalnız ikonları göstərmək üçün 0 qoyun.",
     "bbs.config.modifiers.enabled": "Eksperimental form modifikatorlarını aktiv et",
     "bbs.config.modifiers.enabled-comment": "Formalarda Blender üslublu modifikator steki (WIP). Dəyişəndən sonra form redaktorunu yenidən açın.",
     "bbs.config.modifiers.geometry_min_weight": "Həndəsəsi olan üzvlər üçün minimum çəki",

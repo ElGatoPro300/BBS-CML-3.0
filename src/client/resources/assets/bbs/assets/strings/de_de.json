@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Wie viele Tönungs-, Farb- und Korrektureffekte der Farb-Shader auf einer Form ausführt und wie viele Masken jeder haben darf. Leuchten und leuchtende Farben haben kein Limit. Mindestens 4; ein höherer Wert braucht mehr Uniform-Platz und Shader-Zeit bei jeder Form mit Farbeffekten, und das Spiel begrenzt ihn auf das, was die Grafikkarte unterstützt. Nach der Änderung die Ressourcen neu laden (F3 + T) oder das Spiel neu starten.",
     "bbs.config.modifiers.compact_picker": "Kompaktes Modifikator-Menü",
     "bbs.config.modifiers.compact_picker-comment": "Im Menü „Modifikator hinzufügen“ zeigt die Ansicht „Alle“ nur das Symbol und die ersten zwei Buchstaben jedes Modifikators, damit alle Kategorien dieselbe Menübreite haben. Fahre über eine Zeile, um den vollständigen Namen zu sehen.",
+    "bbs.config.modifiers.compact_picker_letters": "Sichtbare Buchstaben im kompakten Menü",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Wenn das kompakte Modifikatormenü aktiv ist: wie viele Buchstaben des Namens jedes Modifikators die Ansicht „Alle“ neben dem Symbol zeigt. Bei 0 werden nur die Symbole angezeigt.",
     "bbs.config.modifiers.enabled": "Experimentelle Form-Modifikatoren aktivieren",
     "bbs.config.modifiers.enabled-comment": "WIP-Modifikatorstapel im Blender-Stil für Formen. Form-Editor nach Änderung erneut öffnen.",
     "bbs.config.modifiers.geometry_min_weight": "Mindestgewicht für Glieder mit Geometrie",

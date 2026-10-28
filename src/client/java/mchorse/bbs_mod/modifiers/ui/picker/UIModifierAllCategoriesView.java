@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.picker;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -26,13 +27,15 @@ public class UIModifierAllCategoriesView extends UIScrollView
     private static final int COLUMN_WIDTH = 72;
     private static final int TEXT_OFFSET = 22;
     private static final int COMPACT_PADDING = 4;
-    private static final int COMPACT_LETTERS = 2;
+    private static final int ICON_ONLY_WIDTH = 20;
 
     private final List<Column> columns;
     private final List<UIElement> boxes = new ArrayList<>();
     private final List<UIActionList> lists = new ArrayList<>();
     private final int rowHeight;
     private final boolean compact;
+    /* Letters of the name a compact row shows next to its icon; 0 leaves the icon alone */
+    private final int letters;
 
     private int columnWidth = COLUMN_WIDTH;
 
@@ -50,13 +53,14 @@ public class UIModifierAllCategoriesView extends UIScrollView
         this.rowHeight = rowHeight;
         this.columns = columns;
         this.compact = compact;
+        this.letters = Math.max(0, BBSSettings.modifiersCompactPickerLetters == null ? 2 : BBSSettings.modifiersCompactPickerLetters.get());
 
         for (Column column : columns)
         {
             UIElement box = new UIElement();
             UIActionList list = new UIActionList(pick);
 
-            list.setList(compact ? toCompact(column.actions) : new ArrayList<>(column.actions));
+            list.setList(compact ? toCompact(column.actions, this.letters) : new ArrayList<>(column.actions));
             box.add(list);
             this.add(box);
 
@@ -65,21 +69,26 @@ public class UIModifierAllCategoriesView extends UIScrollView
         }
     }
 
-    private static List<ContextAction> toCompact(List<ContextAction> actions)
+    private static List<ContextAction> toCompact(List<ContextAction> actions, int letters)
     {
         List<ContextAction> compact = new ArrayList<>();
 
         for (ContextAction action : actions)
         {
-            compact.add(action instanceof ColorfulContextAction colorful ? new CompactAction(colorful) : action);
+            compact.add(action instanceof ColorfulContextAction colorful ? new CompactAction(colorful, letters) : action);
         }
 
         return compact;
     }
 
-    private static String compactLabel(String name)
+    private static String compactLabel(String name, int letters)
     {
-        return name.length() > COMPACT_LETTERS ? name.substring(0, COMPACT_LETTERS) + "..." : name;
+        if (letters <= 0)
+        {
+            return "";
+        }
+
+        return name.length() > letters ? name.substring(0, letters) + "..." : name;
     }
 
     /** Compact columns are as wide as their longest short label, without spare margin. */
@@ -96,11 +105,11 @@ public class UIModifierAllCategoriesView extends UIScrollView
         {
             for (ContextAction action : column.actions)
             {
-                widest = Math.max(widest, font.getWidth(compactLabel(action.label.get())));
+                widest = Math.max(widest, font.getWidth(compactLabel(action.label.get(), this.letters)));
             }
         }
 
-        this.columnWidth = TEXT_OFFSET + widest + COMPACT_PADDING;
+        this.columnWidth = this.letters <= 0 ? ICON_ONLY_WIDTH : TEXT_OFFSET + widest + COMPACT_PADDING;
     }
 
     /** Lays columns under their tabs. */
@@ -206,12 +215,14 @@ public class UIModifierAllCategoriesView extends UIScrollView
     private static class CompactAction extends ColorfulContextAction
     {
         private final ColorfulContextAction full;
+        private final int letters;
 
-        public CompactAction(ColorfulContextAction full)
+        public CompactAction(ColorfulContextAction full, int letters)
         {
             super(full.icon, full.label, full.runnable, full.color);
 
             this.full = full;
+            this.letters = letters;
             this.enabled = full.enabled;
             this.tooltip = full.tooltip;
             this.tooltipColor = full.tooltipColor;
@@ -224,7 +235,7 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
             int color = this.enabled ? Colors.WHITE : 0x80ffffff;
             String name = this.label.get();
-            String text = compactLabel(name);
+            String text = compactLabel(name, this.letters);
 
             context.batcher.icon(this.icon, color, x + 2, y + h / 2, 0, 0.5F);
             context.batcher.text(font.limitToWidth(text, w - TEXT_OFFSET), x + TEXT_OFFSET, y + (h - font.getHeight()) / 2 + 1, color, false);

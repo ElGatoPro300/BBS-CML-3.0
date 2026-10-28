@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Berapa banyak efek tint, cat, dan gradasi yang dijalankan shader warna pada sebuah form, dan berapa masker yang boleh dimiliki tiap efek. Cahaya dan cat bercahaya tidak memiliki batas. Minimal 4; nilai lebih tinggi memakai lebih banyak ruang uniform dan waktu shader pada setiap form dengan efek warna, dan game membatasinya sesuai kemampuan kartu grafis. Muat ulang resource (F3 + T) atau mulai ulang game setelah mengubahnya.",
     "bbs.config.modifiers.compact_picker": "Menu pengubah ringkas",
     "bbs.config.modifiers.compact_picker-comment": "Pada menu tambah pengubah, tampilan Semua hanya menampilkan ikon dan dua huruf pertama nama setiap pengubah, sehingga semua kategori memiliki lebar menu yang sama. Arahkan kursor ke baris untuk melihat nama lengkap.",
+    "bbs.config.modifiers.compact_picker_letters": "Huruf yang terlihat di menu ringkas",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Saat menu pengubah ringkas aktif, berapa banyak huruf dari nama setiap pengubah yang ditampilkan tampilan Semua di samping ikonnya. Atur ke 0 untuk hanya menampilkan ikon.",
     "bbs.config.modifiers.enabled": "Aktifkan modifier form eksperimental",
     "bbs.config.modifiers.enabled-comment": "Tumpukan modifier gaya Blender (WIP) pada form. Buka ulang editor form setelah mengubah.",
     "bbs.config.modifiers.geometry_min_weight": "Bobot minimum untuk anggota badan dengan geometri",

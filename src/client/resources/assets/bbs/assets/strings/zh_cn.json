@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "颜色着色器在一个形态上运行多少个着色、涂色和调色效果，以及每个效果可以有多少个遮罩。发光和发光涂色没有上限。最少为 4；更高的值会在每个带颜色效果的形态上占用更多 uniform 空间和着色器时间，游戏会把它限制在显卡支持的范围内。更改后请重新加载资源（F3 + T）或重启游戏。",
     "bbs.config.modifiers.compact_picker": "紧凑修改器菜单",
     "bbs.config.modifiers.compact_picker-comment": "在添加修改器菜单中，“全部”视图只显示每个修改器的图标和名称的前两个字符，使所有分类的菜单宽度保持一致。将鼠标悬停在某一行上可查看完整名称。",
+    "bbs.config.modifiers.compact_picker_letters": "紧凑菜单中显示的字符数",
+    "bbs.config.modifiers.compact_picker_letters-comment": "启用紧凑修改器菜单时，“全部”视图在图标旁显示每个修改器名称的多少个字符。设为 0 则只显示图标。",
     "bbs.config.modifiers.enabled": "启用实验性形态修饰器",
     "bbs.config.modifiers.enabled-comment": "形态上的 Blender 风格修饰器堆栈（WIP）。更改后请重新打开形态编辑器。",
     "bbs.config.modifiers.geometry_min_weight": "带几何体肢体的最小权重",

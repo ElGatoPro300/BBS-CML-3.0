@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Quantos efeitos de tingimento, pintura e gradação o shader de cor executa numa forma, e quantas máscaras cada um pode ter. Brilhos e pinturas luminosas não têm limite. Mínimo de 4; um valor maior ocupa mais espaço de uniformes e tempo de shader em cada forma com efeitos de cor, e o jogo reduz-o ao que a placa gráfica suporta. Recarregue os recursos (F3 + T) ou reinicie o jogo depois de alterar.",
     "bbs.config.modifiers.compact_picker": "Menu de modificadores compacto",
     "bbs.config.modifiers.compact_picker-comment": "No menu de adicionar modificador, a vista Todos mostra apenas o ícone e as duas primeiras letras de cada modificador, para que todas as categorias tenham a mesma largura de menu. Passe o cursor sobre uma linha para ver o nome completo.",
+    "bbs.config.modifiers.compact_picker_letters": "Letras visíveis no menu compacto",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Com o menu de modificadores compacto ativado, quantas letras do nome de cada modificador a vista Todos mostra junto ao ícone. Use 0 para mostrar apenas os ícones.",
     "bbs.config.modifiers.enabled": "Ativar modificadores de form experimentais",
     "bbs.config.modifiers.enabled-comment": "Pilha de modificadores estilo Blender (WIP) em forms. Reabra o editor de form após alterar.",
     "bbs.config.modifiers.geometry_min_weight": "Peso mínimo para membros com geometria",

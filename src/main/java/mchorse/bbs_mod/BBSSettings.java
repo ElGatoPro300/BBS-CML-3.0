@@ -62,6 +62,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
 	public static ValueBoolean modifiersCompactPicker;
+	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueFloat modifiersGeometryMinWeight;
@@ -615,6 +616,7 @@ public class BBSSettings {
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
+		modifiersCompactPickerLetters = builder.getInt("compact_picker_letters", 2, 0, 16);
 		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);

@@ -268,6 +268,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Cuántos efectos de tinte, pintura y gradación ejecuta el shader de color en una forma, y cuántas máscaras puede tener cada uno. Los resplandores y las pinturas luminosas no tienen límite. Mínimo 4; un valor mayor ocupa más espacio de uniformes y tiempo de shader en cada forma con efectos de color, y el juego lo recorta a lo que soporta la tarjeta gráfica. Recarga los recursos (F3 + T) o reinicia el juego tras cambiarlo.",
     "bbs.config.modifiers.compact_picker": "Menú de modificadores compacto",
     "bbs.config.modifiers.compact_picker-comment": "En el menú de añadir modificador, la vista Todos muestra solo el icono y las dos primeras letras de cada modificador, para que todas las categorías tengan el mismo ancho de menú. Pasa el cursor sobre una fila para ver el nombre completo.",
+    "bbs.config.modifiers.compact_picker_letters": "Letras visibles en el menú compacto",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Con el menú de modificadores compacto activado, cuántas letras del nombre de cada modificador muestra la vista Todos junto a su icono. Ponlo a 0 para mostrar solo los iconos.",
     "bbs.config.modifiers.enabled": "Activar modificadores de forma experimentales",
     "bbs.config.modifiers.enabled-comment": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
     "bbs.config.modifiers.geometry_min_weight": "Peso mínimo para limbs con geometría",

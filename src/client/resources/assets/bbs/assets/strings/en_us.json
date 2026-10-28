@@ -268,6 +268,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "How many tint, paint and grade effects the color shader runs on a form, and how many masks each one may have. Glows and luminous paints have no limit. At least 4; a higher value takes more uniform space and shader time on every form with color effects, and the game holds it back to what the graphics card supports. Reload the resources (F3 + T) or restart the game after changing it.",
     "bbs.config.modifiers.compact_picker": "Compact modifier menu",
     "bbs.config.modifiers.compact_picker-comment": "In the Add modifier menu, the All view shows only each modifier's icon and the first two letters of its name, so every category keeps the same menu width. Hover a row to read the full name.",
+    "bbs.config.modifiers.compact_picker_letters": "Letters shown in the compact menu",
+    "bbs.config.modifiers.compact_picker_letters-comment": "When the compact modifier menu is on, how many letters of the name of each modifier the All view shows next to its icon. Set it to 0 to show only the icons.",
     "bbs.config.modifiers.enabled": "Enable experimental form modifiers",
     "bbs.config.modifiers.enabled-comment": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
     "bbs.config.modifiers.geometry_min_weight": "Minimum weight for limbs with geometry",

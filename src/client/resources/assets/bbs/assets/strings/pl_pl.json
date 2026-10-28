@@ -258,6 +258,8 @@
     "bbs.config.modifiers.color_effect_limit-comment": "Ile efektów odcienia, farby i gradacji shader koloru wykonuje na formie i ile masek może mieć każdy z nich. Poświaty i świecące farby nie mają limitu. Co najmniej 4; wyższa wartość zajmuje więcej miejsca na uniformy i czasu shadera na każdej formie z efektami koloru, a gra ogranicza ją do tego, co obsługuje karta graficzna. Po zmianie przeładuj zasoby (F3 + T) lub uruchom grę ponownie.",
     "bbs.config.modifiers.compact_picker": "Kompaktowe menu modyfikatorów",
     "bbs.config.modifiers.compact_picker-comment": "W menu dodawania modyfikatora widok „Wszystkie” pokazuje tylko ikonę i dwie pierwsze litery nazwy każdego modyfikatora, aby wszystkie kategorie miały tę samą szerokość menu. Najedź na wiersz, aby zobaczyć pełną nazwę.",
+    "bbs.config.modifiers.compact_picker_letters": "Widoczne litery w menu kompaktowym",
+    "bbs.config.modifiers.compact_picker_letters-comment": "Gdy włączone jest kompaktowe menu modyfikatorów, ile liter nazwy każdego modyfikatora widok „Wszystkie” pokazuje obok ikony. Ustaw 0, aby pokazywać tylko ikony.",
     "bbs.config.modifiers.enabled": "Włącz eksperymentalne modyfikatory form",
     "bbs.config.modifiers.enabled-comment": "Stos modyfikatorów w stylu Blendera (WIP) na formach. Po zmianie otwórz ponownie edytor form.",
     "bbs.config.modifiers.geometry_min_weight": "Minimalna waga dla kończyn z geometrią",
