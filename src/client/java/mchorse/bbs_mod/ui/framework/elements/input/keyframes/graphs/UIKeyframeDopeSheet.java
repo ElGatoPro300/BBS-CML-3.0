@@ -49,6 +49,9 @@ import java.util.Set;
 
 public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 {
+    /* Narrowest a track name is cut to when the icons leave no room (Alt + hover shows it in full) */
+    private static final int MIN_LABEL_WIDTH = 12;
+
     public final UIPoseTrackTree poseTree = new UIPoseTrackTree();
     private UIKeyframes keyframes;
 
@@ -1364,11 +1367,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group) : (showFold ? 18 : 0);
         int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - 2;
 
-        /* A long name is cut with an ellipsis before the icons at the right, as the sheet labels are */
-        if (maxTextWidth > 10)
-        {
-            label = font.limitToWidth(label, maxTextWidth);
-        }
+        /* A long name is cut with an ellipsis before the icons at the right, as the sheet labels are. A narrow strip (the icons of a
+         * muted or locked modifier plus the buttons of the hover take most of it) still cuts, to a minimum, so the Alt + hover can expand it */
+        label = font.limitToWidth(label, Math.max(maxTextWidth, MIN_LABEL_WIDTH));
 
         this.markExpandedLabel(context, group, group.title.get(), label, lx, y, lx + 5 + offset + chromePad, w, offset);
         context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
@@ -1456,10 +1457,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         String label = sheet.title.get();
         int maxTextWidth = w - 4 - textOffset - (sheet.getIcon() != null || this.isPoseTabParent(sheet) ? 18 : 4);
 
-        if (maxTextWidth > 10)
-        {
-            label = font.limitToWidth(label, maxTextWidth);
-        }
+        label = font.limitToWidth(label, Math.max(maxTextWidth, MIN_LABEL_WIDTH));
 
         this.markExpandedLabel(context, sheet, sheet.title.get(), label, lx, y, lx + 4 + textOffset, w, offset);
         context.batcher.textShadow(label, lx + 4 + textOffset, my - font.getHeight() / 2, textColor);
