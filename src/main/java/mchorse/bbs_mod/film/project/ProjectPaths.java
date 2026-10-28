@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.project;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
 /** Archive paths are portable relative names, never OS paths or links outside the asset root. */
@@ -40,6 +41,25 @@ public final class ProjectPaths
             throw new IOException("Project path escapes its root: " + name);
         }
         return result;
+    }
+
+    /** Arbitrary JSON strings are only candidates, never guaranteed file paths. */
+    public static Path relativeCandidate(Path parent, String value)
+    {
+        for (int i = 0; i < value.length(); i++)
+        {
+            char character = value.charAt(i);
+            if (character < 32 || "<>:\"|?*".indexOf(character) >= 0) return null;
+        }
+        try
+        {
+            Path candidate = parent.resolve(value).normalize();
+            return candidate.toString().isEmpty() || candidate.isAbsolute() || candidate.startsWith("..") ? null : candidate;
+        }
+        catch (InvalidPathException invalid)
+        {
+            return null;
+        }
     }
 
     public static String imported(String name, String namespace) throws IOException
