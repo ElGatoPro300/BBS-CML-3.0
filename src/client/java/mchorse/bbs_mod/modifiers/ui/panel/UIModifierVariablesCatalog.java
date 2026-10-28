@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -29,6 +30,9 @@ import java.util.regex.Pattern;
 public class UIModifierVariablesCatalog extends UIElement
 {
     private static final int GAP = 6;
+    /* Pixels between the wrapped lines of a paragraph, and between the rows of an entry (always the larger one) */
+    private static final int LINE_GAP = 2;
+    private static final int ROW_GAP = 4;
     private static final Pattern AXIS = Pattern.compile("(.+)_[xyz]");
 
     /* Written ids as a rule or a formula names them, for a binding with the id b1 and a bone arm */
@@ -43,13 +47,13 @@ public class UIModifierVariablesCatalog extends UIElement
 
         this.column(2).vertical().stretch();
 
-        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_TITLE).color(Colors.WHITE, true).marginBottom(GAP));
+        this.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_TITLE).color(Colors.WHITE, true).marginBottom(GAP));
 
         List<ExposedVariable> variables = ExposedVariableRegistry.INSTANCE.variablesOf(type);
 
         if (variables.isEmpty())
         {
-            this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_EMPTY).color(Colors.setA(Colors.WHITE, 0.6F), true));
+            this.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_EMPTY).color(Colors.setA(Colors.WHITE, 0.6F), true));
 
             return;
         }
@@ -115,7 +119,7 @@ public class UIModifierVariablesCatalog extends UIElement
 
         if (type instanceof VariablesModifierType)
         {
-            this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DECLARED_NOTE).color(Colors.setA(Colors.WHITE, 0.6F), true));
+            this.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DECLARED_NOTE).color(Colors.setA(Colors.WHITE, 0.6F), true));
         }
 
         if (ModifierBindingVariables.applies(type))
@@ -133,6 +137,15 @@ public class UIModifierVariablesCatalog extends UIElement
         }
     }
 
+    /**
+     * A text whose wrapped lines are closer together than the rows of the entries, so a line break inside a paragraph is a
+     * smaller step than the gap between two paragraphs.
+     */
+    private static UIText paragraph()
+    {
+        return new UIText().lineHeight(Batcher2D.getDefaultTextRenderer().getHeight() + LINE_GAP);
+    }
+
     private void addIfFilled(UISection section)
     {
         if (!section.fields.getChildren().isEmpty())
@@ -146,26 +159,26 @@ public class UIModifierVariablesCatalog extends UIElement
     {
         UIElement box = new UIElement();
 
-        box.column(2).vertical().stretch();
+        box.column(ROW_GAP).vertical().stretch();
 
         int gray = Colors.setA(Colors.WHITE, 0.6F);
         boolean writable = variable.isWritable();
 
-        box.add(new UIText().text(IKey.constant(variable.formulaName())).color(Colors.WHITE, true));
-        box.add(new UIText().text(L10n.lang(variable.nameKey())).color(gray, true));
-        box.add(new UIText().text(writable
+        box.add(paragraph().text(IKey.constant(variable.formulaName())).color(Colors.WHITE, true));
+        box.add(paragraph().text(L10n.lang(variable.nameKey())).color(gray, true));
+        box.add(paragraph().text(writable
             ? UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE
             : UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_CONTEXT).color(writable ? Colors.ACTIVE : gray, true));
-        box.add(new UIText().text(typeLabel(variable.type())).color(gray, true));
+        box.add(paragraph().text(typeLabel(variable.type())).color(gray, true));
 
         if (writable)
         {
-            box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT.format(
+            box.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT.format(
                 IKey.constant(defaultLabel(variable))
             )).color(gray, true));
         }
 
-        box.add(new UIText().text(L10n.lang(variable.descriptionKey())).color(gray, true));
+        box.add(paragraph().text(L10n.lang(variable.descriptionKey())).color(gray, true));
 
         return box;
     }
@@ -192,16 +205,16 @@ public class UIModifierVariablesCatalog extends UIElement
     {
         UIElement box = new UIElement();
 
-        box.column(2).vertical().stretch();
-        box.add(new UIText().text(name).color(Colors.WHITE, true));
-        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
-        box.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
-        box.add(new UIText().text(description).color(gray, true));
-        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_EXAMPLES).color(Colors.WHITE, true));
+        box.column(ROW_GAP).vertical().stretch();
+        box.add(paragraph().text(name).color(Colors.WHITE, true));
+        box.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
+        box.add(paragraph().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
+        box.add(paragraph().text(description).color(gray, true));
+        box.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_EXAMPLES).color(Colors.WHITE, true));
 
         for (String example : examples)
         {
-            box.add(new UIText().text(IKey.constant(example)).color(gray, true));
+            box.add(paragraph().text(IKey.constant(example)).color(gray, true));
         }
 
         return box;
@@ -213,11 +226,11 @@ public class UIModifierVariablesCatalog extends UIElement
         UIElement box = new UIElement();
         int gray = Colors.setA(Colors.WHITE, 0.6F);
 
-        box.column(2).vertical().stretch();
-        box.add(new UIText().text(L10n.lang(family.nameKey())).color(Colors.WHITE, true));
-        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
-        box.add(new UIText().text(typeLabel(family.params().get(0).type())).color(gray, true));
-        box.add(new UIText().text(L10n.lang(family.descriptionKey())).color(gray, true));
+        box.column(ROW_GAP).vertical().stretch();
+        box.add(paragraph().text(L10n.lang(family.nameKey())).color(Colors.WHITE, true));
+        box.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
+        box.add(paragraph().text(typeLabel(family.params().get(0).type())).color(gray, true));
+        box.add(paragraph().text(L10n.lang(family.descriptionKey())).color(gray, true));
 
         return box;
     }
