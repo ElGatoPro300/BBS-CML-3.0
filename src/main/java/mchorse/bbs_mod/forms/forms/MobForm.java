@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.forms.forms;
 
+import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 public class MobForm extends Form implements IPosedForm
@@ -17,6 +19,8 @@ public class MobForm extends Form implements IPosedForm
 
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
+
+    public final ValueColor color = new ValueColor("color", new Color(1F, 1F, 1F, 1F));
 
     public final ValueBoolean mobAnimationEnabled = new ValueBoolean("mob_animation_enabled", false);
     public final ValueFloat mobWalkPosition = new ValueFloat("mob_walk_position", 0F);
@@ -36,6 +40,7 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.mobNBT);
         this.add(this.pose);
         this.add(this.poseOverlay);
+        this.add(this.color);
         this.add(this.texture);
         this.add(this.slim);
         this.add(this.mobAnimationEnabled);
