@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class UIFormUndoHandler
 {
@@ -143,13 +144,14 @@ public class UIFormUndoHandler
         for (Map.Entry<BaseValue, BaseType> entry : this.cachedValues.entrySet())
         {
             BaseValue value = entry.getKey();
+            BaseType after = value.toData();
 
-            if (value.toData().equals(entry.getValue()))
+            if (Objects.equals(after, entry.getValue()))
             {
                 continue;
             }
 
-            ValueChangeUndo undo = new ValueChangeUndo(value.getPath(), entry.getValue(), value.toData());
+            ValueChangeUndo undo = new ValueChangeUndo(value.getPath(), entry.getValue(), after);
 
             undo.cacheAfter(this.uiElement);
             undo.cacheBefore(this.uiData);
