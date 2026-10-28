@@ -357,8 +357,9 @@ public final class StepLiveHold
          */
         public float poseShift(float trailTime, Modifier trail)
         {
+            /* All the Steps of the stack (also the ones after the Trail, which step what it draws), as the film reads the pose of the copies */
             float pose = this.motion
-                ? StepTimeline.proceduralTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
+                ? StepTimeline.proceduralTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
                 : trailTime;
 
             return pose - this.time(trailTime, trail);

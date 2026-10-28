@@ -77,7 +77,7 @@ public final class TrailLiveRenderer
         /* The copies start from the stepped time, which can be behind now by a step: the history has to reach back that much more */
         if (hold != null)
         {
-            window += hold.lag(clock, trail);
+            window += hold.lag(clock, null);
         }
         Transform offset = form.transform.get();
 
@@ -93,10 +93,14 @@ public final class TrailLiveRenderer
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        List<TrailInstance> plan = TrailNesting.plan(levels, hold == null ? now : hold.time(now, trail));
+        /* The Steps after the Trail count too: the fade of the copies (by distance, entry, transition) is planned at that time, so it changes
+         * with the body at each step instead of following the real clock */
+        float lead = hold == null ? now : hold.time(now, null);
+        List<TrailInstance> plan = TrailNesting.plan(levels, lead);
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the pose steps */
-        float shift = hold == null ? 0F : hold.positionShift(now, trail);
-        float poseShift = hold == null ? 0F : hold.poseShift(now, trail);
+        float shift = hold == null ? 0F : hold.positionShift(now, null);
+        /* The baked pose of a copy is read at the real clock minus its delay plus this: the stepped time of the pose minus the real now */
+        float poseShift = hold == null ? 0F : hold.poseShift(now, null) + (lead - now);
         double curX = Lerps.lerp(living.prevX, living.getX(), partial);
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);

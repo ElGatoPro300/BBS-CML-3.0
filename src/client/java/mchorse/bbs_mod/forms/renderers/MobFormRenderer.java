@@ -359,6 +359,52 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking || tinted && tint.a < 1F ? null : GlintModifierPlans.tableOf(this.form)));
     }
 
+    /**
+     * Puts the walk cycle and the age of the entity the form belongs to on the mob right before it is drawn. The mob copies them
+     * once per tick, so a Step modifier that holds them for this draw (the limb swing and the age are read at the stepped time)
+     * would never reach it, and its limbs would only be as steppy as the ticks.
+     *
+     * @return what puts the mob back as the tick left it
+     */
+    private Runnable syncHeldMotion(LivingEntity mob, IEntity target)
+    {
+        if (!(mob.limbAnimator instanceof LimbAnimatorAccessor own) || !(target.getLimbAnimator() instanceof LimbAnimatorAccessor source))
+        {
+            return null;
+        }
+
+        float pos = own.getPos();
+        float speed = own.getSpeed();
+        float prevSpeed = own.getPrevSpeed();
+        int age = mob.age;
+        float headYaw = mob.headYaw;
+        float prevHeadYaw = mob.prevHeadYaw;
+        float pitch = mob.getPitch();
+        float prevPitch = mob.prevPitch;
+
+        /* The angles of the Movement group are held on the entity of the form for this draw too (the mob is at yaw 0, so its head is the head minus the body) */
+        mob.headYaw = target.getHeadYaw() - target.getBodyYaw();
+        mob.prevHeadYaw = target.getPrevHeadYaw() - target.getPrevBodyYaw();
+        mob.setPitch(target.getPitch());
+        mob.prevPitch = target.getPrevPitch();
+        own.setPos(source.getPos());
+        own.setSpeed(source.getSpeed());
+        own.setPrevSpeed(source.getPrevSpeed());
+        mob.age = target.getAge();
+
+        return () ->
+        {
+            own.setPos(pos);
+            own.setSpeed(speed);
+            own.setPrevSpeed(prevSpeed);
+            mob.age = age;
+            mob.headYaw = headYaw;
+            mob.prevHeadYaw = prevHeadYaw;
+            mob.setPitch(pitch);
+            mob.prevPitch = prevPitch;
+        };
+    }
+
     /** The queued draw: the state the live path would have had, then the draw. */
     private void replay(MobDraw draw)
     {
@@ -492,6 +538,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
                 restoreState = MobAnimationCapture.apply(mob, draw.baked());
+            }
+            else if (mob != null && draw.target() != null)
+            {
+                restoreState = this.syncHeldMotion(mob, draw.target());
             }
 
             if (draw.dragon())
