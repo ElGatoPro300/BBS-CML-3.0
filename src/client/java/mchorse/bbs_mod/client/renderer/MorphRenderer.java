@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveRenderer;
 import mchorse.bbs_mod.morphing.Morph;
@@ -66,6 +67,9 @@ public class MorphRenderer
                 float bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
                 int overlay = LivingEntityRenderer.getOverlay(player, 0F);
 
+                /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
+                LiveModifierClock.set(player.age + g);
+
                 /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
                 StepLiveHold.Plan plan = StepLiveHold.plan(morph.getForm(), player, g);
 
@@ -100,6 +104,8 @@ public class MorphRenderer
                 }
                 finally
                 {
+                    LiveModifierClock.clear();
+
                     if (held != null)
                     {
                         held.restore();
@@ -151,6 +157,9 @@ public class MorphRenderer
 
             float bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
 
+            /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
+            LiveModifierClock.set(livingEntity.age + g);
+
             /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
             StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
 
@@ -185,6 +194,8 @@ public class MorphRenderer
             }
             finally
             {
+                LiveModifierClock.clear();
+
                 if (held != null)
                 {
                     held.restore();

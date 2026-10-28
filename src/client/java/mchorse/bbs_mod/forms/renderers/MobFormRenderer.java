@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
@@ -49,6 +50,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -74,6 +76,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
@@ -539,9 +542,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      * lands on the geometry that is already there. What the dispatcher draws besides the mob (shadow, name tag, lines) and
      * the vanilla glint of its armor are left out.
      */
-    private void drawGlint(MobDraw draw, CustomVertexConsumerProvider consumers)
+    private void drawGlint(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first)
     {
         consumers.draw();
+
+        if (this.drawOwnGlint(draw, consumers, first))
+        {
+            return;
+        }
 
         /* The entity glint layer is pulled toward the camera (view offset), which the layers of the mob are not: an equal depth test would
          * never pass, so it tests less-or-equal */
@@ -578,6 +586,56 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             }
         });
+    }
+
+    /**
+     * The glint with the own program of the glint (the one of the models): the image of the style, the Form mapping that blends three
+     * projections, the blend and the darkness. Every layer of the mob is drawn with it, the mask is the texture that layer binds, and
+     * what is not geometry (shadow, name tag, lines) and the vanilla glint of the armor are left out.
+     *
+     * @return whether it was drawn; with a shader pack it is not, and the layer of vanilla draws the glint
+     */
+    private boolean drawOwnGlint(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first)
+    {
+        Consumer<RenderLayer> base = CustomVertexConsumerProvider.getHijack();
+        float opacity = draw.tint() == null ? 1F : draw.tint().a;
+
+        try
+        {
+            return GlintAtlasPass.renderOwn(draw.glint(), opacity, draw.stack(), draw.light(), (program, style, glint, mask) ->
+            {
+                first.bool = false;
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    if (base != null)
+                    {
+                        base.accept(layer);
+                    }
+
+                    GlintAtlasPass.setup(program, style, glint, RenderSystem.getShaderTexture(0));
+                });
+                consumers.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer) ? null : layer);
+
+                try
+                {
+                    this.renderEntity(draw, consumers);
+                    consumers.draw();
+                }
+                finally
+                {
+                    consumers.setLayerSubstitute(null);
+                }
+            });
+        }
+        finally
+        {
+            GlintAtlasPass.finish();
+
+            if (base != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat(base);
+            }
+        }
     }
 
     private void drawMob(MobDraw draw)
@@ -713,7 +771,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     /* A translucent mob (the copies of a Trail) has its glint too, faded by its opacity */
                     if (draw.glint() != null)
                     {
-                        this.drawGlint(draw, consumers);
+                        this.drawGlint(draw, consumers, first);
                     }
                 }
                 else if (translucent && picking == null)
@@ -739,7 +797,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                     if (draw.glint() != null)
                     {
-                        this.drawGlint(draw, consumers);
+                        this.drawGlint(draw, consumers, first);
                     }
                 }
                 else
@@ -755,7 +813,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                     if (draw.glint() != null)
                     {
-                        this.drawGlint(draw, consumers);
+                        this.drawGlint(draw, consumers, first);
                     }
                 }
             }

@@ -368,6 +368,12 @@ These can be decided during M2–M4 without rewriting domain:
 
 ---
 
+## 14. Form parity (invariant)
+
+A modifier does the same on every form type. The logic lives in the shared layer (the playback frame, the plans and tables, `StepLiveHold` / `StepFilmHold`, the Trail copy frames) and each renderer calls it; a renderer does not carry a version of its own. The differences that remain are **limitations of the system** (a shader pack that does not run an own program, a clock that cannot be stepped) and are listed, with the reason, in the table of limits of the blueprint of each modifier. The checklist every modifier and every new form renderer has to answer is in [how-to-modifier.md](how-to-modifier.md) ("Form parity rule").
+
+---
+
 ## Related
 
 * [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) — behavior and UX

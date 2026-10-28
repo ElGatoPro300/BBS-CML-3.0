@@ -1,14 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.OutlinePlayback;
-
-import net.minecraft.client.MinecraftClient;
 
 /** Reads the Outline modifiers of a form for the frame that is being drawn, the way the pose of a form reads its modifiers. */
 final class OutlineModifiers
@@ -52,13 +51,6 @@ final class OutlineModifiers
 
     private static float clientTick()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        if (client.player != null)
-        {
-            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
-        }
-
-        return 0F;
+        return LiveModifierClock.now();
     }
 }

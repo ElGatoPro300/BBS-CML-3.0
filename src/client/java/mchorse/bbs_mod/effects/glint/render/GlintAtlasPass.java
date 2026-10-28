@@ -119,6 +119,34 @@ public final class GlintAtlasPass
         return GlintUvScale.scaled(style, atlas);
     }
 
+    /**
+     * The glint of every whole-form style with the own program, for a form that draws vanilla layers with different textures (a mob):
+     * the draw reads the mask from the texture each layer binds.
+     *
+     * @return {@code false} when the own program is not available (a shader pack draws the glint with the program of its own), and
+     *         nothing was drawn: the form uses the layer of vanilla then
+     */
+    public static boolean renderOwn(GlintTable table, float opacity, MatrixStack root, int light, OwnDraw own)
+    {
+        if (table == null || BBSRendering.isIrisShadowPass() || !GlintModelPass.hasOwnProgram())
+        {
+            return false;
+        }
+
+        for (GlintStyle style : table.formStyles())
+        {
+            GlintStyle faded = style.faded(opacity);
+
+            if (faded.isVisible())
+            {
+                GlintModelPass.layer(faded, GlintFamily.ENTITY, opacity, root, 0, light, (program, color, illumination) ->
+                    own.draw(program.get(), faded, GlintModelPass.textureId(faded, GlintFamily.ENTITY), 0));
+            }
+        }
+
+        return true;
+    }
+
     /** The form drawn again with the own program of the glint. */
     @FunctionalInterface
     public interface OwnDraw

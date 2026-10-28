@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -28,7 +29,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -290,14 +290,7 @@ public abstract class FormRenderer <T extends Form>
 
     protected float clientTick()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        if (client.player != null)
-        {
-            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
-        }
-
-        return 0F;
+        return LiveModifierClock.now();
     }
 
     private void applyTransform(Transform transform, Transform overlay)

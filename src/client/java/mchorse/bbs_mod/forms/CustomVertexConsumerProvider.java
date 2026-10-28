@@ -46,6 +46,12 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         RUNNABLES.set(runnable);
     }
 
+    /** @return the hook that is set for the draw in progress, or {@code null} (to compose another one with it) */
+    public static Consumer<RenderLayer> getHijack()
+    {
+        return RUNNABLES.get();
+    }
+
     public static void clearRunnables()
     {
         RUNNABLES.remove();

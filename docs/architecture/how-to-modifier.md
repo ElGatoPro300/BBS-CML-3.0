@@ -434,6 +434,25 @@ A modifier that does not draw or add anything but **changes the time something i
 2. **Where the value comes from.** A **keyed** source (a replay, a clip, an animation state) is read again at the new time (`FormProperties.ChannelTick`, `ReplayKeyframes.ChannelTime`, `ModifierClipOverlay#trackTick`: the previous value is pinned to the current one so the render does not lerp it). A **live** source (a transformed player, an entity with a form, physics) has nothing to read again: hold the drawn value and refresh it when the changed time changes (`StepLiveHold`, state on the form renderer like the Trail's), swapping entity fields only for the draw and restoring them in a `finally`.
 3. **What it targets without a scope per kind.** A union of groups (keyed switches), bindings (single channels, shown in every scope with `IModifierType#alwaysShowsBindings`, gated in one place by `ModifierBindingChrome`), and the bones or body parts of the Limb scope. The entity channels (`bodyYaw`, `x`...) are offered next to the form properties in the form editor with `IModifierType#getEntityChannelCandidates`. The whole account, with its limits, is in [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md).
 
+## Form parity rule: a modifier does the same on every form type (found with the mob forms)
+
+**Rule.** A modifier must behave the same on every type of form (model, mob, billboard, extruded, block, structure, item, label): the same effect, the same holds of the Step Interpolation, the same Trail copies, the same opacity. The only accepted differences are **limitations of the system**, and each one is written in the table of limits of that modifier (its blueprint) with its reason. A renderer never gets its own version of the logic of a modifier: it calls the shared layer, and a missing piece is a gap to fill, not a feature of that form.
+
+**Why.** The mob forms repeated, one after another, bugs the model forms had already fixed: no glint, no colour, the walk cycle and the head not held by a Step, the copies of a Trail without effects or without the stepped time. Every one came from a renderer that drew the form by its own route and did not ask the shared layer.
+
+**Checklist for a modifier and for a new form renderer** (answer each in the PR; "not supported" is an answer only when it is in the table of limits):
+
+1. **The table of the frame.** The renderer reads the effect table from the playback frame of the form for this draw (`GlintModifierPlans#tableOf`, `ColorModifierPlans#planOf`), never from a field, and a draw that is **queued** takes the table at submit.
+2. **Every draw path.** The effect is drawn on each path the form has: opaque, translucent (sorted and depth first), queued (soft and No shading), the copies of a Trail, and it is **left out of picking** and of the shadow pass.
+3. **Opacity.** The effect is faded by the opacity the form is drawn with, so a translucent copy shows a faded effect and an invisible one nothing.
+4. **Trail copies.** A copy reads its own frame (`TrailCopies.ShiftedFrames`) and its own baked state; it is generated at the time the stack of Steps gives (the film and the live path agree: `lead - delay`, not stepped again per copy).
+5. **Holds of the Step.** Whatever a form reads from the entity at render time (position, angles, age, limb swing, the partial tick) is read from the entity **at the moment of the draw**, where `StepLiveHold` and `StepFilmHold` put the held values, and not from a copy made once per tick (a mob form copies the entity of the form into its own mob: `MobFormRenderer#syncHeldMotion`). A value that has no clock to step (a glint on the wall clock) is documented as not held, on every form alike.
+6. **Spaces.** Where an effect needs the space of the form (a mapping, a mask), a form drawn by vanilla through vertex consumers gives it by the same means everywhere (`GlintFormUvConsumer`, the own program of the glint with `GlintAtlasPass`), and a form drawn from a VAO by the means of its own VAO; the box a mask is measured against is declared by the renderer (`VanillaFormColorPass.BLOCK`, `mobBounds`).
+7. **Shader packs.** The limit is the same for all: the own programs do not run in the world with a pack, and the effects are left out or fall back to the layer of vanilla; each fall back is documented once.
+8. **Editor.** A property an effect reads (a colour) is in the form and in its panel, so the modifier has something to act on.
+
+**When you find a gap.** Fix it in the renderer that lacks it by the route the others use, add the row to the table of limits if it cannot be fixed, and add the case to the verification list of the modifier blueprint (a mob form, a billboard, a block and a structure with the modifier, alone and under a Step and a Trail).
+
 ## Related
 
 | Doc | Use |
@@ -578,6 +597,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-04-04 | Mirrored empty modifier tracks; limb bone vs geometry requirements |
 | 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |
 | 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |
+| 2026-10-29 | Form parity rule and checklist (found with the mob forms) |
 | 2026-10-24 | Authoring contract item 12: every parameter, per-target value, mask component and scope weight is a declared variable (checked by `ModifierTypeContractCheck`) |
 | 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |
 | 2026-10-19 | Trail / Variables operator and author guide linked (D0) |
@@ -593,3 +613,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
 | 2026-10-27 | A modifier that changes the time of other modifiers or values (stack order, resample or hold, targets without a scope per kind) from the Step Interpolation |
+
+## The clock of a live form
+
+The effects of a live form (a player wearing a form, an entity with a form) read `LiveModifierClock#now`, which the morph renderer sets to the age of the entity that wears the form plus the partial tick for the length of the draw; the Step and the Trail of a live form read the same age. The plans that used the age of the **player** (`ColorModifierPlans#clientTick`, `FormRenderer#clientTick`, `OutlineModifiers`) disagreed with them by the difference of the two ages on any entity that is not the player: a Trail copy of a glint was delayed by the gap, and the Step stepped the effects on a different grid than the hold. A new live effect reads `LiveModifierClock#now`, never `client.player.age`.

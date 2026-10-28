@@ -34,7 +34,8 @@ public final class GlintPlayback
 
     /**
      * @param realTick the tick of the original when this is a Trail copy ({@code NaN} otherwise): a glint that runs on the wall
-     *                 clock is put back by how far its modifier is behind that tick, so each copy shows the glint it had then
+     *                 clock is put back by how far its modifier is behind that tick (or behind {@code tick} for the original, which
+     *                 a Step before it does), so each copy shows the glint it had then and a Step holds it
      */
     public static GlintTable collect(
         Form form,
@@ -55,9 +56,13 @@ public final class GlintPlayback
 
                 ((IGlintModifier) modifier).contributeGlint(new GlintTarget(form, table, prefix), env);
 
-                if (!Float.isNaN(realTick) && realTick > env.tick())
+                /* The wall clock has no tick to step, so it is put back by how far the time of this modifier is behind the real one: a Step
+                 * before it (a Trail copy: the time of the copy as well) leaves the glint at the time it shows, which only moves with the step */
+                float reference = Float.isNaN(realTick) ? tick : realTick;
+
+                if (reference > env.tick())
                 {
-                    table.delayFrom(before, (realTick - env.tick()) * GlintClock.TICK_MS / 1000F);
+                    table.delayFrom(before, (reference - env.tick()) * GlintClock.TICK_MS / 1000F);
                 }
             }
         );

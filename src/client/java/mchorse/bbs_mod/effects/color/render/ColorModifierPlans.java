@@ -2,13 +2,12 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.runtime.ColorPlayback;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
-
-import net.minecraft.client.MinecraftClient;
 
 /** Reads the colour modifiers of a form for the frame that is being drawn, the way the pose of a form reads its modifiers. */
 public final class ColorModifierPlans
@@ -44,13 +43,6 @@ public final class ColorModifierPlans
 
     public static float clientTick()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        if (client.player != null)
-        {
-            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
-        }
-
-        return 0F;
+        return LiveModifierClock.now();
     }
 }
