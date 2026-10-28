@@ -14,3 +14,11 @@ Compile main/client, adapt imported API signatures and regression fixtures, orga
 - CPU/VAO per-bone cubic materials, weighted BOBJ/scene material overrides, actual Mithai texture loading, Pose/Limbs controls, interpolation geometry/layering and translated export overlays passed with shaders disabled and the Complementary pipeline loaded. Reviewed interpolation and portrait export captures; no OpenGL errors or fixture failures were reported in the final client run.
 
 Evidence is in ignored build/merge-26.2-check. Coverage is representative client/GPU regression testing rather than exhaustive world/shader-pack compatibility. Leave the merge uncommitted until requested.
+
+## Master parity follow-up (2026-10-28)
+
+User approval covers verified merge commits through 26.3, superseding the earlier uncommitted instruction. Preserve PrimitiveTopology, native Tesselator geometry, reverse-Z DepthConvention projections and clears, and native GUI extraction. Integrate isolated child outline scopes and composite mask capture, shader uniform scopes, synchronized framebuffer deletion/read bindings, fixed subtitle raster padding and bundled project assets. No tracked Gradle changes. Selected native GPU/UI fixtures are adapted to the target API; logs and captures live in ignored build/merge262.
+
+Full build/remap, localization parity, archive and bone-mark standalone checks pass. Native screen checks pass at 720p/1080p/1440p/4K with 306 shadow variations per mode. All 32 parent/internal/nested/world/UI outline combinations pass across vanilla and Complementary. The outline fixture explicitly uses DepthConvention.depthCloserOrEqual rather than inheriting a classic-depth test.
+
+Combined native GUI checks also pass: opacity 76/255, undo/redo, marked-bone filtering, nested channel folding, persistence and 22 rendered locales.

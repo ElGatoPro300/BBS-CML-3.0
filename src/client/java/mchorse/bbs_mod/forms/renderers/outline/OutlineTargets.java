@@ -57,7 +57,7 @@ final class OutlineTargets implements AutoCloseable
 
     void copySceneDepth(int framebuffer, int x, int y)
     {
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(this.sceneDepth.id);
         /* Copying depth avoids the identical-format restriction of depth blits (Iris / UI). */

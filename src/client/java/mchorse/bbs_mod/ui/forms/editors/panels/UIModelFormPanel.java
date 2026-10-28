@@ -87,7 +87,12 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
                 link = model.texture;
             }
 
-            UITexturePicker.open(this.getContext(), link, (l) -> this.form.texture.set(l));
+            UITexturePicker picker = UITexturePicker.open(this.getContext(), link, (l) -> this.form.texture.set(l));
+
+            if (picker != null)
+            {
+                picker.previewModel(this.form.model.get());
+            }
         });
 
         UIElement modelContent = UI.column(5, 0, this.pickModel, this.pick);
