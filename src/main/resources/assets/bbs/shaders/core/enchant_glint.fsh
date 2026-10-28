@@ -33,6 +33,22 @@ vec4 sampleGlint(vec2 plane)
 
 void main()
 {
+    /* The UV of the model, in the size of the form: how many units of the form one unit of the UV covers is read from the
+     * derivatives of both, so the pattern has the same size per block as in the form space whatever the UV of the surface
+     * is (a sliver of an atlas, the whole image of a billboard, a face of a skin), and still restarts on each face. It is read before
+     * any discard: the derivatives of a pixel next to a discarded one are not defined, which drew an outline on the edge of the texels */
+    vec3 dPosX = dFdx(formPosition);
+    vec3 dPosY = dFdy(formPosition);
+    vec2 dUvX = dFdx(maskCoord);
+    vec2 dUvY = dFdy(maskCoord);
+    float uvArea = abs(dUvX.x * dUvY.y - dUvX.y * dUvY.x);
+    float unitsPerUv = uvArea > 1.0e-12 ? sqrt(length(cross(dPosX, dPosY)) / uvArea) : 1.0;
+
+    /* The derivatives are differences of values with a large offset (the UV of an atlas is far from zero and changes very little per
+     * pixel), so the ratio has a noise of about one percent that changes from pixel to pixel; multiplied by the coordinate it shows as
+     * a shimmer over the whole face. A face has one ratio, so it is put on a grid of a ninth of an octave (9 percent steps), far from the noise */
+    unitsPerUv = exp2(round(log2(unitsPerUv) * 8.0) / 8.0);
+
     if (texture(Sampler1, maskCoord).a < 0.1)
     {
         discard;
@@ -50,7 +66,7 @@ void main()
     }
     else
     {
-        color = texture(Sampler0, glintCoord);
+        color = sampleGlint(maskCoord * unitsPerUv);
     }
 
     color *= ColorModulator;

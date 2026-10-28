@@ -129,7 +129,28 @@ public final class GlintModelPass
         }
     }
 
-    private static void layer(GlintStyle style, GlintFamily family, float opacity, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
+    /** @return whether the own program of the glint is the one drawn (no shader pack draws its own, and the program loaded) */
+    static boolean hasOwnProgram()
+    {
+        return !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) && BBSShaders.getEnchantGlint() != null;
+    }
+
+    /** @return the id of the image the glint of a style reads, bound the way {@link #bindGlintTexture} does */
+    static int textureId(GlintStyle style, GlintFamily family)
+    {
+        bindGlintTexture(style, family);
+
+        if (style.texture() != null)
+        {
+            return BBSModClient.getTextures().getTexture(style.texture()).id;
+        }
+
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
+
+        return MinecraftClient.getInstance().getTextureManager().getTexture(id).getGlId();
+    }
+
+    static void layer(GlintStyle style, GlintFamily family, float opacity, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
         /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
          * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
@@ -138,7 +159,7 @@ public final class GlintModelPass
 
         if (pack || own == null)
         {
-            vanilla(style, family, opacity, light, draw);
+            vanilla(style, family, opacity, modelTexture, light, draw);
         }
         else
         {
@@ -147,8 +168,11 @@ public final class GlintModelPass
     }
 
     /** The glint with the program of the game: depth equal, as vanilla, so it only shows where the model wrote depth. */
-    private static void vanilla(GlintStyle style, GlintFamily family, float opacity, int light, ModelSurfaceColorPass.Draw draw)
+    private static void vanilla(GlintStyle style, GlintFamily family, float opacity, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
+        /* The program of a pack reads the UV as it comes, so the size of the pattern is put right for the texture (see GlintUvScale) */
+        GlintStyle sized = GlintUvScale.scaled(style, modelTexture);
+
         Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
 
         try (UniformScope scope = new UniformScope(style))
@@ -156,7 +180,7 @@ public final class GlintModelPass
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
-            RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
+            RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family));
 
             ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
         }
@@ -189,7 +213,7 @@ public final class GlintModelPass
         }
     }
 
-    private static void blend(GlintBlend blend)
+    static void blend(GlintBlend blend)
     {
         switch (blend)
         {

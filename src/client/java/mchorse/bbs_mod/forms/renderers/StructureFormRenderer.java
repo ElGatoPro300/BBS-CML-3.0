@@ -4,8 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
-import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
@@ -18,7 +18,6 @@ import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.forms.structure.StructureWorld;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
-import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -441,10 +440,24 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
             int glintLight = light;
 
-            GlintVanillaPass.render(isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, GlintFamily.ITEM, false, () ->
+            GlintAtlasPass.render(isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, context.stack, false, glintLight, () ->
             {
                 this.baked.render(context.stack.peek(), consumers, glintLight, tint, false, true);
                 consumers.draw();
+            }, (program, style, glint, mask) ->
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glint, mask));
+
+                try
+                {
+                    this.baked.render(context.stack.peek(), consumers, glintLight, tint, false, true);
+                    consumers.draw();
+                }
+                finally
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                    GlintAtlasPass.finish();
+                }
             });
 
             this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor);

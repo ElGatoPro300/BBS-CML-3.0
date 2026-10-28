@@ -5,13 +5,12 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
-import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -185,10 +184,17 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
              * glint on a block, so there is nothing of its own to mix with). Not with No shading, as for the item. */
             if (mode != SoftDrawMode.NOSHADING)
             {
-                GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, mode.queued(), () ->
+                GlintAtlasPass.render(glint, tint.a, stack, mode.queued(), light, () ->
                 {
                     MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, stack, consumers, light, overlay);
                     consumers.draw();
+                }, (program, style, glintImage, mask) ->
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glintImage, mask));
+                    MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, stack, consumers, light, overlay);
+                    consumers.draw();
+                    CustomVertexConsumerProvider.clearRunnables();
+                    GlintAtlasPass.finish();
                 });
             }
         }
