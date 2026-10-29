@@ -32,12 +32,15 @@ public final class MobLimbFilter
         return (bone) -> bone == null || !bones.contains(bone);
     }
 
-    /** Runs a draw of the mob with only the bones the filter reaches; the previous filter is put back after. */
+    /**
+     * Runs a draw of the mob with only the bones the filter reaches; the previous filter is put back after. A filter inside another one
+     * narrows it: a bone is drawn when both reach it (the copy of a Trail that shows some bones, drawn bone by bone for its effects).
+     */
     public static void during(Predicate<String> filter, Runnable draw)
     {
         Predicate<String> previous = reaches;
 
-        reaches = filter;
+        reaches = previous == null ? filter : previous.and(filter);
 
         try
         {

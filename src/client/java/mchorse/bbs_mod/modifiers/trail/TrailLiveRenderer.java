@@ -179,7 +179,7 @@ public final class TrailLiveRenderer
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at */
         double at = clock - instance.context().getTimeOffset() + poseShift;
 
-        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights));
+        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights), weights);
         copy.mobStates = TrailCopies.mobStatesAt(form, at);
 
         stack.push();

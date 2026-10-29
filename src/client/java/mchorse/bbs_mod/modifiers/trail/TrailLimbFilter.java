@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -13,8 +14,10 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Scope Limbs for a Trail copy: the copy shows only the selected bones of a
@@ -91,7 +94,7 @@ public final class TrailLimbFilter
         float tick
     )
     {
-        if (trail.targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm))
+        if (trail.targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
         {
             return null;
         }
@@ -106,6 +109,30 @@ public final class TrailLimbFilter
         }
 
         return weights;
+    }
+
+    /**
+     * @param weights the weights of the bones of a mob form ({@link #weights})
+     * @return the bones a copy of a mob shows (a weight above zero; a mob has no opacity per bone), or {@code null} for all of them
+     */
+    public static Set<String> reached(Map<String, Float> weights)
+    {
+        if (weights == null)
+        {
+            return null;
+        }
+
+        Set<String> bones = new HashSet<>();
+
+        for (Map.Entry<String, Float> entry : weights.entrySet())
+        {
+            if (entry.getValue() > 0.001F)
+            {
+                bones.add(entry.getKey());
+            }
+        }
+
+        return bones;
     }
 
     public void restore()

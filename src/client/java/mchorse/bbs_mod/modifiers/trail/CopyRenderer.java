@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.trail;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
@@ -136,6 +137,18 @@ public final class CopyRenderer
         copy.limbDeltas = limbDeltas(form, state);
         copy.skipBodyParts = state.skipBodyParts();
         copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
+    }
+
+    /**
+     * The same, for a Trail in the Limb scope: a copy of a mob shows only the bones the trail reaches.
+     *
+     * @param weights the weights of the bones of the root form ({@link TrailLimbFilter#weights}), or {@code null}
+     */
+    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, Map<String, Float> weights)
+    {
+        configure(copy, baseColor, form, state, baked);
+
+        copy.limbBones = form instanceof MobForm ? TrailLimbFilter.reached(weights) : null;
     }
 
     /**

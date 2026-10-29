@@ -15,6 +15,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class FormRenderingContext
 {
@@ -43,6 +44,8 @@ public class FormRenderingContext
     public Map<Form, BakedPose> bakedPoses;
     /** Trail copies: the animation state of each mob form at the time of the copy (walk cycle, swing, head); {@code null} for an ordinary draw. */
     public Map<Form, MobAnimationState> mobStates;
+    /** Trail copies in the Limb scope: the bones of a mob form that the copy shows; {@code null} for all of them or for any other form. */
+    public Set<String> limbBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
@@ -71,6 +74,7 @@ public class FormRenderingContext
         this.bakedPoses = null;
         this.mobStates = null;
         this.skipBodyParts = false;
+        this.limbBones = null;
         this.limbDeltas = null;
         this.drawEffects = null;
 

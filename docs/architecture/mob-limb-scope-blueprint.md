@@ -54,4 +54,38 @@ the user picks bones of the mob and the modifier acts on those bones only.
     of the head), which the Step holds for the whole draw (`StepFilmHold`, `syncHeldMotion`). Stepping some bones only means drawing the mob twice with two sets of values and the bone filter (the live one for the
     bones the Step does not reach, the held one for the others), which needs the live values kept apart from the held ones. It is a phase of its own if it is wanted.
   * Compiled, not run in game.
-* ⬜ **M5 — Trail.**
+* ✅ **M5 — Trail.**
+  * The copies of a Trail in the Limb scope showed the bones of a model by editing its pose (`TrailLimbFilter#apply`: hidden bones, the weight as opacity). That cannot work for a mob: a hidden `ModelPart`
+    hides its children too, and the pose of a mob has no opacity per bone. So `TrailLimbFilter#weights` now answers for a mob form as well (the weight of each bone of the stack at the time of the copy), and
+    `CopyRenderer#configure(..., weights)` turns them into the bones the copy shows (`TrailLimbFilter#reached`: a weight above zero) in `FormRenderingContext#limbBones`; the three renderers of copies (film, live,
+    preview) pass their weights. `MobFormRenderer` keeps the filter in the draw (`MobDraw#limbs`) and applies it with `MobLimbFilter` in `drawMob`, in the capture of a translucent mob by pieces too, so a
+    queued draw keeps it.
+  * `MobLimbFilter#during` now narrows an open filter instead of replacing it, so the bones of a copy and the groups of the colour passes and the outline of M2 and M3 combine.
+  * **Known gaps:** a mob has no opacity per bone, so a bone is either in the copy or out of it (a weight between 0 and 1 counts as in); the copies of body parts of the mob are not filtered ("owner-level bones
+    only", as for a model). Compiled, not run in game.
+* ⬜ **M6 — Step on the procedural animation, bone by bone (extra phase, planned).** See below.
+
+## M6 plan: Step, procedural animation bone by bone
+
+**Why it is separate.** A model animates its bones from poses and physics that the Step can read bone by bone (`StepTimeline#proceduralTime(prefix, bone)`, `physicsTime`). A mob animates through the vanilla
+`setAngles` of the whole entity from one set of values (limb swing, age, angles of the head and body), which the Step holds for the whole draw (`StepFilmHold`, `StepLiveHold`, `MobFormRenderer#syncHeldMotion`).
+To step only some bones the mob must be drawn with **two or more sets of values**, each restricted to its bones with `MobLimbFilter`, which M1-M5 now allow.
+
+**Design.**
+1. *Which bones, at which time.* `StepTimeline` gets a function that, for a mob stack, returns the bones the Procedural group reaches and the stepped time of each (Steps of different size give different times):
+   the bones are grouped by that time (the same idea as `MobColorLimbs`). The bones no Step reaches keep the live time. `reachesPose` already answers per bone for the Limb scope.
+2. *The values of a time.* The held values for a stepped time already exist in the film path (`StepFilmHold` computes the age shift and the limb swing of the stub entity at the step, `LIMBS`); the change is to ask for
+   them **per group** and to keep the live values apart, instead of pinning the entity once for the whole draw. Head and body angles follow the same rule (they are part of the Movement group, not of the
+   Procedural one: only the swing and the age are per bone here).
+3. *The draw.* `MobFormRenderer` draws one group at a time: it sets the entity values of the group (as `syncHeldMotion` does), opens `MobLimbFilter.only(bones)` for the group and the `except` filter for the rest, and
+   restores the values after. It combines with the groups of the colour passes and the outline (the groups of M2 and M3 are inside each of these draws), and a translucent mob by pieces is captured once
+   per group with its values, since a replay has no entity to pose.
+4. *The other paths.* The live path (`StepLiveHold`, the mob that is not an actor of a film) and the copies of a Trail (baked `MobAnimationState`) read the held values elsewhere and need the same split.
+
+**Sub-phases (one per request).**
+* **M6a — Research and API:** confirm in the code how the film, live and copy paths hold the values; add the per-bone query to `StepTimeline` and test it on the model forms it already serves. No render change.
+* **M6b — Film path:** the group draw for a mob in a film, opaque first, then translucent by pieces.
+* **M6c — Live path and Trail copies.**
+
+**Risks.** Two or more full draws of the entity per frame when several groups exist (the same cost as the colour passes by bone); vanilla animators that read the previous frame (`prevX`, the previous limb swing) must be
+set for each group; mobs whose animation is not a function of those values only (a creeper swelling, a sheep eating) animate their bones from state that is not per bone and will follow the live group.

@@ -242,7 +242,7 @@ public final class TrailFilmRenderer
             .camera(context.camera)
             .animationTick(whole);
 
-        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time + poseShift, weights));
+        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time + poseShift, weights), weights);
         formContext.mobStates = TrailCopies.mobStatesAt(form, time + poseShift);
 
         try

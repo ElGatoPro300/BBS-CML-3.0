@@ -89,6 +89,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
@@ -377,13 +378,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         /* The pose of the form with what the modifiers do to its bones (a Shake in the Limb scope) */
         Pose pose = this.posedByModifiers(this.form.pose.get());
+        /* A copy of a Trail in the Limb scope shows only some bones of the mob */
+        Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
         if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
         {
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1);
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbs);
 
             if (this.deferPieces(draw))
             {
@@ -397,7 +400,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1));
+            MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbs));
     }
 
     /**
@@ -521,7 +524,16 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try (MobCapture ignored = capture.open())
         {
-            this.withEntityState(draw, () -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), capture.provider(), draw.light()));
+            Runnable record = () -> this.withEntityState(draw, () -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), capture.provider(), draw.light()));
+
+            if (draw.limbs() == null)
+            {
+                record.run();
+            }
+            else
+            {
+                MobLimbFilter.during(draw.limbs(), record);
+            }
         }
 
         if (capture.cuboidCount() == 0)
@@ -709,14 +721,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         ColorPassPlan colors,
         ColorBounds bounds,
         MobCapture capture,
-        int piece
+        int piece,
+        Predicate<String> limbs
     )
     {
         /** The same draw replaying the vertices of one piece of {@code capture}: a cuboid, or -1 for what is not a cuboid */
         private MobDraw withPiece(MobCapture capture, int piece, ColorPassPlan colors)
         {
             return new MobDraw(this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint, this.depthWrite, this.ui,
-                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, colors, this.bounds, capture, piece);
+                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, colors, this.bounds, capture, piece, this.limbs);
         }
     }
 
@@ -957,6 +970,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     private void drawMob(MobDraw draw)
+    {
+        if (draw.limbs() == null)
+        {
+            this.drawMobBones(draw);
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), () -> this.drawMobBones(draw));
+        }
+    }
+
+    private void drawMobBones(MobDraw draw)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         BooleanHolder first = new BooleanHolder();
