@@ -51,7 +51,7 @@ public final class ColorMaskMatrices
         {
             Matrix4d toWorld = viewToWorld == null ? null : viewToWorld.get();
             /* A volume on a replay is placed around it: the replay is the origin, and a replay that is not there leaves the mask unusable */
-            Matrix4d origin = replay ? ColorReplayView.replayToWorld(volume.replay(), volume.replayRotation()) : new Matrix4d();
+            Matrix4d origin = replay ? ColorReplayView.replayToWorld(volume.replayFrom(), volume.replay(), volume.replayMix(), volume.replayRotation()) : new Matrix4d();
 
             if (toWorld == null || origin == null)
             {

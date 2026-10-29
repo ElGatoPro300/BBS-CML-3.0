@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 /**
@@ -115,6 +116,68 @@ public final class ModifierKeyframeResolver
         Link result = ((KeyframeChannel<Link>) raw).interpolate(tick, stored);
 
         return result != null ? ModifierLinks.normalize(result) : stored;
+    }
+
+    /**
+     * A text parameter in the middle of a change: the value of the key before the tick, the value of the key after it, and how far
+     * the change has gone (0 to 1, shaped by the interpolation of the key before). Both values are the same one when the tick is not
+     * between two keys, and then {@code mix} is 0.
+     */
+    public record StringBlend(String from, String to, float mix)
+    {}
+
+    /**
+     * Resolves a text parameter as a change between the keys around the tick, for the parameters that name something two values of which
+     * can be mixed (the replay a mask follows).
+     */
+    public static StringBlend resolveStringBlend(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String path,
+        float tick,
+        String stored)
+    {
+        StringBlend fixed = new StringBlend(stored, stored, 0F);
+
+        if (context == ModifierKeyframeContext.FORM_DEFAULTS || maps == null || path == null || path.isEmpty())
+        {
+            return fixed;
+        }
+
+        KeyframeChannel<?> raw = maps.get(path);
+
+        if (raw == null || raw.isEmpty() || raw.getFactory() != KeyframeFactories.STRING)
+        {
+            return fixed;
+        }
+
+        @SuppressWarnings("unchecked")
+        KeyframeSegment<String> segment = ((KeyframeChannel<String>) raw).find(tick);
+
+        if (segment == null)
+        {
+            return fixed;
+        }
+
+        if (segment.isSame())
+        {
+            return new StringBlend(segment.a.getValue(), segment.a.getValue(), 0F);
+        }
+
+        return new StringBlend(segment.a.getValue(), segment.b.getValue(), Math.max(0F, Math.min(1F, segment.a.getInterpolation().interpolate(0F, 1F, segment.x))));
+    }
+
+    /** The text of a parameter at the tick: the key before it, or the stored one. */
+    public static String resolveString(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String path,
+        float tick,
+        String stored)
+    {
+        StringBlend blend = resolveStringBlend(context, maps, path, tick, stored);
+
+        return blend.mix() >= 0.5F ? blend.to() : blend.from();
     }
 
     /* -------------------------------------------------------------------

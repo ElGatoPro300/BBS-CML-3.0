@@ -27,8 +27,46 @@ public final class FilmReplayPlaces implements ColorReplayView.Source
     }
 
     @Override
-    public Matrix4d replayToWorld(String uid, boolean rotation)
+    public Matrix4d replayToWorld(String from, String to, float mix, boolean rotation)
     {
+        double[] origin = this.place(from);
+        double[] target = this.place(to);
+
+        /* A replay that is not there leaves the other one alone: the change only has meaning between two */
+        if (origin == null || target == null)
+        {
+            double[] only = origin == null ? target : origin;
+
+            return only == null ? null : this.matrix(only[0], only[1], only[2], only[3], rotation);
+        }
+
+        /* The body yaw takes the short way round */
+        double turn = ((target[3] - origin[3]) % 360D + 540D) % 360D - 180D;
+
+        return this.matrix(
+            origin[0] + (target[0] - origin[0]) * mix,
+            origin[1] + (target[1] - origin[1]) * mix,
+            origin[2] + (target[2] - origin[2]) * mix,
+            origin[3] + turn * mix,
+            rotation
+        );
+    }
+
+    private Matrix4d matrix(double x, double y, double z, double bodyYaw, boolean rotation)
+    {
+        Matrix4d matrix = new Matrix4d().translation(x, y, z);
+
+        return rotation ? matrix.rotateY(MathUtils.toRad((float) -bodyYaw)) : matrix;
+    }
+
+    /** @return the position and the body yaw (degrees) of the replay with that uid, or {@code null} when there is none or it has no entity */
+    private double[] place(String uid)
+    {
+        if (uid.isEmpty())
+        {
+            return null;
+        }
+
         for (int i = 0; i < this.replays.size(); i++)
         {
             if (!uid.equals(this.replays.get(i).uid.get()))
@@ -43,18 +81,12 @@ public final class FilmReplayPlaces implements ColorReplayView.Source
                 return null;
             }
 
-            Matrix4d matrix = new Matrix4d().translation(
+            return new double[] {
                 Lerps.lerp(entity.getPrevX(), entity.getX(), this.transition),
                 Lerps.lerp(entity.getPrevY(), entity.getY(), this.transition),
-                Lerps.lerp(entity.getPrevZ(), entity.getZ(), this.transition)
-            );
-
-            if (rotation)
-            {
-                matrix.rotateY(MathUtils.toRad(-Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), this.transition)));
-            }
-
-            return matrix;
+                Lerps.lerp(entity.getPrevZ(), entity.getZ(), this.transition),
+                Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), this.transition)
+            };
         }
 
         return null;

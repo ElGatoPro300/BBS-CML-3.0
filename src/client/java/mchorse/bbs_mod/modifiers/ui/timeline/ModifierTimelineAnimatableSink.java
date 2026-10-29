@@ -293,6 +293,23 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public void writeString(String paramId, String value)
+    {
+        this.insertValue(paramId, value);
+    }
+
+    @Override
+    public String readString(String paramId, String stored)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return stored;
+        }
+
+        return ModifierKeyframeResolver.resolveString(this.context, this.maps, this.resolveWritePath(paramId), this.activeTick(), stored);
+    }
+
+    @Override
     public Link readLink(String paramId, Link stored)
     {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())

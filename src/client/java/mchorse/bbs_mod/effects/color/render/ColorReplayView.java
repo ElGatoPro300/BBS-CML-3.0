@@ -19,11 +19,13 @@ public final class ColorReplayView
     public interface Source
     {
         /**
-         * @param uid      the uid of the replay (see Replay#uid)
+         * @param from     the uid of the replay the change comes from (see Replay#uid); empty for none
+         * @param to       the uid of the replay it goes to
+         * @param mix      how far the change has gone, 0 for {@code from} and 1 for {@code to}
          * @param rotation whether the result also turns with the replay, or is only a translation to its position
          * @return the transform from the space of the replay to the world, or {@code null} when there is no such replay
          */
-        Matrix4d replayToWorld(String uid, boolean rotation);
+        Matrix4d replayToWorld(String from, String to, float mix, boolean rotation);
     }
 
     /** Runs a draw with the replays of a film; the previous source is put back after. */
@@ -44,8 +46,10 @@ public final class ColorReplayView
     }
 
     /** @return the transform from the space of the replay to the world, or {@code null} when no film is being drawn or it has no such replay */
-    public static Matrix4d replayToWorld(String uid, boolean rotation)
+    public static Matrix4d replayToWorld(String from, String to, float mix, boolean rotation)
     {
-        return source == null || uid == null || uid.isEmpty() ? null : source.replayToWorld(uid, rotation);
+        boolean none = (to == null || to.isEmpty()) && (from == null || from.isEmpty());
+
+        return source == null || none ? null : source.replayToWorld(from == null ? "" : from, to == null ? "" : to, mix, rotation);
     }
 }

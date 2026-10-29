@@ -141,6 +141,19 @@ public final class ModifierParamResolver
         return ModifierKeyframeResolver.resolveLink(context, maps, path(maps, instanceId, paramId), tick, stored);
     }
 
+    /** The text of a parameter as a change between the keys around the tick (see ModifierKeyframeResolver#resolveStringBlend); rules do not reach it. */
+    public static ModifierKeyframeResolver.StringBlend resolveStringBlend(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String paramId,
+        float tick,
+        String stored
+    )
+    {
+        return ModifierKeyframeResolver.resolveStringBlend(context, maps, path(maps, instanceId, paramId), tick, stored);
+    }
+
     /** Packed ARGB: the default, then the overrides (no keyed source yet). */
     public static int resolveColor(ModifierOverrides overrides, String instanceId, String paramId, int formDefault)
     {

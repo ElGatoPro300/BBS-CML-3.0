@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -46,6 +47,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueBoolean anchorBottom = new ValueBoolean("anchor_bottom", false);
     public final ValueStringKeys colorTargets = new ValueStringKeys("color_targets");
     public static final String TEXTURE = "texture";
+    public static final String REPLAY = "replay";
 
     /** The image of the Texture shape; keyed as a track of links, with the frame suffix of the texture tracks. */
     public final ValueLink texture = new ValueLink(TEXTURE, null);
@@ -86,6 +88,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             return;
         }
 
+        /* A replay that is keyed changes over the keys: the volume carries both ends of the change */
+        ModifierKeyframeResolver.StringBlend replay = this.blend(env, REPLAY, this.replay.get());
         ColorMaskVolume volume = new ColorMaskVolume(
             ColorMaskShape.fromId(this.shape.get()), ColorMaskSpace.fromId(this.space.get()),
             this.value(env, "position_x", this.positionX.get()), this.value(env, "position_y", this.positionY.get()), this.value(env, "position_z", this.positionZ.get()),
@@ -93,7 +97,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             this.value(env, "size_x", this.sizeX.get()), this.value(env, "size_y", this.sizeY.get()), this.value(env, "size_z", this.sizeZ.get()),
             this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get()),
             this.value(env, "pivot_x", this.pivotX.get()), this.value(env, "pivot_y", this.pivotY.get()), this.value(env, "pivot_z", this.pivotZ.get()),
-            this.replay.get(), this.flag(env, "replay_rotation", this.replayRotation.get())
+            replay.to(), this.flag(env, "replay_rotation", this.replayRotation.get()), replay.from(), replay.mix()
         );
 
         target.table().addMask(

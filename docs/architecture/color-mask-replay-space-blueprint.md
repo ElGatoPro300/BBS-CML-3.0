@@ -32,6 +32,12 @@ film and follows it. Only films have replays, so the space is meant for films.
   a replay chooser, the rotation switch); strings in the 22 languages. Compiled, not run in game. **Known gaps:** the replay is the stored
   value, not keyed (R2); the particle forms still evaluate a replay mask as a local one (R3); the option is offered outside films and there
   is no notice for a mask that is disabled (R4).
-* ⬜ **R2 — Transition between replays.** The replay as a keyed parameter and the mix of the two replays by the progress between keyframes.
+* ✅ **R2 — Transition between replays.** `replay` is a keyed text parameter (`ColorMaskModifier#REPLAY`, a track like the texture; the sink has
+  `writeString`/`readString`); `replay_rotation` is keyed too. `ModifierKeyframeResolver#resolveStringBlend` finds the keys around the tick and
+  returns the replay before, the replay after and the progress between them, **shaped by the interpolation of the key before** (the default
+  moves the mask over the whole gap; a step interpolation holds the first replay and jumps at the next key). The volume carries both ends
+  (`replayFrom`, `replayMix`) and `FilmReplayPlaces` mixes the positions (and the body yaw by the short way) before `ColorMaskMatrices` places the
+  volume, so the transform grid keeps editing the offset from the mixed base. A replay that is missing leaves the other one alone. Compiled, not run
+  in game. **Known gap:** the keyframe editor of the track is the plain text editor of a string key (the uid); a replay chooser there is part of R4.
 * ⬜ **R3 — Particles and Glow/Luminous.** The CPU weights of the particle masks (`ParticleColorPass`, `ColorMaskComposer`), the vertex masks.
 * ⬜ **R4 — Editor polish.** Offer the space only in films, the notice for a disabled mask, tooltips.

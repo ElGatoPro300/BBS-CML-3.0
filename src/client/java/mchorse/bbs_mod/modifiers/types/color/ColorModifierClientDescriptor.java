@@ -73,6 +73,11 @@ public class ColorModifierClientDescriptor implements IModifierClientDescriptor
             return UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE;
         }
 
+        if (paramId.equals(ColorMaskModifier.REPLAY))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY;
+        }
+
         return paramId.equals("enabled")
             ? IModifierClientDescriptor.super.getAnimatableParamLabel(paramId)
             : L10n.lang(VARIABLE_PREFIX + paramId);

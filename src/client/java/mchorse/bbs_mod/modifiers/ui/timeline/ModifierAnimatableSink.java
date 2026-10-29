@@ -64,6 +64,16 @@ public interface ModifierAnimatableSink
         return stored;
     }
 
+    /** Keys a text (the replay a mask follows) at the playhead. */
+    default void writeString(String paramId, String value)
+    {
+    }
+
+    default String readString(String paramId, String stored)
+    {
+        return stored;
+    }
+
     default boolean readBoolean(String paramId, boolean formDefault)
     {
         return formDefault;

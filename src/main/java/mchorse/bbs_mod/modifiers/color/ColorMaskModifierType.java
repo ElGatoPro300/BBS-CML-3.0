@@ -23,6 +23,7 @@ public class ColorMaskModifierType extends ColorModifierType
         List<String> ids = super.getAnimatableParams();
 
         ids.add(ColorMaskModifier.TEXTURE);
+        ids.add(ColorMaskModifier.REPLAY);
 
         return ids;
     }

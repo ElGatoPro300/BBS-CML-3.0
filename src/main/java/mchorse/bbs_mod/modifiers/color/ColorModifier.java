@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.color;
 
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
@@ -49,6 +50,12 @@ public abstract class ColorModifier extends Modifier
     protected Link link(ModifierEnv env, String id, Link stored)
     {
         return ModifierParamResolver.resolveLink(env.keyContext(), env.maps(), this.instanceId.get(), id, env.tick(), stored);
+    }
+
+    /** A text parameter at the tick as a change between the keys around it. */
+    protected ModifierKeyframeResolver.StringBlend blend(ModifierEnv env, String id, String stored)
+    {
+        return ModifierParamResolver.resolveStringBlend(env.keyContext(), env.maps(), this.instanceId.get(), id, env.tick(), stored);
     }
 
     protected boolean flag(ModifierEnv env, String id, boolean stored)

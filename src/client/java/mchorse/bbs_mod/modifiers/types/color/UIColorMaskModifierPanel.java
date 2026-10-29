@@ -278,7 +278,18 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             {
                 menu.action(Icons.PLAYER, IKey.constant(replay.getName()), () ->
                 {
-                    this.color.replay.set(replay.ensureUid());
+                    /* In a film the replay is keyed at the playhead, so it can change over the film; elsewhere it is the stored one */
+                    String uid = replay.ensureUid();
+
+                    if (this.animatableSink != null)
+                    {
+                        this.animatableSink.writeString(ColorMaskModifier.REPLAY, uid);
+                    }
+                    else
+                    {
+                        this.color.replay.set(uid);
+                    }
+
                     this.updateReplayButton();
                 });
             }
@@ -288,7 +299,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     private void updateReplayButton()
     {
         Film film = this.film();
-        String uid = this.color == null ? "" : this.color.replay.get();
+        String uid = this.color == null ? "" : this.animatableSink != null ? this.animatableSink.readString(ColorMaskModifier.REPLAY, this.color.replay.get()) : this.color.replay.get();
 
         this.replayButton.label = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE;
 
