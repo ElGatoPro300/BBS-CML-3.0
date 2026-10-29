@@ -97,6 +97,30 @@ public final class SoftFlatDraw
         return true;
     }
 
+    /**
+     * A draw that goes to the post-composite queue whenever there is a shader pack, whatever its alpha: the pack drew the form with its
+     * own program, and this one draws it again after the pack composed the frame, with a program of ours (the colour effects the pack
+     * program cannot take). It writes no depth.
+     *
+     * @param depthTest whether it is tested against the depth of the scene
+     */
+    public static boolean deferPostComposite(boolean ui, boolean picking, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().canDeferPostComposite(ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
     public static double eyeDistanceSq(MatrixStack stack)
     {

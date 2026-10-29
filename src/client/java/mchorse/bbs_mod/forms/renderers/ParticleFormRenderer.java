@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
@@ -33,6 +34,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.World;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -203,14 +205,21 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 /* A mask that asks to be read inside each particle needs a shader that reads it at the fragment: a program of ours,
                  * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
                 ShaderProgram masked = BBSShaders.getParticleMaskProgram();
-                boolean gpu = emitter.colorAdjust != null && !shadersEnabled && !context.isPicking() && masked != null
+                boolean vertex = emitter.colorAdjust != null && !context.isPicking() && masked != null
                     && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getGlRef());
+                boolean gpu = vertex && !shadersEnabled;
 
-                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context, bounds, this.colorPass.shaderPlan()) : null)
+                /* Under a shader pack the pack draws the particles with the centre mode, and the draw of ours goes over them after the pack
+                 * composed the frame (the redraws too, so they are not drawn twice) */
+                boolean post = vertex && shadersEnabled && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, context.isPicking());
+
+                this.colorPass.suppressRedraws(post);
+
+                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context.camera.position, bounds, this.colorPass.shaderPlan()) : null)
                 {
                     if (gpu)
                     {
-                        this.colorPass.useShader(masked, shader, (plan) -> this.maskScope(masked, matrix, particleView, context, bounds, plan));
+                        this.colorPass.useShader(masked, shader, (plan) -> this.maskScope(masked, matrix, particleView, context.camera.position, bounds, plan));
                     }
 
                     emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
@@ -222,6 +231,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     {
                         emitter.colorAdjust = null;
                         this.drawGlint(glint, colors.alphaOfForm(1F), particleView, context);
+                    }
+
+                    if (post)
+                    {
+                        this.deferMasked(emitter, masked, colors, bounds, matrix, particleView, context, !Float.isNaN(stepped));
                     }
                 }
                 finally
@@ -244,13 +258,77 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
      * the view stands in the world (the camera plus the inverse of the view).
      */
-    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, ColorBounds bounds, ColorPassPlan plan)
+    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
     {
         Vector3f offset = formMatrix.getTranslation(new Vector3f());
         Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
-        Matrix4d viewToWorld = new Matrix4d().translate(context.camera.position.x, context.camera.position.y, context.camera.position.z).mul(new Matrix4d(particleView).invert());
+        Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
 
         return new ColorLayerUniformScope(program.getGlRef(), plan, bounds, rootView, () -> viewToWorld);
+    }
+
+    /**
+     * Under a shader pack, queues the draw of the particles with the colour effects read inside each particle: it runs after the pack
+     * composed the frame, with the program of ours, over what the pack drew (the same shapes, with the effect where the pack had the
+     * centre mode). Everything the draw reads is copied now: it runs later, with the matrices and the fog of this moment.
+     */
+    private void deferMasked(ParticleEmitter emitter, ShaderProgram masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
+    {
+        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        Matrix4f form = new Matrix4f(formMatrix);
+        Matrix4f view = new Matrix4f(particleView);
+        Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        Vector3d origin = new Vector3d(emitter.lastGlobal);
+        Matrix3f rotation = new Matrix3f(emitter.rotation);
+        float yaw = emitter.cYaw;
+        float pitch = emitter.cPitch;
+        Vector3d eye = new Vector3d(emitter.cX, emitter.cY, emitter.cZ);
+        int overlay = context.overlay;
+        float transition = context.getTransition();
+
+        SoftFlatDraw.deferPostComposite(context.ui, context.isPicking(), true, () -> origin.distanceSquared(camera), () ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            emitter.lastGlobal.set(origin);
+            emitter.rotation.set(rotation);
+            emitter.cYaw = yaw;
+            emitter.cPitch = pitch;
+            emitter.cX = eye.x;
+            emitter.cY = eye.y;
+            emitter.cZ = eye.z;
+
+            gameRenderer.getLightmapTextureManager().enable();
+
+            /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+
+            this.colorPass.set(colors, bounds);
+            this.colorPass.suppressRedraws(false);
+            this.colorPass.useShader(masked, GameRenderer::getParticleProgram, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
+
+            this.colorPass.setPost(true);
+
+            emitter.hold = held ? this.stepHold : null;
+            emitter.colorAdjust = this.colorPass;
+
+            try (ColorLayerUniformScope layers = this.maskScope(masked, form, view, camera, bounds, this.colorPass.shaderPlan()))
+            {
+                emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+            }
+            finally
+            {
+                emitter.hold = null;
+                emitter.colorAdjust = null;
+                this.colorPass.setPost(false);
+                this.colorPass.clearShader();
+
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+                gameRenderer.getLightmapTextureManager().disable();
+            }
+        });
     }
 
     /**

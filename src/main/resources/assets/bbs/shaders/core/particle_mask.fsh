@@ -12,6 +12,8 @@ uniform float FogEnd;
 uniform vec4 FogColor;
 /* 1 while a glow or a luminous paint is drawn: the colour comes from the CPU and the masks of the effect only give its weight */
 uniform int bbsParticleRedraw;
+/* 1 in the draw that goes over what a shader pack drew: only the part a mask reaches is drawn, so the rest keeps the light of the pack */
+uniform int bbsParticlePost;
 
 in float vertexDistance;
 in vec2 texCoord0;
@@ -41,6 +43,24 @@ void main()
     if (color.a < 0.1)
     {
         discard;
+    }
+
+    if (bbsParticlePost != 0 && bbsParticleRedraw == 0)
+    {
+        /* The most any effect that has a mask takes of this fragment: where no mask reaches, nothing is drawn over the pack */
+        float cover = 0.0;
+
+        for (int i = 0; i < BBS_FX; i++)
+        {
+            if (i >= bbsFxCount) break;
+
+            if (bbsFxMasks[i] > 0)
+            {
+                cover = max(cover, bbsFxWeight(i));
+            }
+        }
+
+        color.a *= cover;
     }
 
     color *= lightMapColor * ColorModulator;

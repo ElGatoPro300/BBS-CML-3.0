@@ -60,6 +60,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean masked;
     private boolean usable;
     private boolean shader;
+    private boolean noRedraws;
     private int selected = -1;
     private RenderPassState.Depth depth;
     private ShaderProgram maskedProgram;
@@ -78,6 +79,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.redraws.clear();
         this.masked = false;
         this.shader = false;
+        this.noRedraws = false;
         this.selected = -1;
 
         ColorPassPlan whole = plan.forLimb(null);
@@ -267,10 +269,16 @@ public final class ParticleColorPass implements ParticleColorAdjust
         }
     }
 
+    /** Leaves the redraws out of this draw (a draw that a later pass of ours repeats, with them). */
+    public void suppressRedraws(boolean suppress)
+    {
+        this.noRedraws = suppress;
+    }
+
     @Override
     public int overlays()
     {
-        return this.redraws.size();
+        return this.noRedraws ? 0 : this.redraws.size();
     }
 
     @Override
@@ -321,8 +329,22 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
     private void setRedrawUniform(int value)
     {
+        this.setUniform("bbsParticleRedraw", value);
+    }
+
+    /**
+     * Tells the program of the mask that its draw goes over what a shader pack drew: it then draws only where a mask reaches, so the rest
+     * of the particle keeps the light of the pack.
+     */
+    public void setPost(boolean post)
+    {
+        this.setUniform("bbsParticlePost", post ? 1 : 0);
+    }
+
+    private void setUniform(String name, int value)
+    {
         int program = this.maskedProgram.getGlRef();
-        int location = GL20.glGetUniformLocation(program, "bbsParticleRedraw");
+        int location = GL20.glGetUniformLocation(program, name);
 
         if (location < 0)
         {
