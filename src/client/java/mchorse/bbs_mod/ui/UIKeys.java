@@ -723,6 +723,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.world");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.replay");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE = L10n.lang("bbs.ui.forms.editors.modifiers.color.replay.none");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_NO_FILM = L10n.lang("bbs.ui.forms.editors.modifiers.color.replay.notice_no_film");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_NONE = L10n.lang("bbs.ui.forms.editors.modifiers.color.replay.notice_none");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.color.replay.notice_missing");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_PARTICLE_VERTEX = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.particle_vertex");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PARTICLE_MODE_TIP = L10n.lang("bbs.ui.forms.editors.modifiers.color.particle_mode.tip");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP = L10n.lang("bbs.ui.forms.editors.modifiers.color.op");

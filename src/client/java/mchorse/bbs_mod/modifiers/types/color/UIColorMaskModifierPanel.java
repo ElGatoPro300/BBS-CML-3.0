@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.types.color;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierTargets;
@@ -15,8 +14,6 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -73,6 +70,8 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         }
     });
     private final UIButton replayButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
+    private final UIElement replayBox = UI.column(2);
+    private final UIElement replayRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY, this.replayButton);
     private final UIElement textureRow = new UIElement().h(20);
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
@@ -84,10 +83,34 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             (m, i) -> m.shape.set(ColorMaskShape.values()[i].id),
             UIKeys.MODEL_COLOR_MASK_BOX, UIKeys.MODEL_COLOR_MASK_ELLIPSOID, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TRIANGLE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE
         );
-        this.space = this.choice(
-            (m, i) -> m.space.set(ColorMaskSpace.values()[i].id),
-            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY
-        );
+        this.space = new UICirculate((b) ->
+        {
+            if (this.color == null)
+            {
+                return;
+            }
+
+            int index = b.getValue();
+
+            /* A replay is a thing of a film: elsewhere the space is not offered, and the choice goes on to the first one */
+            if (ColorMaskSpace.values()[index] == ColorMaskSpace.REPLAY && ReplayChoice.filmOf(this.getContext()) == null)
+            {
+                index = 0;
+
+                b.setValue(index);
+            }
+
+            this.color.space.set(ColorMaskSpace.values()[index].id);
+            this.updateReplayControls();
+        });
+
+        for (IKey label : new IKey[] {
+            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL,
+            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY})
+        {
+            this.space.addLabel(label);
+        }
+
         this.op = this.choice(
             (m, i) -> m.op.set(ColorMaskOp.values()[i].id),
             UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_SUBTRACT
@@ -196,8 +219,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             "color.mask.volume", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_VOLUME, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE, this.shape),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE, this.space),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY, this.replayButton),
-            this.replayRotation,
+            this.replayBox,
             this.transform,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS, this.softness),
             this.anchorBottom
@@ -241,80 +263,60 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         super.removeFromParent();
     }
 
-    /** @return the film the editor is in, or {@code null} outside one */
-    private Film film()
-    {
-        UIContext context = this.getContext();
-
-        if (context == null || context.menu == null || context.menu.main == null)
-        {
-            return null;
-        }
-
-        for (UIFilmPanel filmPanel : context.menu.main.getChildren(UIFilmPanel.class))
-        {
-            if (filmPanel.getData() != null)
-            {
-                return filmPanel.getData();
-            }
-        }
-
-        return null;
-    }
-
     /** Lists the replays of the film to choose the one the mask follows. */
     private void pickReplay()
     {
-        Film film = this.film();
-
-        if (film == null || this.color == null || this.getContext() == null)
+        if (this.color == null)
         {
             return;
         }
 
-        this.getContext().replaceContextMenu((menu) ->
+        ReplayChoice.open(this.getContext(), ReplayChoice.filmOf(this.getContext()), (uid) ->
         {
-            for (Replay replay : film.replays.getList())
+            /* In a film the replay is keyed at the playhead, so it can change over the film; elsewhere it is the stored one */
+            if (this.animatableSink != null)
             {
-                menu.action(Icons.PLAYER, IKey.constant(replay.getName()), () ->
-                {
-                    /* In a film the replay is keyed at the playhead, so it can change over the film; elsewhere it is the stored one */
-                    String uid = replay.ensureUid();
-
-                    if (this.animatableSink != null)
-                    {
-                        this.animatableSink.writeString(ColorMaskModifier.REPLAY, uid);
-                    }
-                    else
-                    {
-                        this.color.replay.set(uid);
-                    }
-
-                    this.updateReplayButton();
-                });
+                this.animatableSink.writeString(ColorMaskModifier.REPLAY, uid);
             }
+            else
+            {
+                this.color.replay.set(uid);
+            }
+
+            this.updateReplayControls();
         });
     }
 
-    private void updateReplayButton()
+    /**
+     * Shows the replay controls only for a mask in the Replay space, and says why it is off when it is: it needs a film, a replay chosen, and
+     * that replay still in the film.
+     */
+    private void updateReplayControls()
     {
-        Film film = this.film();
-        String uid = this.color == null ? "" : this.animatableSink != null ? this.animatableSink.readString(ColorMaskModifier.REPLAY, this.color.replay.get()) : this.color.replay.get();
+        this.replayBox.removeAll();
 
-        this.replayButton.label = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE;
-
-        if (film == null || uid.isEmpty())
+        if (this.color == null || ColorMaskSpace.fromId(this.color.space.get()) != ColorMaskSpace.REPLAY)
         {
+            this.relayoutInspector();
+
             return;
         }
 
-        for (Replay replay : film.replays.getList())
+        Film film = ReplayChoice.filmOf(this.getContext());
+        String uid = this.animatableSink != null ? this.animatableSink.readString(ColorMaskModifier.REPLAY, this.color.replay.get()) : this.color.replay.get();
+        IKey notice = film == null ? UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_NO_FILM
+            : uid.isEmpty() ? UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_NONE
+            : ReplayChoice.find(film, uid) == null ? UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NOTICE_MISSING : null;
+
+        this.replayButton.label = ReplayChoice.label(film, uid);
+
+        if (notice != null)
         {
-            if (uid.equals(replay.uid.get()))
-            {
-                this.replayButton.label = IKey.constant(replay.getName());
-            }
+            this.replayBox.add(new UIText().text(notice).color(Colors.ORANGE, true));
         }
+
+        this.replayBox.add(this.replayRow, this.replayRotation);
+        this.relayoutInspector();
     }
 
     /** Starts the mode in which the colour effects are clicked on the timeline, or leaves it. */
@@ -392,7 +394,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.invert.setValue(this.readFlag("invert", this.color.invert.get()));
         this.anchorBottom.setValue(this.readFlag("anchor_bottom", this.color.anchorBottom.get()));
         this.replayRotation.setValue(this.readFlag("replay_rotation", this.color.replayRotation.get()));
-        this.updateReplayButton();
+        this.updateReplayControls();
         this.rebuildTargets();
     }
 

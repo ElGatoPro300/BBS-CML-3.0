@@ -48,4 +48,12 @@ film and follows it. Only films have replays, so the space is meant for films.
     brings the replays that were in view when it was queued. This is the one place that covers every form.
   * The copies of a Trail are drawn inside the same scope as the form.
   Compiled, not run in game. **Known gap:** a draw that is deferred by some path other than `SoftDrawQueue` would not see the replays (none known).
-* ⬜ **R4 — Editor polish.** Offer the space only in films, the notice for a disabled mask, tooltips.
+* ✅ **R4 — Editor polish.**
+  * The Replay space is offered only in a film: choosing it elsewhere (`ReplayChoice#filmOf`) puts the choice back on Form. A mask already stored
+    in that space is shown as it is, so it can be changed.
+  * The replay controls (the chooser and the rotation switch) appear only for a mask in the Replay space, with an orange notice that says why the
+    mask is off: outside a film, no replay chosen, or the chosen replay no longer in the film (three strings, 22 languages).
+  * The keyframe editor of the `replay` track shows a replay chooser instead of the text box with the uid (`UIStringKeyframeFactory`).
+  * `ReplayChoice` (client) holds what the panel and the keyframe editor share: the film of an editor, the lookup by uid, the label and the list.
+  Compiled, not run in game. The translations of ar/fa/he/th/ur are not reviewed by a native speaker; uk, id and pl use their word for
+  "recording" or "repeat" where the file already did.
