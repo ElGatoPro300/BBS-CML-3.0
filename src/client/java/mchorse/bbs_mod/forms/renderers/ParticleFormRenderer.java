@@ -3,10 +3,13 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
@@ -36,6 +39,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     private ParticleEmitter emitter;
     /** The copy a Step Interpolation keeps of the particles between steps. */
     private final ParticleStepHold stepHold = new ParticleStepHold();
+    /** The colour modifiers of the form, run on the colour of every particle. */
+    private final ParticleColorPass colorPass = new ParticleColorPass();
     private boolean checked;
     private boolean restart;
     private long lastParticleRevision;
@@ -177,6 +182,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     emitter.hold = this.stepHold;
                 }
 
+                /* The colour modifiers of the form change the colour of every particle on the CPU (a picking draw is left as it is) */
+                ColorPassPlan colors = context.isPicking() ? ColorPassPlan.EMPTY : ColorModifierPlans.planOf(this.form);
+
+                emitter.colorAdjust = this.colorPass.set(colors) ? this.colorPass : null;
+
                 try
                 {
                     emitter.render(format, shader, context.stack, context.overlay, context.getTransition());
@@ -184,6 +194,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 finally
                 {
                     emitter.hold = null;
+                    emitter.colorAdjust = null;
                 }
             }
 

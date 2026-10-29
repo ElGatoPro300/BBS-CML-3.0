@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -76,7 +76,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P1** ✅ | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility: first a picker gate, **replaced in 10.1 by an advisory notice in the inspector** (`evaluateFormSupport`, three strings in the 22 languages). | Alpha below 1 on a particle shows through; soft forms behind particles look right; Trail and Outline on a particle form show the notice and can still be added. |
 | **P2** ✅ | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
 | **P3** ✅ | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
-| **P4** | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
+| **P4** ✅ | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
 | **P5** | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
 | **P6** | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
@@ -265,3 +265,32 @@ So `IModifierType#reachesBodyPartsInFormScope(Modifier)` (default false; Outline
 4. Pause and resume the form (`paused`); a changed effect (new emitter) does not show stale particles.
 5. In a film and in the form editor preview; picking a stepped particle form.
 6. With and without Iris (T3).
+
+## 13. P4 implementation notes ✅ (Tint, Paint, Grade and Alpha on the CPU; in-game verification pending)
+
+**What it does (D-P5).** The colour modifiers that reach a particle form change the colour of **every particle** on the CPU, right after the tint of the effect writes it and before the quad is written. Tint, Paint and Grade run in the order of the plan (`ColorPassPlan#shaderSteps`, the same order the shader gets), then the Alphas (`alphaOfForm`, multiply or replace). A form with no colour modifier pays nothing: the emitter gets no adjust.
+
+**Pieces.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ColorStepMath` | `main`, `modifiers/color` (pure Java) | The port the 9.4 result asked for (R2): tint (multiply, add, replace), paint (mix toward the tint; negative strength darkens), grade (hue shift in turns, saturation around the gray, contrast around 0.5, brightness, clamp), each mixed by a weight. A port of `bbsApplyEffects` / `bbsAdjustColor`; the two must stay in step. |
+| `ParticleColorPass` | `effects/color/render` | Holds the steps that apply to a whole particle: the plan of the whole form (no limbs, `forLimb(null)`), the shader kinds, and **only the steps no mask restricts**. One instance per renderer, filled for each draw; clamps the result to 0..1 (the vertex colour is a byte). |
+| `ParticleColorAdjust`, `ParticleEmitter#colorAdjust` | `particles/emitter` | The hook. The emitter applies it after the Tinting component (or before the first component when the scheme has none), and **puts `r, g, b, a` of the particle back after each one**, so a scheme with no tint cannot build the change up frame after frame. |
+| `ParticleFormRenderer#render3D` | `forms/renderers` | Reads `ColorModifierPlans.planOf(form)` (not for a picking draw, as the other renderers), fills the pass, sets the hook for the draw only and clears it in a `finally`. |
+
+**Choices.**
+- Glow and Luminous are not part of it (P6).
+- A step with masks is **skipped until P5** (the Color Mask modifier decides the weight per particle). Until then a masked effect shows nothing on a particle form, not a whole-form effect: it is the safer default.
+- Alpha needs the blend of P1 to show as transparency; the form-level alpha `context.color` is still ignored by this renderer, as before.
+- Grade moves the colour of the particle, not the texture of its sprite: an approximation (D-P5), to be written in the UI note when the colour panels get one.
+- Works with the Step of P3: the colour is computed per draw from the held (swapped) particle.
+
+**Checked.** `compileClientJava` passes. Not run in game. No strings were needed.
+
+**Pending in game.**
+1. A particle form with a Tint (multiply, add, replace), a Paint (positive and negative) and a Grade: each changes the particles; two effects in a stack apply in the plan order.
+2. An Alpha below 1 (multiply and replace): the particles are see-through over a soft form (T1).
+3. A scheme with no tint component and an effect on: the colour does not drift over time.
+4. A Color Mask pointing at an effect: the effect shows nothing until P5.
+5. With and without Iris, and a picking draw (the colour must not change the picking).

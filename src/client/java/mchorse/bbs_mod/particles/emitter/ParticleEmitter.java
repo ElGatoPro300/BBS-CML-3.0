@@ -11,6 +11,7 @@ import mchorse.bbs_mod.particles.components.IComponentEmitterUpdate;
 import mchorse.bbs_mod.particles.components.IComponentParticleInitialize;
 import mchorse.bbs_mod.particles.components.IComponentParticleRender;
 import mchorse.bbs_mod.particles.components.IComponentParticleUpdate;
+import mchorse.bbs_mod.particles.components.appearance.ParticleComponentAppearanceTinting;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -69,6 +70,9 @@ public class ParticleEmitter
 
     /** When set, {@link #render} draws this held copy of the particles instead of the live ones (a Step Interpolation). */
     public ParticleStepHold hold;
+
+    /** When set, applied to the colour of every particle while {@link #render} draws it (the colour modifiers of the form). */
+    public ParticleColorAdjust colorAdjust;
 
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
@@ -529,6 +533,7 @@ public class ParticleEmitter
 
             this.bindTexture();
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+            boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
             for (int i = 0; i < drawn.size(); i++)
             {
@@ -539,18 +544,39 @@ public class ParticleEmitter
                     hold.enter(i);
                 }
 
+                float red = particle.r;
+                float green = particle.g;
+                float blue = particle.b;
+                float alpha = particle.a;
+
                 try
                 {
                     this.setEmitterVariables(transition);
                     this.setParticleVariables(particle, transition);
 
+                    if (adjustFirst)
+                    {
+                        this.colorAdjust.apply(particle);
+                    }
+
                     for (IComponentParticleRender component : renders)
                     {
                         component.render(this, format, particle, builder, matrix, overlay, transition);
+
+                        /* The tint of the effect writes the colour; the change asked by the form goes on top of it, before the quad is written */
+                        if (this.colorAdjust != null && !adjustFirst && component instanceof ParticleComponentAppearanceTinting)
+                        {
+                            this.colorAdjust.apply(particle);
+                        }
                     }
                 }
                 finally
                 {
+                    particle.r = red;
+                    particle.g = green;
+                    particle.b = blue;
+                    particle.a = alpha;
+
                     if (hold != null)
                     {
                         hold.exit(i);
@@ -577,6 +603,19 @@ public class ParticleEmitter
         {
             component.postRender(this, transition);
         }
+    }
+
+    private static boolean hasTint(List<IComponentParticleRender> renders)
+    {
+        for (IComponentParticleRender component : renders)
+        {
+            if (component instanceof ParticleComponentAppearanceTinting)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void bindTexture()
