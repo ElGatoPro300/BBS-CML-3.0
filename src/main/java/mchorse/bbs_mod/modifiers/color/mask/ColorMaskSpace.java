@@ -8,7 +8,9 @@ public enum ColorMaskSpace
     /** Blocks of the posed model-root space, as the saved color effects measure them. */
     MODEL("model"),
     /** Blocks of the world, fixed while the form moves; the position is absolute. */
-    WORLD("world");
+    WORLD("world"),
+    /** Blocks around the position of a replay of the film, which the volume follows; only a film knows where a replay is. */
+    REPLAY("replay");
 
     public final String id;
 

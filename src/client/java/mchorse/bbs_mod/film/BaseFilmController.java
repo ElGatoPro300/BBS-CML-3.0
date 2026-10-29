@@ -5,11 +5,13 @@ import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -204,7 +206,15 @@ public abstract class BaseFilmController
         MatrixStackUtils.multiply(stack, target);
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {
-            FormUtilsClient.render(form, formContext);
+            /* The masks that follow a replay find it through the replays of this film */
+            if (context.replay != null && context.replay.getParent() instanceof Replays replays)
+            {
+                ColorReplayView.during(new FilmReplayPlaces(replays.getList(), entities, transition), () -> FormUtilsClient.render(form, formContext));
+            }
+            else
+            {
+                FormUtilsClient.render(form, formContext);
+            }
         }
 
         if (UIBaseMenu.renderAxes)

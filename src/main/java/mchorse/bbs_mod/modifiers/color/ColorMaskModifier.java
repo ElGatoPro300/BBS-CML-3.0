@@ -22,6 +22,10 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueString shape = new ValueString("shape", ColorMaskShape.BOX.id);
     public final ValueString space = new ValueString("space", ColorMaskSpace.FORM.id);
     public final ValueString op = new ValueString("op", ColorMaskOp.UNION.id);
+    /** The uid of the replay a mask in the REPLAY space follows (see Replay#uid); empty for none. */
+    public final ValueString replay = new ValueString("replay", "");
+    /** Whether a mask in the REPLAY space also turns with the replay (otherwise it only follows its position). Keyed. */
+    public final ValueBoolean replayRotation = new ValueBoolean("replay_rotation", false);
     /** How a particle form reads the mask: at the centre of each particle (off, the default) or inside each one (on). Keyed. */
     public final ValueBoolean particleVertex = new ValueBoolean("particle_vertex", false);
     public final ValueFloat positionX = new ValueFloat("position_x", 0F);
@@ -51,6 +55,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         this.add(this.shape);
         this.add(this.space);
         this.add(this.op);
+        this.add(this.replay);
+        this.add(this.replayRotation);
         this.add(this.particleVertex);
         this.add(this.positionX);
         this.add(this.positionY);
@@ -86,7 +92,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             this.value(env, "rotation_x", this.rotationX.get()), this.value(env, "rotation_y", this.rotationY.get()), this.value(env, "rotation_z", this.rotationZ.get()),
             this.value(env, "size_x", this.sizeX.get()), this.value(env, "size_y", this.sizeY.get()), this.value(env, "size_z", this.sizeZ.get()),
             this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get()),
-            this.value(env, "pivot_x", this.pivotX.get()), this.value(env, "pivot_y", this.pivotY.get()), this.value(env, "pivot_z", this.pivotZ.get())
+            this.value(env, "pivot_x", this.pivotX.get()), this.value(env, "pivot_y", this.pivotY.get()), this.value(env, "pivot_z", this.pivotZ.get()),
+            this.replay.get(), this.flag(env, "replay_rotation", this.replayRotation.get())
         );
 
         target.table().addMask(
@@ -116,7 +123,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             this.rotationX.get(), this.rotationY.get(), this.rotationZ.get(),
             this.sizeX.get(), this.sizeY.get(), this.sizeZ.get(),
             this.softness.get(), this.anchorBottom.get(),
-            this.pivotX.get(), this.pivotY.get(), this.pivotZ.get()
+            this.pivotX.get(), this.pivotY.get(), this.pivotZ.get(),
+            this.replay.get(), this.replayRotation.get()
         );
     }
 

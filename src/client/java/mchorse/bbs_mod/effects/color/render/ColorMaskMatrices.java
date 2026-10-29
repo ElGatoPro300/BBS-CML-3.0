@@ -45,17 +45,21 @@ public final class ColorMaskMatrices
     {
         ColorMaskVolume.Frame frame = volume.frame(bounds);
 
-        if (frame != null && volume.space() == ColorMaskSpace.WORLD)
+        boolean replay = volume.space() == ColorMaskSpace.REPLAY;
+
+        if (frame != null && (volume.space() == ColorMaskSpace.WORLD || replay))
         {
             Matrix4d toWorld = viewToWorld == null ? null : viewToWorld.get();
+            /* A volume on a replay is placed around it: the replay is the origin, and a replay that is not there leaves the mask unusable */
+            Matrix4d origin = replay ? ColorReplayView.replayToWorld(volume.replay(), volume.replayRotation()) : new Matrix4d();
 
-            if (toWorld == null)
+            if (toWorld == null || origin == null)
             {
                 return null;
             }
 
             /* Everything is composed in double precision; only the result, with small numbers, is a float */
-            Matrix4d inWorld = new Matrix4d().translate(frame.centerX(), frame.centerY(), frame.centerZ())
+            Matrix4d inWorld = new Matrix4d(origin).translate(frame.centerX(), frame.centerY(), frame.centerZ())
                 .translate(frame.pivotX(), frame.pivotY(), frame.pivotZ())
                 .rotateZ(Math.toRadians(volume.rotationZ()))
                 .rotateY(Math.toRadians(volume.rotationY()))

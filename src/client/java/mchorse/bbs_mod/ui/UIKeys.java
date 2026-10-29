@@ -721,6 +721,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.form");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.model");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.world");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY = L10n.lang("bbs.ui.forms.editors.modifiers.color.space.replay");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE = L10n.lang("bbs.ui.forms.editors.modifiers.color.replay.none");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_PARTICLE_VERTEX = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.particle_vertex");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PARTICLE_MODE_TIP = L10n.lang("bbs.ui.forms.editors.modifiers.color.particle_mode.tip");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_OP = L10n.lang("bbs.ui.forms.editors.modifiers.color.op");
@@ -747,6 +749,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.softness");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_INVERT = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.invert");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_ANCHOR_BOTTOM = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.anchor_bottom");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_REPLAY_ROTATION = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.replay_rotation");
     public static final IKey FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE = L10n.lang("bbs.ui.forms.editors.modifiers.clear_texture");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.show_hidden");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.hide_hidden");

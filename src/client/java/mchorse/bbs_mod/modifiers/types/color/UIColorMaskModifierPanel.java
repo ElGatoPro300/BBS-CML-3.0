@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.types.color;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierTargets;
@@ -13,6 +15,8 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -45,6 +49,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     public final UITrackpad strength;
     public final UIToggle invert;
     public final UIToggle anchorBottom;
+    public final UIToggle replayRotation;
 
     private final UIElement targets = UI.column(2);
     private final UIButton pickTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
@@ -67,6 +72,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             });
         }
     });
+    private final UIButton replayButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
     private final UIElement textureRow = new UIElement().h(20);
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
@@ -80,7 +86,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         );
         this.space = this.choice(
             (m, i) -> m.space.set(ColorMaskSpace.values()[i].id),
-            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD
+            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY
         );
         this.op = this.choice(
             (m, i) -> m.op.set(ColorMaskOp.values()[i].id),
@@ -105,6 +111,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.strength.limit(0D, 1D);
         this.invert = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_INVERT, "invert", (m, v) -> m.invert.set(v));
         this.anchorBottom = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_ANCHOR_BOTTOM, "anchor_bottom", (m, v) -> m.anchorBottom.set(v));
+        this.replayRotation = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_REPLAY_ROTATION, "replay_rotation", (m, v) -> m.replayRotation.set(v));
 
         /* The X takes the image off: the stored image is cleared, a keyed one loses its key or becomes a key with no image */
         UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
@@ -189,6 +196,8 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             "color.mask.volume", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_VOLUME, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE, this.shape),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE, this.space),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY, this.replayButton),
+            this.replayRotation,
             this.transform,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_SOFTNESS, this.softness),
             this.anchorBottom
@@ -230,6 +239,71 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         }
 
         super.removeFromParent();
+    }
+
+    /** @return the film the editor is in, or {@code null} outside one */
+    private Film film()
+    {
+        UIContext context = this.getContext();
+
+        if (context == null || context.menu == null || context.menu.main == null)
+        {
+            return null;
+        }
+
+        for (UIFilmPanel filmPanel : context.menu.main.getChildren(UIFilmPanel.class))
+        {
+            if (filmPanel.getData() != null)
+            {
+                return filmPanel.getData();
+            }
+        }
+
+        return null;
+    }
+
+    /** Lists the replays of the film to choose the one the mask follows. */
+    private void pickReplay()
+    {
+        Film film = this.film();
+
+        if (film == null || this.color == null || this.getContext() == null)
+        {
+            return;
+        }
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            for (Replay replay : film.replays.getList())
+            {
+                menu.action(Icons.PLAYER, IKey.constant(replay.getName()), () ->
+                {
+                    this.color.replay.set(replay.ensureUid());
+                    this.updateReplayButton();
+                });
+            }
+        });
+    }
+
+    private void updateReplayButton()
+    {
+        Film film = this.film();
+        String uid = this.color == null ? "" : this.color.replay.get();
+
+        this.replayButton.label = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE;
+
+        if (film == null || uid.isEmpty())
+        {
+            return;
+        }
+
+        for (Replay replay : film.replays.getList())
+        {
+            if (uid.equals(replay.uid.get()))
+            {
+                this.replayButton.label = IKey.constant(replay.getName());
+            }
+        }
     }
 
     /** Starts the mode in which the colour effects are clicked on the timeline, or leaves it. */
@@ -306,6 +380,8 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.strength.setValue(this.read("strength", this.color.strength.get()));
         this.invert.setValue(this.readFlag("invert", this.color.invert.get()));
         this.anchorBottom.setValue(this.readFlag("anchor_bottom", this.color.anchorBottom.get()));
+        this.replayRotation.setValue(this.readFlag("replay_rotation", this.color.replayRotation.get()));
+        this.updateReplayButton();
         this.rebuildTargets();
     }
 

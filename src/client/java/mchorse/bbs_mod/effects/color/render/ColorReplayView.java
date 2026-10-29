@@ -1,0 +1,51 @@
+package mchorse.bbs_mod.effects.color.render;
+
+import org.joml.Matrix4d;
+
+/**
+ * Where the replays of the film that is being drawn stand in the world, for the masks in the REPLAY space. Only a film knows
+ * its replays, so the film controller opens a scope around the draw of each form ({@link #during}) and the mask reads the
+ * position of its replay through it; outside a film there is no source and such a mask finds nothing. Like
+ * {@link ColorWorldView}, the matrix is built in double precision and the shader only receives the small result.
+ */
+public final class ColorReplayView
+{
+    private static Source source;
+
+    private ColorReplayView()
+    {}
+
+    /** Where the replays stand while one draw runs. */
+    public interface Source
+    {
+        /**
+         * @param uid      the uid of the replay (see Replay#uid)
+         * @param rotation whether the result also turns with the replay, or is only a translation to its position
+         * @return the transform from the space of the replay to the world, or {@code null} when there is no such replay
+         */
+        Matrix4d replayToWorld(String uid, boolean rotation);
+    }
+
+    /** Runs a draw with the replays of a film; the previous source is put back after. */
+    public static void during(Source replays, Runnable draw)
+    {
+        Source previous = source;
+
+        source = replays;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            source = previous;
+        }
+    }
+
+    /** @return the transform from the space of the replay to the world, or {@code null} when no film is being drawn or it has no such replay */
+    public static Matrix4d replayToWorld(String uid, boolean rotation)
+    {
+        return source == null || uid == null || uid.isEmpty() ? null : source.replayToWorld(uid, rotation);
+    }
+}

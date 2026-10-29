@@ -11,6 +11,10 @@ package mchorse.bbs_mod.modifiers.color.mask;
  * <p>In {@link ColorMaskSpace#WORLD} the numbers are blocks of the world, so the weight functions take world
  * coordinates; the adapter turns the view of the draw into them (see the render side).</p>
  *
+ * <p>In {@link ColorMaskSpace#REPLAY} the numbers are blocks around the position of the replay named by {@code replay} (its uid, see
+ * Replay#uid), and with {@code replayRotation} also turned with it; the adapter places that origin in the world, so the weights
+ * are measured in the space of the replay.</p>
+ *
  * <p>In {@link ColorMaskSpace#FORM} the position is in fractions of the bounds of the form (0 is the centre) and the
  * size is a multiple of them (1 covers the whole form). With {@code anchorBottom} the bottom face of the volume, not
  * its centre, is placed at the vertical position. Pure Java, no allocation per point.</p>
@@ -23,9 +27,25 @@ public record ColorMaskVolume(
     double sizeX, double sizeY, double sizeZ,
     float softness,
     boolean anchorBottom,
-    double pivotX, double pivotY, double pivotZ
+    double pivotX, double pivotY, double pivotZ,
+    String replay,
+    boolean replayRotation
 )
 {
+    /** A volume that follows no replay. */
+    public ColorMaskVolume(
+        ColorMaskShape shape, ColorMaskSpace space,
+        double positionX, double positionY, double positionZ,
+        double rotationX, double rotationY, double rotationZ,
+        double sizeX, double sizeY, double sizeZ,
+        float softness,
+        boolean anchorBottom,
+        double pivotX, double pivotY, double pivotZ
+    )
+    {
+        this(shape, space, positionX, positionY, positionZ, rotationX, rotationY, rotationZ, sizeX, sizeY, sizeZ, softness, anchorBottom, pivotX, pivotY, pivotZ, "", false);
+    }
+
     /** A volume that turns around its own centre. */
     public ColorMaskVolume(
         ColorMaskShape shape, ColorMaskSpace space,
@@ -67,6 +87,7 @@ public record ColorMaskVolume(
     {
         shape = shape == null ? ColorMaskShape.BOX : shape;
         space = space == null ? ColorMaskSpace.FORM : space;
+        replay = replay == null ? "" : replay;
         sizeX = Math.abs(sizeX);
         sizeY = Math.abs(sizeY);
         sizeZ = Math.abs(sizeZ);
@@ -273,8 +294,8 @@ public record ColorMaskVolume(
             return false;
         }
 
-        /* A volume fixed in the world cannot be compared with the box of the form, which moves */
-        if (this.space == ColorMaskSpace.WORLD)
+        /* A volume fixed in the world, or on a replay, cannot be compared with the box of the form, which moves */
+        if (this.space == ColorMaskSpace.WORLD || this.space == ColorMaskSpace.REPLAY)
         {
             return true;
         }

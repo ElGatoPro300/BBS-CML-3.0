@@ -34,10 +34,17 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class Replay extends ValueGroup
 {
     public final ValueString stableId = new ValueString("stable_id", "");
+    /**
+     * Identity other parts of the film refer to this replay by (a colour mask measured from it): unlike the index it survives
+     * reordering and deleting other replays. Empty until something refers to the replay, see {@link #ensureUid()}; the list actions
+     * reset it on a copy. Not the {@link #stableId}, which is reserved for the collaboration addons.
+     */
+    public final ValueString uid = new ValueString("uid", "");
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
@@ -87,6 +94,7 @@ public class Replay extends ValueGroup
         super(id);
 
         this.add(this.stableId);
+        this.add(this.uid);
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);
@@ -113,6 +121,17 @@ public class Replay extends ValueGroup
         this.add(this.axesPreviewBone);
         this.actions.postCallback((value, flag) -> this.actionRevision++);
         this.keyframes.postCallback((value, flag) -> this.handBobbing.clear());
+    }
+
+    /** @return the {@link #uid} of the replay, given one first when it has none */
+    public String ensureUid()
+    {
+        if (this.uid.get().isEmpty())
+        {
+            this.uid.set(UUID.randomUUID().toString());
+        }
+
+        return this.uid.get();
     }
 
     public long getActionRevision()
