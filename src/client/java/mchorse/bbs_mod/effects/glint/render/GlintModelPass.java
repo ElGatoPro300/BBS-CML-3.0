@@ -57,6 +57,10 @@ public final class GlintModelPass
     private static boolean formUv;
     private static boolean formUvSupported;
     private static Matrix4f viewToFormOverride;
+    private static boolean explicitUv;
+    private static boolean layerOfGame;
+    private static boolean ownForced;
+    private static boolean ownExplicitUv;
 
     private GlintModelPass()
     {}
@@ -96,6 +100,63 @@ public final class GlintModelPass
         {
             viewToFormOverride = null;
         }
+    }
+
+    /**
+     * Marks the draw that follows as one of a form that writes the UV of the glint itself, in units of the pattern (two per block), for both
+     * mappings: under a shader pack the program of the pack reads the UV as it comes, so the size is not estimated from the texture (the
+     * estimate assumes the density of a model: for a sprite of a big atlas it repeats the pattern many times too much). The Form mapping
+     * is then the position in the world, the UV mapping the position on the sprite; {@link #isFormUv()} tells which.
+     */
+    public static void supportingExplicitUv(Runnable draw)
+    {
+        explicitUv = true;
+
+        try
+        {
+            supportingFormUv(draw);
+        }
+        finally
+        {
+            explicitUv = false;
+        }
+    }
+
+    /**
+     * Runs a draw whose glint uses the own program even in the world with a shader pack: a form that draws it after the pack composed
+     * the frame (a particle effect) has nothing of the pack to follow, and the own program gives it the Form mapping that the layer of the
+     * game cannot.
+     */
+    public static void forcingOwnProgram(Runnable draw)
+    {
+        ownForced = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            ownForced = false;
+        }
+    }
+
+    /**
+     * @return whether the glint being drawn is the layer of the game (a shader pack's program) and the form writes the UV itself (see
+     *         {@link #supportingExplicitUv}); the own program reads the position and the UV of the vertices as they are
+     */
+    public static boolean isExplicitUv()
+    {
+        return explicitUv && (layerOfGame || ownExplicitUv);
+    }
+
+    /**
+     * @return whether the own program reads the explicit UV (the UV mapping of a form that writes it): the form then also writes, in the
+     *         overlay, the place of the texture that limits the glint (see ParticleComponentAppearanceBillboard)
+     */
+    public static boolean isOwnExplicitUv()
+    {
+        return explicitUv && ownExplicitUv;
     }
 
     /**
@@ -204,7 +265,7 @@ public final class GlintModelPass
     {
         /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
          * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
-        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
         ShaderProgram own = BBSShaders.getEnchantGlint();
 
         if (pack || own == null)
@@ -223,7 +284,7 @@ public final class GlintModelPass
         /* The program of a pack reads the UV as it comes, so the size of the pattern is put right for the texture (see GlintUvScale) */
         boolean form = formUvSupported && style.mapping() == GlintMapping.FORM;
         /* The Form mapping is given by the UV the form writes; the size of the UV mapping is estimated from the texture */
-        GlintStyle sized = form ? style : GlintUvScale.scaled(style, modelTexture);
+        GlintStyle sized = form || explicitUv ? style : GlintUvScale.scaled(style, modelTexture);
 
         Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
 
@@ -235,6 +296,7 @@ public final class GlintModelPass
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family));
 
             formUv = form;
+            layerOfGame = true;
 
             try
             {
@@ -243,6 +305,7 @@ public final class GlintModelPass
             finally
             {
                 formUv = false;
+                layerOfGame = false;
             }
         }
     }
@@ -270,7 +333,23 @@ public final class GlintModelPass
             set(program, "Mapping", style.mapping() == GlintMapping.FORM ? 1 : 0);
             set(program, "Darkness", style.darkness());
 
-            ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
+            /* Only the UV mapping reads the coordinate the form wrote (the Form mapping reads the world) */
+            boolean explicit = explicitUv && style.mapping() != GlintMapping.FORM;
+
+            set(program, "ExplicitUv", explicit ? 1 : 0);
+
+            ownExplicitUv = explicit;
+
+            try
+            {
+                ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
+            }
+            finally
+            {
+                ownExplicitUv = false;
+
+                set(program, "ExplicitUv", 0);
+            }
         }
     }
 

@@ -9,6 +9,7 @@ uniform vec4 ColorModulator;
 uniform float GlintAlpha;
 uniform float Darkness;
 uniform int Mapping;
+uniform int ExplicitUv;
 uniform mat4 TextureMat;
 uniform float FogStart;
 uniform float FogEnd;
@@ -63,6 +64,11 @@ void main()
 
         weights /= weights.x + weights.y + weights.z;
         color = sampleGlint(formPosition.yz) * weights.x + sampleGlint(formPosition.xz) * weights.y + sampleGlint(formPosition.xy) * weights.z;
+    }
+    else if (ExplicitUv == 1)
+    {
+        /* The form wrote the coordinate in units of the pattern: no estimate, so nothing flickers from pixel to pixel */
+        color = texture(Sampler0, glintCoord);
     }
     else
     {

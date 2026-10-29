@@ -226,18 +226,24 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
                     emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
 
-                    /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none) */
+                    if (post)
+                    {
+                        this.deferMasked(emitter, masked, colors, bounds, matrix, particleView, context, !Float.isNaN(stepped));
+                    }
+
+                    /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none).
+                     * Under a shader pack it is drawn after the pack composed the frame, with the own program of the glint, whose Form
+                     * mapping blends the three planes of the world and so does not change with the camera or stretch */
                     GlintTable glint = context.isPicking() ? null : GlintModifierPlans.tableOf(this.form);
 
                     if (glint != null)
                     {
                         emitter.colorAdjust = null;
-                        this.drawGlint(glint, colors.alphaOfForm(1F), particleView, context);
-                    }
 
-                    if (post)
-                    {
-                        this.deferMasked(emitter, masked, colors, bounds, matrix, particleView, context, !Float.isNaN(stepped));
+                        if (!(shadersEnabled && this.deferGlint(emitter, glint, colors.alphaOfForm(1F), particleView, context, !Float.isNaN(stepped))))
+                        {
+                            this.drawGlint(glint, colors.alphaOfForm(1F), particleView, context);
+                        }
                     }
                 }
                 finally
@@ -347,6 +353,63 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     }
 
     /**
+     * Queues the glint of the particles to run after the pack composed the frame, with the own program of the glint. Everything it reads
+     * is copied now, as in {@link #deferMasked}.
+     *
+     * @return whether it was queued (otherwise the caller draws it live)
+     */
+    private boolean deferGlint(ParticleEmitter emitter, GlintTable glint, float opacity, Matrix4f particleView, FormRenderingContext context, boolean held)
+    {
+        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        Matrix4f viewToWorld = new Matrix4f()
+            .translate(wrap(camera.x), wrap(camera.y), wrap(camera.z))
+            .mul(new Matrix4f(particleView).invert());
+        Vector3d origin = new Vector3d(emitter.lastGlobal);
+        Matrix3f rotation = new Matrix3f(emitter.rotation);
+        float yaw = emitter.cYaw;
+        float pitch = emitter.cPitch;
+        Vector3d eye = new Vector3d(emitter.cX, emitter.cY, emitter.cZ);
+        int overlay = context.overlay;
+        float transition = context.getTransition();
+
+        return SoftFlatDraw.deferPostComposite(context.ui, context.isPicking(), true, () -> origin.distanceSquared(camera), () ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            emitter.lastGlobal.set(origin);
+            emitter.rotation.set(rotation);
+            emitter.cYaw = yaw;
+            emitter.cPitch = pitch;
+            emitter.cX = eye.x;
+            emitter.cY = eye.y;
+            emitter.cZ = eye.z;
+            emitter.hold = held ? this.stepHold : null;
+            emitter.colorAdjust = null;
+            emitter.glintPass = true;
+
+            gameRenderer.getLightmapTextureManager().enable();
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+
+            try
+            {
+                GlintModelPass.forcingOwnProgram(() -> GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                    (program, tint, light) -> emitter.render(program.get().getFormat(), program, stack, overlay, transition)))));
+            }
+            finally
+            {
+                emitter.glintPass = false;
+                emitter.hold = null;
+
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+                gameRenderer.getLightmapTextureManager().disable();
+            }
+        });
+    }
+
+    /**
      * The glint over the particles: each layer of the table writes the particles again into the program of the glint, limited by the
      * alpha of the sprite. The pattern is read in the world, so one image covers the whole field of particles and a particle takes the
      * part of it where it is (the Form mapping of the style; the UV mapping gives each sprite its own piece). The camera enters the
@@ -363,14 +426,30 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         emitter.glintPass = true;
 
+        /* The glint redraws the quads the draw wrote, with another program: with the same depth function they z-fight with themselves, so
+         * the test is pulled toward the camera a little (not under a pack, whose layer tests for equal depth) */
+        boolean offset = !BBSRendering.isIrisShadersEnabled();
+
+        if (offset)
+        {
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+        }
+
         try
         {
-            GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                (program, tint, light) -> emitter.render(program.get().getFormat(), program, context.stack, context.overlay, context.getTransition())));
+            GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                (program, tint, light) -> emitter.render(program.get().getFormat(), program, context.stack, context.overlay, context.getTransition()))));
         }
         finally
         {
             emitter.glintPass = false;
+
+            if (offset)
+            {
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+            }
         }
     }
 

@@ -18,6 +18,7 @@ uniform mat4 ViewToForm;
 uniform mat3 NormalMat;
 uniform mat3 RootNormalInv;
 uniform int FogShape;
+uniform int ExplicitUv;
 
 out float vertexDistance;
 out vec2 glintCoord;
@@ -37,7 +38,9 @@ void main()
 
     vertexDistance = bbsModelFogDistance(viewPosition, FogShape);
     glintCoord = (TextureMat * vec4(UV0, 0.0, 1.0)).xy;
-    maskCoord = UV0;
+    /* An explicit UV (a particle sprite) puts the pattern coordinate in UV0, and the place on the texture that limits the glint in the
+     * overlay (fixed point), so the pattern needs no estimate from the derivatives */
+    maskCoord = ExplicitUv == 1 ? vec2(UV1) / 32767.0 : UV0;
     formPosition = (ViewToForm * vec4(viewPosition, 1.0)).xyz;
     /* NormalMat takes the normal to the space of the stack of the form, which has no view rotation: undo the stack of the form, not the view */
     formNormal = RootNormalInv * (NormalMat * Normal);
