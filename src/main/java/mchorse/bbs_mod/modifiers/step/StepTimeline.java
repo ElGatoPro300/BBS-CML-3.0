@@ -17,7 +17,11 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -280,6 +284,47 @@ public final class StepTimeline
         }
 
         return time;
+    }
+
+    /**
+     * The time the whole form shows its procedural animation at, and the bones the Procedural group steps at another time (the Limb scope of a
+     * Step reaches some bones only): the bones are grouped by that time, in the order they were given. A form whose bones all show the same
+     * time has no groups.
+     *
+     * @param formTime the time of the whole form ({@link #proceduralTime} with no bone)
+     * @param bones    time to the bones (names, not limb ids) shown at it, only those that differ from {@code formTime}
+     */
+    public record ProceduralSplit(float formTime, Map<Float, Set<String>> bones)
+    {
+        /** @return whether every bone shows the animation at the time of the whole form */
+        public boolean isUniform()
+        {
+            return this.bones.isEmpty();
+        }
+    }
+
+    /**
+     * Splits the procedural animation of the owner form by the bones a Step reaches on its own: for a mob, which draws its bones from one set of
+     * values of the entity, each group needs its own set (see the mob limb plan, M6).
+     *
+     * @param bones the names of the bones of the form
+     */
+    public static ProceduralSplit proceduralSplit(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, Collection<String> bones, float tick)
+    {
+        float formTime = proceduralTime(stack, null, context, maps, "", null, tick);
+        Map<Float, Set<String>> groups = new LinkedHashMap<>();
+
+        for (String bone : bones)
+        {
+            float time = proceduralTime(stack, null, context, maps, "", bone, tick);
+
+            if (time != formTime)
+            {
+                groups.computeIfAbsent(time, (key) -> new LinkedHashSet<>()).add(bone);
+            }
+        }
+
+        return new ProceduralSplit(formTime, groups);
     }
 
     /**

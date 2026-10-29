@@ -82,8 +82,21 @@ To step only some bones the mob must be drawn with **two or more sets of values*
    per group with its values, since a replay has no entity to pose.
 4. *The other paths.* The live path (`StepLiveHold`, the mob that is not an actor of a film) and the copies of a Trail (baked `MobAnimationState`) read the held values elsewhere and need the same split.
 
+**M6a findings (read in the code).**
+* *Film.* `StepFilmHold#begin` reads one time for the whole form (`FilmModifierPlayback#poseTime`, bone `null`) and pins the entity once: the age (`setAge(age - (tick - heldTick))`), the limb swing, the
+  animation tick and transition of the context, and the shift of `StepAgeShift`. The held limb swing is **not computed for a past time**: it is a snapshot of the live values taken when the step began, kept in
+  `LIMBS` (one entry per entity, replaced when the stepped time changes). So a group needs its own snapshot per stepped time: `LIMBS` becomes a map from time to values per entity, pruned when a time is no
+  longer asked for.
+* *Live.* `StepLiveHold#plan` does the same with `proceduralTime(..., "", null, clock)` and the fields `limbPos`, `limbSpeed`, `limbPrevSpeed`, `motionTime` of its `State`: the same split by time is needed there.
+* *Mob.* `MobFormRenderer#syncHeldMotion` copies the (already pinned) values of the entity of the form onto the vanilla mob right before the draw and puts them back after: a group draw calls it once per group
+  with the values of that group. A Trail copy does not read the entity: it replays a baked `MobAnimationState`.
+* *Per bone.* `StepTimeline#proceduralTime(prefix, bone)` already answers per bone (it is what `ModelPhysicsRuntime` uses for the physics), through `reachesPose`, which looks at the Limb scope.
+
+**M6a, done: `StepTimeline#proceduralSplit(stack, context, maps, bones, tick)`** returns the time of the whole form and the bones that show another one, grouped by time (`ProceduralSplit#isUniform` when there are none). It
+only wraps `proceduralTime`, changes no render and nothing calls it yet; M6b is the first user. Compiled, not run in game.
+
 **Sub-phases (one per request).**
-* **M6a — Research and API:** confirm in the code how the film, live and copy paths hold the values; add the per-bone query to `StepTimeline` and test it on the model forms it already serves. No render change.
+* ✅ **M6a — Research and API:** confirm in the code how the film, live and copy paths hold the values; add the per-bone query to `StepTimeline` and test it on the model forms it already serves. No render change.
 * **M6b — Film path:** the group draw for a mob in a film, opaque first, then translucent by pieces.
 * **M6c — Live path and Trail copies.**
 
