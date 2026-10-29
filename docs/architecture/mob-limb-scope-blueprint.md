@@ -118,3 +118,15 @@ only wraps `proceduralTime`, changes no render and nothing calls it yet; M6b is 
 
 **Risks.** Two or more full draws of the entity per frame when several groups exist (the same cost as the colour passes by bone); vanilla animators that read the previous frame (`prevX`, the previous limb swing) must be
 set for each group; mobs whose animation is not a function of those values only (a creeper swelling, a sheep eating) animate their bones from state that is not per bone and will follow the live group.
+
+## A: Color Alpha in the Limb scope on mobs
+
+Models already give a bone its own opacity (`ColorLimbAlpha`, `alphaOfLimb`); a mob had one opacity for the whole draw. Decision (signed off): **the outline of a translucent bone follows the opacity of the bone**.
+
+* ✅ **A1 — Opacity per bone.** `ColorPassPlan#alphaLimbs` lists the bones an Alpha modifier names; `MobFormRenderer#alphaGroups` gives each bone whose opacity differs from the mob's (after the alphas of the whole form) a group by that value;
+  the bones left at the same value stay with the rest. `render3D` draws every group of bones (the Step groups of M6 included) once for the rest of the mob and once per opacity, each a whole `MobDraw` with its own tint (`AlphaEmit`):
+  a group below 1 goes to the soft queue like any translucent mob, an opaque one is drawn at once, a group with opacity 0 is not drawn. The early return for a hidden mob only applies when no bone has an opacity of its own.
+  **Sorted pieces come with it:** a translucent group is captured by pieces (`deferPieces`) with its own bone filter, so only its cuboids are queued and sorted, and the glint of the group fades with its opacity. Compiled, not run in game.
+  **Not done:** the outline still takes one opacity for the whole mob (A3: its entries must follow the opacity of their bones); the shadow and the seams between a translucent and an opaque bone have not been seen in game.
+* ⬜ **A2 — Review of the sorted pieces** after the first test (probably empty: A1 already goes through them).
+* ⬜ **A3 — Outline by the opacity of the bone, glint and shadow of a translucent bone.**

@@ -228,6 +228,22 @@ public record ColorPassPlan(List<Step> steps)
         return this.alphaOf(alpha, limb, false);
     }
 
+    /** @return the limbs ({@code limb/<bone>}) that some alpha names, whose opacity is their own */
+    public Set<String> alphaLimbs()
+    {
+        Set<String> limbs = new LinkedHashSet<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() == Kind.ALPHA)
+            {
+                limbs.addAll(step.limbs());
+            }
+        }
+
+        return limbs;
+    }
+
     /** Whether some alpha reaches a limb on its own. */
     public boolean hasLimbAlpha()
     {

@@ -86,7 +86,9 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -371,8 +373,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
 
+        /* The bones that an Alpha modifier names have an opacity of their own: they are drawn apart from the rest, each opacity as a draw of its own */
+        Map<Float, Set<String>> alphaGroups = this.alphaGroups(formPlan, tint.a);
+
         /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
-        if (!picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
+        if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
         {
             return;
         }
@@ -385,19 +390,28 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
         MobAnimationState bakedState = baked;
-        BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
+        AlphaEmit emitAt = (limbFilter, group, alpha) ->
         {
+            /* The opacity of this group of bones: the one of the mob, or the one an Alpha modifier gives its bones */
+            Color groupTint = alpha == tint.a ? tint : new Color().set(tint.r, tint.g, tint.b, alpha);
+            boolean groupTinted = !picking && (groupTint.a < 1F || groupTint.r < 1F || groupTint.g < 1F || groupTint.b < 1F);
+
+            if (!picking && !context.ui && SoftOpacityPolicy.classify(groupTint.a) == SoftClass.HIDDEN)
+            {
+                return;
+            }
+
             MobMotion motion = group == null ? null : group.motion();
             /* A group of a copy of a Trail replays the state the copy had at the time of the group */
             MobAnimationState groupBaked = group == null || group.baked() == null ? bakedState : group.baked().withOffsets(offsets);
             float stepDelta = group != null && group.baked() != null ? groupBaked.delta()
                 : motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
 
-            if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
+            if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(groupTint.a, context.ui, false))
             {
                 /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
-                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
+                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
                     MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
 
                 if (this.deferPieces(draw))
@@ -405,14 +419,38 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     return;
                 }
 
-                if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
+                if (SoftFlatDraw.tryDefer(groupTint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
                 {
                     return;
                 }
             }
 
-            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, tinted ? tint : null, false, context.ui,
+            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, groupTinted ? groupTint : null, false, context.ui,
                 MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion));
+        };
+
+        BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
+        {
+            if (alphaGroups.isEmpty())
+            {
+                emitAt.emit(limbFilter, group, tint.a);
+
+                return;
+            }
+
+            Set<String> named = new HashSet<>();
+
+            for (Set<String> bones : alphaGroups.values())
+            {
+                named.addAll(bones);
+            }
+
+            emitAt.emit(narrow(limbFilter, MobLimbFilter.except(named)), group, tint.a);
+
+            for (Map.Entry<Float, Set<String>> entry : alphaGroups.entrySet())
+            {
+                emitAt.emit(narrow(limbFilter, MobLimbFilter.only(entry.getValue())), group, entry.getKey());
+            }
         };
 
         /* The bones a Step shows at a time of their own are drawn apart, each group with the values of the entity of its time */
@@ -438,6 +476,34 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group);
         }
+    }
+
+    /** One draw of the mob for a group of bones: the filter that restricts it, the group of a Step that holds it, and its opacity. */
+    @FunctionalInterface
+    private interface AlphaEmit
+    {
+        void emit(Predicate<String> limbFilter, MobStepGroup group, float alpha);
+    }
+
+    /**
+     * The bones that an Alpha modifier in the Limb scope gives an opacity other than the one of the mob, by that opacity (the ones it leaves at the
+     * same value stay with the rest of the mob).
+     */
+    private Map<Float, Set<String>> alphaGroups(ColorPassPlan plan, float alpha)
+    {
+        Map<Float, Set<String>> groups = new LinkedHashMap<>();
+
+        for (String limb : plan.alphaLimbs())
+        {
+            float value = plan.alphaOfLimb(limb, alpha);
+
+            if (value != alpha)
+            {
+                groups.computeIfAbsent(value, (key) -> new HashSet<>()).add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
+            }
+        }
+
+        return groups;
     }
 
     private static Predicate<String> narrow(Predicate<String> outer, Predicate<String> inner)
