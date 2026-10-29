@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* صرف اس صورت میں جب شیڈر پیک اسے سپورٹ کرے۔",
     "bbs.ui.forms.editors.modifiers.incompatible": "یہ موڈيفائر منسلک ہدف سے مطابقت نہیں رکھتا۔",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "یہ فارم یہ موڈيفائر خود نہیں دکھا سکتا۔ دائرہ کو «عضو» پر کریں تاکہ یہ جسم کے ان حصوں پر لاگو ہو جو اسے دکھا سکتے ہیں۔",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "یہ فارم یہ موڈيفائر خود نہیں دکھا سکتا، لیکن دائرہ «فارم» میں یہ اس کے جسم کے حصوں پر بھی لاگو ہوتا ہے۔",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "یہ فارم یہ موڈيفائر نہیں دکھا سکتا اور اس میں جسم کا کوئی حصہ نہیں۔ یہ صرف جسم کے اس حصے پر کام کرے گا جو اسے سپورٹ کرتا ہو۔",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "درخت میں منتخب کیا گیا فارم یہ موڈيفائر نہیں دکھا سکتا۔ جسم کا ایسا حصہ منتخب کریں جو دکھا سکے۔",
     "bbs.ui.forms.editors.modifiers.keep_keys": "اس موڈیفائر میں ابھی ٹائم لائن کیز ہیں۔ پہلے کلیدیں صاف کریں، پھر ہٹائیں۔",

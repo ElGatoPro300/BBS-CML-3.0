@@ -1514,6 +1514,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Solo si el shaderpack lo soporta.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador no es compatible con el objetivo asociado.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Esta forma no puede mostrar este modificador por sí sola. Cambia el ámbito a Miembro para aplicarlo a las partes del cuerpo que sí pueden.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Esta forma no puede mostrar este modificador por sí sola, pero en el ámbito Forma también se aplica a sus partes del cuerpo.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Esta forma no puede mostrar este modificador y no tiene partes del cuerpo. Solo funcionaría en una parte del cuerpo que lo admita.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "La forma seleccionada en el árbol no puede mostrar este modificador. Selecciona una parte del cuerpo que sí pueda.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador aún tiene keys en la timeline. Borra las keys primero y luego elimínalo.",

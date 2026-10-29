@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Tylko jeśli paczka shaderów to obsługuje.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ten modyfikator jest niezgodny z powiązanym celem.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ta forma nie może sama wyświetlać tego modyfikatora. Przełącz zakres na Kończyna, aby zastosować go do części ciała, które to potrafią.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Ta forma sama nie może wyświetlać tego modyfikatora, ale w zakresie Forma działa on także na jej części ciała.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Ta forma nie może wyświetlać tego modyfikatora i nie ma części ciała. Działałby tylko na części ciała, która go obsługuje.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Forma wybrana w drzewie nie może wyświetlać tego modyfikatora. Wybierz część ciała, która to potrafi.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",

@@ -205,4 +205,14 @@ public interface IModifierType
     {
         return ModifierCompatibility.OK;
     }
+
+    /**
+     * Whether, in the Form scope, this instance also acts on the body parts of the form (an Outline covers the whole
+     * subtree; a Trail copies them when it propagates). Lets the inspector say that a form that does not show the type
+     * itself is still useful through its body parts. Default: no.
+     */
+    public default boolean reachesBodyPartsInFormScope(Modifier modifier)
+    {
+        return false;
+    }
 }

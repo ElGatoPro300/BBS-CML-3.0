@@ -7,8 +7,10 @@ import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.particles.emitter.ParticleStepHold;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
@@ -32,6 +34,8 @@ import java.util.function.Supplier;
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
     private ParticleEmitter emitter;
+    /** The copy a Step Interpolation keeps of the particles between steps. */
+    private final ParticleStepHold stepHold = new ParticleStepHold();
     private boolean checked;
     private boolean restart;
     private long lastParticleRevision;
@@ -159,7 +163,28 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     : this.getShader(context, GameRenderer::getParticleProgram, BBSShaders::getPickerParticlesProgram);
 
                 emitter.setupCameraProperties(context.camera);
-                emitter.render(format, shader, context.stack, context.overlay, context.getTransition());
+
+                /* A Step holds what is drawn: the copy of the particles at the last step, until the next one */
+                float stepped = ParticleStepClock.steppedTime(this.form);
+
+                if (Float.isNaN(stepped))
+                {
+                    this.stepHold.clear();
+                }
+                else
+                {
+                    this.stepHold.update(emitter, stepped, context.getTransition());
+                    emitter.hold = this.stepHold;
+                }
+
+                try
+                {
+                    emitter.render(format, shader, context.stack, context.overlay, context.getTransition());
+                }
+                finally
+                {
+                    emitter.hold = null;
+                }
             }
 
             context.stack.pop();

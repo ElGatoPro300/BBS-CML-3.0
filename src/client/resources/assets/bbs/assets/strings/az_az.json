@@ -1494,6 +1494,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Yalnız şeyder paketi dəstəkləyərsə.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu modifikator əlaqəli hədəflə uyğun deyil.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu modifikatoru özü göstərə bilməz. Onu göstərə bilən bədən hissələrinə tətbiq etmək üçün əhatəni Əza olaraq dəyişin.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Bu form bu modifikatoru özü göstərə bilməz, lakin Form əhatəsində o, bədən hissələrinə də tətbiq olunur.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Bu form bu modifikatoru göstərə bilməz və bədən hissəsi yoxdur. O, yalnız onu dəstəkləyən bədən hissəsində işləyər.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Ağacda seçilmiş form bu modifikatoru göstərə bilməz. Bunu dəstəkləyən bir bədən hissəsi seçin.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu dəyişdiricinin timeline-da hələ key-ləri var. Əvvəl key-ləri təmizləyin, sonra silin.",

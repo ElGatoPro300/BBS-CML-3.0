@@ -1514,6 +1514,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Only if the shader pack supports it.",
     "bbs.ui.forms.editors.modifiers.incompatible": "This modifier is not compatible with the associated target.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "This form can't show this modifier by itself. Switch the scope to Limb to apply it to the body parts that can.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "This form can't show this modifier itself, but in the Form scope it also applies to its body parts.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "This form can't show this modifier, and it has no body parts. It would only work on a body part that supports it.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "The form selected in the tree can't show this modifier. Select a body part that can.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "This modifier still has timeline keys. Clear keys first, then remove.",

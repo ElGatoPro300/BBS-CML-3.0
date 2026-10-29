@@ -62,6 +62,13 @@ public class OutlineModifierType implements IModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
+    /** A Form-scope outline covers the whole subtree of its form, body parts of any kind included. */
+    @Override
+    public boolean reachesBodyPartsInFormScope(Modifier modifier)
+    {
+        return true;
+    }
+
     /** A particle form has no closed geometry to outline. */
     @Override
     public ModifierCompatibility evaluateFormSupport(FormCapabilities form)

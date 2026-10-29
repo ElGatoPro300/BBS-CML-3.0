@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* 仅在光影包支持时有效。",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修饰器与关联目标不兼容。",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "此形态无法自行显示该修饰器。将范围切换为“肢体”，即可将其应用到能显示它的身体部件。",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "此形态无法自行显示该修饰器，但在“形态”范围下它也会应用到其身体部件。",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "此形态无法显示该修饰器，且没有身体部件。它只会在支持它的身体部件上生效。",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "树中选中的形态无法显示该修饰器。请选择能显示它的身体部件。",
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在时间轴上仍有关键帧。请先清除关键帧，然后再删除。",

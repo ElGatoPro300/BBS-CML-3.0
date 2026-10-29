@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* เฉพาะเมื่อชุดเชเดอร์รองรับ",
     "bbs.ui.forms.editors.modifiers.incompatible": "ตัวปรับแต่งนี้ไม่เข้ากันกับเป้าหมายที่เกี่ยวข้อง",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ด้วยตัวเองไม่ได้ เปลี่ยนขอบเขตเป็นแขนขาเพื่อใช้กับส่วนร่างกายที่แสดงได้",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ด้วยตัวเองไม่ได้ แต่ในขอบเขตฟอร์มจะใช้กับส่วนร่างกายของฟอร์มด้วย",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ไม่ได้ และไม่มีส่วนร่างกาย จะใช้ได้เฉพาะกับส่วนร่างกายที่รองรับเท่านั้น",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "ฟอร์มที่เลือกในต้นไม้แสดงตัวปรับแต่งนี้ไม่ได้ เลือกส่วนร่างกายที่แสดงได้",
     "bbs.ui.forms.editors.modifiers.keep_keys": "ตัวปรับแต่งนี้ยังมีคีย์บนไทม์ไลน์ ล้างคีย์ก่อนแล้วค่อยลบ",

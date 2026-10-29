@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Nur wenn das Shaderpack es unterstützt.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Dieser Modifikator ist mit dem zugehörigen Ziel nicht kompatibel.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen. Stelle den Bereich auf Gliedmaße, um ihn auf Körperteile anzuwenden, die das können.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen, aber im Bereich Form wirkt er auch auf ihre Körperteile.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Diese Form kann diesen Modifikator nicht darstellen und hat keine Körperteile. Er würde nur bei einem Körperteil wirken, das ihn unterstützt.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Die im Baum gewählte Form kann diesen Modifikator nicht darstellen. Wähle ein Körperteil, das das kann.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Dieser Modifier hat noch Timeline-Keys. Keys zuerst löschen, dann entfernen.",

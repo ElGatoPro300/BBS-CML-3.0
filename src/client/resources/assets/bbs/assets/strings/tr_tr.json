@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Yalnızca gölgelendirici paketi destekliyorsa.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu değiştirici ilişkili hedefle uyumlu değil.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu değiştiriciyi kendi başına gösteremez. Destekleyen vücut parçalarına uygulamak için kapsamı Uzuv olarak değiştirin.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Bu form bu değiştiriciyi kendi başına gösteremez, ancak Form kapsamında vücut parçalarına da uygulanır.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Bu form bu değiştiriciyi gösteremez ve vücut parçası yoktur. Yalnızca onu destekleyen bir vücut parçasında çalışır.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Ağaçta seçilen form bu değiştiriciyi gösteremez. Bunu destekleyen bir vücut parçası seçin.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",

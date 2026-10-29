@@ -984,6 +984,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.copies_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_FORM_WITH_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.form_with_parts");
+    public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_FORM_REACHES_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.form_reaches_parts");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_FORM_NO_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.form_no_parts");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_LIMB_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.notice.limb_form");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay_tooltip");

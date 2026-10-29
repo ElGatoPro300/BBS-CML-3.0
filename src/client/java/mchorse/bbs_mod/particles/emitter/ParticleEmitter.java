@@ -67,6 +67,9 @@ public class ParticleEmitter
     public boolean playing = true;
     public boolean paused;
 
+    /** When set, {@link #render} draws this held copy of the particles instead of the live ones (a Step Interpolation). */
+    public ParticleStepHold hold;
+
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
     public float random3 = (float) Math.random();
@@ -487,6 +490,32 @@ public class ParticleEmitter
             return;
         }
 
+        ParticleStepHold hold = this.hold;
+
+        if (hold == null)
+        {
+            this.renderParticles(format, program, stack, overlay, transition, this.particles, null);
+
+            return;
+        }
+
+        /* A Step holds the draw: the copy of the last step, at the partial tick and the emitter age of that moment */
+        int liveAge = this.age;
+
+        this.age = hold.emitterAge();
+
+        try
+        {
+            this.renderParticles(format, program, stack, overlay, hold.transition(), hold.particles(), hold);
+        }
+        finally
+        {
+            this.age = liveAge;
+        }
+    }
+
+    private void renderParticles(VertexFormat format, Supplier<ShaderProgram> program, MatrixStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
+    {
         List<IComponentParticleRender> renders = this.scheme.particleRender;
 
         for (IComponentParticleRender component : renders)
@@ -494,21 +523,38 @@ public class ParticleEmitter
             component.preRender(this, transition);
         }
 
-        if (!this.particles.isEmpty())
+        if (!drawn.isEmpty())
         {
             Matrix4f matrix = stack.peek().getPositionMatrix();
 
             this.bindTexture();
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-            for (Particle particle : this.particles)
+            for (int i = 0; i < drawn.size(); i++)
             {
-                this.setEmitterVariables(transition);
-                this.setParticleVariables(particle, transition);
+                Particle particle = drawn.get(i);
 
-                for (IComponentParticleRender component : renders)
+                if (hold != null)
                 {
-                    component.render(this, format, particle, builder, matrix, overlay, transition);
+                    hold.enter(i);
+                }
+
+                try
+                {
+                    this.setEmitterVariables(transition);
+                    this.setParticleVariables(particle, transition);
+
+                    for (IComponentParticleRender component : renders)
+                    {
+                        component.render(this, format, particle, builder, matrix, overlay, transition);
+                    }
+                }
+                finally
+                {
+                    if (hold != null)
+                    {
+                        hold.exit(i);
+                    }
                 }
             }
 

@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* فقط اگر بستهٔ شیدر پشتیبانی کند.",
     "bbs.ui.forms.editors.modifiers.incompatible": "این اصلاح‌گر با هدف مرتبط سازگار نیست.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "این فرم نمی‌تواند خودش این اصلاح‌گر را نشان دهد. محدوده را روی «اندام» بگذارید تا روی بخش‌های بدنی که می‌توانند اعمال شود.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "این فرم نمی‌تواند خودش این اصلاح‌گر را نشان دهد، اما در محدودهٔ «فرم» روی بخش‌های بدن آن هم اعمال می‌شود.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "این فرم نمی‌تواند این اصلاح‌گر را نشان دهد و بخش بدنی ندارد. فقط روی بخش بدنی کار می‌کند که از آن پشتیبانی کند.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "فرم انتخاب‌شده در درخت نمی‌تواند این اصلاح‌گر را نشان دهد. بخش بدنی را انتخاب کنید که بتواند.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",

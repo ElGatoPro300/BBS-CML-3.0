@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Csak ha a shadercsomag támogatja.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ez a módosító nem kompatibilis a kapcsolódó céllal.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ez a forma önmagában nem tudja megjeleníteni ezt a módosítót. Állítsd a hatókört Végtagra, hogy a megjelenítésre képes testrészekre alkalmazd.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Ez a forma önmagában nem tudja megjeleníteni ezt a módosítót, de a Form hatókörben a testrészeire is vonatkozik.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Ez a forma nem tudja megjeleníteni ezt a módosítót, és nincs testrésze. Csak olyan testrészen működne, amely támogatja.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "A fában kiválasztott forma nem tudja megjeleníteni ezt a módosítót. Válassz egy testrészt, amely képes rá.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ennek a módosítónak még vannak kulcsai az idővonalon. Először töröld a kulcsokat, aztán távolítsd el.",

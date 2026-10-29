@@ -1381,9 +1381,14 @@ public abstract class UIModifierPanel extends UIElement
                 return null;
             }
 
-            return capabilities.hasBodyParts
-                ? UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_WITH_PARTS
-                : UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_NO_PARTS;
+            if (!capabilities.hasBodyParts)
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_NO_PARTS;
+            }
+
+            return type.reachesBodyPartsInFormScope(this.modifier)
+                ? UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_REACHES_PARTS
+                : UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_WITH_PARTS;
         }
 
         Form picked = scope == ModifierScope.LIMB ? this.selectedLimbForm() : null;

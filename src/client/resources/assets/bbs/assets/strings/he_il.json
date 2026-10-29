@@ -1494,6 +1494,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* רק אם חבילת השיידרים תומכת בכך.",
     "bbs.ui.forms.editors.modifiers.incompatible": "המשנה אינו תואם למטרה המשויכת.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו. החליפו את ההיקף ל«גפה» כדי להחיל אותו על חלקי גוף שיכולים להציג אותו.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו, אבל בהיקף «טופס» הוא חל גם על חלקי הגוף שלו.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "הטופס הזה לא יכול להציג את המשנה הזה ואין לו חלקי גוף. הוא יפעל רק על חלק גוף שתומך בו.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "הטופס שנבחר בעץ לא יכול להציג את המשנה הזה. בחרו חלק גוף שיכול.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",

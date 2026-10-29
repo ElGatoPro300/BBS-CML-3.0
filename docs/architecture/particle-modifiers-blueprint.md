@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -75,7 +75,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P0** ✅ | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
 | **P1** ✅ | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility: first a picker gate, **replaced in 10.1 by an advisory notice in the inspector** (`evaluateFormSupport`, three strings in the 22 languages). | Alpha below 1 on a particle shows through; soft forms behind particles look right; Trail and Outline on a particle form show the notice and can still be added. |
 | **P2** ✅ | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
-| **P3** | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
+| **P3** ✅ | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
 | **P5** | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
 | **P6** | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
@@ -208,6 +208,16 @@ Not shown for a modifier stored in a nested body-part form (the owner is not the
 
 **Strings.** The two first-version keys were removed from the 22 files and three generic ones added (`bbs.ui.forms.editors.modifiers.notice.form_with_parts`, `.form_no_parts`, `.limb_form`): sentences without placeholders, so no translated fragment is joined to another. They use each language's existing words for Form, Scope, Limb and Body part. **Less confident in ar, fa, he, th and ur.**
 
+**Form scope that still reaches body parts (review after P2).** Looking for options where the Form scope is partly useful on a form that does not show the type:
+
+| Type | What it does in the Form scope | Result |
+|---|---|---|
+| Outline | Covers the whole subtree of its form, body parts of any kind (D-O6 of its blueprint; `ModelOutlineRenderer#begin` runs for every form and a model of a body part joins the entry of the form). | Useful: a particle form with a model body part gets that body part outlined. |
+| Trail | The `propagate` option (Include body parts, on by default) makes the copies draw the body parts too. | Partly useful. The copies also redraw the particle root from the same emitter, so the particles themselves are duplicated, not copied (a known limit, section 8). |
+| Colour, Glint, Step, Shake, Variables | Act on the form itself (each in its phase) or do not depend on the form type. | Nothing to say. |
+
+So `IModifierType#reachesBodyPartsInFormScope(Modifier)` (default false; Outline always true; Trail when `propagate` is on) picks a fourth notice, `notice.form_reaches_parts`: "This form can't show this modifier itself, but in the Form scope it also applies to its body parts." It replaces the "switch to Limb" text in that case. The notice is recomputed when the scope or the node changes, **not** when the Include body parts switch of a Trail is toggled (it updates the next time the panel is refilled). The key is in the 22 languages; ar, fa, he, th and ur are the least verified.
+
 **Checked.** `compileClientJava` passes; `organize_imports.py` reordered the imports of the panel. Not run in game.
 
 **Pending in game.** A Trail on a particle form: Form scope shows the notice (with and without a body part added); switch to Limb and pick the particle form node (notice) then a model body part (no notice); the picker lists every type enabled.
@@ -220,3 +230,38 @@ Not shown for a modifier stored in a nested body-part form (the owner is not the
 - **Variables (correction to the blueprint).** The rules of a Variables modifier target the animatable parameters of other modifiers and the writable instance variables of generators, not form properties, so it **cannot** drive `user1..6`; a Variables modifier on a particle form works exactly as on any other form (it can drive a Shake on that form), and only where rules run: films and animation states. The earlier row of the matrix (Variables bound to the user floats) is replaced by the previous point: the way to move `user1..6` with a modifier is a Shake bound to the property.
 - **Possible follow-up (not planned):** exposing the variables of the modifiers to the Molang of the particle scheme, so a rule could feed an effect without a property.
 - **Pending in game.** A Shake in Form scope on a particle form moves the effect; the same bound to `user1` in the Properties scope changes a Molang `variable.emitter_user_1` in a film and in the editor preview.
+
+## 12. P3 implementation notes ✅ (Step; in-game verification pending)
+
+**What it does (D-P4).** A Step Interpolation that covers the **Procedural** group in the scope that reaches the form (Form weight on) holds what a particle form *draws*. The simulation does not change: `emitter.update()` keeps running every tick, so particles are born, age and die at their real time and the Molang curves read their real age. At each step the state of the live particles is copied; until the next step the emitter draws the copies, at the partial tick of the frame that took them. A particle born after a step appears at the next one; one that died in between is still drawn until then. Several Steps in a stack compose in order (the second steps the already stepped time), as everywhere else.
+
+**Why Procedural.** The groups of the Step are Movement, Pose, Procedural, Physics, Transform, Properties, Textures and Clip. A particle effect has no keyed pose; its animation is the simulation, which is what Procedural names ("the animation that is not keyed"). It is on by default, so adding a Step to a particle form already works with no setup. The other groups keep their meaning (Transform and Properties still step the keyed form transform and the properties that are keyed).
+
+**Pieces.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleStepClock.steppedTime(Form)` | `modifiers/step` (client) | Reads the stack like the other renderers (the armed playback frame of a film or a state, or the form defaults on `LiveModifierClock`), asks `StepTimeline.proceduralCovered` and `proceduralTime`. Returns `NaN` when nothing holds the form. |
+| `ParticleStepHold` | `particles/emitter` | The copy: per particle position, previous position, rotation, previous rotation, speed, facing direction, the 3x3 matrix, the age and a copy of the local variables (only when it has any); plus the transition and the emitter age of the moment. Arrays are reused, so a refresh does not allocate once warm. |
+| `ParticleEmitter#hold` and `renderParticles` | `particles/emitter` | When `hold` is set, `render` draws the held list at the held transition, with the emitter age swapped for the draw. Each particle gets its held state **swapped in** before its components run and **swapped out** after (`finally`), so the live state is never lost. |
+| `ParticleFormRenderer#render3D` | `forms/renderers` | Asks the clock, refreshes or clears the hold, sets `emitter.hold` for the draw only (cleared in a `finally`). The hold lives on the renderer, as the Trail and Step states do; no global state. |
+
+**Choices.** A new copy is taken whenever the stepped time **or the emitter** changes (a changed scheme makes a new emitter). The copy is taken in the first frame after the step, so it can be up to one frame late. The Iris shadow pass is skipped as before. Picking uses the same hold, so what is picked is what is seen. The UI preview of the effect (`renderUI`) is not stepped.
+
+**Cost.** One pass over the live particles at each step change (copy), and one swap per particle per frame while held. Nothing when no Step covers the form (`NaN`: the hold is cleared and the emitter draws live). With a step of 2 ticks the copy runs ten times a second.
+
+**Limits.**
+- The simulation is not reversible: scrubbing backwards in a film re-takes the copy from the *current* particles, not from the scrubbed time (as the physics do today).
+- A Step with the Procedural group off leaves the particles smooth.
+- The held list is per renderer: a form drawn at the same time in two views with different clocks shares it.
+- The Step does not change when particles are *spawned*, only when they are drawn.
+
+**Checked.** `compileClientJava` passes; `organize_imports.py` changed nothing after the last edit. A compile error on `Matrix3f.set(float[], int)` (no such overload in this JOML) was fixed by passing the nine values. Not run in game.
+
+**Pending in game (add to the checklist).**
+1. A particle form with a Step of 2 ticks (Procedural on): the particles jump every 2 ticks, still die at their real time; a step of 1 shows no change.
+2. The same with the Procedural group off: smooth.
+3. A long-lived particle (a smoke) and a burst spawned between two steps (it appears at the next step).
+4. Pause and resume the form (`paused`); a changed effect (new emitter) does not show stale particles.
+5. In a film and in the form editor preview; picking a stepped particle form.
+6. With and without Iris (T3).

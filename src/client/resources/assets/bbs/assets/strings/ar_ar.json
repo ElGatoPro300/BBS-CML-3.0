@@ -1500,6 +1500,7 @@
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* فقط إذا كانت حزمة الشيدرز تدعم ذلك.",
     "bbs.ui.forms.editors.modifiers.incompatible": "هذا المعدّل غير متوافق مع الهدف المرتبط.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل بنفسه. غيّر النطاق إلى «طرف» لتطبيقه على أجزاء الجسم القادرة على ذلك.",
+    "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل بنفسه، لكنه في نطاق «شكل» يُطبَّق أيضًا على أجزاء جسمه.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل وليس له أجزاء جسم. سيعمل فقط على جزء من الجسم يدعمه.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "الشكل المحدد في الشجرة لا يستطيع عرض هذا المعدّل. اختر جزءًا من الجسم يستطيع ذلك.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "لا يزال لهذا المعدّل مفاتيح على الخط الزمني. امسح المفاتيح أولاً ثم احذفه.",
