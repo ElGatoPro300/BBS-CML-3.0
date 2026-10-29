@@ -1,0 +1,118 @@
+# Particle form and modifiers — blueprint
+
+> **Status:** **Blueprint only (October 2026). Nothing is implemented.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
+
+## 1. Problem
+
+A `ParticleForm` can carry modifiers in the data, and the picker lets the user add any of them, but **none acts on it**: `ParticleFormRenderer` never reads the colour plan, the glint or the Step hold that Billboard, Label, Mob and the other forms read. The user sees a modifier that does nothing. The goal is to make the modifiers that make sense for a particle effect work, to block the ones that cannot, and to say why.
+
+## 2. What exists today
+
+### 2.1 In 3.0 (this repo)
+
+| Piece | Where | Why it matters |
+|---|---|---|
+| Form | `ParticleForm`: `effect`, `paused`, `texture`, `user1..user6` (float properties). No pose, no rig. The base `Form` has `hitbox`, `hitboxWidth`, `hitboxHeight` (invisible in the UI, default 0.5 x 1.8). | Variables can bind to the six floats. The hitbox gives the FORM bounds for masks. |
+| Renderer | `ParticleFormRenderer`: `ensureEmitter`, `render3D` (matrix, camera, `emitter.render(...)`), `tick` (`emitter.update()`). | The single place to hook every modifier. It is `ITickable`, so it has a per-tick clock. |
+| Emitter | `ParticleEmitter.render`: every particle of the emitter goes into **one** `BufferBuilder` of triangles, then one `BufferRenderer.drawWithGlobalProgram`. Per particle: `setEmitterVariables`, `setParticleVariables`, then each `IComponentParticleRender`. | No per-particle `RenderLayer`, no vertex consumer: modifiers must act on the per-particle colour/light or on a second buffer. |
+| Colour of a particle | `ParticleComponentAppearanceTinting` (sorting index -10) writes `particle.r,g,b,a` before the billboard component writes the quad. | The place to apply a colour modifier: after the tint, before the billboard. |
+| Blend | `ParticleEmitter.render` calls `RenderSystem.disableBlend()` before the draw. `git log -L` shows the line **since the first commit** of this repo (the later fix only wrapped the draw in `endNullable`). No commit explains it. | A particle with alpha below 1 does not mix with what is behind it. The Alpha modifier would show nothing. |
+| Sorting / soft queue | None. Particles are drawn in the order of `emitter.particles` (spawn order); `ParticleFormRenderer` does not use `SoftFlatDraw`. (`getSortingIndex` orders **components**, not particles.) | Decision D-P2. |
+| Colour plan | `ColorModifierPlans.planOf(form)` (`effects/color/render`), used by Billboard, Label, Mob, Block, Item... `ColorMaskVolume.weight(x, y, z, bounds)` is pure Java. | Reusable as is for the plan and for the CPU mask weight. |
+| Step | `StepLiveHold` holds position and angles of an entity; `StepClock` (pure) gives the stepped tick; S6 to S8 hold mobs and models. | The clock is reusable; the hold of a particle emitter is new (section 5, P3). |
+| Compatibility gate | `FormCapabilities(formTypeId, hasBoneRig, hasBodyParts, limbs)` built by `FormCapabilitiesBuilder`; `IModifierType.evaluateCompatibility` returns OK by default and no type overrides it. | The gate exists and is empty: P1 fills it. |
+
+### 2.2 In 2.2 (functional spec, read-only; confirm in P0)
+
+| Piece | What 2.2 does | Consequence for 3.0 |
+|---|---|---|
+| Blend | `enableBlend()` + `defaultBlendFunc()` before the draw, `disableBlend()` after. | Restore it (D-P1). |
+| Sorting | None: particles are iterated in insertion order, no depth mask calls, no queue. | We would not regress by not sorting (D-P2). |
+| Glow | After the main draw, `renderGlowOverlay` draws the particles **again** in `POSITION_TEXTURE_COLOR` with `getPositionTexColorProgram` and the blend left on; the form's `glowSettings` and `context.color` alpha feed it. Gated on intensity > 0 and on the scheme having a billboard component. | A precedent for P6 (second pass, no halo). The combination of intensity and alpha lives in `FlatGlowOverlayPass`, not read yet. |
+| Trail ("Illusions") | `emitterForTrail(trailInstance)`: one **independent emitter per trail copy** (`syncIllusionEmitters`, cap `MAX_INDEPENDENT_EMITTERS = 48`, catch-up of the age of a late copy up to 40 steps, `spawnRateScale = 1 / siteCount` when distributed), opt-in by an "independent particles" option. | Out of scope now; recorded as a follow-up (section 8). |
+| Colour | `ParticleFormRenderer` reads only `context.color` (for the glow); the rest is inside the emitter. | No precedent for Tint, Grade, masks or Step: ours to design. |
+
+## 3. Decisions
+
+| # | Decision |
+|---|---|
+| D-P1 | **Restore the blend of 2.2** in `ParticleEmitter.render` (`enableBlend`, `defaultBlendFunc`; restore the state after). Needed by the Alpha modifier and by soft forms seen through particles. |
+| D-P2 | **No sorting for now.** With the blend, a particle behind a soft form is seen (the soft form mixes over it). If a particle in front of a soft form is cut, a per-form option is added later (section 8): first one soft-queue entry per emitter (`SoftFlatDraw.tryDefer`, distance to the emitter), then, only if needed, a sort of the particles inside the emitter. |
+| D-P3 | **Compatibility is explicit.** Particle forms get a gate in the picker with a reason key (22 languages): Trail, Outline and every LIMB-only modifier are disabled. Existing stacks that already hold them are kept in the data and ignored. |
+| D-P4 | **Step holds what is drawn and keeps the real age.** The simulation (`emitter.update()`, age, lifetime, Molang curves) keeps running every tick. The drawn state of every particle is the one it had at the last step. A particle born after the last step appears at the next one. |
+| D-P5 | **Colour effects are applied on the CPU, per particle**, on `r,g,b,a` after the tint. Grade acts on the colour of the particle, not on the texture of the sprite (an approximation, documented in the UI note). |
+| D-P6 | **Colour Mask on particles has two modes**, a new option of the Color Mask modifier, **default "by centre"**: the weight is read once at the centre of the particle (`ColorMaskVolume.weight`) and the whole particle is tinted by it. The mode "by vertex" (a gradient inside the sprite) comes after, in a shader (P7). |
+| D-P7 | **Mask bounds.** FORM = the box of the hitbox (`hitboxWidth` x `hitboxHeight`, centred, feet on the origin). MODEL does not apply to this form (disabled with a reason). WORLD works as for the other forms. |
+| D-P8 | **Glow and Paint luminous** are a first attempt without the halo (P6), judged in game and kept only if they look right. |
+| D-P9 | **Glint** uses a world-space (or screen-space) mapping so the shimmer crosses the particle field continuously; "Form" and "Model" mappings are disabled for this form. A new mapping, not a port. |
+| D-P10 | **Variables and Shake** are supported; Shake acts on the base transform only (the same rule as other forms without a pose). |
+| D-P11 | **Trail (Illusions) is out.** When it comes back, the user decides the number of copies; this project adds no cap of its own (a warning in the UI instead). |
+| D-P12 | One phase per request, each one marked ✅ here when it lands (the project rule). Every new UI string goes in the 22 languages in the same change. |
+
+## 4. Compatibility matrix
+
+| Modifier | Verdict | Mechanism | Phase |
+|---|---|---|---|
+| Variables | Supported | Bindings to `user1..6`, `paused`, `texture`. Probably free; verify. | P2 |
+| Shake (FORM scope) | Supported, base transform only | Moves the emitter matrix; affects relative-space particles. | P2 |
+| Step | Supported | Held list of particle states (D-P4). | P3 |
+| Colour Tint, Alpha, Grade, Paint | Supported (CPU) | Post-tint adjustment per particle. | P4 |
+| Colour Mask | Supported | CPU weight at the centre; per-vertex later. | P5, P7 |
+| Colour Glow, Paint luminous | Experimental | Second pass as in 2.2 / full-bright light; no halo. | P6 |
+| Glint | Experimental | Second pass with a world-space mapping. | P8 |
+| Trail | Out (follow-up) | Needs one emitter per copy. | Section 8 |
+| Outline | Never | No closed geometry to outline. | P1 (gate) |
+| Deform and every LIMB-only type | Never | No rig. | P1 (gate) |
+| Draw Order | To decide with its own blueprint | Concerns soft part ordering. | Not here |
+
+## 5. Phases
+
+Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **P0** | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
+| **P1** | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility gate: `evaluateCompatibility` overrides for Trail, Outline, Deform and the LIMB-only types, a reason key in the 22 languages. | Alpha below 1 on a particle shows through; soft forms behind particles look right; the picker disables the blocked types with a reason. |
+| **P2** | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
+| **P3** | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
+| **P4** | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
+| **P5** | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
+| **P6** | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
+| **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
+| **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
+| **P9** | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
+
+### Reasoning per phase
+
+- **P1.** 3.0 has the line `disableBlend()` since its first commit with no recorded reason, and 2.2 enables the blend, so this restores the 2.2 behaviour. The gate is a hole in 3.0: the interface and the capability snapshot exist and no type uses them. Nothing new is invented; the reason keys are new strings.
+- **P2.** The six user floats are ordinary form properties, so the binding machinery of 3.0 should already see them. Shake follows the rule other pose-less forms use. Verification only.
+- **P3.** 2.2 has no Step, and 3.0's hold is for entities (position and angles) and for poses, not for a particle system. The clock and the "swap and restore" pattern are reused; the **snapshot of particle states is new**. It costs O(live particles) at each step change and a list kept between steps. The simpler "fix the transition" alternative was rejected: it only snaps to whole ticks, which is not a step of N ticks.
+- **P4.** Neither version has colour modifiers for particles. The plan and the pure maths exist (3.0 colour modifiers); the place to apply them, between the tint and the billboard components, and the **per-particle adjustment pass are new**. Grade on the colour only is an approximation we state in the UI.
+- **P5.** The mask volume is pure Java and already evaluates a point, so the weight at a centre needs no shader. The **"by centre" mode, the option on the Color Mask and the hitbox bounds are new**. It is first because it does not depend on Iris.
+- **P6.** 2.2 draws the glow as a second pass with the vanilla position-texture-colour program, which is the precedent; 3.0's Glow depends on a halo and on fog and bloom that the particle buffer cannot give. Hence experimental, after the safe phases.
+- **P7.** 3.0 does the mask in `model.fsh` with includes that exist; **a particle program with those includes is new**, as is any extension of the Iris transformer (today allow-listed for specific packs and for model/entity programs).
+- **P8.** The glint of 3.0 is a pass over solid forms with mappings Form and Model; neither version has a mapping for a cloud of quads. **The world-space mapping is new** and the most uncertain; it goes last.
+
+## 6. Verification (every phase adds its own)
+
+- Alpha 0.5 particles in front of and behind a soft form and over another particle effect (P1).
+- The picker with a particle form selected: Trail, Outline, Deform and LIMB-only types disabled with a reason; a stack saved earlier still loads (P1).
+- Step: step 1, 2, 4; a long-lived particle; a burst spawned between two steps; pause and resume; scrubbing in a film (limits written down, the simulation is not reversible) (P3).
+- A mask in FORM (hitbox) and in WORLD; a particle entering, crossing and leaving; softness; invert; two masks (P5).
+- With and without Iris (Complementary r5.8.1): every phase above (P1 to P8).
+- Picking draw unchanged (the form editor selection of a particle form).
+
+## 7. Risks and open points
+
+- **Depth and blend (P1).** If the particle draw writes depth, a particle in front of a soft form can cut it even with the blend. Check in P0; the answer decides when the per-form option of section 8 is needed.
+- **Iris (P1, P7).** The particle program under a pack is the pack's translucent entity program; the vertex format changes (`POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL`). Any per-vertex effect must be tested there.
+- **Step cost (P3).** Snapshots per step on a large emitter. Measure with a few thousand particles before accepting it.
+- **Scrubbing.** The emitter is incremental; a film scrub backwards does not reproduce particles (as for the physics today).
+- **Grade (P4).** Colour-only; a strongly textured sprite will not match a model.
+
+## 8. Follow-ups (not in this blueprint's phases)
+
+1. **Trail as in 2.2's "Illusions":** one emitter per copy, catch-up of the age, distributed spawn rate; user-decided count with a warning, no project cap (D-P11).
+2. **Sorting as an option of each particle form:** a soft-queue entry per emitter by distance first; a per-particle sort inside the emitter only if still needed.
+3. **Per-fragment effects under more Iris packs,** as the transformer allow-list grows.
