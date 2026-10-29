@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b (texture masks on the CPU) added before P7.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -78,7 +78,8 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P3** ✅ | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** ✅ | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
 | **P5** ✅ | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
-| **P6** | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
+| **P5b** | **Medium** | Texture masks (and animated ones) in the by-centre mode: sample the image of the mask on the CPU at the centre of the particle (the same `u, v` on the front face of the box that the shader uses, luminance times alpha times the edge weight), pick the frame of an animated texture, and until then show a notice in the panel when a Texture mask meets a particle form. Research first: how to read the pixels of a texture on the CPU and which frame is current. Added after P5, before P7. | A Texture mask tints particles by the shape of its image; an animated one follows its frames. |
+| **P6** ✅ | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
 | **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
 | **P9** | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
@@ -325,3 +326,33 @@ Each layer reads the point of **its own space** (`ColorMaskComposer.weight(layer
 4. Two masks on one effect (union, intersect, subtract, invert) and a mask with strength below 1.
 5. With the Step of P3 on: the masked colour is the one of the held copy.
 6. With and without Iris.
+
+## 15. P6 implementation notes ✅ (Glow and Paint luminous, first attempt; in-game verification pending)
+
+**What it does (D-P8).** The Glow and Paint luminous modifiers of the whole form now redraw the particles after the normal draw, as redraws do for the other forms, with no halo. Each effect is one redraw of the same particles (so the cost is one extra draw of the emitter per effect), in the order of the plan (glows, then luminous paints), after the colour changes of P4 and P5.
+
+| Effect | Colour of the redraw | Blend | Source of the state |
+|---|---|---|---|
+| Glow, intensity above 0 | the particle times the tint, times the larger of 1 and the intensity (clamped to 1 by the byte); alpha times the intensity (up to 1) times the mask weight | `SRC_ALPHA, ONE` (adds) | `ModelSurfaceColorPass#glow` |
+| Glow, intensity below 0 | the same | `ZERO, ONE_MINUS_SRC_ALPHA` (darkens) | same |
+| Paint luminous | the tint (the sprite texture still multiplies it); alpha times the intensity (up to 1) times the mask weight | the default blend (`SRC_ALPHA, ONE_MINUS_SRC_ALPHA`) | `ModelSurfaceColorPass#luminous` (its "under a pack" variant, since the vertices are not premultiplied) |
+
+Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPassState.Depth`) so they go over the first draw. Full-bright light needed nothing: `ParticleEmitter#lit` is true after `setScheme`, and the redraw sets it true for its length regardless. The masks of P5 give the weight per particle as for the other effects.
+
+**Pieces.** `ParticleColorAdjust` gained `overlays()`, `select(int)`, `setState()` and `restoreState()`. `ParticleColorPass` holds the redraws (`passes(GLOW)` and `passes(LUMINOUS)` of the whole-form plan) and gives the colours of the selected one. `ParticleEmitter#renderParticles` was split: `drawBatch` writes the particles into a buffer and draws it (with the state of the redraw when it is one), and the renderer calls it once for the draw and once per redraw, restoring `lit` and the selection in a `finally`. The Step hold (P3) is swapped in and out inside `drawBatch`, so every redraw shows the held copy.
+
+**Limits of this attempt.**
+- **No halo and no bloom/fog:** it is the redraw only. Under a shader pack the glow is not seen by its bloom pass.
+- **A luminous paint is not flat:** the particle program multiplies the tint by the sprite texture, so a textured sprite keeps its shading in the tint.
+- **An intensity above 1 saturates:** the vertex colour is a byte, so the glow reaches full strength at 1; above that only the colour is pushed toward white. Several redraws could be used for more.
+- **The radius is ignored.**
+- A picking draw has no redraw (the plan is empty there).
+
+**Checked.** `compileClientJava` passes (a first compile failed because `ColorPassPlan#passes` already returns the list). No strings were needed. Not run in game.
+
+**Pending in game (decides whether it stays, is limited or is dropped).**
+1. A Glow with a white tint at intensity 1 on a smoke and on a sparkle: brighter, additive; a negative one darkens.
+2. A Paint luminous in red at intensity 0.5 and 1.
+3. Both with a Color Mask: only the particles in the zone redraw (the others get alpha 0).
+4. In the dark and under fog; with a soft form behind; with the Step of P3 on.
+5. With Iris (T3): whether the redraw shows, and how it compares with the glow of a model form.

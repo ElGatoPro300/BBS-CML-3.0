@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorStepMath;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -12,13 +13,19 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The colour modifiers of a particle form, run on the CPU on the colour of every particle: the tints, paints and grades in the order
- * of the plan, then the alphas. It takes only what a whole particle can show: the effects of the whole form (no limbs). Glows and
- * luminous paints are redraws and are not part of it. One instance per renderer, filled for each draw.
+ * of the plan, then the alphas. It takes only what a whole particle can show: the effects of the whole form (no limbs). The glows and
+ * the luminous paints are redraws of the same particles after the draw (a first attempt, with no halo): a glow adds the particles
+ * again, tinted, on what is behind them (a negative one darkens); a luminous paint draws them again over it with the tint at the
+ * opacity of its intensity. One instance per renderer, filled for each draw.
  *
  * <p>A mask is read once per particle, at its <b>centre</b>: the effect colours the whole particle by the weight the masks have there,
  * not a gradient inside the sprite. A mask in the Form or Model space reads the centre in the space of the form (blocks, the origin of
@@ -28,6 +35,7 @@ import java.util.List;
 public final class ParticleColorPass implements ParticleColorAdjust
 {
     private final List<ColorPassPlan.Step> steps = new ArrayList<>();
+    private final List<ColorPassPlan.Step> redraws = new ArrayList<>();
     private final float[] rgb = new float[3];
     private final Matrix3f inverse = new Matrix3f();
     private final Vector3d local = new Vector3d();
@@ -39,6 +47,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean alpha;
     private boolean masked;
     private boolean usable;
+    private int selected = -1;
+    private RenderPassState.Depth depth;
 
     /**
      * @param bounds the box of the form that a mask in the Form space is relative to
@@ -48,11 +58,23 @@ public final class ParticleColorPass implements ParticleColorAdjust
     public boolean set(ColorPassPlan plan, ColorBounds bounds)
     {
         this.steps.clear();
+        this.redraws.clear();
         this.masked = false;
+        this.selected = -1;
 
-        for (ColorPassPlan.Step step : plan.forLimb(null).shaderSteps().steps())
+        ColorPassPlan whole = plan.forLimb(null);
+
+        for (ColorPassPlan.Step step : whole.shaderSteps().steps())
         {
             this.steps.add(step);
+            this.masked |= !step.masks().isEmpty();
+        }
+
+        this.redraws.addAll(whole.passes(ColorPassPlan.Kind.GLOW));
+        this.redraws.addAll(whole.passes(ColorPassPlan.Kind.LUMINOUS));
+
+        for (ColorPassPlan.Step step : this.redraws)
+        {
             this.masked |= !step.masks().isEmpty();
         }
 
@@ -60,7 +82,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.bounds = bounds == null ? ColorBounds.UNIT : bounds;
         this.alpha = plan.alphaOfForm(1F) != 1F || plan.alphaOfForm(0.5F) != 0.5F;
 
-        return !this.steps.isEmpty() || this.alpha;
+        return !this.steps.isEmpty() || !this.redraws.isEmpty() || this.alpha;
     }
 
     @Override
@@ -74,16 +96,16 @@ public final class ParticleColorPass implements ParticleColorAdjust
     @Override
     public void apply(Particle particle, float transition)
     {
+        if (this.masked)
+        {
+            this.locate(particle, transition);
+        }
+
         if (!this.steps.isEmpty())
         {
             this.rgb[0] = particle.r;
             this.rgb[1] = particle.g;
             this.rgb[2] = particle.b;
-
-            if (this.masked)
-            {
-                this.locate(particle, transition);
-            }
 
             for (ColorPassPlan.Step step : this.steps)
             {
@@ -104,6 +126,79 @@ public final class ParticleColorPass implements ParticleColorAdjust
         {
             particle.a = this.plan.alphaOfForm(particle.a);
         }
+
+        if (this.selected >= 0)
+        {
+            this.redraw(this.redraws.get(this.selected), particle);
+        }
+    }
+
+    /** The colours of a redraw: a glow multiplies the particle by its tint and strength, a luminous paint replaces the colour by its tint. */
+    private void redraw(ColorPassPlan.Step step, Particle particle)
+    {
+        float weight = this.weightOf(step);
+
+        if (step.kind() == ColorPassPlan.Kind.GLOW)
+        {
+            float magnitude = Math.max(1F, Math.abs(step.d()));
+
+            particle.r = clamp(particle.r * step.a() * magnitude);
+            particle.g = clamp(particle.g * step.b() * magnitude);
+            particle.b = clamp(particle.b * step.c() * magnitude);
+            particle.a = particle.a * clamp(Math.abs(step.d())) * weight;
+        }
+        else
+        {
+            particle.r = clamp(step.a());
+            particle.g = clamp(step.b());
+            particle.b = clamp(step.c());
+            particle.a = particle.a * clamp(step.d()) * weight;
+        }
+    }
+
+    @Override
+    public int overlays()
+    {
+        return this.redraws.size();
+    }
+
+    @Override
+    public void select(int overlay)
+    {
+        this.selected = overlay;
+    }
+
+    /** A redraw is drawn over the first one without writing depth: a glow adds (a negative one darkens), a luminous paint mixes. */
+    @Override
+    public void setState()
+    {
+        ColorPassPlan.Step step = this.redraws.get(this.selected);
+
+        this.depth = new RenderPassState.Depth();
+
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+        if (step.kind() == ColorPassPlan.Kind.GLOW)
+        {
+            RenderSystem.blendFunc(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+        else
+        {
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    @Override
+    public void restoreState()
+    {
+        if (this.depth != null)
+        {
+            this.depth.close();
+            this.depth = null;
+        }
+
+        RenderSystem.defaultBlendFunc();
     }
 
     private float weightOf(ColorPassPlan.Step step)

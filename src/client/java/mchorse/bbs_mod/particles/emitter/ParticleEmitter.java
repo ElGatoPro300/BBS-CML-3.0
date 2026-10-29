@@ -530,83 +530,134 @@ public class ParticleEmitter
         if (!drawn.isEmpty())
         {
             Matrix4f matrix = stack.peek().getPositionMatrix();
+            boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
             this.bindTexture();
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
-            boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
             if (this.colorAdjust != null)
             {
                 this.colorAdjust.begin(this);
+                this.colorAdjust.select(-1);
             }
 
-            for (int i = 0; i < drawn.size(); i++)
+            this.drawBatch(format, program, drawn, hold, matrix, overlay, transition, renders, adjustFirst, false);
+
+            /* The redraws the form asks for (a glow, a luminous paint): the same particles again, lit at full, with the state of each */
+            int redraws = this.colorAdjust == null ? 0 : this.colorAdjust.overlays();
+            boolean lit = this.lit;
+
+            this.lit = true;
+
+            try
             {
-                Particle particle = drawn.get(i);
-
-                if (hold != null)
+                for (int redraw = 0; redraw < redraws; redraw++)
                 {
-                    hold.enter(i);
-                }
-
-                float red = particle.r;
-                float green = particle.g;
-                float blue = particle.b;
-                float alpha = particle.a;
-
-                try
-                {
-                    this.setEmitterVariables(transition);
-                    this.setParticleVariables(particle, transition);
-
-                    if (adjustFirst)
-                    {
-                        this.colorAdjust.apply(particle, transition);
-                    }
-
-                    for (IComponentParticleRender component : renders)
-                    {
-                        component.render(this, format, particle, builder, matrix, overlay, transition);
-
-                        /* The tint of the effect writes the colour; the change asked by the form goes on top of it, before the quad is written */
-                        if (this.colorAdjust != null && !adjustFirst && component instanceof ParticleComponentAppearanceTinting)
-                        {
-                            this.colorAdjust.apply(particle, transition);
-                        }
-                    }
-                }
-                finally
-                {
-                    particle.r = red;
-                    particle.g = green;
-                    particle.b = blue;
-                    particle.a = alpha;
-
-                    if (hold != null)
-                    {
-                        hold.exit(i);
-                    }
+                    this.colorAdjust.select(redraw);
+                    this.drawBatch(format, program, drawn, hold, matrix, overlay, transition, renders, adjustFirst, true);
                 }
             }
-
-            BuiltBuffer built = builder.endNullable();
-
-            if (built != null)
+            finally
             {
-                /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
-                RenderSystem.setShader(program);
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.disableCull();
-                BufferRenderer.drawWithGlobalProgram(built);
-                RenderSystem.enableCull();
-                RenderSystem.disableBlend();
+                this.lit = lit;
+
+                if (this.colorAdjust != null)
+                {
+                    this.colorAdjust.select(-1);
+                }
             }
         }
 
         for (IComponentParticleRender component : renders)
         {
             component.postRender(this, transition);
+        }
+    }
+
+    /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
+    private void drawBatch(VertexFormat format, Supplier<ShaderProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
+    {
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+
+        for (int i = 0; i < drawn.size(); i++)
+        {
+            Particle particle = drawn.get(i);
+
+            if (hold != null)
+            {
+                hold.enter(i);
+            }
+
+            float red = particle.r;
+            float green = particle.g;
+            float blue = particle.b;
+            float alpha = particle.a;
+
+            try
+            {
+                this.setEmitterVariables(transition);
+                this.setParticleVariables(particle, transition);
+
+                if (adjustFirst)
+                {
+                    this.colorAdjust.apply(particle, transition);
+                }
+
+                for (IComponentParticleRender component : renders)
+                {
+                    component.render(this, format, particle, builder, matrix, overlay, transition);
+
+                    /* The tint of the effect writes the colour; the change asked by the form goes on top of it, before the quad is written */
+                    if (this.colorAdjust != null && !adjustFirst && component instanceof ParticleComponentAppearanceTinting)
+                    {
+                        this.colorAdjust.apply(particle, transition);
+                    }
+                }
+            }
+            finally
+            {
+                particle.r = red;
+                particle.g = green;
+                particle.b = blue;
+                particle.a = alpha;
+
+                if (hold != null)
+                {
+                    hold.exit(i);
+                }
+            }
+        }
+
+        BuiltBuffer built = builder.endNullable();
+
+        if (built == null)
+        {
+            return;
+        }
+
+        /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
+        RenderSystem.setShader(program);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+
+        if (redraw)
+        {
+            this.colorAdjust.setState();
+        }
+
+        try
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
+        finally
+        {
+            if (redraw)
+            {
+                this.colorAdjust.restoreState();
+            }
+
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
         }
     }
 
