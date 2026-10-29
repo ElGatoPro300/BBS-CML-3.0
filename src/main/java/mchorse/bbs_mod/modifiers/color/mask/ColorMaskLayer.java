@@ -8,12 +8,18 @@ import mchorse.bbs_mod.resources.Link;
  *
  * @param strength 0 to 1, multiplies the weight (after the inversion)
  * @param texture  the image of a {@link ColorMaskShape#TEXTURE} volume; {@code null} for the other shapes
+ * @param particleMode how a particle form reads the mask (the other forms ignore it)
  */
-public record ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength, Link texture)
+public record ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength, Link texture, ColorMaskParticleMode particleMode)
 {
     public ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength)
     {
-        this(volume, op, invert, strength, null);
+        this(volume, op, invert, strength, null, ColorMaskParticleMode.CENTRE);
+    }
+
+    public ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength, Link texture)
+    {
+        this(volume, op, invert, strength, texture, ColorMaskParticleMode.CENTRE);
     }
 
     public ColorMaskLayer
@@ -21,6 +27,7 @@ public record ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean inv
         volume = volume == null ? ColorMaskVolume.WHOLE_FORM : volume;
         op = op == null ? ColorMaskOp.UNION : op;
         strength = Float.isFinite(strength) ? Math.max(0F, Math.min(1F, strength)) : 1F;
+        particleMode = particleMode == null ? ColorMaskParticleMode.CENTRE : particleMode;
     }
 
     /**

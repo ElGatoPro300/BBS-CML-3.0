@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
 import mchorse.bbs_mod.forms.ITickable;
@@ -27,6 +28,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.World;
 
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -191,14 +193,28 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
                 emitter.colorAdjust = this.colorPass.set(colors, bounds) ? this.colorPass : null;
 
-                try
+                /* A mask that asks to be read inside each particle needs a shader that reads it at the fragment: a program of ours,
+                 * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
+                ShaderProgram masked = BBSShaders.getParticleMaskProgram();
+                boolean gpu = emitter.colorAdjust != null && !shadersEnabled && !context.isPicking() && masked != null
+                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getGlRef());
+
+                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context, bounds) : null)
                 {
-                    emitter.render(format, shader, context.stack, context.overlay, context.getTransition());
+                    if (gpu)
+                    {
+                        this.colorPass.useShader(true);
+                        emitter.redrawProgram = shader;
+                    }
+
+                    emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
                 }
                 finally
                 {
                     emitter.hold = null;
                     emitter.colorAdjust = null;
+                    emitter.redrawProgram = null;
+                    this.colorPass.useShader(false);
                 }
             }
 
@@ -207,6 +223,20 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             gameRenderer.getLightmapTextureManager().disable();
             gameRenderer.getOverlayTexture().teardownOverlayColor();
         }
+    }
+
+    /**
+     * The uniforms of the effects of the plan for the program of the mask. A mask in the space of the form is placed by the view of the
+     * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
+     * the view stands in the world (the camera plus the inverse of the view).
+     */
+    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, ColorBounds bounds)
+    {
+        Vector3f offset = formMatrix.getTranslation(new Vector3f());
+        Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
+        Matrix4d viewToWorld = new Matrix4d().translate(context.camera.position.x, context.camera.position.y, context.camera.position.z).mul(new Matrix4d(particleView).invert());
+
+        return new ColorLayerUniformScope(program.getGlRef(), this.colorPass.shaderPlan(), bounds, rootView, () -> viewToWorld);
     }
 
     private void updateTexture(float transition)

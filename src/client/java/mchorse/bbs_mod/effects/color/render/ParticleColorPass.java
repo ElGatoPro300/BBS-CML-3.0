@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.color.ColorStepMath;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskParticleMode;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
@@ -53,6 +54,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean alpha;
     private boolean masked;
     private boolean usable;
+    private boolean shader;
     private int selected = -1;
     private RenderPassState.Depth depth;
 
@@ -66,6 +68,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.steps.clear();
         this.redraws.clear();
         this.masked = false;
+        this.shader = false;
         this.selected = -1;
 
         ColorPassPlan whole = plan.forLimb(null);
@@ -116,6 +119,38 @@ public final class ParticleColorPass implements ParticleColorAdjust
         }
     }
 
+    /** Whether some effect has a mask that asks to be read inside each particle, which only a shader can do. */
+    public boolean wantsShader()
+    {
+        for (ColorPassPlan.Step step : this.steps)
+        {
+            for (ColorMaskLayer layer : step.masks())
+            {
+                if (layer.particleMode() == ColorMaskParticleMode.VERTEX)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Hands the tints, paints and grades of the plan to the shader of the draw: the colour is then not changed on the CPU for them (the
+     * alphas and the redraws still are).
+     */
+    public void useShader(boolean shader)
+    {
+        this.shader = shader;
+    }
+
+    /** The effects a shader program runs, in their order, as a plan. */
+    public ColorPassPlan shaderPlan()
+    {
+        return this.steps.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(this.steps);
+    }
+
     @Override
     public void begin(ParticleEmitter emitter)
     {
@@ -132,7 +167,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.locate(particle, transition);
         }
 
-        if (!this.steps.isEmpty())
+        if (!this.steps.isEmpty() && !this.shader)
         {
             this.rgb[0] = particle.r;
             this.rgb[1] = particle.g;

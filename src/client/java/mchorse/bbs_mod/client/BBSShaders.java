@@ -42,6 +42,7 @@ public class BBSShaders
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
     private static ShaderProgram enchantGlint;
+    private static ShaderProgram particleMask;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -81,6 +82,7 @@ public class BBSShaders
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
         if (enchantGlint != null) enchantGlint.close();
+        if (particleMask != null) particleMask.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -117,6 +119,7 @@ public class BBSShaders
             pickerBillboardNoShading = new ShaderProgram(factory, "picker_billboard_no_shading", VertexFormats.POSITION_TEXTURE_LIGHT_COLOR);
             pickerParticles = new ShaderProgram(factory, "picker_particles", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             pickerModels = new ShaderProgram(factory, "picker_models", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            particleMask = new ShaderProgram(factory, "particle_mask", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
         }
         catch (IOException e)
         {
@@ -238,6 +241,12 @@ public class BBSShaders
     public static ShaderProgram getPickerBillboardNoShadingProgram()
     {
         return pickerBillboardNoShading;
+    }
+
+    /** The program a particle form draws with when its colour masks are read inside each particle; {@code null} if it did not compile. */
+    public static ShaderProgram getParticleMaskProgram()
+    {
+        return particleMask;
     }
 
     public static ShaderProgram getPickerParticlesProgram()

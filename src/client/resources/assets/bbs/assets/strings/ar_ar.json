@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "الشكل (نسبي)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "النموذج",
     "bbs.ui.forms.editors.modifiers.color.space.world": "العالم",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "داخل الجسيم",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "لأشكال الجسيمات فقط. الجسيم كاملًا: يحصل كل جسيم على التأثير بحسب وزن القناع عند مركزه. داخل الجسيم: يُطبَّق القناع عبر كل جسيم بواسطة شيدر على شكل تدرّج (غير متاح مع حزم الشيدر، حيث يُستخدم وضع الجسيم كاملًا).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "لا توجد تأثيرات لونية في هذه الحزمة يمكن للقناع تقييدها.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "حدّد التأثيرات التي ينطبق عليها هذا القناع (حتى %s أقنعة لكل تأثير). التأثير بلا قناع يغطي نطاقه بالكامل.",
     "bbs.ui.forms.editors.modifiers.disabled": "فعّل المعدّلات من الإعدادات.",

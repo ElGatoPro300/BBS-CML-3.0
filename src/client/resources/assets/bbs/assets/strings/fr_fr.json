@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Forme (relatif)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modèle",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Monde",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "À l'intérieur de la particule",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Uniquement pour les formes de particules. Particule entière : chaque particule reçoit l'effet selon le poids du masque en son centre. À l'intérieur de la particule : le masque est appliqué sur toute la particule avec un shader, sous forme de dégradé (indisponible avec les packs de shaders, où le mode particule entière est utilisé).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Il n'y a aucun effet de couleur dans cette pile qu'un masque puisse restreindre.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Cochez les effets auxquels ce masque s'applique (jusqu'à %s masques par effet). Un effet sans masque couvre toute sa portée.",
     "bbs.ui.forms.editors.modifiers.disabled": "Activez les modificateurs dans les réglages.",

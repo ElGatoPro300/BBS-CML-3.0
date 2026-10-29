@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (tương đối)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Mô hình",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Thế giới",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Bên trong hạt",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Chỉ dành cho form hạt. Cả hạt: mỗi hạt nhận hiệu ứng theo trọng số của mặt nạ tại tâm của nó. Bên trong hạt: mặt nạ được áp dụng lên từng hạt bằng shader dưới dạng chuyển sắc (không có với gói shader, nơi dùng chế độ cả hạt).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Không có hiệu ứng màu nào trong ngăn xếp này để mặt nạ giới hạn.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Đánh dấu các hiệu ứng mà mặt nạ này áp dụng (tối đa %s mặt nạ cho mỗi hiệu ứng). Hiệu ứng không có mặt nạ sẽ bao phủ toàn bộ phạm vi.",
     "bbs.ui.forms.editors.modifiers.disabled": "Bật modifier trong cài đặt.",

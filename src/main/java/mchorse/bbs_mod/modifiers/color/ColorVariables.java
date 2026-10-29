@@ -78,6 +78,7 @@ public final class ColorVariables
         all.add(param("strength", ValueType.FLOAT, 1D, "strength"));
         all.add(param("invert", ValueType.BOOL, 0D, "mask"));
         all.add(param("anchor_bottom", ValueType.BOOL, 0D, "mask"));
+        all.add(param("particle_vertex", ValueType.BOOL, 0D, "mask"));
         all.add(enabled());
 
         return List.copyOf(all);

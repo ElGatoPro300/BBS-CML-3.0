@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending). P7 ✅ (masks inside each particle, section 17; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -80,7 +80,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P5** ✅ | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
 | **P5b** ✅ | **Medium** | Texture masks (and animated ones) in the by-centre mode: sample the image of the mask on the CPU at the centre of the particle (the same `u, v` on the front face of the box that the shader uses, luminance times alpha times the edge weight), pick the frame of an animated texture, (no panel notice was needed: it works). Research first: how to read the pixels of a texture on the CPU and which frame is current. Added after P5, before P7. | A Texture mask tints particles by the shape of its image; an animated one follows its frames. |
 | **P6** ✅ | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
-| **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
+| **P7** ✅ | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
 | **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
 | **P9** | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
 
@@ -388,3 +388,38 @@ Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPa
 3. A Texture mask with no image set, or a missing file: no particle takes the effect.
 4. With an inverted mask and one with strength below 1; in the Form and the World spaces.
 5. That the sprite of the particles is not replaced by the mask image (the binding is put back).
+
+## 17. P7 implementation notes ✅ (Color Mask inside each particle; in-game verification pending)
+
+**Iris research (the first part of the phase).** Under a shader pack the particles are drawn with the pack's own translucent entity program, not with a program of ours, and the mask injection of `ColorMaskShaderTransformer` is an AST rewrite allow-listed for specific packs and written for the model programs (it patches the albedo of a model fragment shader). Making it reach the entity translucent program of a pack would be a separate, risky job with no way to verify it across packs. **Decision: the by-vertex mode is available without a shader pack only; under one, a mask keeps working in the by-centre mode** (the CPU path of P5), so nothing disappears, it just does not make a gradient. This is written in the tooltip of the option.
+
+**The option (D-P6).** A new setting of the Color Mask: **Particle mode**, *Whole particle* (default, by the centre) or *Inside the particle* (a gradient across each sprite). It is stored as `particle_mode` in the modifier (not keyed), travels in `ColorMaskLayer#particleMode` (new component; the shorter constructors give the centre mode) and is a button in the "combine" section of the Color Mask panel with a tooltip that says it is for particle forms only and that shader packs use the whole-particle mode. Four strings in the 22 languages; the wording of "inside the particle" and the shader-pack sentence are the least verified in **ar, fa, he, th and ur**.
+
+**How it draws.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `particle_mask.json / .vsh / .fsh` | `assets/bbs/shaders/core` | A copy of the vanilla particle program (format `POSITION_TEXTURE_COLOR_LIGHT`, lightmap and fog) whose fragment shader runs `bbsApplyEffects(texture * particleColor)` from `bbs_color_mask.glsl` before the light: the **same include and the same uniforms as the model shader**, so the tints, paints and grades and their masks (box, ellipsoid, triangle, texture; union, intersect, subtract; invert; strength; the Form, Model and World spaces) are evaluated per fragment exactly as for a model. `discard` below alpha 0.1 as the vanilla program does. |
+| `BBSShaders#getParticleMaskProgram` | `client` | Registered last in `setup()` so a failure to compile it cannot take the other programs down; `null` then, and the draw falls back to the centre mode. |
+| `ParticleColorPass#wantsShader`, `#useShader`, `#shaderPlan` | `effects/color/render` | The mode is chosen **per draw**: if any tint, paint or grade has a mask in the by-vertex mode, **all of the tints, paints and grades of the form go to the shader** (in their plan order; the CPU skips them), otherwise everything stays on the CPU. Alphas and redraws always stay on the CPU. |
+| `ParticleFormRenderer#maskScope` | `forms/renderers` | Builds the `ColorLayerUniformScope` for the program: the view of a Form or Model mask is `particleView x offset of the form from the camera x linear part of the form`, and the world one is `camera x inverse of particleView` (in double precision). |
+| `ParticleEmitter#redrawProgram` | `particles/emitter` | The redraws of P6 use the vanilla particle program, since the program of the draw already has the effects built in (they would be applied twice). |
+
+**Choices and limits.**
+- A form with a by-vertex mask and a by-centre one on **different effects** is drawn per fragment for both: the mode of the plan is all or nothing, so the order of the effects stays that of the plan.
+- The redraws (Glow, Paint luminous) read their masks by the centre of the particle in both modes.
+- Not used for a picking draw, nor under Iris, nor when the program or the mask uniforms are not available.
+- With the Step of P3 the shader reads the held positions as it reads the live ones (the vertices are those of the held copy).
+- The uniform arrays have the sizes of the setting `color_effect_limit`, as for the models.
+
+**Checked.** `compileClientJava` passes; the shader was **not compiled or run**: if it has a GLSL error the game prints it on start and the by-centre mode is used. 22-language key set added, JSON parses. Not run in game.
+
+**Pending in game (the shader is the part most likely to need a fix).**
+1. Start the game and read the log: `particle_mask` must compile (a GLSL error would show there).
+2. A box mask in the *Inside the particle* mode over a large particle: a gradient across the sprite; a hard edge cuts the sprite in two; compare with *Whole particle*.
+3. A Texture mask inside the particle: the image shows across a large sprite; a World-space mask and a rotated form.
+4. Fog, the dark (the light multiplies after the effect), and a soft form behind.
+5. With a shader pack: the mask works by the centre, no gradient and no error. Picking still works.
+6. A stack with a Tint with no mask plus a Grade with a by-vertex mask: both apply in the plan order.
+
+**Revision after P7: the mode is a keyed boolean.** The option is now `particle_vertex` (a boolean, **off = the whole particle by its centre, on = inside the particle**), keyed like `invert` and `anchor_bottom`: it is an animatable parameter of the Color Mask (declared in `ColorVariables.MASK`, so it is also an exposed variable that a rule can write), it has a track in the dope sheet, and the panel shows a toggle that writes a key at the playhead in a film or a state. The layer reads it with the keyed value of the moment (`flag(env, "particle_vertex", ...)`), so a mask can pass from one mode to the other during a film. The string `particle_mode` (and the two labels of its choices) was removed from the 22 languages, and the old label of "inside the particle" became the label of the toggle (`var.color.particle_vertex`); the tooltip stays. Nothing had been saved with the old string yet. Compiled, not run in game; to check: key the toggle in a film and see the mask change from one mode to the other.

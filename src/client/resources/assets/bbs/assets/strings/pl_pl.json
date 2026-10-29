@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Forma (względnie)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Świat",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Wewnątrz cząsteczki",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Tylko dla form cząsteczek. Cała cząsteczka: każda cząsteczka otrzymuje efekt zgodnie z wagą maski w jej środku. Wewnątrz cząsteczki: maska jest nakładana na każdą cząsteczkę shaderem jako gradient (niedostępne z paczkami shaderów, gdzie używany jest tryb „Cała cząsteczka”).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "W tym stosie nie ma efektów koloru, które maska mogłaby ograniczyć.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Zaznacz efekty, do których odnosi się ta maska (do %s masek na efekt). Efekt bez maski obejmuje cały swój zakres.",
     "bbs.ui.forms.editors.modifiers.disabled": "Włącz modyfikatory w ustawieniach.",

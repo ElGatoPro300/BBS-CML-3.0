@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (relatif)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Dunia",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Di dalam partikel",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Hanya untuk form partikel. Seluruh partikel: setiap partikel menerima efek sesuai bobot masker di pusatnya. Di dalam partikel: masker diterapkan pada setiap partikel dengan shader sebagai gradasi (tidak tersedia dengan paket shader, yang memakai mode seluruh partikel).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Tidak ada efek warna di tumpukan ini yang dapat dibatasi masker.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Centang efek yang menjadi sasaran masker ini (hingga %s masker per efek). Efek tanpa masker mencakup seluruh cakupannya.",
     "bbs.ui.forms.editors.modifiers.disabled": "Aktifkan modifier di pengaturan.",

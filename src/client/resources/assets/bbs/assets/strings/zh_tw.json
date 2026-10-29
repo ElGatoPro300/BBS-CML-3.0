@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "形態（相對）",
     "bbs.ui.forms.editors.modifiers.color.space.model": "模型",
     "bbs.ui.forms.editors.modifiers.color.space.world": "世界",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "粒子內部",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "僅用於粒子形態。整個粒子：每個粒子依遮罩在其中心的權重獲得效果。粒子內部：遮罩透過著色器以漸層方式套用到每個粒子上（光影包下無法使用，此時使用整個粒子模式）。",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "此堆疊中沒有遮罩可限制的顏色效果。",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "勾選此遮罩所作用的效果（每個效果最多 %s 個遮罩）。沒有遮罩的效果會涵蓋其整個範圍。",
     "bbs.ui.forms.editors.modifiers.disabled": "請在設定中啟用修改器。",

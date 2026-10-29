@@ -39,6 +39,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     public final UICirculate shape;
     public final UICirculate space;
     public final UICirculate op;
+    public final UIToggle particleVertex;
     public final UIColorMaskTransform transform;
     public final UITrackpad softness;
     public final UITrackpad strength;
@@ -85,6 +86,9 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             (m, i) -> m.op.set(ColorMaskOp.values()[i].id),
             UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_SUBTRACT
         );
+
+        this.particleVertex = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_PARTICLE_VERTEX, "particle_vertex", (m, v) -> m.particleVertex.set(v));
+        this.particleVertex.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PARTICLE_MODE_TIP);
 
         this.transform = new UIColorMaskTransform(this::writeVolume);
 
@@ -196,6 +200,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.addTypeControl(UIModifierSections.section(
             "color.mask.combine", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_MASK, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP, this.op),
+            this.particleVertex,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_STRENGTH, this.strength),
             this.invert
         ));
@@ -290,6 +295,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.shape.setValue(ColorMaskShape.fromId(this.color.shape.get()).ordinal());
         this.space.setValue(ColorMaskSpace.fromId(this.color.space.get()).ordinal());
         this.op.setValue(ColorMaskOp.fromId(this.color.op.get()).ordinal());
+        this.particleVertex.setValue(this.readFlag("particle_vertex", this.color.particleVertex.get()));
 
         this.transform.fillT(this.read("position_x", this.color.positionX.get()), this.read("position_y", this.color.positionY.get()), this.read("position_z", this.color.positionZ.get()));
         this.transform.fillR(this.read("rotation_x", this.color.rotationX.get()), this.read("rotation_y", this.color.rotationY.get()), this.read("rotation_z", this.color.rotationZ.get()));

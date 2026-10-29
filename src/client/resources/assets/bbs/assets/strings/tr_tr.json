@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (göreli)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Dünya",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Parçacığın içinde",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Yalnızca parçacık formları için. Tüm parçacık: her parçacık, maskenin merkezindeki ağırlığa göre efekti alır. Parçacığın içinde: maske, her parçacığa bir shader ile degrade olarak uygulanır (shader paketlerinde kullanılamaz; orada tüm parçacık modu kullanılır).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Bu yığında bir maskenin kısıtlayabileceği renk efekti yok.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Bu maskenin uygulandığı efektleri işaretleyin (efekt başına en fazla %s maske). Maskesi olmayan bir efekt tüm kapsamını kaplar.",
     "bbs.ui.forms.editors.modifiers.disabled": "Ayarlardan değiştiricileri etkinleştirin.",

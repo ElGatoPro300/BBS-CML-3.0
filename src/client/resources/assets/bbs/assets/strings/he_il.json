@@ -1473,6 +1473,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "צורה (יחסי)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "מודל",
     "bbs.ui.forms.editors.modifiers.color.space.world": "עולם",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "בתוך החלקיק",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "לצורות חלקיקים בלבד. החלקיק כולו: כל חלקיק מקבל את האפקט לפי משקל המסכה במרכזו. בתוך החלקיק: המסכה מוחלת על כל חלקיק באמצעות שיידר כמעבר הדרגתי (לא זמין עם חבילות שיידרים, שבהן נעשה שימוש במצב החלקיק כולו).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "אין בערימה הזו אפקטי צבע שמסכה יכולה להגביל.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "סמנו את האפקטים שהמסכה הזו חלה עליהם (עד %s מסכות לכל אפקט). אפקט ללא מסכה מכסה את כל הטווח שלו.",
     "bbs.ui.forms.editors.modifiers.disabled": "הפעל משנים בהגדרות.",

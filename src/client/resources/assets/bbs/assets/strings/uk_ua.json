@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Форма (відносно)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Модель",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Світ",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Всередині частинки",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Лише для форм часток. Частинка повністю: кожна частинка отримує ефект за вагою маски в її центрі. Всередині частинки: маска накладається на кожну частинку шейдером у вигляді градієнта (недоступно з шейдерпаками, де використовується режим «Частинка повністю»).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "У цьому стеку немає колірних ефектів, які маска могла б обмежити.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Позначте ефекти, до яких застосовується ця маска (до %s масок на ефект). Ефект без маски охоплює всю свою область.",
     "bbs.ui.forms.editors.modifiers.disabled": "Увімкніть модифікатори в налаштуваннях.",

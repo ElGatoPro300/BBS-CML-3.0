@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.color;
 
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskParticleMode;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
@@ -21,6 +22,8 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public final ValueString shape = new ValueString("shape", ColorMaskShape.BOX.id);
     public final ValueString space = new ValueString("space", ColorMaskSpace.FORM.id);
     public final ValueString op = new ValueString("op", ColorMaskOp.UNION.id);
+    /** How a particle form reads the mask: at the centre of each particle (off, the default) or inside each one (on). Keyed. */
+    public final ValueBoolean particleVertex = new ValueBoolean("particle_vertex", false);
     public final ValueFloat positionX = new ValueFloat("position_x", 0F);
     public final ValueFloat positionY = new ValueFloat("position_y", 0F);
     public final ValueFloat positionZ = new ValueFloat("position_z", 0F);
@@ -48,6 +51,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         this.add(this.shape);
         this.add(this.space);
         this.add(this.op);
+        this.add(this.particleVertex);
         this.add(this.positionX);
         this.add(this.positionY);
         this.add(this.positionZ);
@@ -86,7 +90,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         );
 
         target.table().addMask(
-            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get())),
+            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE),
             this.colorTargets.get()
         );
     }
@@ -119,6 +123,6 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     /** The mask as an entry of the list of an effect, with the stored values. */
     public ColorMaskLayer layer()
     {
-        return new ColorMaskLayer(this.volume(), ColorMaskOp.fromId(this.op.get()), this.invert.get(), this.strength.get(), this.texture.get());
+        return new ColorMaskLayer(this.volume(), ColorMaskOp.fromId(this.op.get()), this.invert.get(), this.strength.get(), this.texture.get(), this.particleVertex.get() ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE);
     }
 }

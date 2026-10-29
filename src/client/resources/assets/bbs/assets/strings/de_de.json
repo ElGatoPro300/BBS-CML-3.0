@@ -1479,6 +1479,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.form": "Form (relativ)",
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modell",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Welt",
+    "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Innerhalb des Partikels",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Nur für Partikelformen. Ganzes Partikel: Jedes Partikel erhält den Effekt entsprechend dem Gewicht der Maske in seinem Mittelpunkt. Innerhalb des Partikels: Die Maske wird mit einem Shader als Verlauf über jedes Partikel gelegt (nicht mit Shader-Packs verfügbar, dort wird der Modus „Ganzes Partikel“ verwendet).",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "In diesem Stapel gibt es keine Farbeffekte, die eine Maske einschränken könnte.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Hake die Effekte an, auf die diese Maske wirkt (bis zu %s Masken pro Effekt). Ein Effekt ohne Maske deckt seinen ganzen Bereich ab.",
     "bbs.ui.forms.editors.modifiers.disabled": "Modifikatoren in den Einstellungen aktivieren.",
