@@ -77,6 +77,14 @@ public class ParticleEmitter
     /** When set, the program the redraws of {@link #colorAdjust} use, if it is not the one of the draw (which then has the effects built in). */
     public Supplier<ShaderProgram> redrawProgram;
 
+    /**
+     * Set while the glint of the form is drawn: the particles are written again into whatever program the glint pass gives, which has
+     * already bound the glint image and set its blend, so the emitter binds no texture and sets no blend of its own, and the billboards
+     * face a constant direction (the glint reads the world position by the normal, and a constant one blends the three planes equally,
+     * so the pattern does not change as the camera turns).
+     */
+    public boolean glintPass;
+
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
     public float random3 = (float) Math.random();
@@ -535,7 +543,10 @@ public class ParticleEmitter
             Matrix4f matrix = stack.peek().getPositionMatrix();
             boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
-            this.bindTexture();
+            if (!this.glintPass)
+            {
+                this.bindTexture();
+            }
 
             if (this.colorAdjust != null)
             {
@@ -639,9 +650,13 @@ public class ParticleEmitter
 
         /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
         RenderSystem.setShader(redraw && this.redrawProgram != null ? this.redrawProgram : program);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
+
+        if (!this.glintPass)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableCull();
+        }
 
         if (redraw)
         {
@@ -659,8 +674,11 @@ public class ParticleEmitter
                 this.colorAdjust.restoreState();
             }
 
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
+            if (!this.glintPass)
+            {
+                RenderSystem.enableCull();
+                RenderSystem.disableBlend();
+            }
         }
     }
 
@@ -675,6 +693,12 @@ public class ParticleEmitter
         }
 
         return false;
+    }
+
+    /** @return the GL id of the texture the particles draw with (the glint pass reads its alpha to limit itself to the sprite) */
+    public int textureId()
+    {
+        return BBSModClient.getTextures().getTexture(this.texture == null ? this.scheme.texture : this.texture).id;
     }
 
     private void bindTexture()

@@ -56,6 +56,7 @@ public final class GlintModelPass
 {
     private static boolean formUv;
     private static boolean formUvSupported;
+    private static Matrix4f viewToFormOverride;
 
     private GlintModelPass()
     {}
@@ -75,6 +76,25 @@ public final class GlintModelPass
         finally
         {
             formUvSupported = false;
+        }
+    }
+
+    /**
+     * Runs a draw whose form space is not the one of the stack but this matrix, which takes the view to it: a form with no space of its
+     * own to measure the pattern in (a particle effect) gives the world, so the pattern is one continuous field. The own program reads it
+     * as the matrix of the form, with no rotation of the normals.
+     */
+    public static void withViewToForm(Matrix4f viewToForm, Runnable draw)
+    {
+        viewToFormOverride = viewToForm;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            viewToFormOverride = null;
         }
     }
 
@@ -238,9 +258,9 @@ public final class GlintModelPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
 
-            Matrix4f viewToForm = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
+            Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
 
-            Matrix3f rootNormal = new Matrix3f(root.peek().getNormalMatrix());
+            Matrix3f rootNormal = viewToFormOverride != null ? new Matrix3f() : new Matrix3f(root.peek().getNormalMatrix());
 
             /* The normals the program receives are in the space of the stack of the form (no view rotation) */
             rootNormal = Math.abs(rootNormal.determinant()) < 1.0E-8F ? new Matrix3f() : rootNormal.invert();

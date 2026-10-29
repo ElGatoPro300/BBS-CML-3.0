@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending). P7 ✅ (masks inside each particle, section 17; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending). P7 ✅ (masks inside each particle, section 17; in-game verification pending). P8 ✅ (glint, section 18; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -81,7 +81,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P5b** ✅ | **Medium** | Texture masks (and animated ones) in the by-centre mode: sample the image of the mask on the CPU at the centre of the particle (the same `u, v` on the front face of the box that the shader uses, luminance times alpha times the edge weight), pick the frame of an animated texture, (no panel notice was needed: it works). Research first: how to read the pixels of a texture on the CPU and which frame is current. Added after P5, before P7. | A Texture mask tints particles by the shape of its image; an animated one follows its frames. |
 | **P6** ✅ | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** ✅ | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
-| **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
+| **P8** ✅ | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
 | **P9** | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
 
 ### Reasoning per phase
@@ -423,3 +423,39 @@ Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPa
 6. A stack with a Tint with no mask plus a Grade with a by-vertex mask: both apply in the plan order.
 
 **Revision after P7: the mode is a keyed boolean.** The option is now `particle_vertex` (a boolean, **off = the whole particle by its centre, on = inside the particle**), keyed like `invert` and `anchor_bottom`: it is an animatable parameter of the Color Mask (declared in `ColorVariables.MASK`, so it is also an exposed variable that a rule can write), it has a track in the dope sheet, and the panel shows a toggle that writes a key at the playhead in a film or a state. The layer reads it with the keyed value of the moment (`flag(env, "particle_vertex", ...)`), so a mask can pass from one mode to the other during a film. The string `particle_mode` (and the two labels of its choices) was removed from the 22 languages, and the old label of "inside the particle" became the label of the toggle (`var.color.particle_vertex`); the tooltip stays. Nothing had been saved with the old string yet. Compiled, not run in game; to check: key the toggle in a film and see the mask change from one mode to the other.
+
+## 18. P8 implementation notes ✅ (Glint with the world as its space; in-game verification pending)
+
+**Research.** The glint of the 3.0 draws the geometry of the form again with the glint program of the game (the enchantment glint) or, without a shader pack, with the **own program** `enchant_glint`. That program reads the pattern in two ways: `Mapping` 0 (UV) in the UV of the surface sized to the form by the derivatives of the position, and `Mapping` 1 (Form) in the *position in the space of the form* (`ViewToForm x view position`), as **three planar projections (yz, xz, xy) blended by the normal**, so the pattern runs across the whole form. Its second sampler is the texture of the form, used only for its alpha: the glint is limited to the opaque texels of the sprite. The billboard forms already redraw their quad through the same entry (`GlintModelPass#render` with a draw callback), and the vertex writers ignore the elements a format lacks.
+
+So no new shader was needed: for a particle form the "space of the form" is simply **the world**.
+
+**What it does (D-P9).** Each layer of the Glint table of the form writes the particles again into the glint program, after the draw (and after the masked colour), limited by the alpha of the sprite, with the style (colour, intensity, speed, scale, angle, blend, darkness) as for any other form.
+- **Form mapping:** the pattern is one continuous field in the world: a particle takes the part of the image where it is, and the shimmer crosses the whole effect.
+- **UV mapping:** each sprite has its own piece of the pattern (the size is normalised against the world, as for a model).
+- The Form and the Model mappings are **not** disabled in the UI (the first plan said they would be): "Form" is the world for this form, and nothing had to be blocked.
+
+**Pieces.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `GlintModelPass#withViewToForm` | `effects/glint/render` | Runs a glint with a given matrix as the "form" of the own program (the view to that space) and no rotation of the normals, instead of the matrix of the stack of the form. Nothing changes for the other forms. |
+| `ParticleFormRenderer#drawGlint` | `forms/renderers` | The matrix is `translate(camera mod 2048) x inverse(particle view)`: view to world relative to the camera, plus the remainder of the camera by a period of 2048 blocks, so the numbers stay small (a float at world coordinates would lose its precision) and the pattern stays fixed in the world. Calls `GlintModelPass.render` with a callback that renders the emitter into the program it is given. |
+| `ParticleEmitter#glintPass`, `#textureId` | `particles/emitter` | While set, the emitter binds no texture (the glint image is bound already), does not set the blend or the cull (the glint pass set them) and writes the sprite texture id to the second sampler. |
+| `ParticleComponentAppearanceBillboard` | `particles/components/appearance` | In the glint pass the normal of every quad is the constant (1, 1, 1) / sqrt 3, so the three planes weigh the same and the pattern **does not change as the camera turns** (the billboard faces the camera, so its own normal would change the blend all the time). |
+
+**Choices and limits.**
+- **Under a shader pack:** the pack's own glint program reads the UV, so each sprite gets its own piece of the pattern (the UV mapping with the size estimated from the sprite); no world field there. Without a pack, the own program.
+- **The period of 2048 blocks:** the pattern jumps once when the camera crosses a multiple of 2048 in any axis (the scale of the style is not an integer divisor of the period). Not visible in practice.
+- **Equal weights give a plaid of three planes:** it is continuous and stable but it is not an image projected on a plane. A "screen space" mapping was not made.
+- **A picking draw has no glint;** the Step hold (P3) applies to the glint (it draws the held copy) and the colour effects (P4 to P7) are not applied to it.
+- **Cost:** one more draw of the emitter per visible layer of the table.
+
+**Checked.** `compileClientJava` passes. No new strings. Not run in game.
+
+**Pending in game.**
+1. A Glint on a particle effect with a fire or smoke sprite: the shimmer only on the opaque part of the sprites, and a pattern that flows across the whole effect (Form mapping), not one per sprite.
+2. Turn the camera around the effect: the pattern must not change with the look direction. Move the effect: it must stay where it is in the world.
+3. The UV mapping: a piece of the pattern in every sprite.
+4. Intensity, scale, speed, angle, blend and colour of the style; two layers.
+5. With a shader pack: a glint per sprite, no error. A soft form behind; the Step on.

@@ -492,6 +492,12 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
 
             Matrices.EMPTY_3F.set(this.transform).transform(this.n);
             this.n.normalize();
+
+            /* The glint pass reads the world position by the normal: a constant one weighs its three planes equally */
+            if (emitter.glintPass)
+            {
+                this.n.set(0.57735F, 0.57735F, 0.57735F);
+            }
         }
 
         this.rotation.identity();

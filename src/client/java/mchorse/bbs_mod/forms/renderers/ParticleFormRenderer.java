@@ -6,12 +6,16 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
@@ -23,6 +27,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -39,6 +44,8 @@ import java.util.function.Supplier;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
+    private static final double GLINT_PERIOD = 2048D;
+
     private ParticleEmitter emitter;
     /** The copy a Step Interpolation keeps of the particles between steps. */
     private final ParticleStepHold stepHold = new ParticleStepHold();
@@ -208,6 +215,15 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     }
 
                     emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
+
+                    /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none) */
+                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.tableOf(this.form);
+
+                    if (glint != null)
+                    {
+                        emitter.colorAdjust = null;
+                        this.drawGlint(glint, colors.alphaOfForm(1F), particleView, context);
+                    }
                 }
                 finally
                 {
@@ -237,6 +253,40 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         Matrix4d viewToWorld = new Matrix4d().translate(context.camera.position.x, context.camera.position.y, context.camera.position.z).mul(new Matrix4d(particleView).invert());
 
         return new ColorLayerUniformScope(program.getGlRef(), this.colorPass.shaderPlan(), bounds, rootView, () -> viewToWorld);
+    }
+
+    /**
+     * The glint over the particles: each layer of the table writes the particles again into the program of the glint, limited by the
+     * alpha of the sprite. The pattern is read in the world, so one image covers the whole field of particles and a particle takes the
+     * part of it where it is (the Form mapping of the style; the UV mapping gives each sprite its own piece). The camera enters the
+     * matrix only by its remainder of a big period, which keeps the numbers small and moves the pattern a little, once, where it wraps.
+     * Under a shader pack the program of the pack reads the UV, so each sprite has its own piece.
+     */
+    private void drawGlint(GlintTable glint, float opacity, Matrix4f particleView, FormRenderingContext context)
+    {
+        ParticleEmitter emitter = this.emitter;
+        Vector3d camera = context.camera.position;
+        Matrix4f viewToWorld = new Matrix4f()
+            .translate(wrap(camera.x), wrap(camera.y), wrap(camera.z))
+            .mul(new Matrix4f(particleView).invert());
+
+        emitter.glintPass = true;
+
+        try
+        {
+            GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                (program, tint, light) -> emitter.render(program.get().getFormat(), program, context.stack, context.overlay, context.getTransition())));
+        }
+        finally
+        {
+            emitter.glintPass = false;
+        }
+    }
+
+    /** The remainder of a coordinate by the period the pattern is put back on, in blocks. */
+    private static float wrap(double coordinate)
+    {
+        return (float) (coordinate - GLINT_PERIOD * Math.floor(coordinate / GLINT_PERIOD));
     }
 
     private void updateTexture(float transition)
