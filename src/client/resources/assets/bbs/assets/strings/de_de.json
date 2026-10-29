@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen, aber im Bereich Form wirkt er auch auf ihre Körperteile.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen. Stelle den Bereich auf Gliedmaße, um ihn auf Körperteile anzuwenden, die das können.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Die im Baum gewählte Form kann diesen Modifikator nicht darstellen. Wähle ein Körperteil, das das kann.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Diese Form hat keine Körperteile, daher hat dieser Modifikator im Bereich Gliedmaße nichts, worauf er wirken könnte.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Farbe",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Blau",

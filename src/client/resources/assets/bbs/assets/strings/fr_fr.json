@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Cette forme ne peut pas afficher ce modificateur par elle-même, mais dans la portée Form il s'applique aussi à ses parties du corps.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Cette forme ne peut pas afficher ce modificateur par elle-même. Passez la portée sur Membre pour l'appliquer aux parties du corps qui le peuvent.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "La forme sélectionnée dans l'arbre ne peut pas afficher ce modificateur. Sélectionnez une partie du corps qui le peut.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Cette forme n'a aucune partie du corps : dans la portée Membre, ce modificateur n'a rien sur quoi agir.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Couleur",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Bleu",

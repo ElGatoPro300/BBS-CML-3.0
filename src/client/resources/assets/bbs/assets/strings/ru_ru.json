@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Эта форма сама не может отображать этот модификатор, но в области «Форма» он применяется и к её частям тела.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Эта форма не может сама отображать этот модификатор. Переключите область на «Конечность», чтобы применить его к частям тела, которые это могут.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Форма, выбранная в дереве, не может отображать этот модификатор. Выберите часть тела, которая это может.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "У этой формы нет частей тела, поэтому в области «Конечность» этому модификатору не на что действовать.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Цвет",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Альфа",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Синий",

@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Bu form bu değiştiriciyi kendi başına gösteremez, ancak Form kapsamında vücut parçalarına da uygulanır.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu değiştiriciyi kendi başına gösteremez. Destekleyen vücut parçalarına uygulamak için kapsamı Uzuv olarak değiştirin.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Ağaçta seçilen form bu değiştiriciyi gösteremez. Bunu destekleyen bir vücut parçası seçin.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Bu formun vücut parçası yok, bu yüzden Uzuv kapsamında bu değiştiricinin etki edeceği bir şey yok.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Renk",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Mavi",

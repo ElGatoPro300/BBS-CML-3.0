@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -83,7 +84,9 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        if (this.reach(target, env).isNone() || this.colorTargets.get().isEmpty())
+        LimbReach reach = this.reach(target, env);
+
+        if (reach.isNone() || this.colorTargets.get().isEmpty())
         {
             return;
         }
@@ -101,7 +104,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         );
 
         target.table().addMask(
-            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE),
+            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach)),
             this.colorTargets.get()
         );
     }

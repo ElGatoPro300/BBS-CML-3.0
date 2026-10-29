@@ -207,6 +207,15 @@ public interface IModifierType
     }
 
     /**
+     * Whether, in the Limb scope, this type has nothing to act on in a form with no limbs or body parts, which the inspector says in a
+     * notice (the scope can be chosen all the same). Default: no.
+     */
+    public default boolean needsLimbsInLimbScope()
+    {
+        return false;
+    }
+
+    /**
      * Whether, in the Form scope, this instance also acts on the body parts of the form (an Outline covers the whole
      * subtree; a Trail copies them when it propagates). Lets the inspector say that a form that does not show the type
      * itself is still useful through its body parts. Default: no.

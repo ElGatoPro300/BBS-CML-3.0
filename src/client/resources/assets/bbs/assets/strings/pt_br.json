@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Esta forma não pode exibir este modificador por si só, mas no escopo Form ele também se aplica às suas partes do corpo.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Esta forma não pode exibir este modificador por si só. Mude o escopo para Membro para aplicá-lo às partes do corpo que podem.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "A forma selecionada na árvore não pode exibir este modificador. Selecione uma parte do corpo que possa.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Esta forma não tem partes do corpo, então no escopo Membro este modificador não tem nada em que atuar.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Cor",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Azul",

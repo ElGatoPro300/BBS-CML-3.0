@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "此形态无法自行显示该修饰器，但在“形态”范围下它也会应用到其身体部件。",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "此形态无法自行显示该修饰器。将范围切换为“肢体”，即可将其应用到能显示它的身体部件。",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "树中选中的形态无法显示该修饰器。请选择能显示它的身体部件。",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "此形态没有身体部件，因此在“肢体”范围中，该修饰器没有可作用的对象。",
     "bbs.ui.forms.editors.modifiers.outline.color": "颜色",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "蓝色",

@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "此形態無法自行顯示該修改器，但在「形態」範圍下它也會套用到其身體部件。",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "此形態無法自行顯示該修改器。將範圍切換為「肢體」，即可將其套用到能顯示它的身體部件。",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "樹狀圖中選取的形態無法顯示該修改器。請選擇能顯示它的身體部件。",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "此形態沒有身體部件，因此在「肢體」範圍中，該修改器沒有可作用的對象。",
     "bbs.ui.forms.editors.modifiers.outline.color": "顏色",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "藍色",

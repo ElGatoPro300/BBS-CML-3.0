@@ -356,3 +356,15 @@ Every phase of this blueprint (C0 to C10) is implemented. What is left is open p
 - **Not verified in game:** glow (with and without radius), luminous paint, masks on them, negative glow, single and multi line, with and without a shader pack.
 
 - **Fix after testing (soft masks on flat forms):** the softness is measured inside the edge along each axis, and a FORM volume on a flat form (a label, a billboard: a slab of 0.02 blocks) has a depth of a hundredth of a block, so any softness wider than that faded the whole mask. The depth the softness is measured against (`Frame.softHalfZ`, also sent as `bbsFxHalf.z`) is now the larger planar half extent when the bounds are thinner than 0.05 blocks; the mask shape and the hard edge are unchanged. Covered in `ColorModifiersCheck`. Not verified in game.
+
+## Color Mask in the Limb scope
+
+The Color Mask used to offer the Form scope only. It now offers the **Limb** scope too, and the scope can be chosen on any form: a form with no limbs or
+body parts only gets a notice (`needsLimbsInLimbScope`, `notice.limb_scope_no_limbs`, 22 languages) saying the mask has nothing to cover there.
+
+* A mask in the Limb scope carries the limbs it names (`ColorMaskLayer#limbs`, taken from `LimbReach` like the limbs of an effect; empty is the whole form).
+* **It cuts the effects to those limbs:** `ColorPassPlan.Step#on(limb)` replaces the masks that do not name the limb being drawn with `silenced()` copies
+  (strength 0), so the effect weighs 0 there; `ColorPassPlan#forLimb` applies it and `colorLimbs()` lists the limbs the masks name, so an effect of the
+  whole form is drawn limb by limb where a mask asks. Renderers need no change (`ColorLimbDraw`, `VanillaFormColorPass`, `ParticleColorPass` already use these).
+* A subtract mask that does not reach a limb subtracts nothing there; an intersect one empties it; a union one adds nothing.
+* Variables stays in the Form scope. Compiled, not run in game; a mask in the Limb scope with no limb chosen contributes nothing (as any modifier with no target).

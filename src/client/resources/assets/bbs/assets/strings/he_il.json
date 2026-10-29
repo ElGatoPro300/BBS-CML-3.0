@@ -1517,6 +1517,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו, אבל בהיקף «טופס» הוא חל גם על חלקי הגוף שלו.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו. החליפו את ההיקף ל«גפה» כדי להחיל אותו על חלקי גוף שיכולים להציג אותו.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "הטופס שנבחר בעץ לא יכול להציג את המשנה הזה. בחרו חלק גוף שיכול.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "לטופס הזה אין חלקי גוף, ולכן בהיקף «גפה» למשנה הזה אין על מה לפעול.",
     "bbs.ui.forms.editors.modifiers.outline.color": "צבע",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "אלפא",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "כחול",

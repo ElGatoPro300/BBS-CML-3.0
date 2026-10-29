@@ -37,6 +37,13 @@ public class ColorMaskModifierType extends ColorModifierType
     @Override
     public List<ModifierScope> getSupportedScopes()
     {
-        return List.of(ModifierScope.FORM);
+        return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+
+    /** In the Limb scope a mask only weighs on the limbs it names, so a form with none gives it nothing to cover. */
+    @Override
+    public boolean needsLimbsInLimbScope()
+    {
+        return true;
     }
 }

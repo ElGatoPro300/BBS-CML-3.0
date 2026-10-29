@@ -1553,6 +1553,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "This form can't show this modifier itself, but in the Form scope it also applies to its body parts.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "This form can't show this modifier by itself. Switch the scope to Limb to apply it to the body parts that can.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "The form selected in the tree can't show this modifier. Select a body part that can.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "This form has no body parts, so in the Limb scope this modifier has nothing to act on.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Color",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Blue",

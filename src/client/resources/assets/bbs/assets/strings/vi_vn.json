@@ -1523,6 +1523,7 @@
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Form này không thể tự hiển thị modifier này, nhưng ở phạm vi Form nó cũng áp dụng cho các bộ phận cơ thể của form.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Form này không thể tự hiển thị modifier này. Đổi phạm vi sang Chi để áp dụng cho các bộ phận cơ thể có thể hiển thị.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Form được chọn trong cây không thể hiển thị modifier này. Hãy chọn một bộ phận cơ thể có thể hiển thị.",
+    "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Form này không có bộ phận cơ thể nào, nên trong phạm vi Chi, modifier này không có gì để tác động.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Màu sắc",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Màu xanh dương",

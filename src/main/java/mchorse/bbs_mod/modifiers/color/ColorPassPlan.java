@@ -104,6 +104,31 @@ public record ColorPassPlan(List<Step> steps)
         {
             return this.limbs.isEmpty() || (limb != null && this.limbs.contains(limb));
         }
+
+        /** The step as it is drawn on a limb: the masks that name other limbs weigh nothing there. */
+        public Step on(String limb)
+        {
+            boolean restricted = false;
+
+            for (ColorMaskLayer mask : this.masks)
+            {
+                restricted |= !mask.reaches(limb);
+            }
+
+            if (!restricted)
+            {
+                return this;
+            }
+
+            List<ColorMaskLayer> layers = new ArrayList<>();
+
+            for (ColorMaskLayer mask : this.masks)
+            {
+                layers.add(mask.reaches(limb) ? mask : mask.silenced());
+            }
+
+            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs);
+        }
     }
 
     public ColorPassPlan
@@ -163,6 +188,12 @@ public record ColorPassPlan(List<Step> steps)
             if (step.kind() != Kind.ALPHA)
             {
                 limbs.addAll(step.limbs());
+
+                /* A mask that names limbs makes them a part of their own, even for an effect of the whole form */
+                for (ColorMaskLayer mask : step.masks())
+                {
+                    limbs.addAll(mask.limbs());
+                }
             }
         }
 
@@ -178,7 +209,7 @@ public record ColorPassPlan(List<Step> steps)
         {
             if (step.kind() != Kind.ALPHA && step.reaches(limb))
             {
-                out.add(step);
+                out.add(step.on(limb));
             }
         }
 

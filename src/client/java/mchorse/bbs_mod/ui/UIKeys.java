@@ -995,6 +995,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_FORM_REACHES_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.form_reaches_parts");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_FORM_NO_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.form_no_parts");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_LIMB_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.notice.limb_form");
+    public static final IKey FORMS_EDITORS_MODIFIERS_NOTICE_LIMB_SCOPE_NO_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SPACING = L10n.lang("bbs.ui.forms.editors.modifiers.trail.spacing");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME = L10n.lang("bbs.ui.forms.editors.modifiers.trail.spacing_time");

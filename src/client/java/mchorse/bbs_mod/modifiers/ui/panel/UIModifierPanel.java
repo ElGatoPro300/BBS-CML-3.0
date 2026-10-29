@@ -1391,6 +1391,17 @@ public abstract class UIModifierPanel extends UIElement
                 : UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_WITH_PARTS;
         }
 
+        /* The Limb scope can always be chosen; a form with no limbs only gets told it has nothing to act on */
+        if (scope == ModifierScope.LIMB && type.needsLimbsInLimbScope())
+        {
+            FormCapabilities capabilities = FormCapabilitiesBuilder.from(this.form);
+
+            if (!capabilities.hasBoneRig && !capabilities.hasBodyParts)
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_LIMB_SCOPE_NO_LIMBS;
+            }
+        }
+
         Form picked = scope == ModifierScope.LIMB ? this.selectedLimbForm() : null;
 
         if (picked != null && !type.evaluateFormSupport(FormCapabilitiesBuilder.from(picked)).isOk())
