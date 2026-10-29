@@ -16,6 +16,17 @@ public final class ModifierCompatibility
         this.detailId = detailId;
     }
 
+    /** @return {@link #OK}, or an incompatible form type when {@code form} is the form type {@code formTypeId} */
+    public static ModifierCompatibility rejectFormType(FormCapabilities form, String formTypeId)
+    {
+        if (form != null && form.formTypeId.equals(formTypeId))
+        {
+            return new ModifierCompatibility(ModifierCompatibilityReason.INCOMPATIBLE_FORM_TYPE, formTypeId);
+        }
+
+        return OK;
+    }
+
     public boolean isOk()
     {
         return this.reason == ModifierCompatibilityReason.OK;

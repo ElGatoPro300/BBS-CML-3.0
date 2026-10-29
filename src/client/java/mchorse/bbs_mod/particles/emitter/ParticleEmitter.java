@@ -516,11 +516,14 @@ public class ParticleEmitter
 
             if (built != null)
             {
+                /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
                 RenderSystem.setShader(program);
-                RenderSystem.disableBlend();
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
                 RenderSystem.disableCull();
                 BufferRenderer.drawWithGlobalProgram(built);
                 RenderSystem.enableCull();
+                RenderSystem.disableBlend();
             }
         }
 

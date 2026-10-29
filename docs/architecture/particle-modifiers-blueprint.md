@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). Nothing is implemented yet.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and gate, section 10; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -73,7 +73,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | Phase | Level | Content | Done when |
 |---|---|---|---|
 | **P0** ✅ | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
-| **P1** | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility gate: `evaluateCompatibility` overrides for Trail, Outline, Deform and the LIMB-only types, a reason key in the 22 languages. | Alpha below 1 on a particle shows through; soft forms behind particles look right; the picker disables the blocked types with a reason. |
+| **P1** ✅ | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility gate: `evaluateCompatibility` overrides for Trail, Outline, Deform and the LIMB-only types, a reason key in the 22 languages. | Alpha below 1 on a particle shows through; soft forms behind particles look right; the picker disables the blocked types with a reason. |
 | **P2** | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
 | **P3** | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
@@ -173,3 +173,17 @@ Marks: **[read]** read in this repo, **[2.2]** read in 2.2 through a summarising
 - **T1.** An Alpha-0.5 particle effect in front of and behind a soft form, with the blend restored (D-P1). Result decides section 8, item 2.
 - **T2.** The picking of a particle form without a pack, today (9.3), before any change.
 - **T3.** With Complementary r5.8.1: the vertex format and the translucent program for a particle form with the blend on (feeds P1 and P7).
+
+## 10. P1 implementation notes ✅ (blend and gate; in-game verification pending)
+
+**Blend.** `ParticleEmitter#render` now calls `enableBlend()` and `defaultBlendFunc()` before the draw and `disableBlend()` after it (as 2.2 does), so the state left behind is the one the old code left. The UI preview (`renderUI`) is unchanged. No sorting (D-P2) and no depth call was added.
+
+**Gate.** `ModifierCompatibility.rejectFormType(form, formTypeId)` (domain, pure) returns an `INCOMPATIBLE_FORM_TYPE` result for the form type it is given; `FormCapabilities.PARTICLE_FORM_TYPE_ID` is `bbs:particle`. `TrailModifierType` and `OutlineModifierType` override `evaluateCompatibility` with it, and their descriptors return a tooltip for that reason (`FORMS_EDITORS_MODIFIERS_TRAIL_INCOMPATIBLE_PARTICLE`, `FORMS_EDITORS_MODIFIERS_OUTLINE_INCOMPATIBLE_PARTICLE`). The picker already draws a disabled row with a red tooltip, so no UI code changed. A stack that already holds one of these types is untouched in the data (the gate only controls the add menu).
+
+**Not blocked, on purpose.** Deform and the LIMB-only types the blueprint named do not exist as types in this repo today, so there is nothing to block. The other types stay enabled, including those that do nothing on a particle form yet (Step, the colour types, Glint, Shake, Variables): each one starts working in its own phase.
+
+**Strings.** Two keys in the 22 languages (`bbs.ui.forms.editors.modifiers.trail.incompatible_particle` and `...outline.incompatible_particle`). Translations written for each language; **less confident in ar, fa, he, th and ur** (the wording of "particle" and of the closed-geometry idea should be reviewed by a native speaker). The key set is present in all 22 files and the JSON parses; the parity script still reports the older mismatches of other keys that the project already tolerates.
+
+**Checked.** `compileClientJava` passes and `organize_imports.py` changed nothing. Not run in game.
+
+**Pending in game.** T1 (alpha over and behind a soft form), T2 (picking without a pack, now with the blend on: the picker program writes alpha 1, so it should be unaffected), T3 (Iris), and the picker with a particle form selected: Trail and Outline disabled with the tooltip, every other type enabled. R4 (the format-order question of 9.3) stays open until T2.

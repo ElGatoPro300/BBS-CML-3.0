@@ -2,7 +2,9 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
+import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -71,5 +73,12 @@ public class TrailModifierType implements IModifierType
     public List<ModifierScope> getSupportedScopes()
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+
+    /** A particle form has no body to leave copies of. */
+    @Override
+    public ModifierCompatibility evaluateCompatibility(FormCapabilities form)
+    {
+        return ModifierCompatibility.rejectFormType(form, FormCapabilities.PARTICLE_FORM_TYPE_ID);
     }
 }

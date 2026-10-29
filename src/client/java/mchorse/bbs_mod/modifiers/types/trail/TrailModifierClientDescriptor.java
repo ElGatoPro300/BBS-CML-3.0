@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.trail;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.model.ModifierCompatibilityReason;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -46,7 +47,7 @@ public class TrailModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public IKey getIncompatibilityTooltip(ModifierCompatibility compatibility)
     {
-        return null;
+        return compatibility.reason == ModifierCompatibilityReason.INCOMPATIBLE_FORM_TYPE ? UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INCOMPATIBLE_PARTICLE : null;
     }
 
     @Override

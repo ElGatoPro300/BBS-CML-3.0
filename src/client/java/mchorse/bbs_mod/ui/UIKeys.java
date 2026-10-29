@@ -759,6 +759,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_B = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_b");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_a");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.thickness");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_INCOMPATIBLE_PARTICLE = L10n.lang("bbs.ui.forms.editors.modifiers.outline.incompatible_particle");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_speed");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_scale");
@@ -983,6 +984,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.copies");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.copies_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_INCOMPATIBLE_PARTICLE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.incompatible_particle");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SPACING = L10n.lang("bbs.ui.forms.editors.modifiers.trail.spacing");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME = L10n.lang("bbs.ui.forms.editors.modifiers.trail.spacing_time");
