@@ -90,3 +90,5 @@ Until 3.0 reimplements and documents these locally, use the 2.2 repository as sp
 - Structural benchmark: [BBS FS](https://github.com/Wemppy4/bbs-fs)
 
 - [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) — the REPLAY space of the Color Mask volume (follows a replay of the film)
+
+- [mob-limb-scope-blueprint.md](mob-limb-scope-blueprint.md) — the Limb scope for mob forms (bones of a mob as targets of the modifiers)

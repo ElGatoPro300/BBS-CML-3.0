@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
+import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
@@ -91,6 +92,12 @@ public class ModelPartMixin implements MobModelPart
     )
     private void bbs$renderCuboids(ModelPart part, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
+        /* A modifier in the Limb scope draws the mob bone by bone: the cuboids of a bone it does not reach are skipped, its children are not */
+        if (!MobLimbFilter.allows(part))
+        {
+            return;
+        }
+
         original.call(part, entry, MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
     }
 

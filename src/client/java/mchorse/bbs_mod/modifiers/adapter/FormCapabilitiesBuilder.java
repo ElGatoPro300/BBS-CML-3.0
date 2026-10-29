@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.adapter;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 
@@ -23,7 +24,7 @@ public final class FormCapabilitiesBuilder
             return FormCapabilities.EMPTY;
         }
 
-        boolean hasBoneRig = form instanceof ModelForm;
+        boolean hasBoneRig = form instanceof ModelForm || form instanceof MobForm;
 
         return new FormCapabilities(form.getFormId(), hasBoneRig, !form.parts.getAllTyped().isEmpty(), Collections.emptySet());
     }

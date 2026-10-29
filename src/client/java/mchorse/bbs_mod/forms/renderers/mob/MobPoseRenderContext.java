@@ -126,6 +126,31 @@ public final class MobPoseRenderContext
         return !CURRENT.get().isEmpty();
     }
 
+    /**
+     * @return the bone of the mob the part draws: its own name, or for a part of a layer (wool, armor...) the bone of the mob with the
+     *         same name; {@code null} for a part that is no bone, and outside a draw of a mob
+     */
+    public static String boneOf(ModelPart part)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null)
+        {
+            return null;
+        }
+
+        String name = context.names.get(part);
+
+        if (name != null)
+        {
+            return name;
+        }
+
+        MobSkeleton layer = context.layers.get(part);
+
+        return layer == null ? null : layer.nameOf(part);
+    }
+
     private void applyPose()
     {
         if (!this.originals.isEmpty())
