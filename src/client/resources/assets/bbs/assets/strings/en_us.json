@@ -1494,7 +1494,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.world": "World",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Mask by vertex (particles)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Only for particle forms. Off: each particle takes the effect by the weight the mask has at its centre (the whole particle). On: the mask is read at every vertex and fragment of each particle with a shader, so its shape shows inside the particle as a gradient (not available with shader packs, which use the centre).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Only for particle forms. Off: each particle takes the effect by the weight the mask has at its centre (the whole particle). On: the mask is read at every vertex and fragment of each particle with a shader, so its shape shows inside the particle as a gradient. With a shader pack the particles are drawn a second time over the pack's, which costs more with many particles.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "There are no color effects in this stack for a mask to restrict.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Tick the effects this mask applies to (up to %s masks per effect). An effect with no mask covers its whole scope.",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",

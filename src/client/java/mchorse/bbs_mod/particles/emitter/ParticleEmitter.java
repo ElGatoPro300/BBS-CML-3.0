@@ -35,6 +35,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -82,6 +84,9 @@ public class ParticleEmitter
      * so the pattern does not change as the camera turns).
      */
     public boolean glintPass;
+
+    /** Set for the draw that multiplies what is on the screen by the colour it writes (the part of a shader-pack redraw that is not a glow). */
+    public boolean modulate;
 
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
@@ -654,6 +659,11 @@ public class ParticleEmitter
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableCull();
+
+            if (this.modulate && !redraw)
+            {
+                RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            }
         }
 
         if (redraw)

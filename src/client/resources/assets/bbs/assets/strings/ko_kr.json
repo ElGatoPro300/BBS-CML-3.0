@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "모델",
     "bbs.ui.forms.editors.modifiers.color.space.world": "월드",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "정점별 마스크 (파티클)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "파티클 폼 전용입니다. 꺼짐: 각 파티클은 중심에서의 마스크 가중치에 따라 효과를 받습니다(파티클 전체). 켜짐: 마스크를 셰이더로 파티클의 각 정점과 프래그먼트에서 읽어 그 모양이 파티클 안에 그라데이션으로 나타납니다(중심을 사용하는 셰이더 팩에서는 사용할 수 없습니다).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "파티클 폼 전용입니다. 꺼짐: 각 파티클은 중심에서의 마스크 가중치에 따라 효과를 받습니다(파티클 전체). 켜짐: 마스크를 셰이더로 파티클의 각 정점과 프래그먼트에서 읽어 그 모양이 파티클 안에 그라데이션으로 나타납니다. 셰이더 팩을 쓰면 파티클이 팩이 그린 것 위에 한 번 더 그려지므로, 파티클이 많을 때 성능 비용이 더 듭니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "이 스택에는 마스크가 제한할 수 있는 색상 효과가 없습니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "이 마스크를 적용할 효과를 선택하세요(효과당 최대 %s개의 마스크). 마스크가 없는 효과는 전체 범위에 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.disabled": "설정에서 수정자를 켜세요.",

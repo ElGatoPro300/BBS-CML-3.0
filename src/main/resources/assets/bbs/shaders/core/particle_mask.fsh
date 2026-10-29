@@ -12,7 +12,8 @@ uniform float FogEnd;
 uniform vec4 FogColor;
 /* 1 while a glow or a luminous paint is drawn: the colour comes from the CPU and the masks of the effect only give its weight */
 uniform int bbsParticleRedraw;
-/* 1 in the draw that goes over what a shader pack drew: only the part a mask reaches is drawn, so the rest keeps the light of the pack */
+/* 1 in the draw that goes over what a shader pack drew: it does not paint, it multiplies the pixel of the pack by how much the effects
+ * change the colour of the particle (blend: destination colour times this colour), so the light, the fog and the tone of the pack stay */
 uniform int bbsParticlePost;
 
 in float vertexDistance;
@@ -24,8 +25,6 @@ out vec4 fragColor;
 
 void main()
 {
-    /* The colour effects of the form (tint, paint, grade), each one restricted by its masks, run here on the colour of the particle,
-     * before the light: the mask is read at the fragment, so it makes a gradient across the sprite */
     vec4 color = texture(Sampler0, texCoord0) * particleColor;
 
     if (bbsParticleRedraw != 0)
@@ -35,6 +34,22 @@ void main()
             color.a *= bbsFxWeight(0);
         }
     }
+    else if (bbsParticlePost != 0)
+    {
+        if (color.a < 0.1)
+        {
+            discard;
+        }
+
+        /* The factor of each channel is what the effects did to it; a texel too dark to tell it is left as the pack drew it */
+        vec3 effect = bbsApplyEffects(color).rgb;
+        vec3 factor = clamp(effect / max(color.rgb, vec3(0.02)), 0.0, 4.0);
+
+        factor = mix(vec3(1.0), factor, step(vec3(0.02), color.rgb));
+        fragColor = vec4(mix(vec3(1.0), factor, color.a), 1.0);
+
+        return;
+    }
     else
     {
         color = bbsApplyEffects(color);
@@ -43,24 +58,6 @@ void main()
     if (color.a < 0.1)
     {
         discard;
-    }
-
-    if (bbsParticlePost != 0 && bbsParticleRedraw == 0)
-    {
-        /* The most any effect that has a mask takes of this fragment: where no mask reaches, nothing is drawn over the pack */
-        float cover = 0.0;
-
-        for (int i = 0; i < BBS_FX; i++)
-        {
-            if (i >= bbsFxCount) break;
-
-            if (bbsFxMasks[i] > 0)
-            {
-                cover = max(cover, bbsFxWeight(i));
-            }
-        }
-
-        color.a *= cover;
     }
 
     color *= lightMapColor * ColorModulator;

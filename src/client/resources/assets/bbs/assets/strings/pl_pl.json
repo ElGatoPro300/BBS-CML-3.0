@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Świat",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Maska według wierzchołków (cząsteczki)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Tylko dla form cząsteczek. Wył.: każda cząsteczka otrzymuje efekt zgodnie z wagą maski w jej środku (cała cząsteczka). Wł.: maska jest odczytywana w każdym wierzchołku i fragmencie cząsteczki przez shader, a jej kształt widać wewnątrz cząsteczki jako gradient (niedostępne z paczkami shaderów, które używają środka).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Tylko dla form cząsteczek. Wył.: każda cząsteczka otrzymuje efekt zgodnie z wagą maski w jej środku (cała cząsteczka). Wł.: maska jest odczytywana w każdym wierzchołku i fragmencie cząsteczki przez shader, a jej kształt widać wewnątrz cząsteczki jako gradient. Z paczką shaderów cząsteczki są rysowane drugi raz nad cząsteczkami paczki, co obniża wydajność przy dużej ich liczbie.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "W tym stosie nie ma efektów koloru, które maska mogłaby ograniczyć.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Zaznacz efekty, do których odnosi się ta maska (do %s masek na efekt). Efekt bez maski obejmuje cały swój zakres.",
     "bbs.ui.forms.editors.modifiers.disabled": "Włącz modyfikatory w ustawieniach.",

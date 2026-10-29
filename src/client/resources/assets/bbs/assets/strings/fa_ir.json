@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "مدل",
     "bbs.ui.forms.editors.modifiers.color.space.world": "جهان",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "ماسک بر اساس رأس (ذره‌ها)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "فقط برای فرم‌های ذره. خاموش: هر ذره بر اساس وزن ماسک در مرکزش افکت را می‌گیرد (کل ذره). روشن: ماسک با یک شیدر در هر رأس و قطعهٔ ذره خوانده می‌شود و شکل آن درون ذره به‌صورت گرادیان دیده می‌شود (با بسته‌های شیدر که از مرکز استفاده می‌کنند در دسترس نیست).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "فقط برای فرم‌های ذره. خاموش: هر ذره بر اساس وزن ماسک در مرکزش افکت را می‌گیرد (کل ذره). روشن: ماسک با یک شیدر در هر رأس و قطعهٔ ذره خوانده می‌شود و شکل آن درون ذره به‌صورت گرادیان دیده می‌شود. با بستهٔ شیدر، ذره‌ها بار دوم روی ذره‌های بسته کشیده می‌شوند و در تعداد زیاد ذره عملکرد بیشتری مصرف می‌کند.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "در این پشته جلوه رنگی‌ای نیست که ماسک بتواند محدود کند.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "جلوه‌هایی را که این ماسک روی آن‌ها اعمال می‌شود تیک بزنید (حداکثر %s ماسک برای هر جلوه). جلوه بدون ماسک کل محدودهٔ خود را می‌پوشاند.",
     "bbs.ui.forms.editors.modifiers.disabled": "اصلاح‌گرها را در تنظیمات فعال کنید.",

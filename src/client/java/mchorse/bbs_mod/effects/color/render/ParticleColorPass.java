@@ -61,6 +61,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean usable;
     private boolean shader;
     private boolean noRedraws;
+    private boolean skipVertex;
+    private boolean post;
     private int selected = -1;
     private RenderPassState.Depth depth;
     private ShaderProgram maskedProgram;
@@ -80,6 +82,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.masked = false;
         this.shader = false;
         this.noRedraws = false;
+        this.skipVertex = false;
+        this.post = false;
         this.selected = -1;
 
         ColorPassPlan whole = plan.forLimb(null);
@@ -191,10 +195,37 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.scopes = null;
     }
 
-    /** The effects a shader program runs, in their order, as a plan. */
+    /**
+     * The effects a shader program runs, in their order, as a plan. In the draw over a shader pack it is only the ones with a mask read
+     * inside each particle: the others are already in what the pack drew (the CPU path).
+     */
     public ColorPassPlan shaderPlan()
     {
-        return this.steps.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(this.steps);
+        if (!this.post)
+        {
+            return this.steps.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(this.steps);
+        }
+
+        List<ColorPassPlan.Step> vertex = new ArrayList<>();
+
+        for (ColorPassPlan.Step step : this.steps)
+        {
+            if (hasVertexMask(step))
+            {
+                vertex.add(step);
+            }
+        }
+
+        return vertex.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(vertex);
+    }
+
+    /**
+     * Leaves the effects whose mask is read inside each particle out of the CPU colour: the draw of the shader pack is followed by one that
+     * applies them per fragment, so they would be applied twice.
+     */
+    public void skipVertexSteps(boolean skip)
+    {
+        this.skipVertex = skip;
     }
 
     @Override
@@ -221,7 +252,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
             for (ColorPassPlan.Step step : this.steps)
             {
-                float weight = this.weightOf(step);
+                float weight = this.skipVertex && hasVertexMask(step) ? 0F : this.weightOf(step);
 
                 if (weight > 0F)
                 {
@@ -338,6 +369,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
      */
     public void setPost(boolean post)
     {
+        this.post = post;
         this.setUniform("bbsParticlePost", post ? 1 : 0);
     }
 

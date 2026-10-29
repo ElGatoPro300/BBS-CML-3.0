@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modèle",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Monde",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Masque par sommet (particules)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Uniquement pour les formes de particules. Désactivé : chaque particule reçoit l'effet selon le poids du masque en son centre (la particule entière). Activé : le masque est lu à chaque sommet et fragment de la particule avec un shader, et sa forme apparaît dans la particule sous forme de dégradé (indisponible avec les packs de shaders, qui utilisent le centre).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Uniquement pour les formes de particules. Désactivé : chaque particule reçoit l'effet selon le poids du masque en son centre (la particule entière). Activé : le masque est lu à chaque sommet et fragment de la particule avec un shader, et sa forme apparaît dans la particule sous forme de dégradé. Avec un pack de shaders, les particules sont dessinées une seconde fois par-dessus celles du pack, ce qui coûte plus de performances avec beaucoup de particules.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Il n'y a aucun effet de couleur dans cette pile qu'un masque puisse restreindre.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Cochez les effets auxquels ce masque s'applique (jusqu'à %s masques par effet). Un effet sans masque couvre toute sa portée.",
     "bbs.ui.forms.editors.modifiers.disabled": "Activez les modificateurs dans les réglages.",

@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modell",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Világ",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Maszk csúcsonként (részecskék)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Csak részecskeformákhoz. Ki: minden részecske a maszk középpontjában mért súly szerint kapja az effektet (a teljes részecske). Be: a maszkot shader olvassa a részecske minden csúcspontján és fragmensén, így az alakja színátmenetként látszik a részecskén belül (shadercsomagokkal nem érhető el, azok a középpontot használják).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Csak részecskeformákhoz. Ki: minden részecske a maszk középpontjában mért súly szerint kapja az effektet (a teljes részecske). Be: a maszkot shader olvassa a részecske minden csúcspontján és fragmensén, így az alakja színátmenetként látszik a részecskén belül. Shadercsomaggal a részecskék másodszor is megrajzolódnak a csomag részecskéi fölött, ami sok részecskénél több teljesítményt igényel.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Ebben a veremben nincs olyan színhatás, amelyet egy maszk korlátozhatna.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Jelölje be a hatásokat, amelyekre ez a maszk vonatkozik (hatásonként legfeljebb %s maszk). A maszk nélküli hatás a teljes hatókörét lefedi.",
     "bbs.ui.forms.editors.modifiers.disabled": "Engedélyezd a módosítókat a beállításokban.",

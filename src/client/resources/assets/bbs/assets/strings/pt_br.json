@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modelo",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Mundo",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "Máscara por vértice (partículas)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Apenas para formas de partículas. Desativado: cada partícula recebe o efeito conforme o peso da máscara no seu centro (a partícula inteira). Ativado: a máscara é lida em cada vértice e fragmento da partícula com um shader, e sua forma aparece dentro da partícula como um gradiente (indisponível com pacotes de shaders, que usam o centro).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "Apenas para formas de partículas. Desativado: cada partícula recebe o efeito conforme o peso da máscara no seu centro (a partícula inteira). Ativado: a máscara é lida em cada vértice e fragmento da partícula com um shader, e sua forma aparece dentro da partícula como um gradiente. Com pacotes de shaders, as partículas são desenhadas uma segunda vez sobre as do pacote, o que custa mais desempenho com muitas partículas.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Não há efeitos de cor nesta pilha que uma máscara possa restringir.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Marque os efeitos a que esta máscara se aplica (até %s máscaras por efeito). Um efeito sem máscara cobre todo o seu escopo.",
     "bbs.ui.forms.editors.modifiers.disabled": "Ative os modificadores nas configurações.",

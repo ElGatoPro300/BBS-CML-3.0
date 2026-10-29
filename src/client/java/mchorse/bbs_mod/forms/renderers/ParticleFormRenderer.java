@@ -214,6 +214,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 boolean post = vertex && shadersEnabled && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, context.isPicking());
 
                 this.colorPass.suppressRedraws(post);
+                this.colorPass.skipVertexSteps(post);
 
                 try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context.camera.position, bounds, this.colorPass.shaderPlan()) : null)
                 {
@@ -306,9 +307,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
+            this.colorPass.skipVertexSteps(false);
             this.colorPass.useShader(masked, GameRenderer::getParticleProgram, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
 
             this.colorPass.setPost(true);
+            emitter.modulate = true;
 
             emitter.hold = held ? this.stepHold : null;
             emitter.colorAdjust = this.colorPass;
@@ -321,6 +324,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             {
                 emitter.hold = null;
                 emitter.colorAdjust = null;
+                emitter.modulate = false;
                 this.colorPass.setPost(false);
                 this.colorPass.clearShader();
 

@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "النموذج",
     "bbs.ui.forms.editors.modifiers.color.space.world": "العالم",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "قناع لكل رأس (الجسيمات)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "لأشكال الجسيمات فقط. معطّل: يحصل كل جسيم على التأثير بحسب وزن القناع عند مركزه (الجسيم كاملًا). مفعّل: يُقرأ القناع بواسطة شيدر عند كل رأس وجزء من الجسيم، فيظهر شكله داخل الجسيم كتدرّج (غير متاح مع حزم الشيدر التي تستخدم المركز).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "لأشكال الجسيمات فقط. معطّل: يحصل كل جسيم على التأثير بحسب وزن القناع عند مركزه (الجسيم كاملًا). مفعّل: يُقرأ القناع بواسطة شيدر عند كل رأس وجزء من الجسيم، فيظهر شكله داخل الجسيم كتدرّج. مع حزم الشيدر تُرسم الجسيمات مرة ثانية فوق جسيمات الحزمة، مما يكلّف أداءً أكبر عند كثرة الجسيمات.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "لا توجد تأثيرات لونية في هذه الحزمة يمكن للقناع تقييدها.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "حدّد التأثيرات التي ينطبق عليها هذا القناع (حتى %s أقنعة لكل تأثير). التأثير بلا قناع يغطي نطاقه بالكامل.",
     "bbs.ui.forms.editors.modifiers.disabled": "فعّل المعدّلات من الإعدادات.",

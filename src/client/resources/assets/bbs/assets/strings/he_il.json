@@ -1474,7 +1474,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "מודל",
     "bbs.ui.forms.editors.modifiers.color.space.world": "עולם",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "מסכה לפי קודקוד (חלקיקים)",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "לצורות חלקיקים בלבד. כבוי: כל חלקיק מקבל את האפקט לפי משקל המסכה במרכזו (החלקיק כולו). פעיל: המסכה נקראת באמצעות שיידר בכל קודקוד ופרגמנט של החלקיק, וצורתה נראית בתוך החלקיק כמעבר הדרגתי (לא זמין עם חבילות שיידרים, שמשתמשות במרכז).",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "לצורות חלקיקים בלבד. כבוי: כל חלקיק מקבל את האפקט לפי משקל המסכה במרכזו (החלקיק כולו). פעיל: המסכה נקראת באמצעות שיידר בכל קודקוד ופרגמנט של החלקיק, וצורתה נראית בתוך החלקיק כמעבר הדרגתי. עם חבילת שיידרים החלקיקים נצבעים פעם שנייה מעל אלה של החבילה, מה שעולה יותר בביצועים כשיש הרבה חלקיקים.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "אין בערימה הזו אפקטי צבע שמסכה יכולה להגביל.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "סמנו את האפקטים שהמסכה הזו חלה עליהם (עד %s מסכות לכל אפקט). אפקט ללא מסכה מכסה את כל הטווח שלו.",
     "bbs.ui.forms.editors.modifiers.disabled": "הפעל משנים בהגדרות.",

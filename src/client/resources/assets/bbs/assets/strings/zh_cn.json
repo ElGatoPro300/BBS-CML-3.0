@@ -1480,7 +1480,7 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "模型",
     "bbs.ui.forms.editors.modifiers.color.space.world": "世界",
     "bbs.ui.forms.editors.modifiers.var.color.particle_vertex": "按顶点蒙版（粒子）",
-    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "仅用于粒子形态。关闭：每个粒子按蒙版在其中心的权重获得效果（整个粒子）。开启：蒙版由着色器在粒子的每个顶点和片元处读取，其形状会以渐变形式显示在粒子内部（光影包下不可用，光影包使用中心模式）。",
+    "bbs.ui.forms.editors.modifiers.color.particle_mode.tip": "仅用于粒子形态。关闭：每个粒子按蒙版在其中心的权重获得效果（整个粒子）。开启：蒙版由着色器在粒子的每个顶点和片元处读取，其形状会以渐变形式显示在粒子内部。使用光影包时，粒子会在光影包绘制的粒子之上再绘制一次，粒子很多时性能开销更大。",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "此堆栈中没有蒙版可限制的颜色效果。",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "勾选此蒙版所作用的效果（每个效果最多 %s 个蒙版）。没有蒙版的效果会覆盖其整个范围。",
     "bbs.ui.forms.editors.modifiers.disabled": "请在设置中启用修饰器。",
