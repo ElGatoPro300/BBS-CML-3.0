@@ -64,7 +64,7 @@ public class OutlineModifierType implements IModifierType
 
     /** A particle form has no closed geometry to outline. */
     @Override
-    public ModifierCompatibility evaluateCompatibility(FormCapabilities form)
+    public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
         return ModifierCompatibility.rejectFormType(form, FormCapabilities.PARTICLE_FORM_TYPE_ID);
     }

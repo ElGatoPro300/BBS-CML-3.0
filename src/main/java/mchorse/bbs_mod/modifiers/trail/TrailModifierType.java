@@ -77,7 +77,7 @@ public class TrailModifierType implements IModifierType
 
     /** A particle form has no body to leave copies of. */
     @Override
-    public ModifierCompatibility evaluateCompatibility(FormCapabilities form)
+    public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
         return ModifierCompatibility.rejectFormType(form, FormCapabilities.PARTICLE_FORM_TYPE_ID);
     }

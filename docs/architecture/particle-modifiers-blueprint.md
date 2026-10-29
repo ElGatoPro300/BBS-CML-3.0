@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and gate, section 10; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -39,7 +39,7 @@ A `ParticleForm` can carry modifiers in the data, and the picker lets the user a
 |---|---|
 | D-P1 | **Restore the blend of 2.2** in `ParticleEmitter.render` (`enableBlend`, `defaultBlendFunc`; restore the state after). Needed by the Alpha modifier and by soft forms seen through particles. |
 | D-P2 | **No sorting for now.** With the blend, a particle behind a soft form is seen (the soft form mixes over it). If a particle in front of a soft form is cut, a per-form option is added later (section 8): first one soft-queue entry per emitter (`SoftFlatDraw.tryDefer`, distance to the emitter), then, only if needed, a sort of the particles inside the emitter. |
-| D-P3 | **Compatibility is explicit.** Particle forms get a gate in the picker with a reason key (22 languages): Trail, Outline and every LIMB-only modifier are disabled. Existing stacks that already hold them are kept in the data and ignored. |
+| D-P3 | **Compatibility is advisory, never a block** (revised after P1, section 10.1). A form that does not show a modifier type does not stop it from being added, because the modifier may act on a body part of that form that does support it. Instead the inspector shows a notice that depends on the scope and on the form: in the Form scope, that the form cannot show it (and whether it has body parts that could); in the Limb scope, that the form selected in the tree cannot. |
 | D-P4 | **Step holds what is drawn and keeps the real age.** The simulation (`emitter.update()`, age, lifetime, Molang curves) keeps running every tick. The drawn state of every particle is the one it had at the last step. A particle born after the last step appears at the next one. |
 | D-P5 | **Colour effects are applied on the CPU, per particle**, on `r,g,b,a` after the tint. Grade acts on the colour of the particle, not on the texture of the sprite (an approximation, documented in the UI note). |
 | D-P6 | **Colour Mask on particles has two modes**, a new option of the Color Mask modifier, **default "by centre"**: the weight is read once at the centre of the particle (`ColorMaskVolume.weight`) and the whole particle is tinted by it. The mode "by vertex" (a gradient inside the sprite) comes after, in a shader (P7). |
@@ -54,16 +54,16 @@ A `ParticleForm` can carry modifiers in the data, and the picker lets the user a
 
 | Modifier | Verdict | Mechanism | Phase |
 |---|---|---|---|
-| Variables | Supported | Bindings to `user1..6`, `paused`, `texture`. Probably free; verify. | P2 |
-| Shake (FORM scope) | Supported, base transform only | Moves the emitter matrix; affects relative-space particles. | P2 |
+| Variables | Works as on any form (corrected in P2, section 11) | Its rules target the parameters of other modifiers, not form properties: it cannot bind to `user1..6`. | P2 |
+| Shake (FORM scope) | Supported, base transform only | Moves the emitter matrix; affects relative-space particles. Also bound to `user1..6` and `paused` through the Properties scope (section 11). | P2 |
 | Step | Supported | Held list of particle states (D-P4). | P3 |
 | Colour Tint, Alpha, Grade, Paint | Supported (CPU) | Post-tint adjustment per particle. | P4 |
 | Colour Mask | Supported | CPU weight at the centre; per-vertex later. | P5, P7 |
 | Colour Glow, Paint luminous | Experimental | Second pass as in 2.2 / full-bright light; no halo. | P6 |
 | Glint | Experimental | Second pass with a world-space mapping. | P8 |
-| Trail | Out (follow-up) | Needs one emitter per copy. | Section 8 |
-| Outline | Never | No closed geometry to outline. | P1 (gate) |
-| Deform and every LIMB-only type | Never | No rig. | P1 (gate) |
+| Trail | Out (follow-up); notice on the form | Needs one emitter per copy. | Section 8, P1 notice |
+| Outline | No effect on the form itself; notice | No closed geometry to outline; a body part with geometry can still carry it. | P1 notice |
+| Deform and every LIMB-only type | Do not exist as types yet | They would use the same `evaluateFormSupport` notice. | P1 notice |
 | Draw Order | To decide with its own blueprint | Concerns soft part ordering. | Not here |
 
 ## 5. Phases
@@ -73,8 +73,8 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | Phase | Level | Content | Done when |
 |---|---|---|---|
 | **P0** ✅ | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
-| **P1** ✅ | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility gate: `evaluateCompatibility` overrides for Trail, Outline, Deform and the LIMB-only types, a reason key in the 22 languages. | Alpha below 1 on a particle shows through; soft forms behind particles look right; the picker disables the blocked types with a reason. |
-| **P2** | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
+| **P1** ✅ | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility: first a picker gate, **replaced in 10.1 by an advisory notice in the inspector** (`evaluateFormSupport`, three strings in the 22 languages). | Alpha below 1 on a particle shows through; soft forms behind particles look right; Trail and Outline on a particle form show the notice and can still be added. |
+| **P2** ✅ | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
 | **P3** | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
 | **P5** | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
@@ -178,12 +178,45 @@ Marks: **[read]** read in this repo, **[2.2]** read in 2.2 through a summarising
 
 **Blend.** `ParticleEmitter#render` now calls `enableBlend()` and `defaultBlendFunc()` before the draw and `disableBlend()` after it (as 2.2 does), so the state left behind is the one the old code left. The UI preview (`renderUI`) is unchanged. No sorting (D-P2) and no depth call was added.
 
-**Gate.** `ModifierCompatibility.rejectFormType(form, formTypeId)` (domain, pure) returns an `INCOMPATIBLE_FORM_TYPE` result for the form type it is given; `FormCapabilities.PARTICLE_FORM_TYPE_ID` is `bbs:particle`. `TrailModifierType` and `OutlineModifierType` override `evaluateCompatibility` with it, and their descriptors return a tooltip for that reason (`FORMS_EDITORS_MODIFIERS_TRAIL_INCOMPATIBLE_PARTICLE`, `FORMS_EDITORS_MODIFIERS_OUTLINE_INCOMPATIBLE_PARTICLE`). The picker already draws a disabled row with a red tooltip, so no UI code changed. A stack that already holds one of these types is untouched in the data (the gate only controls the add menu).
+**Gate (first version, replaced by 10.1).** `ModifierCompatibility.rejectFormType(form, formTypeId)` (domain, pure) returns an `INCOMPATIBLE_FORM_TYPE` result for the form type it is given; `FormCapabilities.PARTICLE_FORM_TYPE_ID` is `bbs:particle`. `TrailModifierType` and `OutlineModifierType` override `evaluateCompatibility` with it, and their descriptors return a tooltip for that reason (`FORMS_EDITORS_MODIFIERS_TRAIL_INCOMPATIBLE_PARTICLE`, `FORMS_EDITORS_MODIFIERS_OUTLINE_INCOMPATIBLE_PARTICLE`). The picker already draws a disabled row with a red tooltip, so no UI code changed. A stack that already holds one of these types is untouched in the data (the gate only controls the add menu).
 
 **Not blocked, on purpose.** Deform and the LIMB-only types the blueprint named do not exist as types in this repo today, so there is nothing to block. The other types stay enabled, including those that do nothing on a particle form yet (Step, the colour types, Glint, Shake, Variables): each one starts working in its own phase.
 
-**Strings.** Two keys in the 22 languages (`bbs.ui.forms.editors.modifiers.trail.incompatible_particle` and `...outline.incompatible_particle`). Translations written for each language; **less confident in ar, fa, he, th and ur** (the wording of "particle" and of the closed-geometry idea should be reviewed by a native speaker). The key set is present in all 22 files and the JSON parses; the parity script still reports the older mismatches of other keys that the project already tolerates.
+**Strings (first version, replaced by 10.1).** Two keys in the 22 languages (`bbs.ui.forms.editors.modifiers.trail.incompatible_particle` and `...outline.incompatible_particle`). Translations written for each language; **less confident in ar, fa, he, th and ur** (the wording of "particle" and of the closed-geometry idea should be reviewed by a native speaker). The key set is present in all 22 files and the JSON parses; the parity script still reports the older mismatches of other keys that the project already tolerates.
 
 **Checked.** `compileClientJava` passes and `organize_imports.py` changed nothing. Not run in game.
 
 **Pending in game.** T1 (alpha over and behind a soft form), T2 (picking without a pack, now with the blend on: the picker program writes alpha 1, so it should be unaffected), T3 (Iris), and the picker with a particle form selected: Trail and Outline disabled with the tooltip, every other type enabled. R4 (the format-order question of 9.3) stays open until T2.
+
+### 10.1 Revision of P1: a notice, not a block ✅
+
+**Why.** A form that cannot show a modifier may still carry body parts that can (a model form inside a particle form, say), and the Limb scope reaches them. Disabling the type in the picker would forbid that. So the picker is back to listing every type enabled, and the inspector says what is going on.
+
+**Domain.** `IModifierType#evaluateFormSupport(FormCapabilities)` (default OK) is the advisory question "does the form itself show this type?". `TrailModifierType` and `OutlineModifierType` answer it with `ModifierCompatibility.rejectFormType(form, FormCapabilities.PARTICLE_FORM_TYPE_ID)`; their `evaluateCompatibility` overrides and the descriptor tooltips of the first version were removed. `FormCapabilitiesBuilder` now fills `hasBodyParts` from `form.parts` (it was always false).
+
+**Inspector.** `UIModifierPanel` keeps a `UIText` notice (orange, wrapped) at the top of the column, mounted only when there is something to say and recomputed when the scope changes, when the modifier is bound and when another node is picked in the Limb tree:
+
+| Scope | Form | Notice |
+|---|---|---|
+| Form | does not show the type, has body parts | `notice.form_with_parts`: it cannot show it by itself; switch the scope to Limb to apply it to the body parts that can |
+| Form | does not show the type, no body parts | `notice.form_no_parts`: it cannot show it and has no body parts; it would only work on a body part that supports it |
+| Limb | the form picked in the tree does not show the type | `notice.limb_form`: pick a body part that can |
+| Form or Limb | shows the type | none |
+| Clip, Replay | any | none (not about the form) |
+
+Not shown for a modifier stored in a nested body-part form (the owner is not the panel's form); a follow-up if it matters.
+
+**Strings.** The two first-version keys were removed from the 22 files and three generic ones added (`bbs.ui.forms.editors.modifiers.notice.form_with_parts`, `.form_no_parts`, `.limb_form`): sentences without placeholders, so no translated fragment is joined to another. They use each language's existing words for Form, Scope, Limb and Body part. **Less confident in ar, fa, he, th and ur.**
+
+**Checked.** `compileClientJava` passes; `organize_imports.py` reordered the imports of the panel. Not run in game.
+
+**Pending in game.** A Trail on a particle form: Form scope shows the notice (with and without a body part added); switch to Limb and pick the particle form node (notice) then a model body part (no notice); the picker lists every type enabled.
+
+## 11. P2 results ✅ (read-only: nothing needed fixing)
+
+- **Shake, Form scope.** `FormRenderer#render` applies `createTransform()` for any form, and that applies the Form-scope Shake with no form-type check, before `render3D` runs. `ParticleFormRenderer#render3D` builds its matrix from `context.stack.peek()` after that, so `emitter.lastGlobal` and `emitter.rotation` follow the shake: particles are spawned at the shaken place and relative-space particles move with it. A particle already in world space does not follow after it was spawned (as with a moving form today).
+- **Shake, Limb scope.** `FormRenderer#bodyPartTransform` applies the Limb-scoped Shake to the transform of each body part of any form, so the body parts of a particle form shake. A particle form has no rig, so there are no bones of its own to pick.
+- **Shake bound to a property (Replay / Properties scope).** `ModifierReplayOverlay#applyPropertyOverlays` writes the result with `setRuntimeValue`, and `BaseValueBasic#get` returns the runtime value, so `ParticleFormRenderer` (which reads `form.user1.get()`) sees it. `user1` to `user6` (visible floats) and `paused` (boolean) can be bound; `texture` (a link) cannot, because no modifier exposes a link parameter. **The overlay runs in a film, in an animation state and in the form editor preview** (`UIFormEditor`, `StatePlayer`); **not on a form drawn live in the world with no film or state.**
+- **Variables (correction to the blueprint).** The rules of a Variables modifier target the animatable parameters of other modifiers and the writable instance variables of generators, not form properties, so it **cannot** drive `user1..6`; a Variables modifier on a particle form works exactly as on any other form (it can drive a Shake on that form), and only where rules run: films and animation states. The earlier row of the matrix (Variables bound to the user floats) is replaced by the previous point: the way to move `user1..6` with a modifier is a Shake bound to the property.
+- **Possible follow-up (not planned):** exposing the variables of the modifiers to the Molang of the particle scheme, so a rule could feed an effect without a property.
+- **Pending in game.** A Shake in Form scope on a particle form moves the effect; the same bound to `user1` in the Properties scope changes a Molang `variable.emitter_user_1` in a film and in the editor preview.

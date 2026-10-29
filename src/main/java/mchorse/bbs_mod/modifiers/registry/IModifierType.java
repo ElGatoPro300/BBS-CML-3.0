@@ -195,4 +195,14 @@ public interface IModifierType
     {
         return ModifierCompatibility.OK;
     }
+
+    /**
+     * Whether the form itself can show what this type does. It is advisory: the picker still adds the type and the
+     * inspector shows a notice instead, because the type may act on a body part of the form that does support it
+     * (through the Limb scope). Default: supported.
+     */
+    public default ModifierCompatibility evaluateFormSupport(FormCapabilities form)
+    {
+        return ModifierCompatibility.OK;
+    }
 }

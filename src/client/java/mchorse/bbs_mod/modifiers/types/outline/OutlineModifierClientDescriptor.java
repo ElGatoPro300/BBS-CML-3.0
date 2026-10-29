@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.types.outline;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
-import mchorse.bbs_mod.modifiers.model.ModifierCompatibilityReason;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -45,7 +44,7 @@ public class OutlineModifierClientDescriptor implements IModifierClientDescripto
     @Override
     public IKey getIncompatibilityTooltip(ModifierCompatibility compatibility)
     {
-        return compatibility.reason == ModifierCompatibilityReason.INCOMPATIBLE_FORM_TYPE ? UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_INCOMPATIBLE_PARTICLE : null;
+        return null;
     }
 
     @Override

@@ -8,7 +8,7 @@ import java.util.Collections;
 
 /**
  * Client adapter: builds a domain {@link FormCapabilities} snapshot from a form.
- * Limb geometry filling is deferred; v1 only sets form type + bone-rig flag.
+ * Limb geometry filling is deferred; v1 sets form type, bone-rig flag and whether the form has body parts.
  */
 public final class FormCapabilitiesBuilder
 {
@@ -25,6 +25,6 @@ public final class FormCapabilitiesBuilder
 
         boolean hasBoneRig = form instanceof ModelForm;
 
-        return new FormCapabilities(form.getFormId(), hasBoneRig, false, Collections.emptySet());
+        return new FormCapabilities(form.getFormId(), hasBoneRig, !form.parts.getAllTyped().isEmpty(), Collections.emptySet());
     }
 }

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
+import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
@@ -46,12 +48,14 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -78,6 +82,8 @@ public abstract class UIModifierPanel extends UIElement
     private static final String ENTITY_PREFIX = "entity/";
 
     public final UIButton scopeButton;
+    /** Says that the form (or the form picked in the Limb tree) does not show this modifier; out of the column when it does. */
+    private final UIText formNotice = new UIText().color(Colors.ORANGE, true);
     public final UIModifierComponentMaskSection componentMask;
     public final UISection limbSection;
     public final UIBoneTreeList bones;
@@ -1339,7 +1345,74 @@ public abstract class UIModifierPanel extends UIElement
             this.fillBoneTree();
         }
 
+        this.syncFormNotice();
         this.relayoutInspector();
+    }
+
+    /**
+     * The notice that depends on the scope and on the form: in the Form scope, when the form does not show the type (it
+     * says whether the form has body parts that could); in the Limb scope, when the form picked in the tree does not.
+     *
+     * @return the notice, or {@code null} when there is nothing to say
+     */
+    private IKey formNoticeKey()
+    {
+        boolean nested = this.ownerRoot != null && !this.ownerPath.isEmpty();
+
+        if (this.modifier == null || this.form == null || nested)
+        {
+            return null;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+        ModifierScope scope = this.displayedScope();
+
+        if (type == null)
+        {
+            return null;
+        }
+
+        if (scope == ModifierScope.FORM)
+        {
+            FormCapabilities capabilities = FormCapabilitiesBuilder.from(this.form);
+
+            if (type.evaluateFormSupport(capabilities).isOk())
+            {
+                return null;
+            }
+
+            return capabilities.hasBodyParts
+                ? UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_WITH_PARTS
+                : UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_FORM_NO_PARTS;
+        }
+
+        Form picked = scope == ModifierScope.LIMB ? this.selectedLimbForm() : null;
+
+        if (picked != null && !type.evaluateFormSupport(FormCapabilitiesBuilder.from(picked)).isOk())
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_LIMB_FORM;
+        }
+
+        return null;
+    }
+
+    private void syncFormNotice()
+    {
+        IKey key = this.formNoticeKey();
+
+        if (key == null)
+        {
+            this.formNotice.removeFromParent();
+
+            return;
+        }
+
+        this.formNotice.text(key);
+
+        if (this.formNotice.getParent() != this)
+        {
+            this.prepend(this.formNotice);
+        }
     }
 
     private void removeLimbChrome()
@@ -1641,6 +1714,8 @@ public abstract class UIModifierPanel extends UIElement
         this.limbNodePrefix = node.prefix();
         this.bones.clearFocus();
         this.keepScroll(this::fillBoneTree);
+        this.syncFormNotice();
+        this.relayoutInspector();
     }
 
     /**
