@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
@@ -43,7 +44,7 @@ public class SoftDrawQueue
             new Matrix4f(RenderSystem.getProjectionMatrix()),
             new Matrix4f(RenderSystem.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
-            draw
+            ColorReplayView.keeping(draw)
         ));
     }
 

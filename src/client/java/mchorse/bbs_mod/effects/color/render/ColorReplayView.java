@@ -45,6 +45,17 @@ public final class ColorReplayView
         }
     }
 
+    /**
+     * @return the draw wrapped to run with the replays that are in view now: a draw kept for later (a soft form, a draw after the pack
+     *         composed the frame) runs outside the scope of the film, so it must bring them along
+     */
+    public static Runnable keeping(Runnable draw)
+    {
+        Source captured = source;
+
+        return captured == null || draw == null ? draw : () -> during(captured, draw);
+    }
+
     /** @return the transform from the space of the replay to the world, or {@code null} when no film is being drawn or it has no such replay */
     public static Matrix4d replayToWorld(String from, String to, float mix, boolean rotation)
     {

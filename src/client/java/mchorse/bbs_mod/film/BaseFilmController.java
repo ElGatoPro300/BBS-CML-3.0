@@ -189,10 +189,17 @@ public abstract class BaseFilmController
             .stencilMap(context.map)
             .color(context.color);
 
+        /* The masks that follow a replay find it through the replays of this film, in the copies of a Trail as in the form itself */
+        FilmReplayPlaces places = context.replay != null && context.replay.getParent() instanceof Replays replays ? new FilmReplayPlaces(replays.getList(), entities, transition) : null;
+
         /* Trail copies go behind the original (oldest first). The gizmo pass of an actor only adds the axes: the draw of the actor has its copies */
         if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
         {
-            TrailFilmRenderer.renderCopies(context, form, cx, cy, cz, relative);
+            double copyX = cx;
+            double copyY = cy;
+            double copyZ = cz;
+
+            ColorReplayView.during(places, () -> TrailFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
         }
 
         stack.push();
@@ -206,15 +213,7 @@ public abstract class BaseFilmController
         MatrixStackUtils.multiply(stack, target);
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {
-            /* The masks that follow a replay find it through the replays of this film */
-            if (context.replay != null && context.replay.getParent() instanceof Replays replays)
-            {
-                ColorReplayView.during(new FilmReplayPlaces(replays.getList(), entities, transition), () -> FormUtilsClient.render(form, formContext));
-            }
-            else
-            {
-                FormUtilsClient.render(form, formContext);
-            }
+            ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
         }
 
         if (UIBaseMenu.renderAxes)

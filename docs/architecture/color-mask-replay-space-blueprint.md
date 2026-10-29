@@ -39,5 +39,13 @@ film and follows it. Only films have replays, so the space is meant for films.
   (`replayFrom`, `replayMix`) and `FilmReplayPlaces` mixes the positions (and the body yaw by the short way) before `ColorMaskMatrices` places the
   volume, so the transform grid keeps editing the offset from the mixed base. A replay that is missing leaves the other one alone. Compiled, not run
   in game. **Known gap:** the keyframe editor of the track is the plain text editor of a string key (the uid); a replay chooser there is part of R4.
-* ⬜ **R3 — Particles and Glow/Luminous.** The CPU weights of the particle masks (`ParticleColorPass`, `ColorMaskComposer`), the vertex masks.
+* ✅ **R3 — Particles, deferred draws and the rest of the forms.**
+  * The CPU weights of the particle masks: `ColorMaskComposer.weight` takes a `ReplaySpace`, and `ParticleColorPass` answers it with the
+    world-to-replay transform of each volume (worked out once per volume for each draw, cleared in `begin`). A replay layer with no replay weighs 0.
+  * The vertex masks and the Glow/Luminous redraws of a particle go through `ColorLayerUniformScope`, so they read the space already.
+  * **Draws kept for later** (soft forms, the draws after a shader pack composed the frame: the masked and glint redraws of a particle, soft models,
+    mobs, items, armor) run outside the scope of the film: `SoftDrawQueue#submit` wraps every queued draw with `ColorReplayView#keeping`, which
+    brings the replays that were in view when it was queued. This is the one place that covers every form.
+  * The copies of a Trail are drawn inside the same scope as the form.
+  Compiled, not run in game. **Known gap:** a draw that is deferred by some path other than `SoftDrawQueue` would not see the replays (none known).
 * ⬜ **R4 — Editor polish.** Offer the space only in films, the notice for a disabled mask, tooltips.
