@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **Blueprint only (October 2026). Nothing is implemented.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). Nothing is implemented yet.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -72,7 +72,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **P0** | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
+| **P0** ✅ | **Low** | Read-only. Confirm: the exact 2.2 render path (`ParticleEmitter`, `FlatGlowOverlayPass`); whether the particle draw writes depth (`depthMask`) and what the blend needs there; the vertex formats and programs used with and without Iris (`getParticleProgram` / entity translucent, and the picker programs); the API of `ColorPassPlan` (what tint, alpha, grade and paint expose per frame); where `ParticleForm` gets its `formTypeId`; which modifiers the picker lists for it today. Results written here as section 9. | A table of confirmed points and a decision per open one. |
 | **P1** | **Low-Medium** | Blend restored in `ParticleEmitter.render` (state restored after). Compatibility gate: `evaluateCompatibility` overrides for Trail, Outline, Deform and the LIMB-only types, a reason key in the 22 languages. | Alpha below 1 on a particle shows through; soft forms behind particles look right; the picker disables the blocked types with a reason. |
 | **P2** | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
 | **P3** | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
@@ -116,3 +116,60 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 1. **Trail as in 2.2's "Illusions":** one emitter per copy, catch-up of the age, distributed spawn rate; user-decided count with a warning, no project cap (D-P11).
 2. **Sorting as an option of each particle form:** a soft-queue entry per emitter by distance first; a per-particle sort inside the emitter only if still needed.
 3. **Per-fragment effects under more Iris packs,** as the transformer allow-list grows.
+
+## 9. P0 results ✅ (read-only, October 2026)
+
+Marks: **[read]** read in this repo, **[2.2]** read in 2.2 through a summarising fetch (confirm before relying on a detail), **[not verified]** deduced, to check in game.
+
+### 9.1 The 2.2 render path
+
+- **[2.2]** `ParticleEmitter.render` builds one `TRIANGLES` buffer with the `format` it is given, then calls `setShader(program)`, `enableBlend()`, `defaultBlendFunc()`, `disableCull()`, draws, then `renderGlowOverlay(...)`, `enableCull()` and `disableBlend()`. **No `depthMask` or `depthFunc` call anywhere in the file.** This confirms the blend of D-P1.
+- **[2.2]** Glow: `renderGlowOverlay` returns early if the intensity is 0 or less, if there are no glow settings, or if the scheme has no billboard component. Otherwise it builds a second buffer in `POSITION_TEXTURE_COLOR`, sets `GameRenderer::getPositionTexColorProgram`, and asks the billboard component to write each particle with the glow colour. The blend left on is the default one.
+- **Not read:** `FlatGlowOverlayPass` (how intensity and alpha combine). The guessed paths returned 404 and the fetch cannot search the repo. The 3.0 plan `master_color_masks_plan.md` lists that class among the 2.2 flat passes that the 3.0 executors absorb, so it is **not a 3.0 piece to port**. P6 follows the 3.0 glow semantics instead (9.4).
+
+### 9.2 Depth
+
+- **[read]** Nothing in the 3.0 particle path (`ParticleEmitter`, `ParticleFormRenderer`, the components) touches the depth mask or the depth function, so the draw **inherits** whatever the caller left. The soft entries set it explicitly (`SoftEntryRunner`: `depthMask(spec.depthWrite())`).
+- **[not verified]** In the usual world pass the mask is on, so a particle writes depth, including the semi-transparent texels the particle program does not discard (the picker program of this repo discards below 0.1 alpha; the vanilla one is expected to do the same). Consequence if so: a particle **in front of** a soft form can cut it, while a particle **behind** one is seen through it. This is test T1 below; its result decides whether the per-form option of section 8 is needed.
+
+### 9.3 Formats and programs
+
+| Case | Format | Program | Source |
+|---|---|---|---|
+| No shader pack | `POSITION_TEXTURE_COLOR_LIGHT` | `GameRenderer::getParticleProgram` | [read] `ParticleFormRenderer#render3D` |
+| Iris shaders on | `POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL` | `getRenderTypeEntityTranslucentProgram` | [read] same |
+| Picking, no pack | the draw format above | `BBSShaders.getPickerParticlesProgram` (`picker_particles`) | [read] |
+| Picking, Iris | the Iris format above | `BBSShaders.getPickerBillboardProgram` | [read] |
+
+- **[read]** `picker_particles.json` declares the attributes `Position, Color, UV0, UV2` (`POSITION_COLOR_TEXTURE_LIGHT`, colour before texture), while the draw without a pack uses `POSITION_TEXTURE_COLOR_LIGHT` (texture before colour). **[not verified]** Whether this order difference is harmless (attributes bound by name) or breaks the picking of a particle form without a pack. It matters for P7: a new particle program must exist in the formats of the table, and the picker variant must match.
+- **[read]** The billboard component writes by the `format` it receives, so a per-particle effect can live in the component loop for every format.
+
+### 9.4 What the colour plan gives
+
+- **[read]** `ColorModifierPlans.planOf(form)` returns an immutable `ColorPassPlan`: `steps` of `Kind` `TINT, PAINT, GRADE` (run in the shader before lighting), `GLOW, LUMINOUS` (redraws), `ALPHA` (opacity, not a redraw). A `Step` carries `a..e` (rgb and strength in `a..d`; grade: brightness, contrast, hue in degrees, saturation; alpha: opacity in `a`), a `TintMode` (multiply, add, replace), the `masks` and the `limbs`. `shaderSteps()`, `passes(kind)`, `alphaOfForm(alpha)` and `visibleIn(bounds)` already cut what cannot show. At most 4 steps per group.
+- **[read]** There is **no CPU maths for a single colour**. `ColorEffects` and `SurfaceColor` are data records; the arithmetic lives in GLSL (`bbs_color_adjustments.glsl`: hue shift, gray mix for saturation, contrast around 0.5, brightness; `bbs_surface_color.glsl`: paint mixes toward the tint by the strength, negative strength darkens by multiplying; luminous is the flat tint with the intensity as opacity). So P4 starts with a **small Java port of those formulas** (new, pure, checkable against the GLSL).
+- **[read]** `ColorMaskComposer.weight(layers, x, y, z, bounds)` and `ColorMaskVolume.weight(...)` are pure and give the weight at a point: P5 needs nothing new there. `ColorMaskComposer.canShow(...)` can skip a whole emitter whose bounds do not meet the mask.
+- **[read]** 3.0 Glow (`ModelSurfaceColorPass`): a redraw with `depthMask(false)`, `depthFunc(LEQUAL)`, blend `SRC_ALPHA, ONE` for a positive intensity (and `ZERO, ONE_MINUS_SRC_ALPHA` to darken for a negative one), the colour scaled by the intensity, light at the maximum. A luminous paint: blend `ONE, ONE_MINUS_SRC_ALPHA` (premultiplied) or `SRC_ALPHA, ONE_MINUS_SRC_ALPHA` under a pack. These are the states P6 reuses for the second pass of the particles, wrapped in `RenderPassState`.
+
+### 9.5 The gate and the picker
+
+- **[read]** `ParticleForm` is registered as `Link.bbs("particle")` and `Form#getFormId()` returns `BBSMod.getForms().getType(this).toString()`, so `FormCapabilities.formTypeId` is **`bbs:particle`** (the blueprint text says `particle` as a short name). `VanillaParticleForm` is a **different** form (`bbs:vanilla_particles`) and is out of this blueprint.
+- **[read]** `IModifierType` has `evaluateCompatibility(FormCapabilities)` (default `OK`) and **no type overrides it**, so today the picker lists every modifier enabled for a particle form. `UIModifierPickerMenu#addTypeAction` already disables a row and shows a red tooltip: the descriptor's `getIncompatibilityTooltip(compatibility)` or the fallback `UIKeys.FORMS_EDITORS_MODIFIERS_INCOMPATIBLE`. `ModifierCompatibilityReason` has `OK`, `INCOMPATIBLE_FORM_TYPE`, `NO_VIABLE_SCOPE`, `REQUIRES_BODY_PARTS`. P1 needs the reasons `INCOMPATIBLE_FORM_TYPE` per type and a tooltip key saying why (no geometry for Outline, no copies for Trail, no rig for Deform).
+- **[read]** `FormCapabilitiesBuilder` fills `hasBoneRig` only for `ModelForm` and always sets `hasBodyParts` to false; neither matters for a particle form, which has no rig.
+- **[read]** Scopes: Variables and Color Mask support the FORM scope only; the other colour types, Step, Trail, Outline and Glint support FORM and LIMB. **[not verified]** Whether the inspector offers Limb for a form with no rig; P1 checks it.
+
+### 9.6 Decisions and corrections for the phases
+
+| # | Change |
+|---|---|
+| R1 | P1 stays as written; the form type id in the gate is `bbs:particle`. |
+| R2 | P4 gains a first step: the Java port of tint, paint and grade for one colour (the GLSL is the reference), plus a pure check against known values. |
+| R3 | P6 reuses the 3.0 glow and luminous blend states, not a port of 2.2's `FlatGlowOverlayPass`. |
+| R4 | P1 includes a check of the picking draw of a particle form without a pack (9.3). |
+| R5 | `vanilla_particles` is out of scope; a note in P9 if it should get its own blueprint. |
+
+### 9.7 Tests that need the game
+
+- **T1.** An Alpha-0.5 particle effect in front of and behind a soft form, with the blend restored (D-P1). Result decides section 8, item 2.
+- **T2.** The picking of a particle form without a pack, today (9.3), before any change.
+- **T3.** With Complementary r5.8.1: the vertex format and the translucent program for a particle form with the blend on (feeds P1 and P7).
