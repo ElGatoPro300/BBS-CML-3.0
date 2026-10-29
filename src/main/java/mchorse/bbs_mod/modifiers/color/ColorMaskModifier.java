@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -85,8 +86,10 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
         LimbReach reach = this.reach(target, env);
+        /* In the Limb scope a mask that names no limb here covers nothing: it weighs 0 instead of dropping out, which would leave its effects on the whole form */
+        boolean nowhere = reach.isNone() && this.active(env) && this.targetFilter.getScope() == ModifierScope.LIMB;
 
-        if (reach.isNone() || this.colorTargets.get().isEmpty())
+        if ((reach.isNone() && !nowhere) || this.colorTargets.get().isEmpty())
         {
             return;
         }
@@ -103,10 +106,9 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
             replay.to(), this.flag(env, "replay_rotation", this.replayRotation.get()), replay.from(), replay.mix()
         );
 
-        target.table().addMask(
-            new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach)),
-            this.colorTargets.get()
-        );
+        ColorMaskLayer layer = new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach));
+
+        target.table().addMask(nowhere ? layer.silenced() : layer, this.colorTargets.get());
     }
 
     @Override

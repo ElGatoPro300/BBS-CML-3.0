@@ -368,3 +368,7 @@ body parts only gets a notice (`needsLimbsInLimbScope`, `notice.limb_scope_no_li
   whole form is drawn limb by limb where a mask asks. Renderers need no change (`ColorLimbDraw`, `VanillaFormColorPass`, `ParticleColorPass` already use these).
 * A subtract mask that does not reach a limb subtracts nothing there; an intersect one empties it; a union one adds nothing.
 * Variables stays in the Form scope. Compiled, not run in game; a mask in the Limb scope with no limb chosen contributes nothing (as any modifier with no target).
+* **No limb chosen (fix).** A mask in the Limb scope with no limb chosen used to drop out of the table, so the effects it was aimed at covered the whole form and the
+  shape of the mask was ignored. Now `ColorMaskModifier#contributeColor` adds it silenced (`ColorMaskLayer#silenced`, weight 0) when it is active and its scope is Limb but
+  it names no limb in that stack, so those effects cover nothing until a limb is chosen (and `ColorPassPlan#visibleIn` leaves their passes out). `ColorModifier#active`
+  is the muted/enabled check that `reach` already did. Compiled, not run in game.
