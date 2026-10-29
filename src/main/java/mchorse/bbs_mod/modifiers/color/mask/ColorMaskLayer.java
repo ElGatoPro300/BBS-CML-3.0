@@ -44,4 +44,12 @@ public record ColorMaskLayer(ColorMaskVolume volume, ColorMaskOp op, boolean inv
 
         return (this.invert ? 1F - weight : weight) * this.strength;
     }
+
+    /** The same, with the image of a Texture volume known (see {@link ColorMaskVolume#weight(double, double, double, ColorBounds, ColorMaskVolume.TextureWeight)}). */
+    public float weight(double x, double y, double z, ColorBounds bounds, ColorMaskVolume.TextureWeight image)
+    {
+        float weight = this.volume.weight(x, y, z, bounds, image);
+
+        return (this.invert ? 1F - weight : weight) * this.strength;
+    }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.color.mask;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * The weight of the masks of one effect at a point. The masks are taken in stack order: the first defines the zone
@@ -61,6 +62,15 @@ public final class ColorMaskComposer
      */
     public static float weight(List<ColorMaskLayer> layers, double localX, double localY, double localZ, double worldX, double worldY, double worldZ, ColorBounds bounds)
     {
+        return weight(layers, localX, localY, localZ, worldX, worldY, worldZ, bounds, null);
+    }
+
+    /**
+     * The same, reading the image of each Texture layer from {@code images}: a function from a layer to its image, or {@code null}
+     * for a layer that has none (a Texture layer with no image weighs 0, as in the shader).
+     */
+    public static float weight(List<ColorMaskLayer> layers, double localX, double localY, double localZ, double worldX, double worldY, double worldZ, ColorBounds bounds, Function<ColorMaskLayer, ColorMaskVolume.TextureWeight> images)
+    {
         if (layers == null || layers.isEmpty())
         {
             return 1F;
@@ -72,7 +82,11 @@ public final class ColorMaskComposer
         {
             ColorMaskLayer layer = layers.get(i);
             boolean world = layer.volume().space() == ColorMaskSpace.WORLD;
-            float weight = world ? layer.weight(worldX, worldY, worldZ, bounds) : layer.weight(localX, localY, localZ, bounds);
+            ColorMaskVolume.TextureWeight image = images == null ? null : images.apply(layer);
+            double x = world ? worldX : localX;
+            double y = world ? worldY : localY;
+            double z = world ? worldZ : localZ;
+            float weight = images == null ? layer.weight(x, y, z, bounds) : layer.weight(x, y, z, bounds, image);
 
             accumulated = i == 0 ? weight : layer.op().combine(accumulated, weight);
         }

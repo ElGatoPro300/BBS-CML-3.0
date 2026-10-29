@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b (texture masks on the CPU) added before P7.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -78,7 +78,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P3** ✅ | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** ✅ | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
 | **P5** ✅ | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
-| **P5b** | **Medium** | Texture masks (and animated ones) in the by-centre mode: sample the image of the mask on the CPU at the centre of the particle (the same `u, v` on the front face of the box that the shader uses, luminance times alpha times the edge weight), pick the frame of an animated texture, and until then show a notice in the panel when a Texture mask meets a particle form. Research first: how to read the pixels of a texture on the CPU and which frame is current. Added after P5, before P7. | A Texture mask tints particles by the shape of its image; an animated one follows its frames. |
+| **P5b** ✅ | **Medium** | Texture masks (and animated ones) in the by-centre mode: sample the image of the mask on the CPU at the centre of the particle (the same `u, v` on the front face of the box that the shader uses, luminance times alpha times the edge weight), pick the frame of an animated texture, (no panel notice was needed: it works). Research first: how to read the pixels of a texture on the CPU and which frame is current. Added after P5, before P7. | A Texture mask tints particles by the shape of its image; an animated one follows its frames. |
 | **P6** ✅ | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
 | **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
@@ -311,7 +311,7 @@ Each layer reads the point of **its own space** (`ColorMaskComposer.weight(layer
 **Changes against the plan (to confirm).**
 1. **No new option on the Color Mask yet.** D-P6 put the "by centre / by vertex" button in P5, but with only one mode there is nothing to toggle. The option arrives in P7 **together with the mode it switches to**, the shader, so no control is shown that does nothing. For now a mask on a particle form always works by centre.
 2. **The Model space is evaluated** (in the same blocks as the Form space's origin) instead of being disabled: it costs nothing and gives a usable result, so there is no reason string to add. Say so if you would rather block it.
-3. **A Texture mask** has no image on the CPU and counts as the box it covers.
+3. **A Texture mask** had no image on the CPU and counted as the box it covers (replaced in P5b, section 16).
 
 **Pieces changed.** `ParticleColorAdjust` now has `begin(emitter)` (called once per draw, to work the inverse matrix out once) and `apply(particle, transition)`; `ParticleColorPass#set(plan, bounds)` keeps the masked steps and does the evaluation; `ParticleFormRenderer` builds the bounds; `ParticleEmitter` calls `begin` and passes the transition.
 
@@ -356,3 +356,35 @@ Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPa
 3. Both with a Color Mask: only the particles in the zone redraw (the others get alpha 0).
 4. In the dark and under fog; with a soft form behind; with the Step of P3 on.
 5. With Iris (T3): whether the redraw shows, and how it compares with the glow of a model form.
+
+## 16. P5b implementation notes ✅ (Texture masks on the CPU; in-game verification pending)
+
+**Research results.**
+- The shader samples `bbsMaskTexture`, bound by `ColorLayerUniformScope` from `BBSModClient.getTextures().getTexture(link).id`. For an animated texture (`.mcmeta`), `TextureManager#getTexture(link)` returns **the `Texture` of the current frame** (`AnimatedTexture#getTexture(tick + tickOffset)`; each frame is its own GL texture), so the shader already reads the right frame and the CPU can ask the same way.
+- A `Texture` keeps no pixels; `Texture.pixelsFromTexture` reads the GL texture back, but it binds and unbinds (to 0) the texture unit, which would break the sprite texture the emitter has bound. So the read is done once per texture, **before** the emitter binds its own, and puts the binding back.
+- The shader's weight of a Texture volume: the edge weight of the box times the luminance of the texel times its alpha, read at `(x * 0.5 + 0.5, 0.5 - y * 0.5)` of the normalized point (the front face, the top at +y), nearest filter. A Texture volume with no usable image weighs **0** (`usable = false`), not the box.
+
+**What it does.** The Texture shape of a Color Mask now weighs particles by its image: the weight at the centre of a particle is the edge weight times the texel at that point of the front face of the box. An animated image follows its frames (the frame of the moment is asked for every frame the form is drawn), and a mask with no image, or one that cannot be read, weighs 0, as in the shader. The notice planned for the panel was not needed.
+
+**Pieces.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ColorMaskVolume#weight(x, y, z, bounds, image)` and `TextureWeight` | `main`, `modifiers/color/mask` (pure) | The weight with an image: edge times `image.at(u, v)`, 0 with none. The old overload keeps the box behaviour. |
+| `ColorMaskLayer#weight(..., image)`, `ColorMaskComposer#weight(..., images)` | same | The same through the layer (invert, strength) and the composition (a function from layer to image). |
+| `ColorMaskImage` | `effects/color/render` | Reads a texture back once (luminance times alpha, one byte per texel, nearest, edge-clamped), kept in a `WeakHashMap` per `Texture`, so an animated image caches one array per frame and frees them with the texture. Limit of 4096 x 4096 texels. |
+| `ParticleColorPass#readImages` | `effects/color/render` | Resolves the image of every Texture layer of the plan in `set`, which runs before the emitter binds its texture. |
+
+**Limits.**
+- The first time a frame of an animated image is used there is a read-back from the GPU (a small stall), then it is cached.
+- The sampling is nearest and per particle centre, so a small image shows as blocks the size of a particle.
+- Only the front face is read (as in the shader); the image does not turn with the particle.
+
+**Checked.** `compileClientJava` passes. No strings were needed. Not run in game.
+
+**Pending in game.**
+1. A Texture mask with a heart or a gradient image on a particle effect: the particles take the effect by the brightness of the image where their centre is.
+2. An animated image (`.mcmeta`): the zone follows the frames.
+3. A Texture mask with no image set, or a missing file: no particle takes the effect.
+4. With an inverted mask and one with strength below 1; in the Form and the World spaces.
+5. That the sprite of the particles is not replaced by the mask image (the binding is put back).

@@ -80,6 +80,29 @@ public record ColorMaskVolume(
      */
     public float weight(double x, double y, double z, ColorBounds bounds)
     {
+        return this.weight(x, y, z, bounds, null, false);
+    }
+
+    /**
+     * The weight of a point when the image of a {@link ColorMaskShape#TEXTURE} volume is known: the edge weight times what the image
+     * says at the point (its luminance times its alpha), on the front face of the box, as the shader reads it. A Texture volume with no
+     * image weighs 0, as it does in the shader.
+     *
+     * @param image the image of this volume, or {@code null} when it has none
+     */
+    public float weight(double x, double y, double z, ColorBounds bounds, TextureWeight image)
+    {
+        return this.weight(x, y, z, bounds, image, true);
+    }
+
+    /** What an image says at a point of the front face of a volume, with the top at {@code v} 0: 0 to 1. */
+    public interface TextureWeight
+    {
+        public float at(double u, double v);
+    }
+
+    private float weight(double x, double y, double z, ColorBounds bounds, TextureWeight image, boolean textured)
+    {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))
         {
             return 0F;
@@ -130,16 +153,34 @@ public record ColorMaskVolume(
         pz += pivotZ;
 
         double radius = this.radius(px / halfX, py / halfY, pz / halfZ);
+        float edge;
 
         if (this.softness == 0F)
         {
-            return radius <= 1D ? 1F : 0F;
+            edge = radius <= 1D ? 1F : 0F;
+        }
+        else
+        {
+            /* Softness is a width in blocks, measured inside the edge along each axis, so it looks the same at any size */
+            double t = Math.max(0D, Math.min(1D, this.inside(px, py, pz, radius, halfX, halfY, frame.softHalfZ()) / this.softness));
+
+            edge = (float) (t * t * (3D - 2D * t));
         }
 
-        /* Softness is a width in blocks, measured inside the edge along each axis, so it looks the same at any size */
-        double t = Math.max(0D, Math.min(1D, this.inside(px, py, pz, radius, halfX, halfY, frame.softHalfZ()) / this.softness));
+        if (!textured || this.shape != ColorMaskShape.TEXTURE)
+        {
+            return edge;
+        }
 
-        return (float) (t * t * (3D - 2D * t));
+        if (image == null || edge <= 0F)
+        {
+            return 0F;
+        }
+
+        /* The image on the front face of the box: its top is +y */
+        float sample = image.at(px / halfX * 0.5D + 0.5D, 0.5D - py / halfY * 0.5D);
+
+        return edge * Math.max(0F, Math.min(1F, sample));
     }
 
     /**

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorStepMath;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
@@ -18,7 +20,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The colour modifiers of a particle form, run on the CPU on the colour of every particle: the tints, paints and grades in the order
@@ -30,7 +34,8 @@ import java.util.List;
  * <p>A mask is read once per particle, at its <b>centre</b>: the effect colours the whole particle by the weight the masks have there,
  * not a gradient inside the sprite. A mask in the Form or Model space reads the centre in the space of the form (blocks, the origin of
  * the form; the Form space is relative to the bounds given, the box of its hitbox), a mask in the World space the absolute position.
- * A Texture mask has no image here and counts as the box it covers.</p>
+ * A Texture mask reads its image on the CPU ({@link ColorMaskImage}): the texel at the centre of the particle on the front face of the
+ * box, the frame that an animated image shows now; one with no image weighs 0, as in the shader.</p>
  */
 public final class ParticleColorPass implements ParticleColorAdjust
 {
@@ -40,6 +45,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private final Matrix3f inverse = new Matrix3f();
     private final Vector3d local = new Vector3d();
     private final Vector3d world = new Vector3d();
+    private final Map<ColorMaskLayer, ColorMaskImage> images = new IdentityHashMap<>();
 
     private ColorPassPlan plan = ColorPassPlan.EMPTY;
     private ColorBounds bounds = ColorBounds.UNIT;
@@ -78,11 +84,36 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.masked |= !step.masks().isEmpty();
         }
 
+        this.readImages();
+
         this.plan = plan;
         this.bounds = bounds == null ? ColorBounds.UNIT : bounds;
         this.alpha = plan.alphaOfForm(1F) != 1F || plan.alphaOfForm(0.5F) != 0.5F;
 
         return !this.steps.isEmpty() || !this.redraws.isEmpty() || this.alpha;
+    }
+
+    /**
+     * Reads the image of every Texture mask of the plan, now: it binds a texture the first time it reads it, which must not happen once
+     * the emitter has bound its own. An animated image gives the frame of this moment.
+     */
+    private void readImages()
+    {
+        this.images.clear();
+
+        for (List<ColorPassPlan.Step> group : List.of(this.steps, this.redraws))
+        {
+            for (ColorPassPlan.Step step : group)
+            {
+                for (ColorMaskLayer layer : step.masks())
+                {
+                    if (layer.volume().shape() == ColorMaskShape.TEXTURE && !this.images.containsKey(layer))
+                    {
+                        this.images.put(layer, ColorMaskImage.of(layer.texture()));
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -213,7 +244,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             return 0F;
         }
 
-        return ColorMaskComposer.weight(step.masks(), this.local.x, this.local.y, this.local.z, this.world.x, this.world.y, this.world.z, this.bounds);
+        return ColorMaskComposer.weight(step.masks(), this.local.x, this.local.y, this.local.z, this.world.x, this.world.y, this.world.z, this.bounds, this.images::get);
     }
 
     /**
