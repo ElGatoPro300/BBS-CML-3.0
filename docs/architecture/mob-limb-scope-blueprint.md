@@ -44,5 +44,14 @@ the user picks bones of the mob and the modifier acts on those bones only.
     (`reachSignature`), and `ModelOutlineRenderer#route` makes each group send its layers to every style that reaches its bones; the draw is split like the colour passes, so the picture does not change.
     A mob with no limb style is drawn as before.
   * Compiled, not run in game. **Known gap:** a translucent mob drawn by pieces is queued and replayed after its outline scope closed, so (as before) it captures no outline at all.
-* ⬜ **M4 — Step and Shake.**
+* ◐ **M4 — Shake done, Step partly.**
+  * **Shake:** `ModelFormRenderer` applied the modifiers to the pose of a model (`applyModifiersToPose` → `ModifierPosePlayback#applyToPose`) but `MobFormRenderer` never did, so a Shake (or any pose modifier)
+    did nothing on a mob. `MobFormRenderer#posedByModifiers` now does the same on a copy of the pose of the form: every bone of the mob gets an entry, the armed frame of the form says the context and the tick,
+    and the result is the pose the draw uses (also for the queued translucent draw). A mob with no modifier takes the pose as it was, with no copy. The Limb scope picks bones by `limb/<bone>`, the key of the pose.
+  * **Step, the keyed pose tracks of a bone:** `StepProperties` already steps a pose property by its bone (`StepTimeline#propertyTime` with `reachesPose`), so a Step in the Limb scope should step the keyed bones of a mob
+    with the ids of M1. Not run in game.
+  * **Step, the procedural animation (walk cycle, head, age) bone by bone: not done.** The mob animates through the vanilla `setAngles` of the whole entity from one set of values (the limb swing, the age, the angles
+    of the head), which the Step holds for the whole draw (`StepFilmHold`, `syncHeldMotion`). Stepping some bones only means drawing the mob twice with two sets of values and the bone filter (the live one for the
+    bones the Step does not reach, the held one for the others), which needs the live values kept apart from the held ones. It is a phase of its own if it is wanted.
+  * Compiled, not run in game.
 * ⬜ **M5 — Trail.**

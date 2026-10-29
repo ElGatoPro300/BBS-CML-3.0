@@ -34,11 +34,15 @@ import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -371,12 +375,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         float drawDelta = baked == null ? delta : baked.delta();
 
+        /* The pose of the form with what the modifiers do to its bones (a Shake in the Limb scope) */
+        Pose pose = this.posedByModifiers(this.form.pose.get());
+
         if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
         {
             /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
             MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1);
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1);
 
             if (this.deferPieces(draw))
             {
@@ -390,7 +397,46 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1));
+            MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1));
+    }
+
+    /**
+     * The pose with the modifiers applied to the bones of the mob (as {@code ModelFormRenderer} does for a model): every bone gets an entry
+     * so a modifier in the Limb scope has a transform to move, and the armed frame of the form says when and in which context.
+     *
+     * @return {@code base} itself when no modifier acts on the form
+     */
+    private Pose posedByModifiers(Pose base)
+    {
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!ModifiersFeatures.isEnabled() || !frame.shouldApply(this.form))
+        {
+            return base;
+        }
+
+        Pose pose = base.copy();
+
+        for (String bone : this.getBones())
+        {
+            pose.get(bone);
+        }
+
+        if (pose.transforms.isEmpty())
+        {
+            return base;
+        }
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToPose(pose, this.form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(), null);
+        }
+        else
+        {
+            ModifierPosePlayback.applyToPose(pose, this.form, ModifierKeyframeContext.FORM_DEFAULTS, null, this.clientTick(), null, null);
+        }
+
+        return pose;
     }
 
     /**
