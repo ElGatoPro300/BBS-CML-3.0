@@ -7,5 +7,9 @@ package mchorse.bbs_mod.particles.emitter;
  */
 public interface ParticleColorAdjust
 {
-    public void apply(Particle particle);
+    /** Called once before the particles of a draw, so what depends on the emitter (its matrix) is worked out once. */
+    public void begin(ParticleEmitter emitter);
+
+    /** @param transition the partial tick the particle is drawn at */
+    public void apply(Particle particle, float transition);
 }

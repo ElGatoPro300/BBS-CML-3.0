@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -77,7 +77,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P2** ✅ | **Low** | Verify Variables on `user1..6` and Shake on the base transform; fix only what does not work. | A rule changes `user1` live; a Shake moves the emitter. |
 | **P3** ✅ | **High** | Step: the held list. At each step change the renderer snapshots, per live particle, the fields the draw reads (position, previous position, rotation, previous rotation, age, colour); the draw swaps them in and restores them after (the pattern of `StepLiveHold.Frame#restore`), with the transition fixed. Dead particles are kept in the held list until the next step. Uses `StepClock` for the index; the state lives on the renderer, not global. Interaction with `paused`. | A particle effect moves in jumps of N ticks, lives and dies at its real time, and a one-tick step shows no change. |
 | **P4** ✅ | **Medium** | Colour on the CPU: Tint, Alpha, Grade, Paint from `ColorModifierPlans.planOf(form)`, applied to `particle.r,g,b,a` after the tint component. | Each effect changes the colour of the particles; Alpha needs P1. |
-| **P5** | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
+| **P5** ✅ | **Medium-High** | Colour Mask by centre: the new option on the Color Mask (default "by centre", button to switch, 22 languages), FORM from the hitbox, WORLD; weight per particle from `ColorMaskVolume.weight`. Mask combination as in the other forms (`ColorMaskComposer`). | Particles crossing a mask are tinted whole, by the weight at their centre. |
 | **P6** | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
 | **P8** | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
@@ -294,3 +294,34 @@ So `IModifierType#reachesBodyPartsInFormScope(Modifier)` (default false; Outline
 3. A scheme with no tint component and an effect on: the colour does not drift over time.
 4. A Color Mask pointing at an effect: the effect shows nothing until P5.
 5. With and without Iris, and a picking draw (the colour must not change the picking).
+
+## 14. P5 implementation notes ✅ (Color Mask by particle centre; in-game verification pending)
+
+**What it does (D-P6).** The effects of P4 that a Color Mask points at now work on a particle form. For each particle the masks of an effect are evaluated **once, at the centre of the particle**, and the weight they give there decides how much of the effect the **whole particle** takes (`rgb = mix(rgb, result, weight)`, as the shader does per fragment). A particle crossing a mask is tinted all at once; with a soft edge the weight fades from particle to particle, not inside one. The masks combine as for the other forms (first defines the zone; union, intersect, subtract; invert; strength).
+
+**Where the centre is.** The same position the billboard draws the quad at (previous and current position at the draw transition, so a Step hold of P3 is honoured), in two spaces:
+- *World:* a particle in the static space (relative position and rotation) is stored relative to the emitter, so it goes through `emitter.rotation` and `lastGlobal`; any other particle is already in the world.
+- *Form:* the world point minus `lastGlobal`, through the inverse of `emitter.rotation` (the matrix of the form, scale included); a static particle is already there. These are blocks with the origin at the origin of the form.
+
+Each layer reads the point of **its own space** (`ColorMaskComposer.weight(layers, local, world, bounds)`, new, pure; the old overload takes one point for all layers). The products are done in double precision (`Matrix3f#transform` takes a float vector, and world positions are large).
+
+**Bounds (D-P7).** The Form space is relative to a box built from the hitbox of the form (`hitboxWidth` wide and deep, `hitboxHeight` tall, centred, standing on the origin). The hitbox properties are read even when the hitbox is switched off, so the box exists for every particle form.
+
+**Changes against the plan (to confirm).**
+1. **No new option on the Color Mask yet.** D-P6 put the "by centre / by vertex" button in P5, but with only one mode there is nothing to toggle. The option arrives in P7 **together with the mode it switches to**, the shader, so no control is shown that does nothing. For now a mask on a particle form always works by centre.
+2. **The Model space is evaluated** (in the same blocks as the Form space's origin) instead of being disabled: it costs nothing and gives a usable result, so there is no reason string to add. Say so if you would rather block it.
+3. **A Texture mask** has no image on the CPU and counts as the box it covers.
+
+**Pieces changed.** `ParticleColorAdjust` now has `begin(emitter)` (called once per draw, to work the inverse matrix out once) and `apply(particle, transition)`; `ParticleColorPass#set(plan, bounds)` keeps the masked steps and does the evaluation; `ParticleFormRenderer` builds the bounds; `ParticleEmitter` calls `begin` and passes the transition.
+
+**Cost.** Nothing for a form whose steps have no mask (the point is not even worked out). With masks: one position, one matrix product and one weight per layer per particle per frame.
+
+**Checked.** `compileClientJava` passes (a first compile failed because `Matrix3f#transform(Vector3d)` does not exist in this JOML; replaced by a small double-precision helper). No strings were needed. Not run in game.
+
+**Pending in game.**
+1. A particle effect crossing a box mask in the Form space (the hitbox box, then moved and resized): the particles inside are tinted whole, the ones outside are not; with softness, the weight fades from particle to particle.
+2. A World-space mask fixed on a block, the form moved through it, and a rotated or scaled form for the Form space.
+3. A scheme in the static space (local space) against one in the world space.
+4. Two masks on one effect (union, intersect, subtract, invert) and a mask with strength below 1.
+5. With the Step of P3 on: the masked colour is the one of the held copy.
+6. With and without Iris.

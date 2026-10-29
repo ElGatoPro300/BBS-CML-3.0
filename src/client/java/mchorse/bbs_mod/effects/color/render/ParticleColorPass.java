@@ -2,51 +2,77 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorStepMath;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
+import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.utils.interps.Lerps;
+
+import org.joml.Matrix3f;
+import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The colour modifiers of a particle form, run on the CPU on the colour of every particle: the tints, paints and grades in the order
- * of the plan, then the alphas. It takes only what a whole particle can show: the effects of the whole form (no limbs) and, for now, the
- * ones no mask restricts. Glows and luminous paints are redraws and are not part of it. One instance per renderer, filled for each draw.
+ * of the plan, then the alphas. It takes only what a whole particle can show: the effects of the whole form (no limbs). Glows and
+ * luminous paints are redraws and are not part of it. One instance per renderer, filled for each draw.
+ *
+ * <p>A mask is read once per particle, at its <b>centre</b>: the effect colours the whole particle by the weight the masks have there,
+ * not a gradient inside the sprite. A mask in the Form or Model space reads the centre in the space of the form (blocks, the origin of
+ * the form; the Form space is relative to the bounds given, the box of its hitbox), a mask in the World space the absolute position.
+ * A Texture mask has no image here and counts as the box it covers.</p>
  */
 public final class ParticleColorPass implements ParticleColorAdjust
 {
     private final List<ColorPassPlan.Step> steps = new ArrayList<>();
     private final float[] rgb = new float[3];
+    private final Matrix3f inverse = new Matrix3f();
+    private final Vector3d local = new Vector3d();
+    private final Vector3d world = new Vector3d();
 
     private ColorPassPlan plan = ColorPassPlan.EMPTY;
+    private ColorBounds bounds = ColorBounds.UNIT;
+    private ParticleEmitter emitter;
     private boolean alpha;
+    private boolean masked;
+    private boolean usable;
 
     /**
+     * @param bounds the box of the form that a mask in the Form space is relative to
      * @return whether the plan changes the colour of a particle (the emitter gets no adjust when it does not, so a form with no
      *         colour modifier pays nothing)
      */
-    public boolean set(ColorPassPlan plan)
+    public boolean set(ColorPassPlan plan, ColorBounds bounds)
     {
         this.steps.clear();
+        this.masked = false;
 
-        ColorPassPlan whole = plan.forLimb(null);
-
-        for (ColorPassPlan.Step step : whole.shaderSteps().steps())
+        for (ColorPassPlan.Step step : plan.forLimb(null).shaderSteps().steps())
         {
-            if (step.masks().isEmpty())
-            {
-                this.steps.add(step);
-            }
+            this.steps.add(step);
+            this.masked |= !step.masks().isEmpty();
         }
 
         this.plan = plan;
+        this.bounds = bounds == null ? ColorBounds.UNIT : bounds;
         this.alpha = plan.alphaOfForm(1F) != 1F || plan.alphaOfForm(0.5F) != 0.5F;
 
         return !this.steps.isEmpty() || this.alpha;
     }
 
     @Override
-    public void apply(Particle particle)
+    public void begin(ParticleEmitter emitter)
+    {
+        this.emitter = emitter;
+        this.inverse.set(emitter.rotation).invert();
+        this.usable = Float.isFinite(this.inverse.m00()) && Float.isFinite(this.inverse.m11()) && Float.isFinite(this.inverse.m22());
+    }
+
+    @Override
+    public void apply(Particle particle, float transition)
     {
         if (!this.steps.isEmpty())
         {
@@ -54,9 +80,19 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.rgb[1] = particle.g;
             this.rgb[2] = particle.b;
 
+            if (this.masked)
+            {
+                this.locate(particle, transition);
+            }
+
             for (ColorPassPlan.Step step : this.steps)
             {
-                ColorStepMath.apply(step, 1F, this.rgb);
+                float weight = this.weightOf(step);
+
+                if (weight > 0F)
+                {
+                    ColorStepMath.apply(step, weight, this.rgb);
+                }
             }
 
             particle.r = clamp(this.rgb[0]);
@@ -68,6 +104,58 @@ public final class ParticleColorPass implements ParticleColorAdjust
         {
             particle.a = this.plan.alphaOfForm(particle.a);
         }
+    }
+
+    private float weightOf(ColorPassPlan.Step step)
+    {
+        if (step.masks().isEmpty())
+        {
+            return 1F;
+        }
+
+        if (!this.usable)
+        {
+            return 0F;
+        }
+
+        return ColorMaskComposer.weight(step.masks(), this.local.x, this.local.y, this.local.z, this.world.x, this.world.y, this.world.z, this.bounds);
+    }
+
+    /**
+     * The centre of the particle in the space of the form ({@link #local}) and in the world ({@link #world}), worked out as the billboard
+     * places the quad: a particle in the static space is stored relative to the emitter, any other one in the world.
+     */
+    private void locate(Particle particle, float transition)
+    {
+        double x = Lerps.lerp(particle.prevPosition.x, particle.position.x, transition);
+        double y = Lerps.lerp(particle.prevPosition.y, particle.position.y, transition);
+        double z = Lerps.lerp(particle.prevPosition.z, particle.position.z, transition);
+
+        if (particle.relativePosition && particle.relativeRotation)
+        {
+            this.local.set(x, y, z);
+            this.world.set(x, y, z);
+            transform(this.emitter.rotation, this.world);
+            this.world.add(this.emitter.lastGlobal);
+        }
+        else
+        {
+            this.world.set(x, y, z);
+            this.local.set(x, y, z).sub(this.emitter.lastGlobal);
+            transform(this.inverse, this.local);
+        }
+    }
+
+    /** The matrix times the vector, in double precision (the world positions are large; {@code Matrix3f#transform} takes a float vector). */
+    private static void transform(Matrix3f matrix, Vector3d vector)
+    {
+        double x = vector.x;
+        double y = vector.y;
+        double z = vector.z;
+
+        vector.x = matrix.m00() * x + matrix.m10() * y + matrix.m20() * z;
+        vector.y = matrix.m01() * x + matrix.m11() * y + matrix.m21() * z;
+        vector.z = matrix.m02() * x + matrix.m12() * y + matrix.m22() * z;
     }
 
     private static float clamp(float value)

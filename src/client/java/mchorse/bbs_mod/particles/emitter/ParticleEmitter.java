@@ -535,6 +535,11 @@ public class ParticleEmitter
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
             boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
+            if (this.colorAdjust != null)
+            {
+                this.colorAdjust.begin(this);
+            }
+
             for (int i = 0; i < drawn.size(); i++)
             {
                 Particle particle = drawn.get(i);
@@ -556,7 +561,7 @@ public class ParticleEmitter
 
                     if (adjustFirst)
                     {
-                        this.colorAdjust.apply(particle);
+                        this.colorAdjust.apply(particle, transition);
                     }
 
                     for (IComponentParticleRender component : renders)
@@ -566,7 +571,7 @@ public class ParticleEmitter
                         /* The tint of the effect writes the colour; the change asked by the form goes on top of it, before the quad is written */
                         if (this.colorAdjust != null && !adjustFirst && component instanceof ParticleComponentAppearanceTinting)
                         {
-                            this.colorAdjust.apply(particle);
+                            this.colorAdjust.apply(particle, transition);
                         }
                     }
                 }

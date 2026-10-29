@@ -52,6 +52,34 @@ public final class ColorMaskComposer
         return possible;
     }
 
+    /**
+     * The weight at a point that is known in two spaces: each layer reads the world point when its volume is in
+     * {@link ColorMaskSpace#WORLD} and the point of the form (blocks of the posed model root) otherwise. For a form that has no
+     * view to turn into the space of each mask, as a particle has none.
+     *
+     * @return 1 when {@code layers} is empty, else the composed weight, 0 to 1
+     */
+    public static float weight(List<ColorMaskLayer> layers, double localX, double localY, double localZ, double worldX, double worldY, double worldZ, ColorBounds bounds)
+    {
+        if (layers == null || layers.isEmpty())
+        {
+            return 1F;
+        }
+
+        float accumulated = 0F;
+
+        for (int i = 0; i < layers.size(); i++)
+        {
+            ColorMaskLayer layer = layers.get(i);
+            boolean world = layer.volume().space() == ColorMaskSpace.WORLD;
+            float weight = world ? layer.weight(worldX, worldY, worldZ, bounds) : layer.weight(localX, localY, localZ, bounds);
+
+            accumulated = i == 0 ? weight : layer.op().combine(accumulated, weight);
+        }
+
+        return accumulated;
+    }
+
     /** @return 1 when {@code layers} is empty, else the composed weight, 0 to 1 */
     public static float weight(List<ColorMaskLayer> layers, double x, double y, double z, ColorBounds bounds)
     {

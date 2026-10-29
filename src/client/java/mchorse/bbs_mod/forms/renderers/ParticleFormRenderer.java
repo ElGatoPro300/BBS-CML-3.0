@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
@@ -185,7 +186,10 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 /* The colour modifiers of the form change the colour of every particle on the CPU (a picking draw is left as it is) */
                 ColorPassPlan colors = context.isPicking() ? ColorPassPlan.EMPTY : ColorModifierPlans.planOf(this.form);
 
-                emitter.colorAdjust = this.colorPass.set(colors) ? this.colorPass : null;
+                float half = this.form.hitboxWidth.get() / 2F;
+                ColorBounds bounds = new ColorBounds(-half, 0D, -half, half, this.form.hitboxHeight.get(), half);
+
+                emitter.colorAdjust = this.colorPass.set(colors, bounds) ? this.colorPass : null;
 
                 try
                 {
