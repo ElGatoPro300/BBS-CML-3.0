@@ -206,12 +206,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 boolean gpu = emitter.colorAdjust != null && !shadersEnabled && !context.isPicking() && masked != null
                     && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getGlRef());
 
-                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context, bounds) : null)
+                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context, bounds, this.colorPass.shaderPlan()) : null)
                 {
                     if (gpu)
                     {
-                        this.colorPass.useShader(true);
-                        emitter.redrawProgram = shader;
+                        this.colorPass.useShader(masked, shader, (plan) -> this.maskScope(masked, matrix, particleView, context, bounds, plan));
                     }
 
                     emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
@@ -229,8 +228,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 {
                     emitter.hold = null;
                     emitter.colorAdjust = null;
-                    emitter.redrawProgram = null;
-                    this.colorPass.useShader(false);
+                    this.colorPass.clearShader();
                 }
             }
 
@@ -246,13 +244,13 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
      * the view stands in the world (the camera plus the inverse of the view).
      */
-    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, ColorBounds bounds)
+    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, ColorBounds bounds, ColorPassPlan plan)
     {
         Vector3f offset = formMatrix.getTranslation(new Vector3f());
         Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
         Matrix4d viewToWorld = new Matrix4d().translate(context.camera.position.x, context.camera.position.y, context.camera.position.z).mul(new Matrix4d(particleView).invert());
 
-        return new ColorLayerUniformScope(program.getGlRef(), this.colorPass.shaderPlan(), bounds, rootView, () -> viewToWorld);
+        return new ColorLayerUniformScope(program.getGlRef(), plan, bounds, rootView, () -> viewToWorld);
     }
 
     /**

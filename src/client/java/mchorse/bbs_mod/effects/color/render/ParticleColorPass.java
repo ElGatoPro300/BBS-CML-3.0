@@ -13,17 +13,22 @@ import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
+import net.minecraft.client.gl.ShaderProgram;
+
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * The colour modifiers of a particle form, run on the CPU on the colour of every particle: the tints, paints and grades in the order
@@ -57,6 +62,10 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean shader;
     private int selected = -1;
     private RenderPassState.Depth depth;
+    private ShaderProgram maskedProgram;
+    private Supplier<ShaderProgram> plainProgram;
+    private Function<ColorPassPlan, ColorLayerUniformScope> scopes;
+    private ColorLayerUniformScope redrawScope;
 
     /**
      * @param bounds the box of the form that a mask in the Form space is relative to
@@ -119,17 +128,35 @@ public final class ParticleColorPass implements ParticleColorAdjust
         }
     }
 
-    /** Whether some effect has a mask that asks to be read inside each particle, which only a shader can do. */
+    /** Whether some effect, a redraw included, has a mask that asks to be read inside each particle, which only a shader can do. */
     public boolean wantsShader()
     {
         for (ColorPassPlan.Step step : this.steps)
         {
-            for (ColorMaskLayer layer : step.masks())
+            if (hasVertexMask(step))
             {
-                if (layer.particleMode() == ColorMaskParticleMode.VERTEX)
-                {
-                    return true;
-                }
+                return true;
+            }
+        }
+
+        for (ColorPassPlan.Step step : this.redraws)
+        {
+            if (hasVertexMask(step))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean hasVertexMask(ColorPassPlan.Step step)
+    {
+        for (ColorMaskLayer layer : step.masks())
+        {
+            if (layer.particleMode() == ColorMaskParticleMode.VERTEX)
+            {
+                return true;
             }
         }
 
@@ -138,11 +165,28 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
     /**
      * Hands the tints, paints and grades of the plan to the shader of the draw: the colour is then not changed on the CPU for them (the
-     * alphas and the redraws still are).
+     * alphas still are). A glow or a luminous paint whose mask is read inside each particle is redrawn with the same program, whose
+     * masks are then those of that effect alone.
+     *
+     * @param masked the program with the masks built in
+     * @param plain  the program of the redraws that need no mask inside the particle
+     * @param scopes opens the uniforms of a plan on {@code masked}
      */
-    public void useShader(boolean shader)
+    public void useShader(ShaderProgram masked, Supplier<ShaderProgram> plain, Function<ColorPassPlan, ColorLayerUniformScope> scopes)
     {
-        this.shader = shader;
+        this.shader = true;
+        this.maskedProgram = masked;
+        this.plainProgram = plain;
+        this.scopes = scopes;
+    }
+
+    /** Takes the draw back to the CPU. */
+    public void clearShader()
+    {
+        this.shader = false;
+        this.maskedProgram = null;
+        this.plainProgram = null;
+        this.scopes = null;
     }
 
     /** The effects a shader program runs, in their order, as a plan. */
@@ -202,7 +246,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
     /** The colours of a redraw: a glow multiplies the particle by its tint and strength, a luminous paint replaces the colour by its tint. */
     private void redraw(ColorPassPlan.Step step, Particle particle)
     {
-        float weight = this.weightOf(step);
+        /* Read inside each particle, the weight is the one of the fragment: the shader multiplies the alpha by it */
+        float weight = this.shader && hasVertexMask(step) ? 1F : this.weightOf(step);
 
         if (step.kind() == ColorPassPlan.Kind.GLOW)
         {
@@ -253,11 +298,60 @@ public final class ParticleColorPass implements ParticleColorAdjust
         {
             RenderSystem.defaultBlendFunc();
         }
+
+        if (this.shader && hasVertexMask(step))
+        {
+            this.redrawScope = this.scopes.apply(ColorPassPlan.of(step));
+            this.setRedrawUniform(1);
+        }
+    }
+
+    @Override
+    public Supplier<ShaderProgram> redrawProgram(Supplier<ShaderProgram> program)
+    {
+        if (this.shader && this.selected >= 0 && hasVertexMask(this.redraws.get(this.selected)))
+        {
+            ShaderProgram masked = this.maskedProgram;
+
+            return () -> masked;
+        }
+
+        return this.shader && this.plainProgram != null ? this.plainProgram : program;
+    }
+
+    private void setRedrawUniform(int value)
+    {
+        int program = this.maskedProgram.getGlRef();
+        int location = GL20.glGetUniformLocation(program, "bbsParticleRedraw");
+
+        if (location < 0)
+        {
+            return;
+        }
+
+        int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+
+        try
+        {
+            GL20.glUseProgram(program);
+            GL20.glUniform1i(location, value);
+        }
+        finally
+        {
+            GL20.glUseProgram(previous);
+        }
     }
 
     @Override
     public void restoreState()
     {
+        if (this.redrawScope != null)
+        {
+            this.setRedrawUniform(0);
+            this.redrawScope.close();
+            this.redrawScope = null;
+        }
+
         if (this.depth != null)
         {
             this.depth.close();

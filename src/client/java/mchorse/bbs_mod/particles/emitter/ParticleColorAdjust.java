@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.particles.emitter;
 
+import net.minecraft.client.gl.ShaderProgram;
+
+import java.util.function.Supplier;
+
 /**
  * A change of the colour of a particle that the form that owns the emitter asks for (the colour modifiers), applied to
  * {@code r, g, b, a} after the tint of the effect and before the quad is written. The emitter puts the colour of the particle
@@ -28,4 +32,10 @@ public interface ParticleColorAdjust
 
     /** Puts back what {@link #setState} changed; called right after the draw. */
     public void restoreState();
+
+    /**
+     * @param program the program of the draw
+     * @return the program the selected redraw is drawn with: the one of the draw, unless the redraw needs another
+     */
+    public Supplier<ShaderProgram> redrawProgram(Supplier<ShaderProgram> program);
 }

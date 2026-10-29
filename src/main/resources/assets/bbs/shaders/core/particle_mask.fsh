@@ -10,6 +10,8 @@ uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;
+/* 1 while a glow or a luminous paint is drawn: the colour comes from the CPU and the masks of the effect only give its weight */
+uniform int bbsParticleRedraw;
 
 in float vertexDistance;
 in vec2 texCoord0;
@@ -22,7 +24,19 @@ void main()
 {
     /* The colour effects of the form (tint, paint, grade), each one restricted by its masks, run here on the colour of the particle,
      * before the light: the mask is read at the fragment, so it makes a gradient across the sprite */
-    vec4 color = bbsApplyEffects(texture(Sampler0, texCoord0) * particleColor);
+    vec4 color = texture(Sampler0, texCoord0) * particleColor;
+
+    if (bbsParticleRedraw != 0)
+    {
+        if (bbsFxCount > 0)
+        {
+            color.a *= bbsFxWeight(0);
+        }
+    }
+    else
+    {
+        color = bbsApplyEffects(color);
+    }
 
     if (color.a < 0.1)
     {

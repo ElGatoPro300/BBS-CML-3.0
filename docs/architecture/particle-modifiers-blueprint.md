@@ -407,7 +407,7 @@ Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPa
 
 **Choices and limits.**
 - A form with a by-vertex mask and a by-centre one on **different effects** is drawn per fragment for both: the mode of the plan is all or nothing, so the order of the effects stays that of the plan.
-- The redraws (Glow, Paint luminous) read their masks by the centre of the particle in both modes.
+- ~~The redraws (Glow, Paint luminous) read their masks by the centre of the particle in both modes.~~ Replaced: see "Glow and Paint luminous inside the particle" below.
 - Not used for a picking draw, nor under Iris, nor when the program or the mask uniforms are not available.
 - With the Step of P3 the shader reads the held positions as it reads the live ones (the vertices are those of the held copy).
 - The uniform arrays have the sizes of the setting `color_effect_limit`, as for the models.
@@ -502,3 +502,5 @@ So no new shader was needed: for a particle form the "space of the form" is simp
 - **Phase deviations to confirm:** the by-centre option was moved to P7 together with the mode it switches (P5), the Model space is evaluated instead of disabled (P5), and the Form and Model glint mappings were not disabled (P8).
 
 **Nothing is committed and nothing was run in game.** Commit when the checklist has been walked, per phase if the history should show them (P1 and P2 the gate and the documents, P3 Step, P4 to P7 colour, P8 glint).
+
+**Glow and Paint luminous inside the particle (after P7).** The redraws of P6 follow the same toggle: a Glow or a Paint luminous whose Color Mask has `particle_vertex` on is redrawn with the `particle_mask` program, so its mask is read at every fragment. In that redraw the colour still comes from the CPU (the glow tint and strength, or the flat tint); the shader only multiplies the alpha by the weight of the masks of **that effect alone** (`bbsFxWeight(0)`), and the CPU does not apply the centre weight. The new uniform `bbsParticleRedraw` (0 in the draw, 1 in such a redraw) makes the fragment shader skip the plan effects in a redraw, which would apply them twice. A redraw with no vertex mask keeps the vanilla particle program and the by-centre weight. A form with any vertex mask, in a draw or in a redraw, takes the shader path (`ParticleColorPass#wantsShader`); the tints, paints and grades then go to the shader as before. `ParticleColorAdjust#redrawProgram` replaces the field the emitter had for the program of the redraws, and `ParticleColorPass#useShader` now takes the masked program, the plain one and a factory of uniform scopes. Limits: as before (no shader packs, no halo). Compiled, not run in game; to check: a Glow and a Paint luminous with a mask by vertex over large particles show the shape of the mask inside each particle, and the same effects by centre are unchanged.

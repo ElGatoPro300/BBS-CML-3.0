@@ -74,8 +74,6 @@ public class ParticleEmitter
     /** When set, applied to the colour of every particle while {@link #render} draws it (the colour modifiers of the form). */
     public ParticleColorAdjust colorAdjust;
 
-    /** When set, the program the redraws of {@link #colorAdjust} use, if it is not the one of the draw (which then has the effects built in). */
-    public Supplier<ShaderProgram> redrawProgram;
 
     /**
      * Set while the glint of the form is drawn: the particles are written again into whatever program the glint pass gives, which has
@@ -649,7 +647,7 @@ public class ParticleEmitter
         }
 
         /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
-        RenderSystem.setShader(redraw && this.redrawProgram != null ? this.redrawProgram : program);
+        RenderSystem.setShader(redraw ? this.colorAdjust.redrawProgram(program) : program);
 
         if (!this.glintPass)
         {
