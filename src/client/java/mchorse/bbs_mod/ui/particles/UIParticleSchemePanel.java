@@ -47,6 +47,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.resizers.layout.ColumnResizer;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
@@ -63,6 +64,8 @@ import java.util.function.Consumer;
 
 public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> implements DockLayoutHost
 {
+    private static final int SECTION_MARGIN = 5;
+
     /**
      * Default particle placeholder that comes with the engine.
      */
@@ -388,7 +391,7 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
 
     private UIScrollView createSectionView()
     {
-        UIScrollView view = UI.scrollView(5, 5);
+        UIScrollView view = UI.scrollView(SECTION_MARGIN, SECTION_MARGIN);
         view.scroll.cancelScrolling().scrollSpeed *= 3;
 
         return view;
@@ -530,7 +533,24 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
     @Override
     public void onDockLayoutApplied()
     {
+        this.restoreSectionColumns();
         this.refreshDockVisibility();
+    }
+
+    /**
+     * A full dock layout resets the flex of every panel, and the column of a section view lives in its flex (as its post resizer), so
+     * the views lost it: their sections stopped being stacked from the top, and their positions grew with every layout pass, off the
+     * screen, with no scroll size. The column is put back whenever it is gone.
+     */
+    private void restoreSectionColumns()
+    {
+        for (UIScrollView view : new UIScrollView[] {this.generalView, this.emitterView, this.particleView, this.appearanceView})
+        {
+            if (!(view.getFlex().post instanceof ColumnResizer))
+            {
+                view.column(SECTION_MARGIN).vertical().stretch().scroll().width(0).padding(SECTION_MARGIN);
+            }
+        }
     }
 
     @Override
