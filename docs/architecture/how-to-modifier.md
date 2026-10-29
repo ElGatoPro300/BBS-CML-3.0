@@ -453,6 +453,18 @@ A modifier that does not draw or add anything but **changes the time something i
 
 **When you find a gap.** Fix it in the renderer that lacks it by the route the others use, add the row to the table of limits if it cannot be fixed, and add the case to the verification list of the modifier blueprint (a mob form, a billboard, a block and a structure with the modifier, alone and under a Step and a Trail).
 
+## A form that cannot show a modifier: advise, do not block (found with the particle form)
+
+**Rule.** A form that does not show a type of modifier does not stop it from being added: the modifier may act on a **body part** of that form that does support it (the Limb scope reaches it, and some types reach the subtree in the Form scope). So `evaluateCompatibility` (the picker gate) stays for what truly makes no sense for any scope, and the question "does the form itself show this?" is `IModifierType#evaluateFormSupport(FormCapabilities)`, **advisory**: the inspector (`UIModifierPanel`) shows a notice that depends on the scope and on the form. A type whose Form scope also reaches the body parts (an Outline covers the subtree, a Trail copies them with Include body parts) says so with `reachesBodyPartsInFormScope(Modifier)`, and the notice then says the modifier still applies to them.
+
+**Checklist for a type that some form cannot show.**
+1. Override `evaluateFormSupport` with `ModifierCompatibility.rejectFormType(form, <form type id>)` (the id is `Form#getFormId()`, for example `FormCapabilities.PARTICLE_FORM_TYPE_ID`).
+2. Override `reachesBodyPartsInFormScope` if the Form scope also acts on the children.
+3. The notice strings are generic sentences (no placeholders) in the 22 languages; do not join translated fragments.
+4. Write the case in the table of limits of the blueprint of the type, as the form parity rule asks.
+
+**A form made of points of colour (no texture or geometry of its own).** The particle form shows what the parity rule asks of it by other means, all in `particle-modifiers-blueprint.md`: colour effects run on the CPU per particle (`ColorStepMath` is a port of the shader maths: keep both in step), a mask is read at the centre of the particle or, without a shader pack, inside it by a program of ours, a Glint redraws the particles with the world as its space, and a Step holds a copy of the particles between steps. Its limits are in that blueprint.
+
 ## Related
 
 | Doc | Use |

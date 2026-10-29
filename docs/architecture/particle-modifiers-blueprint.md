@@ -1,6 +1,6 @@
 # Particle form and modifiers — blueprint
 
-> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending). P7 ✅ (masks inside each particle, section 17; in-game verification pending). P8 ✅ (glint, section 18; in-game verification pending).** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
+> **Status:** **P0 ✅ (read-only research, section 9). P1 ✅ (blend and advisory notice, section 10 and 10.1; in-game verification pending). P2 ✅ (read-only, section 11). P3 ✅ (Step, section 12; in-game verification pending). P4 ✅ (colour on the CPU, section 13; in-game verification pending). P5 ✅ (mask by centre, section 14; in-game verification pending). P6 ✅ (glow and luminous, section 15; in-game verification pending). P5b ✅ (texture masks on the CPU, section 16; in-game verification pending). P7 ✅ (masks inside each particle, section 17; in-game verification pending). P8 ✅ (glint, section 18; in-game verification pending). P9 ✅ (closure, section 19). Every phase is implemented and compiled; none has been run in game.** Written from a design conversation and a read-only pass over this repo and over BBS CML Edition 2.2 (`ElGatoPro300/BBS-CML-EDITION`, `master`). The 2.2 facts come from reading its `ParticleEmitter` and `ParticleFormRenderer` through a summarising fetch: treat each 2.2 line as "to confirm in P0", not as a quote.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (Step, live hold), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (Tint, Grade, Paint, Glow, Color Mask), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (Glint and its mapping), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (Variables, Trail).
 
 ## 1. Problem
@@ -82,7 +82,7 @@ Each phase says **what exists** (3.0 and 2.2) and **what is new from our side**.
 | **P6** ✅ | **Medium** | Glow and Paint luminous, first attempt: Paint luminous as full-bright light on the vertex; Glow as a second additive draw in the spirit of 2.2's overlay. | Judged in game; kept, limited or dropped, written down. |
 | **P7** ✅ | **High** | Colour Mask by vertex: a small `.vsh`/`.fsh` program for particles with the mask include and `discard`, its uniforms and picker variant; the Iris side researched first (does the existing AST injection reach the particle program, does the fragment have a world position). | A mask cuts the gradient inside a sprite without shaders; with Iris, supported or documented as not. |
 | **P8** ✅ | **High** | Glint with a world-space mapping: research first (what the mapping needs from a point cloud), then the second pass. | The shimmer crosses the field continuously; Form and Model mappings are disabled with a reason. |
-| **P9** | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
+| **P9** ✅ | **Low** | Closure: README row, the how-to note, the verification checklist, the follow-ups kept in section 8. | Checklist verified. |
 
 ### Reasoning per phase
 
@@ -459,3 +459,46 @@ So no new shader was needed: for a particle form the "space of the form" is simp
 3. The UV mapping: a piece of the pattern in every sprite.
 4. Intensity, scale, speed, angle, blend and colour of the style; two layers.
 5. With a shader pack: a glint per sprite, no error. A soft form behind; the Step on.
+
+## 19. P9 closure ✅
+
+**What landed.** The README row, a section in [how-to-modifier.md](how-to-modifier.md) ("A form that cannot show a modifier: advise, do not block") and this document. No code in this phase.
+
+**State by modifier on a particle form.**
+
+| Modifier | State | Notes |
+|---|---|---|
+| Blend | restored (P1) | alpha below 1 mixes; no sorting (section 8) |
+| Trail, Outline | not shown on the form itself; notice in the inspector | Outline and Trail (with Include body parts) still reach the body parts; Trail copies of the particles are the follow-up |
+| Variables | as on any form | cannot drive `user1..6` (section 11) |
+| Shake | works | Form scope (emitter matrix), Limb scope (body parts), Properties scope on `user1..6` and `paused` in films, states and the editor preview |
+| Step | works (P3) | Procedural group; held copy; real age |
+| Tint, Paint, Grade, Alpha | work (P4) | CPU per particle |
+| Color Mask | works (P5, P5b, P7) | by centre (default), texture masks incl. animated, inside each particle without a shader pack (keyed boolean `particle_vertex`) |
+| Glow, Paint luminous | first attempt (P6) | no halo; keep, limit or drop after the game test |
+| Glint | works (P8) | world as the space of the pattern; per sprite under a pack |
+
+**Consolidated verification checklist (all pending in game).** Order: the shader first, since a GLSL error would show on start.
+1. **Start the game and read the log:** `particle_mask` compiles; no errors from the glint program.
+2. **Picking (T2):** pick a particle form without a pack, with a colour effect on and off. The attribute order of `picker_particles` (colour before texture) versus the draw (texture before colour) was never checked (9.3).
+3. **Blend (T1):** an Alpha-0.5 particle effect in front of and behind a soft form and over another effect. Decides whether the per-form sort option is needed.
+4. **Picker and notices (10.1):** a Trail and an Outline on a particle form show the notice in the Form scope (with and without a model body part) and none in the Limb scope on a model body part; every type is listed enabled.
+5. **Shake and properties (11):** a Form-scope Shake moves the effect; a Properties-scope Shake on `user1` changes `variable.emitter_user_1` in a film and in the editor preview.
+6. **Step (12):** steps of 1, 2 and 4 ticks; long-lived particles; a burst between two steps; pause and resume; a changed effect; the Procedural group off.
+7. **Colour (13):** Tint in its three modes, Paint (positive and negative), Grade, two effects in a stack; a scheme without a tint component (no drift).
+8. **Masks (14, 16, 17):** a box mask in the Form space (the hitbox box) and in the World space; soft edge, invert, strength, two masks; a Texture mask, an animated one and one with no image (nothing takes the effect); the keyed `particle_vertex` toggle changing mode during a film; the gradient inside a large particle; no gradient and no error under a shader pack.
+9. **Glow and luminous (15):** Glow white at 1 on smoke and sparkles, a negative one, a luminous red at 0.5 and 1, with a mask; decide whether to keep them.
+10. **Glint (18):** Form mapping flows across the effect and stays put when the camera turns; UV mapping per sprite; two layers; under a pack a glint per sprite.
+11. **Everything above** with a shader pack (Complementary r5.8.1) and with the Step on.
+12. **Lost frames (16):** the first use of each frame of an animated mask reads the GPU back; if it shows, read the pixels from the PNG instead (option 2 of the note on that read).
+
+**Known gaps and follow-ups.**
+- **Trail ("Illusions") for particles:** one emitter per copy with a catch-up of the age and a distributed spawn rate, as 2.2 does; the number of copies in the hands of the user with a warning, no cap of ours.
+- **Sorting as an option of each particle form:** first one soft-queue entry per emitter by distance, then a sort inside the emitter only if needed.
+- **A mask inside the particle under a shader pack:** needs the Iris injection to reach the pack's translucent program.
+- **A screen-space mapping of the glint,** and a flat luminous paint (needs a shader).
+- **`vanilla_particles`** is another form (`bbs:vanilla_particles`) and has none of this.
+- **The notice of a Trail** is only recomputed the next time the panel is filled when its Include body parts switch is toggled.
+- **Phase deviations to confirm:** the by-centre option was moved to P7 together with the mode it switches (P5), the Model space is evaluated instead of disabled (P5), and the Form and Model glint mappings were not disabled (P8).
+
+**Nothing is committed and nothing was run in game.** Commit when the checklist has been walked, per phase if the history should show them (P1 and P2 the gate and the documents, P3 Step, P4 to P7 colour, P8 glint).
