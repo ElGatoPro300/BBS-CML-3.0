@@ -118,6 +118,22 @@ public class UIText extends UIElement implements ITextColoring
         return this;
     }
 
+    /**
+     * Works out the lines of the text for the width it has now and sets the height to match, without drawing. The lines are otherwise
+     * worked out the first time the text is drawn, which changes the height in the middle of a frame: whatever is below moves, and a
+     * panel that was just mounted shows one frame with the text a line short.
+     */
+    public void measure()
+    {
+        if (this.area.w <= 0)
+        {
+            return;
+        }
+
+        this.lines = Batcher2D.getDefaultTextRenderer().wrap(this.temp.get(), this.area.w - this.paddingH * 2).size();
+        this.h(this.height());
+    }
+
     @Override
     public void setColor(int color, boolean shadow)
     {

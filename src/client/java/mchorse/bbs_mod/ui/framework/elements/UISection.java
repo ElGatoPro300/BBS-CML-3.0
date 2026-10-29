@@ -206,6 +206,26 @@ public class UISection extends UIElement
     }
 
     /**
+     * Puts the height of the section where {@link #render} would put it once the content is laid out, without waiting for the next frame.
+     * The height follows the content of the frame before, and a text that wraps only knows its lines once its width is laid out, so a
+     * section that has just been mounted was drawn one frame short and then grew.
+     */
+    public void syncHeight()
+    {
+        if (this.animation.isAnimating())
+        {
+            return;
+        }
+
+        int target = this.getTargetHeight();
+
+        if (this.area.h != target)
+        {
+            this.h(target);
+        }
+    }
+
+    /**
      * No recessed fill and no outline: the section sits on whatever surface it
      * is placed on, with only a faint header wash (a Blender-style panel group).
      */

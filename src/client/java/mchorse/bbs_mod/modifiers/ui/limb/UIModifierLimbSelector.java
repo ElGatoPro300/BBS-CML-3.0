@@ -88,4 +88,11 @@ public class UIModifierLimbSelector extends UIElement
     {
         return this.showingHidden;
     }
+
+    /** Puts the eye in a state without running the action (a panel that takes the state of the one it replaces). */
+    public void setShowingHidden(boolean showing)
+    {
+        this.showingHidden = showing;
+        this.hidden.tooltip(showing ? UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN : UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
+    }
 }

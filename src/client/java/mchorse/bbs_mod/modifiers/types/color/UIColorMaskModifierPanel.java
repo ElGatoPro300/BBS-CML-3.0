@@ -293,11 +293,19 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
      */
     private void updateReplayControls()
     {
+        boolean shown = this.color != null && ColorMaskSpace.fromId(this.color.space.get()) == ColorMaskSpace.REPLAY;
+
+        /* Nothing to rebuild or measure again for a mask that is not in the Replay space and had no controls */
+        if (!shown && this.replayBox.getChildren().isEmpty())
+        {
+            return;
+        }
+
         this.replayBox.removeAll();
 
-        if (this.color == null || ColorMaskSpace.fromId(this.color.space.get()) != ColorMaskSpace.REPLAY)
+        if (!shown)
         {
-            this.relayoutInspector();
+            this.relayoutInspectorKeepingScroll();
 
             return;
         }
@@ -316,7 +324,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         }
 
         this.replayBox.add(this.replayRow, this.replayRotation);
-        this.relayoutInspector();
+        this.relayoutInspectorKeepingScroll();
     }
 
     /** Starts the mode in which the colour effects are clicked on the timeline, or leaves it. */
@@ -438,6 +446,6 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         }
 
         this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT.format(BBSShaders.getColorLimits().masksPerEffect())).color(Colors.setA(Colors.WHITE, 0.6F), true));
-        this.relayoutInspector();
+        this.relayoutInspectorKeepingScroll();
     }
 }

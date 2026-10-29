@@ -52,6 +52,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
@@ -63,6 +64,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -112,6 +114,8 @@ public class UIModifiersTimelineView extends UIElement
     private UIModifierPanel boundTimelineInspector;
     /** Scroll of the inspector as of the last frame and the modifier it belongs to (see {@link #keepInspectorScroll}). */
     private double inspectorScroll;
+    private double inspectorListScroll;
+    private boolean inspectorShowHidden;
     private String inspectorScrollOwner = "";
     private String inspectorScrollKind = "";
     private UIElement inspectorScrollPanel;
@@ -523,6 +527,11 @@ public class UIModifiersTimelineView extends UIElement
             view.scroll.setScroll(this.inspectorScroll);
             this.inspectorScrollFrames -= 1;
 
+            if (inspector != null)
+            {
+                inspector.restoreBoneListScroll(this.inspectorListScroll);
+            }
+
             /* The new panel has no focused bone: the one that was clicked gets it back, so its weight shows and stays */
             if (inspector != null && !this.inspectorFocus.isEmpty())
             {
@@ -533,6 +542,8 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.inspectorScroll = view.scroll.getScroll();
+        this.inspectorListScroll = inspector == null ? 0D : inspector.getBoneListScroll();
+        this.inspectorShowHidden = inspector != null && inspector.getShowHiddenBones();
         this.inspectorScrollOwner = this.ownerOf(inspector);
         this.inspectorScrollKind = this.kindOf(inspector);
     }
@@ -558,6 +569,14 @@ public class UIModifiersTimelineView extends UIElement
         this.inspectorScrollPanel = panel;
         this.inspectorScrollFrames = !kind.isEmpty() && kind.equals(this.inspectorScrollKind) ? 6 : 0;
 
+        /* The eye that shows the hidden bones is a state of the panel: the new one lists the same bones as the one it replaces */
+        if (this.inspectorScrollFrames > 0 && inspector != null)
+        {
+            inspector.restoreShowHiddenBones(this.inspectorShowHidden);
+        }
+
+        this.settleSections(panel);
+
         if (this.inspectorScrollFrames <= 0 || !owner.equals(this.inspectorScrollOwner))
         {
             this.inspectorFocus = "";
@@ -572,6 +591,11 @@ public class UIModifiersTimelineView extends UIElement
          * scroll view draws, after the rest of the frame has laid it out. */
         panel.resize();
         view.scroll.setScroll(this.inspectorScroll);
+
+        if (inspector != null)
+        {
+            inspector.restoreBoneListScroll(this.inspectorListScroll);
+        }
 
         Consumer<UIContext> previous = view.preRenderCallback;
 
@@ -592,6 +616,39 @@ public class UIModifiersTimelineView extends UIElement
         {
             inspector.restoreFocusedLimb(this.inspectorFocus);
         }
+    }
+
+    /**
+     * Brings a panel that was just mounted to the state it will have a frame later, before it is drawn: the sync of the timeline refills its
+     * fields on the first frame (the list of effects of a mask, for one) and that changes the height of its sections, so the first frame was
+     * drawn short and the next one pushed everything below down a few pixels. Then it is laid out twice with the heights of its sections
+     * settled in between, since a section takes the height of its content from the frame before.
+     */
+    private void settleSections(UIElement panel)
+    {
+        UIModifierPanel inspector = this.inspectorOf(panel);
+
+        if (inspector != null)
+        {
+            inspector.resyncTimelineChrome();
+        }
+
+        panel.resize();
+
+        /* A text that wraps takes its lines when it is first drawn: take them now, before the heights of the sections are settled */
+        for (UIText text : panel.getChildren(UIText.class, new ArrayList<>(), true))
+        {
+            text.measure();
+        }
+
+        panel.resize();
+
+        for (UISection section : panel.getChildren(UISection.class, new ArrayList<>(), true))
+        {
+            section.syncHeight();
+        }
+
+        panel.resize();
     }
 
     private UIModifierPanel inspectorOf(UIElement panel)

@@ -1591,6 +1591,15 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
+     * The same relayout for a panel that rebuilds part of its content while it is filled (the fill runs again each time a key is written,
+     * a bone ticked for one): the layout would clamp the scroll of the inspector while the content is measured again and send it to the top.
+     */
+    protected final void relayoutInspectorKeepingScroll()
+    {
+        this.keepScroll(this::relayoutInspector);
+    }
+
+    /**
      * Column + outer scroll (keyframe side panel) need a full resize pass after
      * scope-driven add/remove, or toggles vanish and gaps remain.
      */
@@ -1639,6 +1648,9 @@ public abstract class UIModifierPanel extends UIElement
 
         this.suppressTargetSync = true;
 
+        /* Filling the list clears it first, and clearing it clamps its own scroll to zero: the rows would start again from the top */
+        double listScroll = this.bones.scroll.getScroll();
+
         try
         {
             Set<String> targets = this.modifier == null
@@ -1660,11 +1672,48 @@ public abstract class UIModifierPanel extends UIElement
                 this.showHiddenBones
             );
             this.applySinkBoneChecks();
+            this.restoreBoneListScroll(listScroll);
         }
         finally
         {
             this.suppressTargetSync = previous;
         }
+    }
+
+    /** @return whether the eye of the list of bones shows the bones the form hides */
+    public final boolean getShowHiddenBones()
+    {
+        return this.showHiddenBones;
+    }
+
+    /** Takes the state of the eye from the panel this one replaces, and lists the bones again when it differs. */
+    public final void restoreShowHiddenBones(boolean shown)
+    {
+        if (this.showHiddenBones == shown)
+        {
+            return;
+        }
+
+        this.showHiddenBones = shown;
+        this.limbSelector.setShowingHidden(shown);
+
+        if (this.limbSection.getParent() == this)
+        {
+            this.keepScroll(this::fillBoneTree);
+        }
+    }
+
+    /** @return how far the list of bones is scrolled */
+    public final double getBoneListScroll()
+    {
+        return this.bones.scroll.getScroll();
+    }
+
+    /** Scrolls the list of bones back (a panel that replaces another one starts it at the top). */
+    public final void restoreBoneListScroll(double scroll)
+    {
+        this.bones.scroll.setScroll(scroll);
+        this.bones.scroll.clamp();
     }
 
     /**
@@ -1730,6 +1779,8 @@ public abstract class UIModifierPanel extends UIElement
         this.limbNodePrefix = node.prefix();
         this.bones.clearFocus();
         this.keepScroll(this::fillBoneTree);
+        /* Another form of the tree is another list: it starts at the top */
+        this.restoreBoneListScroll(0D);
         this.syncFormNotice();
         this.relayoutInspector();
     }
