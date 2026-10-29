@@ -108,7 +108,7 @@ public class ModelPartMixin implements MobModelPart
     )
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
-        MobCapture.cuboidStart();
+        MobCapture.cuboidStart((ModelPart) (Object) this);
 
         try
         {

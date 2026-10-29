@@ -23,7 +23,16 @@ the user picks bones of the mob and the modifier acts on those bones only.
     is exercised in M2.
   * **Known gaps:** items held or worn as items (hand, head) are drawn by item renderers, not by `ModelPart`, so the filter does not reach them; they follow the whole mob for now.
     The hidden-bones eye of the tree does nothing for mobs.
-* ⬜ **M2 — Colour and Mask.** `ColorLimbDraw` passes per bone drawn with `MobLimbFilter`.
+* ✅ **M2 — Colour and Mask.**
+  * `MobFormRenderer` keeps the colour plan with the effects that name bones (`VanillaFormColorPass#limbEffectsOf`, none with a shader pack as before). `MobColorLimbs`
+    (the counterpart of `ColorLimbDraw`) draws the mob once per group of bones with the same effects: the bones no effect names take the plan of the whole form
+    (a `MobLimbFilter.except`), each named bone takes that plus its own, restricted with `MobLimbFilter.only`; the masks that name other bones are silenced by `ColorPassPlan#forLimb`,
+    so a Color Mask in the Limb scope cuts its effects to its bones.
+  * **Translucent mobs:** the capture of the sorted pieces now records the bone of every cuboid (`MobCapture#boneOf`, taken in `ModelPartMixin`), and each queued piece is
+    replayed with the plan of its bone (`MobColorLimbs#planOfBone`), so no filter is needed at replay and the sorting is untouched. The unsorted translucent path draws its
+    depth first for the whole mob and then the colour group by group.
+  * Compiled, not run in game. **Known gaps:** an Alpha modifier in the Limb scope still has no effect on a mob (the opacity is set for the whole mob); items held or worn as items
+    are not reached by the filter (M1); under a shader pack the effects are not drawn, as before.
 * ⬜ **M3 — Glint and Outline.**
 * ⬜ **M4 — Step and Shake.**
 * ⬜ **M5 — Trail.**

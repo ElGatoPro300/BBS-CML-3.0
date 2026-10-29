@@ -74,6 +74,15 @@ public final class VanillaFormColorPass
     }
 
     /**
+     * The effects of a mob: the plan with the effects that name bones still in it, for {@link MobColorLimbs} to draw bone by bone; none with
+     * a shader pack.
+     */
+    public static ColorPassPlan limbEffectsOf(ColorPassPlan plan)
+    {
+        return plan.isEmpty() || (BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) ? ColorPassPlan.EMPTY : plan;
+    }
+
+    /**
      * Draws a form with its effects.
      *
      * @param root the stack of the form where the bounds are measured, before the form moves its own origin

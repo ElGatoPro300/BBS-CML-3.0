@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -29,6 +30,8 @@ public final class MobCapture implements AutoCloseable
     private static final ThreadLocal<ArrayDeque<Segment>> POOL = ThreadLocal.withInitial(ArrayDeque::new);
 
     private final List<Segment> segments = new ArrayList<>();
+    /** The bone each cuboid belongs to, by the index of the cuboid ({@code null} when it is of no bone) */
+    private final List<String> bones = new ArrayList<>();
 
     private float[] sums = new float[3 * 32];
     private int[] counts = new int[32];
@@ -38,7 +41,7 @@ public final class MobCapture implements AutoCloseable
     private int pending;
 
     /** Called by a model part right before a cuboid writes its quads. */
-    public static void cuboidStart()
+    public static void cuboidStart(ModelPart part)
     {
         MobCapture capture = ACTIVE.get();
 
@@ -47,6 +50,7 @@ public final class MobCapture implements AutoCloseable
             capture.current = capture.next;
             capture.next += 1;
             capture.inside = true;
+            capture.bones.add(MobPoseRenderContext.boneOf(part));
         }
     }
 
@@ -91,6 +95,12 @@ public final class MobCapture implements AutoCloseable
 
             return segment;
         };
+    }
+
+    /** @return the bone the cuboid belongs to, or {@code null} for none (and for what is not a cuboid, -1) */
+    public String boneOf(int piece)
+    {
+        return piece >= 0 && piece < this.bones.size() ? this.bones.get(piece) : null;
     }
 
     /** @return how many cuboids the captured draw went through */
@@ -156,6 +166,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         this.segments.clear();
+        this.bones.clear();
     }
 
     /**

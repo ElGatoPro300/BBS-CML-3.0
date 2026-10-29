@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
+import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
@@ -353,7 +355,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         /* The effects of the color modifiers are redraws of the mob, measured in the box of the entity (none with a shader pack) */
         ColorBounds bounds = this.mobBounds();
-        ColorPassPlan colors = VanillaFormColorPass.effectsOf(formPlan, bounds);
+        ColorPassPlan colors = VanillaFormColorPass.limbEffectsOf(formPlan);
 
         boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
 
@@ -512,7 +514,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void deferPiece(MobDraw draw, MobCapture capture, int piece, DoubleSupplier distance)
     {
-        MobDraw entry = draw.withPiece(capture, piece);
+        /* A piece is one cuboid of one bone: it takes the effects of that bone, so the replay needs no filter */
+        MobDraw entry = draw.withPiece(capture, piece, MobColorLimbs.planOfBone(draw.colors(), draw.bounds(), capture.boneOf(piece)));
         boolean queued = SoftFlatDraw.tryDefer(draw.tint().a, draw.ui(), false, true, distance, () ->
         {
             try
@@ -660,10 +663,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     )
     {
         /** The same draw replaying the vertices of one piece of {@code capture}: a cuboid, or -1 for what is not a cuboid */
-        private MobDraw withPiece(MobCapture capture, int piece)
+        private MobDraw withPiece(MobCapture capture, int piece, ColorPassPlan colors)
         {
             return new MobDraw(this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint, this.depthWrite, this.ui,
-                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, this.colors, this.bounds, capture, piece);
+                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, colors, this.bounds, capture, piece);
         }
     }
 
@@ -703,9 +706,33 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      */
     private void renderEffects(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
+        if (draw.capture() != null)
+        {
+            /* A piece of a captured mob is one bone already, with the plan of that bone */
+            this.renderEffectPasses(draw, draw.colors(), consumers, first, program, sorted);
+
+            return;
+        }
+
+        /* The bones that effects name are drawn apart from the rest, each group with its own plan */
+        MobColorLimbs.run(draw.colors(), draw.bounds(), (plan, filter) ->
+        {
+            if (filter == null)
+            {
+                this.renderEffectPasses(draw, plan, consumers, first, program, sorted);
+            }
+            else
+            {
+                MobLimbFilter.during(filter, () -> this.renderEffectPasses(draw, plan, consumers, first, program, sorted));
+            }
+        });
+    }
+
+    private void renderEffectPasses(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
+    {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
-        VanillaFormColorPass.run(draw.colors(), draw.bounds(), draw.stack(), base, draw.light(), (selected, shade, illumination) ->
+        VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(), (selected, shade, illumination) ->
         {
             program[0] = VanillaFormColorPass.shaderOf(selected);
             first.bool = false;
