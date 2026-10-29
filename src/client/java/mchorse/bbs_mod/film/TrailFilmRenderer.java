@@ -7,8 +7,10 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -17,6 +19,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
+import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
@@ -37,8 +40,10 @@ import net.minecraft.world.LightType;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Draws the copies of a Trail around a replay's form in the film view (adapter
@@ -146,6 +151,33 @@ public final class TrailFilmRenderer
         }
     }
 
+    /**
+     * The bones of a mob that a Step in the Limb scope shows at another time than the rest: a copy replays, for each group, the animation the
+     * mob had at the time of that group (the shift of the pose of the copy plus how far the group is from the whole form).
+     */
+    private static List<MobStepGroup> copyGroups(Form form, Replay replay, float now, float time, float poseShift)
+    {
+        if (!(form instanceof MobForm))
+        {
+            return null;
+        }
+
+        StepTimeline.ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), now);
+        List<MobStepGroup> groups = new ArrayList<>();
+
+        for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
+        {
+            MobAnimationState state = TrailCopies.mobStateAt(form, time + poseShift + (entry.getKey() - split.formTime()));
+
+            if (state != null)
+            {
+                groups.add(new MobStepGroup(entry.getValue(), null, state));
+            }
+        }
+
+        return groups;
+    }
+
     private static void drawCopy(
         FilmControllerContext context,
         Form form,
@@ -244,6 +276,7 @@ public final class TrailFilmRenderer
 
         CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time + poseShift, weights), weights);
         formContext.mobStates = TrailCopies.mobStatesAt(form, time + poseShift);
+        formContext.stepGroups(copyGroups(form, replay, now, time, poseShift));
 
         try
         {

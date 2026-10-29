@@ -3,7 +3,10 @@ package mchorse.bbs_mod.modifiers.step;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -14,8 +17,13 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The hold of Step Interpolation for a form drawn on a live entity (a transformed player, an entity with a form): there is no
@@ -52,11 +60,14 @@ public final class StepLiveHold
         private float limbPos;
         private float limbSpeed;
         private float limbPrevSpeed;
+        /* The swing the entity had when the step of a group of bones of a mob began, by the stepped time of the group */
+        private final Map<Float, float[]> groupLimbs = new HashMap<>();
 
         public void reset()
         {
             Arrays.fill(this.valid, false);
             this.motionValid = false;
+            this.groupLimbs.clear();
         }
     }
 
@@ -264,7 +275,52 @@ public final class StepLiveHold
             ? (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock)) - Math.floor(clock))
             : 0;
 
-        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel, textureShift);
+        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel, textureShift, groupsOf(form, stack, state, living, clock));
+    }
+
+    /**
+     * The bones of a mob form that the Limb scope of a Step shows at a time of their own, with the values of the entity at that time. They are
+     * read here, before the entity is held at the time of the rest of the mob: the age is the floor of the time, the swing the one the entity had
+     * when that step began (kept until the time changes), or the live one when the group is not stepped now.
+     */
+    private static List<MobStepGroup> groupsOf(Form form, List<Modifier> stack, State state, LivingEntity living, float clock)
+    {
+        if (!(form instanceof MobForm))
+        {
+            state.groupLimbs.clear();
+
+            return List.of();
+        }
+
+        StepTimeline.ProceduralSplit split = StepTimeline.proceduralSplit(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, FormUtilsClient.getBones(form), clock);
+
+        if (split.isUniform())
+        {
+            state.groupLimbs.clear();
+
+            return List.of();
+        }
+
+        List<MobStepGroup> groups = new ArrayList<>();
+
+        state.groupLimbs.keySet().retainAll(split.bones().keySet());
+
+        for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
+        {
+            float at = entry.getKey();
+            float whole = (float) Math.floor(at);
+            float[] limbs = {0F, 0F, 0F};
+
+            if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+            {
+                limbs = at == clock ? new float[] {accessor.getPos(), accessor.getSpeed(), accessor.getPrevSpeed()}
+                    : state.groupLimbs.computeIfAbsent(at, (key) -> new float[] {accessor.getPos(), accessor.getSpeed(), accessor.getPrevSpeed()});
+            }
+
+            groups.add(new MobStepGroup(entry.getValue(), new MobMotion((int) whole, limbs[0], limbs[1], limbs[2], at - whole)));
+        }
+
+        return groups;
     }
 
     /** What a frame holds: the values, the offset, and the time the past is read at. */
@@ -282,9 +338,11 @@ public final class StepLiveHold
         private final float partial;
         private final String timeChannel;
         private final int textureShift;
+        private final List<MobStepGroup> groups;
 
-        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel, int textureShift)
+        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel, int textureShift, List<MobStepGroup> groups)
         {
+            this.groups = groups;
             this.living = living;
             this.state = state;
             this.stack = stack;
@@ -297,6 +355,18 @@ public final class StepLiveHold
             this.partial = partial;
             this.timeChannel = timeChannel;
             this.textureShift = textureShift;
+        }
+
+        /** @return the bones of a mob that a Step shows at a time of their own, with their values; empty for any other form */
+        public List<MobStepGroup> stepGroups()
+        {
+            return this.groups;
+        }
+
+        /** The procedural time of the whole form and the bones that show another one, for the copies of a Trail (read at the time the Trail asks for the pose). */
+        public StepTimeline.ProceduralSplit split(Collection<String> bones, float time)
+        {
+            return StepTimeline.proceduralSplit(this.stack, ModifierKeyframeContext.FORM_DEFAULTS, null, bones, time);
         }
 
         /** The position of the form on an axis: the held one when a Step holds it, the given drawn one otherwise. */

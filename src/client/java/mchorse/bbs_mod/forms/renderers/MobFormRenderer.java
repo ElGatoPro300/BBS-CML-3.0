@@ -385,15 +385,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
         MobAnimationState bakedState = baked;
-        BiConsumer<Predicate<String>, MobMotion> emit = (limbFilter, motion) ->
+        BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
         {
-            float stepDelta = motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
+            MobMotion motion = group == null ? null : group.motion();
+            /* A group of a copy of a Trail replays the state the copy had at the time of the group */
+            MobAnimationState groupBaked = group == null || group.baked() == null ? bakedState : group.baked().withOffsets(offsets);
+            float stepDelta = group != null && group.baked() != null ? groupBaked.delta()
+                : motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
 
             if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
             {
                 /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
-                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, bakedState, stepDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
+                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
                     MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
 
                 if (this.deferPieces(draw))
@@ -407,7 +411,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             }
 
-            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, bakedState, stepDelta, tinted ? tint : null, false, context.ui,
+            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, tinted ? tint : null, false, context.ui,
                 MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion));
         };
 
@@ -432,7 +436,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         for (MobStepGroup group : groups)
         {
-            emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group.motion());
+            emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group);
         }
     }
 

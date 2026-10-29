@@ -63,7 +63,7 @@ the user picks bones of the mob and the modifier acts on those bones only.
   * `MobLimbFilter#during` now narrows an open filter instead of replacing it, so the bones of a copy and the groups of the colour passes and the outline of M2 and M3 combine.
   * **Known gaps:** a mob has no opacity per bone, so a bone is either in the copy or out of it (a weight between 0 and 1 counts as in); the copies of body parts of the mob are not filtered ("owner-level bones
     only", as for a model). Compiled, not run in game.
-* ⬜ **M6 — Step on the procedural animation, bone by bone (extra phase, planned).** See below.
+* ✅ **M6 — Step on the procedural animation, bone by bone (extra phase).** M6a, M6b and M6c below.
 
 ## M6 plan: Step, procedural animation bone by bone
 
@@ -106,7 +106,15 @@ only wraps `proceduralTime`, changes no render and nothing calls it yet; M6b is 
   **Known gaps:** only the film path (M6c: live and Trail copies); the head and body angles belong to the Movement group and stay with the whole mob; an animation that is not a function of age and swing (a creeper swelling, a sheep
   eating) follows the group of the whole mob.
 * **M6b (previous text, kept for the design) — Film path:** the group draw for a mob in a film, opaque first, then translucent by pieces.
-* **M6c — Live path and Trail copies.**
+* ✅ **M6c — Live path and Trail copies.**
+  * *Live (a mob form on a player or an entity, `MorphRenderer`).* `StepLiveHold#plan` builds the groups before the entity is held (`groupsOf`): the age is the floor of the stepped time, the partial tick its fraction, the swing the
+    snapshot taken when that step began (`State#groupLimbs`, emptied of the times no longer asked for) or the live one when the group is not stepped now. `Plan#stepGroups` goes into the context of the draw
+    (`FormRenderingContext#stepGroups(...)`) at the two draw sites of `MorphRenderer`; the draw is the one of M6b.
+  * *Copies of a Trail.* A copy replays a baked `MobAnimationState`, so its groups carry the state of their own time (`MobStepGroup#baked`) instead of entity values: the film (`TrailFilmRenderer#copyGroups`, split read at `now`) and the
+    live copies (`TrailLiveRenderer#draw`, `StepLiveHold.Plan#split` at the time the Trail asks the pose for) read `TrailCopies#mobStateAt(form, time of the copy + how far the group is from the whole form)`; a group whose time has
+    no baked state is left with the rest of the copy. `MobFormRenderer` draws a group with its own baked state and the partial tick of that state.
+  * **Known gaps:** the preview of a Trail in the form editor has no Step plan and is not split; the head and body angles (Movement group) and animations that are not a function of age and swing stay with the whole mob.
+    Compiled, not run in game.
 
 **Risks.** Two or more full draws of the entity per frame when several groups exist (the same cost as the colour passes by bone); vanilla animators that read the previous frame (`prevX`, the previous limb swing) must be
 set for each group; mobs whose animation is not a function of those values only (a creeper swelling, a sheep eating) animate their bones from state that is not per bone and will follow the live group.

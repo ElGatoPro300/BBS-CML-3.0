@@ -2,14 +2,17 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -17,8 +20,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Trail copies on live entities (a morphed player, selector entities). There is
@@ -181,6 +186,25 @@ public final class TrailLiveRenderer
 
         CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights), weights);
         copy.mobStates = TrailCopies.mobStatesAt(form, at);
+
+        /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
+        if (form instanceof MobForm && hold != null)
+        {
+            StepTimeline.ProceduralSplit split = hold.split(FormUtilsClient.getBones(form), clock + 1F);
+            List<MobStepGroup> groups = new ArrayList<>();
+
+            for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
+            {
+                MobAnimationState animation = TrailCopies.mobStateAt(form, at + (entry.getKey() - split.formTime()));
+
+                if (animation != null)
+                {
+                    groups.add(new MobStepGroup(entry.getValue(), null, animation));
+                }
+            }
+
+            copy.stepGroups(groups);
+        }
 
         stack.push();
         stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());

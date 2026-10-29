@@ -346,6 +346,14 @@ public final class TrailCopies
      * The animation states of the mob forms of the tree at {@code time} for a copy's draw, or {@code null} when none is
      * covered (the copy then shows the live mob).
      */
+    /** @return the animation state the mob of a form had at a time, or {@code null} when none was baked for it */
+    public static MobAnimationState mobStateAt(Form form, double time)
+    {
+        Map<Form, MobAnimationState> states = mobStatesAt(form, time);
+
+        return states == null ? null : states.get(form);
+    }
+
     public static Map<Form, MobAnimationState> mobStatesAt(Form root, double time)
     {
         List<MobFormRenderer> mobs = new ArrayList<>();

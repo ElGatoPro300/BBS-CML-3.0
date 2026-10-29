@@ -85,6 +85,13 @@ public class FormRenderingContext
         return this;
     }
 
+    public FormRenderingContext stepGroups(List<MobStepGroup> groups)
+    {
+        this.stepGroups = groups == null || groups.isEmpty() ? null : groups;
+
+        return this;
+    }
+
     public FormRenderingContext animationTick(float tick)
     {
         this.animationTick = tick;
