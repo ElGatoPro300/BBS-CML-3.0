@@ -9,13 +9,14 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * The counterpart of {@link ColorLimbDraw} for a mob: the bones that no effect names take the effects of the whole form, each named bone
  * takes those and its own, and the bones with the same effects are drawn together, restricted to them with a {@link MobLimbFilter}.
- * Without an effect that names a bone it is a single draw of the whole plan, with no filter.
+ * The bones that an outline style names (see {@code ModelOutlineRenderer}) are told apart in the same way, so a group is never split by
+ * a style. Without an effect or a style that names a bone it is a single draw of the whole plan, with no filter.
  */
 public final class MobColorLimbs
 {
@@ -24,34 +25,49 @@ public final class MobColorLimbs
     private MobColorLimbs()
     {}
 
-    /** @param draw draws the mob with the plan, restricted by the filter (none for the whole mob) */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, BiConsumer<ColorPassPlan, Predicate<String>> draw)
+    /** One draw of the mob: the effects to draw, the bones it is restricted to, and a limb of the group (null: the rest of the mob). */
+    @FunctionalInterface
+    public interface GroupDraw
     {
-        Set<String> limbs = plan.colorLimbs();
+        void draw(ColorPassPlan plan, Predicate<String> filter, String limb);
+    }
+
+    /**
+     * @param outlineLimbs the limb ids the styles of the outline name
+     * @param outline      the styles that reach a limb, as a number: limbs with the same value can share a draw
+     */
+    public static void run(ColorPassPlan plan, ColorBounds bounds, Set<String> outlineLimbs, ToIntFunction<String> outline, GroupDraw draw)
+    {
+        Set<String> limbs = new HashSet<>(plan.colorLimbs());
+
+        limbs.addAll(outlineLimbs);
 
         if (limbs.isEmpty())
         {
-            draw.accept(plan, null);
+            draw.draw(plan, null, null);
 
             return;
         }
 
         Set<String> named = new HashSet<>();
-        Map<ColorPassPlan, Set<String>> groups = new LinkedHashMap<>();
+        Map<Group, Set<String>> groups = new LinkedHashMap<>();
+        Map<Group, String> representative = new LinkedHashMap<>();
 
         for (String limb : limbs)
         {
             String bone = boneOf(limb);
+            Group key = new Group(planOf(plan, limb, bounds), outline.applyAsInt(limb));
 
             named.add(bone);
-            groups.computeIfAbsent(planOf(plan, limb, bounds), (p) -> new HashSet<>()).add(bone);
+            groups.computeIfAbsent(key, (k) -> new HashSet<>()).add(bone);
+            representative.putIfAbsent(key, limb);
         }
 
-        draw.accept(planOf(plan, null, bounds), MobLimbFilter.except(named));
+        draw.draw(planOf(plan, null, bounds), MobLimbFilter.except(named), null);
 
-        for (Map.Entry<ColorPassPlan, Set<String>> entry : groups.entrySet())
+        for (Map.Entry<Group, Set<String>> entry : groups.entrySet())
         {
-            draw.accept(entry.getKey(), MobLimbFilter.only(entry.getValue()));
+            draw.draw(entry.getKey().plan(), MobLimbFilter.only(entry.getValue()), representative.get(entry.getKey()));
         }
     }
 
@@ -73,4 +89,7 @@ public final class MobColorLimbs
     {
         return limb.startsWith(PREFIX) ? limb.substring(PREFIX.length()) : limb;
     }
+
+    private record Group(ColorPassPlan plan, int outline)
+    {}
 }

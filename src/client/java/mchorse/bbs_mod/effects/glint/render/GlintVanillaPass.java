@@ -4,11 +4,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
 import net.minecraft.client.render.RenderLayer;
 
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
@@ -42,6 +45,15 @@ public final class GlintVanillaPass
      */
     public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, Runnable draw)
     {
+        render(table, opacity, family, soft, drop, null, draw);
+    }
+
+    /**
+     * @param limbs runs a draw restricted to the limbs a layer names, for a form that can tell its limbs apart (a mob); with {@code null} the
+     *              layers that name limbs are left out
+     */
+    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, BiConsumer<Set<String>, Runnable> limbs, Runnable draw)
+    {
         if (table == null || BBSRendering.isIrisShadowPass())
         {
             return;
@@ -49,14 +61,18 @@ public final class GlintVanillaPass
 
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
 
-        for (GlintStyle style : table.formStyles())
+        for (GlintLayer layer : table.layers())
         {
-            GlintStyle faded = style.faded(opacity);
+            GlintStyle faded = layer.style().faded(opacity);
 
-            if (faded.isVisible())
+            if (!faded.isVisible() || (!layer.whole() && limbs == null))
             {
-                GlintContext.run(faded, () -> redraw(provider, family, soft, drop, draw));
+                continue;
             }
+
+            Runnable restricted = layer.whole() ? draw : () -> limbs.accept(layer.limbs(), draw);
+
+            GlintContext.run(faded, () -> redraw(provider, family, soft, drop, restricted));
         }
     }
 

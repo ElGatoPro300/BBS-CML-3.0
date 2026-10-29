@@ -29,6 +29,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private Group active;
     private boolean worldFrame;
     private boolean capturing;
+    /** While a mob is drawn bone by bone: the limb of the group being drawn ({@code null}: the rest of the mob) */
+    private String routedLimb;
+    private boolean routed;
     private int targetDepth;
 
     public static ModelOutlineRenderer get()
@@ -259,12 +263,81 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (Entry entry : group.entries)
         {
-            if (entry.layers)
+            /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
+            if (this.routed ? entry.reaches(this.routedLimb) : entry.layers)
             {
                 this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
 
-                return;
+                if (!this.routed)
+                {
+                    return;
+                }
             }
+        }
+    }
+
+    /** @return the limb target ids the styles of the outline name (none outside an outline, or when every style covers the whole form) */
+    public Set<String> namedLimbs()
+    {
+        Set<String> limbs = new HashSet<>();
+
+        if (this.active != null)
+        {
+            for (Entry entry : this.active.entries)
+            {
+                if (entry.only != null)
+                {
+                    limbs.addAll(entry.only);
+                }
+
+                if (entry.except != null)
+                {
+                    limbs.addAll(entry.except);
+                }
+            }
+        }
+
+        return limbs;
+    }
+
+    /** @return which styles reach a limb, one bit each: the limbs with the same value can be drawn together */
+    public int reachSignature(String limb)
+    {
+        int signature = 0;
+
+        if (this.active != null)
+        {
+            for (int i = 0; i < this.active.entries.size(); i++)
+            {
+                signature |= this.active.entries.get(i).reaches(limb) ? 1 << i : 0;
+            }
+        }
+
+        return signature;
+    }
+
+    /**
+     * Runs the draw of a group of bones of a mob: the layers it records go to the styles that reach {@code limb} (a bone of the group), and
+     * not to the one style that covers the form.
+     *
+     * @param limb a limb target id, or {@code null} for the part of the mob no limb names
+     */
+    public void route(String limb, Runnable draw)
+    {
+        boolean previousRouted = this.routed;
+        String previousLimb = this.routedLimb;
+
+        this.routed = true;
+        this.routedLimb = limb;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.routed = previousRouted;
+            this.routedLimb = previousLimb;
         }
     }
 
@@ -385,9 +458,15 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.layers = layers;
         }
 
+        /** @param limb a limb target id, or {@code null} for the part of the form no limb names */
         private boolean reaches(String limb)
         {
-            return this.only != null ? this.only.contains(limb) : this.except == null || !this.except.contains(limb);
+            if (this.only != null)
+            {
+                return limb != null && this.only.contains(limb);
+            }
+
+            return this.except == null || limb == null || !this.except.contains(limb);
         }
 
         private void uniforms(ShaderProgram shader, float depthSampleRadius)

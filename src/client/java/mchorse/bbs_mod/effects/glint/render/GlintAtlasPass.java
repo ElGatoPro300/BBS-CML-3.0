@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -19,6 +20,9 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * The glint over the forms made of blocks (a structure, a block) drawn by vertex consumers with the atlas of the blocks. A style that reads the UV of the model goes through the glint layer of vanilla, as the other
@@ -128,20 +132,42 @@ public final class GlintAtlasPass
      */
     public static boolean renderOwn(GlintTable table, float opacity, MatrixStack root, int light, OwnDraw own)
     {
+        return renderOwn(table, opacity, root, light, null, own);
+    }
+
+    /**
+     * @param limbs runs a draw restricted to the limbs a layer names, for a form that can tell its limbs apart (a mob); with {@code null} the
+     *              layers that name limbs are left out
+     */
+    public static boolean renderOwn(GlintTable table, float opacity, MatrixStack root, int light, BiConsumer<Set<String>, Runnable> limbs, OwnDraw own)
+    {
         if (table == null || BBSRendering.isIrisShadowPass() || !GlintModelPass.hasOwnProgram())
         {
             return false;
         }
 
-        for (GlintStyle style : table.formStyles())
+        for (GlintLayer layer : table.layers())
         {
-            GlintStyle faded = style.faded(opacity);
+            GlintStyle faded = layer.style().faded(opacity);
 
-            if (faded.isVisible())
+            if (!faded.isVisible() || (!layer.whole() && limbs == null))
             {
-                GlintModelPass.layer(faded, GlintFamily.ENTITY, opacity, root, 0, light, (program, color, illumination) ->
-                    own.draw(program.get(), faded, GlintModelPass.textureId(faded, GlintFamily.ENTITY), 0));
+                continue;
             }
+
+            GlintModelPass.layer(faded, GlintFamily.ENTITY, opacity, root, 0, light, (program, color, illumination) ->
+            {
+                Runnable draw = () -> own.draw(program.get(), faded, GlintModelPass.textureId(faded, GlintFamily.ENTITY), 0);
+
+                if (layer.whole())
+                {
+                    draw.run();
+                }
+                else
+                {
+                    limbs.accept(layer.limbs(), draw);
+                }
+            });
         }
 
         return true;

@@ -139,6 +139,26 @@ public final class GlintTable
         return styles;
     }
 
+    /**
+     * @param limb a limb target id
+     * @return a table for a piece that belongs to one limb: the layers of the whole form, and the ones that name the limb as if they
+     *         reached the whole piece; {@code null} for a piece that belongs to no limb
+     */
+    public GlintTable forLimb(String limb)
+    {
+        GlintTable table = new GlintTable();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.whole() || (limb != null && layer.limbs().contains(limb)))
+            {
+                table.layers.add(new GlintLayer(layer.style(), true, Set.of(), layer.geometryOnly()));
+            }
+        }
+
+        return table;
+    }
+
     /** @return the styles of the layers that reach the whole form, in stack order */
     public List<GlintStyle> formStyles()
     {

@@ -31,12 +31,14 @@ import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -77,7 +79,9 @@ import com.mojang.brigadier.StringReader;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -714,8 +718,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        /* The bones that effects name are drawn apart from the rest, each group with its own plan */
-        MobColorLimbs.run(draw.colors(), draw.bounds(), (plan, filter) ->
+        /* The bones that effects or outline styles name are drawn apart from the rest, each group with its own plan */
+        ModelOutlineRenderer outline = ModelOutlineRenderer.get();
+
+        MobColorLimbs.run(draw.colors(), draw.bounds(), outline.namedLimbs(), outline::reachSignature, (plan, filter, limb) ->
         {
             if (filter == null)
             {
@@ -723,9 +729,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             }
             else
             {
-                MobLimbFilter.during(filter, () -> this.renderEffectPasses(draw, plan, consumers, first, program, sorted));
+                MobLimbFilter.during(filter, () -> outline.route(limb, () -> this.renderEffectPasses(draw, plan, consumers, first, program, sorted)));
             }
         });
+    }
+
+    /** @return whether the mob is drawn once, with no effect and no outline style that names a bone */
+    private boolean isPlain(MobDraw draw)
+    {
+        return draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
     private void renderEffectPasses(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
@@ -768,6 +780,35 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     /**
+     * The glints of the modifiers that reach a draw: all of them for the mob, and for a piece of a captured mob (one cuboid of one bone) the
+     * ones of the whole form plus the ones that name its bone, which then reach the whole piece.
+     */
+    private GlintTable glintOf(MobDraw draw)
+    {
+        if (draw.capture() == null || draw.glint() == null)
+        {
+            return draw.glint();
+        }
+
+        String bone = draw.capture().boneOf(draw.piece());
+
+        return draw.glint().forLimb(bone == null ? null : LimbTarget.boneId(bone));
+    }
+
+    /** Runs a draw of the mob with only the bones a glint layer names (ids of limb targets). */
+    private void limited(Set<String> limbs, Runnable draw)
+    {
+        Set<String> bones = new HashSet<>();
+
+        for (String limb : limbs)
+        {
+            bones.add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
+        }
+
+        MobLimbFilter.during(MobLimbFilter.only(bones), draw);
+    }
+
+    /**
      * The glint of the modifier over the mob: the entity drawn again as the glint layer alone. It runs inside the animation
      * scope of the draw (the pose and the values are only valid there) and after the first draw was flushed, so the glint
      * lands on the geometry that is already there. What the dispatcher draws besides the mob (shadow, name tag, lines) and
@@ -795,7 +836,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             normalToForm.invert();
         }
 
-        GlintVanillaPass.render(draw.glint(), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), () ->
+        GlintVanillaPass.render(this.glintOf(draw), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), this::limited, () ->
         {
             boolean form = invertible && GlintContext.isFormMapping();
 
@@ -833,7 +874,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try
         {
-            return GlintAtlasPass.renderOwn(draw.glint(), opacity, draw.stack(), draw.light(), (program, style, glint, mask) ->
+            return GlintAtlasPass.renderOwn(this.glintOf(draw), opacity, draw.stack(), draw.light(), this::limited, (program, style, glint, mask) ->
             {
                 first.bool = false;
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
@@ -946,7 +987,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 if (translucent && picking == null && sorted)
                 {
-                    if (draw.colors().isEmpty())
+                    if (this.isPlain(draw))
                     {
                         try (MobQuadSorter sorter = MobQuadSorter.begin())
                         {
@@ -977,7 +1018,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     RenderSystem.depthFunc(GL11.GL_LEQUAL);
                     first.bool = false;
 
-                    if (draw.colors().isEmpty())
+                    if (this.isPlain(draw))
                     {
                         this.renderEntity(draw, consumers);
                     }
@@ -993,7 +1034,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
                 else
                 {
-                    if (picking == null && !draw.colors().isEmpty())
+                    if (picking == null && !this.isPlain(draw))
                     {
                         this.renderEffects(draw, consumers, first, effect, false);
                     }

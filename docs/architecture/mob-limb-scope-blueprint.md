@@ -33,6 +33,16 @@ the user picks bones of the mob and the modifier acts on those bones only.
     depth first for the whole mob and then the colour group by group.
   * Compiled, not run in game. **Known gaps:** an Alpha modifier in the Limb scope still has no effect on a mob (the opacity is set for the whole mob); items held or worn as items
     are not reached by the filter (M1); under a shader pack the effects are not drawn, as before.
-* ⬜ **M3 — Glint and Outline.**
+* ✅ **M3 — Glint and Outline.**
+  * `GlintVanillaPass.render` and `GlintAtlasPass.renderOwn` take an optional runner for the limbs and go through the layers of the table (they used to take only the styles of the whole
+    form): a layer that names limbs is drawn with a `MobLimbFilter.only` of its bones (`MobFormRenderer#limited`), in stack order with the others. Forms that cannot tell their limbs apart
+    pass none and keep leaving those layers out.
+  * **Translucent mobs:** a piece (one cuboid of one bone) takes the glints of the whole form plus the ones that name its bone (`GlintTable#forLimb`, `MobFormRenderer#glintOf`), which then reach the
+    whole piece.
+  * **Outline:** a mob is outlined through the layer hook (`RenderLayerMixin` sends every layer drawn inside an outline scope to `ModelOutlineRenderer#captureLayer`), which only knew the one style that covers the
+    form. The styles that name bones now work: `MobColorLimbs` also splits the draw by the bones the outline names (`ModelOutlineRenderer#namedLimbs`) so that a group is never cut by a style
+    (`reachSignature`), and `ModelOutlineRenderer#route` makes each group send its layers to every style that reaches its bones; the draw is split like the colour passes, so the picture does not change.
+    A mob with no limb style is drawn as before.
+  * Compiled, not run in game. **Known gap:** a translucent mob drawn by pieces is queued and replayed after its outline scope closed, so (as before) it captures no outline at all.
 * ⬜ **M4 — Step and Shake.**
 * ⬜ **M5 — Trail.**
