@@ -50,6 +50,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private Group active;
     private boolean worldFrame;
     private boolean capturing;
+    /** How much of the opacity of the styles the draw that is running shows: a translucent bone of a mob (1 for the rest) */
+    private float opacity = 1F;
     /** While a mob is drawn bone by bone: the limb of the group being drawn ({@code null}: the rest of the mob) */
     private String routedLimb;
     private boolean routed;
@@ -276,6 +278,32 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
+    /** @return whether an outline scope is open: what is drawn now can be captured */
+    public boolean isActive()
+    {
+        return this.active != null;
+    }
+
+    /**
+     * Runs a draw whose outline shows only a part of the opacity of the styles: a bone of a mob that is translucent has the outline of its
+     * opacity.
+     */
+    public void opacity(float factor, Runnable draw)
+    {
+        float previous = this.opacity;
+
+        this.opacity = Math.max(0F, Math.min(1F, factor));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.opacity = previous;
+        }
+    }
+
     /** @return the limb target ids the styles of the outline name (none outside an outline, or when every style covers the whole form) */
     public Set<String> namedLimbs()
     {
@@ -381,7 +409,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             group.view.capture(() ->
             {
-                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius);
+                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity);
                 draw.run();
             });
         }
@@ -469,9 +497,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return this.except == null || limb == null || !this.except.contains(limb);
         }
 
-        private void uniforms(ShaderProgram shader, float depthSampleRadius)
+        private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity)
         {
-            shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a);
+            shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             shader.getUniform("OutlineStyle").set((float) this.id, this.thickness, this.speed, this.scale);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
         }

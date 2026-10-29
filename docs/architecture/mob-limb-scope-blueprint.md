@@ -128,5 +128,11 @@ Models already give a bone its own opacity (`ColorLimbAlpha`, `alphaOfLimb`); a 
   a group below 1 goes to the soft queue like any translucent mob, an opaque one is drawn at once, a group with opacity 0 is not drawn. The early return for a hidden mob only applies when no bone has an opacity of its own.
   **Sorted pieces come with it:** a translucent group is captured by pieces (`deferPieces`) with its own bone filter, so only its cuboids are queued and sorted, and the glint of the group fades with its opacity. Compiled, not run in game.
   **Not done:** the outline still takes one opacity for the whole mob (A3: its entries must follow the opacity of their bones); the shadow and the seams between a translucent and an opaque bone have not been seen in game.
-* ⬜ **A2 — Review of the sorted pieces** after the first test (probably empty: A1 already goes through them).
-* ⬜ **A3 — Outline by the opacity of the bone, glint and shadow of a translucent bone.**
+* ⬜ **A2 — Review of the sorted pieces** after the first test (probably empty: A1 already goes through them; A3 adds an outline pass on top of them).
+* ✅ **A3 — Outline by the opacity of the bone.**
+  * A translucent draw is queued and replayed after the outline scope closed, so a translucent mob had **no outline at all** (a gap that already existed for the whole mob). `MobFormRenderer#captureOutline` now sends the silhouette of a draw that is
+    going to be queued to the outline at queue time: the geometry of the group (same bone filter, pose and motion) is drawn once more with no colour and no depth, only to go through the layer hook of `ModelOutlineRenderer`, with no effect, tint or glint.
+  * The outline takes the opacity of the draw: `ModelOutlineRenderer#opacity(factor, draw)` scales the alpha of the style while the draw runs (`Entry#uniforms`). The factor is the opacity of the group over the opacity the scope was begun with (the colour of the
+    context), so it is 1 for an ordinary mob, and for a Trail copy, which already fades through that opacity; it applies to the groups drawn at once too. **This also gives an outline to a mob made translucent by the form alone (it had none),
+    fading with its opacity.**
+  * The glint of a group already fades with its tint (A1). Compiled, not run in game. **Not checked:** the shadow of a translucent bone, and the cost of the extra invisible draw per queued group (it only runs inside an outline scope).

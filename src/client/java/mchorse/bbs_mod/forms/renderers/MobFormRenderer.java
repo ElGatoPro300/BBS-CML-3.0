@@ -407,12 +407,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             float stepDelta = group != null && group.baked() != null ? groupBaked.delta()
                 : motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
 
+            /* The outline of a group follows its opacity (what the outline was begun with is the opacity of the context) */
+            float contextOpacity = (context.color >>> 24) / 255F;
+            float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
+
             if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(groupTint.a, context.ui, false))
             {
                 /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
                 MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
                     MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+
+                /* A queued draw is replayed after the outline scope closed: its silhouette goes to the outline now */
+                this.captureOutline(draw, outlineFactor);
 
                 if (this.deferPieces(draw))
                 {
@@ -425,8 +432,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             }
 
-            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, groupTinted ? groupTint : null, false, context.ui,
-                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion));
+            MobDraw live = new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, groupTinted ? groupTint : null, false, context.ui,
+                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+
+            ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.drawMob(live));
         };
 
         BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
@@ -475,6 +484,31 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         for (MobStepGroup group : groups)
         {
             emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group);
+        }
+    }
+
+    /**
+     * Sends the silhouette of a draw that is going to be queued to the outline, at the opacity of the draw. The geometry is drawn once more with
+     * nothing visible (no colour, no depth) just to go through the layer hook of the outline, with no effect, glint or tint.
+     */
+    private void captureOutline(MobDraw draw, float opacity)
+    {
+        ModelOutlineRenderer outline = ModelOutlineRenderer.get();
+
+        if (!outline.isActive() || opacity <= 0F)
+        {
+            return;
+        }
+
+        MobDraw silhouette = new MobDraw(SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(), null, false, draw.ui(),
+            draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion());
+
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.depthMask(false);
+
+            outline.opacity(opacity, () -> this.drawMob(silhouette));
         }
     }
 
