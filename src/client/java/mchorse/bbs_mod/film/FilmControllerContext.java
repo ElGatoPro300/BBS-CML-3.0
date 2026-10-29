@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -15,6 +16,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import io.netty.util.collection.IntObjectMap;
+
+import java.util.List;
 
 public class FilmControllerContext
 {
@@ -35,6 +38,8 @@ public class FilmControllerContext
     public float stepTick = Float.NaN;
     public float heldAnimationTick = Float.NaN;
     public float heldTransition = Float.NaN;
+    /** The bones of a mob that a Step holds at another time than the rest, with the values to draw them with (see StepFilmHold); {@code null} for none. */
+    public List<MobStepGroup> stepGroups;
     public int color;
     public float shadowRadius;
 
@@ -61,6 +66,7 @@ public class FilmControllerContext
         this.stepTick = Float.NaN;
         this.heldAnimationTick = Float.NaN;
         this.heldTransition = Float.NaN;
+        this.stepGroups = null;
         this.map = null;
         this.shadowRadius = 0F;
         this.color = Colors.WHITE;

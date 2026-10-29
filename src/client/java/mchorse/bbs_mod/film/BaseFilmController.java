@@ -189,6 +189,8 @@ public abstract class BaseFilmController
             .stencilMap(context.map)
             .color(context.color);
 
+        formContext.stepGroups = context.stepGroups;
+
         /* The masks that follow a replay find it through the replays of this film, in the copies of a Trail as in the form itself */
         FilmReplayPlaces places = context.replay != null && context.replay.getParent() instanceof Replays replays ? new FilmReplayPlaces(replays.getList(), entities, transition) : null;
 

@@ -3,13 +3,22 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.step.StepAgeShift;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -22,6 +31,8 @@ public final class StepFilmHold
 {
     /* The limb swing a stub entity had at the step it is held at, by entity (weak: the entity owns it): time, position, speed, previous speed */
     private static final Map<IEntity, float[]> LIMBS = new WeakHashMap<>();
+    /* The same for the bones of a mob that a Step shows at a time of their own: by entity, then by stepped time */
+    private static final Map<IEntity, Map<Float, float[]>> GROUP_LIMBS = new WeakHashMap<>();
 
     private StepFilmHold()
     {}
@@ -84,8 +95,67 @@ public final class StepFilmHold
 
             this.context.heldAnimationTick = Float.NaN;
             this.context.heldTransition = Float.NaN;
+            this.context.stepGroups = null;
             StepAgeShift.clear(this.entity);
         }
+    }
+
+    /**
+     * The values of the entity for each group of bones a Step shows at a time of its own, taken before the entity is held at the time of the
+     * rest of the mob. The age is the one of the entity at that time; the swing of the limbs is, as for the whole mob, the one the entity had
+     * when that step began, kept until the stepped time changes.
+     */
+    private static List<MobStepGroup> mobGroups(Replay replay, Form form, IEntity entity, float tick, float time, float posed)
+    {
+        if (!(form instanceof MobForm))
+        {
+            GROUP_LIMBS.remove(entity);
+
+            return List.of();
+        }
+
+        StepTimeline.ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), time);
+
+        if (split.isUniform())
+        {
+            GROUP_LIMBS.remove(entity);
+
+            return List.of();
+        }
+
+        Map<Float, float[]> held = GROUP_LIMBS.computeIfAbsent(entity, (key) -> new HashMap<>());
+        List<MobStepGroup> groups = new ArrayList<>();
+
+        held.keySet().retainAll(split.bones().keySet());
+
+        for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
+        {
+            float at = entry.getKey();
+            float heldTick = (float) Math.floor(at);
+            int age = at == time ? entity.getAge() : entity.getAge() - (int) (tick - heldTick);
+            float[] limbs = {0F, 0F, 0F};
+
+            if (entity.getLimbAnimator() instanceof LimbAnimatorAccessor accessor)
+            {
+                float[] snapshot = at == time ? null : held.get(at);
+
+                if (snapshot == null)
+                {
+                    snapshot = new float[] {accessor.getPos(), accessor.getSpeed(), accessor.getPrevSpeed()};
+
+                    if (at != time)
+                    {
+                        held.put(at, snapshot);
+                    }
+                }
+
+                limbs = snapshot;
+            }
+
+            groups.add(new MobStepGroup(entry.getValue(), new MobMotion(age, limbs[0], limbs[1], limbs[2], at == time ? Float.NaN : at - heldTick)));
+        }
+
+        return groups;
     }
 
     /** @return what has to be put back, or {@code null} when no Step changes this draw */
@@ -116,13 +186,17 @@ public final class StepFilmHold
             || movement.steps("yaw", time) || movement.steps("pitch", time) || movement.steps("headYaw", time) || movement.steps("bodyYaw", time);
 
         int textureShift = FilmModifierPlayback.textureShift(replay, form, time);
+        /* The bones of a mob that the Limb scope of a Step shows at another time are drawn apart, with the values of that time */
+        List<MobStepGroup> groups = mobGroups(replay, form, entity, tick, time, posed);
 
-        if (!pinned && posed == time && textureShift == 0)
+        if (!pinned && posed == time && textureShift == 0 && groups.isEmpty())
         {
             return null;
         }
 
         Pin pin = new Pin(entity, context);
+
+        context.stepGroups = groups.isEmpty() ? null : groups;
 
         /* The animated textures show the frame of the stepped time */
         if (textureShift != 0)

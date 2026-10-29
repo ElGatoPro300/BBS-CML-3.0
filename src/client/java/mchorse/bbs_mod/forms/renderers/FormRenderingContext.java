@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
@@ -44,6 +45,8 @@ public class FormRenderingContext
     public Map<Form, BakedPose> bakedPoses;
     /** Trail copies: the animation state of each mob form at the time of the copy (walk cycle, swing, head); {@code null} for an ordinary draw. */
     public Map<Form, MobAnimationState> mobStates;
+    /** A mob whose Step holds some bones at another time: those bones and the values they are animated from; {@code null} for none. */
+    public List<MobStepGroup> stepGroups;
     /** Trail copies in the Limb scope: the bones of a mob form that the copy shows; {@code null} for all of them or for any other form. */
     public Set<String> limbBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
@@ -75,6 +78,7 @@ public class FormRenderingContext
         this.mobStates = null;
         this.skipBodyParts = false;
         this.limbBones = null;
+        this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
 

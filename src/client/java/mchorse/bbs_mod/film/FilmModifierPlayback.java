@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -137,6 +138,22 @@ public final class FilmModifierPlayback
         }
 
         return StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, "", null, tick);
+    }
+
+    /**
+     * The time the procedural animation of the whole form is shown at, and the bones the Procedural group of the Steps of the replay shows at another
+     * one (the Limb scope of a Step), grouped by that time.
+     */
+    public static StepTimeline.ProceduralSplit proceduralSplit(Replay replay, Form form, Collection<String> bones, float tick)
+    {
+        List<Modifier> stack = stepStack(replay, form);
+
+        if (!StepTimeline.hasStep(stack))
+        {
+            return new StepTimeline.ProceduralSplit(tick, Map.of());
+        }
+
+        return StepTimeline.proceduralSplit(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, bones, tick);
     }
 
     /** How many ticks the animated textures are behind the clock at a tick: the Textures group steps their frame. */

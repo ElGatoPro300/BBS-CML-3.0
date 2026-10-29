@@ -97,7 +97,15 @@ only wraps `proceduralTime`, changes no render and nothing calls it yet; M6b is 
 
 **Sub-phases (one per request).**
 * ✅ **M6a — Research and API:** confirm in the code how the film, live and copy paths hold the values; add the per-bone query to `StepTimeline` and test it on the model forms it already serves. No render change.
-* **M6b — Film path:** the group draw for a mob in a film, opaque first, then translucent by pieces.
+* ✅ **M6b — Film path.** `StepFilmHold#begin` asks `FilmModifierPlayback#proceduralSplit` (the new `StepTimeline#proceduralSplit` on the Step stack of the replay) for a mob form and builds one `MobStepGroup`
+  (bones + `MobMotion`: age, limb swing, partial tick) per stepped time other than the one of the whole mob, **before** it pins the entity. The age is the one of the entity at that time (`age - (tick - floor(t))`); the swing is the
+  snapshot the entity had when that step began, kept in `GROUP_LIMBS` (entity → time → values, emptied of the times no longer asked for), or the live values when the group's time is the current one. The groups travel in
+  `FilmControllerContext#stepGroups` → `FormRenderingContext#stepGroups` (cleared by `Pin#restore`). `MobFormRenderer#render3D` draws the mob once for the bones no group names (`MobLimbFilter.except`, the values already pinned on the
+  entity) and once per group (`MobLimbFilter.only`, `MobDraw#motion` → `applyMotion` over `syncHeldMotion`, partial tick of its time), each draw a whole `MobDraw`, so the colour groups of M2, the outline of M3, the translucent queue and
+  the capture by pieces apply inside each of them. A mob whose Steps do not use the Limb scope on the Procedural group has no groups and is drawn as before. Compiled, not run in game.
+  **Known gaps:** only the film path (M6c: live and Trail copies); the head and body angles belong to the Movement group and stay with the whole mob; an animation that is not a function of age and swing (a creeper swelling, a sheep
+  eating) follows the group of the whole mob.
+* **M6b (previous text, kept for the design) — Film path:** the group draw for a mob in a film, opaque first, then translucent by pieces.
 * **M6c — Live path and Trail copies.**
 
 **Risks.** Two or more full draws of the entity per frame when several groups exist (the same cost as the colour passes by bone); vanilla animators that read the previous frame (`prevX`, the previous limb swing) must be

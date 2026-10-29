@@ -27,9 +27,11 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -87,6 +89,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
@@ -381,26 +384,61 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* A copy of a Trail in the Limb scope shows only some bones of the mob */
         Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
-        if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
+        MobAnimationState bakedState = baked;
+        BiConsumer<Predicate<String>, MobMotion> emit = (limbFilter, motion) ->
         {
-            /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
-            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
-            MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
-                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbs);
+            float stepDelta = motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
 
-            if (this.deferPieces(draw))
+            if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
             {
-                return;
+                /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
+                MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, bakedState, stepDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
+                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+
+                if (this.deferPieces(draw))
+                {
+                    return;
+                }
+
+                if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
+                {
+                    return;
+                }
             }
 
-            if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
-            {
-                return;
-            }
+            this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, bakedState, stepDelta, tinted ? tint : null, false, context.ui,
+                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion));
+        };
+
+        /* The bones a Step shows at a time of their own are drawn apart, each group with the values of the entity of its time */
+        List<MobStepGroup> groups = picking || context.stepGroups == null ? List.of() : context.stepGroups;
+
+        if (groups.isEmpty())
+        {
+            emit.accept(limbs, null);
+
+            return;
         }
 
-        this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
-            MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbs));
+        Set<String> named = new HashSet<>();
+
+        for (MobStepGroup group : groups)
+        {
+            named.addAll(group.bones());
+        }
+
+        emit.accept(narrow(limbs, MobLimbFilter.except(named)), null);
+
+        for (MobStepGroup group : groups)
+        {
+            emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group.motion());
+        }
+    }
+
+    private static Predicate<String> narrow(Predicate<String> outer, Predicate<String> inner)
+    {
+        return outer == null ? inner : outer.and(inner);
     }
 
     /**
@@ -485,6 +523,39 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             mob.prevHeadYaw = prevHeadYaw;
             mob.setPitch(pitch);
             mob.prevPitch = prevPitch;
+        };
+    }
+
+    /**
+     * Puts the values of a group of bones on the mob for its draw.
+     *
+     * @return what puts the mob back as it was
+     */
+    private Runnable applyMotion(LivingEntity mob, MobMotion motion)
+    {
+        int age = mob.age;
+
+        mob.age = motion.age();
+
+        if (!(mob.limbAnimator instanceof LimbAnimatorAccessor own))
+        {
+            return () -> mob.age = age;
+        }
+
+        float pos = own.getPos();
+        float speed = own.getSpeed();
+        float prevSpeed = own.getPrevSpeed();
+
+        own.setPos(motion.limbPos());
+        own.setSpeed(motion.limbSpeed());
+        own.setPrevSpeed(motion.limbPrevSpeed());
+
+        return () ->
+        {
+            mob.age = age;
+            own.setPos(pos);
+            own.setSpeed(speed);
+            own.setPrevSpeed(prevSpeed);
         };
     }
 
@@ -642,6 +713,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 restoreState = this.syncHeldMotion(mob, draw.target());
             }
 
+            /* A group of bones that a Step holds at its own time is animated from the values of that time */
+            if (mob != null && draw.baked() == null && draw.motion() != null)
+            {
+                Runnable held = restoreState;
+                Runnable motion = this.applyMotion(mob, draw.motion());
+
+                restoreState = held == null ? motion : () ->
+                {
+                    motion.run();
+                    held.run();
+                };
+            }
+
             if (draw.dragon())
             {
                 draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
@@ -722,14 +806,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         ColorBounds bounds,
         MobCapture capture,
         int piece,
-        Predicate<String> limbs
+        Predicate<String> limbs,
+        MobMotion motion
     )
     {
         /** The same draw replaying the vertices of one piece of {@code capture}: a cuboid, or -1 for what is not a cuboid */
         private MobDraw withPiece(MobCapture capture, int piece, ColorPassPlan colors)
         {
             return new MobDraw(this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint, this.depthWrite, this.ui,
-                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, colors, this.bounds, capture, piece, this.limbs);
+                this.values, this.pose, this.poseOverlay, this.texture, this.dragon, this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion);
         }
     }
 
