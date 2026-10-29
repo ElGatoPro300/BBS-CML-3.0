@@ -45,6 +45,9 @@ import java.util.function.Supplier;
  */
 public final class ParticleColorPass implements ParticleColorAdjust
 {
+    /** The least light (0 to 1) an effect must put on a dark texel for an additive pass to be worth drawing. */
+    private static final float ADDITIVE_MIN = 0.02F;
+
     private final List<ColorPassPlan.Step> steps = new ArrayList<>();
     private final List<ColorPassPlan.Step> redraws = new ArrayList<>();
     private final float[] rgb = new float[3];
@@ -154,6 +157,21 @@ public final class ParticleColorPass implements ParticleColorAdjust
         }
 
         return false;
+    }
+
+    /**
+     * A grade needs the additive pass when it can do what a multiplication of the pixel of the pack cannot: light up (brightness), push
+     * past white (contrast over 1), lift the blacks (contrast under 1), or bring a colour out of a channel that is zero (a hue turned or a
+     * saturation changed on a coloured sprite: red to green needs the green that the red texel does not have).
+     */
+    private static boolean gradeNeedsAdditive(ColorPassPlan.Step step)
+    {
+        float turned = ((step.c() % 360F) + 360F) % 360F;
+
+        return step.a() > ADDITIVE_MIN
+            || Math.abs(step.b() - 1F) > ADDITIVE_MIN
+            || Math.abs(step.d() - 1F) > ADDITIVE_MIN
+            || Math.min(turned, 360F - turned) > 1F;
     }
 
     private static boolean hasVertexMask(ColorPassPlan.Step step)
@@ -367,10 +385,44 @@ public final class ParticleColorPass implements ParticleColorAdjust
      * Tells the program of the mask that its draw goes over what a shader pack drew: it then draws only where a mask reaches, so the rest
      * of the particle keeps the light of the pack.
      */
-    public void setPost(boolean post)
+    public void setPost(int mode)
     {
-        this.post = post;
-        this.setUniform("bbsParticlePost", post ? 1 : 0);
+        this.post = mode != 0;
+        this.setUniform("bbsParticlePost", mode);
+    }
+
+    /**
+     * Whether some effect of the draw over a shader pack can make a colour brighter than a multiplication reaches, so that an additive
+     * pass is worth its cost. A multiplication fails on a dark texel (its factor is cut, and a texel below the threshold keeps none), so
+     * what counts is how much light the effect puts there: the brightness of a grade; what an additive tint adds; and what a replacing
+     * tint or a paint toward a colour reaches on a black texel, which is the strength times the brightest channel of the colour. Anything
+     * under {@link #ADDITIVE_MIN} is too faint to see, so a tint that replaces toward black, or toward a dark colour, costs no pass.
+     */
+    public boolean needsAdditive()
+    {
+        for (ColorPassPlan.Step step : this.steps)
+        {
+            if (!hasVertexMask(step))
+            {
+                continue;
+            }
+
+            float light = Math.max(step.a(), Math.max(step.b(), step.c())) * step.d();
+            boolean brightens = switch (step.kind())
+            {
+                case GRADE -> gradeNeedsAdditive(step);
+                case TINT -> step.mode() != ColorPassPlan.TintMode.MULTIPLY && light > ADDITIVE_MIN;
+                case PAINT -> light > ADDITIVE_MIN;
+                default -> false;
+            };
+
+            if (brightens)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void setUniform(String name, int value)

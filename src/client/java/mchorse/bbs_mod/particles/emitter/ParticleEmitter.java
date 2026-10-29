@@ -85,8 +85,11 @@ public class ParticleEmitter
      */
     public boolean glintPass;
 
-    /** Set for the draw that multiplies what is on the screen by the colour it writes (the part of a shader-pack redraw that is not a glow). */
-    public boolean modulate;
+    /**
+     * The draws that go over a shader pack's: 1 multiplies what is on the screen by the colour it writes, 2 adds what it writes. Not for
+     * the redraws (a glow, a luminous paint), which have their own blend. 0 is a plain draw.
+     */
+    public int postMode;
 
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
@@ -660,9 +663,13 @@ public class ParticleEmitter
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableCull();
 
-            if (this.modulate && !redraw)
+            if (this.postMode == 1 && !redraw)
             {
                 RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            else if (this.postMode == 2 && !redraw)
+            {
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
         }
 

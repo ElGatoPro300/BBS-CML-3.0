@@ -235,6 +235,8 @@ public class BBSSettings {
 	public static ValueBoolean mobFaceSorting;
 	/** Translucent mob forms are sorted by pieces against the other soft forms (ON); OFF keeps the sorting inside one mob. */
 	public static ValueBoolean mobPieceSorting;
+	/** With a shader pack, the particle effects that brighten and are read inside each particle get an extra additive pass (ON); OFF saves that pass. */
+	public static ValueBoolean particleMaskAdditivePass;
 
 	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
 	public static ValueBoolean eatingArmAnimation;
@@ -657,6 +659,7 @@ public class BBSSettings {
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 		mobFaceSorting = builder.getBoolean("mob_face_sorting", true);
 		mobPieceSorting = builder.getBoolean("mob_piece_sorting", true);
+		particleMaskAdditivePass = builder.getBoolean("particle_mask_additive_pass", true);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);

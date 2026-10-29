@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -310,8 +311,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.colorPass.skipVertexSteps(false);
             this.colorPass.useShader(masked, GameRenderer::getParticleProgram, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
 
-            this.colorPass.setPost(true);
-            emitter.modulate = true;
+            this.colorPass.setPost(1);
+            emitter.postMode = 1;
 
             emitter.hold = held ? this.stepHold : null;
             emitter.colorAdjust = this.colorPass;
@@ -319,13 +320,23 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             try (ColorLayerUniformScope layers = this.maskScope(masked, form, view, camera, bounds, this.colorPass.shaderPlan()))
             {
                 emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+
+                /* A multiplication cannot light up a dark texel: what it leaves short is added in one more pass (the setting turns it off) */
+                if (BBSSettings.particleMaskAdditivePass.get() && this.colorPass.needsAdditive())
+                {
+                    this.colorPass.setPost(2);
+                    this.colorPass.suppressRedraws(true);
+                    emitter.postMode = 2;
+
+                    emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+                }
             }
             finally
             {
                 emitter.hold = null;
                 emitter.colorAdjust = null;
-                emitter.modulate = false;
-                this.colorPass.setPost(false);
+                emitter.postMode = 0;
+                this.colorPass.setPost(0);
                 this.colorPass.clearShader();
 
                 RenderSystem.polygonOffset(0F, 0F);
