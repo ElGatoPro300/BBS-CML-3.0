@@ -12,6 +12,8 @@ import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
+import mchorse.bbs_mod.ui.film.project.FilmProjectActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -31,6 +33,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.world.GameRules;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -70,6 +75,7 @@ public class UIMenuBar extends UIElement
 
     private final UIDashboard dashboard;
     private final UIElement items;
+    private final Set<String> addonIds = new HashSet<>();
 
     /** Width every menu in the bar takes, measured off the File menu once. */
     private int menuWidth;
@@ -96,6 +102,18 @@ public class UIMenuBar extends UIElement
         );
 
         this.add(new UIRenderable(this::renderBackground), this.items);
+    }
+
+    public void registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)
+    {
+        if (!this.addonIds.add(id))
+        {
+            throw new IllegalArgumentException("Duplicate dashboard menu: " + id);
+        }
+        UIMenuItem item = this.item(label, builder);
+        item.visibility = visible;
+        this.items.add(item);
+        this.resize();
     }
 
     private UIMenuItem item(IKey label, Consumer<ContextMenuManager> builder)
@@ -262,6 +280,14 @@ public class UIMenuBar extends UIElement
         }
 
         menu.action(new UISubmenu(Icons.TIME, UIKeys.MENU_RECENT, this::recentMenu));
+        UIFilmPanel film = this.dashboard.getPanels().panel instanceof UIFilmPanel active
+            ? active : this.dashboard.getPanel(UIFilmPanel.class);
+        if (film != null)
+        {
+            if (this.dashboard.getPanels().panel == film && film.getData() != null)
+                this.row(menu, Icons.UPLOAD, UIKeys.FILM_PROJECT_EXPORT, () -> FilmProjectActions.exportProject(film));
+            this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));
+        }
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
     }
 
@@ -381,6 +407,8 @@ public class UIMenuBar extends UIElement
             if (film.getData() != null)
             {
                 this.appendActions(menu, film::fillToolsMenu);
+                this.row(menu, Icons.TIME, UIKeys.FILM_WORK_LOG, () ->
+                    UIOverlay.addOverlay(this.getContext(), new UIFilmWorkLogOverlay(film.getData()), 360, 0.6F));
                 this.checkRow(menu, BBSSettings.editorLoop.get(),
                     UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get()));
             }
@@ -646,6 +674,7 @@ public class UIMenuBar extends UIElement
     /** One button in the bar, opening its menu right under itself. */
     private class UIMenuItem extends UIElement
     {
+        private BooleanSupplier visibility = () -> true;
         private final IKey label;
         private final Consumer<ContextMenuManager> builder;
 
@@ -664,7 +693,8 @@ public class UIMenuBar extends UIElement
 
         public void updateWidth()
         {
-            this.w(Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2);
+            this.setVisible(this.visibility.getAsBoolean());
+            this.w(this.isVisible() ? Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2 : 0);
         }
 
         @Override

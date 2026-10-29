@@ -29,21 +29,24 @@ public final class UITextureModelPreview extends UIElement
     private UITextureEditor seen;
     private long generation = -1L;
     private PixelRegion region;
-    private final ModelForm model = new ModelForm();
     private final UIFormRenderer renderer = new UIFormRenderer();
 
     public UITextureModelPreview(Supplier<UITextureEditor> current)
     {
         this.current = current;
-        this.model.texture.set(this.alias);
-        this.renderer.form = this.model;
         this.renderer.relative(this).w(1F).h(1F, -24);
         UIButton choose = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_MODEL, (button) ->
         {
-            UIListOverlayPanel list = new UIListOverlayPanel(UIKeys.FORMS_EDITOR_MODEL_MODELS, (name) -> this.model.model.set(name));
+            UITextureEditor editor = this.current.get();
+            if (editor == null)
+            {
+                return;
+            }
+            ModelForm model = editor.getPreviewModel();
+            UIListOverlayPanel list = new UIListOverlayPanel(UIKeys.FORMS_EDITOR_MODEL_MODELS, (name) -> model.model.set(name));
             list.addValues(BBSModClient.getModels().getAvailableKeys());
             list.list.list.sort();
-            list.setValue(this.model.model.get());
+            list.setValue(model.model.get());
             UIOverlay.addOverlay(this.getContext(), list);
         });
         choose.relative(this).y(1F, -22).w(1F).h(20);
@@ -78,6 +81,10 @@ public final class UITextureModelPreview extends UIElement
         {
             return;
         }
+        ModelForm model = editor.getPreviewModel();
+
+        model.texture.set(this.alias);
+        this.renderer.form = model;
         editor.session().pixels();
         Texture texture = editor.session().surface.texture();
         if (editor.session().project.animated.get())

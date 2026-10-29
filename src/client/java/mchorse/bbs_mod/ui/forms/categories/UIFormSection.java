@@ -7,10 +7,13 @@ import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class UIFormSection extends UIElement
 {
@@ -26,6 +29,7 @@ public class UIFormSection extends UIElement
 
     private final UIElement cardsContainer;
     private int lastCalculatedH = -1;
+    private String folderId = "";
 
     public UIFormSection(FormSection section, UIFormList list)
     {
@@ -51,6 +55,8 @@ public class UIFormSection extends UIElement
             this.cards.add(card);
             this.cardsContainer.add(card);
         }
+
+        this.applyFolder();
     }
 
     public List<UIFormCategory> getCards()
@@ -60,6 +66,12 @@ public class UIFormSection extends UIElement
 
     public void toggleCategory(UIFormCategory category)
     {
+        if (this.hasChildren(category))
+        {
+            this.browse(category.category.visible.getId());
+            return;
+        }
+
         if (this.drawer.isOpen() && this.drawer.getCategory() == category)
         {
             this.drawer.close();
@@ -71,6 +83,115 @@ public class UIFormSection extends UIElement
         }
 
         this.updateLayout();
+    }
+
+    public String getFolderId()
+    {
+        return this.folderId;
+    }
+
+    public void restore(String folderId, String openedId)
+    {
+        this.folderId = this.findCategory(folderId) == null ? "" : folderId;
+        this.applyFolder();
+        UIFormCategory opened = this.findCategory(openedId);
+
+        if (opened != null)
+        {
+            this.drawer.open(opened);
+        }
+    }
+
+    public UIFormCategory findCategory(String id)
+    {
+        for (UIFormCategory card : this.cards)
+        {
+            if (card.category.visible.getId().equals(id))
+            {
+                return card;
+            }
+        }
+
+        return null;
+    }
+
+    public UIFormCategory getFolder()
+    {
+        return this.findCategory(this.folderId);
+    }
+
+    public boolean hasChildren(UIFormCategory category)
+    {
+        for (UIFormCategory card : this.cards)
+        {
+            if (card.category.getParentId().equals(category.category.visible.getId()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void browse(String id)
+    {
+        UIFormCategory folder = this.findCategory(id);
+
+        this.folderId = folder == null ? "" : id;
+        this.applyFolder();
+        this.list.closeOtherDrawers(this);
+
+        if (folder != null)
+        {
+            this.drawer.open(folder);
+        }
+        else
+        {
+            this.drawer.close();
+        }
+
+        this.updateLayout();
+        this.list.resize();
+    }
+
+    public void reveal(UIFormCategory category)
+    {
+        this.folderId = category.category.getParentId();
+        this.applyFolder();
+        this.list.closeOtherDrawers(this);
+        this.drawer.open(category);
+        this.updateLayout();
+    }
+
+    public void applyFolder()
+    {
+        for (UIFormCategory card : this.cards)
+        {
+            String parentId = card.category.getParentId();
+            boolean root = parentId.isEmpty() || this.findCategory(parentId) == null;
+
+            card.setVisible(this.folderId.isEmpty() ? root : parentId.equals(this.folderId));
+
+            if (card instanceof UIRecentFormCategory && card.category.getForms().isEmpty())
+            {
+                card.setVisible(false);
+            }
+        }
+    }
+
+    private String getPathTitle()
+    {
+        String title = "";
+        UIFormCategory folder = this.getFolder();
+        Set<String> visited = new HashSet<>();
+
+        while (folder != null && visited.add(folder.category.visible.getId()))
+        {
+            title = " / " + folder.category.getProcessedTitle() + title;
+            folder = this.findCategory(folder.category.getParentId());
+        }
+
+        return this.section.getTitle().get() + title;
     }
 
     public boolean isCategoryActive(UIFormCategory category)
@@ -89,6 +210,11 @@ public class UIFormSection extends UIElement
 
     public boolean hasVisibleCards()
     {
+        if (this.getFolder() != null)
+        {
+            return true;
+        }
+
         for (UIFormCategory card : this.cards)
         {
             if (card.isVisible())
@@ -102,6 +228,16 @@ public class UIFormSection extends UIElement
 
     public void updateLayout()
     {
+        if (this.list.results != null && this.list.results.isVisible())
+        {
+            /* ColumnResizer includes hidden children, so collapse their layout space too. */
+            this.h(0);
+            this.marginBottom(0);
+            this.lastCalculatedH = -1;
+            this.setVisible(false);
+            return;
+        }
+
         if (!this.hasVisibleCards())
         {
             if (this.lastCalculatedH != 0)
@@ -159,7 +295,7 @@ public class UIFormSection extends UIElement
         }
 
         int drawerH = this.drawer.isVisible() ? this.drawer.area.h : 0;
-        int drawerSpacing = (activeRow != -1 && drawerH > 0) ? (drawerH + CARD_GAP) : 0;
+        int drawerSpacing = drawerH > 0 ? drawerH + CARD_GAP : 0;
 
         int visibleIndex = 0;
 
@@ -231,6 +367,13 @@ public class UIFormSection extends UIElement
     @Override
     public boolean subMouseClicked(UIContext context)
     {
+        if (context.mouseButton == 0 && this.area.isInside(context)
+            && context.mouseY < this.area.y + HEADER_H && this.getFolder() != null)
+        {
+            this.browse(this.getFolder().category.getParentId());
+            return true;
+        }
+
         if (context.mouseButton == 0 && this.area.isInside(context))
         {
             this.list.deselect();
@@ -260,11 +403,18 @@ public class UIFormSection extends UIElement
 
         /* Render Section Header */
         FontRenderer font = context.batcher.getFont();
-        String title = this.section.getTitle().get();
+        String title = this.getPathTitle();
+        title = font.limitToWidth(title, this.area.w - MARGIN_X * 2 - 22);
         int titleW = font.getWidth(title);
 
         int tx = this.area.x + MARGIN_X;
         int ty = this.area.y + 4;
+
+        if (this.getFolder() != null)
+        {
+            context.batcher.icon(Icons.ARROW_LEFT, Colors.WHITE, tx, this.area.y + 2);
+            tx += 20;
+        }
 
         context.batcher.textCard(title, tx, ty, Colors.WHITE, 0);
 

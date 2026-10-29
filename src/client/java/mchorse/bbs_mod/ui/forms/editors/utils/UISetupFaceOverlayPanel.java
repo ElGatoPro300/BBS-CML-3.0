@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
@@ -30,6 +31,8 @@ public class UISetupFaceOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FORMS_EDITOR_SETUP_FACE_TITLE);
 
+        this.resizable(260, 160);
+
         this.callback = callback;
         this.eyesRig = new UIButton(IKey.constant(this.model), (b) -> this.pickModel());
         this.verticalOffset = new UITrackpad();
@@ -37,12 +40,13 @@ public class UISetupFaceOverlayPanel extends UIOverlayPanel
         this.verticalOffset.tooltip(UIKeys.FORMS_EDITOR_SETUP_FACE_VERTICAL_OFFSET_HINT);
         this.confirm = new UIButton(UIKeys.GENERAL_CONFIRM, (b) -> this.confirm());
 
-        this.content.column(UIConstants.MARGIN).vertical().stretch().padding(UIConstants.SCROLL_PADDING);
-        this.content.add(
+        UIScrollView fields = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING,
             UI.label(UIKeys.FORMS_EDITOR_SETUP_FACE_EYES_RIG), this.eyesRig.marginBottom(UIConstants.SCROLL_PADDING),
             UI.label(UIKeys.FORMS_EDITOR_SETUP_FACE_VERTICAL_OFFSET), this.verticalOffset.marginBottom(UIConstants.SCROLL_PADDING),
             this.confirm
         );
+        fields.full(this.content);
+        this.content.add(fields);
     }
 
     private void pickModel()

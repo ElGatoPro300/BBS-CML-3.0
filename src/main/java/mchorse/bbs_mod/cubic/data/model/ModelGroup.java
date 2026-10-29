@@ -7,7 +7,6 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
@@ -77,12 +76,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         }
 
         /* The rotation of a group is stored in degrees (Model#applyPose, ICubicRenderer#rotateGroup) */
-        if (this.current.isModeQuaternion())
-        {
-            return this.current.createRotation();
-        }
-
-        return Matrices.toQuaternionZYXDegrees(this.current.rotate.x, this.current.rotate.y, this.current.rotate.z);
+        return this.current.createRotationDegrees();
     }
 
     @Override

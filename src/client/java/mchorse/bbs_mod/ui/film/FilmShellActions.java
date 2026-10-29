@@ -8,7 +8,6 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -173,10 +172,7 @@ public class FilmShellActions
             UIOverlay.addOverlay(context, new UIFilmPlayerSettingsOverlayPanel(this.host.getData()), 280, 0.8F);
         });
 
-        menu.action(Icons.HELP, L10n.lang("bbs.ui.film.details.button"), () ->
-        {
-            UIOverlay.addOverlay(context, new UIFilmDetailsOverlayPanel(this.host.getData()), 300, 260);
-        });
+        menu.action(Icons.HELP, UIKeys.FILM_DETAILS_BUTTON, () -> this.host.panel().openFilmProperties());
     }
 
     public UICRUDOverlayPanel createOverlayPanel()

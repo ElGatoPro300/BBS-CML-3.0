@@ -12,6 +12,17 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey TRANSFORMS_ROTATE2 = L10n.lang("bbs.ui.transforms.rotate2");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
+    public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
+    public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_WORK_LOG = L10n.lang("bbs.ui.film.work_log");
+    public static final IKey STORAGE_HELP = L10n.lang("bbs.ui.storage.help");
+    public static final IKey STORAGE_ACTIVE = L10n.lang("bbs.ui.storage.active");
+    public static final IKey STORAGE_LOCAL = L10n.lang("bbs.ui.storage.local");
+    public static final IKey STORAGE_SAVE_FAILED = L10n.lang("bbs.ui.storage.save_failed");
+
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
@@ -587,11 +598,20 @@ public class UIKeys
     public static final IKey FILM_WORKSPACE_PROPERTIES = L10n.lang("bbs.ui.film.workspace.properties");
     public static final IKey FILM_WORKSPACE_ACTORS = L10n.lang("bbs.ui.film.workspace.actors");
     public static final IKey FILM_TITLE = L10n.lang("bbs.ui.film.title");
+    public static final IKey FILM_DETAILS_TITLE = L10n.lang("bbs.ui.film.details.title");
+    public static final IKey FILM_DETAILS_BUTTON = L10n.lang("bbs.ui.film.details.button");
+    public static final IKey FILM_DETAILS_NAME = L10n.lang("bbs.ui.film.details.name");
+    public static final IKey FILM_DETAILS_CREATED = L10n.lang("bbs.ui.film.details.created");
+    public static final IKey FILM_DETAILS_STATS = L10n.lang("bbs.ui.film.details.stats");
+    public static final IKey FILM_DETAILS_DURATION = L10n.lang("bbs.ui.film.details.duration");
+    public static final IKey FILM_DETAILS_TIME_SPENT = L10n.lang("bbs.ui.film.details.time_spent");
+    public static final IKey FILM_DETAILS_DESCRIPTION = L10n.lang("bbs.ui.film.details.description");
     public static final IKey FILM_TOGGLE_LAYOUT = L10n.lang("bbs.ui.film.toggle_layout");
     public static final IKey FILM_VIDEO_RECORDING = L10n.lang("bbs.ui.film.video_recording");
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.forms.categories.add_category-description");
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.categories.add_category-title");
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_category");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_SUBCATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_subcategory");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_COMMAND = L10n.lang("bbs.ui.forms.categories.context.copy_command");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_FORM = L10n.lang("bbs.ui.forms.categories.context.copy_form");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO = L10n.lang("bbs.ui.forms.categories.context.copy_to");
@@ -1447,6 +1467,9 @@ public class UIKeys
     public static final IKey PANELS_PARTICLES = L10n.lang("bbs.ui.panels.particles");
     public static final IKey PANELS_SAVED_NOTIFICATION = L10n.lang("bbs.ui.panels.saved-notification");
     public static final IKey PANELS_UI_CREATOR = L10n.lang("bbs.ui.panels.ui_creator");
+    public static final IKey POSE_BONES_FILTER_MARKED_TOOLTIP = L10n.lang("bbs.ui.pose.bones.filter_marked_tooltip");
+    public static final IKey POSE_BONES_MARK_TOOLTIP = L10n.lang("bbs.ui.pose.bones.mark_tooltip");
+    public static final IKey POSE_BONES_EMPTY = L10n.lang("bbs.ui.pose.bones.empty");
     public static final IKey POSE_CONTEXT_APPLY = L10n.lang("bbs.ui.pose.context.apply");
     public static final IKey POSE_CONTEXT_COPY = L10n.lang("bbs.ui.pose.context.copy");
     public static final IKey POSE_CONTEXT_FIX = L10n.lang("bbs.ui.pose.context.fix");
@@ -1871,6 +1894,8 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_PRESETS_1080P = L10n.lang("bbs.ui.video_settings.presets.1080p");
     public static final IKey VIDEO_SETTINGS_PRESETS_1440P = L10n.lang("bbs.ui.video_settings.presets.1440p");
     public static final IKey VIDEO_SETTINGS_PRESETS_4K = L10n.lang("bbs.ui.video_settings.presets.4k");
+    public static final IKey VIDEO_SETTINGS_PRESETS_CINEMASCOPE_1080P = L10n.lang("bbs.ui.video_settings.presets.cinemascope_1080p");
+    public static final IKey VIDEO_SETTINGS_PRESETS_CINEMASCOPE_4K = L10n.lang("bbs.ui.video_settings.presets.cinemascope_4k");
     public static final IKey VIDEO_SETTINGS_PRESETS_720p = L10n.lang("bbs.ui.video_settings.presets.720p");
     public static final IKey VIDEO_SETTINGS_PRESETS_SHORTS_1080P = L10n.lang("bbs.ui.video_settings.presets.shorts_1080p");
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");

@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.FilmResolution;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import org.joml.Vector2i;
@@ -24,17 +26,28 @@ public final class FilmPreviewSizing
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private FilmPreviewSizing()
-    {}
+    /** Resolve film dimensions without changing the global video defaults. */
+    public static int width(Film film)
+    {
+        return film == null ? FilmResolution.normalize(BBSSettings.videoSettings.width.get())
+            : film.resolution.resolveWidth(BBSSettings.videoSettings.width.get());
+    }
 
-    /**
-     * Sets BBS fake window size to export resolution (from video settings).
-     * Use when starting record, or when entering F1 fullscreen in film panel.
-     */
+    public static int height(Film film)
+    {
+        return film == null ? FilmResolution.normalize(BBSSettings.videoSettings.height.get())
+            : film.resolution.resolveHeight(BBSSettings.videoSettings.height.get());
+    }
+
     public static void applyExportSizeToBBS()
     {
-        int w = ensureEven(Math.max(2, BBSSettings.videoSettings.width.get()));
-        int h = ensureEven(Math.max(2, BBSSettings.videoSettings.height.get()));
+        applyExportSizeToBBS(null);
+    }
+
+    public static void applyExportSizeToBBS(Film film)
+    {
+        int w = width(film);
+        int h = height(film);
 
         BBSRendering.setCustomSize(true, w, h);
     }
@@ -50,6 +63,11 @@ public final class FilmPreviewSizing
      */
     public static void applyPreviewSizeToBBS(boolean exporting, boolean cameraEditorVisible, int previewW, int previewH)
     {
+        applyPreviewSizeToBBS(null, exporting, cameraEditorVisible, previewW, previewH);
+    }
+
+    public static void applyPreviewSizeToBBS(Film film, boolean exporting, boolean cameraEditorVisible, int previewW, int previewH)
+    {
         if (exporting)
         {
             return;
@@ -61,13 +79,19 @@ public final class FilmPreviewSizing
 
         if (previewMode == MODE_EXPORT)
         {
-            w = Math.max(2, BBSSettings.videoSettings.width.get());
-            h = Math.max(2, BBSSettings.videoSettings.height.get());
+            w = width(film);
+            h = height(film);
         }
         else if (previewMode == MODE_CUSTOM)
         {
             w = Math.max(2, BBSSettings.editorPreviewCustomWidth.get());
             h = Math.max(2, BBSSettings.editorPreviewCustomHeight.get());
+            if (cameraEditorVisible && film != null && film.resolution.isConfigured())
+            {
+                Vector2i size = Vectors.resize(width(film) / (float) height(film), w, h);
+                w = size.x;
+                h = size.y;
+            }
         }
         else
         {
@@ -77,8 +101,8 @@ public final class FilmPreviewSizing
             {
                 int areaW = Math.max(2, previewW);
                 int areaH = Math.max(2, previewH);
-                int exportW = Math.max(2, BBSSettings.videoSettings.width.get());
-                int exportH = Math.max(2, BBSSettings.videoSettings.height.get());
+                int exportW = width(film);
+                int exportH = height(film);
                 Vector2i resized = Vectors.resize(exportW / (float) exportH, areaW, areaH);
 
                 w = Math.max(2, (int) (resized.x * scale));
@@ -109,4 +133,7 @@ public final class FilmPreviewSizing
     {
         return (value % 2 != 0) ? value + 1 : value;
     }
+    private FilmPreviewSizing()
+    {}
+
 }

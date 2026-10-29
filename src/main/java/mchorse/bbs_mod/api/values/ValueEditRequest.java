@@ -17,15 +17,16 @@ public final class ValueEditRequest
     public ValueEditRequest(BaseValue target, BaseType after, int flag, Origin origin)
     {
         this.target = Objects.requireNonNull(target);
-        this.before = target.toData().copy();
-        this.after = Objects.requireNonNull(after).copy();
+        BaseType previous = target.toData();
+        this.before = previous == null ? null : previous.copy();
+        this.after = after == null ? null : after.copy();
         this.flag = flag;
         this.origin = Objects.requireNonNull(origin);
     }
 
     public BaseValue target() { return this.target; }
-    public BaseType before() { return this.before.copy(); }
-    public BaseType after() { return this.after.copy(); }
+    public BaseType before() { return this.before == null ? null : this.before.copy(); }
+    public BaseType after() { return this.after == null ? null : this.after.copy(); }
     public int flag() { return this.flag; }
     public Origin origin() { return this.origin; }
 

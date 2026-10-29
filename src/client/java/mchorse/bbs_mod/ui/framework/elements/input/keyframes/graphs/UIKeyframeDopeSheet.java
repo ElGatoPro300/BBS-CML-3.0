@@ -126,9 +126,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
             y += (int) this.trackHeight;
 
-            if (element instanceof UIKeyframeGroup group && !group.collapsed)
+            if (element instanceof UIKeyframeGroup group)
             {
-                y = this.calculateLayout(group.children, y);
+                y = this.calculateLayout(group.getVisibleChildren(), y);
             }
         }
 
@@ -156,12 +156,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             int h = (int) this.trackHeight;
 
-            if (!group.collapsed)
+            for (UIKeyframeElement child : group.getVisibleChildren())
             {
-                for (UIKeyframeElement child : group.children)
-                {
-                    h += this.getElementHeight(child);
-                }
+                h += this.getElementHeight(child);
             }
 
             return h;
@@ -183,12 +180,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             if (element instanceof UIKeyframeGroup group)
             {
-                if (group.collapsed && this.containsSheet(group.children, sheet))
+                if (group.collapsed && this.containsSheet(group.children, sheet)
+                    && !this.containsSheet(group.getVisibleChildren(), sheet))
                 {
                     return true;
                 }
 
-                if (this.isInCollapsedGroup(group.children, sheet))
+                if (this.isInCollapsedGroup(group.getVisibleChildren(), sheet))
                 {
                     return true;
                 }
@@ -873,12 +871,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                     return true;
                 }
 
-                if (!group.collapsed)
+                if (this.clickElements(context, group.getVisibleChildren(), offset + 10, y + (int) this.trackHeight))
                 {
-                    if (this.clickElements(context, group.children, offset + 10, y + (int) this.trackHeight))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
             else if (element instanceof UIKeyframeSheet sheet)
@@ -1278,9 +1273,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 this.renderGroupLabel(context, area, group, offset, y, w);
             }
 
-            if (element instanceof UIKeyframeGroup group && !group.collapsed)
+            if (element instanceof UIKeyframeGroup group)
             {
-                this.renderLabels(context, group.children, offset + 10, y + (int) this.trackHeight, group.hierarchyGuides);
+                this.renderLabels(context, group.getVisibleChildren(), offset + 10, y + (int) this.trackHeight, group.hierarchyGuides);
             }
 
             y += this.getElementHeight(element);
@@ -1616,9 +1611,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 this.renderGroup(context, matrix, area, group, offset, y);
             }
 
-            if (element instanceof UIKeyframeGroup group && !group.collapsed)
+            if (element instanceof UIKeyframeGroup group)
             {
-                this.renderElements(context, matrix, area, group.children, offset + 10, y + (int) this.trackHeight);
+                this.renderElements(context, matrix, area, group.getVisibleChildren(), offset + 10, y + (int) this.trackHeight);
             }
 
             y += this.getElementHeight(element);

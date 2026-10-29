@@ -37,6 +37,7 @@ public final class FilmEditorUserActivity
 
     public void reset()
     {
+        this.lastTime = 0L;
         this.lastMouseX = Integer.MIN_VALUE;
         this.lastMouseY = Integer.MIN_VALUE;
         this.lastActivityMs = 0L;
@@ -46,6 +47,7 @@ public final class FilmEditorUserActivity
 
     public void onFilmOpened()
     {
+        this.reset();
         this.lastMouseX = Integer.MIN_VALUE;
         this.lastMouseY = Integer.MIN_VALUE;
         this.lastActivityMs = System.currentTimeMillis();
@@ -79,7 +81,7 @@ public final class FilmEditorUserActivity
 
         if (this.shouldAccumulateActiveTime(mc, context, now))
         {
-            this.timeSpentActiveAccumulator += diff;
+            this.timeSpentActiveAccumulator += Math.max(0L, Math.min(diff, 1000L));
         }
 
         /* Batch updates to once per second to avoid undo history pollution
@@ -88,7 +90,10 @@ public final class FilmEditorUserActivity
         {
             long ticks = (long) (this.timeSpentActiveAccumulator / 50);
 
-            film.timeSpentActive.set(film.timeSpentActive.get() + ticks);
+            String uuid = mc.player != null ? mc.player.getUuidAsString()
+                : mc.getSession().getUuidOrNull() == null ? "" : mc.getSession().getUuidOrNull().toString();
+            film.addWork(uuid,
+                mc.getSession().getUsername(), ticks);
             this.timeSpentActiveAccumulator -= ticks * 50;
         }
     }

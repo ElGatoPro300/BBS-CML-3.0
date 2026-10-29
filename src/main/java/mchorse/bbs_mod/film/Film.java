@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -47,10 +48,21 @@ public class Film extends ValueGroup
     public final ValueFloat xpProgress = new ValueFloat("xp_progress", 0F);
     
     public final ValueString description = new ValueString("description", "");
+    public final FilmResolution resolution = new FilmResolution();
+    /** Small PNG encoded as Base64, portable across repositories and document copies. */
+    public final ValueString thumbnail = new ValueString("thumbnail", "");
     /** UTC instant as ISO-8601 ({@link Instant#toString()}), set when the film is first created. */
     public final ValueString createdAt = new ValueString("created_at", "");
     /** Time spent editing with recent input (excludes AFK idle in the film editor). */
     public final ValueLong timeSpentActive = new ValueLong("time_spent_active", 0L);
+    public final ValueList<FilmContributor> contributors = new ValueList<>("contributors")
+    {
+        @Override
+        protected FilmContributor create(String id)
+        {
+            return new FilmContributor(id);
+        }
+    };
 
     public Film()
     {
@@ -69,8 +81,34 @@ public class Film extends ValueGroup
         this.add(this.xpProgress);
         
         this.add(this.description);
+        this.add(this.resolution);
+        this.add(this.thumbnail);
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
+        this.add(this.contributors);
+    }
+
+    public void addWork(String uuid, String name, long ticks)
+    {
+        if (ticks <= 0L)
+        {
+            return;
+        }
+        this.timeSpentActive.set(this.timeSpentActive.get() + ticks);
+        if (uuid == null || uuid.isEmpty())
+        {
+            return;
+        }
+        FilmContributor contributor = this.contributors.getList().stream()
+            .filter(entry -> entry.uuid.get().equals(uuid)).findFirst().orElse(null);
+        if (contributor == null)
+        {
+            contributor = new FilmContributor(Integer.toString(this.contributors.getList().size()));
+            contributor.uuid.set(uuid);
+            this.contributors.add(contributor);
+        }
+        contributor.name.set(name);
+        contributor.ticks.set(contributor.ticks.get() + ticks);
     }
 
     public void stampCreationTimeNow()

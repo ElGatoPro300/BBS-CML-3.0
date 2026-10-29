@@ -22,6 +22,11 @@ public class UIKeyframeGroup extends UIKeyframeElement
         super(title, 0);
     }
 
+    public List<UIKeyframeElement> getVisibleChildren()
+    {
+        return this.collapsed ? List.of() : this.children;
+    }
+
     public void add(UIKeyframeElement element)
     {
         this.children.add(element);

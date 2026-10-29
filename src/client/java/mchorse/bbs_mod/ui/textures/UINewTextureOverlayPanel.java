@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -19,6 +20,7 @@ public final class UINewTextureOverlayPanel extends UIOverlayPanel
     public UINewTextureOverlayPanel(Function<Request, Boolean> create)
     {
         super(UIKeys.TEXTURES_BROWSER_NEW_TEXTURE);
+        this.resizable(320, 160);
         UITextbox name = new UITextbox(null).filename();
         name.placeholder(UIKeys.TEXTURES_BROWSER_ENTER_TEXTURE_NAME);
         UITrackpad width = new UITrackpad();
@@ -26,7 +28,7 @@ public final class UINewTextureOverlayPanel extends UIOverlayPanel
         width.integer().limit(1, 4096, true).setValue(64);
         height.integer().limit(1, 4096, true).setValue(64);
         UIElement presets = new UIElement();
-        presets.row(4).resize().height(20);
+        presets.row(4).height(20);
 
         for (int size : new int[] {16, 32, 64, 128, 256})
         {
@@ -35,7 +37,6 @@ public final class UINewTextureOverlayPanel extends UIOverlayPanel
                 width.setValue(size);
                 height.setValue(size);
             });
-            preset.w(56);
             presets.add(preset);
         }
 
@@ -48,9 +49,10 @@ public final class UINewTextureOverlayPanel extends UIOverlayPanel
                 this.close();
             }
         });
-        this.content.column(6).vertical().stretch().padding(10);
-        this.content.add(name.h(20), presets,
+        UIScrollView fields = UI.scrollView(6, 10, name.h(20), presets,
             UI.labelRow(UIKeys.SNOWSTORM_APPEARANCE_WIDTH, width),
             UI.labelRow(UIKeys.SNOWSTORM_APPEARANCE_HEIGHT, height), apply.h(20));
+        fields.full(this.content);
+        this.content.add(fields);
     }
 }

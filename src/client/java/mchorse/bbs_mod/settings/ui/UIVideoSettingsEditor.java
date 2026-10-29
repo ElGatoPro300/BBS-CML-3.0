@@ -90,7 +90,7 @@ public class UIVideoSettingsEditor extends UIElement
         this.playSoundAfterExport = new UIToggle(UIKeys.VIDEO_SETTINGS_PLAY_SOUND_AFTER_EXPORT, (b) -> this.value.playSoundAfterExport.set(b.getValue()));
         this.playSoundAfterExport.tooltip(UIKeys.VIDEO_SETTINGS_PLAY_SOUND_AFTER_EXPORT_TOOLTIP);
 
-        UIIcon presets = this.createPresetsButton();
+        UIIcon presets = UIResolutionPresets.button(this, this::setPreset);
 
         this.add(
             UI.label(UIKeys.VIDEO_SETTINGS_ARGS),
@@ -114,25 +114,6 @@ public class UIVideoSettingsEditor extends UIElement
         );
 
         this.fill();
-    }
-
-    private UIIcon createPresetsButton()
-    {
-        UIIcon presets = new UIIcon(Icons.FILM, (b) ->
-        {
-            this.getContext().replaceContextMenu((menu) ->
-            {
-                menu.action(Icons.FILM, UIKeys.VIDEO_SETTINGS_PRESETS_720p, () -> this.setPreset(1280, 720));
-                menu.action(Icons.FILM, UIKeys.VIDEO_SETTINGS_PRESETS_1080P, () -> this.setPreset(1920, 1080));
-                menu.action(Icons.FILM, UIKeys.VIDEO_SETTINGS_PRESETS_SHORTS_1080P, () -> this.setPreset(1080, 1920));
-                menu.action(Icons.FILM, UIKeys.VIDEO_SETTINGS_PRESETS_1440P, () -> this.setPreset(2560, 1440));
-                menu.action(Icons.FILM, UIKeys.VIDEO_SETTINGS_PRESETS_4K, () -> this.setPreset(3840, 2160));
-            });
-        });
-
-        presets.tooltip(UIKeys.VIDEO_SETTINGS_RESOLUTION);
-
-        return presets;
     }
 
     private void setPreset(int w, int h)

@@ -34,6 +34,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -45,6 +46,7 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.WindowFramebuffer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.Window;
@@ -161,7 +163,7 @@ public class BBSRendering
 
     public static File getVideoFolder()
     {
-        File movies = new File(BBSMod.getSettingsFolder().getParentFile(), "movies");
+        File movies = BBSMod.getLocalPath("movies");
         String configured = BBSSettings.videoSettings.path.get();
 
         /* Java 25 treats new File("").isDirectory() as true (cwd). Skip blank paths. */
@@ -639,6 +641,20 @@ public class BBSRendering
         }
 
         BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+
+        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+    }
+
+    /** World and editor previews sample the same position, including the model-block offset. */
+    public static int resolveModelBlockLight(ModelBlockEntity entity)
+    {
+        if (entity == null || entity.getWorld() == null)
+        {
+            return LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        }
+
+        Transform transform = entity.getProperties().getTransform();
+        BlockPos pos = entity.getPos().add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 
         return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
     }

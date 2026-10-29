@@ -26,12 +26,22 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (baseValue.getPath().getLast().equals("time_spent_active"))
+        if (this.isWorkMetadata(baseValue))
         {
             return;
         }
 
         super.handlePreValues(baseValue, flag);
+    }
+
+    private boolean isWorkMetadata(BaseValue value)
+    {
+        while (value != null)
+        {
+            if (value.getId().equals("contributors") || value.getId().equals("time_spent_active")) return true;
+            value = value.getParent();
+        }
+        return false;
     }
 
     @Override

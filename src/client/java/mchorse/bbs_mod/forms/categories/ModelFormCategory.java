@@ -8,9 +8,24 @@ import mchorse.bbs_mod.ui.forms.categories.UIModelFormCategory;
 
 public class ModelFormCategory extends FormCategory
 {
+    private final String parentId;
+
     public ModelFormCategory(IKey title, ValueBoolean visibility)
     {
+        this(title, visibility, "");
+    }
+
+    public ModelFormCategory(IKey title, ValueBoolean visibility, String parentId)
+    {
         super(title, visibility);
+
+        this.parentId = parentId;
+    }
+
+    @Override
+    public String getParentId()
+    {
+        return this.parentId;
     }
 
     @Override

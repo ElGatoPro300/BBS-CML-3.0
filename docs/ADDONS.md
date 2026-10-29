@@ -183,7 +183,7 @@ Custom Values and replay channels travel through existing BBS film/form serializ
 
 These additions are available in the isolated `assemble/document-hooks` development branch for 1.21.1. API version 2 alone does **not** establish that another distribution has these experimental classes. Compile and run against the matching development artifact; they are not a declaration of complete collaborative-editor support.
 
-`FilmManager.claimDocument(id, Supplier<MapType>)` returns a `FilmDocumentOwner`. The supplier must return the canonical document's normal Value serialization, on its owning game thread. Snapshots returned to callers are copies. While claimed, ordinary save/delete/rename calls and overlapping folder mutations are refused, including paths that alias the claimed document. Claimed documents participate in exists/keys/load before the first checkpoint. Loading a claim reads a copy of its current source instead of stale disk data.
+`FilmManager.claimDocument(id, Supplier<MapType>)` returns a `FilmDocumentOwner`. The supplier must return the canonical document's normal Value serialization and be safe on the calling thread. Publish an immutable copy when the mutable authority belongs to a different thread. Snapshots returned to callers are copies. While claimed, ordinary save/delete/rename calls and overlapping folder mutations are refused, including paths that alias the claimed document. Claimed documents participate in exists/keys/load before the first checkpoint. Loading a claim reads a copy of its current source instead of stale disk data.
 
 The owner capability's `checkpoint()` writes that source via the existing storage codec and atomically replaces the destination. It returns false on failure or if the filesystem cannot perform the atomic move; it does not fall back to a destructive replacement. No caller-provided legacy save can replace the canonical document. `close()` checkpoints before releasing and throws if that fails, retaining ownership for recovery. A retired owner cannot release a newer claim. Claims are tied to the manager's current canonical root; old-world handles cannot checkpoint into a new world. The host must resolve claims before switching roots or tearing down its world. These methods do not promise fsync, a journal or distributed durability.
 
@@ -191,11 +191,38 @@ The owner capability's `checkpoint()` writes that source via the existing storag
 
 `root.bindEdits(ValueEditHandler)` returns one `ValueEditBinding` for a root Value. Keyframe-factory-backed setters, Value copy, and ValueChangeUndo data applications delegate before changing the target. A `ValueEditRequest` holds copied before/after data and LOCAL/UNDO/REDO origin; its target is the trusted in-process Value object, not an identity supplied by the network. The host translates it into its own stable protocol identifiers and validates the request. Unsupported handlers leave the target unchanged. `applyConfirmed` applies validated canonical data without local callbacks or another request. All binding access belongs to its creating thread; reentrant requests are refused. Closing is idempotent and cannot detach a replacement binding.
 
+The before/after data may be `null` for native optional Values such as an empty `ValueForm`.
+Requests preserve that absent-value representation; `applyConfirmed(target, null)` delegates it to
+the native Value and restores the previous nullable data if application fails. Non-null data remains
+defensively copied. Handlers must validate whether null is supported by their own target schema.
+
 Film panel undo/redo and data-panel forceSave delegate to an active binding rather than consuming the local undo stack or saving a full client copy. No-op captures do not add local undo entries. `FilmEditorDocumentEvent(panel, previous, current)` reports replacement of a panel's Film instance after fill; hiding a panel does not dispatch it. Disconnect/world lifecycle remains the addon's responsibility.
 
 Coverage is deliberately incomplete: raw `fromData`, structural list mutation and custom Values that bypass these setters are not universally intercepted. An addon must not enable a complete shared editor based only on these hooks. The initial Assemble adapter allows only explicitly mapped ValueString properties; other scalar proposals are refused. UI save-state presentation, durable acknowledgements, structural editing and network session policy remain separate work.
 
 ## Executable example and verification
+
+### Native menu and transient-document extensions (1.21.1 beta-4)
+
+`UIDashboard.registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)`
+registers an addon-owned menu in the native menubar. IDs are unique within a dashboard. Labels are resolved
+through `IKey`; the visibility predicate is reevaluated when the bar resizes or the active panel changes.
+The builder populates the existing context-menu system, retaining native dismissal and submenu behavior.
+Register after dashboard creation on the client thread. This extension requires the matching beta-4 core;
+Addon API version 2 by itself does not imply its availability.
+
+`UIDataDashboardPanel.openTransientDocument(T document)` opens an in-memory document in its own native tab.
+The exact same object reuses its tab. Other tabs remain intact. The transient tab does not load/save its
+identity through the server repository or add it to the recent-project trail. A live edit binding still
+receives save requests. Picking a repository document clears the transient binding; closing the last tab
+clears its reference. An outstanding repository load cannot replace a newer transient document.
+The addon remains responsible for session membership, draft recovery and edit-binding lifecycle.
+
+The Assemble document owner publishes copied immutable snapshots for its `claimDocument` supplier.
+Repository reads may execute on a different thread from the mutable authority. Such suppliers must be
+safe on the calling thread; publication does not permit direct cross-thread mutation or calls to the
+authority's guarded `fullSnapshot()`. Returned copies never expose the published map to mutation.
+
 
 See the reusable [addon template](../tools/templates/addon/README.md). It registers a model form and its own property, a camera clip/editor, a form panel, a form section, a JAR model/resource, translations and two related replay tracks.
 

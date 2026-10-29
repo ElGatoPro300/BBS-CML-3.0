@@ -32,6 +32,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** GameRenderer-owned lifetime; a scope carries the root's style through all attached forms. */
 public final class ModelOutlineRenderer implements AutoCloseable
@@ -48,6 +49,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private Group active;
     private boolean worldFrame;
     private boolean capturing;
+    private int targetDepth;
 
     public static ModelOutlineRenderer get()
     {
@@ -103,7 +105,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return new Scope(previous, null);
         }
 
-        boolean inWorld = this.worldFrame && !ui && !offscreen;
+        boolean inWorld = this.worldFrame && !ui && !offscreen && this.targetDepth == 0;
         OutlineView view;
         OutlineView local = null;
 
@@ -140,6 +142,25 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
 
         return entries;
+    }
+
+    /** Captures nested forms in their own target, before its texture returns to the parent view. */
+    public void renderTarget(Runnable render)
+    {
+        Group previous = this.active;
+
+        this.active = null;
+        this.targetDepth++;
+
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            this.targetDepth--;
+            this.active = previous;
+        }
     }
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
@@ -241,6 +262,33 @@ public final class ModelOutlineRenderer implements AutoCloseable
             if (entry.layers)
             {
                 this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+
+                return;
+            }
+        }
+    }
+
+    /** The same, with the geometry built only when the capture runs (a draw that is deferred or skipped never builds it). */
+    public void captureLayer(Supplier<BuiltBuffer> geometry)
+    {
+        Group group = this.active;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        for (Entry entry : group.entries)
+        {
+            if (entry.layers)
+            {
+                this.capture(group, entry, () ->
+                {
+                    try (BuiltBuffer buffer = geometry.get())
+                    {
+                        this.layers.draw(buffer, BBSShaders.getOutlineMask());
+                    }
+                });
 
                 return;
             }

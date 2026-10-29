@@ -67,7 +67,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             {
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
-                this.poseEditor.setPose(keyframe.getValue(), "");
+                this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
                 this.poseEditor.fillGroups(bones, false);
                 this.poseEditor.color.setVisible(false);
                 this.poseEditor.lighting.setVisible(false);
@@ -96,9 +96,15 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         if (this.getFlex().getW() > 240)
         {
-            this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
+            int headerHeight = this.scroll.getChildren(UIElement.class).getFirst().getFlex().getH();
+            int padding = Math.max(UIConstants.SCROLL_PADDING, 4);
+            int availableHeight = this.getFlex().getH() - headerHeight - UIConstants.MARGIN - padding * 2;
+
+            int bodyHeight = Math.max(UIConstants.LIST_ITEM_HEIGHT + 20, availableHeight);
+
+            this.poseEditor.groupsSearch.h(bodyHeight);
             this.poseEditor.add(UI.row(
-                UI.column(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform),
+                UI.scrollView(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform).h(bodyHeight),
                 this.poseEditor.groupsSearch
             ));
         }
@@ -268,6 +274,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.translate.set(0F, 0F, 0F);
                 poseT.scale.set(1F, 1F, 1F);
                 poseT.resetRotation();
+                poseT.rotate2.zero();
             });
             this.refillTransform();
         }
@@ -356,6 +363,12 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.y += dy;
                 poseT.scale.z += dz;
             });
+        }
+
+        @Override
+        protected void editSecondaryRotation(Consumer<Transform> edit)
+        {
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), edit::accept);
         }
 
         @Override

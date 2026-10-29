@@ -1,0 +1,256 @@
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.Subscribe;
+import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.animation.Animations;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.resources.Pixels;
+
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+
+import net.minecraft.client.gl.SimpleFramebuffer;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.util.math.MatrixStack;
+
+import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.stb.STBImageWrite;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Real form draws verify both sides of a nested framebuffer boundary. */
+public final class FramebufferOutlineClientCheck implements BBSAddonMod
+{
+    private static final String MODEL = "__framebuffer_outline_check";
+    private static final Link TEXTURE = Link.bbs(MODEL + ".png");
+    private boolean tested;
+
+    private static void require(boolean value, String message)
+    {
+        if (!value)
+        {
+            throw new AssertionError(message);
+        }
+    }
+
+    private static FramebufferForm wrap(Form child, int width, int height)
+    {
+        FramebufferForm form = new FramebufferForm();
+        form.width.set(width);
+        form.height.set(height);
+        form.scale.set(1F);
+        BodyPart part = new BodyPart("");
+        part.setForm(child);
+        form.parts.addBodyPart(part);
+        return form;
+    }
+
+    private static ModelForm style(boolean enabled, int color)
+    {
+        ModelForm form = new ModelForm();
+        form.outline.set(enabled);
+        form.outlineColor.set(new Color().set(color));
+        form.outlineThickness.set(4F);
+        return form;
+    }
+
+    private static int[] draw(boolean parent, boolean inner, boolean nested, boolean world, String suffix) throws Exception
+    {
+        ModelForm model = style(inner, 0xFFFF0000);
+        model.model.set(MODEL);
+        model.lighting.set(0F);
+        FramebufferForm form = wrap(model, 192, 128);
+        if (nested)
+        {
+            form = wrap(form, 128, 192);
+        }
+        SimpleFramebuffer target = new SimpleFramebuffer(256, 256, true, false);
+        ModelOutlineRenderer outlines = ModelOutlineRenderer.get();
+        try
+        {
+            target.setClearColor(0F, 0F, 0F, 0F);
+            target.clear(false);
+            target.beginWrite(true);
+            RenderSystem.disableScissor();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableCull();
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.setShaderFogStart(1000F);
+            RenderSystem.setShaderFogEnd(2000F);
+            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, 1F));
+            if (world)
+            {
+                outlines.beginWorld();
+            }
+            try (ModelOutlineRenderer.Scope scope = outlines.begin(style(parent, 0xFFFFFFFF), !world, false))
+            {
+                FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new MatrixStack(), 0xF000F0, OverlayTexture.DEFAULT_UV, 0F);
+                context.ui = !world;
+                context.stack.translate(0.25F, 0F, 0F);
+                FormUtilsClient.render(form, context);
+            }
+            if (world)
+            {
+                outlines.finishWorld();
+            }
+            require(GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.fbo, "Framebuffer binding leaked");
+            ByteBuffer pixels = BufferUtils.createByteBuffer(256 * 256 * 4);
+            GL11.glReadPixels(0, 0, 256, 256, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+            int[] counts = new int[3];
+            for (int i = 0; i < 256 * 256; i++)
+            {
+                int r = Byte.toUnsignedInt(pixels.get(i * 4));
+                int g = Byte.toUnsignedInt(pixels.get(i * 4 + 1));
+                int b = Byte.toUnsignedInt(pixels.get(i * 4 + 2));
+                int a = Byte.toUnsignedInt(pixels.get(i * 4 + 3));
+                if (a < 30)
+                {
+                    continue;
+                }
+                require(i % 256 > 100 && i % 256 < 220 && i / 256 > 75 && i / 256 < 181,
+                    "Outline escaped the projected opaque content");
+                if (r > 200 && g > 200 && b > 200) counts[0]++;
+                if (r > 100 && g < 40 && b < 40) counts[1]++;
+                if (g > 80 && b > 80 && r < 40) counts[2]++;
+            }
+            Path path = Path.of("../build/framebuffer-outline-check/" + parent + "-" + inner + "-" + nested + "-" + world + suffix + ".png");
+            Files.createDirectories(path.getParent());
+            STBImageWrite.stbi_write_png(path.toString(), 256, 256, 4, pixels, 256 * 4);
+            require(counts[2] > 50, "Missing framebuffer content");
+            require(parent ? counts[0] > 20 : counts[0] == 0, "Parent outline: " + counts[0]);
+            require(inner ? counts[1] > 10 : counts[1] == 0, "Internal outline: " + counts[1]);
+            require(GL11.glGetError() == GL11.GL_NO_ERROR, "OpenGL error");
+            return counts;
+        }
+        finally
+        {
+            target.delete();
+        }
+    }
+
+    private static void check(String suffix) throws Exception
+    {
+        for (boolean world : new boolean[] {false, true})
+        {
+            for (boolean nested : new boolean[] {false, true})
+            {
+                draw(false, false, nested, world, suffix);
+                draw(true, false, nested, world, suffix);
+                draw(false, true, nested, world, suffix);
+                draw(true, true, nested, world, suffix);
+            }
+        }
+        System.out.println("PASS: framebuffer parent/internal outlines, nested targets and world/UI scopes " + suffix);
+    }
+
+    @Subscribe
+    public void ready(BBSClientReadyEvent event)
+    {
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterRender(screen).register((current, draw, x, y, delta) ->
+        {
+            if (this.tested || client.getOverlay() != null)
+            {
+                return;
+            }
+            this.tested = true;
+            boolean enabled = Iris.getIrisConfig().areShadersEnabled();
+            String pack = Iris.getIrisConfig().getShaderPackName().orElse(null);
+            Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+            VertexSorter sorter = RenderSystem.getVertexSorting();
+            RenderSystem.getModelViewStack().pushMatrix();
+            RenderSystem.getModelViewStack().identity();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, -1F, 1F, -500F, 500F), VertexSorter.BY_Z);
+            Texture texture = null;
+            ModelInstance instance = null;
+            try
+            {
+                BBSModClient.getTextures().getError();
+                Pixels pixels = Pixels.fromSize(16, 16);
+                try
+                {
+                    for (int px = 0; px < 16; px++)
+                    {
+                        for (int py = 0; py < 16; py++)
+                        {
+                            boolean opaque = px >= 4 && px < 12 && py >= 4 && py < 12;
+
+                            pixels.setColor(px, py, new Color().set(opaque ? 0xFF00FFFF : 0x00000000));
+                        }
+                    }
+                    pixels.rewindBuffer();
+                    texture = new Texture();
+                    GlStateManager._bindTexture(texture.id);
+                    texture.setFilter(GL11.GL_NEAREST);
+                    texture.uploadTexture(pixels);
+                    BBSModClient.getTextures().textures.put(TEXTURE, texture);
+                }
+                finally
+                {
+                    pixels.delete();
+                }
+                MolangParser parser = new MolangParser();
+                String source = "{\"texture_size\":[16,16],\"parts\":[{\"name\":\"test\",\"shapes\":[{\"type\":\"plane\",\"from\":[-6,-6,0],\"to\":[6,6,0]}]}]}";
+                instance = new ModelInstance(MODEL, MineimatorModelReader.read(source.getBytes(StandardCharsets.UTF_8), parser, null).model(), new Animations(parser), TEXTURE);
+                instance.culling = false;
+                BBSModClient.getModels().models.put(MODEL, instance);
+                Iris.getIrisConfig().setShadersEnabled(false);
+                Iris.getPipelineManager().destroyPipeline();
+                check("-plain");
+                Iris.getIrisConfig().setShaderPackName("ComplementaryReimagined_r5.9.3.zip");
+                Iris.getIrisConfig().setShadersEnabled(true);
+                Iris.loadShaderpack();
+                Iris.getPipelineManager().preparePipeline(new NamespacedId("minecraft", "overworld"));
+                require(Iris.getCurrentPack().isPresent() && !Iris.isFallback(), "Shader pipeline unavailable");
+                check("-shaders");
+            }
+            catch (Throwable error)
+            {
+                System.err.println("FAIL: framebuffer outline regression");
+                error.printStackTrace();
+            }
+            finally
+            {
+                BBSModClient.getModels().models.remove(MODEL);
+                BBSModClient.getTextures().textures.remove(TEXTURE);
+                if (instance != null) instance.delete();
+                if (texture != null) texture.delete();
+                Iris.getIrisConfig().setShaderPackName(pack);
+                Iris.getIrisConfig().setShadersEnabled(enabled);
+                RenderSystem.getModelViewStack().popMatrix();
+                RenderSystem.applyModelViewMatrix();
+                RenderSystem.setProjectionMatrix(projection, sorter);
+                client.getFramebuffer().beginWrite(true);
+                client.scheduleStop();
+            }
+        }));
+    }
+}

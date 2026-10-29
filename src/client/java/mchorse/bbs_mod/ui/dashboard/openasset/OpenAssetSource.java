@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.DataPath;
+import mchorse.bbs_mod.utils.repos.IRepository;
 
 import java.io.File;
 import java.util.Collection;
@@ -16,6 +18,11 @@ import java.util.function.Consumer;
  */
 public interface OpenAssetSource
 {
+    default IRepository<? extends ValueGroup> thumbnailRepository()
+    {
+        return null;
+    }
+
     void requestNames(Consumer<Collection<String>> consumer);
 
     void open(String path);
