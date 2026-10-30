@@ -1,0 +1,154 @@
+package mchorse.bbs_mod.ui.news;
+
+import mchorse.bbs_mod.news.NewsArticle;
+import mchorse.bbs_mod.news.NewsCatalog;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Iterator;
+import java.util.List;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+
+/** Bounded HTTP and disk cache. Called exclusively on background workers. */
+final class NewsSource
+{
+    private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
+    private final Path folder;
+
+    private static byte[] download(String url, int limit) throws IOException
+    {
+        URI uri = URI.create(url);
+
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !"raw.githubusercontent.com".equalsIgnoreCase(uri.getHost()))
+        {
+            throw new IOException("Unsupported news source");
+        }
+
+        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+        connection.setConnectTimeout(5000);
+        connection.setReadTimeout(5000);
+        connection.setInstanceFollowRedirects(false);
+        connection.setRequestProperty("User-Agent", "BBS-CML/3.0");
+
+        try
+        {
+            if (connection.getResponseCode() != 200 || connection.getContentLengthLong() > limit)
+            {
+                throw new IOException("News HTTP status " + connection.getResponseCode());
+            }
+
+            try (InputStream input = connection.getInputStream())
+            {
+                byte[] bytes = input.readNBytes(limit + 1);
+
+                if (bytes.length > limit)
+                {
+                    throw new IOException("News response exceeds byte limit");
+                }
+
+                return bytes;
+            }
+        }
+        finally
+        {
+            connection.disconnect();
+        }
+    }
+
+    private static void write(Path file, byte[] bytes) throws IOException
+    {
+        Files.createDirectories(file.getParent());
+        Path temporary = Files.createTempFile(file.getParent(), "news-", ".tmp");
+
+        try
+        {
+            Files.write(temporary, bytes);
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+        finally
+        {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    NewsSource(Path folder)
+    {
+        this.folder = folder;
+    }
+
+    List<NewsArticle> read(String language, boolean online) throws IOException
+    {
+        String suffix = language.isEmpty() ? "" : "." + language;
+        Path cache = this.folder.resolve("feed" + suffix + ".json");
+
+        if (online)
+        {
+            byte[] bytes = download(BASE + suffix + ".json", 2 * 1024 * 1024);
+            List<NewsArticle> entries = NewsCatalog.parse(new String(bytes, StandardCharsets.UTF_8));
+
+            write(cache, bytes);
+
+            return entries;
+        }
+
+        return Files.isRegularFile(cache) && Files.size(cache) <= 2 * 1024 * 1024
+            ? NewsCatalog.parse(Files.readString(cache)) : List.of();
+    }
+
+    Path image(String url) throws Exception
+    {
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            .digest(url.getBytes(StandardCharsets.UTF_8)));
+        Path file = this.folder.resolve(hash + ".png");
+
+        if (Files.isRegularFile(file))
+        {
+            return file;
+        }
+
+        byte[] bytes = download(url, 8 * 1024 * 1024);
+
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes)))
+        {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+
+            if (!readers.hasNext())
+            {
+                throw new IOException("Unsupported news image");
+            }
+
+            ImageReader reader = readers.next();
+
+            try
+            {
+                reader.setInput(input);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+
+                if (!reader.getFormatName().equalsIgnoreCase("png") || pixels > 16_000_000L)
+                {
+                    throw new IOException("News image exceeds texture limits");
+                }
+            }
+            finally
+            {
+                reader.dispose();
+            }
+        }
+
+        write(file, bytes);
+
+        return file;
+    }
+}

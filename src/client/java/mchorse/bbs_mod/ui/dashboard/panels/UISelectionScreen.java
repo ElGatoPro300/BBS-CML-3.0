@@ -13,12 +13,14 @@ import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionBannerHost;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCardChrome;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudController;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudHost;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionHomeLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionListingView;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.news.UIHomeNews;
 import mchorse.bbs_mod.ui.utils.Banners;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -78,7 +80,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         /* Actions down the left, recent files filling the rest */
         this.actions = new UIScrollView();
-        this.actions.relative(this.card).xy(0, SelectionLayout.BANNER_H).w(SelectionLayout.ACTIONS_W).h(1F, -SelectionLayout.BANNER_H);
+        this.actions.relative(this.card).xy(0, SelectionLayout.BANNER_H).w(SelectionLayout.ACTIONS_W)
+            .h(1F, -SelectionLayout.BANNER_H - SelectionLayout.ROW_H - SelectionLayout.HEADER_MARGIN);
         this.actions.column(0).scroll().vertical().stretch().height(SelectionLayout.ROW_H);
 
         this.recent = new UIElement();
@@ -88,12 +91,18 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.listing.mount(this.recent, this.chrome::paintSurface, () -> this.actions.area.ex());
         SelectionActionsColumn.mount(this.actions, this);
 
+        UIHomeNews news = new UIHomeNews(panel.dashboard);
+        news.relative(this.card).x(0).y(1F, -SelectionLayout.ROW_H - SelectionLayout.HEADER_MARGIN)
+            .w(SelectionLayout.ACTIONS_W).h(SelectionLayout.ROW_H);
+
         this.banner.add(new UIRenderable((ctx) -> this.bannerHost.render(ctx, this.banner.area)));
         this.card.add(new UIRenderable((ctx) -> this.chrome.renderCard(ctx, this.card.area)),
             this.banner, new UIRenderable((ctx) -> this.chrome.renderColumns(ctx, this.card.area, this.actions)),
-            this.actions, this.recent,
+            this.actions, this.recent, news,
             new UIRenderable((ctx) -> this.bannerHost.renderEdge(ctx, this.banner.area)));
-        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), this.card);
+        SelectionHomeLayout home = new SelectionHomeLayout(this.card);
+        home.full(this);
+        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), home);
     }
 
     /* ------------------------------------------------------------------ */

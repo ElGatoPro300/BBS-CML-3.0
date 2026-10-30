@@ -33,6 +33,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
+import mchorse.bbs_mod.ui.news.NewsService;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
@@ -61,6 +62,8 @@ import java.util.function.Consumer;
 
 public class UIDashboard extends UIBaseMenu
 {
+    private final NewsService news = new NewsService();
+
     private UIDashboardPanels panels;
 
     private UIMenuBar menuBar;
@@ -141,6 +144,11 @@ public class UIDashboard extends UIBaseMenu
         welcome.full(this.overlay);
         this.overlay.add(welcome);
         this.overlay.resize();
+    }
+
+    public NewsService news()
+    {
+        return this.news;
     }
 
     private void showAnnoyingPopups()

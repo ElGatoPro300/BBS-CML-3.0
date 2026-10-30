@@ -43,6 +43,7 @@ public class BBSSettings {
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
+    public static ValueStringKeys readNews;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
 	public static ValueInt settingsWindowWidth;
@@ -444,6 +445,9 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+        readNews = new ValueStringKeys("read_news");
+        readNews.invisible();
+        builder.register(readNews);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override

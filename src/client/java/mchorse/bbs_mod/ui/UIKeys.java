@@ -12,6 +12,9 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey NEWS_TITLE = L10n.lang("bbs.ui.news.title");
+    public static final IKey NEWS_READ = L10n.lang("bbs.ui.news.read");
+    public static final IKey NEWS_ALL = L10n.lang("bbs.ui.news.all");
     public static final IKey TRANSFORMS_ROTATE2 = L10n.lang("bbs.ui.transforms.rotate2");
     public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
