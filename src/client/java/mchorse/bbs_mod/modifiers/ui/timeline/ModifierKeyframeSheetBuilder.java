@@ -196,7 +196,7 @@ public final class ModifierKeyframeSheetBuilder
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
             || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), true
+                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !type.hasPoseTracks()
             );
 
         /* Folded or not, the parent row is the package channel (enabled). */
@@ -240,6 +240,11 @@ public final class ModifierKeyframeSheetBuilder
             {
                 group.add(child);
             }
+        }
+
+        if (type != null && type.hasPoseTracks())
+        {
+            ModifierPoseTrackSheets.append(group, modInstance, maps, color, layout, form);
         }
 
         if (modInstance instanceof VariablesModifier variablesModifier)

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
@@ -80,6 +81,23 @@ public final class ModifierLimbTreeFiller
         boolean listBones
     )
     {
+        fillNode(list, nodeForm, prefix, targets, resolved, showHidden, listBones, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF);
+    }
+
+    /**
+     * @param selfLabel the name of the first row, the base of the form (a type whose targets are tracks calls it its own way)
+     */
+    public static void fillNode(
+        UIBoneTreeList list,
+        Form nodeForm,
+        String prefix,
+        Set<String> targets,
+        Set<String> resolved,
+        boolean showHidden,
+        boolean listBones,
+        IKey selfLabel
+    )
+    {
         list.beginCustomFill();
 
         Set<String> shown = new HashSet<>();
@@ -88,7 +106,7 @@ public final class ModifierLimbTreeFiller
         {
             String selfId = prefix + LimbTarget.SELF_SEGMENT;
 
-            list.addCustomRow(selfId, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF.get(), 0, 0, false);
+            list.addCustomRow(selfId, selfLabel.get(), 0, 0, false);
             shown.add(selfId);
 
             ModelInstance instance = listBones ? modelOf(nodeForm) : null;

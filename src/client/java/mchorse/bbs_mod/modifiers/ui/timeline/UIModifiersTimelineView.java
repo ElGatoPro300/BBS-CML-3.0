@@ -1453,7 +1453,8 @@ public class UIModifiersTimelineView extends UIElement
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
-        boolean factoryOnly = expandedChild || companionWeight || phaseExtra;
+        boolean poseTrack = sheet != null && ModifierKeyframePaths.isPoseTrackPath(sheet.id);
+        boolean factoryOnly = expandedChild || companionWeight || phaseExtra || poseTrack;
 
         if (factory == null)
         {
@@ -2279,6 +2280,14 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
+        if (ModifierKeyframePaths.isPoseTrackPath(sheet.id))
+        {
+            /* A pose track stands on its own: no parent key at that tick, no column to keep in step */
+            this.host.onModified();
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;
@@ -2351,6 +2360,7 @@ public class UIModifiersTimelineView extends UIElement
             && !ModifierKeyframePaths.isScopePath(sheet.id)
             && !ModifierKeyframePaths.isTargetPath(sheet.id)
             && !ModifierKeyframePaths.isReplayPath(sheet.id)
+            && !ModifierKeyframePaths.isPoseTrackPath(sheet.id)
             && !ModifierKeyframePaths.isFloatCompanionPath(sheet.id);
     }
 

@@ -218,6 +218,15 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type is made of keyed tracks per bone and per form (an Overlay Pose): the timeline lists them under the
+     * modifier and opens its group by default. Default: no.
+     */
+    public default boolean hasPoseTracks()
+    {
+        return false;
+    }
+
+    /**
      * Whether, in the Limb scope, this type has nothing to act on in a form with no limbs or body parts, which the inspector says in a
      * notice (the scope can be chosen all the same). Default: no.
      */

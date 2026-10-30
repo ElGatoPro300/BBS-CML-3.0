@@ -108,6 +108,20 @@ Not a generator, so it has no instance variables of its own: its **parameters** 
 
 The set of **Limbs** (in the Limb scope: the `self` target of the form, `bp/<id>/self` for a body part) is a target as well; type those ids in the Limbs box of the rule. Each copy of a Trail reads the rules for its own instance, on either side of the Trail (section 6, example 8).
 
+### Overlay Pose
+
+Not a generator. The pose itself is keyed in tracks under the modifier (the Pose base of each form and one track per bone), so its targets are the intensity and a family of **per-bone values**, written by a rule on top of what the track of that bone gives.
+
+| Variable | Default | Description |
+|---|---|---|
+| `envelope` | 1 | Intensity of the whole overlay, 0 to 1. |
+| `enabled` | 1 | Whether the overlay applies. |
+| `limb.<bone>.translate_x`, `_y`, `_z` | 0 | Movement of the bone added to its track (pose editor units). |
+| `limb.<bone>.rotate_x`, `_y`, `_z` | 0 | Rotation of the bone, in degrees. |
+| `limb.<bone>.scale_x`, `_y`, `_z` | 1 | Scale of an overlay: 1 changes nothing. |
+
+The bones are picked in the *Limbs* group of the target picker. A bone with no track still moves when a rule writes one of its channels. In the Limb scope (called **Tracks** for this modifier) the ticked rows decide which bones, and the Pose base, take part; a rule on the set (`targets`) can bring more in for some copies.
+
 ### Variables
 
 The Variables modifier exposes no instance variables; its declared variables are the ones the user creates.

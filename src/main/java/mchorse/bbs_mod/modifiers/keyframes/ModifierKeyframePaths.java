@@ -13,6 +13,8 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/phase} — Shake general phase</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/limb/&lt;targetId&gt;} — Limb extra ({@code targetId} is a canonical {@code LimbTarget} id)</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/bindings/&lt;id&gt;[/bones/&lt;bone&gt;]} — Replay extra</li>
+ *   <li>{@code instances/<instanceId>/<bank>/pose/&lt;targetId&gt;} — track of an Overlay Pose ({@code targetId} is a canonical
+ *       {@code LimbTarget} id: a bone, or {@code self} for the whole pose of a form)</li>
  *   <li>{@code instances/<instanceId>/<bank>/<param>/limb/…} and {@code …/<param>/bindings/…} — the same
  *       per-target tracks for any param the type declares (see {@code IModifierType#getPerTargetParams});
  *       {@code phase} is the Shake case</li>
@@ -35,6 +37,7 @@ public final class ModifierKeyframePaths
     private static final String PHASE_SEGMENT = "phase";
     private static final String BINDINGS_SEGMENT = "bindings";
     private static final String VAR_SEGMENT = "var";
+    private static final String POSE_SEGMENT = "pose";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
     public static final String SCOPE_REPLAY = "replay";
@@ -481,7 +484,40 @@ public final class ModifierKeyframePaths
     {
         return MASK_SEGMENT.equals(segment) || SCOPE_SEGMENT.equals(segment)
             || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment)
-            || VAR_SEGMENT.equals(segment);
+            || VAR_SEGMENT.equals(segment) || POSE_SEGMENT.equals(segment);
+    }
+
+    /**
+     * Track of an Overlay Pose: {@code …/pose/&lt;targetId&gt;} where {@code targetId} is a canonical {@code LimbTarget} id
+     * (e.g. {@code limb/head}, {@code bp/3/limb/arm}, {@code self}).
+     */
+    public static String poseTrackPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    {
+        if (limbPath == null || limbPath.isEmpty())
+        {
+            return "";
+        }
+
+        return path(instanceId, bank, POSE_SEGMENT + SEPARATOR + limbPath);
+    }
+
+    /** Relative param: {@code pose/&lt;targetId&gt;}. */
+    public static String poseTrackParam(String limbPath)
+    {
+        return limbPath == null || limbPath.isEmpty() ? "" : POSE_SEGMENT + SEPARATOR + limbPath;
+    }
+
+    public static boolean isPoseTrackPath(String path)
+    {
+        String relative = extractParamId(path);
+
+        return relative.startsWith(POSE_SEGMENT + SEPARATOR) && relative.length() > POSE_SEGMENT.length() + 1;
+    }
+
+    /** Canonical target id of a {@code pose/<targetId>} channel, or an empty string. */
+    public static String extractPoseTrackTarget(String path)
+    {
+        return isPoseTrackPath(path) ? extractParamId(path).substring(POSE_SEGMENT.length() + 1) : "";
     }
 
     /**

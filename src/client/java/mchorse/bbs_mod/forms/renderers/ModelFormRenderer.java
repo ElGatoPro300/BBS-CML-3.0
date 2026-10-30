@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
@@ -35,9 +36,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -255,52 +254,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private void applyPose(Pose targetPose, Pose pose)
     {
-        for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
-        {
-            PoseTransform poseTransform = targetPose.get(entry.getKey());
-            PoseTransform value = entry.getValue();
-            if (value.texture != null) poseTransform.copyTexture(value);
-
-            if (value.fix != 0)
-            {
-                poseTransform.translate.lerp(value.translate, value.fix);
-                poseTransform.scale.lerp(value.scale, value.fix);
-                poseTransform.lerpRotation(value, value.fix);
-            }
-            else
-            {
-                poseTransform.translate.add(value.translate);
-                poseTransform.scale.add(value.scale).sub(1, 1, 1);
-                poseTransform.addRotation(value);
-            }
-
-            this.applyAppearance(poseTransform, value);
-        }
-    }
-
-    /**
-     * What an overlay bone does besides moving it, as the overlays of 2.2 do: with a fix the colour and the lighting move towards the
-     * ones of the overlay by that weight, without it the colour multiplies and the lighting adds.
-     */
-    private void applyAppearance(PoseTransform target, PoseTransform value)
-    {
-        if (value.fix != 0)
-        {
-            target.color.r = Lerps.lerp(target.color.r, value.color.r, value.fix);
-            target.color.g = Lerps.lerp(target.color.g, value.color.g, value.fix);
-            target.color.b = Lerps.lerp(target.color.b, value.color.b, value.fix);
-            target.color.a = Lerps.lerp(target.color.a, value.color.a, value.fix);
-            target.lighting = Lerps.lerp(target.lighting, value.lighting, value.fix);
-            target.noshadingOpacity = value.fix >= 0.5F ? value.noshadingOpacity : target.noshadingOpacity;
-            target.armorOpacity = value.fix >= 0.5F ? value.armorOpacity : target.armorOpacity;
-        }
-        else
-        {
-            target.color.mul(value.color);
-            target.lighting += value.lighting;
-            target.noshadingOpacity |= value.noshadingOpacity;
-            target.armorOpacity |= value.armorOpacity;
-        }
+        OverlayMath.addPose(targetPose, pose);
     }
 
     public void resetAnimator()

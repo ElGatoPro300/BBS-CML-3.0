@@ -259,6 +259,7 @@ public abstract class UIModifierPanel extends UIElement
      */
     protected final void mountLayout()
     {
+        this.limbSection.title(this.limbSectionTitle());
         this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
         if (this.usesTargetChrome())
@@ -1685,7 +1686,8 @@ public abstract class UIModifierPanel extends UIElement
                 targets,
                 ModifierLimbTreeFiller.resolveTree(this.form),
                 this.showHiddenBones,
-                this.listsBones()
+                this.listsBones(),
+                this.limbSelfLabel()
             );
             this.applySinkBoneChecks();
             this.restoreBoneListScroll(listScroll);
@@ -1871,9 +1873,27 @@ public abstract class UIModifierPanel extends UIElement
 
         if (scope == ModifierScope.LIMB)
         {
-            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
+            return this.limbScopeLabel();
         }
 
         return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
+    }
+
+    /** The name of the Limb scope on its button and over its list; a type whose targets are not limbs (tracks) says its own. */
+    protected IKey limbScopeLabel()
+    {
+        return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
+    }
+
+    /** The title of the foldable section that holds the list of the Limb scope. */
+    private IKey limbSectionTitle()
+    {
+        return this.limbScopeLabel() == UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB ? UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS : this.limbScopeLabel();
+    }
+
+    /** The name of the first row of the list of the Limb scope, the base of each form. */
+    protected IKey limbSelfLabel()
+    {
+        return UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF;
     }
 }
