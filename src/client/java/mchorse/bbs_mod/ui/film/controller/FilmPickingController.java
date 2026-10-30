@@ -15,6 +15,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.PoseBoneHierarchy;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -380,7 +381,7 @@ public class FilmPickingController implements GizmoViewport
 
             if (!pair.b.isEmpty())
             {
-                label += " - " + pair.b;
+                label += " - " + PoseBoneHierarchy.shortName(pair.a, pair.b);
             }
 
             context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);

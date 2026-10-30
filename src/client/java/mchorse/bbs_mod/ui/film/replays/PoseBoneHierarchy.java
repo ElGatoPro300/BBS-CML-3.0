@@ -28,6 +28,17 @@ public final class PoseBoneHierarchy
     private PoseBoneHierarchy()
     {}
 
+    /**
+     * @return the name a bone shows under its parent: a mob names its bones by the whole path ({@code body.head.reins}) and shows the
+     *         last part, since the tree already says where it hangs; the bones of a model keep their name
+     */
+    public static String shortName(Form form, String bone)
+    {
+        int dot = bone.lastIndexOf('.');
+
+        return form instanceof MobForm && dot >= 0 && dot < bone.length() - 1 ? bone.substring(dot + 1) : bone;
+    }
+
     /** @return the colour of the tracks of the bones of the {@code index}th parent: the hues go round, as the bone tracks of a replay do */
     public static int trackColor(int index)
     {

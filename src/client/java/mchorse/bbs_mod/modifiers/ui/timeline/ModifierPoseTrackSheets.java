@@ -248,7 +248,7 @@ final class ModifierPoseTrackSheets
         boolean base = OverlayPoseTracks.isBase(id);
         KeyframeChannel channel = maps.getOrCreate(path, OverlayPoseTracks.factoryOf(id));
         LimbTarget target = LimbTarget.parse(id);
-        IKey title = base ? UIKeys.FORMS_EDITORS_MODIFIERS_POSE_BASE : IKey.constant(target.getBone());
+        IKey title = base ? UIKeys.FORMS_EDITORS_MODIFIERS_POSE_BASE : IKey.constant(PoseBoneHierarchy.shortName(node, target.getBone()));
 
         /*
          * The value that tells the editor which form the track is about (its bones, whether it is a mob), and a neutral one for the
