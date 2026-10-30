@@ -68,10 +68,9 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
                 this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
-                this.poseEditor.fillGroups(bones, false);
-                this.poseEditor.color.setVisible(false);
+                this.poseEditor.fillGroupsTree(bones, false);
+                /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
                 this.poseEditor.lighting.setVisible(false);
-                this.poseEditor.texture.setVisible(false);
                 filled = true;
             }
         }
@@ -89,6 +88,33 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         this.scroll.add(this.poseEditor);
     }
 
+    /** The colour and lighting row; the lighting a mob lacks leaves the colour alone in it. */
+    private UIElement poseColorRow()
+    {
+        return this.poseEditor.lighting.isVisible() ? UI.row(this.poseEditor.color, this.poseEditor.lighting) : UI.row(this.poseEditor.color);
+    }
+
+    /** The controls of the selected bone; the texture a mob lacks leaves no empty place in the column. */
+    private UIElement[] poseControls()
+    {
+        List<UIElement> controls = new ArrayList<>();
+
+        controls.add(UI.label(UIKeys.POSE_CONTEXT_FIX));
+        controls.add(this.poseEditor.fix);
+        controls.add(this.poseColorRow());
+
+        if (this.poseEditor.texture.isVisible())
+        {
+            controls.add(this.poseEditor.texture);
+        }
+
+        controls.add(this.poseEditor.noShading.marginTop(4));
+        controls.add(this.poseEditor.armorOpacity.marginTop(4));
+        controls.add(this.poseEditor.transform.marginTop(4));
+
+        return controls.toArray(new UIElement[0]);
+    }
+
     @Override
     public void resize()
     {
@@ -104,14 +130,15 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
             this.poseEditor.groupsSearch.h(bodyHeight);
             this.poseEditor.add(UI.row(
-                UI.scrollView(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform).h(bodyHeight),
+                UI.scrollView(this.poseControls()).h(bodyHeight),
                 this.poseEditor.groupsSearch
             ));
         }
         else
         {
             this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
-            this.poseEditor.add(this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform);
+            this.poseEditor.add(this.poseEditor.groupsSearch);
+            this.poseEditor.add(this.poseControls());
         }
 
         /* Ew... */
