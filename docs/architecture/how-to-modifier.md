@@ -599,6 +599,18 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 6. **Strings:** reuse the already translated texts of the old section for the new keys instead of writing new translations, and
    delete the old keys.
 
+## Overlay modifiers: additive layers that live in a film replay (found with the Overlay Transform and Pose)
+
+**Rule.** A type of the category Overlay (`ModifierUiCategory.OVERLAY`) only lives in the stack of a **film replay**. It says so with `IModifierType#supportsStack(ModifierStackKind)` (`REPLAY` only); the Add menu of every other host leaves it out and the stack itself (`ModifierStack#accepts`, on add and on load) refuses it, so no paste, drag, "Add to form base" or body-part move can leave one in a form, an animation state or the clip workspace. Any operation that moves a modifier between owners checks `accepts` **before** it removes the modifier from its source.
+
+**Maths.** An overlay never replaces a base value. It adds with `OverlayMath`, the rules of the overlay tracks of a replay (translation and pivot add, the scale adds what is above or below 1, rotations add; for a bone also the texture, `fix`, colour and lighting), so a track and a modifier with the same values give the same result. A new overlay type reuses it and does not write its own.
+
+**Order.** Overlays are `IPoseModifier`s: they take part in the ordered pose walk, with the Trail filter and the group frame, and need nothing in the renderers. Before a Trail the overlay is part of what is copied; after it, it acts on the group and a rule that reads `index` or `t` gives each copy its own value (section "Modifiers and generators"). After a Trail an Overlay Pose carries only translate, rotate and scale of each bone to the copies.
+
+**Keys.** A type made of tracks per bone returns `hasPoseTracks()`: its group opens by default and `ModifierPoseTrackSheets` lists the tracks. They are channels of the factory of a replay pose track under `…/pose/<LimbTarget id>`, edited with the factory alone; they never join the column sync of the float parameters.
+
+**Variables.** Declare every parameter as an exposed variable. A value per bone is a **variable family** (`limb.<bone>.<channel>`) that the rule picker lists under *Limbs*; a type whose Limb list holds no bones says `listsBones() == false` in its panel, and one whose targets are tracks names the scope and the first row in its panel (`limbScopeLabel`, `limbSelfLabel`).
+
 ## Changelog (doc only)
 
 | Date | Change |
