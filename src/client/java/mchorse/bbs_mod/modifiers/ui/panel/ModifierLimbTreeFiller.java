@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
+import mchorse.bbs_mod.ui.utils.bones.MobBoneTree;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ public final class ModifierLimbTreeFiller
             }
             else
             {
-                emitMobBones(list, mobBonesOf(nodeForm), prefix, shown);
+                MobBoneTree.fill(list, mobBonesOf(nodeForm), (bone) -> prefix + LimbTarget.boneId(bone), shown);
             }
         }
 
@@ -225,60 +226,6 @@ public final class ModifierLimbTreeFiller
         }
 
         return List.of();
-    }
-
-    /**
-     * The bones of a mob as a tree: a name with a dot is the child of the bone before the last dot, when that bone exists. Each bone is
-     * its own target, as in a model; the children are only listed under it.
-     */
-    private static void emitMobBones(UIBoneTreeList list, List<String> bones, String prefix, Set<String> shown)
-    {
-        List<String> sorted = new ArrayList<>(bones);
-
-        sorted.sort(String::compareTo);
-
-        Set<String> known = new HashSet<>(sorted);
-        List<String> roots = new ArrayList<>();
-
-        for (String bone : sorted)
-        {
-            if (!known.contains(parentOf(bone)))
-            {
-                roots.add(bone);
-            }
-        }
-
-        emitMobLevel(list, sorted, known, roots, prefix, 0, 0, shown);
-    }
-
-    private static void emitMobLevel(UIBoneTreeList list, List<String> sorted, Set<String> known, List<String> level, String prefix, int depth, int lines, Set<String> shown)
-    {
-        for (int i = 0; i < level.size(); i++)
-        {
-            String bone = level.get(i);
-            boolean last = i == level.size() - 1;
-            String path = prefix + LimbTarget.boneId(bone);
-            List<String> children = new ArrayList<>();
-
-            for (String other : sorted)
-            {
-                if (parentOf(other).equals(bone))
-                {
-                    children.add(other);
-                }
-            }
-
-            list.addCustomRow(path, bone.substring(bone.lastIndexOf('.') + 1), depth, lines, last);
-            shown.add(path);
-            emitMobLevel(list, sorted, known, children, prefix, depth + 1, TreeGuides.childLines(lines, depth, last), shown);
-        }
-    }
-
-    private static String parentOf(String bone)
-    {
-        int dot = bone.lastIndexOf('.');
-
-        return dot < 0 ? "" : bone.substring(0, dot);
     }
 
     private static void collectBoneIds(IModel model, Collection<String> bones, String prefix, Set<String> out)

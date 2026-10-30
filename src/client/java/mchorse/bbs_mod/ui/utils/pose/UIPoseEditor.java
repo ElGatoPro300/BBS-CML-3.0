@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.bones.MobBoneTree;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UIDataContextMenu;
 import mchorse.bbs_mod.utils.Axis;
@@ -33,6 +34,7 @@ import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -47,6 +49,7 @@ public class UIPoseEditor extends UIElement
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    private UIElement appearanceRow;
     public UIBoneTexture texture;
     public UIToggle noShading;
     public UIToggle armorOpacity;
@@ -138,7 +141,8 @@ public class UIPoseEditor extends UIElement
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
+        this.appearanceRow = UI.row(this.color, this.lighting);
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, this.appearanceRow, this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -216,6 +220,18 @@ public class UIPoseEditor extends UIElement
         this.updateGroupsState(reset);
     }
 
+    /** The bones of a mob as a tree (see {@link MobBoneTree}), instead of a flat list. */
+    public void fillGroupsTree(Collection<String> bones, boolean reset)
+    {
+        this.model = null;
+        this.flippedParts = null;
+
+        this.groups.beginCustomFill();
+        MobBoneTree.fill(this.groups, bones, (bone) -> bone, new HashSet<>());
+        this.groups.finishCustomFill();
+        this.updateGroupsState(reset);
+    }
+
     public void fillGroups(IModel model, Map<String, String> flippedParts, boolean reset)
     {
         this.fillGroups(model, flippedParts, reset, null);
@@ -249,7 +265,21 @@ public class UIPoseEditor extends UIElement
         this.noShading.setVisible(hasBones);
         this.armorOpacity.setVisible(hasBones);
         this.transform.setVisible(hasBones);
-        this.texture.setVisible(hasBones && this.model != null);
+        /* A hidden control still takes its place in the column: the one that is not shown (the texture of a bone, for a mob) is taken out of it */
+        boolean showTexture = hasBones && this.model != null;
+
+        this.texture.setVisible(showTexture);
+
+        if (!showTexture)
+        {
+            this.texture.removeFromParent();
+        }
+        else if (this.texture.getParent() != this)
+        {
+            this.addAfter(this.appearanceRow, this.texture);
+        }
+
+        this.resize();
 
         List<String> list = this.groups.getVisibleList();
         int i = Math.max(reset ? 0 : list.indexOf(preferred), 0);

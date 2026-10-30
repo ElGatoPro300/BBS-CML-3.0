@@ -136,3 +136,10 @@ Models already give a bone its own opacity (`ColorLimbAlpha`, `alphaOfLimb`); a 
     context), so it is 1 for an ordinary mob, and for a Trail copy, which already fades through that opacity; it applies to the groups drawn at once too. **This also gives an outline to a mob made translucent by the form alone (it had none),
     fading with its opacity.**
   * The glint of a group already fades with its tint (A1). Compiled, not run in game. **Not checked:** the shadow of a translucent bone, and the cost of the extra invisible draw per queued group (it only runs inside an outline scope).
+
+## Editor of a mob form: tree of bones and colour per bone
+
+* The pose editor of a mob listed its bones as a flat list; a model has a tree. `MobBoneTree` (shared with the Limb scope of the modifiers, which had its own copy in `ModifierLimbTreeFiller`) builds the tree of rows from the dotted names of
+  the skeleton, and `UIPoseEditor#fillGroupsTree` uses it, so `UIMobFormPanel` shows the hierarchy.
+* The colour of a bone was hidden in that editor because a mob drew one tint. A bone whose colour (the pose times its overlay) or Alpha differs from the tint of the mob is now drawn as a group of its own with that tint
+  (`MobFormRenderer#tintGroups`, which generalises the groups of A1: they carry a colour, not only an opacity). The lighting of a bone stays hidden: a mob does not draw it per bone. Compiled, not run in game.

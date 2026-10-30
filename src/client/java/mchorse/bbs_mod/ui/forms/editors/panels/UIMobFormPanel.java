@@ -88,7 +88,6 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
 
         this.poseEditor = new UIModelPoseEditor();
-        this.poseEditor.color.setVisible(false);
         this.poseEditor.lighting.setVisible(false);
 
         this.options.add(
@@ -111,8 +110,8 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.animationControls.setForm(this.form);
         this.poseEditor.setValuePose(this.form.pose);
         this.poseEditor.setPose(this.form.pose.get(), this.form.mobID.get());
-        this.poseEditor.fillGroups(FormUtilsClient.getRenderer(this.form).getBones(), true);
-        this.poseEditor.color.setVisible(false);
+        this.poseEditor.fillGroupsTree(FormUtilsClient.getRenderer(this.form).getBones(), true);
+        /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
         this.poseEditor.lighting.setVisible(false);
     }
 

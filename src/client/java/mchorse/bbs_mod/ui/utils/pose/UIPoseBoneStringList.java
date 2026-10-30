@@ -49,6 +49,13 @@ public class UIPoseBoneStringList extends UIBoneTreeList
         return super.rowContentX(element) + (this.marked == null ? 0 : MARK_WIDTH);
     }
 
+    /** The guide of a row stops before the mark, which is drawn where the guide would end. */
+    @Override
+    protected int guideEndX(String element)
+    {
+        return super.rowContentX(element);
+    }
+
     @Override
     protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
     {

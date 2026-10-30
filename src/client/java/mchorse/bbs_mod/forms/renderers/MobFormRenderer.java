@@ -57,6 +57,7 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -87,6 +88,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -373,8 +375,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
 
+        /* The pose of the form with what the modifiers do to its bones (a Shake in the Limb scope) */
+        Pose pose = this.posedByModifiers(this.form.pose.get());
+
         /* The bones that an Alpha modifier names have an opacity of their own: they are drawn apart from the rest, each opacity as a draw of its own */
-        Map<Float, Set<String>> alphaGroups = this.alphaGroups(formPlan, tint.a);
+        List<TintGroup> alphaGroups = picking ? List.of() : this.tintGroups(formPlan, tint, pose, this.form.poseOverlay.get());
 
         /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
         if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
@@ -384,16 +389,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         float drawDelta = baked == null ? delta : baked.delta();
 
-        /* The pose of the form with what the modifiers do to its bones (a Shake in the Limb scope) */
-        Pose pose = this.posedByModifiers(this.form.pose.get());
         /* A copy of a Trail in the Limb scope shows only some bones of the mob */
         Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
         MobAnimationState bakedState = baked;
-        AlphaEmit emitAt = (limbFilter, group, alpha) ->
+        AlphaEmit emitAt = (limbFilter, group, boneTint) ->
         {
-            /* The opacity of this group of bones: the one of the mob, or the one an Alpha modifier gives its bones */
-            Color groupTint = alpha == tint.a ? tint : new Color().set(tint.r, tint.g, tint.b, alpha);
+            /* The tint of this group of bones: the one of the mob, or the one the colour of a bone or an Alpha modifier gives them */
+            Color groupTint = boneTint;
             boolean groupTinted = !picking && (groupTint.a < 1F || groupTint.r < 1F || groupTint.g < 1F || groupTint.b < 1F);
 
             if (!picking && !context.ui && SoftOpacityPolicy.classify(groupTint.a) == SoftClass.HIDDEN)
@@ -442,23 +445,23 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             if (alphaGroups.isEmpty())
             {
-                emitAt.emit(limbFilter, group, tint.a);
+                emitAt.emit(limbFilter, group, tint);
 
                 return;
             }
 
             Set<String> named = new HashSet<>();
 
-            for (Set<String> bones : alphaGroups.values())
+            for (TintGroup bonesTint : alphaGroups)
             {
-                named.addAll(bones);
+                named.addAll(bonesTint.bones());
             }
 
-            emitAt.emit(narrow(limbFilter, MobLimbFilter.except(named)), group, tint.a);
+            emitAt.emit(narrow(limbFilter, MobLimbFilter.except(named)), group, tint);
 
-            for (Map.Entry<Float, Set<String>> entry : alphaGroups.entrySet())
+            for (TintGroup bonesTint : alphaGroups)
             {
-                emitAt.emit(narrow(limbFilter, MobLimbFilter.only(entry.getValue())), group, entry.getKey());
+                emitAt.emit(narrow(limbFilter, MobLimbFilter.only(bonesTint.bones())), group, bonesTint.color());
             }
         };
 
@@ -516,28 +519,51 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @FunctionalInterface
     private interface AlphaEmit
     {
-        void emit(Predicate<String> limbFilter, MobStepGroup group, float alpha);
+        void emit(Predicate<String> limbFilter, MobStepGroup group, Color tint);
     }
 
+    /** Some bones of a mob and the tint they are drawn with, other than the one of the rest of the mob. */
+    private record TintGroup(Color color, Set<String> bones)
+    {}
+
     /**
-     * The bones that an Alpha modifier in the Limb scope gives an opacity other than the one of the mob, by that opacity (the ones it leaves at the
-     * same value stay with the rest of the mob).
+     * The bones whose tint is not the one of the mob, grouped by tint: the colour the pose gives a bone (the pose of the form times its overlay) and the
+     * opacity an Alpha modifier in the Limb scope gives it. The bones left at the tint of the mob stay with the rest.
      */
-    private Map<Float, Set<String>> alphaGroups(ColorPassPlan plan, float alpha)
+    private List<TintGroup> tintGroups(ColorPassPlan plan, Color base, Pose pose, Pose overlay)
     {
-        Map<Float, Set<String>> groups = new LinkedHashMap<>();
+        Set<String> candidates = new LinkedHashSet<>();
 
         for (String limb : plan.alphaLimbs())
         {
-            float value = plan.alphaOfLimb(limb, alpha);
-
-            if (value != alpha)
-            {
-                groups.computeIfAbsent(value, (key) -> new HashSet<>()).add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
-            }
+            candidates.add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
         }
 
-        return groups;
+        candidates.addAll(pose.transforms.keySet());
+        candidates.addAll(overlay.transforms.keySet());
+
+        Map<List<Float>, TintGroup> groups = new LinkedHashMap<>();
+
+        for (String bone : candidates)
+        {
+            PoseTransform own = pose.transforms.get(bone);
+            PoseTransform over = overlay.transforms.get(bone);
+            Color a = own == null ? Color.white() : own.color;
+            Color b = over == null ? Color.white() : over.color;
+            float alpha = plan.alphaOfLimb(LimbTarget.boneId(bone), base.a * a.a * b.a);
+            float red = base.r * a.r * b.r;
+            float green = base.g * a.g * b.g;
+            float blue = base.b * a.b * b.b;
+
+            if (red == base.r && green == base.g && blue == base.b && alpha == base.a)
+            {
+                continue;
+            }
+
+            groups.computeIfAbsent(List.of(red, green, blue, alpha), (key) -> new TintGroup(new Color().set(red, green, blue, alpha), new HashSet<>())).bones().add(bone);
+        }
+
+        return new ArrayList<>(groups.values());
     }
 
     private static Predicate<String> narrow(Predicate<String> outer, Predicate<String> inner)

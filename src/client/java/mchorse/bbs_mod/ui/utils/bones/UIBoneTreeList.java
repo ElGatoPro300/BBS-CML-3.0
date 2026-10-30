@@ -517,6 +517,12 @@ public class UIBoneTreeList extends UIStringList
         return this.checkColumnWidth() + ROW_PADDING + this.indent(element);
     }
 
+    /** Where the horizontal guide of a row ends: at the content, unless something is drawn before it (a mark) that the guide must not run under. */
+    protected int guideEndX(String element)
+    {
+        return this.rowContentX(element);
+    }
+
     @Override
     protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
     {
@@ -549,7 +555,7 @@ public class UIBoneTreeList extends UIStringList
 
         if (meta != null)
         {
-            TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.rowContentX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
+            TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.guideEndX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
         }
 
         String label = meta == null
