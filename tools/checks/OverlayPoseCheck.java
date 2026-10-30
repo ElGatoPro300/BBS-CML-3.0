@@ -175,6 +175,15 @@ public class OverlayPoseCheck
         check(near(head.lighting, 0.5F), "half of the lighting it adds (0.25 + 0.25)");
         check(head.noshadingOpacity, "a flag joins from half on");
 
+        Pose pivoted = basePose();
+        PoseTransform spin = new PoseTransform();
+
+        spin.pivot.set(0F, 2F, 0F);
+        OverlayMath.addBone(pivoted.get("head"), spin, 1F);
+        check(near(pivoted.get("head").pivot.y, 2F), "the pivot of a bone adds");
+        OverlayMath.addBone(pivoted.get("arm"), spin, 0.5F);
+        check(near(pivoted.get("arm").pivot.y, 1F), "half of a pivot");
+
         Pose quarter = basePose();
 
         OverlayMath.addBone(quarter.get("head"), overlayPose(0F).get("head"), 0.25F);

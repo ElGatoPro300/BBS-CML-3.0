@@ -68,12 +68,14 @@ public final class OverlayMath
             target.translate.lerp(value.translate, value.fix);
             target.scale.lerp(value.scale, value.fix);
             target.lerpRotation(value, value.fix);
+            target.pivot.lerp(value.pivot, value.fix);
         }
         else
         {
             target.translate.add(value.translate);
             target.scale.add(value.scale).sub(1F, 1F, 1F);
             target.addRotation(value);
+            target.pivot.add(value.pivot);
         }
 
         addAppearance(target, value);

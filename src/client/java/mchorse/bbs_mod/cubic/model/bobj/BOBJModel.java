@@ -185,6 +185,7 @@ public class BOBJModel implements IModel
             bone.transform.translate.add(transform.translate);
             bone.transform.scale.add(transform.scale).sub(1, 1, 1);
             bone.transform.addRotation(transform);
+            bone.transform.pivot.add(transform.pivot);
         }
     }
 

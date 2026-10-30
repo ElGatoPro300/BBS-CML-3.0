@@ -102,8 +102,24 @@ public class BOBJBone implements RigBone
 
     public void applyTransformations()
     {
+        Vector3f pivot = this.transform.pivot;
+        boolean pivoted = pivot.x != 0F || pivot.y != 0F || pivot.z != 0F;
+        /* As in 2.2, the pivot is the centre of the rotation and the scale; with neither, the limb stays put */
+        boolean turns = pivoted && this.hasRotationOrScale();
+
         this.mat.translate(this.transform.translate);
         this.originMat.translate(this.transform.translate);
+
+        if (pivoted)
+        {
+            /* The gizmo of the bone always follows the pivot */
+            this.originMat.translate(pivot);
+        }
+
+        if (turns)
+        {
+            this.mat.translate(pivot);
+        }
 
         if (this.orient != null)
         {
@@ -115,6 +131,22 @@ public class BOBJBone implements RigBone
         }
 
         this.mat.scale(this.transform.scale);
+
+        if (turns)
+        {
+            this.mat.translate(-pivot.x, -pivot.y, -pivot.z);
+        }
+    }
+
+    private boolean hasRotationOrScale()
+    {
+        Vector3f scale = this.transform.scale;
+        Vector3f rotate = this.transform.rotate;
+        Vector3f rotate2 = this.transform.rotate2;
+
+        return this.orient != null || this.transform.rotationMode == Transform.RotationMode.QUATERNION
+            || rotate.x != 0F || rotate.y != 0F || rotate.z != 0F || rotate2.x != 0F || rotate2.y != 0F || rotate2.z != 0F
+            || scale.x != 1F || scale.y != 1F || scale.z != 1F;
     }
 
     @Override

@@ -203,7 +203,8 @@ public final class MobPoseRenderContext
             else
             {
                 target.translate.add(value.translate);
-                target.scale.mul(value.scale);
+                /* The scale of an overlay adds what is above or below 1, as the model forms do */
+                target.scale.add(value.scale).sub(1F, 1F, 1F);
                 target.addRotation(value);
                 target.pivot.add(value.pivot);
                 target.visible &= value.visible;
