@@ -8,7 +8,11 @@ import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
@@ -36,6 +40,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -98,6 +103,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
@@ -1017,25 +1023,87 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
-    private void renderPackPass(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, boolean sorted)
+    /**
+     * The mob drawn with its colour effects under a shader pack: the layers keep the programs of the pack and the effects go into each one as
+     * it starts to draw. The order is the one of the passes without a pack: the effects of the shader, the glows, the luminous paints.
+     */
+    private void renderPackPass(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
-        /* With a shader pack the layers keep the program of the pack; the colour layers of the plan go into each one as it starts to draw */
-        try (MobPackColorPass pass = new MobPackColorPass(plan, draw.bounds(), draw.stack()))
+        Color base = draw.tint() == null ? Color.white() : draw.tint();
+
+        this.drawPackPass(draw, consumers, first, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            SurfaceColor glow = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e());
+
+            if (glow.intensity() == 0F)
+            {
+                continue;
+            }
+
+            ColorPassPlan layers = ColorPassPlan.of(step);
+
+            /* The halo is drawn apart, with the program of BBS, as without a pack */
+            ModelGlowRenderer.get().capture(glow, layers, draw.bounds(), draw.stack(), ColorShaders.ENTITY, base,
+                (selected, shade, illumination) -> this.drawShaded(draw, consumers, first, program, sorted, selected, shade, illumination));
+
+            Color emission = base.copy();
+            /* Half-float HDR targets cannot represent brighter finite colors. */
+            float magnitude = Math.min(65504F, Math.max(1F, Math.abs(glow.intensity())));
+
+            emission.r *= magnitude;
+            emission.g *= magnitude;
+            emission.b *= magnitude;
+
+            this.drawPackRedraw(draw, consumers, first, sorted, MobPackColorPass.redraw(glow, 2, layers, draw.bounds(), draw.stack(),
+                glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA), emission);
+        }
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
+        {
+            SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
+
+            this.drawPackRedraw(draw, consumers, first, sorted, MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), draw.bounds(), draw.stack(),
+                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA), new Color().set(1F, 1F, 1F, base.a));
+        }
+    }
+
+    /** A redraw over the mob: the glow of a bone is added to what is there, the paint covers it, and neither writes depth. */
+    private void drawPackRedraw(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, boolean sorted, MobPackColorPass pass, Color color)
+    {
+        try (RenderPassState state = new RenderPassState())
+        {
+            this.drawPackPass(draw, consumers, first, sorted, pass, color, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        }
+    }
+
+    /**
+     * @param shade the colour the layers are drawn with, or {@code null} for the one the mob has
+     */
+    private void drawPackPass(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, boolean sorted, MobPackColorPass pass, Color shade, int light)
+    {
+        try (pass)
         {
             this.packColors = pass;
             first.bool = false;
+
+            if (shade != null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            }
 
             if (sorted)
             {
                 try (MobQuadSorter sorter = MobQuadSorter.begin())
                 {
-                    this.renderEntity(draw, consumers);
+                    this.renderEntity(draw, consumers, light);
                     sorter.flush();
                 }
             }
             else
             {
-                this.renderEntity(draw, consumers);
+                this.renderEntity(draw, consumers, light);
             }
 
             consumers.draw();
@@ -1043,6 +1111,46 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         finally
         {
             this.packColors = null;
+
+            if (shade != null)
+            {
+                consumers.setSubstitute(draw.tint() == null ? null : BBSRendering.getColorConsumer(draw.tint()));
+            }
+        }
+    }
+
+    /** One draw of the mob with a program of BBS and a colour, as the passes of the effects without a shader pack do it. */
+    private void drawShaded(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted, Supplier<ShaderProgram> selected, Color shade, int illumination)
+    {
+        program[0] = VanillaFormColorPass.shaderOf(selected);
+        first.bool = false;
+
+        if (program[0] != null || draw.tint() != null)
+        {
+            consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+        }
+
+        try
+        {
+            if (sorted)
+            {
+                try (MobQuadSorter sorter = MobQuadSorter.begin())
+                {
+                    this.renderEntity(draw, consumers, illumination);
+                    sorter.flush();
+                }
+            }
+            else
+            {
+                this.renderEntity(draw, consumers, illumination);
+            }
+
+            consumers.draw();
+        }
+        finally
+        {
+            program[0] = null;
+            consumers.setSubstitute(null);
         }
     }
 
@@ -1050,46 +1158,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         if (MobPackColorPass.isActive())
         {
-            this.renderPackPass(draw, plan, consumers, first, sorted);
+            this.renderPackPass(draw, plan, consumers, first, program, sorted);
 
             return;
         }
 
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
-        VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(), (selected, shade, illumination) ->
-        {
-            program[0] = VanillaFormColorPass.shaderOf(selected);
-            first.bool = false;
-
-            if (program[0] != null || draw.tint() != null)
-            {
-                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
-            }
-
-            try
-            {
-                if (sorted)
-                {
-                    try (MobQuadSorter sorter = MobQuadSorter.begin())
-                    {
-                        this.renderEntity(draw, consumers, illumination);
-                        sorter.flush();
-                    }
-                }
-                else
-                {
-                    this.renderEntity(draw, consumers, illumination);
-                }
-
-                consumers.draw();
-            }
-            finally
-            {
-                program[0] = null;
-                consumers.setSubstitute(null);
-            }
-        });
+        VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(),
+            (selected, shade, illumination) -> this.drawShaded(draw, consumers, first, program, sorted, selected, shade, illumination));
     }
 
     /**

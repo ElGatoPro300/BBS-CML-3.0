@@ -18,6 +18,9 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +36,12 @@ public final class MobPackColorPass implements AutoCloseable
     private final ColorPassPlan plan;
     private final ColorBounds bounds;
     private final Matrix4f rootView;
+    private final ColorEffects effects;
+    private final SurfaceColor surface;
+    private final int mode;
+    private final int blendSource;
+    private final int blendDestination;
+    private final boolean redraw;
     private final Set<Integer> programs = new HashSet<>();
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
@@ -43,12 +52,38 @@ public final class MobPackColorPass implements AutoCloseable
         return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !BBSRendering.isIrisShadowPass();
     }
 
-    /** @param root the stack of the form, where the bounds of the plan are measured */
-    public MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root)
+    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination)
     {
         this.plan = plan;
         this.bounds = bounds;
         this.rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+        this.effects = effects;
+        this.surface = surface;
+        this.mode = mode;
+        this.redraw = redraw;
+        this.blendSource = blendSource;
+        this.blendDestination = blendDestination;
+    }
+
+    /**
+     * The pass of the effects the shader runs before lighting (tint, paint, grade); with an empty plan the layers keep the program as it is.
+     *
+     * @param root the stack of the form, where the bounds of the plan are measured
+     */
+    public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, MatrixStack root)
+    {
+        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0);
+    }
+
+    /**
+     * A redraw over the mob for a glow (mode 2) or a luminous paint (mode 3): the surface in the program of each layer, drawn over what is
+     * there with the blend given and no depth written.
+     *
+     * @param layers the effect alone, with the masks that restrict it
+     */
+    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, int blendSource, int blendDestination)
+    {
+        return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination);
     }
 
     /** Called when a layer of the mob starts to draw, with its program already set. */
@@ -61,15 +96,35 @@ public final class MobPackColorPass implements AutoCloseable
             return;
         }
 
-        int program = shader.getGlRef();
+        if (this.redraw)
+        {
+            /* The layer set its own state when it started: the redraw is added over the mob, not drawn into it */
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(this.blendSource, this.blendDestination);
+            RenderSystem.depthMask(false);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        }
 
-        if (!this.programs.add(program) || !ColorMaskUniformScope.supports(program) || !ColorLayerUniformScope.supports(program))
+        if (this.plan.isEmpty() && !this.redraw)
         {
             return;
         }
 
-        this.masks.add(new ColorMaskUniformScope(program, ColorEffects.DEFAULT, this.rootView, SurfaceColor.DISABLED, 0));
-        this.layers.add(new ColorLayerUniformScope(program, this.plan, this.bounds, this.rootView, ColorWorldView::current));
+        int program = shader.getGlRef();
+
+        if (!this.programs.add(program) || !ColorMaskUniformScope.supports(program)
+            || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(program))
+            || (this.mode != 0 && GL20.glGetUniformLocation(program, "bbsSurfaceMode") < 0))
+        {
+            return;
+        }
+
+        this.masks.add(new ColorMaskUniformScope(program, this.effects, this.rootView, this.surface, this.mode));
+
+        if (!this.plan.isEmpty())
+        {
+            this.layers.add(new ColorLayerUniformScope(program, this.plan, this.bounds, this.rootView, ColorWorldView::current));
+        }
     }
 
     @Override
