@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu değiştiriciyi kendi başına gösteremez. Destekleyen vücut parçalarına uygulamak için kapsamı Uzuv olarak değiştirin.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Ağaçta seçilen form bu değiştiriciyi gösteremez. Bunu destekleyen bir vücut parçası seçin.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Bu formun vücut parçası yok, bu yüzden Uzuv kapsamında bu değiştiricinin etki edeceği bir şey yok.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Gölgelendirici paketiyle renk değiştiriciler mob formlarını etkilemez.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Gölgelendirici paketiyle bir mob formu parıltıyı gösterir ancak özel dokusunu göstermez.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Renk",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Mavi",

@@ -1566,6 +1566,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Esta forma no puede mostrar este modificador por sí sola. Cambia el ámbito a Miembro para aplicarlo a las partes del cuerpo que sí pueden.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "La forma seleccionada en el árbol no puede mostrar este modificador. Selecciona una parte del cuerpo que sí pueda.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Esta forma no tiene partes del cuerpo, así que en el ámbito Miembro este modificador no tiene nada sobre lo que actuar.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Con un paquete de shaders, los modificadores de color no tienen efecto en los mob forms.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Con un paquete de shaders, un mob form muestra el brillo pero no su textura personalizada.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Color",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alfa",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Azul",

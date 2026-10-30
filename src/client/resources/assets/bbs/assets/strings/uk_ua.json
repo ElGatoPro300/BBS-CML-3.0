@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ця форма не може самостійно відображати цей модифікатор. Перемкніть область на «Кінцівка», щоб застосувати його до частин тіла, які це можуть.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Форма, вибрана в дереві, не може відображати цей модифікатор. Виберіть частину тіла, яка це може.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "У цієї форми немає частин тіла, тому в області «Кінцівка» цьому модифікатору немає на що діяти.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "З шейдерпаком модифікатори кольору не діють на форми мобів.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "З шейдерпаком форма моба показує сяйво, але не його власну текстуру.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Колір",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Альфа",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Синій",

@@ -71,7 +71,7 @@ public final class GlintContext
         }
     }
 
-    /** Called when a glint layer begins to draw: the texture matrix, the strength and the tint of the style. */
+    /** Called when a glint layer begins to draw: the texture matrix, the image, the strength and the tint of the style. */
     static void begin(GlintFamily family)
     {
         GlintStyle style = current;
@@ -87,6 +87,13 @@ public final class GlintContext
         previousColor = RenderSystem.getShaderColor().clone();
 
         RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
+
+        if (style.texture() != null)
+        {
+            /* The layer binds the image of vanilla; the image of the style takes its place (the next layer binds its own again) */
+            RenderSystem.setShaderTexture(0, GlintModelPass.textureId(style, family));
+        }
+
         RenderSystem.setShaderGlintAlpha(GlintUniforms.strength(style));
         RenderSystem.setShaderColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
     }

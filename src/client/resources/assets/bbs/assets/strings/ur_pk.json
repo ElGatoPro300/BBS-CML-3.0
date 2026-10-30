@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "یہ فارم یہ موڈيفائر خود نہیں دکھا سکتا۔ دائرہ کو «عضو» پر کریں تاکہ یہ جسم کے ان حصوں پر لاگو ہو جو اسے دکھا سکتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "درخت میں منتخب کیا گیا فارم یہ موڈيفائر نہیں دکھا سکتا۔ جسم کا ایسا حصہ منتخب کریں جو دکھا سکے۔",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "اس فارم میں جسم کا کوئی حصہ نہیں، اس لیے «عضو» دائرے میں اس موڈيفائر کے لیے کام کرنے کو کچھ نہیں۔",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "شیڈر پیک کے ساتھ رنگ کے ترمیم کار موب فارمز پر اثر نہیں کرتے۔",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "شیڈر پیک کے ساتھ موب فارم چمک دکھاتا ہے لیکن اپنی مخصوص ٹیکسچر نہیں دکھاتا۔",
     "bbs.ui.forms.editors.modifiers.outline.color": "رنگ",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "الفا",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "نیلا",

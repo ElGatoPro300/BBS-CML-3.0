@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ez a forma önmagában nem tudja megjeleníteni ezt a módosítót. Állítsd a hatókört Végtagra, hogy a megjelenítésre képes testrészekre alkalmazd.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "A fában kiválasztott forma nem tudja megjeleníteni ezt a módosítót. Válassz egy testrészt, amely képes rá.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Ennek a formának nincs testrésze, ezért a Végtag hatókörben ennek a módosítónak nincs mire hatnia.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Shadercsomaggal a színmódosítók nem hatnak a mob formákra.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Shadercsomaggal a mob forma megjeleníti a csillogást, de az egyéni textúráját nem.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Szín",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alfa",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Kék",

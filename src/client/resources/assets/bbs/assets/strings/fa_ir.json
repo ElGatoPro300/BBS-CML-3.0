@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "این فرم نمی‌تواند خودش این اصلاح‌گر را نشان دهد. محدوده را روی «اندام» بگذارید تا روی بخش‌های بدنی که می‌توانند اعمال شود.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "فرم انتخاب‌شده در درخت نمی‌تواند این اصلاح‌گر را نشان دهد. بخش بدنی را انتخاب کنید که بتواند.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "این فرم بخش بدنی ندارد، پس در محدوده «اندام» این اصلاح‌گر چیزی برای اثرگذاری ندارد.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "با بسته شیدر، تغییردهنده‌های رنگ روی فرم‌های موب اثری ندارند.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "با بسته شیدر، فرم موب درخشش را نشان می‌دهد اما بافت سفارشی آن را نشان نمی‌دهد.",
     "bbs.ui.forms.editors.modifiers.outline.color": "رنگ",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "آلفا",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "آبی",

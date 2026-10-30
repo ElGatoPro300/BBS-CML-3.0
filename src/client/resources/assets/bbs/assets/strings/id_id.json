@@ -1536,6 +1536,8 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Form ini tidak dapat menampilkan modifier ini sendiri. Ubah lingkup ke Anggota untuk menerapkannya pada bagian tubuh yang mendukungnya.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Form yang dipilih di pohon tidak dapat menampilkan modifier ini. Pilih bagian tubuh yang mendukungnya.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Form ini tidak memiliki bagian tubuh, sehingga di lingkup Anggota modifier ini tidak punya apa pun untuk dikerjakan.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Dengan paket shader, pengubah warna tidak berpengaruh pada mob form.",
+    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Dengan paket shader, mob form menampilkan kilauan tetapi tidak dengan tekstur kustomnya.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Warna",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Biru",
