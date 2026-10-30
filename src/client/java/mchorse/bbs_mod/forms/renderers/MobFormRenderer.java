@@ -406,6 +406,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* A copy of a Trail in the Limb scope shows only some bones of the mob */
         Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
 
+        /* The bones that ask for no shading when the mob does not: drawn apart, after the pack composed the frame */
+        Set<String> noshadingBones = picking || this.form.noshadingOpacity.get() || !BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false)
+            ? Set.of() : this.noshadingBones(pose, this.form.poseOverlay.get());
+        boolean[] noshadingDraw = new boolean[1];
+
         MobAnimationState bakedState = baked;
         AlphaEmit emitAt = (limbFilter, group, boneTint) ->
         {
@@ -428,7 +433,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             float contextOpacity = (context.color >>> 24) / 255F;
             float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
 
-            if (!picking && this.form.noshadingOpacity.get() && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
+            if (!picking && (this.form.noshadingOpacity.get() || noshadingDraw[0]) && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
             {
                 /* No shading: under a shader pack the mob is drawn after the pack composed the frame, with the program of BBS, so the lighting and shadows of the pack do not touch it */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
@@ -470,11 +475,33 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.drawMob(live));
         };
 
+        AlphaEmit emitShaded = (limbFilter, group, boneTint) ->
+        {
+            if (noshadingBones.isEmpty())
+            {
+                emitAt.emit(limbFilter, group, boneTint);
+
+                return;
+            }
+
+            emitAt.emit(narrow(limbFilter, MobLimbFilter.except(noshadingBones)), group, boneTint);
+            noshadingDraw[0] = true;
+
+            try
+            {
+                emitAt.emit(narrow(limbFilter, MobLimbFilter.only(noshadingBones)), group, boneTint);
+            }
+            finally
+            {
+                noshadingDraw[0] = false;
+            }
+        };
+
         BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
         {
             if (alphaGroups.isEmpty())
             {
-                emitAt.emit(limbFilter, group, tint);
+                emitShaded.emit(limbFilter, group, tint);
 
                 return;
             }
@@ -486,11 +513,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 named.addAll(bonesTint.bones());
             }
 
-            emitAt.emit(narrow(limbFilter, MobLimbFilter.except(named)), group, tint);
+            emitShaded.emit(narrow(limbFilter, MobLimbFilter.except(named)), group, tint);
 
             for (TintGroup bonesTint : alphaGroups)
             {
-                emitAt.emit(narrow(limbFilter, MobLimbFilter.only(bonesTint.bones())), group, bonesTint.color());
+                emitShaded.emit(narrow(limbFilter, MobLimbFilter.only(bonesTint.bones())), group, bonesTint.color());
             }
         };
 
@@ -517,6 +544,25 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             emit.accept(narrow(limbs, MobLimbFilter.only(group.bones())), group);
         }
+    }
+
+    /** @return the bones of the poses that ask for no shading */
+    private Set<String> noshadingBones(Pose... poses)
+    {
+        Set<String> bones = new HashSet<>();
+
+        for (Pose pose : poses)
+        {
+            pose.transforms.forEach((bone, transform) ->
+            {
+                if (transform.noshadingOpacity)
+                {
+                    bones.add(bone);
+                }
+            });
+        }
+
+        return bones;
     }
 
     /**
