@@ -150,6 +150,8 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
                 return;
             }
 
+            boolean edited = false;
+
             for (UIKeyframeSheet sheet : editor.getGraph().getSheets())
             {
                 if (sheet.channel.getFactory() != keyframe.getFactory())
@@ -161,11 +163,20 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
                 {
                     if (kf.getValue() instanceof PoseTransform transform)
                     {
+                        edited |= kf == keyframe;
                         kf.preNotify();
                         consumer.accept(transform);
                         kf.postNotify();
                     }
                 }
+            }
+
+            /* The keyframe the controls show is always edited, even when the selection holds others: the setters work on its values */
+            if (!edited && keyframe.getValue() instanceof PoseTransform transform)
+            {
+                keyframe.preNotify();
+                consumer.accept(transform);
+                keyframe.postNotify();
             }
         }
 
