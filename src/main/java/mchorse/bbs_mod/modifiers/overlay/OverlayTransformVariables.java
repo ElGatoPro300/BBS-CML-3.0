@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The variables an Overlay Transform exposes: its parameters, which the rules of a Variables modifier may override, with the
+ * The variables an Transform Overlay exposes: its parameters, which the rules of a Variables modifier may override, with the
  * defaults of a new one. It is not a generator, so it has no context variables. Localization keys live under
  * {@code bbs.ui.forms.editors.modifiers.var.overlay_transform.*}; the name of a channel is the label the panel and the tracks
  * show, and every value shares one description.

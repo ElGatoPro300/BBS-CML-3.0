@@ -1,4 +1,4 @@
-"""Check the rules of a Variables modifier on an Overlay Transform, per copy of a Trail, after gradlew compileClientJava."""
+"""Check the rules of a Variables modifier on an Transform Overlay, per copy of a Trail, after gradlew compileClientJava."""
 import os
 from pathlib import Path
 import shutil

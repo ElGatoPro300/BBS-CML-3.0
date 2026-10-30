@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks that a rule of a Variables modifier gives an Overlay Transform a different value for each copy of a Trail, through
+ * Checks that a rule of a Variables modifier gives an Transform Overlay a different value for each copy of a Trail, through
  * the same walk the renderers use: the instance of the copy armed on the frame of the form, the rules evaluated for it, and
  * the split of the stack by the Trail. The example is the one of the blueprint: the copies rise as they age.
  */

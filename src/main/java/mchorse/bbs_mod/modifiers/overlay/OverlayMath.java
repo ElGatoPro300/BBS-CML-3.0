@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import java.util.Map;
 
 /**
- * What an overlay does to a transform, in one place: the overlay tracks of a form and the Overlay Transform modifier both
+ * What an overlay does to a transform, in one place: the overlay tracks of a form and the Transform Overlay modifier both
  * add with it, so a track and a modifier with the same values give the same result. Translation and pivot add, the scale
  * adds what is above or below 1 (an overlay at 1 changes nothing) and the rotations add. Domain-pure.
  */
@@ -29,7 +29,7 @@ public final class OverlayMath
     }
 
     /**
-     * Adds the values of an Overlay Transform to the target, as much as the weight says (0 changes nothing, 1 adds all of it).
+     * Adds the values of an Transform Overlay to the target, as much as the weight says (0 changes nothing, 1 adds all of it).
      *
      * @param channels the values in the order of {@link OverlayTransformChannels#ALL}, rotations in degrees
      */
@@ -133,7 +133,7 @@ public final class OverlayMath
         }
     }
 
-    /** The overlay that stands for the values of an Overlay Transform at a weight. */
+    /** The overlay that stands for the values of an Transform Overlay at a weight. */
     public static Transform delta(float[] channels, float weight)
     {
         Transform delta = new Transform();

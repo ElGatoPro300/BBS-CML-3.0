@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What an Overlay Pose does at each pose of the walk. The pose of the form (in the Form scope, owner form only) or the bones the
+ * What an Pose Overlay does at each pose of the walk. The pose of the form (in the Form scope, owner form only) or the bones the
  * Limb scope ticks get, as much as their weight says, the pose track of the form (the "Pose base", a whole pose) and then the track
  * of each bone, both added with {@link OverlayMath} like the overlay tracks of a replay. The values a rule wrote for a bone
  * ({@code limb.<bone>.<channel>}) replace the ones of its track before they are added.

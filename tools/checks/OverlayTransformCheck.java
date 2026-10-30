@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import java.util.Set;
 
 /**
- * Checks the maths of the Overlay Transform and what it does at the targets of the pose walk: it adds as the overlay tracks of
+ * Checks the maths of the Transform Overlay and what it does at the targets of the pose walk: it adds as the overlay tracks of
  * a form do, an overlay at its neutral values changes nothing, the weight and the envelope scale it, and the scope, the
  * switches and the targets decide whether it applies.
  */

@@ -1,4 +1,4 @@
-"""Check the Overlay Pose (maths, pose walk, rules) after gradlew compileClientJava."""
+"""Check the Pose Overlay (maths, pose walk, rules) after gradlew compileClientJava."""
 import os
 from pathlib import Path
 import shutil

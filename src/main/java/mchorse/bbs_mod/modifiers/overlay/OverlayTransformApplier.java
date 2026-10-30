@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What an Overlay Transform does at each target of the pose walk: the transform of the owner form (Form scope, and the
+ * What an Transform Overlay does at each target of the pose walk: the transform of the owner form (Form scope, and the
  * {@code self} target of the Limb scope) and the transform of a body part (its {@code self} target). The bones of a model are
- * not reached: the Overlay Pose is the one that moves them. Everything is added with {@link OverlayMath}.
+ * not reached: the Pose Overlay is the one that moves them. Everything is added with {@link OverlayMath}.
  */
 public final class OverlayTransformApplier
 {

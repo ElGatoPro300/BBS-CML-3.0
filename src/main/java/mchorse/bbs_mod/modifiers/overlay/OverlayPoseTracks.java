@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 /**
- * The keyed tracks of an Overlay Pose. A track is named by a canonical {@link LimbTarget} id: the id of a bone
+ * The keyed tracks of an Pose Overlay. A track is named by a canonical {@link LimbTarget} id: the id of a bone
  * ({@code limb/head}, {@code bp/3/limb/arm}) holds a {@code PoseTransform} per key, like the bone tracks of a replay, and
  * {@code self} (the "Pose base" of a form) holds a whole {@code Pose} per key, like the pose track of a replay. The Form scope
  * and the Limb scope read the same tracks; the scope only decides which of them act.

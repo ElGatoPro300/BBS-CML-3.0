@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Checks the Overlay Pose: its maths is the one of the overlay tracks of a replay (compared with a literal copy of the code that
+ * Checks the Pose Overlay: its maths is the one of the overlay tracks of a replay (compared with a literal copy of the code that
  * lived in the model renderer), the weight scales it, and at the pose walk the Form scope, the Limb scope, the base track of the
  * form, the track of each bone, the intensity and the values of a rule decide what is added to which bone.
  */

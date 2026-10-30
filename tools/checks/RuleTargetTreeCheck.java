@@ -96,7 +96,7 @@ public class RuleTargetTreeCheck
         check(roots.get(0).id().equals(trail.instanceId.get()) && roots.get(1).id().equals(overlay.instanceId.get()) && roots.get(2).id().equals(shake.instanceId.get()),
             "the groups follow the stack order and leave out the Variables modifier");
 
-        /* The Overlay Transform: every parameter, the envelope, enabled and the limbs set, and no limbs group (it has no family) */
+        /* The Transform Overlay: every parameter, the envelope, enabled and the limbs set, and no limbs group (it has no family) */
         RuleTargetNode overlayRoot = roots.get(1);
         Set<String> params = new HashSet<>();
         boolean groupInside = false;
@@ -107,8 +107,8 @@ public class RuleTargetTreeCheck
             params.add(child.id().substring(child.id().indexOf('/') + 1));
         }
 
-        check(!groupInside, "the Overlay Transform has no nested group");
-        check(params.containsAll(OverlayTransformChannels.ALL) && params.containsAll(List.of("envelope", "enabled", "targets")), "all the parameters of the Overlay Transform are targets");
+        check(!groupInside, "the Transform Overlay has no nested group");
+        check(params.containsAll(OverlayTransformChannels.ALL) && params.containsAll(List.of("envelope", "enabled", "targets")), "all the parameters of the Transform Overlay are targets");
         check(overlayRoot.children().size() == OverlayTransformChannels.ALL.size() + 3, "and nothing more (" + overlayRoot.children().size() + ")");
 
         overlayRoot.children().get(1).pick();

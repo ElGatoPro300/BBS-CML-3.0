@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The values of an Overlay Transform: the five groups of the transform of a form (translate, rotate, second rotation, scale
+ * The values of an Transform Overlay: the five groups of the transform of a form (translate, rotate, second rotation, scale
  * and pivot) with one id per axis. They are the keyed parameters of the modifier, in this order, and the order the maths of
  * {@link OverlayMath} reads them in. Rotations are in degrees, like in the transform editor; the scale is the value of an
  * overlay track, so 1 changes nothing and what is above or below it is added to the scale of the form.

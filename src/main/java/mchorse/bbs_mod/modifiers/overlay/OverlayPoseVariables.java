@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The variables an Overlay Pose exposes: the intensity and the switch, and a family of per-bone values
+ * The variables an Pose Overlay exposes: the intensity and the switch, and a family of per-bone values
  * ({@code limb.<bone>.<channel>}) that a rule may write on top of what the track of that bone gives. Localization keys live
- * under {@code bbs.ui.forms.editors.modifiers.var.overlay_pose.*}; the name of a channel is the one the Overlay Transform uses.
+ * under {@code bbs.ui.forms.editors.modifiers.var.overlay_pose.*}; the name of a channel is the one the Transform Overlay uses.
  */
 public final class OverlayPoseVariables
 {

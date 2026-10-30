@@ -1,4 +1,4 @@
-"""Check the Overlay Transform (maths and pose walk) after gradlew compileClientJava."""
+"""Check the Transform Overlay (maths and pose walk) after gradlew compileClientJava."""
 import os
 from pathlib import Path
 import shutil

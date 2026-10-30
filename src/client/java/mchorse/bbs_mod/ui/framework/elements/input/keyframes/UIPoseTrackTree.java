@@ -142,7 +142,7 @@ public final class UIPoseTrackTree
             }
             parent = this.parents.get(parent);
         }
-        /* Only the bone tracks of a replay (the ones this tree was configured with): the tracks of an Overlay Pose are bone tracks too */
+        /* Only the bone tracks of a replay (the ones this tree was configured with): the tracks of an Pose Overlay are bone tracks too */
         return !this.bones.contains(sheet) || !BBSSettings.disabledSheets.get().contains(ANIMATED_ONLY)
             || this.animated.contains(sheet);
     }

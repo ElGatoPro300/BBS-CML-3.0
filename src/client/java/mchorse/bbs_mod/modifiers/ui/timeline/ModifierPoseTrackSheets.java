@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The tracks of an Overlay Pose in the timeline, under the group of the modifier: the Pose base of a form and one track per bone,
+ * The tracks of an Pose Overlay in the timeline, under the group of the modifier: the Pose base of a form and one track per bone,
  * with the tracks of each body part in a subgroup of their own so the ones of a form never mix with the ones of another. The scope
  * decides which there are: the Form scope lists every bone of the owner form; the Limb scope (Tracks) lists the ones ticked in the
  * list of the inspector. A track that has keys is always listed, so switching the scope never hides data.

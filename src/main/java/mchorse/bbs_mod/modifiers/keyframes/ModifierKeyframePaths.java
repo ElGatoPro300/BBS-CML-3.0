@@ -13,7 +13,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/phase} — Shake general phase</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/limb/&lt;targetId&gt;} — Limb extra ({@code targetId} is a canonical {@code LimbTarget} id)</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/bindings/&lt;id&gt;[/bones/&lt;bone&gt;]} — Replay extra</li>
- *   <li>{@code instances/<instanceId>/<bank>/pose/&lt;targetId&gt;} — track of an Overlay Pose ({@code targetId} is a canonical
+ *   <li>{@code instances/<instanceId>/<bank>/pose/&lt;targetId&gt;} — track of an Pose Overlay ({@code targetId} is a canonical
  *       {@code LimbTarget} id: a bone, or {@code self} for the whole pose of a form)</li>
  *   <li>{@code instances/<instanceId>/<bank>/<param>/limb/…} and {@code …/<param>/bindings/…} — the same
  *       per-target tracks for any param the type declares (see {@code IModifierType#getPerTargetParams});
@@ -488,7 +488,7 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Track of an Overlay Pose: {@code …/pose/&lt;targetId&gt;} where {@code targetId} is a canonical {@code LimbTarget} id
+     * Track of an Pose Overlay: {@code …/pose/&lt;targetId&gt;} where {@code targetId} is a canonical {@code LimbTarget} id
      * (e.g. {@code limb/head}, {@code bp/3/limb/arm}, {@code self}).
      */
     public static String poseTrackPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
