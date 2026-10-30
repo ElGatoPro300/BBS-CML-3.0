@@ -92,6 +92,22 @@ The transform variables were `offset_*` and `scale_*` before; rules saved with t
 
 Trail context variables are the built-ins of section 3 (`index`, `count`, `t`, `copy.time`, …).
 
+### Overlay Transform
+
+Not a generator, so it has no instance variables of its own: its **parameters** are the targets (the same ids as its tracks), and a rule replaces, adds to or scales them. All are floats in the "?" catalog, grouped by kind.
+
+| Variable | Default | Description |
+|---|---|---|
+| `translate_x`, `_y`, `_z` | 0 | Movement added to the transform of the form (blocks). |
+| `rotate_x`, `_y`, `_z` | 0 | Rotation added, in degrees (X, then Y, then Z). |
+| `rotate2_x`, `_y`, `_z` | 0 | Second rotation added, in degrees. |
+| `scale_x`, `_y`, `_z` | 1 | Scale of an overlay: 1 changes nothing, what is above or below 1 is added to the scale of the form. |
+| `pivot_x`, `_y`, `_z` | 0 | Pivot added (blocks). |
+| `envelope` | 1 | Intensity of the whole overlay, 0 to 1. A rule on it fades the overlay without touching its values. |
+| `enabled` | 1 | Whether the overlay applies. |
+
+The set of **Limbs** (in the Limb scope: the `self` target of the form, `bp/<id>/self` for a body part) is a target as well; type those ids in the Limbs box of the rule. Each copy of a Trail reads the rules for its own instance, on either side of the Trail (section 6, example 8).
+
 ### Variables
 
 The Variables modifier exposes no instance variables; its declared variables are the ones the user creates.
@@ -105,6 +121,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 5. **Different bones per copy.** Shake with Limbs scope after the Trail; rule: target Shake → Limbs, mode range 1–2, op Set, limbs `limb/head, limb/arm`.
 6. **Flash with slow motion.** Trail: 12 copies, Spacing Distance, Distance 0.8, Freeze on (fixed copies). The streak keeps its spacing when the form slows down and stops growing when it stops. For a sliding streak instead, turn Freeze off.
 7. **Trail inside a Trail.** Two Trails in a row: 3 copies × 2 copies make a grid of 12 trailing instances (the original plus 11 copies); delays add up.
+8. **Copies that rise as they age** (film only). Replay modifiers, top to bottom: Trail (8 copies, delay 2), Overlay Transform, Variables. Rule: target Overlay Transform → `translate_y`, mode curve over `t`, from 0 to 1.5. The original has `t` = 0 and stays where it is; the oldest copy is 1.5 blocks higher, and the others in between. The overlay is below the Trail, so it moves the group of each copy (it does not turn with the copy). Put the Overlay Transform **above** the Trail and each copy carries its own rise inside the form instead, so it turns and scales with the copy. For a rise that depends on time and not on the place, use the mode expression with `var.copy.time`. The same rule on `envelope` (curve from 1 to 0) fades the overlay along the copies.
 
 ## 7. Adding exposed variables to a new modifier type
 
