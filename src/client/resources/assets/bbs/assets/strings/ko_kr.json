@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "공격 진행도",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "새끼",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "먹기 진행도",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "물속",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "털 깎음",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "앉기",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "부풀기",

@@ -50,7 +50,7 @@ public class UIMobAnimationControls extends UIElement
 
                 this.add(element);
 
-                if (!master)
+                if (!master && !value.getId().equals("mob_in_water"))
                 {
                     dependents.add(element);
                 }

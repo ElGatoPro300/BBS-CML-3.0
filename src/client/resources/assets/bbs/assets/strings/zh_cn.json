@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "攻击进度",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "幼体",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "进食进度",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "在水中",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "已剪毛",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "坐下",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "膨胀",

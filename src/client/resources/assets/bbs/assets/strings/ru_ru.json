@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Прогресс атаки",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Детёныш",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "Прогресс еды",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "В воде",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "Пострижена",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "Сидит",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "Раздувание",

@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "ความคืบหน้าการโจมตี",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "ตัวอ่อน",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "ความคืบหน้าการกิน",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "อยู่ในน้ำ",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "ตัดขนแล้ว",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "นั่ง",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "การพองตัว",

@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Postęp ataku",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Młode",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "Postęp jedzenia",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "W wodzie",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "Ostrzyżona",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "Siedzi",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "Pęcznienie",

@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Поступ атаки",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Дитинча",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "Поступ поїдання",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "У воді",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "Пострижена",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "Сидить",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "Роздування",

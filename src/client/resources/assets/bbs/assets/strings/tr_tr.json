@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Saldırı ilerlemesi",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Yavru",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "Yeme ilerlemesi",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "Suda",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "Kırkılmış",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "Oturuyor",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "Şişme",

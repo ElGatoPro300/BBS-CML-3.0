@@ -1350,6 +1350,7 @@
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "تقدم الهجوم",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "صغير",
     "bbs.ui.forms.editors.mob.animation.mob_eating_progress": "تقدم الأكل",
+    "bbs.ui.forms.editors.mob.animation.mob_in_water": "في الماء",
     "bbs.ui.forms.editors.mob.animation.mob_sheared": "مجزوزة الصوف",
     "bbs.ui.forms.editors.mob.animation.mob_sitting": "جالس",
     "bbs.ui.forms.editors.mob.animation.mob_swelling": "الانتفاخ",

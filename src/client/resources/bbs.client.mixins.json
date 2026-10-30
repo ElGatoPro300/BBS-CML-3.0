@@ -32,6 +32,7 @@
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
         "CreeperAnimationAccessor",
+        "EntityWaterAccessor",
         "ModelPartMixin",
         "iris.SystemTimeUniformsTimerMixin",
         "InGameHudMixin",

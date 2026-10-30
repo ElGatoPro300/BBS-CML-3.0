@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
+import mchorse.bbs_mod.mixin.client.EntityWaterAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
 
 import net.minecraft.client.MinecraftClient;
@@ -12,10 +13,13 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.WaterCreatureEntity;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.passive.AxolotlEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.entity.passive.TurtleEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +41,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
             case "mob_sitting" -> entity instanceof TameableEntity;
             case "mob_sheared", "mob_eating_progress" -> entity instanceof SheepEntity;
             case "mob_swelling" -> entity instanceof CreeperEntity;
+            case "mob_in_water" -> entity instanceof WaterCreatureEntity || entity instanceof AxolotlEntity || entity instanceof TurtleEntity;
             default -> false;
         };
     }
@@ -53,6 +58,16 @@ public final class MobAnimationRenderScope implements AutoCloseable
 
     public MobAnimationRenderScope(Entity entity, MobAnimationValues values, float transition)
     {
+        /* Where the mob is does not wait for the manual animation: a fish is drawn in the water unless the form says it is out of it */
+        if (supports(entity, "mob_in_water"))
+        {
+            EntityWaterAccessor water = (EntityWaterAccessor) entity;
+            boolean touching = water.bbs$isTouchingWater();
+
+            this.restore.add(() -> water.bbs$setTouchingWater(touching));
+            water.bbs$setTouchingWater(values.inWater());
+        }
+
         if (!values.animationEnabled() || !(entity instanceof LivingEntity living))
         {
             return;

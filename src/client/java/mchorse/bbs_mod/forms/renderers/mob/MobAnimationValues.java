@@ -15,7 +15,8 @@ public record MobAnimationValues(
     boolean sitting,
     boolean sheared,
     float eatingProgress,
-    float swelling
+    float swelling,
+    boolean inWater
 )
 {
     public static MobAnimationValues of(MobForm form)
@@ -29,7 +30,8 @@ public record MobAnimationValues(
             form.mobSitting.get(),
             form.mobSheared.get(),
             form.mobEatingProgress.get(),
-            form.mobSwelling.get()
+            form.mobSwelling.get(),
+            form.mobInWater.get()
         );
     }
 }

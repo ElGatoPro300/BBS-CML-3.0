@@ -31,6 +31,8 @@ public class MobForm extends Form implements IPosedForm
     public final ValueBoolean mobSheared = new ValueBoolean("mob_sheared", false);
     public final ValueFloat mobEatingProgress = new ValueFloat("mob_eating_progress", 0F, 0F, 1F);
     public final ValueFloat mobSwelling = new ValueFloat("mob_swelling", 0F, 0F, 1F);
+    /** Whether a mob that lives in water is drawn in it (a fish out of the water lies on its side); off by default, as a mob is drawn on land. Read whatever the manual animation. */
+    public final ValueBoolean mobInWater = new ValueBoolean("mob_in_water", false);
 
     public MobForm()
     {
@@ -52,6 +54,7 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.mobSheared);
         this.add(this.mobEatingProgress);
         this.add(this.mobSwelling);
+        this.add(this.mobInWater);
     }
 
     @Override
