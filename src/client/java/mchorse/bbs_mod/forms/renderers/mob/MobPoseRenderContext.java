@@ -155,10 +155,36 @@ public final class MobPoseRenderContext
     {
         if (!this.originals.isEmpty())
         {
-            return;
+            /* A second render of the same draw (an effect pass, the depth pass, the glint) animates the model again, and the pose has to be put on it
+             * again: from the values the parts had before it, so nothing is added twice */
+            this.restoreParts();
         }
 
         this.applySkeleton(this.skeleton, true);
+    }
+
+    /** Puts the parts of the mob back as they were before the pose and forgets what was kept of them. */
+    private void restoreParts()
+    {
+        for (Map.Entry<ModelPart, Transform> entry : this.originals.entrySet())
+        {
+            ModelPart part = entry.getKey();
+            Boolean visible = this.visibility.get(part);
+
+            restore(part, entry.getValue());
+
+            if (visible != null)
+            {
+                part.visible = visible;
+            }
+        }
+
+        this.originals.clear();
+        this.visibility.clear();
+        this.transforms.clear();
+        this.names.clear();
+        this.drivers.clear();
+        this.origins.clear();
     }
 
     private void applySkeleton(MobSkeleton skeleton, boolean primary)
