@@ -147,7 +147,8 @@ public final class ModifierBodyPartDemotion
         String prefix = commonPrefix(modifier.targetFilter.targets.get());
         Form owner = findForm(root, prefix);
 
-        if (owner == null || owner == root)
+        /* Checked before anything moves: a type the form stack does not take would be removed from the context and lost */
+        if (owner == null || owner == root || !owner.modifiers.accepts(modifier))
         {
             return false;
         }

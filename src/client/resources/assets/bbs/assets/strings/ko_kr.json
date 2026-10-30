@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "외형",
     "bbs.ui.forms.editors.modifiers.categories.deform": "변형",
     "bbs.ui.forms.editors.modifiers.categories.generate": "생성",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "오버레이",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "타이밍 / 값",
     "bbs.ui.forms.editors.modifiers.categories.transform": "트랜스폼",

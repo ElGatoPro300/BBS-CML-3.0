@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -75,7 +76,7 @@ public abstract class Form extends ValueGroup
 
     public final BodyPartManager parts = new BodyPartManager("parts");
     public final AnimationStates states = new AnimationStates("states");
-    public final ModifierStack modifiers = new ModifierStack(ModifiersConstants.STACK_ID);
+    public final ModifierStack modifiers = new ModifierStack(ModifiersConstants.STACK_ID, ModifierStackKind.FORM);
     /** What a migration found in the data of the form (old properties that became modifiers), kept only until the tracks that go with it are converted. Never saved. */
     public final transient MapType legacy = new MapType();
 

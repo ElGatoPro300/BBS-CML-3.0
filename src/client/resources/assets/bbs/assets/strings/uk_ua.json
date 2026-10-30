@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Вигляд",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Деформація",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Генерація",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Накладання",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Таймінг / Значення",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Трансформація",

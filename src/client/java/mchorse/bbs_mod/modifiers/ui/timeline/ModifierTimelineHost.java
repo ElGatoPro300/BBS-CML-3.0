@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -16,6 +18,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -39,6 +42,27 @@ public interface ModifierTimelineHost
     default boolean isClipModifiersWorkspace()
     {
         return false;
+    }
+
+    /**
+     * What owns the stack this host edits: a film replay, the Clip workspace or an animation state. The stack itself
+     * refuses the types that do not belong in it; the Add menu leaves them out.
+     */
+    default ModifierStackKind getStackKind()
+    {
+        return this.isClipModifiersWorkspace() ? ModifierStackKind.CLIP : ModifierStackKind.REPLAY;
+    }
+
+    /**
+     * The types the Add menu of this host offers: the ones its kind of stack takes (the Clip workspace also needs
+     * {@link IModifierType#supportsClipModifiers()}).
+     */
+    default Predicate<IModifierType> getTypeFilter()
+    {
+        ModifierStackKind kind = this.getStackKind();
+        boolean clip = this.isClipModifiersWorkspace();
+
+        return (type) -> type.supportsStack(kind) && (!clip || type.supportsClipModifiers());
     }
 
     /**

@@ -1451,6 +1451,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Görünüş",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformasiya",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Yarat",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Üst qat",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Vaxt / Dəyər",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Transformasiya",

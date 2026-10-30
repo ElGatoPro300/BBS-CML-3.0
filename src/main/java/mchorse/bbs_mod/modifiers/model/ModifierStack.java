@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.model;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
@@ -17,9 +18,28 @@ import mchorse.bbs_mod.utils.CollectionUtils;
  */
 public class ModifierStack extends ValueList<Modifier>
 {
-    public ModifierStack(String id)
+    private final ModifierStackKind kind;
+
+    public ModifierStack(String id, ModifierStackKind kind)
     {
         super(id);
+
+        this.kind = kind;
+    }
+
+    public ModifierStackKind getKind()
+    {
+        return this.kind;
+    }
+
+    /**
+     * Whether the type of the modifier may live in this kind of stack. Unknown types are kept (their data must survive).
+     */
+    public boolean accepts(Modifier modifier)
+    {
+        IModifierType type = modifier == null ? null : ModifierRegistry.INSTANCE.getData(modifier);
+
+        return type == null || type.supportsStack(this.kind);
     }
 
     public int size()
@@ -47,7 +67,8 @@ public class ModifierStack extends ValueList<Modifier>
 
     public void addModifier(int index, Modifier modifier)
     {
-        if (this.list.contains(modifier))
+        /* A type that does not belong in this kind of stack never gets in (see IModifierType#supportsStack) */
+        if (this.list.contains(modifier) || !this.accepts(modifier))
         {
             return;
         }
@@ -134,7 +155,13 @@ public class ModifierStack extends ValueList<Modifier>
         {
             if (element.isMap())
             {
-                this.list.add(this.readModifier(element.asMap()));
+                Modifier modifier = this.readModifier(element.asMap());
+
+                /* Saved data cannot put a type in a stack it does not belong in either */
+                if (this.accepts(modifier))
+                {
+                    this.list.add(modifier);
+                }
             }
         }
 

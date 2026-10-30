@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Ngoại hình",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Biến dạng",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Tạo",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Overlay",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Thời gian / Giá trị",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Biến đổi",

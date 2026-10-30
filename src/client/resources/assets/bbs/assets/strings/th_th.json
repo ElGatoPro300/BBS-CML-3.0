@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "ลักษณะ",
     "bbs.ui.forms.editors.modifiers.categories.deform": "เปลี่ยนรูป",
     "bbs.ui.forms.editors.modifiers.categories.generate": "สร้าง",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "การแสดงผลซ้อน",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "จังหวะ / ค่า",
     "bbs.ui.forms.editors.modifiers.categories.transform": "ทรานส์ฟอร์ม",

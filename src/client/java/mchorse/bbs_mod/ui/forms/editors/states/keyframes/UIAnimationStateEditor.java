@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelineView;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -406,6 +407,12 @@ public class UIAnimationStateEditor extends UIElement
 
     private class StateModifierTimelineHost implements ModifierTimelineHost
     {
+        @Override
+        public ModifierStackKind getStackKind()
+        {
+            return ModifierStackKind.STATE;
+        }
+
         @Override
         public Form getForm()
         {

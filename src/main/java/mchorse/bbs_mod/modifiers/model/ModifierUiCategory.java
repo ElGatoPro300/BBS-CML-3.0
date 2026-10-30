@@ -10,5 +10,16 @@ public enum ModifierUiCategory
     APPEARANCE,
     TIMING,
     GENERATE,
-    SHADERS
+    SHADERS,
+    /** Additive layers that live in the stack of a film replay only. */
+    OVERLAY;
+
+    /**
+     * Whether the Add menu of a stack of this kind shows the category at all (an empty one keeps its tab with a hint, but a
+     * category that cannot exist in the stack is not shown).
+     */
+    public boolean availableIn(ModifierStackKind kind)
+    {
+        return kind == null || this != OVERLAY || kind == ModifierStackKind.REPLAY;
+    }
 }

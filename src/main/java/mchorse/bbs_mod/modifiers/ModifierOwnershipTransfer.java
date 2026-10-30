@@ -79,6 +79,12 @@ public final class ModifierOwnershipTransfer
                 continue;
             }
 
+            /* The form stack is left alone when this kind of context does not take the type: it would be lost */
+            if (!target.contextStack().accepts(source))
+            {
+                continue;
+            }
+
             Modifier clone = clonePreservingInstanceId(source);
 
             if (clone == null)
@@ -133,7 +139,7 @@ public final class ModifierOwnershipTransfer
         float tick
     )
     {
-        if (form == null || contextStack == null || modifier == null || modifier.locked.get())
+        if (form == null || contextStack == null || modifier == null || modifier.locked.get() || !form.modifiers.accepts(modifier))
         {
             return;
         }
@@ -151,7 +157,7 @@ public final class ModifierOwnershipTransfer
      */
     public static void moveContextToForm(Form form, ModifierStack contextStack, Modifier modifier)
     {
-        if (form == null || contextStack == null || modifier == null || modifier.locked.get())
+        if (form == null || contextStack == null || modifier == null || modifier.locked.get() || !form.modifiers.accepts(modifier))
         {
             return;
         }

@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Megjelenés",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformáció",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Generálás",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Réteg",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Időzítés / Érték",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Transzformáció",

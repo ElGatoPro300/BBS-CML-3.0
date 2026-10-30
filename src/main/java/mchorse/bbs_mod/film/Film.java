@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -36,7 +37,7 @@ public class Film extends ValueGroup
      * Film-owned Clip-modifiers workspace stack (not on {@link Replay}). Bindings
      * reference camera clips by id — see modifiers-clip-workspace-blueprint.
      */
-    public final ModifierStack clipModifiers = new ModifierStack(ModifiersConstants.CLIP_STACK_ID);
+    public final ModifierStack clipModifiers = new ModifierStack(ModifiersConstants.CLIP_STACK_ID, ModifierStackKind.CLIP);
     public final ModifierKeyframeMaps clipModifierKeyframes = new ModifierKeyframeMaps(
         ModifiersConstants.CLIP_KEYFRAMES_ID
     );

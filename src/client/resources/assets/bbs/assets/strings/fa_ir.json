@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "ظاهر",
     "bbs.ui.forms.editors.modifiers.categories.deform": "تغییر شکل",
     "bbs.ui.forms.editors.modifiers.categories.generate": "تولید",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "لایه",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "زمان‌بندی / مقدار",
     "bbs.ui.forms.editors.modifiers.categories.transform": "تبدیل",

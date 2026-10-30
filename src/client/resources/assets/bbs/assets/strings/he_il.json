@@ -1451,6 +1451,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "מראה",
     "bbs.ui.forms.editors.modifiers.categories.deform": "עיוות",
     "bbs.ui.forms.editors.modifiers.categories.generate": "יצירה",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "שכבה",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "תזמון / ערך",
     "bbs.ui.forms.editors.modifiers.categories.transform": "המרה",

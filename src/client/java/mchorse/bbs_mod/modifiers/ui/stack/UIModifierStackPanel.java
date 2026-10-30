@@ -141,6 +141,8 @@ public class UIModifierStackPanel extends UIElement
 
         context.replaceContextMenu(new UIModifierPickerMenu(
             FormCapabilitiesBuilder.from(this.form),
+            this.form.modifiers.getKind(),
+            (type) -> type.supportsStack(this.form.modifiers.getKind()),
             this::addModifierType,
             null
         ));

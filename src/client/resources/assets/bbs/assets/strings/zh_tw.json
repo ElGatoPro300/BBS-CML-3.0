@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "外觀",
     "bbs.ui.forms.editors.modifiers.categories.deform": "變形",
     "bbs.ui.forms.editors.modifiers.categories.generate": "產生",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "附加層",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "著色器 / 額外",
     "bbs.ui.forms.editors.modifiers.categories.timing": "時間 / 數值",
     "bbs.ui.forms.editors.modifiers.categories.transform": "變換",

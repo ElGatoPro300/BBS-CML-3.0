@@ -2495,8 +2495,12 @@ public class UIModifiersTimelineView extends UIElement
                         });
                     }
 
+                    /* A type the stack of a form does not take (an Overlay) has no way into it: no move, no bake */
+                    boolean formTakes = form == null || form.modifiers.accepts(modifier);
+
                     if (ownership == ModifierTrackOwnership.CONTEXT
                         && form != null
+                        && formTakes
                         && this.isDemoteContext(this.host.getKeyframeContext()))
                     {
                         menu.action(this.host.getFormOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM, () ->
@@ -2511,6 +2515,7 @@ public class UIModifiersTimelineView extends UIElement
                     }
 
                     if (ownership == ModifierTrackOwnership.CONTEXT
+                        && formTakes
                         && this.isDemoteContext(this.host.getKeyframeContext()))
                     {
                         menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
@@ -2621,7 +2626,8 @@ public class UIModifiersTimelineView extends UIElement
             {
                 current.replaceContextMenu(new UIModifierPickerMenu(
                     FormCapabilitiesBuilder.from(node.form()),
-                    null,
+                    this.host.getStackKind(),
+                    this.host.getTypeFilter(),
                     (type) -> this.addBodyPartModifierType(node.prefix(), type),
                     null
                 ));
@@ -2965,7 +2971,8 @@ public class UIModifiersTimelineView extends UIElement
 
         context.replaceContextMenu(new UIModifierPickerMenu(
             capabilities,
-            clipWorkspace ? IModifierType::supportsClipModifiers : null,
+            this.host.getStackKind(),
+            this.host.getTypeFilter(),
             this::addModifierType,
             null
         ));

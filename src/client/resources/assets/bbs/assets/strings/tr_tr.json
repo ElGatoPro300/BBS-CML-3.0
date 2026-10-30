@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Görünüm",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformasyon",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Üret",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Üst katman",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Zamanlama / Değer",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Dönüşüm",

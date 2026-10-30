@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.resources.Link;
 
@@ -164,6 +165,16 @@ public interface IModifierType
     public default boolean supportsClipModifiers()
     {
         return this.supportsScope(ModifierScope.REPLAY);
+    }
+
+    /**
+     * Whether a stack of this kind may hold the type. The Add menu of the host and the stack itself both ask, so a type that
+     * is not meant for a kind cannot get there by pasting, by a move between owners or by loading saved data. Default: every
+     * kind (the clip workspace is still narrowed by {@link #supportsClipModifiers()}). An Overlay lives in the replay only.
+     */
+    public default boolean supportsStack(ModifierStackKind kind)
+    {
+        return true;
     }
 
     /**

@@ -1457,6 +1457,7 @@
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Aparência",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformação",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Gerar",
+    "bbs.ui.forms.editors.modifiers.categories.overlay": "Sobreposição",
     "bbs.ui.forms.editors.modifiers.categories.shaders": "Shaders / Extra",
     "bbs.ui.forms.editors.modifiers.categories.timing": "Tempo / Valor",
     "bbs.ui.forms.editors.modifiers.categories.transform": "Transformação",

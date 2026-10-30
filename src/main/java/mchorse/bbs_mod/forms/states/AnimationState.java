@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -18,7 +19,7 @@ public class AnimationState extends ValueGroup
     public final FormProperties properties = new FormProperties("properties");
     public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
     /** State-only modifier slots (Modifiers timeline Add); does not grow the form stack. */
-    public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID);
+    public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.STATE);
     public final ValueBoolean main = new ValueBoolean("main", false);
     public final ValueInt keybind = new ValueInt("keybind", 0);
     public final ValueInt duration = new ValueInt("duration", 100);
