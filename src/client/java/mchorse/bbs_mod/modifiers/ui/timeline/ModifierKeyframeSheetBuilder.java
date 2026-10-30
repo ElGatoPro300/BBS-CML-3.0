@@ -305,6 +305,14 @@ public final class ModifierKeyframeSheetBuilder
     /**
      * Declared per-target params that are also dope tracks of the type (valid ids only).
      */
+    /** How the form itself is called in the tracks of a modifier: the base of the pose when it has pose tracks. */
+    private static IKey selfLabelOf(Modifier modifier)
+    {
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        return type != null && type.hasPoseTracks() ? UIKeys.FORMS_EDITORS_MODIFIERS_POSE_BASE : UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF;
+    }
+
     private static List<String> perTargetParams(IModifierType type, List<String> dopeParams)
     {
         List<String> out = new ArrayList<>();
@@ -407,7 +415,7 @@ public final class ModifierKeyframeSheetBuilder
                 ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     extrasLabel,
-                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
+                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath, selfLabelOf(modInstance)))
                 ),
                 color
             );
@@ -610,7 +618,7 @@ public final class ModifierKeyframeSheetBuilder
                 ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
-                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
+                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath, selfLabelOf(modInstance)))
                 ),
                 color
             );

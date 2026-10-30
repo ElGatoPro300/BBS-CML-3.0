@@ -8,6 +8,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -19,14 +20,16 @@ import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.replays.PoseBoneHierarchy;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -65,32 +68,133 @@ final class ModifierPoseTrackSheets
         {
             String prefix = entry.getKey();
             Form node = formAt(root, prefix);
-            List<String> bones = node == null ? List.of() : FormUtilsClient.getBones(node);
-            List<String> ids = entry.getValue();
+            List<UIKeyframeSheet> sheets = tracksOf(entry.getValue(), node, maps, instanceId, bank, color);
 
-            ids.sort(Comparator.comparingInt((String id) -> order(id, bones)).thenComparing(Comparator.naturalOrder()));
-
-            List<UIKeyframeSheet> sheets = new ArrayList<>();
-
-            for (String id : ids)
-            {
-                sheets.add(sheet(maps, instanceId, bank, id, node, color));
-            }
-
-            if (prefix.isEmpty())
+            if (node == null)
             {
                 sheets.forEach(group::add);
 
                 continue;
             }
 
+            /* Every form has a subgroup of its own, the owner too, so the tracks of a form never mix with the ones of another */
             ModifierCompanionTrackGroup part = ModifierCompanionTrackGroup.perTarget(
-                instanceId, ModifierKeyframePaths.poseTrackParam(prefix), IKey.constant(node == null ? prefix : node.getDisplayName()), color
+                instanceId, ModifierKeyframePaths.poseTrackParam(prefix.isEmpty() ? LimbTarget.SELF_SEGMENT : prefix), IKey.constant(node.getDisplayName()), color
             );
 
             part.collapsed = layout != null && layout.isModifierTrackFolded(part.foldKey(), false);
             sheets.forEach(part::add);
             group.add(part);
+        }
+    }
+
+    /**
+     * The tracks of one form: the base first, then the bones nested as the rig nests them (a bone under the nearest bone above it that
+     * has a track), each with the colour of its parent as the bone tracks of a replay have it.
+     */
+    private static List<UIKeyframeSheet> tracksOf(List<String> ids, Form node, ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, int color)
+    {
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+        Map<String, String> byBone = new TreeMap<>();
+
+        for (String id : ids)
+        {
+            LimbTarget target = LimbTarget.parse(id);
+
+            if (target != null && target.isSelf())
+            {
+                sheets.add(sheet(maps, instanceId, bank, id, node, color));
+            }
+            else if (target != null)
+            {
+                byBone.put(target.getBone(), id);
+            }
+        }
+
+        PoseBoneHierarchy.Tree tree = node == null ? null : PoseBoneHierarchy.of(node, true);
+        List<PoseBoneHierarchy.Node> roots = tree == null ? new ArrayList<>() : listed(tree.roots(), byBone.keySet());
+
+        /* The bones the rig does not know (a track that outlived its bone) go last, by name */
+        Set<String> known = new LinkedHashSet<>();
+
+        collect(roots, known);
+        byBone.keySet().stream().filter((bone) -> !known.contains(bone)).forEach((bone) -> roots.add(new PoseBoneHierarchy.Node(bone)));
+
+        /* The colours go by the whole rig, not by the bones listed, so a bone keeps its colour whatever the scope lists */
+        Map<String, Integer> byParent = new HashMap<>();
+        int[] hue = new int[1];
+        PoseBoneHierarchy.Tree rig = node == null ? null : PoseBoneHierarchy.of(node, false);
+
+        if (rig != null)
+        {
+            colorParents(rig.roots(), rig, byParent, hue);
+        }
+
+        emit(roots, 1, 0, tree, byBone, node, maps, instanceId, bank, byParent, hue, sheets);
+
+        return sheets;
+    }
+
+    /** Gives each parent of the rig its colour in the order the bone tracks of a replay would: the first parent met takes the first hue. */
+    private static void colorParents(List<PoseBoneHierarchy.Node> nodes, PoseBoneHierarchy.Tree rig, Map<String, Integer> byParent, int[] hue)
+    {
+        for (PoseBoneHierarchy.Node node : nodes)
+        {
+            String parent = rig.parentOf().apply(node.id);
+
+            byParent.computeIfAbsent(parent == null ? "" : parent, (key) -> PoseBoneHierarchy.trackColor(hue[0]++));
+            colorParents(node.children, rig, byParent, hue);
+        }
+    }
+
+    /** The bones of the rig that have a track, in the shape of the rig: one without a track gives its place to the ones below it. */
+    private static List<PoseBoneHierarchy.Node> listed(List<PoseBoneHierarchy.Node> nodes, Set<String> bones)
+    {
+        List<PoseBoneHierarchy.Node> result = new ArrayList<>();
+
+        for (PoseBoneHierarchy.Node node : nodes)
+        {
+            List<PoseBoneHierarchy.Node> children = listed(node.children, bones);
+
+            if (bones.contains(node.id))
+            {
+                PoseBoneHierarchy.Node copy = new PoseBoneHierarchy.Node(node.id);
+
+                copy.children.addAll(children);
+                result.add(copy);
+            }
+            else
+            {
+                result.addAll(children);
+            }
+        }
+
+        return result;
+    }
+
+    private static void collect(List<PoseBoneHierarchy.Node> nodes, Set<String> out)
+    {
+        for (PoseBoneHierarchy.Node node : nodes)
+        {
+            out.add(node.id);
+            collect(node.children, out);
+        }
+    }
+
+    private static void emit(List<PoseBoneHierarchy.Node> nodes, int depth, int lines, PoseBoneHierarchy.Tree tree, Map<String, String> byBone, Form form,
+        ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, Map<String, Integer> byParent, int[] hue, List<UIKeyframeSheet> out)
+    {
+        for (int i = 0; i < nodes.size(); i++)
+        {
+            PoseBoneHierarchy.Node node = nodes.get(i);
+            boolean last = i == nodes.size() - 1;
+            String parent = tree == null ? null : tree.parentOf().apply(node.id);
+            int color = byParent.computeIfAbsent(parent == null ? "" : parent, (key) -> PoseBoneHierarchy.trackColor(hue[0]++));
+            UIKeyframeSheet sheet = sheet(maps, instanceId, bank, byBone.get(node.id), form, color);
+
+            sheet.boneMeta = new TreeGuides.Meta(depth, lines, last);
+            out.add(sheet);
+            emit(node.children, depth + 1, TreeGuides.childLines(lines, depth, last), tree, byBone, form, maps, instanceId, bank, byParent, hue, out);
         }
     }
 
@@ -101,7 +205,8 @@ final class ModifierPoseTrackSheets
 
         if (modifier.targetFilter.getScope() == ModifierScope.LIMB)
         {
-            ids.addAll(modifier.targetFilter.targets.get());
+            /* The bones ticked in the form editor, and the ones the timeline ticks by keying their weight (their Miembros track) */
+            ids.addAll(ModifierTargetWeights.collectCandidatePaths(modifier.targetFilter.targets.get(), maps, modifier.instanceId.get(), bank));
         }
         else if (root != null)
         {
@@ -135,21 +240,6 @@ final class ModifierPoseTrackSheets
         });
 
         return ids;
-    }
-
-    /** The base first, then the bones in the order of the rig (the ones the rig does not know after, by name). */
-    private static int order(String id, List<String> bones)
-    {
-        LimbTarget target = LimbTarget.parse(id);
-
-        if (target == null || target.isSelf())
-        {
-            return -1;
-        }
-
-        int index = bones.indexOf(target.getBone());
-
-        return index < 0 ? Integer.MAX_VALUE : index;
     }
 
     private static UIKeyframeSheet sheet(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, String id, Form node, int color)

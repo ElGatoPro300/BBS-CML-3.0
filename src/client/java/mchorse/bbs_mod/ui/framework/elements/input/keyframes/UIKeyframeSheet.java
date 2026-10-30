@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -21,6 +22,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
     public final KeyframeSelection selection;
     public final BaseValueBasic property;
     public final boolean isBoneTrack;
+    /** Where the track hangs in a tree of bones (the tracks of a Pose Overlay), or {@code null} when it is in no tree */
+    public TreeGuides.Meta boneMeta;
 
     public UIKeyframeSheet(int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)
     {

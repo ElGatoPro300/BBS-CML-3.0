@@ -223,7 +223,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private int getSheetIndent(UIKeyframeSheet sheet)
     {
-        if (!this.poseTabRoots.containsKey(sheet))
+        if (!this.poseTabRoots.containsKey(sheet) && !this.poseTabMetas.containsKey(sheet))
         {
             return 0;
         }
@@ -359,6 +359,48 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         this.poseTree.configure(tabs, metas);
         this.updateScrollSize();
+    }
+
+    /**
+     * Nests the tracks that carry a {@link UIKeyframeSheet#boneMeta} (the bones of a Pose Overlay) under the one above them with a lower
+     * depth: the guides, the indentation and the fold of the branches are the ones of the bone tracks of a replay.
+     */
+    public void configureBoneTrees()
+    {
+        List<UIKeyframeSheet> bones = new ArrayList<>();
+        Map<UIKeyframeSheet, TreeGuides.Meta> metas = new HashMap<>();
+
+        this.collectBoneTracks(this.elements, bones);
+
+        for (UIKeyframeSheet bone : bones)
+        {
+            metas.put(bone, bone.boneMeta);
+            this.poseTabMetas.put(bone, bone.boneMeta);
+        }
+
+        if (!bones.isEmpty())
+        {
+            this.poseTree.configure(Map.of(bones.get(0), bones), metas, true);
+            this.updateScrollSize();
+        }
+    }
+
+    private void collectBoneTracks(List<UIKeyframeElement> elements, List<UIKeyframeSheet> out)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (element instanceof UIKeyframeSheet sheet)
+            {
+                if (sheet.boneMeta != null)
+                {
+                    out.add(sheet);
+                }
+            }
+            else if (element instanceof UIKeyframeGroup group)
+            {
+                this.collectBoneTracks(group.children, out);
+            }
+        }
     }
 
     public Set<String> getExpandedPoseTabIds()

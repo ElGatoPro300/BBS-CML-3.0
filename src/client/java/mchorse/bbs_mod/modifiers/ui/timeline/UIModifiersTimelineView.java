@@ -866,6 +866,8 @@ public class UIModifiersTimelineView extends UIElement
         {
             this.keyframeEditor.view.addElement(element);
         }
+
+        this.keyframeEditor.view.getDopeSheet().configureBoneTrees();
     }
 
     /** Folded modifier group → compact package UI (default true). */

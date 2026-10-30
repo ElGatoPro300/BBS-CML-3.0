@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.limb;
 
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.ui.UIKeys;
 
@@ -26,6 +27,12 @@ public final class ModifierLimbTargetLabels
      */
     public static String label(Form owner, String targetId)
     {
+        return label(owner, targetId, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF);
+    }
+
+    /** @param self how the form itself is called (the base of the pose, for a modifier that has pose tracks) */
+    public static String label(Form owner, String targetId, IKey self)
+    {
         LimbTarget target = LimbTarget.parse(targetId);
 
         if (target == null)
@@ -49,7 +56,7 @@ public final class ModifierLimbTargetLabels
             current = next;
         }
 
-        parts.add(target.isSelf() ? UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF.get() : target.getBone());
+        parts.add(target.isSelf() ? self.get() : target.getBone());
 
         return String.join(SEPARATOR, parts);
     }
