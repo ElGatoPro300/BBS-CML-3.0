@@ -105,7 +105,7 @@ public final class ModelSurfaceColorPass
     {
         SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
         Color flat = new Color().set(1F, 1F, 1F, color.a);
-        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+        boolean pack = VanillaFormColorPass.usesPack();
 
         try (RenderPassState state = new RenderPassState())
         {

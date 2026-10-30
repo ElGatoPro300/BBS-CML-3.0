@@ -243,7 +243,7 @@ public final class GlintModelPass
     /** @return whether the own program of the glint is the one drawn (no shader pack draws its own, and the program loaded) */
     static boolean hasOwnProgram()
     {
-        return !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) && BBSShaders.getEnchantGlint() != null;
+        return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld())) && BBSShaders.getEnchantGlint() != null;
     }
 
     /** @return the id of the image the glint of a style reads, bound the way {@link #bindGlintTexture} does */

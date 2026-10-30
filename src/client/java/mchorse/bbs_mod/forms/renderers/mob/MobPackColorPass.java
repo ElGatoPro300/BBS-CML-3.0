@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorWorldView;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -63,7 +64,7 @@ public final class MobPackColorPass implements AutoCloseable
     /** @return whether the mob is drawn into the world with a shader pack, whose programs take the effects instead of the ones of BBS */
     public static boolean isActive()
     {
-        return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !BBSRendering.isIrisShadowPass();
+        return VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
     }
 
     private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)

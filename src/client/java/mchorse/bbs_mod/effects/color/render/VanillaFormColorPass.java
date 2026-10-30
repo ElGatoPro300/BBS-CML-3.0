@@ -22,6 +22,34 @@ public final class VanillaFormColorPass
     /** What a draw receives when no effect changes the shader: the layers of vanilla keep their own. */
     public static final Supplier<ShaderProgram> PLAIN = () -> null;
 
+    private static boolean nativePrograms;
+
+    /** @return whether the form is drawn into the world with a shader pack, whose programs take the effects instead of the ones of BBS */
+    public static boolean usesPack()
+    {
+        return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !nativePrograms;
+    }
+
+    /**
+     * Runs a draw whose effects use the programs of BBS even in the world with a shader pack: a form that is drawn after the pack composed
+     * the frame has nothing of the pack to follow.
+     */
+    public static void forcingNativePrograms(Runnable draw)
+    {
+        boolean previous = nativePrograms;
+
+        nativePrograms = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            nativePrograms = previous;
+        }
+    }
+
     /** A block: one block wide and deep and one high, standing on the origin of the form. */
     public static final ColorBounds BLOCK = ColorBounds.UNIT;
 

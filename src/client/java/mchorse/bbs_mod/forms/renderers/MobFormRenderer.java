@@ -18,6 +18,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -427,7 +428,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             float contextOpacity = (context.color >>> 24) / 255F;
             float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
 
-            if (!picking && colors.isEmpty() && this.form.noshadingOpacity.get() && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
+            if (!picking && this.form.noshadingOpacity.get() && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
             {
                 /* No shading: under a shader pack the mob is drawn after the pack composed the frame, with the program of BBS, so the lighting and shadows of the pack do not touch it */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
@@ -1067,7 +1068,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try
         {
-            this.replay(draw);
+            /* Nothing of the pack is left to follow: the effects and the glint use the programs of BBS, as without a pack */
+            VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> this.replay(draw)));
         }
         finally
         {
@@ -1213,7 +1215,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void renderEffectPasses(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
-        if (this.bbsProgram)
+        if (this.bbsProgram && plan.isEmpty())
         {
             this.drawBbsProgram(draw, consumers, first, program, sorted);
 

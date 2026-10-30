@@ -65,7 +65,7 @@ public final class MaskedModelColorPass
             return;
         }
 
-        boolean pack = shaders == ColorShaders.ENTITY && BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+        boolean pack = shaders == ColorShaders.ENTITY && VanillaFormColorPass.usesPack();
         ShaderProgram shader = pack ? program.get() : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
 
         if (shader == BBSShaders.getModel())
