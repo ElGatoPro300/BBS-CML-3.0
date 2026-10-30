@@ -108,7 +108,12 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             controls.add(this.poseEditor.texture);
         }
 
-        controls.add(this.poseEditor.noShading.marginTop(4));
+
+        if (this.poseEditor.noShading.isVisible())
+        {
+            controls.add(this.poseEditor.noShading.marginTop(4));
+        }
+
         controls.add(this.poseEditor.armorOpacity.marginTop(4));
         controls.add(this.poseEditor.transform.marginTop(4));
 
