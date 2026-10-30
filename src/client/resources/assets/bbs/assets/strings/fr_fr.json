@@ -1536,8 +1536,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Cette forme ne peut pas afficher ce modificateur par elle-même. Passez la portée sur Membre pour l'appliquer aux parties du corps qui le peuvent.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "La forme sélectionnée dans l'arbre ne peut pas afficher ce modificateur. Sélectionnez une partie du corps qui le peut.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Cette forme n'a aucune partie du corps : dans la portée Membre, ce modificateur n'a rien sur quoi agir.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Avec un pack de shaders, les modificateurs de couleur n'ont aucun effet sur les mob forms.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Avec un pack de shaders, une mob form affiche l'éclat mais pas sa texture personnalisée.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Couleur",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Bleu",

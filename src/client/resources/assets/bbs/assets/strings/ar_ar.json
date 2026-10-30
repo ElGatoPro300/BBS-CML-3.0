@@ -1536,8 +1536,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل بنفسه. غيّر النطاق إلى «طرف» لتطبيقه على أجزاء الجسم القادرة على ذلك.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "الشكل المحدد في الشجرة لا يستطيع عرض هذا المعدّل. اختر جزءًا من الجسم يستطيع ذلك.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "ليس لهذا الشكل أجزاء جسم، لذا في نطاق «طرف» ليس لهذا المعدّل ما يعمل عليه.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "عند استخدام حزمة شيدر، لا تؤثر معدّلات الألوان على أشكال الموبات.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "عند استخدام حزمة شيدر، يعرض شكل الموب التوهج لكن لا يعرض نسيجه المخصص.",
     "bbs.ui.forms.editors.modifiers.outline.color": "اللون",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "ألفا",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "أزرق",

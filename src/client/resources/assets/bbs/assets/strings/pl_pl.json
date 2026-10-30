@@ -1536,8 +1536,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ta forma nie może sama wyświetlać tego modyfikatora. Przełącz zakres na Kończyna, aby zastosować go do części ciała, które to potrafią.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Forma wybrana w drzewie nie może wyświetlać tego modyfikatora. Wybierz część ciała, która to potrafi.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Ta forma nie ma części ciała, więc w zakresie Kończyna ten modyfikator nie ma na co działać.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Przy paczce shaderów modyfikatory koloru nie działają na formy mobów.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Przy paczce shaderów forma moba pokazuje poświatę, ale nie jej własną teksturę.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Kolor",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Niebiesk",

@@ -7,13 +7,10 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
-import mchorse.bbs_mod.modifiers.color.ColorModifier;
-import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -1374,38 +1371,6 @@ public abstract class UIModifierPanel extends UIElement
      * @return the notice, or {@code null} when there is nothing to say
      */
     private IKey formNoticeKey()
-    {
-        IKey notice = this.scopeNoticeKey();
-
-        return notice != null ? notice : this.mobShadersNoticeKey();
-    }
-
-    /** What a mob form cannot show with a shader pack: the effects of the colour modifiers, and the custom texture of a glint. */
-    private IKey mobShadersNoticeKey()
-    {
-        boolean nested = this.ownerRoot != null && !this.ownerPath.isEmpty();
-
-        if (this.modifier == null || this.form == null || nested)
-        {
-            return null;
-        }
-
-        Form target = this.displayedScope() == ModifierScope.LIMB && this.selectedLimbForm() != null ? this.selectedLimbForm() : this.form;
-
-        if (!(target instanceof MobForm))
-        {
-            return null;
-        }
-
-        if (this.modifier instanceof ColorModifier)
-        {
-            return UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_MOB_SHADERS_COLOR;
-        }
-
-        return this.modifier instanceof GlintModifier ? UIKeys.FORMS_EDITORS_MODIFIERS_NOTICE_MOB_SHADERS_GLINT : null;
-    }
-
-    private IKey scopeNoticeKey()
     {
         boolean nested = this.ownerRoot != null && !this.ownerPath.isEmpty();
 

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.ColorWorldView;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.RenderLayer;
@@ -42,9 +43,22 @@ public final class MobPackColorPass implements AutoCloseable
     private final int blendSource;
     private final int blendDestination;
     private final boolean redraw;
+    private final float gain;
     private final Set<Integer> programs = new HashSet<>();
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
+
+    /** @return the brightness of a colour above 1, which the colour of a vertex (a byte a channel) cannot hold; the program multiplies it back */
+    public static float gainOf(Color color)
+    {
+        return Math.max(1F, Math.max(color.r, Math.max(color.g, color.b)));
+    }
+
+    /** @return the colour with the brightness of {@link #gainOf} taken out, as a vertex can hold it */
+    public static Color unitOf(Color color, float gain)
+    {
+        return new Color().set(color.r / gain, color.g / gain, color.b / gain, color.a);
+    }
 
     /** @return whether the mob is drawn into the world with a shader pack, whose programs take the effects instead of the ones of BBS */
     public static boolean isActive()
@@ -52,7 +66,7 @@ public final class MobPackColorPass implements AutoCloseable
         return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !BBSRendering.isIrisShadowPass();
     }
 
-    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination)
+    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
     {
         this.plan = plan;
         this.bounds = bounds;
@@ -63,6 +77,7 @@ public final class MobPackColorPass implements AutoCloseable
         this.redraw = redraw;
         this.blendSource = blendSource;
         this.blendDestination = blendDestination;
+        this.gain = gain;
     }
 
     /**
@@ -72,7 +87,7 @@ public final class MobPackColorPass implements AutoCloseable
      */
     public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, MatrixStack root)
     {
-        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0);
+        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0, 1F);
     }
 
     /**
@@ -80,10 +95,11 @@ public final class MobPackColorPass implements AutoCloseable
      * there with the blend given and no depth written.
      *
      * @param layers the effect alone, with the masks that restrict it
+     * @param gain   the brightness the colour of the layers is multiplied by, which the colour of a vertex cannot hold (see {@link #gainOf})
      */
-    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, int blendSource, int blendDestination)
+    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, int blendSource, int blendDestination, float gain)
     {
-        return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination);
+        return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
     }
 
     /** Called when a layer of the mob starts to draw, with its program already set. */
@@ -95,6 +111,8 @@ public final class MobPackColorPass implements AutoCloseable
         {
             return;
         }
+
+        applyGain(this.gain);
 
         if (this.redraw)
         {
@@ -127,9 +145,29 @@ public final class MobPackColorPass implements AutoCloseable
         }
     }
 
+    /** @return whether the pass is a redraw over the mob, which brings its own blend */
+    public boolean isRedraw()
+    {
+        return this.redraw;
+    }
+
+    /** Puts the brightness in the colour the programs multiply by; the layer of the pack does not reset it. */
+    public static void applyGain(float gain)
+    {
+        if (gain != 1F)
+        {
+            RenderSystem.setShaderColor(gain, gain, gain, 1F);
+        }
+    }
+
     @Override
     public void close()
     {
+        if (this.gain != 1F)
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
+
         for (int i = this.layers.size() - 1; i >= 0; i--)
         {
             this.layers.get(i).close();

@@ -1536,8 +1536,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Form này không thể tự hiển thị modifier này. Đổi phạm vi sang Chi để áp dụng cho các bộ phận cơ thể có thể hiển thị.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Form được chọn trong cây không thể hiển thị modifier này. Hãy chọn một bộ phận cơ thể có thể hiển thị.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Form này không có bộ phận cơ thể nào, nên trong phạm vi Chi, modifier này không có gì để tác động.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Khi dùng gói shader, bộ sửa đổi màu không có tác dụng với mob form.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Khi dùng gói shader, mob form hiển thị ánh sáng lấp lánh nhưng không có kết cấu tùy chỉnh của nó.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Màu sắc",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alpha",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Màu xanh dương",

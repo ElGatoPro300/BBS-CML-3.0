@@ -1530,8 +1530,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu modifikatoru özü göstərə bilməz. Onu göstərə bilən bədən hissələrinə tətbiq etmək üçün əhatəni Əza olaraq dəyişin.",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "Ağacda seçilmiş form bu modifikatoru göstərə bilməz. Bunu dəstəkləyən bir bədən hissəsi seçin.",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "Bu formun bədən hissəsi yoxdur, buna görə Əza əhatəsində bu modifikatorun təsir edəcəyi heç nə yoxdur.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "Şeyder paketi ilə rəng dəyişdiriciləri mob formalarına təsir etmir.",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "Şeyder paketi ilə mob forması parıltını göstərir, lakin xüsusi teksturunu göstərmir.",
     "bbs.ui.forms.editors.modifiers.outline.color": "Rəng",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "Alfa",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "Mavi",

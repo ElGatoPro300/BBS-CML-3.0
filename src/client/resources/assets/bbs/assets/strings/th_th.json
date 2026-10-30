@@ -1536,8 +1536,6 @@
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ด้วยตัวเองไม่ได้ เปลี่ยนขอบเขตเป็นแขนขาเพื่อใช้กับส่วนร่างกายที่แสดงได้",
     "bbs.ui.forms.editors.modifiers.notice.limb_form": "ฟอร์มที่เลือกในต้นไม้แสดงตัวปรับแต่งนี้ไม่ได้ เลือกส่วนร่างกายที่แสดงได้",
     "bbs.ui.forms.editors.modifiers.notice.limb_scope_no_limbs": "ฟอร์มนี้ไม่มีส่วนร่างกาย ดังนั้นในขอบเขตแขนขา ตัวปรับแต่งนี้จึงไม่มีสิ่งที่จะทำงานด้วย",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_color": "เมื่อใช้แพ็กเชเดอร์ ตัวปรับแต่งสีจะไม่มีผลกับมอบฟอร์ม",
-    "bbs.ui.forms.editors.modifiers.notice.mob_shaders_glint": "เมื่อใช้แพ็กเชเดอร์ มอบฟอร์มจะแสดงประกายแวววาว แต่ไม่แสดงเท็กซ์เจอร์ที่กำหนดเอง",
     "bbs.ui.forms.editors.modifiers.outline.color": "สี",
     "bbs.ui.forms.editors.modifiers.outline.color_a": "อัลฟ่า",
     "bbs.ui.forms.editors.modifiers.outline.color_b": "สีฟ้า",

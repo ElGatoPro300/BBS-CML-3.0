@@ -116,6 +116,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private Entity entity;
     /** The colour layers of the pass that draws with a shader pack, read by the hook of each layer */
     private MobPackColorPass packColors;
+    /** The brightness above 1 of the colour of the pass that draws with the programs of BBS, which a vertex cannot hold */
+    private float shaderGain = 1F;
 
     private String lastId = "";
     private String lastNBT = "";
@@ -1056,8 +1058,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             emission.g *= magnitude;
             emission.b *= magnitude;
 
+            float gain = MobPackColorPass.gainOf(emission);
+
             this.drawPackRedraw(draw, consumers, first, sorted, MobPackColorPass.redraw(glow, 2, layers, draw.bounds(), draw.stack(),
-                glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA), emission);
+                glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, gain), MobPackColorPass.unitOf(emission, gain));
         }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
@@ -1065,7 +1069,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
             this.drawPackRedraw(draw, consumers, first, sorted, MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), draw.bounds(), draw.stack(),
-                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA), new Color().set(1F, 1F, 1F, base.a));
+                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F), new Color().set(1F, 1F, 1F, base.a));
         }
     }
 
@@ -1125,9 +1129,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         program[0] = VanillaFormColorPass.shaderOf(selected);
         first.bool = false;
 
+        /* The radiance of a glow halo goes above 1, which the colour of a vertex cannot hold: the program multiplies it back */
+        float gain = program[0] == null ? 1F : MobPackColorPass.gainOf(shade);
+
+        this.shaderGain = gain;
+
         if (program[0] != null || draw.tint() != null)
         {
-            consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            consumers.setSubstitute(BBSRendering.getColorConsumer(gain == 1F ? shade : MobPackColorPass.unitOf(shade, gain)));
         }
 
         try
@@ -1150,6 +1159,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         finally
         {
             program[0] = null;
+            this.shaderGain = 1F;
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             consumers.setSubstitute(null);
         }
     }
@@ -1353,6 +1364,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     this.packColors.layer(layer);
                 }
 
+                MobPackColorPass.applyGain(this.shaderGain);
+
                 if (effect[0] != null)
                 {
                     RenderSystem.enableBlend();
@@ -1365,7 +1378,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     RenderSystem.enableBlend();
 
                     /* A pass of an effect brings its own blend (a glow adds) */
-                    if (effect[0] == null)
+                    if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()))
                     {
                         RenderSystem.defaultBlendFunc();
                     }
