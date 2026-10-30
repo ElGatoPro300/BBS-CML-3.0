@@ -90,12 +90,13 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.poseEditor = new UIModelPoseEditor();
         this.poseEditor.lighting.setVisible(false);
 
+        /* The creature, then its pose and its colours, then the rest */
         this.options.add(
             this.mobSection,
+            new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4),
             this.colorSection.marginTop(4),
             this.nbtSection.marginTop(4),
-            new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4),
-            new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4)
+            new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4)
         );
     }
 
