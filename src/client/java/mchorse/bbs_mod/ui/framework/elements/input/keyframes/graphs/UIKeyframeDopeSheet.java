@@ -46,6 +46,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 {
@@ -53,6 +55,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private static final int MIN_LABEL_WIDTH = 12;
 
     public final UIPoseTrackTree poseTree = new UIPoseTrackTree();
+    /* The eye of a pose track: whether it applies to a sheet, whether it is on, and what clicking it does (none for the hosts without it) */
+    private Predicate<UIKeyframeSheet> poseEyeApplies;
+    private Predicate<UIKeyframeSheet> poseEyeOn;
+    private Consumer<UIKeyframeSheet> poseEyeToggle;
     private UIKeyframes keyframes;
 
     private List<UIKeyframeElement> elements = new ArrayList<>();
@@ -898,6 +904,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                         }
                     }
 
+                    if (this.hasPoseEye(sheet) && this.isPoseEyeHit(context, y, labelWidth))
+                    {
+                        this.poseEyeToggle.accept(sheet);
+
+                        return true;
+                    }
+
                     if (this.isPoseTabParent(sheet) && this.isPoseTabArrowHit(context, y, labelWidth))
                     {
                         this.togglePoseTab(sheet);
@@ -1450,7 +1463,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         FontRenderer font = context.batcher.getFont();
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
         String label = sheet.title.get();
-        int maxTextWidth = w - 4 - textOffset - (sheet.getIcon() != null || this.isPoseTabParent(sheet) ? 18 : 4);
+        int maxTextWidth = w - 4 - textOffset - (sheet.getIcon() != null || this.isPoseTabParent(sheet) ? 18 : 4) - (this.hasPoseEye(sheet) ? 18 : 0);
 
         label = font.limitToWidth(label, Math.max(maxTextWidth, MIN_LABEL_WIDTH));
 
@@ -1460,6 +1473,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         if (this.isPoseTabParent(sheet) && this.trackHeight >= 12D)
         {
             context.batcher.icon((this.poseTabParents.contains(sheet) ? this.expandedPoseTabs.contains(sheet) : this.poseTree.isExpanded(sheet)) ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW, lx + w - 16, my - 8);
+        }
+
+        if (this.hasPoseEye(sheet) && this.trackHeight >= 12D)
+        {
+            context.batcher.icon(this.poseEyeOn.test(sheet) ? Icons.VISIBLE : Icons.INVISIBLE, lx + w - 34, my - 8);
         }
 
         Icon icon = sheet.getIcon();
@@ -1843,6 +1861,29 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
             BufferRenderer.drawWithGlobalProgram(built);
         }
+    }
+
+    /**
+     * Puts an eye on the pose tracks the host says it applies to (the one that lists the hidden bones of a form).
+     */
+    public void configurePoseEye(Predicate<UIKeyframeSheet> applies, Predicate<UIKeyframeSheet> on, Consumer<UIKeyframeSheet> toggle)
+    {
+        this.poseEyeApplies = applies;
+        this.poseEyeOn = on;
+        this.poseEyeToggle = toggle;
+    }
+
+    private boolean hasPoseEye(UIKeyframeSheet sheet)
+    {
+        return this.poseEyeApplies != null && this.isPoseTabParent(sheet) && this.poseEyeApplies.test(sheet);
+    }
+
+    private boolean isPoseEyeHit(UIContext context, int y, int labelWidth)
+    {
+        int x = this.keyframes.area.x + labelWidth - 34;
+        int minY = y + (int) this.trackHeight / 2 - 8;
+
+        return context.mouseX >= x && context.mouseX < x + 16 && context.mouseY >= minY && context.mouseY < minY + 16;
     }
 
     private boolean isPoseTabArrowHit(UIContext context, int y, int labelWidth)

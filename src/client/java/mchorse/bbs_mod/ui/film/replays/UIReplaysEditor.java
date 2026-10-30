@@ -24,6 +24,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -551,6 +552,7 @@ public class UIReplaysEditor extends UIElement {
                 Collections.emptySet()
             );
             this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
+            this.keyframeEditor.view.getDopeSheet().configurePoseEye(this::hasHiddenBones, this::showsHiddenBones, this::toggleHiddenBones);
             this.keyframeEditor.view.getDopeSheet().poseTree.restore(this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()));
 
             this.add(this.keyframeEditor);
@@ -566,6 +568,39 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null && lastEditor == null) {
             this.keyframeEditor.view.resetView();
         }
+    }
+
+    /** Whether the form of a pose track hides bones of its model, which is what the eye of the track is for. */
+    private boolean hasHiddenBones(UIKeyframeSheet sheet)
+    {
+        Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
+        ModelInstance model = ModifierLimbTreeFiller.modelOf(form);
+
+        return model != null && !model.getEffectiveDisabledBones().isEmpty();
+    }
+
+    private boolean showsHiddenBones(UIKeyframeSheet sheet)
+    {
+        return this.replay != null && this.replay.shownHiddenBones.get().contains(sheet.id);
+    }
+
+    /** Lists the tracks of the hidden bones of a pose track, or stops listing them; the choice is saved with the film. */
+    private void toggleHiddenBones(UIKeyframeSheet sheet)
+    {
+        if (this.replay == null)
+        {
+            return;
+        }
+
+        Set<String> shown = new HashSet<>(this.replay.shownHiddenBones.get());
+
+        if (!shown.remove(sheet.id))
+        {
+            shown.add(sheet.id);
+        }
+
+        this.replay.shownHiddenBones.set(shown);
+        this.updateChannelsList();
     }
 
     private void savePoseTabState(Replay replay)

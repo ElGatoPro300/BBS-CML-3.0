@@ -110,6 +110,15 @@ public class UIReplaysEditorUtils
     public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out,
         Map<String, TreeGuides.Meta> metaBySheetId, String pose)
     {
+        addBoneTrackSheets(modelForm, properties, out, metaBySheetId, pose, false);
+    }
+
+    /**
+     * @param showHidden whether the tracks of the bones the form hides in its configuration are listed too
+     */
+    public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out,
+        Map<String, TreeGuides.Meta> metaBySheetId, String pose, boolean showHidden)
+    {
         if (!(modelForm instanceof IPosedForm posedForm) || !posedForm.hasBoneTracks())
         {
             return;
@@ -127,7 +136,7 @@ public class UIReplaysEditorUtils
                 return;
             }
 
-            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), model.getEffectiveDisabledBones());
+            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), showHidden ? null : model.getEffectiveDisabledBones());
             parentOf = model.model::getParentGroupKey;
         }
         else if (modelForm instanceof MobForm mobForm)
