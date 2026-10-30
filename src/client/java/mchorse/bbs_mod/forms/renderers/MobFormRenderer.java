@@ -28,6 +28,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
@@ -107,6 +108,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     public final MobStateBake stateBake = new MobStateBake();
 
     private Entity entity;
+    /** The colour layers of the pass that draws with a shader pack, read by the hook of each layer */
+    private MobPackColorPass packColors;
 
     private String lastId = "";
     private String lastNBT = "";
@@ -1014,8 +1017,44 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
+    private void renderPackPass(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, boolean sorted)
+    {
+        /* With a shader pack the layers keep the program of the pack; the colour layers of the plan go into each one as it starts to draw */
+        try (MobPackColorPass pass = new MobPackColorPass(plan, draw.bounds(), draw.stack()))
+        {
+            this.packColors = pass;
+            first.bool = false;
+
+            if (sorted)
+            {
+                try (MobQuadSorter sorter = MobQuadSorter.begin())
+                {
+                    this.renderEntity(draw, consumers);
+                    sorter.flush();
+                }
+            }
+            else
+            {
+                this.renderEntity(draw, consumers);
+            }
+
+            consumers.draw();
+        }
+        finally
+        {
+            this.packColors = null;
+        }
+    }
+
     private void renderEffectPasses(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
+        if (MobPackColorPass.isActive())
+        {
+            this.renderPackPass(draw, plan, consumers, first, sorted);
+
+            return;
+        }
+
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
         VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(), (selected, shade, illumination) ->
@@ -1230,6 +1269,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     this.bindTexture(draw.texture());
 
                     first.bool = true;
+                }
+
+                if (this.packColors != null)
+                {
+                    this.packColors.layer(layer);
                 }
 
                 if (effect[0] != null)

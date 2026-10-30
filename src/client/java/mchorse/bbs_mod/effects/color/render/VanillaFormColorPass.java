@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -79,7 +80,15 @@ public final class VanillaFormColorPass
      */
     public static ColorPassPlan limbEffectsOf(ColorPassPlan plan)
     {
-        return plan.isEmpty() || (BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) ? ColorPassPlan.EMPTY : plan;
+        if (plan.isEmpty() || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()))
+        {
+            return plan;
+        }
+
+        /* A shader pack takes the tints (see MobPackColorPass); the other effects are not drawn on a mob with one yet */
+        List<ColorPassPlan.Step> tints = plan.steps().stream().filter((step) -> step.kind() == ColorPassPlan.Kind.TINT).toList();
+
+        return tints.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(tints);
     }
 
     /**
