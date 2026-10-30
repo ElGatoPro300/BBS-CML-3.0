@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
@@ -295,10 +296,7 @@ public abstract class FormRenderer <T extends Form>
 
     private void applyTransform(Transform transform, Transform overlay)
     {
-        transform.translate.add(overlay.translate);
-        transform.scale.add(overlay.scale).sub(1, 1, 1);
-        transform.addRotation(overlay);
-        transform.pivot.add(overlay.pivot);
+        OverlayMath.add(transform, overlay);
     }
 
     protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)

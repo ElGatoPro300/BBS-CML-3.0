@@ -78,7 +78,7 @@ public class ModifierStackGateCheck
             }
         }
 
-        /* The built-in types have no restriction: nothing that was possible before is refused now */
+        /* The built-in types that are not an Overlay have no restriction: nothing that was possible before is refused now */
         for (IModifierType type : ModifierRegistry.INSTANCE.all())
         {
             if (type.getId().equals(REPLAY_ONLY))
@@ -86,9 +86,14 @@ public class ModifierStackGateCheck
                 continue;
             }
 
+            boolean overlay = type.getUiCategory() == ModifierUiCategory.OVERLAY;
+
             for (ModifierStackKind kind : ModifierStackKind.values())
             {
-                check(type.supportsStack(kind), type.getId() + " in " + kind + ": the built-in type is not restricted");
+                boolean expected = !overlay || kind == ModifierStackKind.REPLAY;
+
+                check(type.supportsStack(kind) == expected, type.getId() + " in " + kind + ": "
+                    + (overlay ? "an Overlay lives in the replay only" : "the built-in type is not restricted"));
             }
         }
 

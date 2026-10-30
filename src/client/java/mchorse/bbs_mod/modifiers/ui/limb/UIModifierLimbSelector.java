@@ -8,6 +8,8 @@ import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -41,6 +43,7 @@ public class UIModifierLimbSelector extends UIElement
     public final UIFormTreeSelector tree;
     public final UIIcon hidden;
 
+    private final List<UIIcon> geometryButtons = new ArrayList<>();
     private boolean showingHidden;
 
     /**
@@ -82,6 +85,25 @@ public class UIModifierLimbSelector extends UIElement
         button.tooltip(tooltip);
         button.relative(this).x((2 * index + 1) / 8F, -ICON / 2).y(HEADER + height + (FOOTER - ICON) / 2).wh(ICON, ICON);
         this.add(button);
+
+        if (index >= 2)
+        {
+            this.geometryButtons.add(button);
+        }
+    }
+
+    /**
+     * Whether the list holds bones. Without them (the list only has the base transform of each form) there are no hidden bones
+     * to show and no geometry to pick, so the eye and the two geometry icons go away.
+     */
+    public void setBonesListed(boolean listed)
+    {
+        this.hidden.setVisible(listed);
+
+        for (UIIcon button : this.geometryButtons)
+        {
+            button.setVisible(listed);
+        }
     }
 
     public boolean isShowingHidden()

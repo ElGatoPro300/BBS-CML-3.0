@@ -490,8 +490,22 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /** Whether a row of the tree is a bone of the model (not the {@code self} row of the form, nor a target that was lost). */
+    /**
+     * Whether the Limb list shows the bones of each form under its base transform. A type that only moves the base transform
+     * of the forms and their body parts lists the base transform alone (its select-all then checks that row).
+     */
+    protected boolean listsBones()
+    {
+        return true;
+    }
+
     private boolean isBoneRow(String target)
     {
+        if (!this.listsBones())
+        {
+            return !this.bones.isOrphan(target);
+        }
+
         String prefix = this.selectedLimbPrefix();
         String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
 
@@ -1658,6 +1672,7 @@ public abstract class UIModifierPanel extends UIElement
                 : this.modifier.targetFilter.targets.get();
 
             this.limbSelector.tree.setForm(this.form, this.limbNodePrefix);
+            this.limbSelector.setBonesListed(this.listsBones());
 
             UIFormTreeSelector.Node node = this.limbSelector.tree.getSelected();
 
@@ -1669,7 +1684,8 @@ public abstract class UIModifierPanel extends UIElement
                 this.limbNodePrefix,
                 targets,
                 ModifierLimbTreeFiller.resolveTree(this.form),
-                this.showHiddenBones
+                this.showHiddenBones,
+                this.listsBones()
             );
             this.applySinkBoneChecks();
             this.restoreBoneListScroll(listScroll);

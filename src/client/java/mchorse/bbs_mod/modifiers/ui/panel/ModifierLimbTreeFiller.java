@@ -63,6 +63,23 @@ public final class ModifierLimbTreeFiller
         boolean showHidden
     )
     {
+        fillNode(list, nodeForm, prefix, targets, resolved, showHidden, true);
+    }
+
+    /**
+     * @param listBones whether the bones of the form are listed under its {@code self} row; a modifier that only reaches the base
+     *                  transforms of the forms and the body parts lists the {@code self} row alone
+     */
+    public static void fillNode(
+        UIBoneTreeList list,
+        Form nodeForm,
+        String prefix,
+        Set<String> targets,
+        Set<String> resolved,
+        boolean showHidden,
+        boolean listBones
+    )
+    {
         list.beginCustomFill();
 
         Set<String> shown = new HashSet<>();
@@ -74,7 +91,7 @@ public final class ModifierLimbTreeFiller
             list.addCustomRow(selfId, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF.get(), 0, 0, false);
             shown.add(selfId);
 
-            ModelInstance instance = modelOf(nodeForm);
+            ModelInstance instance = listBones ? modelOf(nodeForm) : null;
 
             if (instance != null)
             {
@@ -83,7 +100,7 @@ public final class ModifierLimbTreeFiller
 
                 emitBones(list, instance.model, instance.model.getRootGroupKeys(), prefix, 0, 0, hide, shown);
             }
-            else
+            else if (listBones)
             {
                 MobBoneTree.fill(list, mobBonesOf(nodeForm), (bone) -> prefix + LimbTarget.boneId(bone), shown);
             }
