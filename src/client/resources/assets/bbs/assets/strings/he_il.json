@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "אפשרות זו מאפשרת לשנות את סגנון תיאור הכלים של ה-GUI",
     "bbs.config.appearance.track_lines": "קווי רצועות",
     "bbs.config.appearance.track_lines-comment": "מציג קווים אופקיים צבעוניים על כל רצועת פריימים מרכזיים בדף התזמון.",
+    "bbs.config.appearance.track_opacity": "אטימות קווי הרצועות",
+    "bbs.config.appearance.track_opacity-comment": "קובע את אטימות הקווים ברצועות פריימי המפתח בין 0 ל־1. רצועות שנבחרו או שסמן העכבר נמצא מעליהן מודגשות יותר.",
     "bbs.config.appearance.track_width": "עובי מסלול Keyframe",
     "bbs.config.appearance.track_width-comment": "העובי של רצועת רצועת ה-keyframe בתצוגת גיליון הסמים",
     "bbs.config.appearance.trackpad_increments": "משטחי עקיבה",

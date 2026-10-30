@@ -171,6 +171,7 @@ public class BBSSettings {
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
 	public static ValueInt editorTrackWidth;
+    public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
@@ -476,6 +477,7 @@ public class BBSSettings {
 		editorTrackLines = builder.getBoolean("track_lines", true);
         editorBodyPartsCollapsed = builder.getBoolean("body_parts_collapsed", false);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
+        editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
@@ -582,7 +584,7 @@ public class BBSSettings {
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
-		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
+		editorDisplayTime = builder.getInt("display_time", 1, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);

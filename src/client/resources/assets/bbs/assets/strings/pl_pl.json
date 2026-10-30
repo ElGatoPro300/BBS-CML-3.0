@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Ta opcja pozwala na zmiane wyglądu podpowiedzi GUI",
     "bbs.config.appearance.track_lines": "Linie ścieżek",
     "bbs.config.appearance.track_lines-comment": "Wyświetla kolorowe poziome linie na każdej ścieżce klatek kluczowych w dope sheet.",
+    "bbs.config.appearance.track_opacity": "Nieprzezroczystość linii ścieżek",
+    "bbs.config.appearance.track_opacity-comment": "Ustawia nieprzezroczystość linii ścieżek klatek kluczowych od 0 do 1. Zaznaczone ścieżki i ścieżki pod kursorem są mocniej wyróżnione.",
     "bbs.config.appearance.track_width": "Grubość ścieżki klatek kluczowych",
     "bbs.config.appearance.track_width-comment": "Grubość paska ścieżki w widoku dope sheet",
     "bbs.config.appearance.trackpad_increments": "Przyrost trackpada",

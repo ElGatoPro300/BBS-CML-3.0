@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "GUI کی ٹوول ٹِپ کے انداز کو تبدیل کرنے کی اجازت",
     "bbs.config.appearance.track_lines": "ٹریک لائنز",
     "bbs.config.appearance.track_lines-comment": "ڈوپ شیٹ میں ہر کی فریم ٹریک پر رنگین افقی سنٹر لائنز دکھاتا ہے۔",
+    "bbs.config.appearance.track_opacity": "ٹریک کی لکیروں کی غیر شفافیت",
+    "bbs.config.appearance.track_opacity-comment": "کلیدی فریم کے ٹریک کی لکیروں کی غیر شفافیت 0 سے 1 تک مقرر کرتا ہے۔ منتخب ٹریک اور کرسر کے نیچے موجود ٹریک زیادہ نمایاں دکھائی دیتے ہیں۔",
     "bbs.config.appearance.track_width": "کی فریم ٹریک کی موٹائی",
     "bbs.config.appearance.track_width-comment": "ڈوپ شیٹ ویو میں کی فریم ٹریک کی موٹائی",
     "bbs.config.appearance.trackpad_increments": "ٹریک پیڈ اضافہ",

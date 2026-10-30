@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "این گزینه به شما امکان می‌دهد سبک راهنما رابط کاربری را تغییر دهید",
     "bbs.config.appearance.track_lines": "خطوط ترک‌ها",
     "bbs.config.appearance.track_lines-comment": "خطوط افقی رنگی را روی هر ترک فریم کلیدی در dope sheet نمایش می‌دهد.",
+    "bbs.config.appearance.track_opacity": "میزان کدری خطوط مسیر",
+    "bbs.config.appearance.track_opacity-comment": "میزان کدری خطوط مسیر فریم‌های کلیدی را از ۰ تا ۱ تنظیم می‌کند. مسیرهای انتخاب‌شده و مسیرهای زیر نشانگر برجسته‌تر نمایش داده می‌شوند.",
     "bbs.config.appearance.track_width": "ضخامت مسیر کلید فریم",
     "bbs.config.appearance.track_width-comment": "ضخامت نوار مسیر فریم کلیدی در نمای صفحه دوپ",
     "bbs.config.appearance.trackpad_increments": "افزایش‌های بخش عددی",

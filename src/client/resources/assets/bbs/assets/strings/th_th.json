@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "ตัวเลือกนี้อนุญาตให้เปลี่ยนรูปแบบการแสดงคำอธิบายป๊อปอัพใน GUI",
     "bbs.config.appearance.track_lines": "เส้นแทร็ก",
     "bbs.config.appearance.track_lines-comment": "แสดงเส้นกึ่งกลางแนวนอนที่มีสีบนแต่ละแทร็กคีย์เฟรมใน dope sheet",
+    "bbs.config.appearance.track_opacity": "ความทึบของเส้นแทร็ก",
+    "bbs.config.appearance.track_opacity-comment": "ปรับความทึบของเส้นแทร็กคีย์เฟรมตั้งแต่ 0 ถึง 1 แทร็กที่เลือกหรืออยู่ใต้ตัวชี้เมาส์จะถูกเน้นให้เด่นชัดยิ่งขึ้น",
     "bbs.config.appearance.track_width": "ความหนาของแทร็กคีย์เฟรม",
     "bbs.config.appearance.track_width-comment": "ความหนาของแถบแทร็กในมุมมอง Dope Sheet",
     "bbs.config.appearance.trackpad_increments": "ระดับการเลื่อนของแทร็คแพด",

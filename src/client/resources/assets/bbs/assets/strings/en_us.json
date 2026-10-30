@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "This option allows to change GUI tooltip style",
     "bbs.config.appearance.track_lines": "Track lines",
     "bbs.config.appearance.track_lines-comment": "Displays colored horizontal center lines on each keyframe track in the dope sheet.",
+    "bbs.config.appearance.track_opacity": "Track line opacity",
+    "bbs.config.appearance.track_opacity-comment": "Sets the opacity of keyframe track lines from 0 to 1. Selected and hovered tracks are highlighted more strongly.",
     "bbs.config.appearance.track_width": "Keyframe track thickness",
     "bbs.config.appearance.track_width-comment": "The thickness of the keyframe track strip in the dope sheet view",
     "bbs.config.appearance.trackpad_increments": "Trackpad increments",

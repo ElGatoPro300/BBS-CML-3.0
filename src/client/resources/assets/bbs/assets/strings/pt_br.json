@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Opção que permite alterar a aparência de dicas",
     "bbs.config.appearance.track_lines": "Linhas de faixas",
     "bbs.config.appearance.track_lines-comment": "Exibe linhas horizontais coloridas em cada faixa de keyframes na dope sheet.",
+    "bbs.config.appearance.track_opacity": "Opacidade das linhas das faixas",
+    "bbs.config.appearance.track_opacity-comment": "Ajusta a opacidade das linhas das faixas de quadros-chave de 0 a 1. As faixas selecionadas ou sob o cursor recebem mais destaque.",
     "bbs.config.appearance.track_width": "Espessura da trilha de quadros-chave",
     "bbs.config.appearance.track_width-comment": "A espessura da faixa da trilha na visualização de dope sheet",
     "bbs.config.appearance.trackpad_increments": "Incrementos do Trackpad",

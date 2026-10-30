@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "此选项允许更改 GUI 工具提示的样式",
     "bbs.config.appearance.track_lines": "轨道引导线",
     "bbs.config.appearance.track_lines-comment": "在律表（Dope Sheet）的每个关键帧轨道上显示彩色水平中心线。",
+    "bbs.config.appearance.track_opacity": "轨道线不透明度",
+    "bbs.config.appearance.track_opacity-comment": "设置关键帧轨道线的不透明度，范围为 0 到 1。选中的轨道和鼠标悬停的轨道会更加突出。",
     "bbs.config.appearance.track_width": "关键帧轨道宽度",
     "bbs.config.appearance.track_width-comment": "摄影表视图中关键帧轨道的厚度",
     "bbs.config.appearance.trackpad_increments": "参数框拖拽增量",

@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Bu seçenek arayüzün bilgi kutucuğu stilinin değiştirilmesini sağlar",
     "bbs.config.appearance.track_lines": "İz çizgileri",
     "bbs.config.appearance.track_lines-comment": "Dope sheet'teki her anahtar kare izinde renkli yatay merkez çizgileri görüntüler.",
+    "bbs.config.appearance.track_opacity": "Kanal çizgisi opaklığı",
+    "bbs.config.appearance.track_opacity-comment": "Anahtar kare kanallarının çizgi opaklığını 0 ile 1 arasında ayarlar. Seçili kanallar ve imlecin altındaki kanallar daha belirgin vurgulanır.",
     "bbs.config.appearance.track_width": "Kare anahtarı izi kalınlığı",
     "bbs.config.appearance.track_width-comment": "Dope sheet görünümünde kare anahtarı iz şeridinin kalınlığı",
     "bbs.config.appearance.trackpad_increments": "Trackpad artışı",

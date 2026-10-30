@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Esta opción permite cambiar el estilo de la descripción emergente de la GUI",
     "bbs.config.appearance.track_lines": "Líneas de pistas",
     "bbs.config.appearance.track_lines-comment": "Muestra líneas horizontales coloreadas en cada pista de keyframes en el dope sheet.",
+    "bbs.config.appearance.track_opacity": "Opacidad de las líneas de pista",
+    "bbs.config.appearance.track_opacity-comment": "Ajusta la opacidad de las líneas de las pistas de fotogramas clave de 0 a 1. Las pistas seleccionadas o bajo el cursor se resaltan más.",
     "bbs.config.appearance.track_width": "Grosor de pista de fotogramas clave",
     "bbs.config.appearance.track_width-comment": "El grosor de la franja de pista en la vista de dope sheet",
     "bbs.config.appearance.trackpad_increments": "Incrementos de panel interactivo",

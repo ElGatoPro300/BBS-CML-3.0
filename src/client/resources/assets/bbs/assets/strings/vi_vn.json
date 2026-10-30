@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Chọn màu sáng hoặc tối cho tooltip",
     "bbs.config.appearance.track_lines": "Đường rãnh track",
     "bbs.config.appearance.track_lines-comment": "Hiển thị các đường ngang màu trên mỗi rãnh keyframe trong dope sheet.",
+    "bbs.config.appearance.track_opacity": "Độ đục của đường rãnh",
+    "bbs.config.appearance.track_opacity-comment": "Đặt độ đục của các đường rãnh khung hình chính từ 0 đến 1. Các rãnh được chọn hoặc nằm dưới con trỏ sẽ được làm nổi bật hơn.",
     "bbs.config.appearance.track_width": "Độ dày rãnh khung hình chính",
     "bbs.config.appearance.track_width-comment": "Độ dày của dải rãnh khung hình chính trong chế độ xem dope sheet",
     "bbs.config.appearance.trackpad_increments": "Nút tăng/giảm < >",

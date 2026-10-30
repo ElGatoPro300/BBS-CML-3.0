@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Diese Option erlaubt es den Stil der Benutzeroberflächen Quick-Info zu ändern",
     "bbs.config.appearance.track_lines": "Spurlinien",
     "bbs.config.appearance.track_lines-comment": "Zeigt farbige horizontale Mittellinien auf jeder Keyframe-Spur im Dope Sheet an.",
+    "bbs.config.appearance.track_opacity": "Deckkraft der Spurlinien",
+    "bbs.config.appearance.track_opacity-comment": "Legt die Deckkraft der Keyframe-Spurlinien zwischen 0 und 1 fest. Ausgewählte Spuren und Spuren unter dem Mauszeiger werden stärker hervorgehoben.",
     "bbs.config.appearance.track_width": "Keyframe-Spurbreite",
     "bbs.config.appearance.track_width-comment": "Breite der Keyframe-Spur in der Dope-Sheet-Ansicht",
     "bbs.config.appearance.trackpad_increments": "Trackpad Inkremente",

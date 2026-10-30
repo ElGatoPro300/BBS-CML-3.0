@@ -37,6 +37,8 @@
     "bbs.config.appearance.tooltip_style-comment": "Эта опция позволяет поменять оформление подсказок",
     "bbs.config.appearance.track_lines": "Линии дорожек",
     "bbs.config.appearance.track_lines-comment": "Отображает цветные горизонтальные линии на каждой дорожке ключевых кадров в dope sheet.",
+    "bbs.config.appearance.track_opacity": "Непрозрачность линий дорожек",
+    "bbs.config.appearance.track_opacity-comment": "Задаёт непрозрачность линий дорожек ключевых кадров от 0 до 1. Выбранные дорожки и дорожки под курсором выделяются сильнее.",
     "bbs.config.appearance.track_width": "Толщина дорожки",
     "bbs.config.appearance.track_width-comment": "Толщина полоски дорожки кейфреймов",
     "bbs.config.appearance.trackpad_increments": "Показ трекпадов",
