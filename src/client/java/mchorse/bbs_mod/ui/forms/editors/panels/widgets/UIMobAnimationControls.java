@@ -12,6 +12,9 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Builds only the visual state controls supported by the current native renderer. */
 public class UIMobAnimationControls extends UIElement
 {
@@ -21,6 +24,9 @@ public class UIMobAnimationControls extends UIElement
         this.column(5).vertical().stretch().height(20);
         MobFormRenderer renderer = (MobFormRenderer) FormUtilsClient.getRenderer(form);
 
+        /* Nothing but the switch is read while the manual animation is off (see MobAnimationRenderScope): the controls that depend on it are off too */
+        List<UIElement> dependents = new ArrayList<>();
+
         for (BaseValue value : form.getAll())
         {
             if (!renderer.supportsAnimation(value.getId()))
@@ -28,9 +34,26 @@ public class UIMobAnimationControls extends UIElement
                 continue;
             }
 
+            boolean master = value.getId().equals("mob_animation_enabled");
+
             if (value instanceof ValueBoolean toggle)
             {
-                this.add(new UIToggle(UIKeys.MOB_ANIMATION.get(value.getId()), toggle.get(), button -> toggle.set(button.getValue())));
+                UIToggle element = new UIToggle(UIKeys.MOB_ANIMATION.get(value.getId()), toggle.get(), button ->
+                {
+                    toggle.set(button.getValue());
+
+                    if (master)
+                    {
+                        this.enable(dependents, button.getValue());
+                    }
+                });
+
+                this.add(element);
+
+                if (!master)
+                {
+                    dependents.add(element);
+                }
             }
             else if (value instanceof ValueFloat number)
             {
@@ -44,7 +67,18 @@ public class UIMobAnimationControls extends UIElement
 
                 trackpad.tooltip(UIKeys.MOB_ANIMATION.get(value.getId()));
                 this.add(UI.label(UIKeys.MOB_ANIMATION.get(value.getId())), trackpad);
+                dependents.add(trackpad);
             }
+        }
+
+        this.enable(dependents, form.mobAnimationEnabled.get());
+    }
+
+    private void enable(List<UIElement> elements, boolean enabled)
+    {
+        for (UIElement element : elements)
+        {
+            element.setEnabled(enabled);
         }
     }
 }
