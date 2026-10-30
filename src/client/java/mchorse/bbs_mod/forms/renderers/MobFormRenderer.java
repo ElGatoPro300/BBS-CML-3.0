@@ -1327,7 +1327,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         BooleanHolder first = new BooleanHolder();
-        boolean translucent = draw.tint() != null && draw.tint().a < 1F;
+        /* The shadow map takes the mob as an opaque caster: no blending and its depth written. Its opacity stays in the colour of the vertices,
+         * which is what the dither of the shadow programs reads. */
+        boolean translucent = draw.tint() != null && draw.tint().a < 1F && !BBSRendering.isIrisShadowPass();
         FormRenderingContext picking = draw.picking();
         /* Whether the faces of a translucent mob are sorted; otherwise a first pass writes only its depth, and the color pass shows the nearest surface. */
         boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
