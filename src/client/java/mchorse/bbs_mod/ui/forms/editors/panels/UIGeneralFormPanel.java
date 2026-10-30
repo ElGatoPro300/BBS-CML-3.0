@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -168,8 +167,6 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.lighting.setValue(form.lighting.get() > 0F);
         this.shaderShadow.setValue(form.shaderShadow.get());
         this.noShading.setValue(form.noshadingOpacity.get());
-        /* A mob is drawn by the renderers of the game, which cannot leave the lighting of a shader pack out */
-        this.noShading.setVisible(!(form instanceof MobForm));
         this.uiScale.setValue(form.uiScale.get());
         this.name.setText(form.name.get());
         this.transform.setTransform(form.transform.get());

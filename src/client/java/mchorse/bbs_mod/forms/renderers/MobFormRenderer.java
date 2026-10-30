@@ -116,6 +116,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private Entity entity;
     /** The colour layers of the pass that draws with a shader pack, read by the hook of each layer */
     private MobPackColorPass packColors;
+    /** Whether the draw in course draws every layer with the program of BBS, which no shader pack lights (No shading) */
+    private boolean bbsProgram;
     /** The brightness above 1 of the colour of the pass that draws with the programs of BBS, which a vertex cannot hold */
     private float shaderGain = 1F;
 
@@ -424,6 +426,21 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* The outline of a group follows its opacity (what the outline was begun with is the opacity of the context) */
             float contextOpacity = (context.color >>> 24) / 255F;
             float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
+
+            if (!picking && colors.isEmpty() && this.form.noshadingOpacity.get() && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
+            {
+                /* No shading: under a shader pack the mob is drawn after the pack composed the frame, with the program of BBS, so the lighting and shadows of the pack do not touch it */
+                MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+                MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
+                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+
+                this.captureOutline(draw, outlineFactor);
+
+                if (SoftFlatDraw.tryDeferPostComposite(groupTint.a, true, context.ui, false, true, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replayWithBbsProgram(draw)))
+                {
+                    return;
+                }
+            }
 
             if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(groupTint.a, context.ui, false))
             {
@@ -1022,13 +1039,42 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     /** @return whether the mob is drawn once, with no effect and no outline style that names a bone */
     private boolean isPlain(MobDraw draw)
     {
-        return draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
+        return !this.bbsProgram && draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
     /**
      * The mob drawn with its colour effects under a shader pack: the layers keep the programs of the pack and the effects go into each one as
      * it starts to draw. The order is the one of the passes without a pack: the effects of the shader, the glows, the luminous paints.
      */
+    /** The mob with the program of BBS in every layer, with no effect: the layers do not take the lighting and shadows of the shader pack. */
+    private void drawBbsProgram(MobDraw draw, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
+    {
+        ShaderProgram model = BBSShaders.getModel();
+
+        /* The vertices of the layers are already transformed, so the program takes the normals as they are */
+        if (model.getUniform("NormalMat") != null)
+        {
+            model.getUniform("NormalMat").set(new Matrix3f());
+        }
+
+        this.drawShaded(draw, consumers, first, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());
+    }
+
+    /** Replays a mob queued after the shader pack composed the frame, with the program of BBS. */
+    private void replayWithBbsProgram(MobDraw draw)
+    {
+        this.bbsProgram = true;
+
+        try
+        {
+            this.replay(draw);
+        }
+        finally
+        {
+            this.bbsProgram = false;
+        }
+    }
+
     private void renderPackPass(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
@@ -1167,6 +1213,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void renderEffectPasses(MobDraw draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, BooleanHolder first, ShaderProgram[] program, boolean sorted)
     {
+        if (this.bbsProgram)
+        {
+            this.drawBbsProgram(draw, consumers, first, program, sorted);
+
+            return;
+        }
+
         if (MobPackColorPass.isActive())
         {
             this.renderPackPass(draw, plan, consumers, first, program, sorted);

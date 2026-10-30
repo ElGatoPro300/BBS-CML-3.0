@@ -293,6 +293,7 @@ public class UIPoseEditor extends UIElement
         this.fix.setVisible(hasBones);
         this.color.setVisible(hasBones);
         this.lighting.setVisible(hasBones);
+        this.noShading.setVisible(hasBones);
         this.armorOpacity.setVisible(hasBones);
         this.transform.setVisible(hasBones);
         /* A hidden control still takes its place in the column: the one that is not shown (the texture of a bone, for a mob) is taken out of it */
@@ -308,20 +309,6 @@ public class UIPoseEditor extends UIElement
         else if (showTexture && this.texture.getParent() != this)
         {
             this.addAfter(this.appearanceRow, this.texture);
-            this.resize();
-        }
-
-        /* The same for No shading: a mob is drawn by the renderers of the game, which cannot leave the lighting of a shader pack out */
-        this.noShading.setVisible(showTexture);
-
-        if (!showTexture && this.noShading.getParent() == this)
-        {
-            this.noShading.removeFromParent();
-            this.resize();
-        }
-        else if (showTexture && this.noShading.getParent() != this)
-        {
-            this.addAfter(this.texture.getParent() == this ? this.texture : this.appearanceRow, this.noShading);
             this.resize();
         }
 
