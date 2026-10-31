@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.states.AnimationState;
@@ -665,7 +666,7 @@ public class UIAnimationStateEditor extends UIElement
             return Matrices.EMPTY_4F;
         }
 
-        Matrix4f matrix = ownFrame ? entry.matrix() : entry.origin();
+        Matrix4f matrix = MobBoneFrame.gizmo(root, bone.a, ownFrame ? entry.matrix() : entry.origin());
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }

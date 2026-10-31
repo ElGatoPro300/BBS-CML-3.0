@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoRotateDebug;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -84,6 +86,12 @@ final class FilmGizmoDrag
                 () -> MatrixStackUtils.stripScale(this.sampleMatrix(true))));
             drag.setFrameAxes(this.sampleMatrix(true), this.sampleMatrix(false));
             drag.setAdditiveRotationBase(this.poseRotationBase(transform.getTransform()));
+
+            GizmoRotateDebug.note("build bone={} form={} space={}", this.bone.a, this.form.getClass().getSimpleName(), this.bone.b);
+            GizmoRotateDebug.basis("rotateAxes", drag.rotateAxes);
+            GizmoRotateDebug.basis("local", drag.frameBasis(TransformSpace.LOCAL));
+            GizmoRotateDebug.basis("parent", drag.frameBasis(TransformSpace.PARENT));
+            GizmoRotateDebug.basis("global", drag.frameBasis(TransformSpace.GLOBAL));
 
             return drag;
         }
@@ -168,7 +176,7 @@ final class FilmGizmoDrag
     {
         MatrixCacheEntry entry = this.sampleEntry();
 
-        return this.entityMatrix().mul(local ? entry.matrix() : entry.origin());
+        return this.entityMatrix().mul(MobBoneFrame.gizmo(this.form, this.bone.a, local ? entry.matrix() : entry.origin()));
     }
 
     private Vector3f poseRotationBase(Transform transform)

@@ -2,6 +2,9 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+
 import com.mojang.logging.LogUtils;
 
 import org.slf4j.Logger;
@@ -48,6 +51,39 @@ public final class GizmoRotateDebug
 
         LOGGER.info("[gizmo rotate] {} target=({}, {}, {}) before={} after={} edits={}{}", where,
             round(x), round(y), round(z), format(before), format(now), edits, lines == MAX_LINES ? " (cap reached)" : "");
+    }
+
+    /** Logs a basis by columns with its determinant: a negative one is a mirrored frame. */
+    public static void basis(String label, Matrix3f basis)
+    {
+        if (lines >= MAX_LINES)
+        {
+            return;
+        }
+
+        lines += 1;
+
+        Vector3f x = basis.getColumn(0, new Vector3f());
+        Vector3f y = basis.getColumn(1, new Vector3f());
+        Vector3f z = basis.getColumn(2, new Vector3f());
+
+        LOGGER.info("[gizmo axes] {} x={} y={} z={} det={}", label, vector(x), vector(y), vector(z), round(basis.determinant()));
+    }
+
+    public static void note(String message, Object... arguments)
+    {
+        if (lines >= MAX_LINES)
+        {
+            return;
+        }
+
+        lines += 1;
+        LOGGER.info("[gizmo drag] " + message, arguments);
+    }
+
+    private static String vector(Vector3f v)
+    {
+        return "(" + round(v.x) + ", " + round(v.y) + ", " + round(v.z) + ")";
     }
 
     private static String format(float[] value)

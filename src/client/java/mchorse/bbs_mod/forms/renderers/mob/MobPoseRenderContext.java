@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -241,18 +242,36 @@ public final class MobPoseRenderContext
             this.transforms.put(part, transform);
             ModelTransform rest = part.getDefaultTransform();
             float weight = 1F - transform.fix;
-            Vector3f rotation = transform.createRotation().getEulerAnglesZYX(new Vector3f());
+            Vector3f rotation = poseRotation(transform);
             part.pivotX = rest.pivotX + (part.pivotX - rest.pivotX) * weight + transform.translate.x;
             part.pivotY = rest.pivotY + (part.pivotY - rest.pivotY) * weight + transform.translate.y;
             part.pivotZ = rest.pivotZ + (part.pivotZ - rest.pivotZ) * weight + transform.translate.z;
-            part.pitch = rest.pitch + (part.pitch - rest.pitch) * weight + rotation.x;
-            part.yaw = rest.yaw + (part.yaw - rest.yaw) * weight + rotation.y;
+            /* The model of a mob has its Y axis down and the entity renderer turns it half a turn around Z: X and Y of the pose change their sign there */
+            part.pitch = rest.pitch + (part.pitch - rest.pitch) * weight - rotation.x;
+            part.yaw = rest.yaw + (part.yaw - rest.yaw) * weight - rotation.y;
             part.roll = rest.roll + (part.roll - rest.roll) * weight + rotation.z;
             part.xScale *= transform.scale.x;
             part.yScale *= transform.scale.y;
             part.zScale *= transform.scale.z;
             part.visible &= transform.visible;
         }
+    }
+
+    /**
+     * The angles the pose adds to a part. The Euler angles of the pose are used as they are: taking them back from the quaternion gives
+     * the other set of angles of the same rotation once Y passes a quarter turn, and the angles of a part are added to the ones the
+     * model already has, so that set would turn the limb over.
+     */
+    private static Vector3f poseRotation(PoseTransform transform)
+    {
+        boolean secondary = transform.rotate2.x != 0F || transform.rotate2.y != 0F || transform.rotate2.z != 0F;
+
+        if (transform.rotationMode == Transform.RotationMode.EULER && !secondary)
+        {
+            return new Vector3f(transform.rotate);
+        }
+
+        return Matrices.toCompatibleEulerZYXRadians(transform.createRotation(), transform.rotate, new Vector3f());
     }
 
     public static void beginFeatures(Iterable<MobSkeleton> models)
@@ -398,7 +417,7 @@ public final class MobPoseRenderContext
         if (context.matrices != null && context.names.containsKey(part))
         {
             context.matrices.put(StringUtils.combinePaths(context.prefix, context.names.get(part)),
-                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(part.pitch, part.yaw, part.roll));
+                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(-part.pitch, -part.yaw, part.roll));
         }
 
         stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
