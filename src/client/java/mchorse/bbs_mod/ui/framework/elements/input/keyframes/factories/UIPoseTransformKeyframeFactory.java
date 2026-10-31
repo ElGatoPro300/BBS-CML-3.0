@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.GizmoRotateDebug;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.pose.UIBoneTexture;
@@ -287,13 +288,18 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
             float dx = MathUtils.toRad((float) x) - (transform != null ? transform.rotate.x : 0F);
             float dy = MathUtils.toRad((float) y) - (transform != null ? transform.rotate.y : 0F);
             float dz = MathUtils.toRad((float) z) - (transform != null ? transform.rotate.z : 0F);
+            float[] before = GizmoRotateDebug.rotation(transform);
+            int[] edits = {0};
 
             apply(this.editor.editor, this.editor.keyframe, (poseT) ->
             {
+                edits[0] += 1;
                 poseT.rotate.x += dx;
                 poseT.rotate.y += dy;
                 poseT.rotate.z += dz;
             });
+
+            GizmoRotateDebug.log("pose-transform", x, y, z, before, transform, edits[0]);
         }
 
         @Override
