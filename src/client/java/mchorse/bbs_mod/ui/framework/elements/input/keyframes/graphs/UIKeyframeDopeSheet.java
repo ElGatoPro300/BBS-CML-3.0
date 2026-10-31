@@ -1960,8 +1960,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private boolean hasPoseEye(UIKeyframeSheet sheet)
     {
-        /* Only the pose track itself: a bone with bones under it is a parent of the tree, but has no hidden bones to show */
-        return this.poseEyeApplies != null && this.poseTabParents.contains(sheet) && this.poseEyeApplies.test(sheet);
+        /* Only the pose track itself or the root of the bones of a Pose Overlay: a bone with bones under it is a parent of the tree, but has no hidden bones to show */
+        boolean root = this.poseTabParents.contains(sheet) || (sheet.boneMeta != null && sheet.boneMeta.depth() == 0);
+
+        return this.poseEyeApplies != null && root && this.poseEyeApplies.test(sheet);
     }
 
     private boolean isPoseEyeHit(UIContext context, int y, int labelWidth)

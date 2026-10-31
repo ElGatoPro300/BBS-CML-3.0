@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -41,6 +43,7 @@ import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierReplayBindingRow;
@@ -868,6 +871,24 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.keyframeEditor.view.getDopeSheet().configureBoneTrees();
+        this.keyframeEditor.view.getDopeSheet().configurePoseEye(
+            this::hasHiddenBones,
+            (sheet) -> ModifierPoseTrackSheets.showsHidden(sheet.id),
+            (sheet) ->
+            {
+                ModifierPoseTrackSheets.toggleHidden(sheet.id);
+                this.forceResync();
+            }
+        );
+    }
+
+    /** Whether the form of the track of a pose base has bones its model hides, which the eye lists. */
+    private boolean hasHiddenBones(UIKeyframeSheet sheet)
+    {
+        Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
+        ModelInstance model = ModifierLimbTreeFiller.modelOf(form);
+
+        return model != null && !model.getEffectiveDisabledBones().isEmpty();
     }
 
     /** Folded modifier group → compact package UI (default true). */

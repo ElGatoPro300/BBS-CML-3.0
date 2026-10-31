@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -203,6 +204,26 @@ final class ModifierPoseTrackSheets
         }
     }
 
+    /** The key under which the choice to list the tracks of the bones a model hides is kept (the layout of the editor, as the folds are). */
+    private static String hiddenKey(String baseSheetId)
+    {
+        return "pose_hidden:" + baseSheetId;
+    }
+
+    /** @param baseSheetId the id of the track of the base of the pose, the one the eye is on */
+    static boolean showsHidden(String baseSheetId)
+    {
+        return BBSSettings.editorLayoutSettings != null && BBSSettings.editorLayoutSettings.isModifierTrackFolded(hiddenKey(baseSheetId), false);
+    }
+
+    static void toggleHidden(String baseSheetId)
+    {
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackFolded(hiddenKey(baseSheetId), !showsHidden(baseSheetId));
+        }
+    }
+
     /** The target ids that get a track: what the scope lists, plus every track that has keys. */
     private static Collection<String> visible(Modifier modifier, ModifierKeyframeMaps maps, ModifierKeyframeBank bank, Form root)
     {
@@ -218,14 +239,14 @@ final class ModifierPoseTrackSheets
             ids.add(LimbTarget.SELF_SEGMENT);
 
             ModelInstance model = ModifierLimbTreeFiller.modelOf(root);
-            Collection<String> hidden = model == null ? null : model.getEffectiveDisabledBones();
+            boolean showHidden = model != null && showsHidden(OverlayPoseTracks.pathOf(modifier.instanceId.get(), bank, LimbTarget.SELF_SEGMENT));
 
-            for (String bone : FormUtilsClient.getBones(root))
+            /* The bones of the renderer leave out the ones the model hides: with the eye on, every bone of the rig is listed */
+            Collection<String> bones = showHidden ? model.model.getGroupKeysInHierarchyOrder() : FormUtilsClient.getBones(root);
+
+            for (String bone : bones)
             {
-                if (hidden == null || !hidden.contains(bone))
-                {
-                    ids.add(LimbTarget.boneId(bone));
-                }
+                ids.add(LimbTarget.boneId(bone));
             }
         }
 
