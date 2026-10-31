@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
@@ -321,19 +322,32 @@ public final class ModelFormSoftDraw
 
             queue.submit(
                 new SoftDrawSpec(key, writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha)),
-                () -> only.during(() -> replay.run(draw))
+                () -> only.during(() -> SoftTransparencyBrightness.without(() -> replay.run(draw)))
             );
         }
 
-        if (SoftOpacityPolicy.needsDepthStamp(units.size()))
+        /* A form with the brightness of the transparency gets the depth stamp too: the brightness is drawn after it, on the nearest surface only */
+        boolean brighten = trackRanges && nearest != null && SoftTransparencyBrightness.applies(request.alpha());
+
+        if (nearest == null || (!SoftOpacityPolicy.needsDepthStamp(units.size()) && !brighten))
         {
-            ModelPoseSnapshot all = pose.restrictVisible(soft::contains);
-            Runnable draw = request.stamp().apply(program);
+            return;
+        }
 
-            /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
-            SoftSortKey stampKey = new SoftSortKey(nearest.renderDepth(), SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD), 1);
+        ModelPoseSnapshot all = pose.restrictVisible(soft::contains);
+        Runnable draw = request.stamp().apply(program);
+        double stampDistance = SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD);
 
-            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> stampReplay.runStamp(draw)));
+        /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
+        queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 1), true), () -> all.during(() -> stampReplay.runStamp(draw)));
+
+        if (brighten)
+        {
+            SoftReplay lit = SoftReplay.of(request.model(), request.stack(), true);
+            MeshDraw brightDraw = request.mesh().apply(program);
+
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false),
+                () -> all.during(() -> SoftTransparencyBrightness.only(() -> lit.run(brightDraw))));
         }
     }
 

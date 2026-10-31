@@ -237,6 +237,8 @@ public class BBSSettings {
 	public static ValueBoolean shaderShadowDither;
 	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
 	public static ValueInt softSortPieces;
+	public static ValueInt softTransparencyBrightness;
+	public static ValueInt softTransparencyBrightnessPeak;
 	/** Translucent mob forms sort their faces back to front (ON); OFF draws them twice, depth first, so only the nearest surface shows. */
 	public static ValueBoolean mobFaceSorting;
 	/** Translucent mob forms are sorted by pieces against the other soft forms (ON); OFF keeps the sorting inside one mob. */
@@ -671,6 +673,8 @@ public class BBSSettings {
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
 		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
+		softTransparencyBrightness = builder.getInt("soft_transparency_brightness", 0, 0, 100);
+		softTransparencyBrightnessPeak = builder.getInt("soft_transparency_brightness_peak", 250, 150, 1000);
 		mobFaceSorting = builder.getBoolean("mob_face_sorting", true);
 		mobPieceSorting = builder.getBoolean("mob_piece_sorting", true);
 		particleMaskAdditivePass = builder.getBoolean("particle_mask_additive_pass", true);

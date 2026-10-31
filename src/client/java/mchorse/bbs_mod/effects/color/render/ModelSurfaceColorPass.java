@@ -54,6 +54,17 @@ public final class ModelSurfaceColorPass
             MaskedModelColorPass.render(plan.shaderSteps(), bounds, root, program, graded -> draw.render(graded, color, light));
         }
 
+        renderAddedPasses(plan, bounds, root, program, shaders, color, draw);
+    }
+
+    /** Only the passes drawn over the form (the glows and the luminous paints), with no draw of the form itself. */
+    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Supplier<ShaderProgram> program, Color color, Draw draw)
+    {
+        renderAddedPasses(plan, bounds, root, program, ColorShaders.ENTITY, color, draw);
+    }
+
+    private static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
+    {
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
             glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e()), ColorPassPlan.of(step), bounds, root, program, shaders, color, draw);

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
@@ -234,7 +235,15 @@ public final class ModelFormDrawPipeline
                 return;
             }
 
-            ColorLimbDraw.run(model.model, colorPlan, (plan) ->
+            /* The entry that only adds the brightness of a form drawn in pieces: its surfaces were drawn by the pieces */
+            if (SoftTransparencyBrightness.isOnly())
+            {
+                ModelSurfaceColorPass.renderAddedPasses(SoftTransparencyBrightness.plan(ColorPassPlan.EMPTY, color.a), colorBounds, newStack, program, color, draw);
+
+                return;
+            }
+
+            ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */

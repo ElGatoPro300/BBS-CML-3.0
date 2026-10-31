@@ -1,0 +1,137 @@
+package mchorse.bbs_mod.client.rendering.soft;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * With a shader pack a translucent form comes out darker than its colours. The setting of the brightness of the transparency lights it
+ * back: an additive pass of the form in its own colours (a glow with no halo) is added to the effects of the form, as strong as the
+ * setting says times how transparent the form is (the pass also weighs as much as the form is opaque, as it is added with its alpha).
+ * It is only for a soft form drawn into the world with a shader pack: an opaque form (or a setting of 0) gets nothing, and neither do
+ * the previews of the editor, which have no pack to compensate.
+ *
+ * <p>A form drawn in pieces (below the nearly opaque alpha) would add the pass on every surface that overlaps, which the form in one
+ * entry does not, so its pieces leave it out ({@link #without}) and one entry draws it after the depth of the form is stamped
+ * ({@link #only}), where it only reaches the nearest surface.</p>
+ */
+public final class SoftTransparencyBrightness
+{
+    /** How fast the amount grows with the transparency near an opaque form (the peak of the setting is what it reaches at the end). */
+    private static final float GAIN = 1.5F;
+
+    /** The opacity under which the boost of the low opacities starts, and what it adds at the end. */
+    private static final float KNEE = 0.3F;
+    private static final float LOW_BOOST = 1.5F;
+
+    private static int suppressed;
+    private static boolean only;
+
+    private SoftTransparencyBrightness()
+    {}
+
+    /** @return whether a form of this opacity gets the brightness: there is a setting, a pack, and the form is soft */
+    public static boolean applies(float alpha)
+    {
+        return strength() > 0F && SoftOpacityPolicy.isSoft(alpha) && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
+    }
+
+    /**
+     * @param alpha the opacity the form is drawn with
+     * @return the plan with the brightness added, or the plan itself when there is nothing to add
+     */
+    public static ColorPassPlan plan(ColorPassPlan plan, float alpha)
+    {
+        if ((suppressed > 0 && !only) || !applies(alpha))
+        {
+            return plan;
+        }
+
+        /*
+         * Zero when the form is opaque and growing as it gets more transparent, so there is no step where it turns soft: a slope of GAIN
+         * near an opaque form that speeds up (a square term) until it reaches the peak of the setting for a form with no opacity left.
+         */
+        float transparency = 1F - alpha;
+        float peak = Math.max(GAIN, peak());
+        float amount = GAIN * transparency + (peak - GAIN) * transparency * transparency;
+
+        /*
+         * The pass adds as much as the form is opaque, so under a low opacity it adds less and less while the form keeps getting darker than
+         * its colours: from the knee down a boost is added on top that grows to LOW_BOOST for a form with no opacity left.
+         */
+        if (alpha < KNEE)
+        {
+            float t = (KNEE - alpha) / KNEE;
+
+            amount += LOW_BOOST * t * t;
+        }
+
+        amount *= strength();
+        List<ColorPassPlan.Step> steps = new ArrayList<>(plan.steps());
+
+        /*
+         * A glow with no halo (radius 0): the form drawn again in its own colours, added over what is there. Up to 1 the amount goes in the
+         * colour and the intensity stays at 1: a shader pack drops the fragments under a low alpha (its alpha test), so an amount in the
+         * alpha made the brightness appear all of a sudden once it passed that alpha. Above 1 a colour cannot go, so it is the intensity.
+         */
+        float colour = Math.min(1F, amount);
+        float intensity = Math.max(1F, amount);
+
+        steps.add(new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, colour, colour, colour, intensity, 0F, ColorPassPlan.TintMode.MULTIPLY, List.of()));
+
+        return new ColorPassPlan(steps);
+    }
+
+    /** Runs a draw of the pieces of a form, which leaves the brightness out: one entry after them adds it. */
+    public static void without(Runnable draw)
+    {
+        suppressed += 1;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            suppressed -= 1;
+        }
+    }
+
+    /** Runs the draw that adds only the brightness: it draws no surface of its own. */
+    public static void only(Runnable draw)
+    {
+        boolean previous = only;
+
+        only = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            only = previous;
+        }
+    }
+
+    /** @return whether the draw in course is the one that adds only the brightness */
+    public static boolean isOnly()
+    {
+        return only;
+    }
+
+    private static float peak()
+    {
+        return BBSSettings.softTransparencyBrightnessPeak == null ? 2.5F : BBSSettings.softTransparencyBrightnessPeak.get() / 100F;
+    }
+
+    private static float strength()
+    {
+        return BBSSettings.softTransparencyBrightness == null ? 0F : BBSSettings.softTransparencyBrightness.get() / 100F;
+    }
+}

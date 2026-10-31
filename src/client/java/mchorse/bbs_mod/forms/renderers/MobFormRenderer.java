@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
@@ -438,7 +439,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 /* No shading: under a shader pack the mob is drawn after the pack composed the frame, with the program of BBS, so the lighting and shadows of the pack do not touch it */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
                 MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
-                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion);
 
                 this.captureOutline(draw, outlineFactor);
 
@@ -453,7 +454,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
                 MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
                 MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
-                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+                    MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), GlintModifierPlans.tableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion);
 
                 /* A queued draw is replayed after the outline scope closed: its silhouette goes to the outline now */
                 this.captureOutline(draw, outlineFactor);
@@ -470,7 +471,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             }
 
             MobDraw live = new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta, groupTinted ? groupTint : null, false, context.ui,
-                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), colors, bounds, null, -1, limbFilter, motion);
+                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), picking ? null : GlintModifierPlans.tableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion);
 
             ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.drawMob(live));
         };
