@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
@@ -17,8 +18,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
  */
 public class OverlayPoseModifierClientDescriptor implements IModifierClientDescriptor
 {
-    public static final int MENU_COLOR = 0x8e6fd1;
-
     @Override
     public Link getTypeId()
     {
@@ -40,7 +39,8 @@ public class OverlayPoseModifierClientDescriptor implements IModifierClientDescr
     @Override
     public int getMenuAccentColor()
     {
-        return MENU_COLOR;
+        /* The colour of the vanilla track this overlay adds to */
+        return KeyframeTrackCatalog.color("pose");
     }
 
     @Override
