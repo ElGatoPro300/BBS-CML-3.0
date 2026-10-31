@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
@@ -28,6 +29,7 @@ final class NewsSource
     private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
     private static final String PRIORITY = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Priority_Panel/priority_announcement";
     private final Path folder;
+    private final Path assets;
 
     private static byte[] download(String url, int limit) throws IOException
     {
@@ -71,6 +73,12 @@ final class NewsSource
 
     private static void write(Path file, byte[] bytes) throws IOException
     {
+        if (Files.isRegularFile(file) && Files.size(file) == bytes.length
+            && Arrays.equals(Files.readAllBytes(file), bytes))
+        {
+            return;
+        }
+
         Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(file.getParent(), "news-", ".tmp");
 
@@ -85,9 +93,18 @@ final class NewsSource
         }
     }
 
-    NewsSource(Path folder)
+    NewsSource(Path folder, Path assets)
     {
         this.folder = folder;
+        this.assets = assets;
+    }
+
+    /** Read old metadata without writing into the watched asset tree again. */
+    private Path cached(String name)
+    {
+        Path local = this.folder.resolve(name);
+
+        return Files.isRegularFile(local) ? local : this.assets.resolve(name);
     }
 
     List<NewsArticle> read(String language, boolean online) throws IOException
@@ -104,6 +121,8 @@ final class NewsSource
 
             return entries;
         }
+
+        cache = this.cached(cache.getFileName().toString());
 
         return Files.isRegularFile(cache) && Files.size(cache) <= 2 * 1024 * 1024
             ? NewsCatalog.parse(Files.readString(cache)) : List.of();
@@ -123,6 +142,8 @@ final class NewsSource
             return announcement;
         }
 
+        cache = this.cached(cache.getFileName().toString());
+
         return Files.isRegularFile(cache) && Files.size(cache) <= 256 * 1024
             ? PriorityAnnouncement.parse(Files.readString(cache)) : null;
     }
@@ -131,7 +152,7 @@ final class NewsSource
     {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
             .digest(url.getBytes(StandardCharsets.UTF_8)));
-        Path file = this.folder.resolve(hash + ".png");
+        Path file = this.assets.resolve(hash + ".png");
 
         if (Files.isRegularFile(file))
         {

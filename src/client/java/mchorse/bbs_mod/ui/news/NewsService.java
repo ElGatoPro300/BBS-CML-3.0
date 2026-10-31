@@ -29,7 +29,8 @@ public final class NewsService
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
     private static final String FOLDER = "textures/banners/news";
-    private final NewsSource source = new NewsSource(BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
+    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(),
+        BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
     private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
         .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
     private final Map<String, Link> images = new HashMap<>();
