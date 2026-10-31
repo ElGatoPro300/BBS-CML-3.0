@@ -71,12 +71,20 @@ public class StatePlayer
 
         /* A Step Interpolation of the form steps the keyed properties of the state */
         StepProperties.apply(this.state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, this.state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, this.state.modifierKeyframes, t, blend);
+
+        /* A Trail copy holds the frame it was shifted to: arming it again would show the copy at the present time */
+        if (form.modifierPlayback.isHeld())
+        {
+            return;
+        }
+
         form.modifierPlayback.set(
             ModifierKeyframeContext.ANIMATION_STATE,
             this.state.modifierKeyframes,
             t,
             this.state.contextModifiers
         );
+        form.modifierPlayback.setBlend(blend);
         ModifierReplayOverlay.applyPropertyOverlays(
             form,
             ModifierKeyframeContext.ANIMATION_STATE,

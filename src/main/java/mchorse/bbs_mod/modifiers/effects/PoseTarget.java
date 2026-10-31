@@ -29,6 +29,12 @@ public record PoseTarget(
     String positionPath
 )
 {
+    /** The fade of the animation state that armed the frame of the host (1 for anything else). */
+    public float blend()
+    {
+        return this.form == null ? 1F : this.form.modifierPlayback.getBlend();
+    }
+
     public boolean isForm()
     {
         return this.formTransform != null;

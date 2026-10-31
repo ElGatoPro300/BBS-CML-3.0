@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
@@ -359,6 +360,12 @@ public abstract class Form extends ValueGroup
             if (next.canBeRemoved())
             {
                 it.remove();
+
+                /* The last state that ended leaves its frame armed: the form goes back to its own modifiers */
+                if (this.statePlayers.isEmpty() && this.modifierPlayback.getContext() == ModifierKeyframeContext.ANIMATION_STATE)
+                {
+                    this.modifierPlayback.clear();
+                }
             }
         }
     }

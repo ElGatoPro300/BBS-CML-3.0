@@ -38,6 +38,10 @@ public final class ModifierPlaybackFrame
     private EntityAngleOffsets replayAngleOffsets = EntityAngleOffsets.NONE;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
+    /* The fade of the animation state that armed the frame (1 otherwise): the Overlay modifiers scale their intensity by it; reset by set / clear. */
+    private float blend = 1F;
+    /* A Trail copy is drawn with the frame it was given: the animation states do not arm it again while it is held. */
+    private boolean held;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
     private ModifierHostChain hostChain;
 
@@ -58,6 +62,7 @@ public final class ModifierPlaybackFrame
         this.tick = tick;
         this.contextModifiers = contextModifiers;
         this.explicit = true;
+        this.blend = 1F;
         this.realTick = Float.NaN;
         this.modifierTicks = null;
         this.resultSide = null;
@@ -72,11 +77,34 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = null;
         this.tick = 0F;
         this.explicit = false;
+        this.blend = 1F;
         this.realTick = Float.NaN;
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
         this.instance = InstanceContext.ROOT;
+    }
+
+    /** The fade of the animation state that armed the frame, 0 to 1; call it after {@link #set}. */
+    public void setBlend(float blend)
+    {
+        this.blend = blend;
+    }
+
+    public float getBlend()
+    {
+        return this.blend;
+    }
+
+    /** While held, an animation state leaves the frame as it is (a Trail copy is drawn at a time of its own). Not reset by set / clear. */
+    public void hold(boolean held)
+    {
+        this.held = held;
+    }
+
+    public boolean isHeld()
+    {
+        return this.held;
     }
 
     /** Per-modifier ticks for the draw of a Trail copy (identity keys); {@code null} for none. */

@@ -467,6 +467,8 @@ public final class TrailCopies
             {
                 ModifierPlaybackFrame frame = entry.form().modifierPlayback;
 
+                float blend = frame.getBlend();
+
                 if (entry.explicit())
                 {
                     frame.set(entry.context(), entry.maps(), (float) (entry.tick() - offset), entry.contextModifiers());
@@ -477,6 +479,10 @@ public final class TrailCopies
                     frame.set(ModifierKeyframeContext.FORM_DEFAULTS, null, (float) (fallbackTick - offset));
                     frame.setRealTick(fallbackTick);
                 }
+
+                /* The fade of an animation state stays with the copy, and the states do not arm the frame again while it is drawn */
+                frame.setBlend(blend);
+                frame.hold(true);
             }
 
             if (ticks != null || instance != null)
@@ -499,10 +505,14 @@ public final class TrailCopies
             for (Saved entry : this.saved)
             {
                 ModifierPlaybackFrame frame = entry.form().modifierPlayback;
+                float blend = frame.getBlend();
+
+                frame.hold(false);
 
                 if (entry.explicit())
                 {
                     frame.set(entry.context(), entry.maps(), entry.tick(), entry.contextModifiers());
+                    frame.setBlend(blend);
                 }
                 else
                 {

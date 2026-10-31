@@ -53,7 +53,8 @@ public final class OverlayTransformApplier
             return;
         }
 
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()));
+        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()))
+            * target.blend();
         float epsilon = ModifierScopeWeights.applyEpsilon();
 
         if (envelope <= epsilon)
