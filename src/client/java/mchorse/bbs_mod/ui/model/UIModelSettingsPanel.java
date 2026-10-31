@@ -119,6 +119,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     void setGeometryMode(boolean enabled)
     {
         if (this.data == null || enabled == this.geometryMode) return;
+        this.geometry.tree.cancel();
         this.geometry.viewport.stop();
         if (enabled && !this.geometry.bind(this.data.getId())) return;
         this.geometryMode = enabled;
@@ -160,6 +161,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     public void disappear()
     {
+        this.geometry.tree.cancel();
         this.geometry.viewport.stop();
         super.disappear();
     }

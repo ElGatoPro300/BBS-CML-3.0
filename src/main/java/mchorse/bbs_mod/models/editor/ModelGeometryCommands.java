@@ -195,6 +195,7 @@ public final class ModelGeometryCommands
         this.begin();
         this.update(root ->
         {
+            ModelGeometryHierarchy.renamed(root, bone, name);
             MapType groups = root.getMap("model").getMap("groups");
             MapType reordered = new MapType();
             for (String key : groups.keys())
@@ -240,6 +241,13 @@ public final class ModelGeometryCommands
                 group.putString("parent", parent);
             }
         });
+    }
+
+    public ModelGeometryHierarchy.Selection move(String bone, int cube, String target, int targetCube, int edge)
+    {
+        ModelGeometryHierarchy.Selection[] selection = new ModelGeometryHierarchy.Selection[1];
+        this.change(root -> selection[0] = ModelGeometryHierarchy.move(root, bone, cube, target, targetCube, edge));
+        return selection[0];
     }
 
     public void remove(String bone, int cube)

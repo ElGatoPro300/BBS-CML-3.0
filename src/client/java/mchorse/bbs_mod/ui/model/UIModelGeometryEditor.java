@@ -6,6 +6,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.models.editor.ModelBoneReferences;
 import mchorse.bbs_mod.models.editor.ModelGeometryCommands;
 import mchorse.bbs_mod.models.editor.ModelGeometryDocument;
+import mchorse.bbs_mod.models.editor.ModelGeometryHierarchy;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -31,7 +32,7 @@ import java.util.stream.Stream;
 /** Coordinates document sessions, tree selection and geometry widgets. */
 final class UIModelGeometryEditor
 {
-    final UIScrollView tree = UI.scrollView(2, 4);
+    final UIModelGeometryTree tree = new UIModelGeometryTree(this);
     final UIScrollView properties = UI.scrollView(4, 5);
     final UIModelGeometryUV uv = new UIModelGeometryUV(this);
     final UIScrollView uvProperties = UI.scrollView(4, 5);
@@ -137,6 +138,7 @@ final class UIModelGeometryEditor
 
     void refill()
     {
+        this.tree.cancel();
         this.tree.removeAll();
         this.properties.removeAll();
         this.uvProperties.removeAll();
@@ -173,7 +175,8 @@ final class UIModelGeometryEditor
         });
         addCube.tooltip(UIKeys.MODELS_GEOMETRY_CUBE.format(""));
         this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.iconRow(addBone, addCube));
-        this.branch(groups, "", 0, 0);
+        this.tree.add(new UIModelGeometryTreeRow(this, "", -1, TreeGuides.Meta.ROOT, UIKeys.MODELS_GEOMETRY_ROOT));
+        this.branch(groups, ModelGeometryHierarchy.order(this.document().source()), "", 0, 0);
         this.fillProperties();
         this.tree.resize();
         this.properties.resize();
@@ -206,9 +209,10 @@ final class UIModelGeometryEditor
         this.session.references = names;
     }
 
-    private void branch(MapType groups, String parent, int depth, int lines)
+    private void branch(MapType groups, List<String> order, String parent, int depth, int lines)
     {
-        List<String> bones = groups.keys().stream().filter(bone -> parent.equals(groups.getMap(bone).getString("parent"))).toList();
+        List<String> bones = order.stream()
+            .filter(bone -> parent.equals(groups.getMap(bone).getString("parent"))).toList();
         for (int index = 0; index < bones.size(); index++)
         {
             String bone = bones.get(index);
@@ -230,7 +234,7 @@ final class UIModelGeometryEditor
                 child.context(this::menu);
                 this.tree.add(child);
             }
-            this.branch(groups, bone, depth + 1, childLines);
+            this.branch(groups, order, bone, depth + 1, childLines);
         }
     }
 

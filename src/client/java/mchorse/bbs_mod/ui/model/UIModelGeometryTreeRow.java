@@ -12,8 +12,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 final class UIModelGeometryTreeRow extends UIButton
 {
     private final UIModelGeometryEditor editor;
-    private final String bone;
-    private final int cube;
+    final String bone;
+    final int cube;
     private final TreeGuides.Meta meta;
 
     UIModelGeometryTreeRow(UIModelGeometryEditor editor, String bone, int cube, TreeGuides.Meta meta, IKey label)
@@ -33,6 +33,10 @@ final class UIModelGeometryTreeRow extends UIButton
         {
             if (context.mouseButton == 0 && this.cube < 0 && context.mouseX < this.area.x + 12 + this.meta.depth() * TreeGuides.DEFAULT_INDENT)
             {
+                if (this.bone.isEmpty())
+                {
+                    return true;
+                }
                 if (!this.editor.session.collapsed.remove(this.bone))
                 {
                     this.editor.session.collapsed.add(this.bone);
@@ -40,8 +44,17 @@ final class UIModelGeometryTreeRow extends UIButton
                 this.editor.refill();
                 return true;
             }
+            if (context.mouseButton == 0)
+            {
+                this.editor.tree.arm(context, this);
+                return true;
+            }
             if (context.mouseButton == 1)
             {
+                if (this.bone.isEmpty())
+                {
+                    return true;
+                }
                 this.editor.select(this.bone, this.cube);
             }
         }
@@ -51,7 +64,7 @@ final class UIModelGeometryTreeRow extends UIButton
     @Override
     protected void renderSkin(UIContext context)
     {
-        boolean selected = this.bone.equals(this.editor.session.bone) && this.cube == this.editor.session.cube;
+        boolean selected = !this.bone.isEmpty() && this.bone.equals(this.editor.session.bone) && this.cube == this.editor.session.cube;
         int x = this.area.x + TreeGuides.DEFAULT_PADDING + this.meta.depth() * TreeGuides.DEFAULT_INDENT;
         if (selected)
         {
@@ -64,7 +77,7 @@ final class UIModelGeometryTreeRow extends UIButton
         {
             color = 0xFF606977;
         }
-        context.batcher.icon(this.cube < 0 ? Icons.POSE : Icons.BLOCK, color, x + 10, this.area.y);
+        context.batcher.icon(this.bone.isEmpty() ? Icons.FOLDER : this.cube < 0 ? Icons.POSE : Icons.BLOCK, color, x + 10, this.area.y);
         context.batcher.textShadow(context.batcher.getFont().limitToWidth(this.label.get(), this.area.w - (x - this.area.x) - 30), x + 30,
             this.area.y + (this.area.h - context.batcher.getFont().getHeight()) / 2, color);
     }
