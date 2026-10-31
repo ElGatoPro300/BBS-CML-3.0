@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
@@ -307,6 +308,21 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         this.beginChange();
         change.run();
         this.endChange();
+    }
+
+    void pickTexture()
+    {
+        if (this.data == null)
+        {
+            return;
+        }
+        ModelSettings settings = this.data;
+        UITexturePicker picker = UITexturePicker.open(this.getContext(), this.preview.texture(),
+            link -> this.change(() -> settings.texture.set(link)));
+        if (picker != null)
+        {
+            picker.previewModel(settings.getId());
+        }
     }
 
     public void history(boolean redo)

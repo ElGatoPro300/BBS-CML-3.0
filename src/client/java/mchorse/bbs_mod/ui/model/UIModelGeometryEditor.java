@@ -35,7 +35,7 @@ final class UIModelGeometryEditor
     final UIScrollView properties = UI.scrollView(4, 5);
     final UIModelGeometryUV uv = new UIModelGeometryUV(this);
     final UIScrollView uvProperties = UI.scrollView(4, 5);
-    final UIElement uvPanel = new UIElement();
+    final UIElement uvPanel = this.uv.createPanel(this.uvProperties);
     final UIModelGeometryViewport viewport = new UIModelGeometryViewport(this);
     final UIModelSettingsPanel panel;
     private final Map<String, Session> sessions = new HashMap<>();
@@ -66,9 +66,6 @@ final class UIModelGeometryEditor
     {
         this.panel = panel;
         this.viewport.attach();
-        this.uv.relative(this.uvPanel).w(1F).h(1F, -150);
-        this.uvProperties.relative(this.uvPanel).y(1F, -150).w(1F).h(150);
-        this.uvPanel.add(this.uv, this.uvProperties);
         this.tree.context(this::menu);
     }
 
@@ -175,7 +172,7 @@ final class UIModelGeometryEditor
             this.refill();
         });
         addCube.tooltip(UIKeys.MODELS_GEOMETRY_CUBE.format(""));
-        this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.row(addBone, addCube));
+        this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.iconRow(addBone, addCube));
         this.branch(groups, "", 0, 0);
         this.fillProperties();
         this.tree.resize();
@@ -262,7 +259,7 @@ final class UIModelGeometryEditor
             this.refill();
         });
         lock.tooltip(UIKeys.FILM_LAYOUT_LOCK);
-        this.properties.add(UI.row(visible, lock));
+        this.properties.add(UI.iconRow(visible, lock));
         this.properties.add(new UIModelGeometryTransform(this));
         if (this.session.cube >= 0)
         {

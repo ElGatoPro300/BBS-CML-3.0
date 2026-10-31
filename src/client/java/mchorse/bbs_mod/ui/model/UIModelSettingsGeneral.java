@@ -7,7 +7,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
-import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -42,15 +41,7 @@ final class UIModelSettingsGeneral
         cpu.setValue(settings.onCpu.get());
         UIToggle walking = new UIToggle(UIKeys.MODELS_PREVIEW_WALKING, b -> this.panel.preview.setWalking(b.getValue()));
         walking.setValue(this.panel.preview.isWalking());
-        UIButton texture = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_TEXTURE, b ->
-        {
-            UITexturePicker picker = UITexturePicker.open(this.panel.getContext(), settings.texture.get(),
-                link -> this.panel.change(() -> settings.texture.set(link)));
-            if (picker != null)
-            {
-                picker.previewModel(settings.getId());
-            }
-        });
+        UIButton texture = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_TEXTURE, b -> this.panel.pickTexture());
         this.view.add(cpu, walking, texture);
         this.text(UIKeys.MODELS_POSE_GROUP, settings.poseGroup.get(), settings.poseGroup::set);
         this.text(UIKeys.MODELS_ANCHOR, settings.anchor.get(), settings.anchor::set);
