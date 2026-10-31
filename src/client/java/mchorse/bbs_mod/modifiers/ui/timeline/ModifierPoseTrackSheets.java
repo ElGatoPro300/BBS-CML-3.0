@@ -22,6 +22,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.PoseBoneHierarchy;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -103,7 +104,11 @@ final class ModifierPoseTrackSheets
 
             if (target != null && target.isSelf())
             {
-                sheets.add(sheet(maps, instanceId, bank, id, node, color));
+                UIKeyframeSheet base = sheet(maps, instanceId, bank, id, node, color);
+
+                /* The root of the tree: the bones hang from it and fold with it, as they do from the pose track of a form */
+                base.boneMeta = TreeGuides.Meta.ROOT;
+                sheets.add(base);
             }
             else if (target != null)
             {
@@ -275,7 +280,8 @@ final class ModifierPoseTrackSheets
             }
         }
 
-        return new UIKeyframeSheet(path, title, color, false, channel, property, !base);
+        /* The base of the pose is the pose track of a form: it has the colour of that one, not the one of the modifier */
+        return new UIKeyframeSheet(path, title, base ? KeyframeTrackCatalog.color("pose") : color, false, channel, property, !base);
     }
 
     private static String chainPrefix(List<String> chain)
