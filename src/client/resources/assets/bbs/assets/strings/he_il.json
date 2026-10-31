@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "כאשר מופעל, שדות טרנספורמציה (פוזה, דגם וכו') מתחילים במרחב המקומי במקום גלובלי. אתה עדיין יכול לעבור עם Q.",
     "bbs.config.appearance.transform_show_pivot": "הצג ציר",
     "bbs.config.appearance.transform_show_pivot-comment": "כאשר מופעל, חלוניות טרנספורמציה מציגות את שורת הפקדים של נקודת הציר",
+    "bbs.config.appearance.ui_animations": "ממשק מונפש",
+    "bbs.config.appearance.ui_animations-comment": "מפעיל הנפשות מעבר בממשק. יש לכבות כדי להציג שינויים באופן מיידי.",
     "bbs.config.appearance.ui_scale": "סולם GUI",
     "bbs.config.appearance.ui_scale-comment": "אפשרות זו משנה את המראה של רכיבי ממשק משתמש ו-HUD לפי גורם נתון",
     "bbs.config.appearance.uniform_scale": "סולם אחיד",

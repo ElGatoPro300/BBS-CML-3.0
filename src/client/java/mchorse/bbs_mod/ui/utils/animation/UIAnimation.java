@@ -7,7 +7,7 @@ import java.util.function.Consumer;
  */
 public class UIAnimation
 {
-    private float duration = 200F;
+    private float duration = UIAnimations.DURATION;
     private Easing easing = Easing.HERMITE;
 
     private float progress = 0F;
@@ -22,12 +22,12 @@ public class UIAnimation
 
     public UIAnimation(float durationMs)
     {
-        this.duration = durationMs;
+        this.duration(durationMs);
     }
 
     public UIAnimation(float durationMs, Easing easing)
     {
-        this.duration = durationMs;
+        this.duration(durationMs);
         this.easing = easing == null ? Easing.LINEAR : easing;
     }
 
@@ -98,7 +98,7 @@ public class UIAnimation
         if (this.forward != forward)
         {
             this.forward = forward;
-            this.lastTime = System.currentTimeMillis();
+            this.lastTime = System.nanoTime();
         }
     }
 
@@ -109,13 +109,17 @@ public class UIAnimation
      */
     public float update()
     {
-        long now = System.currentTimeMillis();
-        float dt = this.lastTime == 0L ? 0.016F : Math.min(0.1F, (now - this.lastTime) / this.duration);
+        long now = System.nanoTime();
+        float dt = this.lastTime == 0L ? 0F : Math.max(0F, (now - this.lastTime) / (this.duration * 1_000_000F));
         this.lastTime = now;
 
-        boolean wasAnimating = this.isAnimating();
+        boolean wasAnimating = this.forward ? this.progress < 1F : this.progress > 0F;
 
-        if (this.forward)
+        if (!UIAnimations.isEnabled())
+        {
+            this.progress = this.forward ? 1F : 0F;
+        }
+        else if (this.forward)
         {
             if (this.progress < 1F)
             {
@@ -150,7 +154,7 @@ public class UIAnimation
      */
     public float getValue()
     {
-        return this.easing.ease(this.progress);
+        return this.easing.ease(this.getProgress());
     }
 
     /**
@@ -158,7 +162,7 @@ public class UIAnimation
      */
     public float getProgress()
     {
-        return this.progress;
+        return UIAnimations.isEnabled() ? this.progress : (this.forward ? 1F : 0F);
     }
 
     /* State queries */
@@ -170,21 +174,21 @@ public class UIAnimation
 
     public boolean isAnimating()
     {
-        return this.forward ? this.progress < 1F : this.progress > 0F;
+        return UIAnimations.isEnabled() && (this.forward ? this.progress < 1F : this.progress > 0F);
     }
 
     public boolean isFinished()
     {
-        return this.forward ? this.progress >= 1F : this.progress <= 0F;
+        return !this.isAnimating();
     }
 
     public boolean isOpened()
     {
-        return this.progress >= 1F;
+        return this.getProgress() >= 1F;
     }
 
     public boolean isClosed()
     {
-        return this.progress <= 0F;
+        return this.getProgress() <= 0F;
     }
 }

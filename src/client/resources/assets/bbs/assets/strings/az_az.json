@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Aktivləşdirildikdə transform sahələri (poza, model və s.) qlobal deyil, yerli məkanda başlayır. Siz hələ də Q ilə keçid edə bilərsiniz.",
     "bbs.config.appearance.transform_show_pivot": "Pivotu göstərin",
     "bbs.config.appearance.transform_show_pivot-comment": "Aktivləşdirildikdə, transformasiya panelləri pivot nöqtəsi nəzarətləri sırasını göstərir",
+    "bbs.config.appearance.ui_animations": "Animasiyalı interfeys",
+    "bbs.config.appearance.ui_animations-comment": "İnterfeysdə keçidləri animasiya edir. Dəyişiklikləri dərhal göstərmək üçün söndürün.",
     "bbs.config.appearance.ui_scale": "İnterfeys ölçüsü",
     "bbs.config.appearance.ui_scale-comment": "Bu seçim interfeys elementlərini və oyun interfeys görünüşünü verilən faktorla miqyaslandırır",
     "bbs.config.appearance.uniform_scale": "Bərabər miqyaslandırma",

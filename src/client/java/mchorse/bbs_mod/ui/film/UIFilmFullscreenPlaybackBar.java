@@ -10,6 +10,9 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -32,6 +35,7 @@ public class UIFilmFullscreenPlaybackBar extends UIElement
     private UIFilmPanel panel;
     private boolean scrubbing;
     private float hoverAlpha;
+    private final UIAnimation hoverAnimation = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
 
     public UIFilmFullscreenPlaybackBar(UIFilmPanel panel)
     {
@@ -266,7 +270,8 @@ public class UIFilmFullscreenPlaybackBar extends UIElement
         Area.SHARED.set(this.area.x, this.area.y, this.area.w, this.area.h);
         boolean hovered = Area.SHARED.isInside(context);
 
-        this.hoverAlpha = Lerps.lerp(this.hoverAlpha, hovered ? 1F : 0F, 0.2F);
+        this.hoverAnimation.setForward(hovered);
+        this.hoverAlpha = this.hoverAnimation.update();
 
         float bgAlpha = Lerps.lerp(0.65F, 0.95F, this.hoverAlpha);
         float textAlpha = Lerps.lerp(0.80F, 1F, this.hoverAlpha);

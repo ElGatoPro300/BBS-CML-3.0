@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "مفعل: تبدأ حقول التحويل في الإحداثيات المحلية بدلاً من العالمية. التبديل بـ Q.",
     "bbs.config.appearance.transform_show_pivot": "إظهار نقطة الارتكاز",
     "bbs.config.appearance.transform_show_pivot-comment": "عند التفعيل، ستعرض لوحات التحويل صف عناصر التحكم بنقطة الارتكاز",
+    "bbs.config.appearance.ui_animations": "واجهة متحركة",
+    "bbs.config.appearance.ui_animations-comment": "يُفعّل حركات الانتقال في الواجهة. عطّله لإظهار التغييرات فورًا.",
     "bbs.config.appearance.ui_scale": "مقياس واجهة المستخدم",
     "bbs.config.appearance.ui_scale-comment": "ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ ﻳﺘﺤﻜﻢ ﻓﻲ ﺣﺠﻢ ﻋﻨﺎﺻﺮ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ ﻭHUD ﺑﻌﺎﻣﻞ ﻣﻌﻴﻦ",
     "bbs.config.appearance.uniform_scale": "مقياس موحد",

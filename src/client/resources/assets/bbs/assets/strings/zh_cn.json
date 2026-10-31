@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "开启：变换字段默认在局部空间。可按 Q 键切换。",
     "bbs.config.appearance.transform_show_pivot": "显示枢轴",
     "bbs.config.appearance.transform_show_pivot-comment": "启用后，变换面板将显示枢轴点控制行",
+    "bbs.config.appearance.ui_animations": "界面动画",
+    "bbs.config.appearance.ui_animations-comment": "为界面切换添加动画。关闭后立即显示更改。",
     "bbs.config.appearance.ui_scale": "GUI 缩放",
     "bbs.config.appearance.ui_scale-comment": "按给定系数缩放 UI 组件和 HUD 的外观",
     "bbs.config.appearance.uniform_scale": "统一缩放",

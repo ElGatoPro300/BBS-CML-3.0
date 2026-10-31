@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Ativado: campos de transformação iniciam no espaço local em vez de global. Alterne com Q.",
     "bbs.config.appearance.transform_show_pivot": "Show pivot",
     "bbs.config.appearance.transform_show_pivot-comment": "When enabled, transformation panels display the pivot point controls row",
+    "bbs.config.appearance.ui_animations": "Interface animada",
+    "bbs.config.appearance.ui_animations-comment": "Anima as transições da interface. Desative para apresentar as alterações imediatamente.",
     "bbs.config.appearance.ui_scale": "Escala da GUI",
     "bbs.config.appearance.ui_scale-comment": "Opção que redimensiona a aparência dos elementos da UI ou da HUD",
     "bbs.config.appearance.uniform_scale": "Escala uniforme",

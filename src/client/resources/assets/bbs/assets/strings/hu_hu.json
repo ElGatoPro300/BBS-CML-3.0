@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Bekapcsolva: a transzformációs mezők a globális helyett a lokális térben indulnak. Váltás: Q billentyű.",
     "bbs.config.appearance.transform_show_pivot": "Show pivot",
     "bbs.config.appearance.transform_show_pivot-comment": "When enabled, transformation panels display the pivot point controls row",
+    "bbs.config.appearance.ui_animations": "Animált felület",
+    "bbs.config.appearance.ui_animations-comment": "Animálja a felület átmeneteit. Kapcsolja ki a változások azonnali megjelenítéséhez.",
     "bbs.config.appearance.ui_scale": "UI skála",
     "bbs.config.appearance.ui_scale-comment": "Ez az opció a felhasználói felület (UI) elemeinek és a HUD megjelenését méretezi a megadott tényező alapján.",
     "bbs.config.appearance.uniform_scale": "Egységes méretezés",

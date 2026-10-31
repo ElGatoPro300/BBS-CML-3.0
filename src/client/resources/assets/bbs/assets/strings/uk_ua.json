@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Увімкнено: поля трансформації починаються в локальному просторі замість глобального. Перемикання клавішею Q.",
     "bbs.config.appearance.transform_show_pivot": "Показувати опорну точку",
     "bbs.config.appearance.transform_show_pivot-comment": "Якщо увімкнено, панелі трансформації відображають рядок керування опорною точкою (pivot)",
+    "bbs.config.appearance.ui_animations": "Анімація інтерфейсу",
+    "bbs.config.appearance.ui_animations-comment": "Анімує переходи інтерфейсу. Вимкніть, щоб зміни відображалися миттєво.",
     "bbs.config.appearance.ui_scale": "Розмір інтерфейсу",
     "bbs.config.appearance.ui_scale-comment": "Ця опція масштабує зовнішній вигляд елементів користувацького інтерфейсу та HUD по заданому коефіцієнту",
     "bbs.config.appearance.uniform_scale": "Рівномірний масштаб",

@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "When enabled, transform fields (pose, model, etc.) start in local space instead of global. You can still toggle with Q.",
     "bbs.config.appearance.transform_show_pivot": "Show pivot",
     "bbs.config.appearance.transform_show_pivot-comment": "When enabled, transformation panels display the pivot point controls row",
+    "bbs.config.appearance.ui_animations": "Animated interface",
+    "bbs.config.appearance.ui_animations-comment": "Animates interface transitions. Turn off to show changes immediately.",
     "bbs.config.appearance.ui_scale": "GUI scale",
     "bbs.config.appearance.ui_scale-comment": "This option scales the appearance of UI elements and HUD by given factor",
     "bbs.config.appearance.uniform_scale": "Uniform scale",

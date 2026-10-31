@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.framework.notifications;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimatedValue;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -14,6 +16,7 @@ public class Notification
     public int color;
 
     public int tick;
+    private final UIAnimatedValue position = new UIAnimatedValue();
 
     public Notification(IKey message, int background, int color)
     {
@@ -29,9 +32,20 @@ public class Notification
         return this.tick <= 0;
     }
 
+    public int position(int target)
+    {
+        return Math.round(this.position.update(target));
+    }
+
     public float getFactor(float transition)
     {
-        float envelope = Lerps.envelope(this.tick - transition, 0F, 20F, 70F, 80F);
+        if (!UIAnimations.isEnabled())
+        {
+            return 1F;
+        }
+
+        float ramp = UIAnimations.DURATION / 50F;
+        float envelope = Lerps.envelope(this.tick - transition, 0F, ramp, TOTAL_LENGTH - ramp, TOTAL_LENGTH);
 
         return Interpolations.QUAD_INOUT.interpolate(0F, 1F, envelope);
     }

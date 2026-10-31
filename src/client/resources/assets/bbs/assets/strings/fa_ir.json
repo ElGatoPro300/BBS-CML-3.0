@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "در صورت فعال بودن، تبدیل فیلدها (ژست، مدل، و غیره) در فضای محلی به جای جهانی شروع می شود. همچنان می‌توانید با Q جابجا شوید.",
     "bbs.config.appearance.transform_show_pivot": "نمایش محور",
     "bbs.config.appearance.transform_show_pivot-comment": "وقتی فعال باشد، پانل‌های تبدیل ردیف کنترل‌های نقطه محوری را نمایش می‌دهند",
+    "bbs.config.appearance.ui_animations": "رابط کاربری متحرک",
+    "bbs.config.appearance.ui_animations-comment": "گذارهای رابط کاربری را متحرک می‌کند. برای نمایش فوری تغییرات، آن را خاموش کنید.",
     "bbs.config.appearance.ui_scale": "اندازه رابط کاربری",
     "bbs.config.appearance.ui_scale-comment": "اندازه دکمه‌ها، منوها و HUD رو بزرگ یا کوچیک می‌کنه",
     "bbs.config.appearance.uniform_scale": "اندازه یکنواخت",

@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "활성화 시 변환 필드가 글로벌 대신 로컬 좌표계로 시작합니다. Q 키로 전환 가능합니다.",
     "bbs.config.appearance.transform_show_pivot": "피벗 표시",
     "bbs.config.appearance.transform_show_pivot-comment": "활성화하면 변환 패널에 피벗 포인트 제어 행이 표시됩니다",
+    "bbs.config.appearance.ui_animations": "인터페이스 애니메이션",
+    "bbs.config.appearance.ui_animations-comment": "인터페이스 전환에 애니메이션을 적용합니다. 끄면 변경 사항이 즉시 표시됩니다.",
     "bbs.config.appearance.ui_scale": "UI 배율",
     "bbs.config.appearance.ui_scale-comment": "이 옵션은 지정된 배율로 UI 요소 및 HUD의 외형을 조정합니다",
     "bbs.config.appearance.uniform_scale": "균일 배율",

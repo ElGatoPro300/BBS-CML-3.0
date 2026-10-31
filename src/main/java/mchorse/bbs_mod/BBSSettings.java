@@ -43,6 +43,7 @@ public class BBSSettings {
 	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
+	public static ValueBoolean uiAnimations;
 	public static ValueString recentProjects;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
@@ -435,6 +436,7 @@ public class BBSSettings {
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
+		uiAnimations = builder.getBoolean("ui_animations", true);
 
 		/* Legacy Settings dimensions remain the fallback until shared geometry is saved. */
 		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);

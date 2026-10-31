@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Aktif: bidang transformasi dimulai di ruang lokal. Alihkan dengan tombol Q.",
     "bbs.config.appearance.transform_show_pivot": "Show pivot",
     "bbs.config.appearance.transform_show_pivot-comment": "When enabled, transformation panels display the pivot point controls row",
+    "bbs.config.appearance.ui_animations": "Antarmuka beranimasi",
+    "bbs.config.appearance.ui_animations-comment": "Menganimasikan transisi antarmuka. Nonaktifkan untuk langsung menampilkan perubahan.",
     "bbs.config.appearance.ui_scale": "Skala antarmuka",
     "bbs.config.appearance.ui_scale-comment": "Skala perbesaran antarmuka BBS Studio.",
     "bbs.config.appearance.uniform_scale": "Skala seragam",

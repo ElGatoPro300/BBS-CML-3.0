@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Włączone: pola transformacji rozpoczynają się w przestrzeni lokalnej. Przełączaj klawiszem Q.",
     "bbs.config.appearance.transform_show_pivot": "Pokaż punkt obrotu",
     "bbs.config.appearance.transform_show_pivot-comment": "Po włączeniu panele transformacji wyświetlają wiersz sterowania punktem obrotu (pivot)",
+    "bbs.config.appearance.ui_animations": "Animowany interfejs",
+    "bbs.config.appearance.ui_animations-comment": "Animuje przejścia interfejsu. Wyłącz, aby zmiany były wyświetlane natychmiast.",
     "bbs.config.appearance.ui_scale": "Rozmiar GUI",
     "bbs.config.appearance.ui_scale-comment": "Ta opcja skaluje wygląd elementów UI i HUD przez dany współczynnik",
     "bbs.config.appearance.uniform_scale": "Jednolita skala",

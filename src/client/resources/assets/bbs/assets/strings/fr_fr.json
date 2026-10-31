@@ -49,6 +49,8 @@
     "bbs.config.appearance.transform_local_default-comment": "Activé: les transformations débutent en repère local au lieu de global. Basculez avec Q.",
     "bbs.config.appearance.transform_show_pivot": "Afficher le pivot",
     "bbs.config.appearance.transform_show_pivot-comment": "Lorsqu'elle est activée, les panneaux de transformation affichent la ligne de contrôles du point de pivot",
+    "bbs.config.appearance.ui_animations": "Interface animée",
+    "bbs.config.appearance.ui_animations-comment": "Anime les transitions de l’interface. Désactivez cette option pour afficher les changements immédiatement.",
     "bbs.config.appearance.ui_scale": "Taille de l'interface",
     "bbs.config.appearance.ui_scale-comment": "Cette option adapte la taille des éléments graphique et des Affichages des entêtes par une valeur donnée",
     "bbs.config.appearance.uniform_scale": "Échelle uniforme",
