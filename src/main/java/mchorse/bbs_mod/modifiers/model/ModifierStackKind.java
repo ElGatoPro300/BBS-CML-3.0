@@ -14,5 +14,11 @@ public enum ModifierStackKind
     /** The context stack of an animation state. */
     STATE,
     /** The clip modifiers of a film. */
-    CLIP
+    CLIP;
+
+    /** Whether an Overlay modifier can live in a stack of this kind: the ones that arm the keyframe maps of a timeline. */
+    public boolean hostsOverlays()
+    {
+        return this == REPLAY || this == STATE;
+    }
 }

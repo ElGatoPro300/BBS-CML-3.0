@@ -11,7 +11,7 @@ public enum ModifierUiCategory
     TIMING,
     GENERATE,
     SHADERS,
-    /** Additive layers that live in the stack of a film replay only. */
+    /** Additive layers that live in the stack of a film replay or of an animation state. */
     OVERLAY;
 
     /**
@@ -20,6 +20,6 @@ public enum ModifierUiCategory
      */
     public boolean availableIn(ModifierStackKind kind)
     {
-        return kind == null || this != OVERLAY || kind == ModifierStackKind.REPLAY;
+        return kind == null || this != OVERLAY || kind.hostsOverlays();
     }
 }

@@ -72,7 +72,7 @@ public class ModifierStackGateCheck
 
             for (ModifierStackKind kind : ModifierStackKind.values())
             {
-                boolean expected = category != ModifierUiCategory.OVERLAY || kind == ModifierStackKind.REPLAY;
+                boolean expected = category != ModifierUiCategory.OVERLAY || kind == ModifierStackKind.REPLAY || kind == ModifierStackKind.STATE;
 
                 check(category.availableIn(kind) == expected, category + " in " + kind + ": availability");
             }
@@ -90,10 +90,10 @@ public class ModifierStackGateCheck
 
             for (ModifierStackKind kind : ModifierStackKind.values())
             {
-                boolean expected = !overlay || kind == ModifierStackKind.REPLAY;
+                boolean expected = !overlay || kind == ModifierStackKind.REPLAY || kind == ModifierStackKind.STATE;
 
                 check(type.supportsStack(kind) == expected, type.getId() + " in " + kind + ": "
-                    + (overlay ? "an Overlay lives in the replay only" : "the built-in type is not restricted"));
+                    + (overlay ? "an Overlay lives in a replay or a state only" : "the built-in type is not restricted"));
             }
         }
 

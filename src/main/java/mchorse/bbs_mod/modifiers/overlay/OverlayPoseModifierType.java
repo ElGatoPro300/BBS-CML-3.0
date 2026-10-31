@@ -75,11 +75,11 @@ public class OverlayPoseModifierType implements IModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
-    /** An Overlay lives in the stack of a film replay only. */
+    /** An Overlay lives in the stack of a film replay or of an animation state. */
     @Override
     public boolean supportsStack(ModifierStackKind kind)
     {
-        return kind == ModifierStackKind.REPLAY;
+        return kind.hostsOverlays();
     }
 
     @Override
