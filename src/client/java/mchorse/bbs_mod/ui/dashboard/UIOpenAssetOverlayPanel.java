@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.dashboard;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -140,8 +139,8 @@ public class UIOpenAssetOverlayPanel extends UIOverlayPanel
 
     private void openModel(String path)
     {
-        UIUtils.openFolder(new File(BBSMod.getAssetsFolder(), "models/" + path));
         this.close();
+        this.dashboard.openProject(ContentType.MODELS, path);
     }
 
     private void openAudio(String path)

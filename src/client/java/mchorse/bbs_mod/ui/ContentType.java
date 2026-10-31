@@ -10,6 +10,8 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.model.ModelSettingsRepository;
+import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.utils.repos.FilmRepository;
 import mchorse.bbs_mod.utils.repos.FolderManagerRepository;
@@ -37,6 +39,7 @@ public class ContentType
 
     public static final ContentType PARTICLES = new ContentType("particles", () -> PARTICLE_REPOSITORY, (dashboard) -> dashboard.getPanel(UIParticleSchemePanel.class));
     public static final ContentType FILMS = new ContentType("films", ContentType::getFilmsRepository, (dashboard) -> dashboard.getPanel(UIFilmPanel.class));
+    public static final ContentType MODELS = new ContentType("models", ModelSettingsRepository::new, dashboard -> dashboard.getPanel(UIModelSettingsPanel.class));
 
     private static IRepository<? extends ValueGroup> getFilmsRepository()
     {
@@ -62,6 +65,10 @@ public class ContentType
     /** The type with this id, or null if nothing registers it any more. */
     public static ContentType getType(String id)
     {
+        if (MODELS.id.equals(id))
+        {
+            return MODELS;
+        }
         if (FILMS.id.equals(id))
         {
             return FILMS;

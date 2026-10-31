@@ -426,19 +426,25 @@ public class UIMenuBar extends UIElement
 
     private void windowMenu(ContextMenuManager menu)
     {
-        this.film((film) ->
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel
+            && panel.getData() != null && panel instanceof DashboardWindowActions actions)
         {
-            if (film.getData() != null)
-            {
-                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_PANELS,
-                    (submenu) -> this.appendActions(submenu, film::fillPanelsMenu)));
-                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_LAYOUT,
-                    (submenu) -> this.appendActions(submenu, film::fillLayoutMenu)));
-            }
-        });
+            this.windowSubmenu(menu, UIKeys.FILM_WORKSPACE_PANELS, actions::fillPanelsMenu);
+            this.windowSubmenu(menu, UIKeys.FILM_WORKSPACE_LAYOUT, actions::fillLayoutMenu);
+        }
 
         this.row(menu, Icons.VISIBLE, UIKeys.DASHBOARD_CONTEXT_TOGGLE_VISIBILITY, this.dashboard::toggleInterface);
         this.row(menu, Icons.WRENCH, UIKeys.UTILITY_TITLE, this.dashboard::openUtilityPanel);
+    }
+
+    private void windowSubmenu(ContextMenuManager menu, IKey label, Consumer<ContextMenuManager> builder)
+    {
+        ContextMenuManager actions = new ContextMenuManager();
+        builder.accept(actions);
+        if (!actions.actions.isEmpty())
+        {
+            menu.action(new UISubmenu(Icons.LAYOUT, label, submenu -> this.appendActions(submenu, builder)));
+        }
     }
 
     private void worldMenu(ContextMenuManager menu)
@@ -505,7 +511,7 @@ public class UIMenuBar extends UIElement
 
     /* Entries */
 
-    /** Film-only helpers (tools / window menus). Undo/redo use {@link #undoActive}. */
+    /** Film-only tools. Undo/redo use {@link #undoActive}. */
     private void film(Consumer<UIFilmPanel> action)
     {
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
