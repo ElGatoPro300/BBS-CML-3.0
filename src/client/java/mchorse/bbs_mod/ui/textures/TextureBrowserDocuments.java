@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.LinkPaths;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -28,10 +29,15 @@ public final class TextureBrowserDocuments
 
     public void close(List<TextureTab> tabs, Runnable onComplete)
     {
-        this.closeNext(new ArrayList<>(tabs), onComplete);
+        this.closeNext(new ArrayList<>(tabs), onComplete, () -> {});
     }
 
     public void closeAffected(List<Link> links, Runnable onComplete)
+    {
+        this.closeAffected(links, onComplete, () -> {});
+    }
+
+    public void closeAffected(List<Link> links, Runnable onComplete, Runnable onCancel)
     {
         List<TextureTab> affected = new ArrayList<>();
 
@@ -43,7 +49,7 @@ public final class TextureBrowserDocuments
             }
         }
 
-        this.close(affected, onComplete);
+        this.closeNext(affected, onComplete, onCancel);
     }
 
     public void relocate(Link from, Link to)
@@ -53,6 +59,7 @@ public final class TextureBrowserDocuments
             tab.relocate(from, to);
         }
 
+        BBSSettings.textureBrowser.relocate(from, to);
         TexturePins.store(TexturePins.getPins().stream().map((link) -> LinkPaths.relocate(link, from, to)).toList());
 
         if (this.browser.picker != null && LinkPaths.contains(from, this.browser.picker.current))
@@ -60,10 +67,10 @@ public final class TextureBrowserDocuments
             this.browser.picker.selectCurrent(LinkPaths.relocate(this.browser.picker.current, from, to));
         }
 
-        this.browser.tabs.sync();
+        this.browser.refreshView();
     }
 
-    private void closeNext(List<TextureTab> tabs, Runnable onComplete)
+    private void closeNext(List<TextureTab> tabs, Runnable onComplete, Runnable onCancel)
     {
         if (tabs.isEmpty())
         {
@@ -75,13 +82,13 @@ public final class TextureBrowserDocuments
         Runnable next = () ->
         {
             this.closeNow(tab);
-            this.closeNext(tabs, onComplete);
+            this.closeNext(tabs, onComplete, onCancel);
         };
 
         if (tab.isEditor() && tab.getEditor().isDirty())
         {
             this.browser.switchTab(this.browser.getTabs().indexOf(tab));
-            UIOverlay.addOverlay(this.browser.getContext(), new UITextureCloseOverlayPanel(tab.getEditor(), next), 360, 220);
+            UIOverlay.addOverlay(this.browser.getContext(), new UITextureCloseOverlayPanel(tab.getEditor(), next, onCancel), 360, 220);
         }
         else
         {
@@ -95,6 +102,7 @@ public final class TextureBrowserDocuments
 
         if (index >= 0)
         {
+            this.browser.saveView();
             Link editedLink = tab.getEditorLink();
             Link selectedLink = tab.getSelected() != null ? tab.getSelected() : editedLink;
 
@@ -108,6 +116,7 @@ public final class TextureBrowserDocuments
                 Link fallbackPath = selectedLink != null ? selectedLink.parent() : new Link("", "");
                 tab.setPath(this.browser.getPath() != null && !this.browser.getPath().path.isEmpty() ? this.browser.getPath() : fallbackPath);
                 tab.setSelected(selectedLink);
+                tab.getState().current().selected = selectedLink == null ? List.of() : List.of(selectedLink);
                 this.browser.refreshView();
                 return;
             }
@@ -136,7 +145,7 @@ public final class TextureBrowserDocuments
                 targetTab.setSelected(selectedLink);
             }
 
-            this.browser.switchTab(currentIndex);
+            this.browser.activateTab(currentIndex);
         }
     }
 
@@ -234,6 +243,7 @@ public final class TextureBrowserDocuments
             return;
         }
 
+        this.browser.saveView();
         TextureTab currentTab = this.browser.getCurrentTab();
 
         if (currentTab != null && !currentTab.isEditor())

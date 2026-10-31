@@ -20,6 +20,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
@@ -47,6 +48,7 @@ public class BBSSettings {
     public static ValueStringKeys shownPriorityAnnouncements;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
+    public static TextureBrowserPreferences textureBrowser;
 	public static ValueInt settingsWindowWidth;
 	public static ValueInt settingsWindowHeight;
 	public static ValueOverlayLayouts overlayLayouts;
@@ -464,6 +466,9 @@ public class BBSSettings {
         builder.register(texturePins);
         texturePinsMigrated = builder.getBoolean("texture_pins_migrated", false);
         texturePinsMigrated.invisible();
+        textureBrowser = new TextureBrowserPreferences();
+        textureBrowser.invisible();
+        builder.register(textureBrowser);
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
