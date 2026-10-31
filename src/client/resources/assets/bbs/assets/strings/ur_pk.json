@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "جس موب کو آپ دیکھ رہے ہیں اُس سے فارم بنائیں",
     "bbs.ui.morphing.title": "مورفنگ",
     "bbs.ui.news.all": "تمام خبریں دیکھیں",
+    "bbs.ui.news.priority.title": "اہم اعلان",
+    "bbs.ui.news.priority.view": "اعلان دیکھیں",
     "bbs.ui.news.read": "خبر پڑھیں",
     "bbs.ui.news.title": "خبریں",
     "bbs.ui.none": "<کچھ نہیں>",

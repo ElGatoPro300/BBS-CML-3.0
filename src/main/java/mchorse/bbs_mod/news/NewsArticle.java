@@ -18,6 +18,11 @@ public record NewsArticle(String id, LocalDate date, String title, String summar
 
     public String dateLabel(String language)
     {
+        if (this.date == null)
+        {
+            return "";
+        }
+
         Locale locale = Locale.forLanguageTag(language.replace('_', '-'));
 
         return this.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale));

@@ -1783,6 +1783,8 @@
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.title": "Morphing",
     "bbs.ui.news.all": "View all news",
+    "bbs.ui.news.priority.title": "Important announcement",
+    "bbs.ui.news.priority.view": "View announcement",
     "bbs.ui.news.read": "Read article",
     "bbs.ui.news.title": "News",
     "bbs.ui.none": "<none>",

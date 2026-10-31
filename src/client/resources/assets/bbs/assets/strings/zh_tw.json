@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "從您所看向的生物創建形態",
     "bbs.ui.morphing.title": "偽裝",
     "bbs.ui.news.all": "查看所有消息",
+    "bbs.ui.news.priority.title": "重要公告",
+    "bbs.ui.news.priority.view": "查看公告",
     "bbs.ui.news.read": "閱讀消息",
     "bbs.ui.news.title": "最新消息",
     "bbs.ui.none": "<無>",

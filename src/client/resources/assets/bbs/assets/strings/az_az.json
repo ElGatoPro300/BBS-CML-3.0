@@ -1767,6 +1767,8 @@
     "bbs.ui.morphing.from_mob": "Hal-hazırda baxdığınız bir mob-dan bir forma yarat",
     "bbs.ui.morphing.title": "Şəkil dəyişdirmə",
     "bbs.ui.news.all": "Bütün xəbərlərə bax",
+    "bbs.ui.news.priority.title": "Vacib elan",
+    "bbs.ui.news.priority.view": "Elana bax",
     "bbs.ui.news.read": "Xəbəri oxu",
     "bbs.ui.news.title": "Xəbərlər",
     "bbs.ui.none": "<yox>",

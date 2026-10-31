@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.title": "Morphing",
     "bbs.ui.news.all": "Lihat semua berita",
+    "bbs.ui.news.priority.title": "Pengumuman penting",
+    "bbs.ui.news.priority.view": "Lihat pengumuman",
     "bbs.ui.news.read": "Baca berita",
     "bbs.ui.news.title": "Berita",
     "bbs.ui.none": "<tidak ada>",

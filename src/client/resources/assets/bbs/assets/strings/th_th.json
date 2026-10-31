@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "สร้างแบบฟอร์มจากม็อบที่คุณกำลังมองอยู่",
     "bbs.ui.morphing.title": "การเปลี่ยนรูปร่าง",
     "bbs.ui.news.all": "ดูข่าวสารทั้งหมด",
+    "bbs.ui.news.priority.title": "ประกาศสำคัญ",
+    "bbs.ui.news.priority.view": "ดูประกาศ",
     "bbs.ui.news.read": "อ่านข่าว",
     "bbs.ui.news.title": "ข่าวสาร",
     "bbs.ui.none": "<ไม่มี>",

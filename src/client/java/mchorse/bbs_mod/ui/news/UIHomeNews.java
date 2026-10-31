@@ -19,7 +19,7 @@ public final class UIHomeNews extends SelectionActionRow
     {
         super(Icons.NEWSPAPER, UIKeys.NEWS_TITLE,
             () -> UIOverlay.addOverlay(dashboard.context, new UINewsArchive(dashboard.news()), 0.7F, 0.85F),
-            () -> !dashboard.news().entries().isEmpty());
+            () -> dashboard.news().hasNews());
 
         this.service = dashboard.news();
         this.tooltip(UIKeys.NEWS_TITLE);
@@ -35,7 +35,7 @@ public final class UIHomeNews extends SelectionActionRow
         context.batcher.box(this.area.x + 10, this.area.y, this.area.ex() - 10, this.area.y + 1,
             BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
 
-        if (this.service.entries().stream().anyMatch(this.service::unread))
+        if (this.service.hasUnread())
         {
             context.batcher.box(this.area.ex() - 14, this.area.my() - 2,
                 this.area.ex() - 10, this.area.my() + 2, Colors.A100 | BBSSettings.primaryColor.get());

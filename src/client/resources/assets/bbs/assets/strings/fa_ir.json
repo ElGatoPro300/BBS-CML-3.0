@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "ایجاد یک فرم از مابی که در حال حاضر به آن نگاه می‌کنید",
     "bbs.ui.morphing.title": "مورفینگ",
     "bbs.ui.news.all": "مشاهدهٔ همهٔ اخبار",
+    "bbs.ui.news.priority.title": "اطلاعیهٔ مهم",
+    "bbs.ui.news.priority.view": "مشاهدهٔ اطلاعیه",
     "bbs.ui.news.read": "خواندن خبر",
     "bbs.ui.news.title": "اخبار",
     "bbs.ui.none": "<هیچ>",

@@ -4,7 +4,10 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
+import mchorse.bbs_mod.news.PriorityAnnouncement;
 import mchorse.bbs_mod.resources.Link;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.MinecraftClient;
 
@@ -12,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -26,9 +30,12 @@ public final class NewsService
     private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
     private static final String FOLDER = "textures/banners/news";
     private final NewsSource source = new NewsSource(BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
+    private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
+        .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
     private final Map<String, Link> images = new HashMap<>();
     private final Map<String, Long> attemptedImages = new HashMap<>();
     private List<NewsArticle> entries = List.of();
+    private PriorityAnnouncement priority;
     private String language = "";
     private int generation;
     private int revision;
@@ -72,30 +79,51 @@ public final class NewsService
 
         if (changed)
         {
-            this.publish(request, List.of());
+            this.publish(request, new Snapshot(List.of(), null));
         }
 
         CompletableFuture.runAsync(() ->
         {
-            List<NewsArticle> cached = this.load(selectedLanguage, false);
+            Snapshot cached = this.load(selectedLanguage, false);
             MinecraftClient.getInstance().execute(() ->
             {
-                if (!cached.isEmpty())
+                if (!cached.articles().isEmpty() || cached.priority() != null)
                 {
                     this.publish(request, cached);
                 }
             });
 
-            List<NewsArticle> fetched = this.load(selectedLanguage, true);
+            Snapshot fetched = this.load(selectedLanguage, true);
             MinecraftClient.getInstance().execute(() -> this.publish(request, fetched));
         });
     }
 
-    private List<NewsArticle> load(String locale, boolean online)
+    private Snapshot load(String locale, boolean online)
     {
         List<NewsArticle> base = this.read("", online);
+        List<NewsArticle> articles = "en_us".equals(locale) ? base : NewsCatalog.merge(base, this.read(locale, online));
+        PriorityAnnouncement priority = this.readPriority("", online);
 
-        return "en_us".equals(locale) ? base : NewsCatalog.merge(base, this.read(locale, online));
+        if (priority != null && !"en_us".equals(locale))
+        {
+            priority = priority.localize(this.readPriority(locale, online));
+        }
+
+        return new Snapshot(articles, priority);
+    }
+
+    private PriorityAnnouncement readPriority(String locale, boolean online)
+    {
+        try
+        {
+            return this.source.readPriority(locale, online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load priority announcement for {} (online={})", locale, online, exception);
+
+            return online ? this.readPriority(locale, false) : null;
+        }
     }
 
     private List<NewsArticle> read(String locale, boolean online)
@@ -112,13 +140,43 @@ public final class NewsService
         }
     }
 
-    private void publish(int request, List<NewsArticle> loaded)
+    private void publish(int request, Snapshot loaded)
     {
-        if (request == this.generation && !this.entries.equals(loaded))
+        if (request == this.generation)
         {
-            this.entries = List.copyOf(loaded);
+            this.entries = List.copyOf(loaded.articles());
+            this.priority = loaded.priority();
             this.revision++;
         }
+    }
+
+    public PriorityAnnouncement priority()
+    {
+        return this.priority != null && this.priority.eligible(this.majorVersion, Instant.now()) ? this.priority : null;
+    }
+
+    public boolean hasNews()
+    {
+        return !this.entries.isEmpty() || this.priority() != null;
+    }
+
+    public boolean hasUnread()
+    {
+        PriorityAnnouncement priority = this.priority();
+
+        return priority != null && this.unread(priority.article()) || this.entries.stream().anyMatch(this::unread);
+    }
+
+    public boolean wasShown(PriorityAnnouncement announcement)
+    {
+        return BBSSettings.shownPriorityAnnouncements.get().contains(announcement.key());
+    }
+
+    public void markShown(PriorityAnnouncement announcement)
+    {
+        Set<String> shown = new HashSet<>(BBSSettings.shownPriorityAnnouncements.get());
+        shown.add(announcement.key());
+        BBSSettings.shownPriorityAnnouncements.set(shown);
     }
 
     public boolean unread(NewsArticle article)
@@ -163,4 +221,7 @@ public final class NewsService
 
         return null;
     }
+
+    private record Snapshot(List<NewsArticle> articles, PriorityAnnouncement priority)
+    {}
 }

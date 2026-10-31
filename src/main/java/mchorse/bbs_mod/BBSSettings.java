@@ -44,6 +44,7 @@ public class BBSSettings {
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
     public static ValueStringKeys readNews;
+    public static ValueStringKeys shownPriorityAnnouncements;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
 	public static ValueInt settingsWindowWidth;
@@ -448,6 +449,9 @@ public class BBSSettings {
         readNews = new ValueStringKeys("read_news");
         readNews.invisible();
         builder.register(readNews);
+        shownPriorityAnnouncements = new ValueStringKeys("shown_priority_announcements");
+        shownPriorityAnnouncements.invisible();
+        builder.register(shownPriorityAnnouncements);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override

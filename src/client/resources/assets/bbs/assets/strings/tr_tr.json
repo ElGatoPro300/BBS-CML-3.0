@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Şu anda bakmakta olduğun bir mob'dan bir form oluştur",
     "bbs.ui.morphing.title": "Şekil değiştirme",
     "bbs.ui.news.all": "Tüm haberleri görüntüle",
+    "bbs.ui.news.priority.title": "Önemli duyuru",
+    "bbs.ui.news.priority.view": "Duyuruyu görüntüle",
     "bbs.ui.news.read": "Haberi oku",
     "bbs.ui.news.title": "Haberler",
     "bbs.ui.none": "<yok>",

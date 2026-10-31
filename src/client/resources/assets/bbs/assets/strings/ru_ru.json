@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Создать форму из моба на которого Вы смотрите",
     "bbs.ui.morphing.title": "Морфинг",
     "bbs.ui.news.all": "Все новости",
+    "bbs.ui.news.priority.title": "Важное объявление",
+    "bbs.ui.news.priority.view": "Посмотреть объявление",
     "bbs.ui.news.read": "Читать новость",
     "bbs.ui.news.title": "Новости",
     "bbs.ui.none": "<пусто>",

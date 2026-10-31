@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.news;
 
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
+import mchorse.bbs_mod.news.PriorityAnnouncement;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -25,6 +26,7 @@ import javax.imageio.stream.ImageInputStream;
 final class NewsSource
 {
     private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
+    private static final String PRIORITY = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Priority_Panel/priority_announcement";
     private final Path folder;
 
     private static byte[] download(String url, int limit) throws IOException
@@ -105,6 +107,24 @@ final class NewsSource
 
         return Files.isRegularFile(cache) && Files.size(cache) <= 2 * 1024 * 1024
             ? NewsCatalog.parse(Files.readString(cache)) : List.of();
+    }
+
+    PriorityAnnouncement readPriority(String language, boolean online) throws IOException
+    {
+        String suffix = language.isEmpty() ? "" : "." + language;
+        Path cache = this.folder.resolve("priority" + suffix + ".json");
+
+        if (online)
+        {
+            byte[] bytes = download(PRIORITY + suffix + ".json", 256 * 1024);
+            PriorityAnnouncement announcement = PriorityAnnouncement.parse(new String(bytes, StandardCharsets.UTF_8));
+            write(cache, bytes);
+
+            return announcement;
+        }
+
+        return Files.isRegularFile(cache) && Files.size(cache) <= 256 * 1024
+            ? PriorityAnnouncement.parse(Files.readString(cache)) : null;
     }
 
     Path image(String url) throws Exception

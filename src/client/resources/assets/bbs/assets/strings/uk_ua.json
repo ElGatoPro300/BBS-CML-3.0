@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Створити форму моба, на якого Ви дивитесь",
     "bbs.ui.morphing.title": "Морфінг",
     "bbs.ui.news.all": "Усі новини",
+    "bbs.ui.news.priority.title": "Важливе оголошення",
+    "bbs.ui.news.priority.view": "Переглянути оголошення",
     "bbs.ui.news.read": "Читати новину",
     "bbs.ui.news.title": "Новини",
     "bbs.ui.none": "<->",

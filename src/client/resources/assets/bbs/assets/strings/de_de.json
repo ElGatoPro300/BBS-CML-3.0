@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Erstelle eine Form aus dem Mob das du gerade ansiehst",
     "bbs.ui.morphing.title": "Morphing",
     "bbs.ui.news.all": "Alle Neuigkeiten ansehen",
+    "bbs.ui.news.priority.title": "Wichtige Ankündigung",
+    "bbs.ui.news.priority.view": "Ankündigung ansehen",
     "bbs.ui.news.read": "Artikel lesen",
     "bbs.ui.news.title": "Neuigkeiten",
     "bbs.ui.none": "<keine>",

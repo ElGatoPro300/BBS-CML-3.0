@@ -1767,6 +1767,8 @@
     "bbs.ui.morphing.from_mob": "צור טופס מאספסוף שאתה מסתכל עליו כעת",
     "bbs.ui.morphing.title": "מורפינג",
     "bbs.ui.news.all": "הצגת כל החדשות",
+    "bbs.ui.news.priority.title": "הודעה חשובה",
+    "bbs.ui.news.priority.view": "הצגת ההודעה",
     "bbs.ui.news.read": "קריאת הכתבה",
     "bbs.ui.news.title": "חדשות",
     "bbs.ui.none": "<אין>",

@@ -1774,6 +1774,8 @@
     "bbs.ui.morphing.from_mob": "Stwórz formę z moba na którego się patrzysz",
     "bbs.ui.morphing.title": "Morfacja",
     "bbs.ui.news.all": "Wszystkie aktualności",
+    "bbs.ui.news.priority.title": "Ważne ogłoszenie",
+    "bbs.ui.news.priority.view": "Zobacz ogłoszenie",
     "bbs.ui.news.read": "Czytaj wiadomość",
     "bbs.ui.news.title": "Aktualności",
     "bbs.ui.none": "<brak>",

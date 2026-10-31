@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.news.UIHomeNews;
+import mchorse.bbs_mod.ui.news.UIPriorityNotice;
 import mchorse.bbs_mod.ui.utils.Banners;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -52,6 +53,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     private final SelectionCardChrome chrome = new SelectionCardChrome();
     private final SelectionBannerHost bannerHost = new SelectionBannerHost();
     private final SelectionListingView listing;
+    private final UIPriorityNotice notice;
 
     /** Type of every entry that exists, rebuilt with each listing. */
     private Map<String, ContentType> typeByPath = new HashMap<>();
@@ -102,7 +104,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
             new UIRenderable((ctx) -> this.bannerHost.renderEdge(ctx, this.banner.area)));
         SelectionHomeLayout home = new SelectionHomeLayout(this.card);
         home.full(this);
-        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), home);
+        this.notice = new UIPriorityNotice(panel.dashboard.news(), this.card);
+        this.notice.full(this);
+        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), home, this.notice);
     }
 
     /* ------------------------------------------------------------------ */
@@ -277,6 +281,11 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         boolean wasVisible = this.isVisible();
 
         super.setVisible(visible);
+
+        if (!visible && this.notice != null)
+        {
+            this.notice.dismiss();
+        }
 
         if (visible && !wasVisible)
         {
