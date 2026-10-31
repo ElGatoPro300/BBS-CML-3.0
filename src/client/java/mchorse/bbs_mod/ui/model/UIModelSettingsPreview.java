@@ -9,8 +9,10 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.models.editor.ModelSettings;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -28,7 +30,9 @@ import java.util.Map;
 /** Reuses the form draw pipeline with private config state and shared, borrowed geometry. */
 final class UIModelSettingsPreview extends UIFormRenderer
 {
+    private final UIGizmoToolbar geometryToolbar = new UIGizmoToolbar();
     private ModelSettings settings;
+    private UIModelGeometryEditor geometry;
     private ModelInstance source;
     private ModelInstance preview;
     private boolean dirty;
@@ -36,6 +40,40 @@ final class UIModelSettingsPreview extends UIFormRenderer
     private boolean offHand;
     private boolean walking;
     private final Camera orbitCamera = new Camera();
+
+    UIModelSettingsPreview()
+    {
+        this.geometryToolbar.relative(this).x(8).y(8);
+        this.geometryToolbar.setVisible(false);
+        this.add(this.geometryToolbar);
+    }
+
+    void setGeometry(UIModelGeometryEditor geometry)
+    {
+        this.geometry = geometry;
+        this.geometryToolbar.setVisible(geometry != null);
+        this.dirty();
+    }
+
+    Link texture()
+    {
+        if (this.settings != null && this.settings.texture.get() != null) return this.settings.texture.get();
+        return this.source == null ? null : this.source.texture;
+    }
+
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (this.geometry != null && this.geometry.viewport.clicked(context)) return true;
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        if (this.geometry != null) this.geometry.viewport.released(context);
+        return super.subMouseReleased(context);
+    }
 
     void setWalking(boolean walking)
     {
@@ -113,6 +151,11 @@ final class UIModelSettingsPreview extends UIFormRenderer
 
     private void renderPreviewModel(UIContext context)
     {
+        if (this.geometry != null)
+        {
+            this.geometry.viewport.render(context, context.batcher.getContext().getMatrices());
+            return;
+        }
         if (this.preview == null || this.form == null)
         {
             return;

@@ -22,6 +22,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -378,6 +379,11 @@ public class UIMenuBar extends UIElement
 
     private void undoActive()
     {
+        if (this.dashboard.getPanels().panel instanceof UIModelSettingsPanel models)
+        {
+            models.history(false);
+            return;
+        }
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
         {
             film.undo();
@@ -394,6 +400,11 @@ public class UIMenuBar extends UIElement
 
     private void redoActive()
     {
+        if (this.dashboard.getPanels().panel instanceof UIModelSettingsPanel models)
+        {
+            models.history(true);
+            return;
+        }
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
         {
             film.redo();

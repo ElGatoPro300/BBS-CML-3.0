@@ -21,24 +21,34 @@ import java.util.Set;
 /** Model-specific policy for the canonical shared dock. */
 final class ModelSettingsDock implements DockLayoutHost
 {
-    private static final String LAYOUT = "model.settings";
     private final UIModelSettingsPanel panel;
-
-    private static EditorLayoutNode defaults()
-    {
-        return new EditorLayoutNode.SplitterNode(false, 0.68F, new EditorLayoutNode.PanelNode("preview"),
-            new EditorLayoutNode.StackNode(List.of("general", "equipment"), "general"));
-    }
 
     ModelSettingsDock(UIModelSettingsPanel panel)
     {
         this.panel = panel;
     }
 
+    private String layout()
+    {
+        return this.panel.geometryMode ? "model.geometry.tabs.v2" : "model.settings.tabs";
+    }
+
+    private EditorLayoutNode defaults()
+    {
+        if (this.panel.geometryMode)
+        {
+            return new EditorLayoutNode.SplitterNode(false, 0.22F, new EditorLayoutNode.PanelNode("uv"),
+                new EditorLayoutNode.SplitterNode(false, 0.60F, new EditorLayoutNode.PanelNode("preview"),
+                    new EditorLayoutNode.SplitterNode(true, 0.5F, new EditorLayoutNode.StackNode(List.of("general", "equipment", "properties"), "properties"), new EditorLayoutNode.PanelNode("hierarchy"))));
+        }
+        return new EditorLayoutNode.SplitterNode(false, 0.68F, new EditorLayoutNode.PanelNode("preview"),
+            new EditorLayoutNode.StackNode(List.of("general", "equipment", "properties"), "general"));
+    }
+
     @Override
     public UIElement getDockParent()
     {
-        return this.panel.editor;
+        return this.panel.dockArea;
     }
 
     @Override
@@ -56,30 +66,30 @@ final class ModelSettingsDock implements DockLayoutHost
     @Override
     public boolean isLayoutLocked()
     {
-        return !BBSSettings.editorLayoutSettings.isDockUnlocked(LAYOUT);
+        return !BBSSettings.editorLayoutSettings.isDockUnlocked(this.layout());
     }
 
     void toggleLock()
     {
-        BBSSettings.editorLayoutSettings.setDockUnlocked(LAYOUT, this.isLayoutLocked());
+        BBSSettings.editorLayoutSettings.setDockUnlocked(this.layout(), this.isLayoutLocked());
     }
 
     void reset()
     {
-        BBSSettings.editorLayoutSettings.setHiddenPanels(LAYOUT, Set.of());
+        BBSSettings.editorLayoutSettings.setHiddenPanels(this.layout(), Set.of());
         this.setLayoutRoot(defaults());
     }
 
     @Override
     public EditorLayoutNode getLayoutRoot()
     {
-        return BBSSettings.editorLayoutSettings.getOrCreateLayout(LAYOUT, ModelSettingsDock::defaults);
+        return BBSSettings.editorLayoutSettings.getOrCreateLayout(this.layout(), this::defaults);
     }
 
     @Override
     public void setLayoutRoot(EditorLayoutNode root)
     {
-        BBSSettings.editorLayoutSettings.setLayout(LAYOUT, root);
+        BBSSettings.editorLayoutSettings.setLayout(this.layout(), root);
     }
 
     @Override
@@ -123,6 +133,9 @@ final class ModelSettingsDock implements DockLayoutHost
     {
         return switch (id)
         {
+            case "uv" -> IKey.constant("UV");
+            case "hierarchy" -> UIKeys.MODELS_GEOMETRY_HIERARCHY;
+            case "properties" -> UIKeys.UI_CREATOR_GEOMETRY;
             case "general" -> UIKeys.MODELS_GENERAL;
             case "equipment" -> UIKeys.MODEL_BLOCKS_EQUIPMENT;
             default -> UIKeys.FILM_WORKSPACE_PREVIEW;
@@ -132,13 +145,13 @@ final class ModelSettingsDock implements DockLayoutHost
     @Override
     public Set<String> getHiddenDockPanels()
     {
-        return BBSSettings.editorLayoutSettings.getHiddenPanels(LAYOUT);
+        return BBSSettings.editorLayoutSettings.getHiddenPanels(this.layout());
     }
 
     @Override
     public void setHiddenDockPanels(Set<String> hidden)
     {
-        BBSSettings.editorLayoutSettings.setHiddenPanels(LAYOUT, hidden);
+        BBSSettings.editorLayoutSettings.setHiddenPanels(this.layout(), hidden);
     }
 
     @Override
@@ -147,14 +160,19 @@ final class ModelSettingsDock implements DockLayoutHost
         return this.panel.getData() != null;
     }
 
+    void activate(String id)
+    {
+        this.setLayoutRoot(EditorLayoutNode.copyWithStackActivePanel(this.getLayoutRoot(), id, id));
+    }
+
     @Override
     public void onDockLayoutApplied()
     {
         for (DockStackInfo stack : DockStackCollector.collect(this.getLayoutRoot()))
         {
-            if (stack.panelIds.contains("equipment"))
+            if (stack.panelIds.contains("properties"))
             {
-                this.panel.showEquipmentPreview("equipment".equals(stack.activePanelId));
+                this.onDockPanelActivated(stack.activePanelId);
             }
         }
     }
@@ -162,7 +180,21 @@ final class ModelSettingsDock implements DockLayoutHost
     @Override
     public void onDockPanelActivated(String panelId)
     {
-        this.panel.showEquipmentPreview("equipment".equals(panelId));
+        boolean geometry = "properties".equals(panelId);
+        if (geometry || "general".equals(panelId) || "equipment".equals(panelId))
+        {
+            if (geometry != this.panel.geometryMode)
+            {
+                this.getDockContext().defer(() ->
+                {
+                    this.panel.activateProperties(panelId);
+                });
+            }
+            else
+            {
+                this.panel.showEquipmentPreview("equipment".equals(panelId));
+            }
+        }
     }
 
     @Override

@@ -29,13 +29,20 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Configuration editor; widgets, preview rendering and docking have independent collaborators. */
 public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettings> implements DashboardWindowActions
 {
     final UIModelSettingsPreview preview = new UIModelSettingsPreview();
+    final UIElement dockArea = new UIElement();
+    final UIModelGeometryEditor geometry = new UIModelGeometryEditor(this);
+    boolean geometryMode;
+    private final Map<String, UIElement> settingsPanels = new LinkedHashMap<>();
+    private final Map<String, UIElement> geometryPanels = new LinkedHashMap<>();
     final Map<String, UIElement> panels = new LinkedHashMap<>();
     private final UIScrollView general = UI.scrollView(5, 5);
     private final UIScrollView equipment = UI.scrollView(5, 5);
@@ -80,22 +87,80 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     {
         super(dashboard);
         this.enableTabs();
-        this.panels.put("preview", this.preview);
+        this.dockArea.relative(this.editor).wh(1F, 1F);
+        this.editor.add(this.dockArea);
+        this.settingsPanels.put("preview", this.preview);
         /* Dock resets only the mounting containers, preserving each scroll view's column layout. */
         UIElement generalPanel = new UIHomePropertiesPanel(this.general);
         UIElement equipmentPanel = new UIHomePropertiesPanel(this.equipment);
-        this.panels.put("general", generalPanel);
-        this.panels.put("equipment", equipmentPanel);
-        for (UIElement panel : this.panels.values())
+        this.settingsPanels.put("general", generalPanel);
+        this.settingsPanels.put("equipment", equipmentPanel);
+        this.settingsPanels.put("properties", new UIHomePropertiesPanel(this.geometry.properties));
+        this.geometryPanels.putAll(this.settingsPanels);
+        this.geometryPanels.put("uv", new UIHomePropertiesPanel(this.geometry.uvPanel));
+        this.geometryPanels.put("hierarchy", new UIHomePropertiesPanel(this.geometry.tree));
+        this.panels.putAll(this.settingsPanels);
+        Set<UIElement> mounted = new HashSet<>(this.settingsPanels.values());
+        mounted.addAll(this.geometryPanels.values());
+        for (UIElement panel : mounted)
         {
-            this.editor.add(panel);
+            this.dockArea.add(panel);
+            panel.setVisible(this.settingsPanels.containsValue(panel));
         }
-        this.editor.add(new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.dockArea.add(new UIRenderable(this.dock::renderDropZoneHighlight));
         this.dock.installDragHandles();
         this.add(new UIUndoKeys(() -> this.history(false), () -> this.history(true)).full(this));
         this.keys().register(Keys.DOCK_MAXIMIZE, this.dock::toggleMaximizeUnderCursor);
         this.keys().register(Keys.DOCK_UNDO_LAYOUT, this.dock::undoLayout);
         this.fill(null);
+    }
+
+    void setGeometryMode(boolean enabled)
+    {
+        if (this.data == null || enabled == this.geometryMode) return;
+        this.geometry.viewport.stop();
+        if (enabled && !this.geometry.bind(this.data.getId())) return;
+        this.geometryMode = enabled;
+        this.showEquipmentPreview(false);
+        this.preview.setFirstPerson(false, false);
+        this.preview.setGeometry(enabled ? this.geometry : null);
+        this.applyModePanels();
+        if (!enabled) this.refill();
+        this.dock.installDragHandles();
+        this.host.activate(enabled ? "properties" : "general");
+        this.dock.setup(true);
+    }
+
+    private void applyModePanels()
+    {
+        this.settingsPanels.values().forEach(panel -> panel.setVisible(false));
+        this.geometryPanels.values().forEach(panel -> panel.setVisible(false));
+        this.panels.clear();
+        this.panels.putAll(this.geometryMode ? this.geometryPanels : this.settingsPanels);
+    }
+
+    void activateProperties(String id)
+    {
+        this.setGeometryMode("properties".equals(id));
+        String selected = "properties".equals(id) && !this.geometryMode ? "general" : id;
+        this.host.activate(selected);
+        this.dock.setup(true);
+        this.showEquipmentPreview("equipment".equals(selected));
+    }
+
+    @Override
+    public void fillToolsMenu(ContextMenuManager menu)
+    {
+        menu.action(Icons.BLOCK, UIKeys.UI_CREATOR_GEOMETRY, () -> this.setGeometryMode(true));
+        menu.action(Icons.GEAR, UIKeys.CONFIG_TITLE, () -> this.setGeometryMode(false));
+        if (this.geometryMode) this.geometry.menu(menu);
+    }
+
+    @Override
+    public void disappear()
+    {
+        this.geometry.viewport.stop();
+        super.disappear();
     }
 
     @Override
@@ -189,7 +254,11 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     protected void fillData(ModelSettings settings)
     {
+        this.geometry.viewport.stop();
         this.preview.setSettings(settings);
+        if (this.geometryMode && !this.geometry.bind(settings == null ? null : settings.getId())) this.geometryMode = false;
+        this.preview.setGeometry(this.geometryMode ? this.geometry : null);
+        this.applyModePanels();
         this.refill();
         if (settings != null)
         {
@@ -240,8 +309,13 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         this.endChange();
     }
 
-    private void history(boolean redo)
+    public void history(boolean redo)
     {
+        if (this.geometryMode)
+        {
+            this.geometry.history(redo);
+            return;
+        }
         if (this.data != null)
         {
             ModelSettingsHistory history = this.histories.get(this.data.getId());
@@ -255,23 +329,21 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     public void forceSave()
     {
-        if (this.data == null)
-        {
-            return;
-        }
+        if (this.data == null) return;
         MapType state = this.data.toData().asMap();
-        if (state.equals(this.saved.get(this.data.getId())))
-        {
-            return;
-        }
+        boolean changed = !state.equals(this.saved.get(this.data.getId()));
         try
         {
-            if (!BBSModClient.getModels().readConfig(this.data.getId()).equals(this.saved.get(this.data.getId())))
+            if (changed && !BBSModClient.getModels().readConfig(this.data.getId()).equals(this.saved.get(this.data.getId())))
             {
                 throw new IllegalStateException("Model config changed outside this document: " + this.data.getId());
             }
-            this.getType().getRepository().save(this.data.getId(), state);
-            this.saved.put(this.data.getId(), state);
+            this.geometry.save();
+            if (changed)
+            {
+                this.getType().getRepository().save(this.data.getId(), state);
+                this.saved.put(this.data.getId(), state);
+            }
         }
         catch (RuntimeException e)
         {
