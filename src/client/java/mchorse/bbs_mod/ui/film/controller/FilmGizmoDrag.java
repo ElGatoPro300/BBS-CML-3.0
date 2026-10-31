@@ -17,7 +17,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
-import mchorse.bbs_mod.ui.utils.GizmoRotateDebug;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -87,11 +86,6 @@ final class FilmGizmoDrag
             drag.setFrameAxes(this.sampleMatrix(true), this.sampleMatrix(false));
             drag.setAdditiveRotationBase(this.poseRotationBase(transform.getTransform()));
 
-            GizmoRotateDebug.note("build bone={} form={} space={}", this.bone.a, this.form.getClass().getSimpleName(), this.bone.b);
-            GizmoRotateDebug.basis("rotateAxes", drag.rotateAxes);
-            GizmoRotateDebug.basis("local", drag.frameBasis(TransformSpace.LOCAL));
-            GizmoRotateDebug.basis("parent", drag.frameBasis(TransformSpace.PARENT));
-            GizmoRotateDebug.basis("global", drag.frameBasis(TransformSpace.GLOBAL));
 
             return drag;
         }

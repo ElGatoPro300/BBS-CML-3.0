@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
-import mchorse.bbs_mod.ui.utils.GizmoRotateDebug;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -160,9 +159,6 @@ public class RingRotateDrag extends DragStrategy
                 this.axisLocalParent.normalize();
             }
         }
-
-        GizmoRotateDebug.note("ring axis={} space={} quat={} channelPath={} axisDir={} axisLocalParent={} sign={}", this.axis, this.space,
-            this.quatMode, this.channelPath, this.axisDir, this.axisLocalParent, this.rotateSign);
 
         this.hasStart = true;
     }
