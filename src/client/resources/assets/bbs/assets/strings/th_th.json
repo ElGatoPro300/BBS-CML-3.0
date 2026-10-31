@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "สแต็คคีย์เฟรม",
     "bbs.ui.keyframes.keys.toggle_interp": "สลับการเลือกการเชื่อมต่อข้อมูลแบบอนุกรม",
     "bbs.ui.keyframes.left_handle": "มือซ้าย",
+    "bbs.ui.keyframes.pose_eye.hide": "ซ่อนแทร็กของกระดูกที่ซ่อน",
+    "bbs.ui.keyframes.pose_eye.show": "แสดงแทร็กของกระดูกที่ซ่อน",
     "bbs.ui.keyframes.record_value": "บันทึกค่า",
     "bbs.ui.keyframes.reset_color": "รีเซ็ตสี",
     "bbs.ui.keyframes.right_handle": "มือขวา",

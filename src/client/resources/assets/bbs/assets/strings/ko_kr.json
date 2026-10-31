@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "키프레임 쌓기",
     "bbs.ui.keyframes.keys.toggle_interp": "보간 선택 전환",
     "bbs.ui.keyframes.left_handle": "왼쪽 핸들",
+    "bbs.ui.keyframes.pose_eye.hide": "숨겨진 본 트랙 숨기기",
+    "bbs.ui.keyframes.pose_eye.show": "숨겨진 본 트랙 표시",
     "bbs.ui.keyframes.record_value": "값 기록",
     "bbs.ui.keyframes.reset_color": "Reset color",
     "bbs.ui.keyframes.right_handle": "오른쪽 핸들",

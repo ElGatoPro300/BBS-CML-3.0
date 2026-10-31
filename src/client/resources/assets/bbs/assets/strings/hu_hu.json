@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Képkockák halmozása",
     "bbs.ui.keyframes.keys.toggle_interp": "Interpoláció kiválasztásának váltása",
     "bbs.ui.keyframes.left_handle": "Bal markolat",
+    "bbs.ui.keyframes.pose_eye.hide": "Rejtett csontok sávjainak elrejtése",
+    "bbs.ui.keyframes.pose_eye.show": "Rejtett csontok sávjainak megjelenítése",
     "bbs.ui.keyframes.record_value": "Érték rögzítése",
     "bbs.ui.keyframes.reset_color": "Szín visszaállítása",
     "bbs.ui.keyframes.right_handle": "Jobb markolat",

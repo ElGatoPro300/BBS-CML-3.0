@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Dupliquer les keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Sélection d'interpolation",
     "bbs.ui.keyframes.left_handle": "Main gauche",
+    "bbs.ui.keyframes.pose_eye.hide": "Masquer les pistes des os masqués",
+    "bbs.ui.keyframes.pose_eye.show": "Afficher les pistes des os masqués",
     "bbs.ui.keyframes.record_value": "Enregistrer valeur",
     "bbs.ui.keyframes.reset_color": "Réinitialiser la couleur",
     "bbs.ui.keyframes.right_handle": "Main droite",

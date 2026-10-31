@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Empilhar quadros-chaves",
     "bbs.ui.keyframes.keys.toggle_interp": "Alternar seleção de interpolação",
     "bbs.ui.keyframes.left_handle": "Handle esquerdo",
+    "bbs.ui.keyframes.pose_eye.hide": "Ocultar canais de ossos ocultos",
+    "bbs.ui.keyframes.pose_eye.show": "Mostrar canais de ossos ocultos",
     "bbs.ui.keyframes.record_value": "Gravar valor",
     "bbs.ui.keyframes.reset_color": "Redefínir cor",
     "bbs.ui.keyframes.right_handle": "Handle direito",

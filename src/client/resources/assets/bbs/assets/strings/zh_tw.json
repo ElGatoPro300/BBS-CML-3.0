@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "堆疊關鍵幀",
     "bbs.ui.keyframes.keys.toggle_interp": "切換插值選擇",
     "bbs.ui.keyframes.left_handle": "左手柄",
+    "bbs.ui.keyframes.pose_eye.hide": "隱藏隱藏骨骼的軌道",
+    "bbs.ui.keyframes.pose_eye.show": "顯示隱藏骨骼的軌道",
     "bbs.ui.keyframes.record_value": "录制数值",
     "bbs.ui.keyframes.reset_color": "重置顏色",
     "bbs.ui.keyframes.right_handle": "右手柄",

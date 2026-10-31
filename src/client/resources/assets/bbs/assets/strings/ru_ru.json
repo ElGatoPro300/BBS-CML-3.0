@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Продублировать ключевые кадры",
     "bbs.ui.keyframes.keys.toggle_interp": "Включить выбор интерполяции",
     "bbs.ui.keyframes.left_handle": "Левая контрольная точка",
+    "bbs.ui.keyframes.pose_eye.hide": "Скрыть дорожки скрытых костей",
+    "bbs.ui.keyframes.pose_eye.show": "Показать дорожки скрытых костей",
     "bbs.ui.keyframes.record_value": "Записать значение",
     "bbs.ui.keyframes.reset_color": "Сбросить цвет",
     "bbs.ui.keyframes.right_handle": "Правая контрольная точка",

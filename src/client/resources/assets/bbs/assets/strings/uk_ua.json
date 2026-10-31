@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Продублювати ключові кадри",
     "bbs.ui.keyframes.keys.toggle_interp": "Увімкнути вибір інтерполяції",
     "bbs.ui.keyframes.left_handle": "Ліва контрольна точка",
+    "bbs.ui.keyframes.pose_eye.hide": "Сховати доріжки прихованих кісток",
+    "bbs.ui.keyframes.pose_eye.show": "Показати доріжки прихованих кісток",
     "bbs.ui.keyframes.record_value": "Записати значення",
     "bbs.ui.keyframes.reset_color": "Скинути колір",
     "bbs.ui.keyframes.right_handle": "Права контрольна точка",

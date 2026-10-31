@@ -2244,6 +2244,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Stack keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Toggle interpolation selection",
     "bbs.ui.keyframes.left_handle": "Left handle",
+    "bbs.ui.keyframes.pose_eye.hide": "Hide hidden bone tracks",
+    "bbs.ui.keyframes.pose_eye.show": "Show hidden bone tracks",
     "bbs.ui.keyframes.record_value": "Record value",
     "bbs.ui.keyframes.reset_color": "Reset color",
     "bbs.ui.keyframes.right_handle": "Right handle",

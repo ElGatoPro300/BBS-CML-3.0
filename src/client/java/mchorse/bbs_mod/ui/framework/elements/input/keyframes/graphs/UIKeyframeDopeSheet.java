@@ -4,7 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -15,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIPoseTrackTree;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
@@ -58,6 +61,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     /* The eye of a pose track: whether it applies to a sheet, whether it is on, and what clicking it does (none for the hosts without it) */
     private Predicate<UIKeyframeSheet> poseEyeApplies;
     private Predicate<UIKeyframeSheet> poseEyeOn;
+    private boolean eyeHovered;
     private Consumer<UIKeyframeSheet> poseEyeToggle;
     private UIKeyframes keyframes;
 
@@ -400,6 +404,29 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             {
                 this.collectBoneTracks(group.children, out);
             }
+        }
+    }
+
+    /** The tip of the eye of a pose track, next to the mouse. */
+    private static final class EyeTooltip implements ITooltip
+    {
+        private final IKey label;
+
+        private EyeTooltip(IKey label)
+        {
+            this.label = label;
+        }
+
+        @Override
+        public IKey getLabel()
+        {
+            return this.label;
+        }
+
+        @Override
+        public void renderTooltip(UIContext context)
+        {
+            context.batcher.textCard(this.label.get(), context.mouseX + 12, context.mouseY + 8);
         }
     }
 
@@ -1102,8 +1129,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public void render(UIContext context)
     {
+        this.eyeHovered = false;
         this.renderGrid(context);
         this.renderGraph(context);
+
+        if (!this.eyeHovered && this.keyframes.tooltip instanceof EyeTooltip)
+        {
+            this.keyframes.tooltip = null;
+        }
     }
 
     /**
@@ -1519,7 +1552,17 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (this.hasPoseEye(sheet) && this.trackHeight >= 12D)
         {
-            context.batcher.icon(this.poseEyeOn.test(sheet) ? Icons.VISIBLE : Icons.INVISIBLE, lx + w - 34, my - 8);
+            /* Muted like the icons of the tracks of the modifiers, white while the mouse is on it */
+            boolean eyeHover = hover && context.mouseX >= lx + w - 34 && context.mouseX < lx + w - 18;
+            boolean eyeOn = this.poseEyeOn.test(sheet);
+
+            context.batcher.icon(eyeOn ? Icons.VISIBLE : Icons.INVISIBLE, eyeHover ? Colors.WHITE : Colors.mulRGB(Colors.WHITE, 0.55F), lx + w - 34, my - 8);
+
+            if (eyeHover)
+            {
+                this.eyeHovered = true;
+                this.keyframes.tooltip = new EyeTooltip(eyeOn ? UIKeys.KEYFRAMES_POSE_EYE_HIDE : UIKeys.KEYFRAMES_POSE_EYE_SHOW);
+            }
         }
 
         Icon icon = sheet.getIcon();

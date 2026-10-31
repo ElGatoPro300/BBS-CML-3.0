@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "انباشتن کی‌فریم‌ها",
     "bbs.ui.keyframes.keys.toggle_interp": "تغییر انتخاب میان‌یابی",
     "bbs.ui.keyframes.left_handle": "دستگیره چپ",
+    "bbs.ui.keyframes.pose_eye.hide": "پنهان کردن ترک‌های استخوان‌های پنهان",
+    "bbs.ui.keyframes.pose_eye.show": "نمایش ترک‌های استخوان‌های پنهان",
     "bbs.ui.keyframes.record_value": "ارزش رکورد",
     "bbs.ui.keyframes.reset_color": "بازنشانی رنگ",
     "bbs.ui.keyframes.right_handle": "دستگیره راست",

@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "chồng keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Chuyển đổi lựa chọn nội suy",
     "bbs.ui.keyframes.left_handle": "Tay cầm trái",
+    "bbs.ui.keyframes.pose_eye.hide": "Ẩn các kênh xương ẩn",
+    "bbs.ui.keyframes.pose_eye.show": "Hiện các kênh xương ẩn",
     "bbs.ui.keyframes.record_value": "Ghi giá trị",
     "bbs.ui.keyframes.reset_color": "Đặt lại màu",
     "bbs.ui.keyframes.right_handle": "Tay cầm phải",

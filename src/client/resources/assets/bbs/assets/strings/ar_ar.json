@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "تراص الإطارات الرئيسية",
     "bbs.ui.keyframes.keys.toggle_interp": "تبديل اختيار الاستيفاء",
     "bbs.ui.keyframes.left_handle": "المقبض الأيسر",
+    "bbs.ui.keyframes.pose_eye.hide": "إخفاء مسارات العظام المخفية",
+    "bbs.ui.keyframes.pose_eye.show": "إظهار مسارات العظام المخفية",
     "bbs.ui.keyframes.record_value": "تسجيل القيمة",
     "bbs.ui.keyframes.reset_color": "Reset color",
     "bbs.ui.keyframes.right_handle": "المقبض الأيمن",

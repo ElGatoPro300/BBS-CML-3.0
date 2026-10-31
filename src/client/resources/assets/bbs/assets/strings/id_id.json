@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Stack keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Aktifkan/nonaktifkan pemilihan interpolasi",
     "bbs.ui.keyframes.left_handle": "Left handle",
+    "bbs.ui.keyframes.pose_eye.hide": "Sembunyikan trek tulang tersembunyi",
+    "bbs.ui.keyframes.pose_eye.show": "Tampilkan trek tulang tersembunyi",
     "bbs.ui.keyframes.record_value": "Rekam nilai",
     "bbs.ui.keyframes.reset_color": "Reset color",
     "bbs.ui.keyframes.right_handle": "Right handle",

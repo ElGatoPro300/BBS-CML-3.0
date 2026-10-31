@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Stackuj klatki",
     "bbs.ui.keyframes.keys.toggle_interp": "Przełącz wybur interpolacji",
     "bbs.ui.keyframes.left_handle": "Lewy uchwyt",
+    "bbs.ui.keyframes.pose_eye.hide": "Ukryj ścieżki ukrytych kości",
+    "bbs.ui.keyframes.pose_eye.show": "Pokaż ścieżki ukrytych kości",
     "bbs.ui.keyframes.record_value": "Zapisz wartość",
     "bbs.ui.keyframes.reset_color": "Zresetuj kolor",
     "bbs.ui.keyframes.right_handle": "Prawy uchwyt",

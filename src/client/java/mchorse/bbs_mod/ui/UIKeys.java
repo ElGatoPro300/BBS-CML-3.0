@@ -774,6 +774,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_ANCHOR_BOTTOM = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.anchor_bottom");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_REPLAY_ROTATION = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.replay_rotation");
     public static final IKey FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE = L10n.lang("bbs.ui.forms.editors.modifiers.clear_texture");
+    public static final IKey KEYFRAMES_POSE_EYE_SHOW = L10n.lang("bbs.ui.keyframes.pose_eye.show");
+    public static final IKey KEYFRAMES_POSE_EYE_HIDE = L10n.lang("bbs.ui.keyframes.pose_eye.hide");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.show_hidden");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN = L10n.lang("bbs.ui.forms.editors.modifiers.limb.hide_hidden");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SELECT_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.limb.select_all");

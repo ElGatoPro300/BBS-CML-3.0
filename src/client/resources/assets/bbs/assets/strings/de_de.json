@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Keyframes stapeln",
     "bbs.ui.keyframes.keys.toggle_interp": "Interpolations-Selektion umschalten",
     "bbs.ui.keyframes.left_handle": "Linker Griff",
+    "bbs.ui.keyframes.pose_eye.hide": "Spuren ausgeblendeter Knochen verbergen",
+    "bbs.ui.keyframes.pose_eye.show": "Spuren ausgeblendeter Knochen anzeigen",
     "bbs.ui.keyframes.record_value": "Wert aufnehmen",
     "bbs.ui.keyframes.reset_color": "Farbe zurücksetzen",
     "bbs.ui.keyframes.right_handle": "Rechter Griff",

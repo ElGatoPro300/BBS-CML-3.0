@@ -2014,6 +2014,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "ערימת מסגרות מפתח",
     "bbs.ui.keyframes.keys.toggle_interp": "החלף את בחירת האינטרפולציה",
     "bbs.ui.keyframes.left_handle": "ידית שמאל",
+    "bbs.ui.keyframes.pose_eye.hide": "הסתר רצועות של עצמות מוסתרות",
+    "bbs.ui.keyframes.pose_eye.show": "הצג רצועות של עצמות מוסתרות",
     "bbs.ui.keyframes.record_value": "ערך שיא",
     "bbs.ui.keyframes.reset_color": "אפס צבע",
     "bbs.ui.keyframes.right_handle": "ידית ימין",

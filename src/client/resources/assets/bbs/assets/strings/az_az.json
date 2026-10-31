@@ -2014,6 +2014,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Açar kadrları üst-üstə yığ",
     "bbs.ui.keyframes.keys.toggle_interp": "İnterpolyasiya seçməyi aç/bağla",
     "bbs.ui.keyframes.left_handle": "Sol qulp",
+    "bbs.ui.keyframes.pose_eye.hide": "Gizli sümüklərin kanallarını gizlət",
+    "bbs.ui.keyframes.pose_eye.show": "Gizli sümüklərin kanallarını göstər",
     "bbs.ui.keyframes.record_value": "Rekord dəyəri",
     "bbs.ui.keyframes.reset_color": "Rəngi sıfırlayın",
     "bbs.ui.keyframes.right_handle": "Sağ qulp",

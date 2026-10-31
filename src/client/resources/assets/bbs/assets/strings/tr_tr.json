@@ -2021,6 +2021,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Keyframe'leri üst üste yığ",
     "bbs.ui.keyframes.keys.toggle_interp": "İnterpolasyon seçmeyi aç/kapat",
     "bbs.ui.keyframes.left_handle": "Sol kulp",
+    "bbs.ui.keyframes.pose_eye.hide": "Gizli kemiklerin kanallarını gizle",
+    "bbs.ui.keyframes.pose_eye.show": "Gizli kemiklerin kanallarını göster",
     "bbs.ui.keyframes.record_value": "Değeri kaydet",
     "bbs.ui.keyframes.reset_color": "Reset color",
     "bbs.ui.keyframes.right_handle": "Sağ kulp",
