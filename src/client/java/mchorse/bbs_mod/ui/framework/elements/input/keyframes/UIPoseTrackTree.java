@@ -21,6 +21,8 @@ public final class UIPoseTrackTree
     private final Set<String> collapsed = new HashSet<>();
     /** The tracks the filter of the animated ones does not hide: the bones of a Pose Overlay are not the bone tracks of a replay */
     private final Set<UIKeyframeSheet> exempt = new HashSet<>();
+    /** The parents of the tracks that are not bone tracks of a replay (a Pose Overlay) already met: they start folded the first time */
+    private final Set<String> met = new HashSet<>();
 
     public void configure(Map<UIKeyframeSheet, List<UIKeyframeSheet>> tabs, Map<UIKeyframeSheet, TreeGuides.Meta> metas)
     {
@@ -57,6 +59,19 @@ public final class UIPoseTrackTree
                 stack.add(bone);
             }
         }
+
+        if (exempt)
+        {
+            for (UIKeyframeSheet parent : this.parents.values())
+            {
+                /* Only the root of a tree starts folded: once unfolded, its bones show their own branches open */
+                if (metas.getOrDefault(parent, TreeGuides.Meta.ROOT).depth() == 0 && this.met.add(parent.id))
+                {
+                    this.collapsed.add(parent.id);
+                }
+            }
+        }
+
         this.updateAnimated();
     }
 
