@@ -39,7 +39,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
-import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -69,6 +68,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -275,7 +275,7 @@ public abstract class BaseFilmController
 
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
 
-            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, Matrices.EMPTY_3F);
+            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, new Matrix3f());
 
             if (stencilMap == null)
             {

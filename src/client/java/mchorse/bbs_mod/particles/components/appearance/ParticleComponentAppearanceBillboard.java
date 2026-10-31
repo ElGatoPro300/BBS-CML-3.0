@@ -500,7 +500,7 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         {
             this.n.set(0F, 0F, 1F);
 
-            Matrices.EMPTY_3F.set(this.transform).transform(this.n);
+            Matrices.TEMP_3F.set(this.transform).transform(this.n);
             this.n.normalize();
 
             /* The glint pass reads the world position by the normal: a constant one weighs its three planes equally. The real one is kept
