@@ -1548,7 +1548,7 @@
     "bbs.ui.forms.editors.modifiers.outline.thickness": "Espessura (pixels)",
     "bbs.ui.forms.editors.modifiers.phase": "Fase",
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Deslocamento aditivo da onda de shake (somado ao ângulo). Use para dessincronizar shakes idênticos.",
-    "bbs.ui.forms.editors.modifiers.pose_base": "Base da pose",
+    "bbs.ui.forms.editors.modifiers.pose_base": "Pose base",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modificador movido para contextos de film/state que ainda têm keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Remover",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Arraste para reordenar (topo = primeiro). A ordem muda o compose (importa para rotação e escala, não para Shakes só de translação). Arrastar form/film transfere propriedade sem bake; use Adicionar à base para bake do playhead.",

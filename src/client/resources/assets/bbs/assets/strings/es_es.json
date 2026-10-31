@@ -1579,7 +1579,7 @@
     "bbs.ui.forms.editors.modifiers.phase": "Fase",
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Desfase aditivo de la onda de shake (se suma al ángulo de la onda). Úsalo para desincronizar shakes idénticos.",
     "bbs.ui.forms.editors.modifiers.pick_body_part": "Elige una parte del cuerpo",
-    "bbs.ui.forms.editors.modifiers.pose_base": "Base de la pose",
+    "bbs.ui.forms.editors.modifiers.pose_base": "Pose base",
     "bbs.ui.forms.editors.modifiers.preview.restart": "Reiniciar preview",
     "bbs.ui.forms.editors.modifiers.preview.tick_label": "Tick real:",
     "bbs.ui.forms.editors.modifiers.preview.window": "Longitud de la barra (ticks)",

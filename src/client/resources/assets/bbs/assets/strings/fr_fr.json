@@ -1548,7 +1548,7 @@
     "bbs.ui.forms.editors.modifiers.outline.thickness": "Épaisseur (pixels)",
     "bbs.ui.forms.editors.modifiers.phase": "Phase",
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Décalage additif de l’onde de shake (ajouté à l’angle). Sert à désynchroniser des shakes identiques.",
-    "bbs.ui.forms.editors.modifiers.pose_base": "Base de la pose",
+    "bbs.ui.forms.editors.modifiers.pose_base": "Pose base",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modificateur déplacé vers les contextes film/state qui ont encore des keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Retirer",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez pour réordonner (haut = premier). L’ordre change la composition (il compte pour la rotation et l’échelle, pas pour les Shake de translation seule). Glisser form/film transfère la propriété sans bake ; « Ajouter à la base » bake le curseur.",
