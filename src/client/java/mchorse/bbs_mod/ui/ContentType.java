@@ -13,6 +13,8 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.model.ModelSettingsRepository;
 import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
+import mchorse.bbs_mod.ui.utility.audio.AudioRepository;
+import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.utils.repos.FilmRepository;
 import mchorse.bbs_mod.utils.repos.FolderManagerRepository;
 import mchorse.bbs_mod.utils.repos.IRepository;
@@ -41,6 +43,13 @@ public class ContentType
     public static final ContentType FILMS = new ContentType("films", ContentType::getFilmsRepository, (dashboard) -> dashboard.getPanel(UIFilmPanel.class));
     public static final ContentType MODELS = new ContentType("models", ModelSettingsRepository::new, dashboard -> dashboard.getPanel(UIModelSettingsPanel.class));
 
+    public static final ContentType AUDIOS = new ContentType("audio", AudioRepository::new, dashboard -> dashboard.getPanel(UIAudioEditorPanel.class));
+
+    public boolean canCreate()
+    {
+        return this == FILMS || this == PARTICLES;
+    }
+
     private static IRepository<? extends ValueGroup> getFilmsRepository()
     {
         if (MinecraftClient.getInstance().isIntegratedServerRunning())
@@ -65,6 +74,10 @@ public class ContentType
     /** The type with this id, or null if nothing registers it any more. */
     public static ContentType getType(String id)
     {
+        if (AUDIOS.id.equals(id))
+        {
+            return AUDIOS;
+        }
         if (MODELS.id.equals(id))
         {
             return MODELS;

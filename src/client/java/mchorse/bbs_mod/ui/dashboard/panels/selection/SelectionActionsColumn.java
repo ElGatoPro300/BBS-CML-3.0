@@ -40,6 +40,10 @@ public final class SelectionActionsColumn
         {
             for (ContentType type : host.getTypes())
             {
+                if (!type.canCreate())
+                {
+                    continue;
+                }
                 actions.add(new SelectionActionRow(host.getTypeIcon(type), host.getTypeLabel(type),
                     () -> host.addTyped(type), () -> true));
 

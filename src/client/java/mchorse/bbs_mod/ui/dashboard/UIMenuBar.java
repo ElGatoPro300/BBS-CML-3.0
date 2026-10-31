@@ -339,6 +339,10 @@ public class UIMenuBar extends UIElement
 
         for (ContentType type : film.selectionPanel.getTypes())
         {
+            if (!type.canCreate())
+            {
+                continue;
+            }
             this.row(menu, film.selectionPanel.getTypeIcon(type), film.selectionPanel.getTypeLabel(type),
                 () -> film.selectionPanel.addTyped(type));
         }

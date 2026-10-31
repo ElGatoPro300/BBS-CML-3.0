@@ -250,6 +250,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public IKey getTypeLabel(ContentType type)
     {
+        if (type == ContentType.MODELS) return UIKeys.SELECTION_MODEL_EDITOR;
+        if (type == ContentType.AUDIOS) return UIKeys.AUDIO_TITLE;
         if (type == ContentType.FILMS) return UIKeys.FILM_TITLE;
         if (type == ContentType.PARTICLES) return UIKeys.PANELS_PARTICLES;
 
@@ -259,6 +261,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public Icon getTypeIcon(ContentType type)
     {
+        if (type == ContentType.MODELS) return Icons.BLOCK;
+        if (type == ContentType.AUDIOS) return Icons.SOUND;
         if (type == ContentType.FILMS) return Icons.FILM;
         if (type == ContentType.PARTICLES) return Icons.PARTICLE;
 
@@ -287,9 +291,12 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
             this.notice.dismiss();
         }
 
-        if (visible && !wasVisible)
+        if (visible)
         {
-            this.listing.resetFilters();
+            if (!wasVisible)
+            {
+                this.listing.resetFilters();
+            }
             this.refresh();
         }
     }
@@ -364,37 +371,55 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public boolean canDupe()
     {
-        return this.listing.canDupe();
+        return this.canEditSelected() && this.listing.canDupe();
     }
 
     @Override
     public boolean canRename()
     {
-        return this.listing.canRename();
+        return this.canEditSelected() && this.listing.canRename();
     }
 
     @Override
     public boolean canRemove()
     {
-        return this.listing.canRemove();
+        return this.canEditSelected() && this.listing.canRemove();
+    }
+
+    private boolean canEditSelected()
+    {
+        return this.listing.snapshotSelected().stream().allMatch(path ->
+        {
+            ContentType type = this.typeOf(path.toString());
+            return type != null && type.canCreate();
+        });
     }
 
     @Override
     public void dupeSelected()
     {
-        this.crud.dupeSelected();
+        if (this.canDupe())
+        {
+            this.crud.dupeSelected();
+        }
     }
 
     @Override
     public void renameSelected()
     {
-        this.crud.renameSelected();
+        if (this.canRename())
+        {
+            this.crud.renameSelected();
+        }
     }
 
     @Override
     public void removeSelected()
     {
-        this.crud.removeSelected();
+        if (this.canRemove())
+        {
+            this.crud.removeSelected();
+        }
     }
 
     @Override

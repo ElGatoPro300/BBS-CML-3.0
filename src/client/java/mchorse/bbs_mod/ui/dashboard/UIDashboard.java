@@ -327,6 +327,10 @@ public class UIDashboard extends UIBaseMenu
 
     public Icon getRecentIcon(ContentType type)
     {
+        if (type == ContentType.AUDIOS)
+        {
+            return Icons.SOUND;
+        }
         if (type == ContentType.MODELS)
         {
             return Icons.BLOCK;

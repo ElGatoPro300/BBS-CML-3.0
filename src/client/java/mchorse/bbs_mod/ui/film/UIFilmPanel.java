@@ -664,6 +664,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.appear();
         this.lifecycle.appear();
+        if (this.data == null && this.selectionPanel != null)
+        {
+            this.selectionPanel.refresh();
+        }
     }
 
     @Override
