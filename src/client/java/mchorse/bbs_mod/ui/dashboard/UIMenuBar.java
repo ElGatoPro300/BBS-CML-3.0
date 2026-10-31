@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
+import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -381,6 +382,10 @@ public class UIMenuBar extends UIElement
         {
             modelBlocks.undo();
         }
+        else if (this.dashboard.getPanels().panel instanceof UIParticleSchemePanel particles)
+        {
+            particles.undo();
+        }
     }
 
     private void redoActive()
@@ -393,17 +398,25 @@ public class UIMenuBar extends UIElement
         {
             modelBlocks.redo();
         }
+        else if (this.dashboard.getPanels().panel instanceof UIParticleSchemePanel particles)
+        {
+            particles.redo();
+        }
     }
 
     private void toolsMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
             UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel
+            && panel.getData() != null && panel instanceof DashboardWindowActions actions)
+        {
+            this.appendActions(menu, actions::fillToolsMenu);
+        }
         this.film((film) ->
         {
             if (film.getData() != null)
             {
-                this.appendActions(menu, film::fillToolsMenu);
                 this.row(menu, Icons.TIME, UIKeys.FILM_WORK_LOG, () ->
                     UIOverlay.addOverlay(this.getContext(), new UIFilmWorkLogOverlay(film.getData()), 360, 0.6F));
                 this.checkRow(menu, BBSSettings.editorLoop.get(),

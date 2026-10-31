@@ -315,6 +315,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dashboard.openAsset();
     }
 
+    @Override
     public void fillToolsMenu(ContextMenuManager menu)
     {
         this.ensureShellActions().fillFilmContextMenu(menu);

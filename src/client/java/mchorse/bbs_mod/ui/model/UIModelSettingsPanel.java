@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -14,6 +13,7 @@ import mchorse.bbs_mod.ui.dashboard.DashboardWindowActions;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomePropertiesPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -82,8 +82,8 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         this.enableTabs();
         this.panels.put("preview", this.preview);
         /* Dock resets only the mounting containers, preserving each scroll view's column layout. */
-        UIElement generalPanel = this.createPropertiesPanel(this.general);
-        UIElement equipmentPanel = this.createPropertiesPanel(this.equipment);
+        UIElement generalPanel = new UIHomePropertiesPanel(this.general);
+        UIElement equipmentPanel = new UIHomePropertiesPanel(this.equipment);
         this.panels.put("general", generalPanel);
         this.panels.put("equipment", equipmentPanel);
         for (UIElement panel : this.panels.values())
@@ -119,29 +119,6 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
             this.host.reset();
             this.dock.setup(true);
         });
-    }
-
-    private UIElement createPropertiesPanel(UIScrollView content)
-    {
-        UIElement panel = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-                super.render(context);
-            }
-        };
-        content.full(panel);
-        panel.add(content);
-        return panel;
     }
 
     @Override
