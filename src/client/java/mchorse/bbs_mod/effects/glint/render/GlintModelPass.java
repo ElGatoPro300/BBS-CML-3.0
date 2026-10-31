@@ -56,6 +56,7 @@ public final class GlintModelPass
 {
     private static boolean formUv;
     private static boolean formUvSupported;
+    private static boolean mirroringFormUv;
     private static Matrix4f viewToFormOverride;
     private static boolean explicitUv;
     private static boolean layerOfGame;
@@ -80,6 +81,26 @@ public final class GlintModelPass
         finally
         {
             formUvSupported = false;
+        }
+    }
+
+    /**
+     * Marks the draw that follows as one of a form that has no UV of the Form mapping to give a shader pack (a cubic model, whose limbs
+     * are drawn in their own space): the pack then reads the UV of the model, which grows downward where the position of the form grows
+     * upward (and the face is seen from the other side), so the pattern of the Form mapping is mirrored on both axes to flow as it does
+     * without a pack.
+     */
+    public static void mirroringFormUv(Runnable draw)
+    {
+        mirroringFormUv = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            mirroringFormUv = false;
         }
     }
 
@@ -293,7 +314,7 @@ public final class GlintModelPass
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
-            RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family));
+            RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form;
             layerOfGame = true;

@@ -17,13 +17,24 @@ public record ModelVAOData(float[] vertices, float[] normals, float[] tangents, 
     /** @return the UV (two floats per vertex) that give the Form mapping for these positions and normals */
     public static float[] formUv(float[] vertices, float[] normals)
     {
+        return formUv(vertices, normals, false);
+    }
+
+    /**
+     * @param turned whether the stack turns the mesh half a turn around Y before it is drawn (a BOBJ mesh): the space of the form, where
+     *               the own program of the glint measures the pattern, is the one before that turn, so x and z change their sign
+     * @return the UV (two floats per vertex) that give the Form mapping for these positions and normals
+     */
+    public static float[] formUv(float[] vertices, float[] normals, boolean turned)
+    {
         float[] uvs = new float[vertices.length / 3 * 2];
+        float sign = turned ? -1F : 1F;
 
         for (int i = 0; i < vertices.length / 3; i++)
         {
-            float x = vertices[i * 3];
+            float x = vertices[i * 3] * sign;
             float y = vertices[i * 3 + 1];
-            float z = vertices[i * 3 + 2];
+            float z = vertices[i * 3 + 2] * sign;
             float ax = Math.abs(normals[i * 3]);
             float ay = Math.abs(normals[i * 3 + 1]);
             float az = Math.abs(normals[i * 3 + 2]);

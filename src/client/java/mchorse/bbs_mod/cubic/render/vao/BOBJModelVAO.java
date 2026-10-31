@@ -157,7 +157,7 @@ public class BOBJModelVAO
             this.formUvBuffer = GL30.glGenBuffers();
 
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.formUvBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, ModelVAOData.formUv(this.data.posData, this.data.normData), GL15.GL_STATIC_DRAW);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, ModelVAOData.formUv(this.data.posData, this.data.normData, true), GL15.GL_STATIC_DRAW);
         }
 
         return this.formUvBuffer;

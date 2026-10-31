@@ -257,7 +257,7 @@ public final class ModelFormDrawPipeline
             }
             else
             {
-                glint.run();
+                GlintModelPass.mirroringFormUv(glint);
             }
         };
     }

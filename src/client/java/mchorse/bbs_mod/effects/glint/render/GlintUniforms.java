@@ -29,6 +29,17 @@ public final class GlintUniforms
     /** @return the texture matrix of the glint: the scroll, the rotation and the scale of the family, as vanilla builds it */
     public static Matrix4f matrix(GlintStyle style, GlintFamily family)
     {
+        return matrix(style, family, false);
+    }
+
+    /**
+     * @param mirror whether both axes of the coordinate are mirrored (half a turn): the UV of a model grows downward and the position of
+     *               the form upward, and the face of a model is seen from the other side, so the pattern of the Form mapping read from the
+     *               UV needs it to flow the same way
+     * @return the texture matrix of the glint: the scroll, the rotation and the scale of the family, as vanilla builds it
+     */
+    public static Matrix4f matrix(GlintStyle style, GlintFamily family, boolean mirror)
+    {
         MinecraftClient client = MinecraftClient.getInstance();
         long time = GlintClock.timeMs(style, Util.getMeasuringTimeMs());
         long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.getGlintSpeed().getValue(), style.speed()));
@@ -36,7 +47,8 @@ public final class GlintUniforms
         return new Matrix4f()
             .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
             .rotateZ(GlintClock.rotation(style.angle()))
-            .scale(family.scale(style.scale()));
+            .scale(family.scale(style.scale()))
+            .scale(mirror ? -1F : 1F, mirror ? -1F : 1F, 1F);
     }
 
     /** @return the tint of the draw (packed ARGB): the color of the style with its hue and the rainbow at this moment */
