@@ -23,7 +23,6 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -218,10 +217,8 @@ final class UIModelGeometryViewport implements GizmoViewport
         Gizmo.INSTANCE.render(stack);
         if (this.getGizmoArea().isInside(context))
         {
-            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
             try
             {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
                 this.stencil.setup(Link.bbs("model_geometry_gizmo"));
                 this.stencil.resizeGUI(this.getGizmoArea().w, this.getGizmoArea().h);
                 this.stencil.apply();
@@ -230,12 +227,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             }
             finally
             {
+                /* Restore the viewport and scissor through the pick pass's cached render state. */
                 this.stencil.unbind();
-                UIUtils.viewportArea(this.getGizmoArea());
-                if (scissor)
-                {
-                    GL11.glEnable(GL11.GL_SCISSOR_TEST);
-                }
             }
         }
         else
