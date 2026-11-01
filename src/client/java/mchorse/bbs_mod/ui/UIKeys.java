@@ -917,6 +917,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.kind_context");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.kind_instance");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.default");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT_TICK = L10n.lang("bbs.ui.forms.editors.modifiers.variables.default_tick");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_FLOAT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_float");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_INT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_int");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_BOOL = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_bool");

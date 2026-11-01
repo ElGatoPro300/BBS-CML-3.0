@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierBindingVariables;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
@@ -164,7 +165,10 @@ public class UIModifierVariablesCatalog extends UIElement
         int gray = Colors.setA(Colors.WHITE, 0.6F);
         boolean writable = variable.isWritable();
 
-        box.add(paragraph().text(IKey.constant(variable.formulaName())).color(Colors.WHITE, true));
+        /* The time of a modifier is a target of the rules, not a value a formula reads: it has no var. name and its default is the tick the modifier would read */
+        boolean time = ModifierOwnTime.ID.equals(variable.id());
+
+        box.add(paragraph().text(IKey.constant(time ? variable.id() : variable.formulaName())).color(Colors.WHITE, true));
         box.add(paragraph().text(L10n.lang(variable.nameKey())).color(gray, true));
         box.add(paragraph().text(writable
             ? UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE
@@ -174,7 +178,7 @@ public class UIModifierVariablesCatalog extends UIElement
         if (writable)
         {
             box.add(paragraph().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT.format(
-                IKey.constant(defaultLabel(variable))
+                time ? UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT_TICK : IKey.constant(defaultLabel(variable))
             )).color(gray, true));
         }
 
