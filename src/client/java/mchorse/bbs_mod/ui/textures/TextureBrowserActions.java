@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.textures;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -99,51 +100,21 @@ public final class TextureBrowserActions
 
     public void renameSelected()
     {
-        List<TextureEntry> selected = this.browser.grid.getSelected();
-
-        if (selected.isEmpty())
-        {
-            return;
-        }
-
-        TextureEntry entry = selected.get(0);
-        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
-            UIKeys.GENERAL_RENAME,
-            UIKeys.TEXTURES_BROWSER_ENTER_NEW_NAME,
-            (name) ->
-            {
-                if (name != null && !name.trim().isEmpty())
-                {
-                    Link renamed = TextureFiles.rename(entry.link(), name.trim());
-
-                    if (renamed != null)
-                    {
-                        this.browser.relocateDocuments(entry.link(), renamed);
-                    }
-
-                    this.check(renamed != null);
-                    this.browser.refreshEntries();
-                    this.browser.tree.refresh();
-                }
-            }
-        );
-        prompt.text.setText(entry.name());
-
-        UIOverlay.addOverlay(this.browser.getContext(), prompt);
+        this.browser.grid.beginRename();
     }
 
     public void duplicateSelected()
     {
-        for (TextureEntry entry : this.browser.grid.getSelected())
-        {
-            this.check(TextureFiles.duplicate(entry.link()) != null);
-        }
-
-        this.browser.refreshEntries();
+        this.browser.transfers.duplicate(this.browser.grid.getSelected().stream().map(TextureEntry::link).toList());
     }
 
     public void deleteSelected()
     {
+        if (this.browser.transfers.isBusy())
+        {
+            return;
+        }
+
         List<TextureEntry> selected = List.copyOf(this.browser.grid.getSelected());
 
         if (selected.isEmpty())
@@ -185,13 +156,13 @@ public final class TextureBrowserActions
 
     public void cutSelected()
     {
-        this.cut = this.browser.grid.getSelected().stream().filter(TextureEntry::isFile).map(TextureEntry::link).filter(TextureFiles::canModify).toList();
+        this.cut = this.browser.grid.getSelected().stream().map(TextureEntry::link).filter(TextureFiles::canModify).toList();
         this.copyLinks();
     }
 
     private void copyLinks()
     {
-        String links = this.browser.grid.getSelected().stream().filter(TextureEntry::isFile)
+        String links = this.browser.grid.getSelected().stream()
             .map((entry) -> entry.link().toString()).collect(Collectors.joining("\n"));
         if (!links.isEmpty())
         {
@@ -206,8 +177,8 @@ public final class TextureBrowserActions
         {
             return List.of();
         }
-        return text.lines().limit(1024).filter((line) -> line.startsWith("assets:"))
-            .map(Link::create).filter(TextureFiles::isTexture).distinct().toList();
+        return text.lines().limit(1024).filter((line) -> !line.isBlank() && BBSMod.getProvider().getSourceKeys().contains(Link.create(line).source))
+            .map(Link::create).filter(link -> TextureFiles.isTexture(link) || TextureFiles.isFolder(link)).distinct().toList();
     }
 
     public boolean canPaste()
@@ -218,23 +189,13 @@ public final class TextureBrowserActions
     public void paste()
     {
         List<Link> links = this.clipboardLinks();
-        for (Link from : links)
+        boolean move = !links.isEmpty() && links.stream().allMatch(this.cut::contains);
+        this.browser.transfers.transfer(links, this.browser.getPath(), move);
+
+        if (move)
         {
-            boolean move = this.cut.contains(from);
-            if (move && from.parent().equals(this.browser.getPath()))
-            {
-                continue;
-            }
-            Link result = move ? TextureFiles.move(from, this.browser.getPath()) : TextureFiles.copy(from, this.browser.getPath());
-            this.check(result != null);
-            if (move && result != null)
-            {
-                this.browser.relocateDocuments(from, result);
-                this.cut = this.cut.stream().filter((link) -> !link.equals(from)).toList();
-            }
+            this.cut = List.of();
         }
-        this.browser.refreshEntries();
-        this.browser.tree.refresh();
     }
 
     private void check(boolean success)

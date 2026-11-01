@@ -16,10 +16,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.joml.Matrix3x2fStack;
 
 import java.util.function.Consumer;
 
@@ -56,15 +57,7 @@ public class UIOverlayPanel extends UIElement
     private int initialOffsetX;
     private int initialOffsetY;
 
-    /* Open and close scale animation. Two longs and a couple of floats per frame, no
-     * allocation and no extra draw calls: the panel just renders under a scaled matrix. */
-    private static final long ANIMATION_MS = 130L;
-    private static final float OPEN_FROM = 0.92F;
-    private static final float CLOSE_TO = 0.85F;
-
-    private long openedAt;
-    private long closingAt;
-    private boolean settled;
+    private final UIAnimation closing = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC, 1F);
     private boolean closeQueued;
 
     public UIOverlayPanel(IKey title)
@@ -136,14 +129,12 @@ public class UIOverlayPanel extends UIElement
     }
 
     /**
-     * Panels are reused between openings, so the animation state has to be wound back
-     * or a reopened window resumes at the end of its close and stays shrunk.
+     * Reused panels must regain visibility and input after their previous close.
      */
     public void resetAnimation()
     {
-        this.openedAt = 0L;
-        this.closingAt = 0L;
-        this.settled = false;
+        this.closing.set(1F);
+        this.setEnabled(true);
         this.closeQueued = false;
     }
 
@@ -230,44 +221,17 @@ public class UIOverlayPanel extends UIElement
 
     public void close()
     {
-        /* Start shrinking; the removal itself happens once the animation is done */
-        if (this.closingAt == 0L && this.getParent() instanceof UIOverlay)
+        if (this.closing.isForward() && this.getParent() instanceof UIOverlay)
         {
-            this.closingAt = System.currentTimeMillis();
-            this.settled = false;
+            this.finishWindowInteraction();
+            this.closing.backward();
+            this.setEnabled(false);
         }
     }
 
-    /** How far along the open or close animation is, eased, from 0 to 1. */
-    private float getProgress()
+    float getCloseVisibility()
     {
-        long start = this.closingAt != 0L ? this.closingAt : this.openedAt;
-        float t = (System.currentTimeMillis() - start) / (float) ANIMATION_MS;
-
-        if (t >= 1F)
-        {
-            return 1F;
-        }
-
-        if (t <= 0F)
-        {
-            return 0F;
-        }
-
-        /* Ease out cubic on the way in, ease in cubic on the way out */
-        return this.closingAt != 0L ? t * t * t : 1F - (1F - t) * (1F - t) * (1F - t);
-    }
-
-    private float getAnimationScale()
-    {
-        float p = this.getProgress();
-
-        if (this.closingAt != 0L)
-        {
-            return 1F + (CLOSE_TO - 1F) * p;
-        }
-
-        return OPEN_FROM + (1F - OPEN_FROM) * p;
+        return this.closing.getValue();
     }
 
     public void confirm()
@@ -414,28 +378,9 @@ public class UIOverlayPanel extends UIElement
             this.lastY = context.mouseY;
         }
 
-        /* Once open and not closing there is nothing to animate, so skip the clock
-         * entirely: an idle panel costs one boolean check per frame */
-        if (this.settled)
-        {
-            this.renderBackground(context);
-            super.render(context);
+        float visibility = this.closing.isForward() ? 1F : this.closing.update();
 
-            return;
-        }
-
-        if (this.openedAt == 0L)
-        {
-            this.openedAt = System.currentTimeMillis();
-        }
-
-        float progress = this.getProgress();
-
-        if (this.closingAt == 0L)
-        {
-            this.settled = progress >= 1F;
-        }
-        else if (!this.closeQueued && progress >= 1F)
+        if (!this.closeQueued && this.closing.isClosed())
         {
             this.closeQueued = true;
 
@@ -445,29 +390,17 @@ public class UIOverlayPanel extends UIElement
             }
         }
 
-        float scale = this.getAnimationScale();
-
-        if (scale >= 1F)
+        float opacity = context.batcher.getOpacity();
+        context.batcher.setOpacity(opacity * visibility);
+        try
         {
             this.renderBackground(context);
             super.render(context);
-
-            return;
         }
-
-        Matrix3x2fStack matrices = context.batcher.getContext().pose();
-        float cx = this.area.mx();
-        float cy = this.area.my();
-
-        matrices.pushMatrix();
-        matrices.translate(cx, cy);
-        matrices.scale(scale, scale);
-        matrices.translate(-cx, -cy);
-
-        this.renderBackground(context);
-        super.render(context);
-
-        matrices.popMatrix();
+        finally
+        {
+            context.batcher.setOpacity(opacity);
+        }
     }
 
     private void renderResizeHandle(UIContext context)

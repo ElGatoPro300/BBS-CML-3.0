@@ -292,6 +292,10 @@ public class SelectionListingView
             {
                 for (ContentType type : this.host.getTypes())
                 {
+                    if (!type.canCreate())
+                    {
+                        continue;
+                    }
                     MapType data = Window.getClipboardMap("_ContentType_" + type.getId());
 
                     if (data != null)
@@ -308,9 +312,9 @@ public class SelectionListingView
             return;
         }
 
-        menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
-        menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.host::dupeSelected);
-        menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.host::removeSelected);
+        if (this.host.canRename()) menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
+        if (this.host.canDupe()) menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.host::dupeSelected);
+        if (this.host.canRemove()) menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.host::removeSelected);
         /* Taking a project off the trail is not deleting it, and the two sit next
          * to each other here, so they are worded well apart */
         menu.action(Icons.CLOSE, UIKeys.SELECTION_FORGET, this.host::forgetSelected);
@@ -359,6 +363,12 @@ public class SelectionListingView
         List<ContentType> getTypes();
 
         void paste(ContentType type, MapType data);
+
+        boolean canRename();
+
+        boolean canDupe();
+
+        boolean canRemove();
 
         void renameSelected();
 

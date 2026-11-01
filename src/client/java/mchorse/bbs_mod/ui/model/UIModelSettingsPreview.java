@@ -1,0 +1,247 @@
+package mchorse.bbs_mod.ui.model;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.models.editor.ModelSettings;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Reuses the form draw pipeline with private config state and shared, borrowed geometry. */
+final class UIModelSettingsPreview extends UIFormRenderer
+{
+    private final UIGizmoToolbar geometryToolbar = new UIGizmoToolbar();
+    private ModelSettings settings;
+    private UIModelGeometryEditor geometry;
+    private ModelInstance source;
+    private ModelInstance preview;
+    private boolean dirty;
+    private boolean firstPerson;
+    private boolean offHand;
+    private boolean walking;
+    private final Camera orbitCamera = new Camera();
+
+    UIModelSettingsPreview()
+    {
+        this.geometryToolbar.relative(this).x(8).y(8);
+        this.geometryToolbar.setVisible(false);
+        this.add(this.geometryToolbar);
+    }
+
+    void setGeometry(UIModelGeometryEditor geometry)
+    {
+        this.geometry = geometry;
+        this.geometryToolbar.setVisible(geometry != null);
+        this.dirty();
+    }
+
+    Link texture()
+    {
+        if (this.settings != null && this.settings.texture.get() != null) return this.settings.texture.get();
+        return this.source == null ? null : this.source.texture;
+    }
+
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (this.geometry != null && this.geometry.viewport.clicked(context)) return true;
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        if (this.geometry != null) this.geometry.viewport.released(context);
+        return super.subMouseReleased(context);
+    }
+
+    void setWalking(boolean walking)
+    {
+        this.walking = walking;
+    }
+
+    boolean isWalking()
+    {
+        return this.walking;
+    }
+
+    void setFirstPerson(boolean enabled, boolean offHand)
+    {
+        if (enabled != this.firstPerson)
+        {
+            if (enabled)
+            {
+                this.orbitCamera.copy(this.camera);
+                this.camera.setFov(70F);
+                this.camera.near = 0.05F;
+            }
+            else
+            {
+                this.camera.copy(this.orbitCamera);
+            }
+        }
+        this.firstPerson = enabled;
+        this.offHand = offHand;
+        this.grid = !enabled;
+    }
+
+    @Override
+    public void setupPosition()
+    {
+        if (this.firstPerson)
+        {
+            this.camera.position.set(0D, 0D, 0D);
+            this.camera.rotation.set(0F, 0F, 0F);
+        }
+        else
+        {
+            super.setupPosition();
+        }
+    }
+
+    @Override
+    protected void update()
+    {
+        this.entity.setPosition(this.entity.getX() + (this.walking ? 0.08D : 0D), this.entity.getY(), this.entity.getZ());
+        this.entity.update();
+        super.update();
+    }
+
+    @Override
+    protected int getPreviewLight()
+    {
+        /* This studio needs a world for animation, but its lighting must stay independent of that world. */
+        return LightTexture.pack(15, 15);
+    }
+
+    @Override
+    protected void renderUserModel(UIContext context)
+    {
+        this.renderPreviewModel(context);
+    }
+
+    private void renderPreviewModel(UIContext context)
+    {
+        if (this.geometry != null)
+        {
+            this.geometry.viewport.render(context, this.stack);
+            return;
+        }
+        if (this.preview == null || this.form == null)
+        {
+            return;
+        }
+        if (!this.firstPerson)
+        {
+            super.renderUserModel(context);
+            return;
+        }
+        ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.form);
+        renderer.ensureAnimator(context.getTransition());
+        PoseStack stack = this.stack;
+        Map<ModelGroup, Boolean> visibility = new LinkedHashMap<>();
+        for (ModelGroup group : this.preview.model.getAllGroups())
+        {
+            visibility.put(group, group.visible);
+        }
+        stack.pushPose();
+        try
+        {
+            float side = this.offHand ? -1F : 1F;
+            /* Vanilla's resting arm frame, independent of the orbit camera. */
+            stack.translate(side * 0.64F, -0.6F, -0.72F);
+            stack.rotate(Axis.YP.rotationDegrees(side * 45F));
+            stack.rotate(Axis.ZP.rotationDegrees(side * 120F));
+            stack.rotate(Axis.XP.rotationDegrees(200F));
+            stack.rotate(Axis.YP.rotationDegrees(side * -135F));
+            stack.translate(side * 0.32F, 0.0F, 0.0F);
+            renderer.renderArm(stack, LightTexture.pack(15, 15), Minecraft.getInstance().player,
+                this.offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        }
+        finally
+        {
+            stack.popPose();
+            visibility.forEach((group, visible) -> group.visible = visible);
+        }
+    }
+
+    void setSettings(ModelSettings settings)
+    {
+        this.settings = settings;
+        this.source = null;
+        this.preview = null;
+        this.form = null;
+        this.dirty = true;
+    }
+
+    void dirty()
+    {
+        this.dirty = true;
+    }
+
+    ModelInstance model()
+    {
+        return this.source;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        /* Vanilla's procedural animator requires a client world, including in UI previews. */
+        this.entity.setWorld(Minecraft.getInstance().level);
+        ModelInstance current = this.settings == null ? null : BBSModClient.getModels().getModel(this.settings.getId());
+        if (current != this.source || this.dirty)
+        {
+            this.source = current;
+            this.dirty = false;
+            this.preview = null;
+            this.form = null;
+            if (current != null)
+            {
+                this.preview = new ModelInstance(current.id, current.model, current.animations, current.texture);
+                this.preview.materialTextures = current.materialTextures;
+                this.preview.materialOwners = current.materialOwners;
+                this.preview.applyConfig(this.settings.toData().asMap());
+                /* Borrow the loaded buffers without taking ownership or forcing a different draw path. */
+                if (!this.preview.onCpu)
+                {
+                    this.preview.getVaos().putAll(current.getVaos());
+                }
+                ModelForm form = new ModelForm();
+                form.model.set(current.id);
+                form.setRenderer(new ModelFormRenderer(form)
+                {
+                    @Override
+                    public ModelInstance getModel()
+                    {
+                        return UIModelSettingsPreview.this.preview;
+                    }
+                });
+                this.form = form;
+            }
+        }
+        /* Model setup can finish on the render thread after the instance was first published. */
+        if (current != null && this.preview != null && !this.preview.onCpu && this.preview.getVaos().size() != current.getVaos().size())
+        {
+            this.preview.getVaos().clear();
+            this.preview.getVaos().putAll(current.getVaos());
+        }
+        super.render(context);
+    }
+}

@@ -3,6 +3,9 @@ package mchorse.bbs_mod.ui.framework.elements.buttons;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 
 import java.util.function.Consumer;
 
@@ -12,6 +15,7 @@ public abstract class UIClickable <T> extends UIElement
 
     protected boolean hover;
     protected boolean pressed;
+    private final UIAnimation hoverAnimation = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
 
     public UIClickable(Consumer<T> callback)
     {
@@ -62,10 +66,17 @@ public abstract class UIClickable <T> extends UIElement
     public void render(UIContext context)
     {
         this.hover = this.area.isInside(context);
+        this.hoverAnimation.setForward(this.hover && this.isEnabled());
+        this.hoverAnimation.update();
 
         this.renderSkin(context);
         super.render(context);
     }
 
     protected abstract void renderSkin(UIContext context);
+
+    protected float getHoverFactor()
+    {
+        return this.hoverAnimation.getValue();
+    }
 }

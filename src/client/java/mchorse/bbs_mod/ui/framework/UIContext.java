@@ -420,7 +420,7 @@ public class UIContext implements IViewportStack
             return false;
         }
 
-        if (!this.contextMenu.hasParent())
+        if (!this.contextMenu.hasParent() || !this.contextMenu.isEnabled())
         {
             this.contextMenu = null;
         }

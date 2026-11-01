@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.textures.browser.BrowserGridLayout;
+import mchorse.bbs_mod.textures.browser.BrowserSelection;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
-import mchorse.bbs_mod.ui.utils.ScrollFade;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -15,25 +18,32 @@ import mchorse.bbs_mod.utils.MathUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/**
- * Center mosaic grid of folder and texture cards with zoom, selection, and navigation.
- */
+/** Folder listing with one geometry model for all views and desktop selection gestures. */
 public class UITextureGrid extends UIScrollView implements IFocusedUIElement
 {
-    public static final int GAP = 6;
-    public static final int PADDING = 6;
+    public static final int GAP = BrowserGridLayout.GAP;
+    public static final int PADDING = BrowserGridLayout.PADDING;
     public static final int MIN_CELL = 48;
     public static final int MAX_CELL = 180;
     public static final int DEFAULT_CELL = 76;
 
     private final UITextureBrowser browser;
+    private final BrowserSelection<Link> selection = new BrowserSelection<>();
+    private final UITextbox rename;
+    private Link renaming;
     private boolean focused;
     private int cellSize = DEFAULT_CELL;
-    private final List<TextureEntry> selected = new ArrayList<>();
-    private final ScrollFade fade = new ScrollFade();
-    private long lastClickTime = 0L;
-    private TextureEntry lastClickedEntry = null;
+    private long lastClickTime;
+    private Link lastClicked;
+    private Link collapseOnRelease;
+    private boolean marquee;
+    private int startX;
+    private int startY;
+    private List<Link> marqueeBase = List.of();
+    private String prefix = "";
+    private long typedAt;
 
     public UITextureGrid(UITextureBrowser browser)
     {
@@ -41,6 +51,43 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         this.scroll.scrollItemSize = 1;
         this.scroll.scrollSpeed = 40;
         this.context(this::buildContextMenu);
+        this.rename = new UITextbox()
+        {
+            @Override
+            public boolean subKeyPressed(UIContext context)
+            {
+                if (this.isFocused() && context.isPressed(InputCodes.KEY_ENTER))
+                {
+                    UITextureGrid.this.commitRename(this.getText());
+                    return true;
+                }
+
+                if (this.isFocused() && context.isPressed(InputCodes.KEY_ESCAPE))
+                {
+                    UITextureGrid.this.cancelRename();
+                    context.focus(UITextureGrid.this);
+                    return true;
+                }
+
+                return super.subKeyPressed(context);
+            }
+
+            @Override
+            public void unfocus(UIContext context)
+            {
+                super.unfocus(context);
+                UITextureGrid.this.cancelRename();
+            }
+        };
+        this.rename.setVisible(false);
+        this.add(this.rename);
+    }
+
+    public BrowserGridLayout geometry()
+    {
+        String mode = this.browser.preferences().mode.get();
+        int width = Math.max(1, this.area.w - (this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0));
+        return new BrowserGridLayout(width, this.cellSize, !mode.equals("mosaic"), mode.equals("details"));
     }
 
     @Override
@@ -59,19 +106,24 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
     public void unfocus(UIContext context)
     {
         this.focused = false;
+        this.marquee = false;
     }
 
     @Override
     public void selectAll(UIContext context)
     {
-        this.selected.clear();
-        this.selected.addAll(this.browser.getEntries());
+        this.restoreSelection(this.links());
     }
 
     @Override
     public void unselect(UIContext context)
     {
         this.clearSelection();
+    }
+
+    private List<Link> links()
+    {
+        return this.browser.getEntries().stream().map(TextureEntry::link).toList();
     }
 
     public int getCellSize()
@@ -86,73 +138,134 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
 
     public List<TextureEntry> getSelected()
     {
-        return this.selected;
+        return this.browser.getEntries().stream().filter(entry -> this.selection.contains(entry.link())).toList();
     }
 
     public boolean isSelected(TextureEntry entry)
     {
-        return this.selected.contains(entry);
+        return this.selection.contains(entry.link());
     }
 
     public void select(TextureEntry entry, boolean multi)
     {
-        if (!multi)
+        if (entry == null)
         {
-            this.selected.clear();
+            this.clearSelection();
+            return;
         }
 
-        if (entry != null && !this.selected.contains(entry))
+        if (multi)
         {
-            this.selected.add(entry);
+            List<Link> selected = new ArrayList<>(this.selection.selected());
+            selected.remove(entry.link());
+            selected.add(entry.link());
+            this.selection.replace(selected);
+        }
+        else
+        {
+            this.selection.replace(List.of(entry.link()));
         }
 
+        this.selectionChanged();
+    }
+
+    public void restoreSelection(List<Link> links)
+    {
+        List<Link> visible = this.links();
+        this.selection.replace(links.stream().filter(visible::contains).toList());
+        this.selectionChanged();
+    }
+
+    private void selectionChanged()
+    {
+        List<TextureEntry> selected = this.getSelected();
         TextureTab tab = this.browser.getCurrentTab();
 
         if (tab != null && !tab.isEditor())
         {
-            tab.setSelected(entry != null ? entry.link() : null);
+            tab.setSelected(selected.isEmpty() ? null : selected.getLast().link());
         }
 
-        if (entry != null && entry.isFile())
-        {
-            this.browser.setInfo(entry.link());
-        }
-        else
-        {
-            this.browser.setInfo(null);
-        }
+        this.browser.info.setSelection(selected);
     }
 
     public void clearSelection()
     {
-        this.selected.clear();
+        this.selection.replace(List.of());
+        this.marquee = false;
+        this.collapseOnRelease = null;
+        this.cancelRename();
+        this.selectionChanged();
+    }
 
-        TextureTab tab = this.browser.getCurrentTab();
+    public void beginRename()
+    {
+        List<TextureEntry> selected = this.getSelected();
 
-        if (tab != null && !tab.isEditor())
+        if (selected.size() != 1 || !TextureFiles.canModify(selected.getFirst().link()) || this.browser.transfers.isBusy())
         {
-            tab.setSelected(null);
+            return;
         }
+
+        TextureEntry entry = selected.getFirst();
+        this.renaming = entry.link();
+        this.rename.setText(entry.name());
+        this.rename.setVisible(true);
+        this.positionRename();
+        this.getContext().focus(this.rename);
+        this.rename.selectAll(this.getContext());
+    }
+
+    public void cancelRename()
+    {
+        this.renaming = null;
+        this.rename.setVisible(false);
+    }
+
+    private void commitRename(String name)
+    {
+        Link from = this.renaming;
+        this.cancelRename();
+        this.getContext().focus(this);
+
+        if (from != null && !name.equals(TextureEntry.of(from).name()))
+        {
+            this.browser.transfers.rename(from, name);
+        }
+    }
+
+    private void positionRename()
+    {
+        int index = this.links().indexOf(this.renaming);
+
+        if (index < 0)
+        {
+            this.cancelRename();
+            return;
+        }
+
+        BrowserGridLayout layout = this.geometry();
+        this.rename.relative(this).xy(layout.x(index), layout.y(index) - (int) this.scroll.getScroll()
+            + (layout.rows() ? 0 : layout.itemHeight() - 22)).w(layout.rows() ? Math.min(240, layout.itemWidth()) : layout.itemWidth()).h(22);
+        this.rename.resize();
     }
 
     @Override
     public boolean subMouseScrolled(UIContext context)
     {
-        if (this.area.isInside(context))
+        if (!this.area.isInside(context))
         {
-            if (Window.isCtrlPressed())
-            {
-                int delta = context.mouseWheel > 0 ? 8 : -8;
-
-                this.setCellSize(this.cellSize + delta);
-
-                return true;
-            }
-
-            return this.scroll.mouseScroll(context);
+            return false;
         }
 
-        return super.subMouseScrolled(context);
+        if (Window.isCtrlPressed())
+        {
+            this.setCellSize(this.cellSize + (context.mouseWheel > 0 ? 8 : -8));
+            this.browser.preferences().cellSize.set(this.cellSize);
+            return true;
+        }
+
+        return this.scroll.mouseScroll(context);
     }
 
     @Override
@@ -163,90 +276,195 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
             return true;
         }
 
-        if (this.area.isInside(context) && context.mouseButton == 0)
+        if (!this.area.isInside(context))
         {
-            TextureEntry clicked = this.getEntryAt(context.mouseX, context.mouseY);
+            return false;
+        }
+
+        TextureEntry clicked = this.getEntryAt(context.mouseX, context.mouseY);
+
+        if (context.mouseButton == 2 && clicked != null && clicked.folder())
+        {
+            this.browser.openTab(clicked.link());
+            return true;
+        }
+
+        if (context.mouseButton != 0)
+        {
+            return super.subMouseClicked(context);
+        }
+
+        if (this.geometry().details() && context.mouseY < this.area.y + this.geometry().header())
+        {
+            TextureGridRenderer.sortHeader(this.browser, context.mouseX - this.area.x, this.geometry().width());
+            return true;
+        }
+
+        context.focus(this);
+        boolean control = Window.isCtrlPressed();
+        boolean shift = Window.isShiftPressed();
+        this.collapseOnRelease = null;
+
+        if (clicked != null)
+        {
             long now = System.currentTimeMillis();
-            boolean doubleClick = clicked != null && clicked == this.lastClickedEntry && (now - this.lastClickTime < 400L);
+            boolean doubleClick = !control && !shift && clicked.link().equals(this.lastClicked) && now - this.lastClickTime < 400L;
+            this.lastClickTime = doubleClick ? 0L : now;
+            this.lastClicked = clicked.link();
 
-            context.focus(this);
-            this.lastClickTime = now;
-            this.lastClickedEntry = clicked;
-
-            if (clicked != null)
+            if (!control && !shift && this.selection.contains(clicked.link()))
             {
-                boolean multi = Window.isShiftPressed() || Window.isCtrlPressed();
-
-                this.select(clicked, multi);
-
-                if (doubleClick)
-                {
-                    this.openEntry(clicked);
-                }
-                else if (clicked.isFile())
-                {
-                    this.browser.pickTexture(clicked.link());
-                }
-
-                return true;
+                this.collapseOnRelease = clicked.link();
             }
             else
             {
-                this.clearSelection();
-                this.browser.setInfo(null);
+                this.selection.select(this.links(), clicked.link(), control, shift);
+                this.selectionChanged();
+            }
 
-                return true;
+            if (doubleClick)
+            {
+                this.openEntry(clicked);
+            }
+            else if (!control && !shift)
+            {
+                this.browser.drag.arm(context, clicked);
+
+                if (clicked.isFile())
+                {
+                    this.browser.pickTexture(clicked.link());
+                }
             }
         }
+        else
+        {
+            this.marqueeBase = control || shift ? this.selection.selected() : List.of();
+            this.selection.replace(this.marqueeBase);
+            this.selectionChanged();
+            this.marquee = true;
+            this.startX = context.mouseX - this.area.x;
+            this.startY = context.mouseY - this.area.y + (int) this.scroll.getScroll();
+        }
 
-        return super.subMouseClicked(context);
+        return true;
     }
 
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (!this.isFocused() || this.browser.isCurrentTabEditor())
+        if (!this.focused || this.browser.isCurrentTabEditor())
         {
-            return super.subKeyPressed(context);
+            return false;
         }
-        List<TextureEntry> entries = this.browser.getEntries();
+
+        List<Link> entries = this.links();
+
         if (entries.isEmpty())
         {
-            return super.subKeyPressed(context);
+            return false;
         }
-        int columns = Math.max(1, (this.area.w - PADDING * 2 - this.scroll.getScrollbarWidth() + GAP) / (this.cellSize + GAP));
-        int current = this.selected.isEmpty() ? 0 : Math.max(0, entries.indexOf(this.selected.getLast()));
-        int delta = 0;
-        if (context.isPressed(InputCodes.KEY_LEFT)) delta = -1;
-        else if (context.isPressed(InputCodes.KEY_RIGHT)) delta = 1;
-        else if (context.isPressed(InputCodes.KEY_UP)) delta = -columns;
-        else if (context.isPressed(InputCodes.KEY_DOWN)) delta = columns;
+
+        int current = entries.indexOf(this.selection.focused());
+        int columns = this.geometry().columns();
+        int target = Math.max(0, current);
+
+        if (context.isPressed(InputCodes.KEY_LEFT)) target = current < 0 ? 0 : current - 1;
+        else if (context.isPressed(InputCodes.KEY_RIGHT)) target = current + 1;
+        else if (context.isPressed(InputCodes.KEY_UP)) target = current < 0 ? 0 : current - columns;
+        else if (context.isPressed(InputCodes.KEY_DOWN)) target = current < 0 ? 0 : current + columns;
+        else if (context.isPressed(InputCodes.KEY_HOME)) target = 0;
+        else if (context.isPressed(InputCodes.KEY_END)) target = entries.size() - 1;
         else if (context.isPressed(InputCodes.KEY_ENTER))
         {
-            this.openEntry(entries.get(current));
+            this.openEntry(this.browser.getEntries().get(target));
             return true;
         }
         else if (context.isPressed(InputCodes.KEY_F2))
         {
-            this.browser.renameSelected();
+            this.beginRename();
             return true;
         }
-        if (delta != 0)
+        else if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
-            int index = Math.max(0, Math.min(entries.size() - 1, current + delta));
-            this.select(entries.get(index), Window.isShiftPressed());
-            int top = PADDING + index / columns * (this.cellSize + GAP);
-            if (top < this.scroll.getScroll()) this.scroll.setScroll(top);
-            else if (top + this.cellSize > this.scroll.getScroll() + this.area.h) this.scroll.setScroll(top + this.cellSize - this.area.h);
+            this.clearSelection();
+            this.browser.drag.cancel();
             return true;
         }
-        return super.subKeyPressed(context);
+        else
+        {
+            return false;
+        }
+
+        target = Math.max(0, Math.min(entries.size() - 1, target));
+        this.selection.select(entries, entries.get(target), Window.isCtrlPressed(), Window.isShiftPressed());
+        this.selectionChanged();
+        this.ensureVisible(target);
+        return true;
+    }
+
+    private void ensureVisible(int index)
+    {
+        BrowserGridLayout layout = this.geometry();
+        int top = layout.y(index);
+
+        if (top < this.scroll.getScroll() + layout.header())
+        {
+            this.scroll.setScroll(top - layout.header());
+        }
+        else if (top + layout.itemHeight() > this.scroll.getScroll() + this.area.h)
+        {
+            this.scroll.setScroll(top + layout.itemHeight() - this.area.h);
+        }
+    }
+
+    @Override
+    public boolean subTextInput(UIContext context)
+    {
+        if (!this.focused || Window.isCtrlPressed() || Window.isAltPressed() || Character.isISOControl(context.getInputCharacter()))
+        {
+            return false;
+        }
+
+        long now = System.currentTimeMillis();
+        String character = String.valueOf(context.getInputCharacter()).toLowerCase(Locale.ROOT);
+        this.prefix = now - this.typedAt > 900L ? character : this.prefix + character;
+        this.typedAt = now;
+        List<TextureEntry> entries = this.browser.getEntries();
+        int start = this.links().indexOf(this.selection.focused());
+
+        for (int offset = 1; offset <= entries.size(); offset++)
+        {
+            int index = Math.floorMod(start + offset, entries.size());
+            TextureEntry entry = entries.get(index);
+
+            if (entry.name().toLowerCase(Locale.ROOT).startsWith(this.prefix))
+            {
+                this.select(entry, false);
+                this.ensureVisible(index);
+                break;
+            }
+        }
+
+        return true;
     }
 
     @Override
     public boolean subMouseReleased(UIContext context)
     {
         this.scroll.mouseReleased(context);
+
+        if (context.mouseButton == 0)
+        {
+            this.marquee = false;
+
+            if (this.collapseOnRelease != null && !this.browser.drag.wasDropped())
+            {
+                this.selection.replace(List.of(this.collapseOnRelease));
+                this.selectionChanged();
+            }
+
+            this.collapseOnRelease = null;
+        }
 
         return super.subMouseReleased(context);
     }
@@ -258,54 +476,20 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
             return;
         }
 
-        if (entry.folder())
-        {
-            this.browser.navigate(entry.link());
-        }
-        else
-        {
-            this.browser.pick(entry.link());
-        }
+        if (entry.folder()) this.browser.navigate(entry.link());
+        else this.browser.pick(entry.link());
     }
 
     public TextureEntry getEntryAt(int mouseX, int mouseY)
     {
-        if (!this.area.isInside(mouseX, mouseY) || (this.scroll.hasScrollbar() && this.scroll.getScrollArea().isInside(mouseX, mouseY)))
+        if (!this.area.isInside(mouseX, mouseY) || (this.scroll.hasScrollbar() && this.scroll.getScrollArea().isInside(mouseX, mouseY))
+            || (this.geometry().details() && mouseY < this.area.y + this.geometry().header()))
         {
             return null;
         }
 
-        List<TextureEntry> entries = this.browser.getEntries();
-        int availableW = Math.max(100, this.area.w - PADDING * 2 - (this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0));
-        int perRow = Math.max(1, (availableW + GAP) / (this.cellSize + GAP));
-
-        int rx = mouseX - this.area.x - PADDING;
-        int ry = mouseY - this.area.y - PADDING + (int) this.scroll.getScroll();
-
-        if (rx < 0 || ry < 0)
-        {
-            return null;
-        }
-
-        int col = rx / (this.cellSize + GAP);
-        int row = ry / (this.cellSize + GAP);
-
-        if (col >= perRow)
-        {
-            return null;
-        }
-
-        int inCellX = rx % (this.cellSize + GAP);
-        int inCellY = ry % (this.cellSize + GAP);
-
-        if (inCellX > this.cellSize || inCellY > this.cellSize)
-        {
-            return null;
-        }
-
-        int index = row * perRow + col;
-
-        return (index >= 0 && index < entries.size()) ? entries.get(index) : null;
+        int index = this.geometry().indexAt(mouseX - this.area.x, mouseY - this.area.y + (int) this.scroll.getScroll(), this.browser.getEntries().size());
+        return index < 0 ? null : this.browser.getEntries().get(index);
     }
 
     private void buildContextMenu(ContextMenuManager menu)
@@ -321,7 +505,7 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
 
         if (entry != null)
         {
-            if (!this.selected.contains(entry))
+            if (!this.selection.contains(entry.link()))
             {
                 this.select(entry, false);
             }
@@ -342,11 +526,13 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
             }
             else
             {
-                menu.action(Icons.COPY, UIKeys.GENERAL_COPY, this.browser::copySelected);
-                menu.action(Icons.CUT, UIKeys.GENERAL_CUT, this.browser::cutSelected);
-                menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, () -> this.browser.duplicateSelected());
                 menu.action(Icons.EDIT, UIKeys.GENERAL_EDIT, () -> this.browser.openInEditor(entry.link()));
+                menu.action(Icons.FOLDER, UIKeys.TEXTURES_BROWSER_REVEAL, () -> this.browser.navigation.reveal(entry.link()));
             }
+
+            menu.action(Icons.COPY, UIKeys.GENERAL_COPY, this.browser::copySelected);
+            menu.action(Icons.CUT, UIKeys.GENERAL_CUT, this.browser::cutSelected);
+            menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.browser::duplicateSelected);
 
             menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () -> this.browser.renameSelected());
             menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () -> this.browser.deleteSelected());
@@ -364,46 +550,92 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         }
     }
 
+    private void updateMarquee(UIContext context)
+    {
+        if (!this.marquee)
+        {
+            return;
+        }
+
+        if (!Window.isMouseButtonPressed(0))
+        {
+            this.marquee = false;
+            return;
+        }
+
+        if (context.mouseY < this.area.y + 12) this.scroll.setScroll(this.scroll.getScroll() - 5D);
+        else if (context.mouseY > this.area.ey() - 12) this.scroll.setScroll(this.scroll.getScroll() + 5D);
+        this.scroll.clamp();
+        int x = context.mouseX - this.area.x;
+        int y = context.mouseY - this.area.y + (int) this.scroll.getScroll();
+        BrowserGridLayout layout = this.geometry();
+        List<Link> next = new ArrayList<>(this.marqueeBase);
+        List<TextureEntry> entries = this.browser.getEntries();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            if (layout.intersects(i, this.startX, this.startY, x, y) && !next.contains(entries.get(i).link()))
+            {
+                next.add(entries.get(i).link());
+            }
+        }
+
+        if (!next.equals(this.selection.selected()))
+        {
+            this.selection.replace(next);
+            this.selectionChanged();
+        }
+
+        context.batcher.box(this.area.x + Math.min(this.startX, x), this.area.y + Math.min(this.startY, y) - (int) this.scroll.getScroll(),
+            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), 0x334488ff);
+        context.batcher.outline(this.area.x + Math.min(this.startX, x), this.area.y + Math.min(this.startY, y) - (int) this.scroll.getScroll(),
+            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), 0xcc88bbff);
+    }
+
     @Override
     public void render(UIContext context)
     {
         List<TextureEntry> entries = this.browser.getEntries();
-        int availableW = Math.max(100, this.area.w - PADDING * 2 - (this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0));
-        int perRow = Math.max(1, (availableW + GAP) / (this.cellSize + GAP));
-        int totalRows = (entries.size() + perRow - 1) / perRow;
-        int totalH = totalRows > 0 ? (PADDING * 2 + totalRows * this.cellSize + (totalRows - 1) * GAP) : 0;
-
-        this.scroll.setSize(totalH);
+        BrowserGridLayout layout = this.geometry();
+        this.scroll.setSize(layout.height(entries.size()));
         this.scroll.clamp();
         this.scroll.drag(context.mouseX, context.mouseY);
-
-        int scrollY = (int) this.scroll.getScroll();
-
+        int offset = (int) this.scroll.getScroll();
         context.batcher.clip(this.area, context);
+        int first = Math.max(0, (offset - layout.header() - PADDING) / layout.stride() * layout.columns());
+        int last = Math.min(entries.size(), first + (this.area.h / layout.stride() + 3) * layout.columns());
 
-        for (int i = 0; i < entries.size(); i++)
+        for (int i = first; i < last; i++)
         {
-            int col = i % perRow;
-            int row = i / perRow;
-            int x = this.area.x + PADDING + col * (this.cellSize + GAP);
-            int y = this.area.y + PADDING + row * (this.cellSize + GAP) - scrollY;
-
-            if (y + this.cellSize < this.area.y || y > this.area.ey())
-            {
-                continue;
-            }
-
             TextureEntry entry = entries.get(i);
-            boolean hover = this.area.isInside(context) && context.mouseX >= x && context.mouseX < x + this.cellSize
-                && context.mouseY >= y && context.mouseY < y + this.cellSize
-                && !(this.scroll.hasScrollbar() && this.scroll.getScrollArea().isInside(context.mouseX, context.mouseY));
-            boolean selected = this.selected.contains(entry);
+            int x = this.area.x + layout.x(i);
+            int y = this.area.y + layout.y(i) - offset;
+            boolean hover = this.area.isInside(context) && entry.equals(this.getEntryAt(context.mouseX, context.mouseY));
 
-            TextureCellRenderer.render(context, entry, x, y, this.cellSize, this.cellSize, hover, selected);
+            if (layout.rows())
+            {
+                TextureGridRenderer.row(this.browser, context, entry, x, y, layout.itemWidth(), hover, this.isSelected(entry), layout.details());
+            }
+            else
+            {
+                TextureCellRenderer.render(context, entry, this.browser.images, x, y, layout.itemWidth(), layout.itemHeight(), hover, this.isSelected(entry));
+            }
+        }
+
+        this.updateMarquee(context);
+
+        if (layout.details())
+        {
+            TextureGridRenderer.header(this.browser, context, this.area.x + PADDING, this.area.y, layout.itemWidth());
+        }
+
+        if (this.rename.isVisible())
+        {
+            this.positionRename();
+            this.rename.render(context);
         }
 
         this.scroll.renderScrollbar(context.batcher);
-
         context.batcher.unclip(context);
     }
 }

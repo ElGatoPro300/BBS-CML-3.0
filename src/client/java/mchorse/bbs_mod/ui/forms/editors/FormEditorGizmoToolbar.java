@@ -13,11 +13,11 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -266,15 +266,6 @@ public class FormEditorGizmoToolbar
 
     private UIIcon createModeButton(Icon icon, GizmoDrawMode mode, IKey tooltip)
     {
-        UIIcon button = new UIIcon(icon, (b) ->
-        {
-            Gizmo.INSTANCE.setMode(mode);
-            UIUtils.playClick();
-        });
-
-        button.tooltip(tooltip, Direction.RIGHT);
-        button.activeBackground(Colors.A50 | Colors.BLUE);
-
-        return button;
+        return UIGizmoToolbar.modeButton(icon, mode, tooltip);
     }
 }

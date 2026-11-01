@@ -6,11 +6,17 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 public abstract class UIContextMenu extends UIElement
 {
+    private final UIAnimation closing = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC, 1F);
+    private boolean removalQueued;
+
     public UIContextMenu()
     {
         super();
@@ -19,6 +25,34 @@ public abstract class UIContextMenu extends UIElement
     }
 
     public abstract boolean isEmpty();
+
+    @Override
+    protected void onAdd(UIElement parent)
+    {
+        this.closing.set(1F);
+        this.removalQueued = false;
+        this.setEnabled(true);
+        super.onAdd(parent);
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        if (!this.hasParent())
+        {
+            return;
+        }
+
+        if (!UIAnimations.isEnabled())
+        {
+            super.removeFromParent();
+        }
+        else
+        {
+            this.closing.backward();
+            this.setEnabled(false);
+        }
+    }
 
     /**
      * Set mouse coordinate
@@ -66,9 +100,31 @@ public abstract class UIContextMenu extends UIElement
         context.batcher.flush();
         DepthConvention.clearDepth();
 
-        this.renderBackground(context);
+        float visibility = this.closing.isForward() ? 1F : this.closing.update();
+        if (this.closing.isClosed() && !this.removalQueued)
+        {
+            this.removalQueued = true;
+            UIElement parent = this.getParent();
+            context.defer(() ->
+            {
+                if (this.getParent() == parent && !this.closing.isForward())
+                {
+                    super.removeFromParent();
+                }
+            });
+        }
 
-        super.render(context);
+        float opacity = context.batcher.getOpacity();
+        context.batcher.setOpacity(opacity * visibility);
+        try
+        {
+            this.renderBackground(context);
+            super.render(context);
+        }
+        finally
+        {
+            context.batcher.setOpacity(opacity);
+        }
     }
 
     protected void renderBackground(UIContext context)

@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -355,8 +356,9 @@ public class UITrackpad extends UIBaseTextbox
     /** Value the slider draws at, which trails the real one just after a jump. */
     private double getGlidedValue()
     {
-        if (this.glideAt == 0L)
+        if (!UIAnimations.isEnabled() || this.glideAt == 0L)
         {
+            this.glideAt = 0L;
             return this.value;
         }
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.textures.browser.BrowserFileOperations;
 import mchorse.bbs_mod.utils.PNGEncoder;
 import mchorse.bbs_mod.utils.resources.ImageFormats;
 import mchorse.bbs_mod.utils.resources.Pixels;
@@ -100,7 +101,7 @@ public class TextureFiles
     {
         File file = file(link);
 
-        if (!canModify(link) || !file.isFile())
+        if (!canModify(link) || (!file.isFile() && !file.isDirectory()))
         {
             return null;
         }
@@ -200,7 +201,7 @@ public class TextureFiles
         File file = file(link);
         File destFolder = file(targetFolder);
 
-        if (file == null || !file.isFile() || isReadOnly(targetFolder))
+        if (file == null || (!file.isFile() && !file.isDirectory()) || isReadOnly(targetFolder))
         {
             return null;
         }
@@ -289,27 +290,7 @@ public class TextureFiles
 
     private static File uniqueCopy(File file)
     {
-        String name = file.getName();
-        String base = name;
-        String ext = "";
-        int dot = name.lastIndexOf('.');
-
-        if (dot != -1)
-        {
-            base = name.substring(0, dot);
-            ext = name.substring(dot);
-        }
-
-        File target = new File(file.getParentFile(), base + COPY_SUFFIX + ext);
-        int i = 2;
-
-        while (target.exists())
-        {
-            target = new File(file.getParentFile(), base + COPY_SUFFIX + "_" + i + ext);
-            i++;
-        }
-
-        return target;
+        return BrowserFileOperations.unique(file.toPath()).toFile();
     }
 
     /** Publish a complete PNG only after encoding succeeds; never truncate the original on failure. */
@@ -484,77 +465,13 @@ public class TextureFiles
 
     private static boolean validName(String name)
     {
-        return name != null && !name.isBlank() && !name.equals(".") && !name.equals("..")
-            && name.chars().noneMatch((c) -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)
-            && !name.endsWith(".") && !name.endsWith(" ");
+        return BrowserFileOperations.validName(name);
     }
 
     private static void transfer(File file, File target, boolean move) throws IOException
     {
-        List<Path> sources = new ArrayList<>();
-        List<Path> targets = new ArrayList<>();
-
-        sources.add(file.toPath());
-        targets.add(target.toPath());
-
-        for (String extension : SIDECARS)
-        {
-            File sidecar = new File(file.getParentFile(), file.getName() + extension);
-
-            if (sidecar.exists())
-            {
-                sources.add(sidecar.toPath());
-                targets.add(new File(target.getParentFile(), target.getName() + extension).toPath());
-            }
-        }
-
-        for (Path destination : targets)
-        {
-            if (Files.exists(destination))
-            {
-                throw new IOException("Texture destination already exists: " + destination);
-            }
-        }
-
-        int completed = 0;
-
-        try
-        {
-            for (; completed < sources.size(); completed++)
-            {
-                if (move)
-                {
-                    Files.move(sources.get(completed), targets.get(completed));
-                }
-                else
-                {
-                    Files.copy(sources.get(completed), targets.get(completed));
-                }
-            }
-        }
-        catch (IOException error)
-        {
-            for (int i = completed - 1; i >= 0; i--)
-            {
-                try
-                {
-                    if (move)
-                    {
-                        Files.move(targets.get(i), sources.get(i));
-                    }
-                    else
-                    {
-                        Files.delete(targets.get(i));
-                    }
-                }
-                catch (IOException rollback)
-                {
-                    error.addSuppressed(rollback);
-                }
-            }
-
-            throw error;
-        }
+        BrowserFileOperations.transfer(BBSMod.getAssetsFolder().toPath(), file.toPath(), target.toPath(),
+            move, false, () -> false, count -> {});
     }
 
     private static boolean deleteSidecars(File file)
