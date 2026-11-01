@@ -115,6 +115,24 @@ public final class TimedHistory<S>
         return !this.entries.isEmpty() && time >= this.firstTime() - EPSILON && time <= this.lastTime() + EPSILON;
     }
 
+    /**
+     * Same as {@link #sample}, but a time after the newest sample by no more than {@code tolerance} gets the newest sample: the
+     * present of a frame that has not recorded yet (the copies are drawn before the original, which records) reads the previous one.
+     */
+    public S sampleOrLatest(double time, IStateBlend<S> blend, double tolerance)
+    {
+        S state = this.sample(time, blend);
+
+        if (state != null || this.entries.isEmpty())
+        {
+            return state;
+        }
+
+        double last = this.lastTime();
+
+        return time > last && time - last <= tolerance ? this.sample(last, blend) : null;
+    }
+
     /** State at {@code time}, interpolated between the two samples around it; {@code null} when not covered. */
     public S sample(double time, IStateBlend<S> blend)
     {

@@ -54,6 +54,8 @@ public final class TrailTiming
             total += age;
         }
 
+        /* A copy that keeps only its position is the form as it is now: what the Trail copies (the modifiers before it) is not delayed */
+        boolean live = instance.livePose();
         int[] positions = new int[trails.size()];
 
         for (int k = 0; k < positions.length; k++)
@@ -67,7 +69,7 @@ public final class TrailTiming
 
             for (int k = 0; k < positions.length && k < ages.size(); k++)
             {
-                if (p < positions[k] || trails.get(k).laterUseCopyTime.get())
+                if (p < positions[k] ? !live : trails.get(k).laterUseCopyTime.get())
                 {
                     shift += ages.get(k);
                 }

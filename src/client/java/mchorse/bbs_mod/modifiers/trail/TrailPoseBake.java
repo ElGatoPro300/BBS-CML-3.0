@@ -70,6 +70,12 @@ public final class TrailPoseBake
         return this.history.sample(time, BakedPose::blend);
     }
 
+    /** The baked pose at {@code time}, or the newest one when {@code time} is the present of a frame that has not recorded yet. */
+    public BakedPose atPresent(double time)
+    {
+        return this.history.sampleOrLatest(time, BakedPose::blend, MAX_GAP);
+    }
+
     /** Drops everything (the form has no Trail any more). */
     public void clear()
     {

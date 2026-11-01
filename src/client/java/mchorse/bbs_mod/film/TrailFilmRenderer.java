@@ -135,7 +135,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, shift, poseShift, propertiesShift, transformShift);
+                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
@@ -194,6 +194,7 @@ public final class TrailFilmRenderer
         double cz,
         boolean relative,
         float now,
+        float lead,
         float shift,
         float poseShift,
         float propertiesShift,
@@ -203,14 +204,16 @@ public final class TrailFilmRenderer
         InstanceDrawState state = CopyRenderer.stateOf(
             trail, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
+        /* The place of the copy is read at its time; its pose, properties and animation at the pose time (the present for a copy that keeps only its position) */
         float time = (float) instance.time();
-        int whole = (int) Math.floor(time);
+        float poseT = (float) instance.poseTime(lead);
+        int whole = (int) Math.floor(poseT);
 
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
-        replay.properties.applyProperties(form, time, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
-        FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
+        replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
+        FilmModifierPlayback.apply(form, replay, poseT, ticks, instance.context());
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);
         TrailCopies.setModifierTicks(form, ticks, instance.context());
@@ -281,13 +284,13 @@ public final class TrailFilmRenderer
         CopyRenderer.applyLocalTransform(stack, state);
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, stack, light, overlay, time - whole)
+            .set(FormRenderType.ENTITY, entity, stack, light, overlay, poseT - whole)
             .camera(context.camera)
             .animationTick(whole);
 
-        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time + poseShift, weights), weights);
-        formContext.mobStates = TrailCopies.mobStatesAt(form, time + poseShift);
-        formContext.stepGroups(copyGroups(form, replay, now, time, poseShift));
+        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, poseT + poseShift, weights, instance.livePose()), weights);
+        formContext.mobStates = TrailCopies.mobStatesAt(form, poseT + poseShift, instance.livePose());
+        formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
 
         try
         {

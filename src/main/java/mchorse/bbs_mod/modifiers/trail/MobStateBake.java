@@ -48,6 +48,12 @@ public final class MobStateBake
         return this.history.sample(time, MobAnimationState::blend);
     }
 
+    /** The state at {@code time}, or the newest one when {@code time} is the present of a frame that has not recorded yet; {@code null} when neither. */
+    public MobAnimationState atPresent(double time)
+    {
+        return this.history.sampleOrLatest(time, MobAnimationState::blend, MAX_GAP);
+    }
+
     /** Drops everything (the form has no Trail any more). */
     public void clear()
     {

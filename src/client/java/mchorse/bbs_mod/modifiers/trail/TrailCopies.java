@@ -356,6 +356,12 @@ public final class TrailCopies
 
     public static Map<Form, MobAnimationState> mobStatesAt(Form root, double time)
     {
+        return mobStatesAt(root, time, false);
+    }
+
+    /** @param present whether {@code time} is the present of the frame (a copy that keeps only its position): the newest recorded state is enough */
+    public static Map<Form, MobAnimationState> mobStatesAt(Form root, double time, boolean present)
+    {
         List<MobFormRenderer> mobs = new ArrayList<>();
         List<Form> forms = new ArrayList<>();
         Map<Form, MobAnimationState> states = null;
@@ -364,7 +370,7 @@ public final class TrailCopies
 
         for (int i = 0; i < mobs.size(); i++)
         {
-            MobAnimationState state = mobs.get(i).stateBake.at(time);
+            MobAnimationState state = present ? mobs.get(i).stateBake.atPresent(time) : mobs.get(i).stateBake.at(time);
 
             if (state == null)
             {
@@ -390,6 +396,12 @@ public final class TrailCopies
      */
     public static Map<Form, BakedPose> bakedAt(Form root, double time, Map<String, Float> weights)
     {
+        return bakedAt(root, time, weights, false);
+    }
+
+    /** @param present whether {@code time} is the present of the frame (a copy that keeps only its position): the newest baked pose is enough */
+    public static Map<Form, BakedPose> bakedAt(Form root, double time, Map<String, Float> weights, boolean present)
+    {
         List<ModelFormRenderer> renderers = new ArrayList<>();
         List<Form> forms = new ArrayList<>();
         Map<Form, BakedPose> baked = null;
@@ -398,7 +410,7 @@ public final class TrailCopies
 
         for (int i = 0; i < renderers.size(); i++)
         {
-            BakedPose pose = renderers.get(i).poseBake.at(time);
+            BakedPose pose = present ? renderers.get(i).poseBake.atPresent(time) : renderers.get(i).poseBake.at(time);
 
             if (pose == null)
             {

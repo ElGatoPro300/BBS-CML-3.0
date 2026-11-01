@@ -5,6 +5,9 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.trail.IStateBlend;
+import mchorse.bbs_mod.modifiers.trail.TimedHistory;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
@@ -13,11 +16,14 @@ import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
+import mchorse.bbs_mod.modifiers.trail.TrailTiming;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
@@ -171,6 +177,43 @@ public class TrailFreezeModeCheck
 
         check(variable != null && variable.isWritable() && variable.enumOptions().equals(TrailFreezeMode.OPTIONS), "freeze_mode is a writable enum of the catalog");
         check(TrailFreezeMode.fromIndex(1) == TrailFreezeMode.POSITION && TrailFreezeMode.fromIndex(9) == TrailFreezeMode.POSITION && TrailFreezeMode.fromIndex(-3) == TrailFreezeMode.FULL, "the index of the mode is clamped");
+
+        /* FP1: a time just after the newest sample reads that sample (the present of a frame that has not recorded yet) */
+        TimedHistory<Double> history = new TimedHistory<>(10D, 4D, 100);
+
+        check(history.sampleOrLatest(1D, (x, y, t) -> x + (y - x) * t, 4D) == null, "no samples: nothing to read");
+
+        history.record(0D, 0D);
+        history.record(1D, 10D);
+        history.record(2D, 20D);
+
+        IStateBlend<Double> blend = (x, y, t) -> x + (y - x) * t;
+
+        check(near(history.sampleOrLatest(1.5D, blend, 4D), 15D), "inside the range it interpolates as before");
+        check(history.sample(2.5D, blend) == null, "after the newest sample the plain lookup finds nothing");
+        check(near(history.sampleOrLatest(2.5D, blend, 4D), 20D), "after the newest sample, within the tolerance, it gives the newest");
+        check(history.sampleOrLatest(9D, blend, 4D) == null, "beyond the tolerance it finds nothing");
+        check(history.sampleOrLatest(-1D, blend, 4D) == null, "before the oldest sample it finds nothing");
+
+        /* FP1: the modifiers before the Trail are not delayed in a copy that keeps only its position */
+        VariablesModifier before = new VariablesModifier();
+        VariablesModifier after = new VariablesModifier();
+        TrailModifier trailModifier = new TrailModifier();
+        List<Modifier> ordered = List.of(before, trailModifier, after);
+        List<TrailModifier> trails = List.of(trailModifier);
+        TrailInstance stamp = TrailPlanner.plan(settings(2, 10D, 0), host(id, true, null), NOW).get(1);
+        TrailInstance liveStamp = TrailPlanner.plan(settings(2, 10D, 1), host(id, true, null), NOW).get(1);
+        Map<Modifier, Float> photo = TrailTiming.modifierTicks(ordered, trails, stamp, NOW);
+        Map<Modifier, Float> presentTicks = TrailTiming.modifierTicks(ordered, trails, liveStamp, NOW);
+
+        check(!photo.containsKey(before) && near(photo.get(after), NOW), "a photograph: what is before the Trail follows the copy, what is after reads the present");
+        check(near(presentTicks.get(before), NOW) && near(presentTicks.get(after), NOW), "keeping only the position: both sides read the present");
+
+        trailModifier.laterUseCopyTime.set(true);
+
+        Map<Modifier, Float> later = TrailTiming.modifierTicks(ordered, trails, liveStamp, NOW);
+
+        check(near(later.get(before), NOW) && !later.containsKey(after), "the toggle of the copy time still leaves what is after the Trail on the time of the copy (the frame's own)");
 
         if (failures > 0)
         {
