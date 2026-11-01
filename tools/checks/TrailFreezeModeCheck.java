@@ -240,7 +240,9 @@ public class TrailFreezeModeCheck
         {
             TrailInstance lagStamp = followStamps.get(k);
 
-            check(lagStamp.livePose() && near(lagStamp.poseLag(), 5D * k) && near(lagStamp.poseTime(NOW), NOW - 5D * k), "follow all: the stamp " + k + " runs the form " + 5 * k + " ticks behind");
+            double age = (NOW % 10D) + (k - 1) * 10D;
+
+            check(lagStamp.livePose() && near(lagStamp.poseLag(), age * 0.5D) && near(lagStamp.poseTime(NOW), NOW - age * 0.5D), "follow all: the stamp " + k + " runs the form " + age * 0.5D + " ticks behind (its age times delay over interval)");
             check(near(lagStamp.time(), NOW - lagStamp.context().getTimeOffset()) && lagStamp.time() < NOW, "follow all: the place of the stamp " + k + " is its snapshot");
         }
 
@@ -253,7 +255,15 @@ public class TrailFreezeModeCheck
         TrailModifier laggedTrail = new TrailModifier();
         Map<Modifier, Float> laggedTicks = TrailTiming.modifierTicks(List.of(laggedBefore, laggedTrail), List.of(laggedTrail), lagged, NOW);
 
-        check(near(laggedTicks.get(laggedBefore), NOW - 10D), "follow all: what is before the Trail runs at the lag of the copy (" + laggedTicks.get(laggedBefore) + ")");
+        check(near(laggedTicks.get(laggedBefore), NOW - lagged.poseLag()), "follow all: what is before the Trail runs at the lag of the copy (" + laggedTicks.get(laggedBefore) + ")");
+
+        /* The lag of a stamp does not jump when a new one is left behind and its index goes up: the same stamp, a moment before and after */
+        TrailInstance beforeLeaving = TrailPlanner.plan(followAll, host(id, true, null), 49.99D).get(1);
+        TrailInstance afterLeaving = TrailPlanner.plan(followAll, host(id, true, null), 50.01D).get(2);
+
+        check(near(beforeLeaving.time(), 40D) && near(afterLeaving.time(), 40D), "follow all: both are the stamp left at tick 40");
+        check(Math.abs(beforeLeaving.poseLag() - afterLeaving.poseLag()) < 0.05D, "follow all: the lag of a stamp is continuous when its index changes (" + beforeLeaving.poseLag() + " -> " + afterLeaving.poseLag() + ")");
+        check(near(TrailPlanner.plan(followAll, host(id, true, null), 50D).get(1).poseLag(), 0D), "follow all: the newest stamp is born at the present"); 
 
         TrailModifier anchored = new TrailModifier();
 

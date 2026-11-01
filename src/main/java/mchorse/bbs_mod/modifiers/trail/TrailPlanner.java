@@ -86,6 +86,30 @@ public final class TrailPlanner
         return frozen ? delay : Math.max(0D, tick - parent.getTimeOffset() - delay - first);
     }
 
+    /**
+     * Ticks a stamp of Follow all runs the form behind the present. It grows with the age of the stamp, in the proportion the delay has to
+     * the interval, instead of being the delay times the index: the index of a stamp goes up by one each time a new one is left behind, and
+     * a lag that followed it would jump by a delay then and the pose of the stamp with it. The newest stamp is born at the present and the
+     * oldest one reaches the lag of its place in the Trail just as it drops out.
+     *
+     * @param now    the present on the axis
+     * @param target the place of the stamp on the axis
+     */
+    private static double liveLag(TrailSettings settings, TrailAxis axis, double notBefore, double tick, double now, double target)
+    {
+        double stamp = settings.stampSpacing();
+        double ratio = stamp > 0D ? settings.followSpacing() / stamp : 1D;
+        double at = now - (now - target) * ratio;
+        double time = axis.timeAt(at, notBefore, tick);
+
+        if (Double.isNaN(time))
+        {
+            time = axis.fallbackTime(at, tick);
+        }
+
+        return Math.max(0D, tick - time);
+    }
+
     private static TrailInstance original(InstanceContext parent, int count, double tick)
     {
         return new TrailInstance(
@@ -218,7 +242,7 @@ public final class TrailPlanner
         return new TrailInstance(
             k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
             frozen && (TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION || TrailAnchor.fromIndex(anchor).isLive()),
-            frozen && TrailAnchor.fromIndex(anchor).isLive() ? Math.max(0D, tick - switchTime) : 0D
+            frozen && TrailAnchor.fromIndex(anchor).isLive() ? liveLag(settings, axis, notBefore, tick, now, target) : 0D
         );
     }
 
