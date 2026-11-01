@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "匯出專案",
     "bbs.ui.film.project.import": "匯入專案",
     "bbs.ui.film.recording": "正在錄製 %s",
+    "bbs.ui.film.recording_no_film": "目前未開啟影片。請開啟或建立影片後再錄製回放。",
+    "bbs.ui.film.recording_no_replay": "尚未選取回放。請在目前開啟的影片中選取或建立回放後再開始錄製。",
     "bbs.ui.film.render_audio": "渲染音頻（從音頻剪輯）",
     "bbs.ui.film.render_audio.error": "音頻剪輯無法渲染！詳情請查看 latest.log...",
     "bbs.ui.film.render_audio.success": "音頻剪輯已渲染！",

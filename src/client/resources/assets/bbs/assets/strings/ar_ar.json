@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "تصدير المشروع",
     "bbs.ui.film.project.import": "استيراد المشروع",
     "bbs.ui.film.recording": "جاري التسجيل %s",
+    "bbs.ui.film.recording_no_film": "لا يوجد فيلم مفتوح. افتح فيلمًا أو أنشئ فيلمًا لتسجيل إعادة.",
+    "bbs.ui.film.recording_no_replay": "لم يتم تحديد إعادة. حدد إعادة أو أنشئ إعادة في الفيلم المفتوح قبل التسجيل.",
     "bbs.ui.film.render_audio": "تحويل الصوت (من مقاطع الصوت)",
     "bbs.ui.film.render_audio.error": "تعذر تحويل مقاطع الصوت! راجع latest.log لمزيد من المعلومات...",
     "bbs.ui.film.render_audio.success": "تم تحويل مقاطع الصوت بنجاح!",

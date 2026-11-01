@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Експортувати проєкт",
     "bbs.ui.film.project.import": "Імпортувати проєкт",
     "bbs.ui.film.recording": "Запис %s",
+    "bbs.ui.film.recording_no_film": "Немає відкритого фільму. Відкрийте або створіть фільм, щоб почати запис.",
+    "bbs.ui.film.recording_no_replay": "Запис не вибрано. Виберіть або створіть запис у відкритому фільмі перед початком зйомки.",
     "bbs.ui.film.render_audio": "Рендер аудіо (з аудіокліпів)",
     "bbs.ui.film.render_audio.error": "Не вдалося зарендерити аудіокліпи! Подивіться latest.log для отримання додаткової інформації...",
     "bbs.ui.film.render_audio.success": "Аудіо кліпи були успішно зарендерено!",
