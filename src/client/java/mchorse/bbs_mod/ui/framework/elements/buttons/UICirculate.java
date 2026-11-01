@@ -129,11 +129,8 @@ public class UICirculate extends UIClickable<UICirculate>
         int color1 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
         int color2 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.secondaryColor.get());
 
-        if (this.hover)
-        {
-            color1 = Colors.mulRGB(color1, 0.85F);
-            color2 = Colors.mulRGB(color2, 0.85F);
-        }
+        color1 = Colors.mulRGB(color1, 1F - 0.15F * this.getHoverFactor());
+        color2 = Colors.mulRGB(color2, 1F - 0.15F * this.getHoverFactor());
 
         context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), color1, color2);
 
@@ -142,7 +139,7 @@ public class UICirculate extends UIClickable<UICirculate>
         int x = this.area.mx(font.getWidth(label));
         int y = this.area.my(font.getHeight());
 
-        context.batcher.textShadow(label, x, y, Colors.mulRGB(Colors.WHITE, this.hover ? 0.9F : 1F));
+        context.batcher.textShadow(label, x, y, Colors.mulRGB(Colors.WHITE, 1F - 0.1F * this.getHoverFactor()));
 
         this.renderLockedArea(context);
     }

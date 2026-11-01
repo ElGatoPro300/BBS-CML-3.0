@@ -13,6 +13,7 @@ import java.util.List;
 public class UIOverlay extends UIElement
 {
     private int background = Colors.A50;
+    private boolean closed;
 
     public static UIOverlay addOverlay(UIContext context, UIOverlayPanel panel)
     {
@@ -133,6 +134,12 @@ public class UIOverlay extends UIElement
 
     public void closeItself()
     {
+        if (this.closed)
+        {
+            return;
+        }
+
+        this.closed = true;
         this.removeFromParent();
         UIUtils.playClick();
 
@@ -175,7 +182,13 @@ public class UIOverlay extends UIElement
 
         if (Colors.getA(this.background) > 0F)
         {
-            this.area.render(context.batcher, this.background);
+            float visibility = 1F;
+            for (UIOverlayPanel panel : this.getChildren(UIOverlayPanel.class))
+            {
+                visibility = Math.min(visibility, panel.getCloseVisibility());
+            }
+
+            this.area.render(context.batcher, Colors.setA(this.background, Colors.getA(this.background) * visibility));
         }
 
         super.render(context);

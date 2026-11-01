@@ -284,6 +284,16 @@ public class Batcher2D
         return this.context.pose();
     }
 
+    public float getOpacity()
+    {
+        return this.opacity;
+    }
+
+    public void setOpacity(float opacity)
+    {
+        this.opacity = Math.max(0F, Math.min(1F, opacity));
+    }
+
     /* Screen space clipping */
 
     public void clip(Area area, UIContext context)
