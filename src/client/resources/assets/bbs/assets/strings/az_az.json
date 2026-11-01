@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Layihəni ixrac et",
     "bbs.ui.film.project.import": "Layihəni idxal et",
     "bbs.ui.film.recording": "Qeyd %s",
+    "bbs.ui.film.recording_no_film": "Açıq film yoxdur. Təkrar yazmaq üçün film açın və ya yaradın.",
+    "bbs.ui.film.recording_no_replay": "Təkrar seçilməyib. Yazmağa başlamazdan əvvəl açıq filmdə təkrar seçin və ya yaradın.",
     "bbs.ui.film.render_audio": "Səsi işlə (səs parçalarından)",
     "bbs.ui.film.render_audio.error": "Səs klipləri işlənə bilmədi! Daha çox məlumat üçün latest.log faylına baxın...",
     "bbs.ui.film.render_audio.success": "Səs klipləri uğurla işləndi!",
