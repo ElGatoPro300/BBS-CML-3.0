@@ -30,6 +30,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailTiming;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -234,7 +235,7 @@ public final class TrailFilmRenderer
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
         {
             /* Frozen pose, but it travels with the form (and turns with it for follow all). */
-            present.follow(entity, instance.getAnchor() == TrailAnchor.FOLLOW_ALL);
+            present.follow(entity, instance.getAnchor() == TrailAnchor.FOLLOW_ALL, context.transition);
         }
 
         double x = entity.getX() + state.translateX();
@@ -330,23 +331,38 @@ public final class TrailFilmRenderer
             );
         }
 
-        void follow(IEntity entity, boolean rotation)
+        /**
+         * Puts the entity where the form is drawn: the interpolation between the previous tick and the current one, like the original
+         * (the current tick alone would put a copy that follows the form up to one tick ahead of it).
+         *
+         * @param transition the partial tick the original is drawn at
+         */
+        void follow(IEntity entity, boolean rotation, float transition)
         {
-            entity.setPosition(this.x, this.y, this.z);
-            entity.setPrevX(this.x);
-            entity.setPrevY(this.y);
-            entity.setPrevZ(this.z);
+            double x = Lerps.lerp(this.prevX, this.x, transition);
+            double y = Lerps.lerp(this.prevY, this.y, transition);
+            double z = Lerps.lerp(this.prevZ, this.z, transition);
+
+            entity.setPosition(x, y, z);
+            entity.setPrevX(x);
+            entity.setPrevY(y);
+            entity.setPrevZ(z);
 
             if (rotation)
             {
-                entity.setYaw(this.yaw);
-                entity.setPitch(this.pitch);
-                entity.setHeadYaw(this.headYaw);
-                entity.setBodyYaw(this.bodyYaw);
-                entity.setPrevYaw(this.yaw);
-                entity.setPrevPitch(this.pitch);
-                entity.setPrevHeadYaw(this.headYaw);
-                entity.setPrevBodyYaw(this.bodyYaw);
+                float yaw = Lerps.lerp(this.prevYaw, this.yaw, transition);
+                float pitch = Lerps.lerp(this.prevPitch, this.pitch, transition);
+                float headYaw = Lerps.lerp(this.prevHeadYaw, this.headYaw, transition);
+                float bodyYaw = Lerps.lerp(this.prevBodyYaw, this.bodyYaw, transition);
+
+                entity.setYaw(yaw);
+                entity.setPitch(pitch);
+                entity.setHeadYaw(headYaw);
+                entity.setBodyYaw(bodyYaw);
+                entity.setPrevYaw(yaw);
+                entity.setPrevPitch(pitch);
+                entity.setPrevHeadYaw(headYaw);
+                entity.setPrevBodyYaw(bodyYaw);
             }
         }
 
