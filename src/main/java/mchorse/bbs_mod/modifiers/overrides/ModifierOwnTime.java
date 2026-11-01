@@ -32,7 +32,7 @@ public final class ModifierOwnTime
      */
     public static float resolve(ModifierOverrides overrides, String instanceId, float defaultTick)
     {
-        if (overrides == null || instanceId == null || !overrides.has(instanceId, ID))
+        if (overrides == null || instanceId == null || !overrides.hasId(ID) || !overrides.has(instanceId, ID))
         {
             return defaultTick;
         }

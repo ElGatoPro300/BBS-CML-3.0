@@ -33,6 +33,8 @@ public final class ModifierOverrides
     private final Map<String, List<SetEntry>> sets = new HashMap<>();
     private final Map<String, String> links = new HashMap<>();
     private final Set<String> stopped = new HashSet<>();
+    /* The ids that have an entry for some owner: a lookup by id that misses allocates nothing */
+    private final Set<String> usedIds = new HashSet<>();
 
     public static String key(String owner, String id)
     {
@@ -52,6 +54,7 @@ public final class ModifierOverrides
         }
 
         this.entries.computeIfAbsent(key, (k) -> new ArrayList<>()).add(new Entry(op, value));
+        this.usedIds.add(id);
 
         return true;
     }
@@ -204,6 +207,12 @@ public final class ModifierOverrides
         return this.entries.containsKey(key(owner, id));
     }
 
+    /** Whether some owner has a numeric entry for {@code id}: a cheap test before {@link #has} on a hot path. */
+    public boolean hasId(String id)
+    {
+        return this.usedIds.contains(id);
+    }
+
     public boolean isEmpty()
     {
         return this.entries.isEmpty() && this.sets.isEmpty() && this.links.isEmpty();
@@ -215,6 +224,7 @@ public final class ModifierOverrides
         this.sets.clear();
         this.links.clear();
         this.stopped.clear();
+        this.usedIds.clear();
     }
 
     /** Applies the target's overrides, in order, to {@code base}. */

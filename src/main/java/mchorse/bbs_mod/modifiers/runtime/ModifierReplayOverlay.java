@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -496,13 +497,16 @@ public final class ModifierReplayOverlay
             {
                 float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
 
+                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
+                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
+
                 /* The modifiers after a Step read the stepped time of the form */
                 if (steps)
                 {
                     own = StepTimeline.formTime(stack, modifier, context, maps, own);
                 }
 
-                effect.overlayFormProperties(form, ticks == null && !steps ? env : env.withTick(own));
+                effect.overlayFormProperties(form, own == tick ? env : env.withTick(own));
             }
         }
     }
@@ -817,13 +821,16 @@ public final class ModifierReplayOverlay
             {
                 float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
 
+                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
+                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
+
                 /* The modifiers after a Step read the stepped time of that channel */
                 if (steps)
                 {
                     own = StepTimeline.channelTime(stack, modifier, context, maps, trackId, own);
                 }
 
-                total[0] += (float) effect.replayTrackDelta(trackId, ticks == null && !steps ? env : env.withTick(own));
+                total[0] += (float) effect.replayTrackDelta(trackId, own == tick ? env : env.withTick(own));
             }
         }
     }

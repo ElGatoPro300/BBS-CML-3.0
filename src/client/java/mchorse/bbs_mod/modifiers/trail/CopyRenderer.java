@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -101,7 +102,10 @@ public final class CopyRenderer
                 ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
             }
 
-            effect.applyToCopy(state, env.withTick(ticks.getOrDefault(ordered.get(i), copyTime)));
+            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */
+            float at = ModifierOwnTime.resolveHost(maps, ordered.get(i).instanceId.get(), ticks.getOrDefault(ordered.get(i), copyTime));
+
+            effect.applyToCopy(state, env.withTick(at));
         }
 
         return state;

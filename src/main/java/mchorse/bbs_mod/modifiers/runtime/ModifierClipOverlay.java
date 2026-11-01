@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
@@ -249,10 +250,13 @@ public final class ModifierClipOverlay
         {
             if (modifier instanceof IChannelModifier effect)
             {
+                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
+                float at = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), filmTick);
+
                 /* The modifiers after a Step read the stepped time of that clip track */
                 ModifierEnv own = steps
-                    ? env.withTick(StepTimeline.clipTime(ordered, modifier, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, filmTick))
-                    : env;
+                    ? env.withTick(StepTimeline.clipTime(ordered, modifier, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, at))
+                    : at == filmTick ? env : env.withTick(at);
 
                 total += (float) effect.clipTrackDelta(clipUid, trackId, own);
             }

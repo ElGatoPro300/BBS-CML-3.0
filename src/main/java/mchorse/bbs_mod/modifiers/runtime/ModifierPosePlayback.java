@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -305,6 +306,9 @@ public final class ModifierPosePlayback
             }
 
             float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
+
+            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
+            tick = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), tick);
 
             /* The modifiers after a Step read the stepped time of the form */
             if (order != null)
