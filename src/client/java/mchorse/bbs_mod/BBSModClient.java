@@ -84,6 +84,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.VideoRecorder;
@@ -661,6 +662,7 @@ public class BBSModClient implements ClientModInitializer
             }
 
             cameraController.update();
+            films.updateRecordingNotices();
 
             if (videos != null)
             {
@@ -1161,34 +1163,25 @@ public class BBSModClient implements ClientModInitializer
 
     private void keyRecordReplay()
     {
-        UIDashboard dashboard = getDashboard();
-        UIFilmPanel panel = dashboard.getPanel(UIFilmPanel.class);
+        UIDashboard dashboard = getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+        Film film = panel == null ? null : panel.getData();
+        Recorder recorder = getFilms().getRecorder();
 
-        if (panel != null && panel.getData() != null)
+        if (recorder != null)
         {
-            Recorder recorder = getFilms().getRecorder();
-
-            if (recorder != null)
+            recorder = getFilms().stopRecording();
+            if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
             {
-                recorder = BBSModClient.getFilms().stopRecording();
-
-                if (recorder == null || recorder.hasNotStarted() || panel.getData() == null)
-                {
-                    return;
-                }
-
-                panel.applyRecordedKeyframes(recorder, panel.getData());
+                panel.applyRecordedKeyframes(recorder, film);
             }
-            else
-            {
-                Replay replay = panel.replayEditor.getReplay();
-                int index = panel.getData().replays.getList().indexOf(replay);
+            return;
+        }
 
-                if (index >= 0)
-                {
-                    getFilms().startRecording(panel.getData(), index, 0);
-                }
-            }
+        Replay replay = film == null ? null : panel.replayEditor.getReplay();
+        if (getFilms().canRecord(film, replay))
+        {
+            getFilms().startRecording(film, CollectionUtils.getIndex(film.replays.getList(), replay), 0);
         }
     }
 

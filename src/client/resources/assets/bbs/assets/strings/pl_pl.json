@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Eksportuj projekt",
     "bbs.ui.film.project.import": "Importuj projekt",
     "bbs.ui.film.recording": "Nagranie %s",
+    "bbs.ui.film.recording_no_film": "Żaden film nie jest otwarty. Otwórz lub utwórz film, aby nagrać powtórkę.",
+    "bbs.ui.film.recording_no_replay": "Nie wybrano powtórki. Przed nagrywaniem wybierz lub utwórz powtórkę w otwartym filmie.",
     "bbs.ui.film.render_audio": "Renderuj dźwięk (z klipów dźwięku)",
     "bbs.ui.film.render_audio.error": "Nie można wyrenderować klipów dźwięku! Więcej informacji można znaleźć w pliku latest.log...",
     "bbs.ui.film.render_audio.success": "Klipy audio zostały pomyślnie wyrenderowane!",

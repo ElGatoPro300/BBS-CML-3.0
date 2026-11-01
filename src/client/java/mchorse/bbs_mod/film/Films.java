@@ -42,6 +42,7 @@ public class Films
 {
     private List<BaseFilmController> controllers = new ArrayList<BaseFilmController>();
     private Recorder recorder;
+    private final ReplayRecordingGuard recordingGuard = new ReplayRecordingGuard();
 
     /**
      * When set, video recording is stopped automatically when the film with this id finishes playback.
@@ -173,6 +174,13 @@ public class Films
 
     public void startRecording(Film film, int replayId, int tick)
     {
+        Replay replay = film == null ? null : CollectionUtils.getSafe(film.replays.getList(), replayId);
+
+        if (!this.canRecord(film, replay) || MinecraftClient.getInstance().player == null)
+        {
+            return;
+        }
+
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
@@ -181,8 +189,6 @@ public class Films
         {
             ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true);
         }
-
-        Replay replay = CollectionUtils.getSafe(film.replays.getList(), replayId);
 
         if (replay != null)
         {
@@ -212,6 +218,16 @@ public class Films
         }
 
         return recorder;
+    }
+
+    public boolean canRecord(Film film, Replay replay)
+    {
+        return this.recordingGuard.canRecord(film, replay);
+    }
+
+    public void updateRecordingNotices()
+    {
+        this.recordingGuard.update();
     }
 
     public void add(BaseFilmController controller)
@@ -340,6 +356,7 @@ public class Films
 
     public void renderHud(Batcher2D batcher2D, float tickDelta)
     {
+        this.recordingGuard.render(batcher2D, MinecraftClient.getInstance().getWindow().getScaledWidth(), tickDelta);
         Recorder recorder = BBSModClient.getFilms().getRecorder();
 
         if (recorder != null && BBSSettings.recordingOverlays.get())
@@ -391,6 +408,7 @@ public class Films
 
     public void reset()
     {
+        this.recordingGuard.reset();
         controllers.clear();
 
         recorder = null;

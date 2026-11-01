@@ -124,7 +124,10 @@ public final class FramebufferOutlineClientCheck implements BBSAddonMod
                 FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new MatrixStack(), 0xF000F0, OverlayTexture.DEFAULT_UV, 0F);
                 context.ui = !world;
                 context.stack.translate(0.25F, 0F, 0F);
+                int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
                 FormUtilsClient.render(form, context);
+                require(!GL11.glIsEnabled(GL11.GL_CULL_FACE), "Framebuffer draw leaked face culling");
+                require(GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) == cullFace, "Framebuffer draw changed the culled face");
             }
             if (world)
             {

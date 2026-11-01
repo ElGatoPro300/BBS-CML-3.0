@@ -208,8 +208,30 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             ? PICK_COMPOSITE
             : COMPOSITE;
 
-        this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
-            context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.ui, context.isPicking());
+        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        try
+        {
+            if (context.ui)
+            {
+                /* Coincident faces have opposite normals; only the visible face may shade the preview. */
+                GL11.glCullFace(GL11.GL_BACK);
+                GlStateManager._enableCull();
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
+                context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.ui, context.isPicking());
+        }
+        finally
+        {
+            GL11.glCullFace(cullFace);
+
+            if (!culling)
+            {
+                GlStateManager._disableCull();
+            }
+        }
     }
 
     private void renderModel(Texture texture, VertexFormat format, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)

@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "ส่งออกโปรเจกต์",
     "bbs.ui.film.project.import": "นำเข้าโปรเจกต์",
     "bbs.ui.film.recording": "บันทึก %s",
+    "bbs.ui.film.recording_no_film": "ยังไม่ได้เปิดภาพยนตร์ เปิดหรือสร้างภาพยนตร์เพื่อบันทึกรีเพลย์",
+    "bbs.ui.film.recording_no_replay": "ยังไม่ได้เลือกรีเพลย์ เลือกหรือสร้างรีเพลย์ในภาพยนตร์ที่เปิดอยู่ก่อนเริ่มบันทึก",
     "bbs.ui.film.render_audio": "เรนเดอร์เสียง (จากคลิปเสียง)",
     "bbs.ui.film.render_audio.error": "ไม่สามารถเรนเดอร์คลิปเสียงได้! ดูข้อมูลเพิ่มเติมได้ที่ latest.log...",
     "bbs.ui.film.render_audio.success": "คลิปเสียงถูกเรนเดอร์สำเร็จแล้ว!",

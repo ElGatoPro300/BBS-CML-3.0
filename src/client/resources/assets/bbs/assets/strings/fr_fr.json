@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Exporter le projet",
     "bbs.ui.film.project.import": "Importer le projet",
     "bbs.ui.film.recording": "Enregistrement %s",
+    "bbs.ui.film.recording_no_film": "Aucun film n’est ouvert. Ouvrez ou créez un film pour enregistrer une relecture.",
+    "bbs.ui.film.recording_no_replay": "Aucune relecture n’est sélectionnée. Sélectionnez ou créez une relecture dans le film ouvert avant d’enregistrer.",
     "bbs.ui.film.render_audio": "Rendu l'audio (des clips audio)",
     "bbs.ui.film.render_audio.error": "Le clip audio n'a pas pu être rendu! Regardez le latest.log (.minecraft/logs) pour plus d'informations...",
     "bbs.ui.film.render_audio.success": "Les plans audio ont parfaitement été rendus!",

@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Xuất dự án",
     "bbs.ui.film.project.import": "Nhập dự án",
     "bbs.ui.film.recording": "Đang ghi %s",
+    "bbs.ui.film.recording_no_film": "Chưa mở phim nào. Hãy mở hoặc tạo phim để ghi bản phát lại.",
+    "bbs.ui.film.recording_no_replay": "Chưa chọn bản phát lại. Hãy chọn hoặc tạo bản phát lại trong phim đang mở trước khi ghi.",
     "bbs.ui.film.render_audio": "Xuất âm thanh (từ các clip âm thanh)",
     "bbs.ui.film.render_audio.error": "Các clip âm thanh không thể được xuất! Xem latest.log để biết thêm thông tin...",
     "bbs.ui.film.render_audio.success": "Các clip âm thanh đã được xuất thành công!",

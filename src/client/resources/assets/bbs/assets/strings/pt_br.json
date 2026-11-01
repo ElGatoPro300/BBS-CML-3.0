@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Exportar projeto",
     "bbs.ui.film.project.import": "Importar projeto",
     "bbs.ui.film.recording": "Gravando %s",
+    "bbs.ui.film.recording_no_film": "Nenhum filme está aberto. Abra ou crie um filme para gravar uma reprodução.",
+    "bbs.ui.film.recording_no_replay": "Nenhuma reprodução está selecionada. Selecione ou crie uma reprodução no filme aberto antes de gravar.",
     "bbs.ui.film.render_audio": "Rederizar áudio (a partir dos clipes de áudio)",
     "bbs.ui.film.render_audio.error": "Não foi possível renderizar os clipes de áudio! Veja o latest.log para mais informações...",
     "bbs.ui.film.render_audio.success": "Os clipes de áudio foram renderizados com sucesso!",
