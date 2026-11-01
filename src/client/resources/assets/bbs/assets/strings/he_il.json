@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "ייצוא פרויקט",
     "bbs.ui.film.project.import": "ייבוא פרויקט",
     "bbs.ui.film.recording": "מקליט %s",
+    "bbs.ui.film.recording_no_film": "אין סרט פתוח. יש לפתוח או ליצור סרט כדי להקליט שחזור.",
+    "bbs.ui.film.recording_no_replay": "לא נבחר שחזור. יש לבחור או ליצור שחזור בסרט הפתוח לפני ההקלטה.",
     "bbs.ui.film.render_audio": "עיבוד אודיו (מקטעי אודיו)",
     "bbs.ui.film.render_audio.error": "לא ניתן היה לעבד קטעי אודיו! עיין ב- latest.log למידע נוסף...",
     "bbs.ui.film.render_audio.success": "קטעי האודיו טופחו בהצלחה!",

@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Projekt exportieren",
     "bbs.ui.film.project.import": "Projekt importieren",
     "bbs.ui.film.recording": "Nehme %s auf",
+    "bbs.ui.film.recording_no_film": "Kein Film geöffnet. Öffne oder erstelle einen Film, um eine Aufnahme zu starten.",
+    "bbs.ui.film.recording_no_replay": "Keine Aufnahme ausgewählt. Wähle oder erstelle im geöffneten Film eine Aufnahme, bevor du die Aufzeichnung startest.",
     "bbs.ui.film.render_audio": "Audio rendern (von Audio Clips)",
     "bbs.ui.film.render_audio.error": "Audio Clips konnten nicht gerendert werden! Siehe latest.log für mehr Informationen...",
     "bbs.ui.film.render_audio.success": "Die Audio Clips wurden erfolgreich gerendert!",

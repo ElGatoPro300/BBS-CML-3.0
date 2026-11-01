@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Export project",
     "bbs.ui.film.project.import": "Import project",
     "bbs.ui.film.recording": "Recording %s",
+    "bbs.ui.film.recording_no_film": "No film is open. Open or create a film to record a replay.",
+    "bbs.ui.film.recording_no_replay": "No replay is selected. Select or create a replay in the open film before recording.",
     "bbs.ui.film.render_audio": "Render audio (from audio clips)",
     "bbs.ui.film.render_audio.error": "Audio clips couldn't be rendered! See the latest.log for more information...",
     "bbs.ui.film.render_audio.success": "The audio clips were successfully rendered!",

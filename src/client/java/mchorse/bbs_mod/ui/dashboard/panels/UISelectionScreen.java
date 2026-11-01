@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudHost;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionHomeLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionListingView;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionProjectCatalog;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -53,7 +54,10 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     private final SelectionCardChrome chrome = new SelectionCardChrome();
     private final SelectionBannerHost bannerHost = new SelectionBannerHost();
     private final SelectionListingView listing;
+    private final SelectionProjectCatalog catalog = new SelectionProjectCatalog();
     private final UIPriorityNotice notice;
+    private boolean catalogReady;
+    private long catalogGeneration;
 
     /** Type of every entry that exists, rebuilt with each listing. */
     private Map<String, ContentType> typeByPath = new HashMap<>();
@@ -161,35 +165,34 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public void refresh()
     {
-        List<ContentType> types = this.getTypes();
-        Map<String, ContentType> owners = new HashMap<>();
-        int[] remaining = {types.size()};
+        this.catalogReady = false;
+        this.catalogGeneration++;
+        this.catalog.request();
+    }
 
-        for (ContentType type : types)
+    @Override
+    public void render(UIContext context)
+    {
+        long generation = this.catalogGeneration;
+        this.catalog.update(this.getTypes(), owners -> context.defer(() ->
         {
-            UIDataUtils.requestNames(type, (names) ->
+            if (generation != this.catalogGeneration)
             {
-                for (String name : names)
-                {
-                    /* Folders come back with a trailing slash and are nothing to open */
-                    if (!name.endsWith("/"))
-                    {
-                        owners.putIfAbsent(name, type);
-                    }
-                }
+                return;
+            }
 
-                remaining[0] -= 1;
+            this.typeByPath = owners;
+            this.known.clear();
+            this.known.addAll(owners.keySet());
+            this.fillRecent();
+            this.catalogReady = true;
+        }), exception -> context.defer(() ->
+        {
+            exception.printStackTrace();
+            context.notifyError(UIKeys.GENERAL_ERROR);
+        }));
 
-                if (remaining[0] <= 0)
-                {
-                    this.typeByPath = owners;
-
-                    this.known.clear();
-                    this.known.addAll(owners.keySet());
-                    this.fillRecent();
-                }
-            });
-        }
+        super.render(context);
     }
 
     /** The trail, newest first, minus anything that is no longer there to open. */
@@ -291,12 +294,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
             this.notice.dismiss();
         }
 
-        if (visible)
+        if (visible && !wasVisible)
         {
-            if (!wasVisible)
-            {
-                this.listing.resetFilters();
-            }
+            this.listing.resetFilters();
             this.refresh();
         }
     }
@@ -331,12 +331,29 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public void addTyped(ContentType type)
     {
-        this.crud.addTyped(type);
+        this.withKnownNames(type, () -> this.crud.addTyped(type));
     }
 
     public void addTyped(ContentType type, DataPath folder)
     {
-        this.crud.addTyped(type, folder);
+        this.withKnownNames(type, () -> this.crud.addTyped(type, folder));
+    }
+
+    private void withKnownNames(ContentType type, Runnable action)
+    {
+        if (this.catalogReady)
+        {
+            action.run();
+            return;
+        }
+
+        /* Open Asset can create while Home is hidden and its full catalog is pending.
+         * Only the target repository's names are needed to avoid overwriting a project. */
+        UIDataUtils.requestNames(type, names ->
+        {
+            this.known.addAll(names);
+            action.run();
+        });
     }
 
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
@@ -388,7 +405,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
     private boolean canEditSelected()
     {
-        return this.listing.snapshotSelected().stream().allMatch(path ->
+        return this.catalogReady && this.listing.snapshotSelected().stream().allMatch(path ->
         {
             ContentType type = this.typeOf(path.toString());
             return type != null && type.canCreate();
@@ -431,13 +448,19 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public void paste(ContentType type, MapType data)
     {
-        this.crud.paste(type, data);
+        this.withKnownNames(type, () -> this.crud.paste(type, data));
+    }
+
+    @Override
+    public boolean canCreate()
+    {
+        return this.catalogReady;
     }
 
     @Override
     public void addData()
     {
-        this.crud.addData();
+        this.withKnownNames(this.panel.getType(), this.crud::addData);
     }
 
     @Override

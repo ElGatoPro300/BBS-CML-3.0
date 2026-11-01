@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Ekspor proyek",
     "bbs.ui.film.project.import": "Impor proyek",
     "bbs.ui.film.recording": "Merekam %s",
+    "bbs.ui.film.recording_no_film": "Tidak ada film yang terbuka. Buka atau buat film untuk merekam tayangan ulang.",
+    "bbs.ui.film.recording_no_replay": "Tidak ada tayangan ulang yang dipilih. Pilih atau buat tayangan ulang dalam film yang terbuka sebelum merekam.",
     "bbs.ui.film.render_audio": "Render audio (dari klip audio)",
     "bbs.ui.film.render_audio.error": "Klip audio tidak dapat dirender! Lihat latest.log untuk informasi lebih lanjut...",
     "bbs.ui.film.render_audio.success": "Klip audio berhasil dirender!",
