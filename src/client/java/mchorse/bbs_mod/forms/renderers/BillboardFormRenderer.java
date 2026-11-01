@@ -37,6 +37,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
@@ -101,7 +102,34 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
-        this.renderModel(format, pipeline, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui, context.isPicking());
+        boolean inventory = context.type == FormRenderType.ITEM_INVENTORY;
+        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+
+        try
+        {
+            if (inventory)
+            {
+                /* Iris can leave culling disabled: the opposite normal of the coincident back face would darken the icon. */
+                GL11.glCullFace(GL11.GL_BACK);
+                GlStateManager._enableCull();
+            }
+
+            this.renderModel(format, pipeline, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui || inventory, context.isPicking());
+        }
+        finally
+        {
+            GL11.glCullFace(cullFace);
+
+            if (culling)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
+        }
     }
 
     private void renderModel(VertexFormat format, RenderPipeline pipeline, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
