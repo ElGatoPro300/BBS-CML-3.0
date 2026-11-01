@@ -203,6 +203,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         });
         this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
         this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
+        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION);
         this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
 
         this.freezeMode = new UICirculate((b) ->

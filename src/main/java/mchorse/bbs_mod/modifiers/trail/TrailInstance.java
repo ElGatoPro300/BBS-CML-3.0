@@ -17,8 +17,10 @@ import java.util.List;
  * @param limbs    per-bone transform changes of the copy ({@link TrailLimbDeltas#NONE} for none)
  * @param rotation rotation and pivot of the copy ({@link TrailRotation#NONE} for none)
  * @param ages    ticks each Trail of the nesting (outermost first) moved this instance back; empty for a single Trail
- * @param livePose a frozen copy that keeps only its position ({@link TrailFreezeMode#POSITION}): its pose, procedural animation and
- *                properties are read at the present, see {@link #poseTime(double)}
+ * @param livePose a frozen copy whose pose, procedural animation and properties run instead of staying at the instant it was left
+ *                ({@link TrailFreezeMode#POSITION}, or the anchor {@link TrailAnchor#FOLLOW_ALL}): see {@link #poseTime(double)}
+ * @param poseLag ticks the live pose runs behind the present: 0 for a copy that keeps only its position, the lag of a copy that follows the
+ *                form for Follow all; not used when the pose is not live
  */
 public record TrailInstance(
     int index,
@@ -38,7 +40,8 @@ public record TrailInstance(
     List<Double> ages,
     TrailRotation rotation,
     TrailLimbDeltas limbs,
-    boolean livePose
+    boolean livePose,
+    double poseLag
 )
 {
     public TrailInstance(
@@ -125,7 +128,7 @@ public record TrailInstance(
         TrailLimbDeltas limbs
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, false);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, false, 0D);
     }
 
     /**
@@ -136,7 +139,7 @@ public record TrailInstance(
      */
     public double poseTime(double present)
     {
-        return this.livePose ? present : this.time;
+        return this.livePose ? present - this.poseLag : this.time;
     }
 
     /** Whether the copy needs a rotation, scale or pivot on top of its position. */

@@ -20,7 +20,6 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
-import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
@@ -232,10 +231,10 @@ public final class TrailFilmRenderer
             FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift, bound);
         }
 
-        if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
+        if (instance.frozen() && instance.getAnchor().followsPosition())
         {
-            /* Frozen pose, but it travels with the form (and turns with it for follow all). */
-            present.follow(entity, instance.getAnchor() == TrailAnchor.FOLLOW_ALL, context.transition);
+            /* Frozen pose, but it travels with the form (and turns with it for follow rotation). */
+            present.follow(entity, instance.getAnchor().followsRotation(), context.transition);
         }
 
         double x = entity.getX() + state.translateX();

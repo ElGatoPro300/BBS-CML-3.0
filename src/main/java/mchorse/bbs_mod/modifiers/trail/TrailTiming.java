@@ -54,7 +54,7 @@ public final class TrailTiming
             total += age;
         }
 
-        /* A copy that keeps only its position is the form as it is now: what the Trail copies (the modifiers before it) is not delayed */
+        /* A live copy shows the form as it is now (less its lag): what the Trail copies (the modifiers before it) is not delayed by its age */
         boolean live = instance.livePose();
         int[] positions = new int[trails.size()];
 
@@ -67,12 +67,22 @@ public final class TrailTiming
         {
             double shift = 0D;
 
+            boolean before = false;
+
             for (int k = 0; k < positions.length && k < ages.size(); k++)
             {
+                before |= p < positions[k];
+
                 if (p < positions[k] ? !live : trails.get(k).laterUseCopyTime.get())
                 {
                     shift += ages.get(k);
                 }
+            }
+
+            /* A live copy runs the form it copies at its own lag, not at the age it was left with */
+            if (live && before)
+            {
+                shift += instance.poseLag();
             }
 
             if (Math.abs(shift - total) > 1.0E-9D)

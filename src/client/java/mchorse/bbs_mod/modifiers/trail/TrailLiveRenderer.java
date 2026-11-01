@@ -138,10 +138,10 @@ public final class TrailLiveRenderer
             double[] pose = sample.state();
             boolean frozen = instance.frozen();
             TrailAnchor anchor = instance.getAnchor();
-            double x = frozen && anchor != TrailAnchor.WORLD ? heldX : pose[0];
-            double y = frozen && anchor != TrailAnchor.WORLD ? heldY : pose[1];
-            double z = frozen && anchor != TrailAnchor.WORLD ? heldZ : pose[2];
-            double yaw = frozen && anchor == TrailAnchor.FOLLOW_ALL ? heldYaw : pose[3];
+            double x = frozen && anchor.followsPosition() ? heldX : pose[0];
+            double y = frozen && anchor.followsPosition() ? heldY : pose[1];
+            double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
+            double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
             draw(form, base, trail, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
         }
@@ -184,7 +184,7 @@ public final class TrailLiveRenderer
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps
          * only its position reads the pose of the present, like the form (the place of the copy is sampled by the caller at its time) */
         boolean live = instance.livePose();
-        double at = (live ? clock : clock - instance.context().getTimeOffset()) + poseShift;
+        double at = (live ? clock - instance.poseLag() : clock - instance.context().getTimeOffset()) + poseShift;
 
         CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights, live), weights);
         copy.mobStates = TrailCopies.mobStatesAt(form, at, live);

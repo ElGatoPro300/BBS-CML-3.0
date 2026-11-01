@@ -217,7 +217,8 @@ public final class TrailPlanner
 
         return new TrailInstance(
             k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
-            frozen && TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION
+            frozen && (TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION || TrailAnchor.fromIndex(anchor).isLive()),
+            frozen && TrailAnchor.fromIndex(anchor).isLive() ? Math.max(0D, tick - switchTime) : 0D
         );
     }
 

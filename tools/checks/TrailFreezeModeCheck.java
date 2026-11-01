@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.trail.IStateBlend;
 import mchorse.bbs_mod.modifiers.trail.TimedHistory;
+import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
@@ -214,6 +215,50 @@ public class TrailFreezeModeCheck
         Map<Modifier, Float> later = TrailTiming.modifierTicks(ordered, trails, liveStamp, NOW);
 
         check(near(later.get(before), NOW) && !later.containsKey(after), "the toggle of the copy time still leaves what is after the Trail on the time of the copy (the frame's own)");
+
+        /* The anchors: the index 2 of the old "follow all" is now "follow rotation" with the same behaviour; follow all stays in the world and is live */
+        check(TrailAnchor.fromIndex(2) == TrailAnchor.FOLLOW_ROTATION && TrailAnchor.fromIndex(3) == TrailAnchor.FOLLOW_ALL, "the old index of follow all is follow rotation");
+        check(!TrailAnchor.WORLD.followsPosition() && TrailAnchor.FOLLOW_POSITION.followsPosition() && TrailAnchor.FOLLOW_ROTATION.followsPosition() && !TrailAnchor.FOLLOW_ALL.followsPosition(), "position is followed by follow position and follow rotation; follow all stays in the world");
+        check(!TrailAnchor.FOLLOW_POSITION.followsRotation() && TrailAnchor.FOLLOW_ROTATION.followsRotation() && !TrailAnchor.FOLLOW_ALL.followsRotation(), "only follow rotation turns with the entity");
+        check(TrailAnchor.FOLLOW_ALL.isLive() && !TrailAnchor.FOLLOW_ROTATION.isLive() && !TrailAnchor.WORLD.isLive(), "only follow all shows the form live");
+        check(TrailAnchor.OPTIONS.size() == 4 && new TrailModifier().anchor.get() == 0, "four options, World by default");
+
+        /* A stamp with follow all reads its pose at the present even in the mode Everything; the others do not */
+        for (int anchorIndex = 0; anchorIndex < 4; anchorIndex++)
+        {
+            TrailSettings withAnchor = new TrailSettings(3, 5D, 0.1D, "linear", false, 10D, anchorIndex, false, 0D);
+            TrailInstance anchoredStamp = TrailPlanner.plan(withAnchor, host(id, true, null), NOW).get(1);
+
+            check(anchoredStamp.livePose() == (anchorIndex == 3), "anchor " + anchorIndex + ": the stamp " + (anchorIndex == 3 ? "is" : "is not") + " live in the mode Everything");
+        }
+
+        /* Follow all runs the pose at the lag of a copy that follows the form (index * delay); Position only runs it at the present */
+        TrailSettings followAll = new TrailSettings(3, 5D, 0.1D, "linear", false, 10D, 3, false, 0D);
+        List<TrailInstance> followStamps = TrailPlanner.plan(followAll, host(id, true, null), NOW);
+
+        for (int k = 1; k <= 3; k++)
+        {
+            TrailInstance lagStamp = followStamps.get(k);
+
+            check(lagStamp.livePose() && near(lagStamp.poseLag(), 5D * k) && near(lagStamp.poseTime(NOW), NOW - 5D * k), "follow all: the stamp " + k + " runs the form " + 5 * k + " ticks behind");
+            check(near(lagStamp.time(), NOW - lagStamp.context().getTimeOffset()) && lagStamp.time() < NOW, "follow all: the place of the stamp " + k + " is its snapshot");
+        }
+
+        check(near(stamps.get(1).poseLag(), 0D), "Position only: no lag");
+        check(!followStamps.get(0).livePose() && near(followStamps.get(0).poseLag(), 0D), "follow all: the original is the present");
+
+        /* The modifiers before the Trail run at that lag in a live copy, not at the age of the stamp */
+        TrailInstance lagged = followStamps.get(2);
+        VariablesModifier laggedBefore = new VariablesModifier();
+        TrailModifier laggedTrail = new TrailModifier();
+        Map<Modifier, Float> laggedTicks = TrailTiming.modifierTicks(List.of(laggedBefore, laggedTrail), List.of(laggedTrail), lagged, NOW);
+
+        check(near(laggedTicks.get(laggedBefore), NOW - 10D), "follow all: what is before the Trail runs at the lag of the copy (" + laggedTicks.get(laggedBefore) + ")");
+
+        TrailModifier anchored = new TrailModifier();
+
+        anchored.anchor.set(3);
+        check(anchored.anchor.get() == 3, "the stored anchor reaches follow all");
 
         if (failures > 0)
         {

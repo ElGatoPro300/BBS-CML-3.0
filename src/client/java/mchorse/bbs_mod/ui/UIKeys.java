@@ -1046,6 +1046,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_world");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_follow_position");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_follow_rotation");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_follow_all");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip");

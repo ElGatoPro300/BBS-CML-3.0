@@ -44,7 +44,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     public final ValueBoolean freeze = new ValueBoolean("freeze", false);
     public final ValueFloat freezeInterval = new ValueFloat("freeze_interval", 10F, 0F, 10000F);
     /** Default {@link TrailAnchor} index of frozen copies. */
-    public final ValueInt anchor = new ValueInt("anchor", 0, 0, 2);
+    public final ValueInt anchor = new ValueInt("anchor", 0, 0, 3);
     /** What a frozen copy keeps of its instant ({@link TrailFreezeMode}): not keyed, a rule can set it per copy. */
     public final ValueInt freezeMode = new ValueInt("freeze_mode", 0, 0, 1);
     public final ValueBoolean shadows = new ValueBoolean("shadows", false);
