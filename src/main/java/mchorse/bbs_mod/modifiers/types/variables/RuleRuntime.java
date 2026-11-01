@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
@@ -106,7 +107,8 @@ final class RuleRuntime
 
             for (ExposedVariable variable : ExposedVariableRegistry.INSTANCE.variablesOf(type))
             {
-                if (variable.isWritable() && instanceDefaults.putIfAbsent(variable.id(), variable.defaultValue()) == null)
+                /* The time of a modifier is a target only: it is not a value a formula reads (its default is the tick the walk chose) */
+                if (variable.isWritable() && !ModifierOwnTime.ID.equals(variable.id()) && instanceDefaults.putIfAbsent(variable.id(), variable.defaultValue()) == null)
                 {
                     key.append('i').append(variable.id()).append(';');
                 }

@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Jumlah tick pergeseran langkah.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Langkah",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Tick antara dua langkah. 2 berarti gerakan per dua tick (10 langkah per detik).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Waktu",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Tick yang dipakai pengubah ini untuk membaca trek dan nilai berkeyframe miliknya. Secara bawaan adalah tick yang akan dibacanya; sebuah aturan dapat menetapkan atau menggesernya. Tidak menggeser animasi form.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Parameter Trail: nilai yang sama yang diubah oleh panel dan trek-nya. Aturan menulisnya, rumus membacanya.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Apakah aturan pengubah ini diterapkan.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Tambahan sebuah parameter pada pengikatan Replay, atau pada salah satu tulangnya. Ditambahkan ke apa yang sudah diterima pengikatan. Bawaan 0. Aturan menulisnya, rumus membacanya.",

@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "步的整体偏移刻数。",
     "bbs.ui.forms.editors.modifiers.var.step.step": "步长",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "两步之间的刻数。2 表示“一拍二”运动（每秒 10 步）。",
+    "bbs.ui.forms.editors.modifiers.var.time": "时间",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "此修改器读取自身轨道和关键帧值所用的刻。默认是它原本会读取的刻；规则可以设置或平移它。不会移动形态本身的动画。",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Trail 的参数：其面板和轨道所编辑的同一个值。规则写入它，公式读取它。",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "是否应用此修改器的规则。",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Replay 绑定或其某个骨骼上某个参数的额外值，会加到绑定已有的值上。默认为 0。规则写入它，公式读取它。",

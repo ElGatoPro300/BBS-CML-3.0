@@ -48,6 +48,13 @@ public class VariablesModifierType implements IModifierType
         ));
     }
 
+    /** It adds nothing to the evaluation by itself: its rules read the present. */
+    @Override
+    public boolean readsOwnTime()
+    {
+        return false;
+    }
+
     @Override
     public List<String> getDopeTrackParams()
     {

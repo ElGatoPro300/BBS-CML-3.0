@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "O ile ticków przesunięte są kroki.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Krok",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Ticki między dwoma krokami. 2 to ruch „na dwójki” (10 kroków na sekundę).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Czas",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Tik, według którego ten modyfikator odczytuje własne ścieżki i wartości z klatkami kluczowymi. Domyślnie jest to tik, który odczytałby sam; reguła może go ustawić lub przesunąć. Nie przesuwa animacji formy.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Parametr Trail: ta sama wartość, którą edytują jego panel i ścieżki. Reguły ją zapisują, formuły odczytują.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Czy reguły tego modyfikatora są stosowane.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Dodatek do parametru w powiązaniu Replay lub w jednej z jego kości. Dodaje się do tego, co powiązanie już otrzymuje. Domyślnie 0. Reguły go zapisują, formuły odczytują.",

@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Hány tickkel vannak eltolva a lépések.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Lépés",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Két lépés közötti tickek. A 2 kettesével történő mozgás (másodpercenként 10 lépés).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Idő",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Az a tick, amelyen ez a módosító a saját sávjait és kulcskockás értékeit olvassa. Alapértelmezés szerint az a tick, amelyet egyébként is olvasna; egy szabály beállíthatja vagy eltolhatja. A form animációját nem tolja el.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "A Trail paramétere: ugyanaz az érték, amelyet a panelje és a sávjai szerkesztenek. A szabályok írják, a képletek olvassák.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Alkalmazva vannak-e ennek a módosítónak a szabályai.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Egy paraméter extrája egy Replay-kötésen vagy annak egyik csontján. Hozzáadódik ahhoz, amit a kötés már kap. Alapértelmezés: 0. A szabályok írják, a képletek olvassák.",

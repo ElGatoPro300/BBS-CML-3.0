@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "На сколько тиков сдвинуты шаги.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Шаг",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Тиков между двумя шагами. 2 — движение «на двойках» (10 шагов в секунду).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Время",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Тик, по которому этот модификатор читает собственные дорожки и значения с ключевыми кадрами. По умолчанию это тик, который он прочитал бы сам; правило может задать или сдвинуть его. Анимацию формы это не сдвигает.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Параметр Trail: то же значение, которое меняют его панель и дорожки. Правила записывают его, формулы читают.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Применяются ли правила этого модификатора.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Добавка к параметру у привязки Replay или у одной из её костей. Прибавляется к тому, что привязка уже получает. По умолчанию 0. Правила записывают её, формулы читают.",

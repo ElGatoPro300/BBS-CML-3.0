@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.instances;
 
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.resources.Link;
 
@@ -48,7 +49,7 @@ public final class ExposedVariableRegistry
         return true;
     }
 
-    /** Own variables of the type followed by the registered extras. */
+    /** Own variables of the type followed by the registered extras and, for a type that reads its own time, the universal {@code time}. */
     public synchronized List<ExposedVariable> variablesOf(IModifierType type)
     {
         List<ExposedVariable> all = new ArrayList<>();
@@ -60,6 +61,12 @@ public final class ExposedVariableRegistry
 
         all.addAll(type.getExposedVariables());
         all.addAll(this.extras.getOrDefault(type.getId(), List.of()));
+
+        /* A type that declares a variable with that id itself keeps its own */
+        if (type.readsOwnTime() && all.stream().noneMatch((variable) -> variable.id().equals(ModifierOwnTime.ID)))
+        {
+            all.add(ModifierOwnTime.VARIABLE);
+        }
 
         return all;
     }

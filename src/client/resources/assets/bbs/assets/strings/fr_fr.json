@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks de décalage des paliers.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Palier",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Ticks entre deux paliers. 2 correspond à un mouvement « sur deux » (10 paliers par seconde).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Temps",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Le tick auquel ce modificateur lit ses propres pistes et valeurs animées. Par défaut, le tick qu'il lirait ; une règle peut le fixer ou le décaler. Cela ne déplace pas l'animation de la forme.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Paramètre du Trail : la même valeur que modifient son panneau et ses pistes. Les règles l'écrivent, les formules la lisent.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Indique si les règles de ce modificateur sont appliquées.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Supplément d'un paramètre sur une liaison Replay ou sur l'un de ses os. Il s'ajoute à ce que la liaison reçoit déjà. Par défaut 0. Les règles l'écrivent, les formules le lisent.",

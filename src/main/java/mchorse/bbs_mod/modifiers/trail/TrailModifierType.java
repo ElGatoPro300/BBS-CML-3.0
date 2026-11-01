@@ -57,6 +57,13 @@ public class TrailModifierType implements IModifierType
         return true;
     }
 
+    /** The planner sets the time of the copies; a rule on the time of the Trail itself would fight it. */
+    @Override
+    public boolean readsOwnTime()
+    {
+        return false;
+    }
+
     @Override
     public List<ExposedVariable> getExposedVariables()
     {

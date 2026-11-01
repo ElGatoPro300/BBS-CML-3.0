@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "จำนวนติ๊กที่เลื่อนขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.step": "ขั้น",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "จำนวนติ๊กระหว่างสองขั้น 2 คือการเคลื่อนที่ทุกสองติ๊ก (10 ขั้นต่อวินาที)",
+    "bbs.ui.forms.editors.modifiers.var.time": "เวลา",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "ติ๊กที่ตัวปรับแต่งนี้ใช้อ่านแทร็กและค่าที่มีคีย์เฟรมของตัวเอง ค่าเริ่มต้นคือติ๊กที่มันจะอ่านอยู่แล้ว กฎสามารถกำหนดหรือเลื่อนค่านี้ได้ โดยไม่เลื่อนแอนิเมชันของฟอร์ม",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "พารามิเตอร์ของ Trail: ค่าเดียวกับที่แผงและแทร็กของมันแก้ไข กฎเป็นผู้เขียน และสูตรเป็นผู้อ่าน",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "ใช้กฎของตัวปรับแต่งนี้หรือไม่",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "ค่าเพิ่มของพารามิเตอร์บนการผูก Replay หรือบนกระดูกอันใดอันหนึ่งของมัน ค่านี้จะบวกเข้ากับสิ่งที่การผูกได้รับอยู่แล้ว ค่าเริ่มต้น 0 กฎเป็นผู้เขียน และสูตรเป็นผู้อ่าน",

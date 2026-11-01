@@ -1898,6 +1898,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Ticks between two steps. 2 is movement on twos (10 steps per second).",
     "bbs.ui.forms.editors.modifiers.var.t": "Progress",
     "bbs.ui.forms.editors.modifiers.var.t.description": "Index over the copies, from 0 (original) to 1 (last copy).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Time",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "The tick this modifier reads its own tracks and keyed values at. By default the tick it would read anyway; a rule can set or shift it. It does not move the animation of the form.",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor": "Anchor",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor.description": "Where a frozen copy sits: world, follow position or follow all.",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor.follow_all": "Follow all",

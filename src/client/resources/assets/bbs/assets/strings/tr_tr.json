@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Adımların kaydırıldığı tik sayısı.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Adım",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "İki adım arasındaki tik sayısı. 2, ikişerli harekettir (saniyede 10 adım).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Zaman",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Bu değiştiricinin kendi izlerini ve anahtar karelerle değişen değerlerini okuduğu tik. Varsayılan olarak okuyacağı tiktir; bir kural bunu belirleyebilir veya kaydırabilir. Formun animasyonunu kaydırmaz.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Trail parametresi: paneli ve izlerinin düzenlediği aynı değer. Kurallar yazar, formüller okur.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Bu değiştiricinin kurallarının uygulanıp uygulanmadığı.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Bir Replay bağlamasında veya kemiklerinden birinde bir parametrenin eki. Bağlamanın zaten aldığına eklenir. Varsayılan 0. Kurallar yazar, formüller okur.",

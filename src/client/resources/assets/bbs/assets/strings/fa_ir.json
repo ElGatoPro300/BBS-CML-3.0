@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "تعداد تیکی که گام‌ها جابه‌جا می‌شوند.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "گام",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "تعداد تیک بین دو گام. ۲ یعنی حرکت دوتایی (۱۰ گام در ثانیه).",
+    "bbs.ui.forms.editors.modifiers.var.time": "زمان",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "تیکی که این اصلاح‌گر مسیرها و مقادیر کلیدفریم‌دار خودش را با آن می‌خواند. پیش‌فرض همان تیکی است که به‌طور عادی می‌خواند؛ یک قاعده می‌تواند آن را تعیین یا جابه‌جا کند. انیمیشن فرم را جابه‌جا نمی‌کند.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "پارامتر Trail: همان مقداری که پنل و ترک‌هایش ویرایش می‌کنند. قانون‌ها آن را می‌نویسند و فرمول‌ها می‌خوانند.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "آیا قانون‌های این تغییردهنده اعمال می‌شوند.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "مقدار اضافی یک پارامتر روی یک اتصال Replay یا یکی از استخوان‌های آن. به آنچه اتصال از پیش می‌گیرد افزوده می‌شود. پیش‌فرض 0. قانون‌ها آن را می‌نویسند و فرمول‌ها می‌خوانند.",

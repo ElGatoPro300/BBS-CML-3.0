@@ -1898,6 +1898,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Ticks entre dos pasos. 2 es movimiento a doses (10 pasos por segundo).",
     "bbs.ui.forms.editors.modifiers.var.t": "Progreso",
     "bbs.ui.forms.editors.modifiers.var.t.description": "El índice sobre las copias, de 0 (original) a 1 (última copia).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Tiempo",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "El tick con el que este modificador lee sus propias pistas y valores con keyframes. Por defecto es el tick que leería; una regla puede fijarlo o desplazarlo. No mueve la animación del form.",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor": "Anclaje",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor.description": "Dónde se sitúa una copia congelada: mundo, seguir posición o seguir todo.",
     "bbs.ui.forms.editors.modifiers.var.trail.anchor.follow_all": "Seguir todo",

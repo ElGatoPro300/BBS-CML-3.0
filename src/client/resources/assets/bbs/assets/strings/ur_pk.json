@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "قدموں کو کتنے ٹکس سے کھسکایا جاتا ہے۔",
     "bbs.ui.forms.editors.modifiers.var.step.step": "قدم",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "دو قدموں کے درمیان ٹکس۔ 2 کا مطلب دو دو ٹکس کی حرکت ہے (فی سیکنڈ 10 قدم)۔",
+    "bbs.ui.forms.editors.modifiers.var.time": "وقت",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "وہ ٹک جس پر یہ موڈیفائر اپنے ٹریکس اور کی فریم والی قدریں پڑھتا ہے۔ ڈیفالٹ وہی ٹک ہے جو وہ عام طور پر پڑھتا؛ کوئی اصول اسے مقرر یا منتقل کر سکتا ہے۔ یہ فارم کی اینیمیشن کو نہیں ہٹاتا۔",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Trail کا پیرامیٹر: وہی قدر جسے اس کا پینل اور ٹریکس ایڈٹ کرتے ہیں۔ اصول اسے لکھتے ہیں اور فارمولے پڑھتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "آیا اس ترمیم کنندہ کے اصول لاگو کیے جاتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Replay بائنڈنگ یا اس کی کسی ہڈی پر ایک پیرامیٹر کا اضافہ۔ یہ اس میں جمع ہوتا ہے جو بائنڈنگ کو پہلے سے ملتا ہے۔ ڈیفالٹ 0۔ اصول اسے لکھتے ہیں اور فارمولے پڑھتے ہیں۔",

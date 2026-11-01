@@ -85,6 +85,16 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type reads keyed values of its own (tracks or parameters) at a tick the walk chooses, so a Variables rule can
+     * decide that tick through the universal {@code time} variable. It is listed in the catalog and among the rule targets of
+     * every such type. Default: true; false for a type that reads no keys (Variables) or sets the time itself (the Trail).
+     */
+    public default boolean readsOwnTime()
+    {
+        return true;
+    }
+
+    /**
      * Whether the type reads {@link Modifier#envelope} (a 0 to 1 strength factor). The inspector shows the Envelope
      * row only for a type that does, so no control that does nothing is on screen. A type that returns true also lists
      * {@code envelope} in {@link #getAnimatableParams()} (and in {@link #getDopeTrackParams()}); the stored value stays in

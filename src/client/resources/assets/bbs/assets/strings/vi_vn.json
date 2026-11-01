@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Số tick mà các bước bị dịch đi.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Bước",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Số tick giữa hai bước. 2 là chuyển động theo nhịp hai (10 bước mỗi giây).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Thời gian",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Tick mà bộ điều chỉnh này dùng để đọc các track và giá trị có keyframe của chính nó. Mặc định là tick mà nó sẽ đọc; một quy tắc có thể đặt hoặc dịch chuyển nó. Không làm dịch animation của form.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Tham số của Trail: chính giá trị mà bảng điều khiển và các track của nó chỉnh sửa. Quy tắc ghi giá trị, công thức đọc giá trị.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Các quy tắc của bộ điều chỉnh này có được áp dụng hay không.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Phần bổ sung của một tham số trên liên kết Replay hoặc trên một xương của nó. Được cộng vào những gì liên kết đã nhận. Mặc định 0. Quy tắc ghi giá trị, công thức đọc giá trị.",

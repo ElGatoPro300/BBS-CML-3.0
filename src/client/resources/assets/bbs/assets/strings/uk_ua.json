@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "На скільки тіків зсунуто кроки.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Крок",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Тіків між двома кроками. 2 — рух «на двійках» (10 кроків на секунду).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Час",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Тік, за яким цей модифікатор читає власні доріжки та значення з ключовими кадрами. За замовчуванням це тік, який він прочитав би сам; правило може задати або зсунути його. Анімацію форми це не зсуває.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Параметр Trail: те саме значення, яке змінюють його панель і доріжки. Правила записують його, формули читають.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Чи застосовуються правила цього модифікатора.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Додаток до параметра в прив'язці Replay або в одній з її кісток. Додається до того, що прив'язка вже отримує. За замовчуванням 0. Правила записують його, формули читають.",

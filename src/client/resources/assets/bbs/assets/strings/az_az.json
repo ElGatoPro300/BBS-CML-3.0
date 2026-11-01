@@ -1740,6 +1740,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Addımların sürüşdürüldüyü tik sayı.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Addım",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "İki addım arasındakı tik sayı. 2 ikilik hərəkətdir (saniyədə 10 addım).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Zaman",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "Bu modifikatorun öz izlərini və açar kadrlı dəyərlərini oxuduğu tik. Susmaya görə oxuyacağı tikdir; qayda onu təyin edə və ya sürüşdürə bilər. Formanın animasiyasını sürüşdürmür.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Trail parametri: paneli və trekləri tərəfindən redaktə olunan eyni dəyər. Qaydalar yazır, düsturlar oxuyur.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Bu dəyişdiricinin qaydalarının tətbiq olunub-olunmadığı.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Replay bağlamasında və ya onun sümüklərindən birində parametrin əlavəsi. Bağlamanın artıq aldığına əlavə olunur. Susmaya görə 0. Qaydalar yazır, düsturlar oxuyur.",

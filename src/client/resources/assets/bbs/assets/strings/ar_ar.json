@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "عدد الدقّات التي تُزاح بها الخطوات.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "خطوة",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "عدد الدقّات بين خطوتين. 2 تعني حركة كل دقّتين (10 خطوات في الثانية).",
+    "bbs.ui.forms.editors.modifiers.var.time": "الزمن",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "الـ tick الذي يقرأ به هذا المعدِّل مساراته وقيمه ذات الإطارات المفتاحية. الافتراضي هو الـ tick الذي كان سيقرأه على أي حال؛ ويمكن لقاعدة تعيينه أو إزاحته. لا يزيح هذا حركة الـ form.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "معامل Trail: القيمة نفسها التي تعدّلها لوحته ومساراته. تكتبها القواعد وتقرؤها الصيغ.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "هل يتم تطبيق قواعد هذا المعدّل.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "إضافة لمعامل على ربط Replay أو على إحدى عظامه. تُضاف إلى ما يحصل عليه الربط أصلًا. الافتراضي 0. تكتبها القواعد وتقرؤها الصيغ.",

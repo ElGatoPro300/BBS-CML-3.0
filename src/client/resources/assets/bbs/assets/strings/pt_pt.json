@@ -1746,6 +1746,8 @@
     "bbs.ui.forms.editors.modifiers.var.step.offset.description": "Ticks em que os passos são deslocados.",
     "bbs.ui.forms.editors.modifiers.var.step.step": "Passo",
     "bbs.ui.forms.editors.modifiers.var.step.step.description": "Ticks entre dois passos. 2 é movimento de dois em dois (10 passos por segundo).",
+    "bbs.ui.forms.editors.modifiers.var.time": "Tempo",
+    "bbs.ui.forms.editors.modifiers.var.time.description": "O tick em que este modificador lê as suas próprias pistas e valores com keyframes. Por predefinição é o tick que leria; uma regra pode defini-lo ou deslocá-lo. Não move a animação do form.",
     "bbs.ui.forms.editors.modifiers.var.trail.param.description": "Parâmetro do Trail: o mesmo valor que o seu painel e as suas pistas editam. As regras escrevem-no e as fórmulas leem-no.",
     "bbs.ui.forms.editors.modifiers.var.variables.enabled.description": "Indica se as regras deste modificador são aplicadas.",
     "bbs.ui.forms.editors.modifiers.variables.binding_extra_description": "Extra de um parâmetro numa ligação de Replay, ou num dos seus ossos. Soma-se ao que a ligação já recebe. Predefinição 0. As regras escrevem-no e as fórmulas leem-no.",
