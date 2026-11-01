@@ -25,6 +25,7 @@ import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.BlockHitResult;
@@ -136,14 +137,10 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
         return this.properties.useTarget ? this.target : this.stub;
     }
 
-    public int getPermissionLevel()
+    @Override
+    public ServerCommandSource getCommandSource(ServerWorld world)
     {
-        return 2;
-    }
-
-    public boolean shouldReceiveFeedback()
-    {
-        return false;
+        return super.getCommandSource(world).withLevel(2).withSilent();
     }
 
     @Override
