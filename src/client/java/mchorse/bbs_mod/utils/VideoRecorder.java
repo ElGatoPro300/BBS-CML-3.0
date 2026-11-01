@@ -15,6 +15,8 @@ import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
+import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.ALC10;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
@@ -43,6 +45,7 @@ public class VideoRecorder implements AutoCloseable
     private Process process;
     private WritableByteChannel channel;
     private boolean recording;
+    private volatile boolean playbackMuted;
     private GameAudioCapture gameAudio;
     private GameAudioExport gameExport;
     private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
@@ -64,6 +67,20 @@ public class VideoRecorder implements AutoCloseable
     public boolean isCapturingGameAudio()
     {
         return this.gameAudio != null;
+    }
+
+    public boolean isPlaybackMuted()
+    {
+        return this.playbackMuted;
+    }
+
+    private void setPlaybackMuted(boolean muted)
+    {
+        this.playbackMuted = muted;
+        if (ALC10.alcGetCurrentContext() != 0L)
+        {
+            AL10.alListenerf(AL10.AL_GAIN, muted ? 0F : 1F);
+        }
     }
 
     public boolean isFinalizing()
@@ -214,6 +231,8 @@ public class VideoRecorder implements AutoCloseable
             }
 
             this.recording = true;
+            /* Loopback capture is already inaudible and must retain its normal gain. */
+            this.setPlaybackMuted(this.gameAudio == null);
 
             if (this.gameAudio == null)
             {
@@ -223,6 +242,7 @@ public class VideoRecorder implements AutoCloseable
         catch (Exception e)
         {
             e.printStackTrace();
+            this.recording = false;
             this.releaseResources();
 
             if (this.gameExport != null)
@@ -350,6 +370,8 @@ public class VideoRecorder implements AutoCloseable
 
     private void releaseResources()
     {
+        this.setPlaybackMuted(false);
+
         if (this.gameAudio != null)
         {
             try

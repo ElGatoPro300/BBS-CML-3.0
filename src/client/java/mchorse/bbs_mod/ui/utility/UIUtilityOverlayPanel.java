@@ -238,7 +238,9 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
         for (UIDashboardPanels child : context.menu.getRoot().getChildren(UIDashboardPanels.class))
         {
-            child.setPanel(child.getPanel(UIAudioEditorPanel.class));
+            UIAudioEditorPanel panel = child.getPanel(UIAudioEditorPanel.class);
+            child.setPanel(panel);
+            panel.openDataManager();
         }
     }
 

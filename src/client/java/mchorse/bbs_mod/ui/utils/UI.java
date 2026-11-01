@@ -9,6 +9,15 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 public class UI
 {
+    public static UIElement iconRow(UIElement... icons)
+    {
+        UIElement row = new UIElement();
+        row.row(0).width(20).height(20);
+        row.h(20);
+        row.add(icons);
+        return row;
+    }
+
     public static UIElement row(UIElement... elements)
     {
         return row(UIConstants.MARGIN, elements);

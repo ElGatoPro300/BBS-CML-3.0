@@ -10,6 +10,9 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -181,18 +184,23 @@ public abstract class UIIconStrip<T> extends UIClickable<T>
             int x2 = this.cellX(i + 1);
             boolean active = this.isActive(i);
             boolean cellHover = i == hovered;
+            Item item = this.items.get(i);
+            item.active.setForward(active);
+            item.hover.setForward(cellHover && this.isEnabled());
+            float selection = item.active.update();
+            float highlight = item.hover.update();
 
-            if (active)
+            if (selection > 0F)
             {
-                context.batcher.box(x1, this.area.y, x2, this.area.ey(), Colors.A25 | primary);
-                context.batcher.gradientHBox(x1, this.area.ey() - 2, x2, this.area.ey(), Colors.A100 | primary, Colors.A100 | secondary);
+                context.batcher.box(x1, this.area.y, x2, this.area.ey(), Colors.setA(primary, Colors.getA(Colors.A25) * selection));
+                context.batcher.gradientHBox(x1, this.area.ey() - 2, x2, this.area.ey(), Colors.setA(primary, selection), Colors.setA(secondary, selection));
             }
-            else if (cellHover)
+            if (highlight > 0F && selection < 1F)
             {
-                context.batcher.box(x1, this.area.y, x2, this.area.ey(), Colors.A12 | Colors.WHITE);
+                context.batcher.box(x1, this.area.y, x2, this.area.ey(), Colors.setA(Colors.WHITE, Colors.getA(Colors.A12) * highlight * (1F - selection)));
             }
 
-            int color = active ? Colors.WHITE : (cellHover ? Colors.LIGHTEST_GRAY : INACTIVE);
+            int color = Colors.interpolate(Colors.interpolate(INACTIVE, Colors.LIGHTEST_GRAY, highlight), Colors.WHITE, selection);
 
             context.batcher.icon(this.items.get(i).icon, color, (x1 + x2) / 2, this.area.my(), 0.5F, 0.5F);
         }
@@ -209,6 +217,8 @@ public abstract class UIIconStrip<T> extends UIClickable<T>
     {
         public final Icon icon;
         public final ITooltip tooltip;
+        private final UIAnimation hover = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
+        private final UIAnimation active = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
 
         public Item(Icon icon, IKey tooltip)
         {

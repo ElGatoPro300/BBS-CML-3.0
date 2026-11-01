@@ -79,6 +79,8 @@ public class SoundPlayer
 
     public void setVolume(float volume)
     {
+        /* OpenAL Soft otherwise clamps source amplification to its default maximum of one. */
+        AL10.alSourcef(this.source, AL10.AL_MAX_GAIN, Math.max(1F, volume));
         AL10.alSourcef(this.source, AL10.AL_GAIN, volume);
     }
 

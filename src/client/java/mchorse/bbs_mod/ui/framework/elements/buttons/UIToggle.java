@@ -96,11 +96,7 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
     /** Straight per channel blend of two RGB colours; alpha is added by the caller. */
     private static int blend(int from, int to, float factor)
     {
-        int r = Math.round(Lerps.lerp((from >> 16) & 0xff, (to >> 16) & 0xff, factor));
-        int g = Math.round(Lerps.lerp((from >> 8) & 0xff, (to >> 8) & 0xff, factor));
-        int b = Math.round(Lerps.lerp(from & 0xff, to & 0xff, factor));
-
-        return (r << 16) | (g << 8) | b;
+        return Colors.interpolate(from, to, factor) & Colors.RGB;
     }
 
     /**
@@ -132,11 +128,10 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         int track1 = blend(offTrack, targetTrack1, slide);
         int track2 = blend(offTrack, targetTrack2, slide);
 
-        if (this.hover)
-        {
-            track1 = this.getValue() ? Colors.mulRGB(track1, 0.85F) : 0x3a3a3a;
-            track2 = this.getValue() ? Colors.mulRGB(track2, 0.85F) : 0x3a3a3a;
-        }
+        int hover1 = this.getValue() ? Colors.mulRGB(track1, 0.85F) : 0x3a3a3a;
+        int hover2 = this.getValue() ? Colors.mulRGB(track2, 0.85F) : 0x3a3a3a;
+        track1 = Colors.interpolate(track1, hover1, this.getHoverFactor());
+        track2 = Colors.interpolate(track2, hover2, this.getHoverFactor());
 
         context.batcher.box(x + SHADOW_OFFSET, top + SHADOW_OFFSET, x + TRACK_W + SHADOW_OFFSET, top + TRACK_H + SHADOW_OFFSET, Colors.A50);
         context.batcher.gradientHBox(x, top, x + TRACK_W, top + TRACK_H, Colors.A100 | track1, Colors.A100 | track2);

@@ -33,7 +33,7 @@ public class UIFilmSelectionPanel extends UISelectionScreen<Film>
     @Override
     public List<ContentType> getTypes()
     {
-        return Arrays.asList(ContentType.FILMS, ContentType.PARTICLES);
+        return Arrays.asList(ContentType.FILMS, ContentType.PARTICLES, ContentType.MODELS, ContentType.AUDIOS);
     }
 
     @Override

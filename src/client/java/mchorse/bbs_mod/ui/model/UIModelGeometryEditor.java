@@ -1,0 +1,341 @@
+package mchorse.bbs_mod.ui.model;
+
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.models.editor.ModelBoneReferences;
+import mchorse.bbs_mod.models.editor.ModelGeometryCommands;
+import mchorse.bbs_mod.models.editor.ModelGeometryDocument;
+import mchorse.bbs_mod.models.editor.ModelGeometryHierarchy;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+/** Coordinates document sessions, tree selection and geometry widgets. */
+final class UIModelGeometryEditor
+{
+    final UIModelGeometryTree tree = new UIModelGeometryTree(this);
+    final UIScrollView properties = UI.scrollView(4, 5);
+    final UIModelGeometryUV uv = new UIModelGeometryUV(this);
+    final UIScrollView uvProperties = UI.scrollView(4, 5);
+    final UIElement uvPanel = this.uv.createPanel(this.uvProperties);
+    final UIModelGeometryViewport viewport = new UIModelGeometryViewport(this);
+    final UIModelSettingsPanel panel;
+    private final Map<String, Session> sessions = new HashMap<>();
+    Session session;
+
+    static final class Session
+    {
+        final ModelGeometryRepository repository;
+        final ModelGeometryDocument document;
+        final ModelGeometryCommands commands;
+        final Set<String> hidden = new HashSet<>();
+        final Set<String> locked = new HashSet<>();
+        final Set<String> collapsed = new HashSet<>();
+        MapType references;
+        String bone = "";
+        int cube = -1;
+
+        Session(String id)
+        {
+            this.repository = new ModelGeometryRepository(id);
+            this.document = this.repository.load(id);
+            this.commands = new ModelGeometryCommands(this.document);
+            this.references = this.document.names.toData().asMap();
+        }
+    }
+
+    UIModelGeometryEditor(UIModelSettingsPanel panel)
+    {
+        this.panel = panel;
+        this.viewport.attach();
+        this.tree.context(this::menu);
+    }
+
+    boolean bind(String id)
+    {
+        this.viewport.stop();
+        try
+        {
+            this.session = id == null ? null : this.sessions.computeIfAbsent(id, Session::new);
+            if (this.session != null && !this.session.document.groups().has(this.session.bone))
+            {
+                this.session.bone = this.session.document.groups().has("head") ? "head" : this.session.document.groups().keys().stream().findFirst().orElse("");
+                this.session.cube = this.session.document.groups().getMap(this.session.bone).getList("cubes").isEmpty() ? -1 : 0;
+            }
+            this.refill();
+            return this.session != null;
+        }
+        catch (RuntimeException e)
+        {
+            this.session = null;
+            this.panel.getContext().notifyError(UIKeys.MODELS_GEOMETRY_UNSUPPORTED);
+            return false;
+        }
+    }
+
+    ModelGeometryDocument document()
+    {
+        return this.session == null ? null : this.session.document;
+    }
+
+    MapType element()
+    {
+        return this.session == null ? new MapType() : this.session.commands.element(this.session.bone, this.session.cube);
+    }
+
+    void select(String bone, int cube)
+    {
+        this.viewport.stop();
+        this.session.bone = bone;
+        this.session.cube = cube;
+        this.refill();
+    }
+
+    boolean editable()
+    {
+        return this.session != null && !this.session.bone.isEmpty() && !this.session.locked.contains(this.session.bone);
+    }
+
+    void edited()
+    {
+        this.panel.preview.dirty();
+    }
+
+    void save()
+    {
+        if (this.session != null)
+        {
+            this.session.repository.save(this.session.document);
+        }
+    }
+
+    void history(boolean redo)
+    {
+        if (this.session != null && this.session.commands.history(redo))
+        {
+            this.refill();
+        }
+    }
+
+    void refill()
+    {
+        this.tree.cancel();
+        this.tree.removeAll();
+        this.properties.removeAll();
+        this.uvProperties.removeAll();
+        if (this.session == null)
+        {
+            return;
+        }
+        this.syncReferences();
+        MapType groups = this.session.document.groups();
+        if (!groups.has(this.session.bone))
+        {
+            this.session.bone = groups.keys().stream().findFirst().orElse("");
+            this.session.cube = -1;
+        }
+        if (this.session.cube >= groups.getMap(this.session.bone).getList("cubes").size())
+        {
+            this.session.cube = -1;
+        }
+        UIIcon addBone = new UIIcon(Icons.FOLDER, b ->
+        {
+            this.session.bone = this.session.commands.addBone(this.session.bone);
+            this.session.cube = -1;
+            this.refill();
+        });
+        addBone.tooltip(UIKeys.MODELS_GEOMETRY_BONE);
+        UIIcon addCube = new UIIcon(Icons.BLOCK, b ->
+        {
+            if (!this.editable())
+            {
+                return;
+            }
+            this.session.cube = this.session.commands.addCube(this.session.bone);
+            this.refill();
+        });
+        addCube.tooltip(UIKeys.MODELS_GEOMETRY_CUBE.format(""));
+        this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.iconRow(addBone, addCube));
+        this.tree.add(new UIModelGeometryTreeRow(this, "", -1, TreeGuides.Meta.ROOT, UIKeys.MODELS_GEOMETRY_ROOT));
+        this.branch(groups, ModelGeometryHierarchy.order(this.document().source()), "", 0, 0);
+        this.fillProperties();
+        this.tree.resize();
+        this.properties.resize();
+        this.uvProperties.resize();
+        this.viewport.selectionChanged();
+        this.edited();
+    }
+
+    private void syncReferences()
+    {
+        MapType names = this.session.document.names.toData().asMap();
+        if (names.equals(this.session.references))
+        {
+            return;
+        }
+        if (this.panel.getData() != null && this.panel.getData().getId().equals(this.session.document.getId()))
+        {
+            MapType config = this.panel.getData().toData().asMap();
+            for (String original : names.keys())
+            {
+                String from = this.session.references.getString(original);
+                String to = names.getString(original);
+                if (!from.equals(to))
+                {
+                    config = ModelBoneReferences.rename(config, from, to);
+                }
+            }
+            this.panel.getData().fromData(config);
+        }
+        this.session.references = names;
+    }
+
+    private void branch(MapType groups, List<String> order, String parent, int depth, int lines)
+    {
+        List<String> bones = order.stream()
+            .filter(bone -> parent.equals(groups.getMap(bone).getString("parent"))).toList();
+        for (int index = 0; index < bones.size(); index++)
+        {
+            String bone = bones.get(index);
+            boolean last = index == bones.size() - 1;
+            UIButton row = new UIModelGeometryTreeRow(this, bone, -1, new TreeGuides.Meta(depth, lines, last), IKey.constant(bone));
+            row.context(this::menu);
+            this.tree.add(row);
+            if (this.session.collapsed.contains(bone))
+            {
+                continue;
+            }
+            int childLines = TreeGuides.childLines(lines, depth, last);
+            boolean hasChildren = groups.keys().stream().anyMatch(key -> bone.equals(groups.getMap(key).getString("parent")));
+            ListType cubes = groups.getMap(bone).getList("cubes");
+            for (int i = 0; i < cubes.size(); i++)
+            {
+                UIButton child = new UIModelGeometryTreeRow(this, bone, i,
+                    new TreeGuides.Meta(depth + 1, childLines, !hasChildren && i == cubes.size() - 1), UIKeys.MODELS_GEOMETRY_CUBE.format(i + 1));
+                child.context(this::menu);
+                this.tree.add(child);
+            }
+            this.branch(groups, order, bone, depth + 1, childLines);
+        }
+    }
+
+    private void fillProperties()
+    {
+        if (this.session.bone.isEmpty())
+        {
+            return;
+        }
+        this.properties.add(UI.label(this.session.cube < 0 ? IKey.constant(this.session.bone) : UIKeys.MODELS_GEOMETRY_CUBE.format(this.session.cube + 1)));
+        UIIcon visible = new UIIcon(Icons.VISIBLE, b ->
+        {
+            if (!this.session.hidden.remove(this.session.bone))
+            {
+                this.session.hidden.add(this.session.bone);
+            }
+            this.edited();
+        });
+        visible.tooltip(UIKeys.FORMS_EDITORS_GENERAL_VISIBLE);
+        UIIcon lock = new UIIcon(() -> this.session.locked.contains(this.session.bone) ? Icons.LOCKED : Icons.UNLOCKED, b ->
+        {
+            if (!this.session.locked.remove(this.session.bone))
+            {
+                this.session.locked.add(this.session.bone);
+            }
+            this.refill();
+        });
+        lock.tooltip(UIKeys.FILM_LAYOUT_LOCK);
+        this.properties.add(UI.iconRow(visible, lock));
+        this.properties.add(new UIModelGeometryTransform(this));
+        if (this.session.cube >= 0)
+        {
+            UITrackpad inflate = new UITrackpad(v -> this.edit(map -> map.putFloat("offset", v.floatValue())));
+            inflate.setValue(this.element().getFloat("offset"));
+            inflate.setEnabled(this.editable());
+            this.properties.add(UI.label(UIKeys.MODELS_GEOMETRY_INFLATE), inflate);
+        }
+        this.uv.fillProperties(this.uvProperties);
+    }
+
+    void edit(Consumer<MapType> edit)
+    {
+        if (!this.editable())
+        {
+            return;
+        }
+        this.session.commands.edit(this.session.bone, this.session.cube, edit);
+        this.viewport.selectionChanged();
+        this.edited();
+    }
+
+    void menu(ContextMenuManager menu)
+    {
+        if (!this.editable())
+        {
+            return;
+        }
+        menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, () ->
+        {
+            this.session.bone = this.session.commands.duplicate(this.session.bone, this.session.cube);
+            if (this.session.cube >= 0)
+            {
+                this.session.cube = this.session.document.groups().getMap(this.session.bone).getList("cubes").size() - 1;
+            }
+            this.refill();
+        });
+        menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () ->
+        {
+            this.session.commands.remove(this.session.bone, this.session.cube);
+            this.session.cube = -1;
+            this.refill();
+        });
+        if (this.session.cube < 0)
+        {
+            menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () ->
+            {
+                UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(UIKeys.GENERAL_RENAME, UIKeys.MODELS_GEOMETRY_BONE, name ->
+                {
+                    this.session.bone = this.session.commands.rename(this.session.bone, name);
+                    this.refill();
+                });
+                prompt.text.setText(this.session.bone);
+                UIOverlay.addOverlay(this.panel.getContext(), prompt);
+            });
+            menu.action(Icons.FOLDER, UIKeys.TRANSFORMS_SPACE_PARENT, () ->
+            {
+                UIListOverlayPanel picker = new UIListOverlayPanel(UIKeys.TRANSFORMS_SPACE_PARENT, null);
+                String root = UIKeys.MODELS_GEOMETRY_ROOT.get();
+                picker.addValues(Stream.concat(Stream.of(root), this.session.document.groups().keys().stream()).toList());
+                picker.callback(values ->
+                {
+                    try
+                    {
+                        this.session.commands.parent(this.session.bone, root.equals(values.get(0)) ? "" : values.get(0));
+                        picker.close();
+                        this.refill();
+                    }
+                    catch (IllegalArgumentException e) { this.panel.getContext().notifyError(UIKeys.GENERAL_ERROR); }
+                });
+                UIOverlay.addOverlay(this.panel.getContext(), picker);
+            });
+        }
+    }
+}
