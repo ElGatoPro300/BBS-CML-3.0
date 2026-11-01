@@ -4,7 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.forms.FormUtils;
 
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -71,7 +73,11 @@ public class GunItem extends Item
 
             if (!properties.cmdFiring.isEmpty())
             {
-                serverWorld.getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStackForNameResolution(serverWorld), properties.cmdFiring);
+                CommandSourceStack source = owner instanceof ServerPlayer player
+                    ? player.createCommandSourceStack()
+                    : owner.createCommandSourceStackForNameResolution(serverWorld);
+
+                serverWorld.getServer().getCommands().performPrefixedCommand(source, properties.cmdFiring);
             }
         }
 

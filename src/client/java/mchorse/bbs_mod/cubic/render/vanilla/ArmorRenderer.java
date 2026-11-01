@@ -12,8 +12,11 @@ import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.EquipmentAssetManager;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -38,13 +41,38 @@ import java.util.Map;
 public class ArmorRenderer
 {
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
-    private final HumanoidModel<?> innerModel;
-    private final HumanoidModel<?> outerModel;
+    private final ArmorModelSet<HumanoidModel<?>> models;
+    private final EquipmentAssetManager equipmentAssets;
 
-    public ArmorRenderer(HumanoidModel<?> innerModel, HumanoidModel<?> outerModel)
+    private static PalettedTextureManager.Handle unpaletted(Identifier texture)
     {
-        this.innerModel = innerModel;
-        this.outerModel = outerModel;
+        Identifier location = texture.withPath(path -> "textures/" + path + ".png");
+        return new PalettedTextureManager.Handle()
+        {
+            @Override
+            public Identifier textureLocation()
+            {
+                return location;
+            }
+
+            @Override
+            public float getU(float u)
+            {
+                return u;
+            }
+
+            @Override
+            public float getV(float v)
+            {
+                return v;
+            }
+        };
+    }
+
+    public ArmorRenderer(ArmorModelSet<HumanoidModel<?>> models, EquipmentAssetManager equipmentAssets)
+    {
+        this.models = models;
+        this.equipmentAssets = equipmentAssets;
     }
 
     public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
@@ -76,7 +104,10 @@ public class ArmorRenderer
 
             this.setAllVisible(bipedModel, true);
 
-            part.resetPose();
+            /* The armor slot already supplies the bone transform, including its origin. */
+            part.x = part.y = part.z = 0F;
+            part.xRot = part.yRot = part.zRot = 0F;
+            part.xScale = part.yScale = part.zScale = 1F;
 
             String materialName = equippable.assetId().map(k -> k.identifier().getPath()).orElse("unknown");
 
@@ -121,7 +152,7 @@ public class ArmorRenderer
         List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
         DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
         ArmorTrim trim = itemStack.get(DataComponents.TRIM);
-        Identifier trimTexture = null;
+        PalettedTextureManager.Handle trimTexture = null;
 
         if (dyed != null)
         {
@@ -198,19 +229,31 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private Identifier getTrimTexture(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    private PalettedTextureManager.Handle getTrimTexture(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
-        String prefix = leggings ? "trims/models/armor/humanoid_leggings" : "trims/models/armor/humanoid";
-        Identifier texture = trim.pattern().value().assetId().withPath(p -> prefix + "/" + p);
+        EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
+        Identifier texture = trim.pattern().value().assetId();
         Identifier palette = trim.material().value().paletteId();
-        PalettedTextureManager.Handle handle = Minecraft.getInstance().getPalettedTextureManager().getOrPrepare(texture, palette);
-
-        return handle.textureLocation();
+        for (EquipmentClientInfo.TrimOverride override : this.equipmentAssets.get(assetKey).trimOverrides())
+        {
+            if (override.predicate().matches(trim))
+            {
+                texture = override.textureId().orElse(texture);
+                palette = override.paletteId().orElse(null);
+                break;
+            }
+        }
+        Identifier resolved = texture.withPath(path -> layer.trimAssetPrefix() + "/" + path);
+        if (palette == null)
+        {
+            return unpaletted(resolved);
+        }
+        return Minecraft.getInstance().getPalettedTextureManager().getOrPrepare(resolved, palette);
     }
 
     private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
-        Identifier texture = this.getTrimTexture(assetKey, trim, leggings);
+        PalettedTextureManager.Handle texture = this.getTrimTexture(assetKey, trim, leggings);
 
         IrisArmorHooks.beginTrim(trim);
 
@@ -218,7 +261,7 @@ public class ArmorRenderer
         {
             for (float scale : ArmorTrimShells.scales())
             {
-                VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderTypes.armorTrim(texture, trim.pattern().value().decal()));
+                VertexConsumer vertexConsumer = texture.wrap(vertexConsumers.getBuffer(RenderTypes.armorTrim(texture.textureLocation(), trim.pattern().value().decal())));
                 matrices.pushPose();
                 matrices.scale(scale, scale, scale);
                 part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
@@ -242,7 +285,7 @@ public class ArmorRenderer
 
     private HumanoidModel<?> getModel(EquipmentSlot slot)
     {
-        return this.usesInnerModel(slot) ? this.innerModel : this.outerModel;
+        return this.models.get(slot);
     }
 
     private boolean usesInnerModel(EquipmentSlot slot)

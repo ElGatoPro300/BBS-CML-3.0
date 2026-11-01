@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -161,7 +162,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        boolean shaderLighting = BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
+        boolean shaderLighting = !context.ui && BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
@@ -174,6 +175,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 context.stack.last().pose().identity();
                 context.stack.last().normal().identity();
+                if (context.ui)
+                {
+                    /* Bake with frontal lights; the composite receives the rotating preview's lighting. */
+                    FormLighting.get().framebuffer();
+                    context.light = LightTexture.FULL_BRIGHT;
+                }
                 /* Iris applies world lighting to the composite; vanilla bakes it into the children. */
                 if (shaderLighting)
                 {
@@ -215,10 +222,32 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         VertexFormat format = DefaultVertexFormat.ENTITY;
         RenderPipeline pipeline = context.isPicking()
             ? PICK_COMPOSITE
-            : COMPOSITE;
+            : (context.ui ? BBSShaders.modelPipeline : COMPOSITE);
 
-        this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
-            context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.ui, context.isPicking());
+        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        try
+        {
+            if (context.ui)
+            {
+                /* Coincident faces have opposite normals; only the visible face may shade the preview. */
+                GL11.glCullFace(GL11.GL_BACK);
+                GlStateManager._enableCull();
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
+                context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.ui, context.isPicking());
+        }
+        finally
+        {
+            GL11.glCullFace(cullFace);
+
+            if (!culling)
+            {
+                GlStateManager._disableCull();
+            }
+        }
     }
 
     private void renderModel(Texture texture, VertexFormat format, RenderPipeline pipeline, PoseStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)

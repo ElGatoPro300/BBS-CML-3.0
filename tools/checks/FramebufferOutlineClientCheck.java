@@ -3,8 +3,10 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
@@ -27,6 +30,7 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.InteractionHand;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
@@ -126,7 +130,10 @@ public final class FramebufferOutlineClientCheck implements BBSAddonMod
                 FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(), 0xF000F0, OverlayTexture.NO_OVERLAY, 0F);
                 context.ui = !world;
                 context.stack.translate(0.25F, 0F, 0F);
+                int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
                 FormUtilsClient.render(form, context);
+                require(!GL11.glIsEnabled(GL11.GL_CULL_FACE), "Framebuffer draw leaked face culling");
+                require(GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) == cullFace, "Framebuffer draw changed the culled face");
             }
             if (world)
             {
@@ -185,6 +192,56 @@ public final class FramebufferOutlineClientCheck implements BBSAddonMod
         System.out.println("PASS: framebuffer parent/internal outlines, nested targets and world/UI scopes " + suffix);
     }
 
+    private static void armPreview(String suffix)
+    {
+        ModelInstance model = BBSModClient.getModels().getModel(MODEL);
+        ArmorSlot originalMain = model.fpMain;
+        ArmorSlot originalOffhand = model.fpOffhand;
+        ArmorSlot slot = new ArmorSlot();
+        slot.group = model.getModel().getAllGroups().iterator().next().id;
+        model.fpMain = slot;
+        model.fpOffhand = slot;
+        Framebuffer target = new Framebuffer().deleteTextures();
+        Texture texture = new Texture();
+        texture.setSize(256, 256);
+        target.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+        target.attach(new Renderbuffer());
+        target.resize(256, 256);
+        ModelForm form = style(false, 0xFFFFFFFF);
+        form.model.set(MODEL);
+        ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(form);
+        try
+        {
+            for (InteractionHand hand : InteractionHand.values())
+            {
+                target.applyClear();
+                target.apply();
+                require(renderer.renderArmPreview(new PoseStack(), LightTexture.FULL_BRIGHT, null, hand),
+                    "Arm preview rejected a valid hand slot");
+                require(GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.id,
+                    "Arm preview escaped its editor framebuffer");
+                ByteBuffer pixels = BufferUtils.createByteBuffer(256 * 256 * 4);
+                try (PixelReadScope read = new PixelReadScope())
+                {
+                    GL11.glReadPixels(0, 0, 256, 256, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+                }
+                int opaque = 0;
+                for (int i = 3; i < pixels.capacity(); i += 4)
+                {
+                    if (Byte.toUnsignedInt(pixels.get(i)) > 30) opaque++;
+                }
+                require(opaque > 50, "Arm preview did not draw into its target");
+            }
+            System.out.println("PASS: both arm previews retain the editor target " + suffix);
+        }
+        finally
+        {
+            model.fpMain = originalMain;
+            model.fpOffhand = originalOffhand;
+            target.delete();
+        }
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -239,12 +296,14 @@ public final class FramebufferOutlineClientCheck implements BBSAddonMod
                 Iris.getIrisConfig().setShadersEnabled(false);
                 Iris.getPipelineManager().destroyPipeline();
                 check("-plain");
+                armPreview("-plain");
                 Iris.getIrisConfig().setShaderPackName("ComplementaryReimagined_r5.9.3.zip");
                 Iris.getIrisConfig().setShadersEnabled(true);
                 Iris.loadShaderpack();
                 Iris.getPipelineManager().preparePipeline(new NamespacedId("minecraft", "overworld"));
                 require(Iris.getCurrentPack().isPresent() && !Iris.isFallback(), "Shader pipeline unavailable");
                 check("-shaders");
+                armPreview("-shaders");
             }
             catch (Throwable error)
             {

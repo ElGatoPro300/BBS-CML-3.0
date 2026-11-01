@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -41,7 +42,7 @@ final class SoftArmorPass
      * @param trim  the paletted trim texture of the piece, or {@code null}
      * @param glint whether the stack is enchanted
      */
-    static void render(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, Identifier trim, boolean glint)
+    static void render(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, PalettedTextureManager.Handle trim, boolean glint)
     {
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -66,7 +67,7 @@ final class SoftArmorPass
         }
     }
 
-    private static void renderLayers(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, Identifier trim, boolean glint)
+    private static void renderLayers(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, PalettedTextureManager.Handle trim, boolean glint)
     {
         boolean depth = SoftArmorPolicy.writesDepth(alpha);
 
@@ -105,11 +106,11 @@ final class SoftArmorPass
     }
 
     /** The consumer that writes the vertices of {@code layer} into its own render layer. */
-    static VertexConsumer consumer(SoftArmorPolicy.Layer layer, MultiBufferSource.BufferSource consumers, Surface surface, Identifier trim, float alpha, boolean depthWrite)
+    static VertexConsumer consumer(SoftArmorPolicy.Layer layer, MultiBufferSource.BufferSource consumers, Surface surface, PalettedTextureManager.Handle trim, float alpha, boolean depthWrite)
     {
         VertexConsumer consumer = switch (layer)
         {
-            case TRIM_INNER, TRIM_OUTER -> tinted(consumers.getBuffer(SoftArmorLayers.trim(trim, depthWrite)), 1F, 1F, 1F, alpha);
+            case TRIM_INNER, TRIM_OUTER -> tinted(trim.wrap(consumers.getBuffer(SoftArmorLayers.trim(trim.textureLocation(), depthWrite))), 1F, 1F, 1F, alpha);
             case BASE_BACK, BASE_FRONT -> tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture(), depthWrite)), surface.red(), surface.green(), surface.blue(), alpha);
             case GLINT -> consumers.getBuffer(SoftArmorLayers.glint(surface.texture()));
         };
