@@ -22,6 +22,7 @@ public class UISubmenuAction extends ContextAction
     private final UIDropdown.UIDropdownList parent;
     private final Area row = new Area();
     private final Consumer<ContextMenuManager> builder;
+    private UIDropdown.UIDropdownList submenu;
 
     public UISubmenuAction(UIDropdown.UIDropdownList parent, Icon icon, IKey label, Consumer<ContextMenuManager> builder)
     {
@@ -36,7 +37,8 @@ public class UISubmenuAction extends ContextAction
     {
         UIContext context = this.parent.getContext();
 
-        if (context == null)
+        if (context == null || !this.parent.isEnabled() || !this.parent.canBeSeen()
+            || this.submenu != null && this.submenu.hasParent() && this.submenu.isEnabled())
         {
             return;
         }
@@ -47,6 +49,7 @@ public class UISubmenuAction extends ContextAction
         this.builder.accept(manager);
         manager.create();
 
+        this.submenu = list;
         this.parent.openSubmenu(context, list);
     }
 
@@ -77,7 +80,7 @@ public class UISubmenuAction extends ContextAction
             context.batcher.box(cx + i, cy + i, cx + i + 1, cy + CHEVRON_H - i, Colors.WHITE);
         }
 
-        if (hover)
+        if (hover && this.parent.isEnabled())
         {
             context.defer(this::open);
         }

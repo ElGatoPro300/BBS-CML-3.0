@@ -13,12 +13,15 @@ import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionBannerHost;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCardChrome;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudController;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudHost;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionHomeLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionListingView;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.news.UIHomeNews;
+import mchorse.bbs_mod.ui.news.UIPriorityNotice;
 import mchorse.bbs_mod.ui.utils.Banners;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -50,6 +53,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     private final SelectionCardChrome chrome = new SelectionCardChrome();
     private final SelectionBannerHost bannerHost = new SelectionBannerHost();
     private final SelectionListingView listing;
+    private final UIPriorityNotice notice;
 
     /** Type of every entry that exists, rebuilt with each listing. */
     private Map<String, ContentType> typeByPath = new HashMap<>();
@@ -78,7 +82,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         /* Actions down the left, recent files filling the rest */
         this.actions = new UIScrollView();
-        this.actions.relative(this.card).xy(0, SelectionLayout.BANNER_H).w(SelectionLayout.ACTIONS_W).h(1F, -SelectionLayout.BANNER_H);
+        this.actions.relative(this.card).xy(0, SelectionLayout.BANNER_H).w(SelectionLayout.ACTIONS_W)
+            .h(1F, -SelectionLayout.BANNER_H - SelectionLayout.ROW_H - SelectionLayout.HEADER_MARGIN);
         this.actions.column(0).scroll().vertical().stretch().height(SelectionLayout.ROW_H);
 
         this.recent = new UIElement();
@@ -88,12 +93,20 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.listing.mount(this.recent, this.chrome::paintSurface, () -> this.actions.area.ex());
         SelectionActionsColumn.mount(this.actions, this);
 
+        UIHomeNews news = new UIHomeNews(panel.dashboard);
+        news.relative(this.card).x(0).y(1F, -SelectionLayout.ROW_H - SelectionLayout.HEADER_MARGIN)
+            .w(SelectionLayout.ACTIONS_W).h(SelectionLayout.ROW_H);
+
         this.banner.add(new UIRenderable((ctx) -> this.bannerHost.render(ctx, this.banner.area)));
         this.card.add(new UIRenderable((ctx) -> this.chrome.renderCard(ctx, this.card.area)),
             this.banner, new UIRenderable((ctx) -> this.chrome.renderColumns(ctx, this.card.area, this.actions)),
-            this.actions, this.recent,
+            this.actions, this.recent, news,
             new UIRenderable((ctx) -> this.bannerHost.renderEdge(ctx, this.banner.area)));
-        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), this.card);
+        SelectionHomeLayout home = new SelectionHomeLayout(this.card);
+        home.full(this);
+        this.notice = new UIPriorityNotice(panel.dashboard.news(), this.card);
+        this.notice.full(this);
+        this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), home, this.notice);
     }
 
     /* ------------------------------------------------------------------ */
@@ -237,6 +250,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public IKey getTypeLabel(ContentType type)
     {
+        if (type == ContentType.MODELS) return UIKeys.SELECTION_MODEL_EDITOR;
+        if (type == ContentType.AUDIOS) return UIKeys.AUDIO_TITLE;
         if (type == ContentType.FILMS) return UIKeys.FILM_TITLE;
         if (type == ContentType.PARTICLES) return UIKeys.PANELS_PARTICLES;
 
@@ -246,6 +261,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public Icon getTypeIcon(ContentType type)
     {
+        if (type == ContentType.MODELS) return Icons.BLOCK;
+        if (type == ContentType.AUDIOS) return Icons.SOUND;
         if (type == ContentType.FILMS) return Icons.FILM;
         if (type == ContentType.PARTICLES) return Icons.PARTICLE;
 
@@ -269,9 +286,17 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         super.setVisible(visible);
 
-        if (visible && !wasVisible)
+        if (!visible && this.notice != null)
         {
-            this.listing.resetFilters();
+            this.notice.dismiss();
+        }
+
+        if (visible)
+        {
+            if (!wasVisible)
+            {
+                this.listing.resetFilters();
+            }
             this.refresh();
         }
     }
@@ -346,37 +371,55 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public boolean canDupe()
     {
-        return this.listing.canDupe();
+        return this.canEditSelected() && this.listing.canDupe();
     }
 
     @Override
     public boolean canRename()
     {
-        return this.listing.canRename();
+        return this.canEditSelected() && this.listing.canRename();
     }
 
     @Override
     public boolean canRemove()
     {
-        return this.listing.canRemove();
+        return this.canEditSelected() && this.listing.canRemove();
+    }
+
+    private boolean canEditSelected()
+    {
+        return this.listing.snapshotSelected().stream().allMatch(path ->
+        {
+            ContentType type = this.typeOf(path.toString());
+            return type != null && type.canCreate();
+        });
     }
 
     @Override
     public void dupeSelected()
     {
-        this.crud.dupeSelected();
+        if (this.canDupe())
+        {
+            this.crud.dupeSelected();
+        }
     }
 
     @Override
     public void renameSelected()
     {
-        this.crud.renameSelected();
+        if (this.canRename())
+        {
+            this.crud.renameSelected();
+        }
     }
 
     @Override
     public void removeSelected()
     {
-        this.crud.removeSelected();
+        if (this.canRemove())
+        {
+            this.crud.removeSelected();
+        }
     }
 
     @Override

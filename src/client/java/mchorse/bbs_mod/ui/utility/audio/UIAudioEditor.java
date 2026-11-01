@@ -25,10 +25,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class UIAudioEditor extends UIElement
 {
-    private static final Area AREA = new Area();
+    private final Area codeArea = new Area();
 
     public UIColor color;
 
@@ -144,6 +145,11 @@ public class UIAudioEditor extends UIElement
 
     public void setup(Link audio)
     {
+        this.delete();
+        this.audio = null;
+        this.navigating = false;
+        this.dragging = -2;
+        this.dragged = null;
         this.colorCodes.clear();
         this.setCurrent(null);
 
@@ -189,28 +195,43 @@ public class UIAudioEditor extends UIElement
         }
         catch (Exception e)
         {
+            this.delete();
+            this.audio = null;
             e.printStackTrace();
         }
     }
 
     public void delete()
     {
-        if (this.waveform != null)
-        {
-            this.waveform.delete();
-            this.waveform = null;
-        }
-
         if (this.player != null)
         {
             this.player.delete();
             this.player = null;
         }
-
         if (this.buffer != null)
         {
+            /* SoundBuffer owns and disposes its waveform. */
             this.buffer.delete();
             this.buffer = null;
+        }
+        else if (this.waveform != null)
+        {
+            this.waveform.delete();
+        }
+        this.waveform = null;
+    }
+
+    public float getDuration()
+    {
+        return this.waveform == null ? 0F : this.waveform.getDuration();
+    }
+
+    public void stopPlayback()
+    {
+        if (this.player != null)
+        {
+            this.player.pause();
+            this.player.setPlaybackPosition(0F);
         }
     }
 
@@ -304,10 +325,11 @@ public class UIAudioEditor extends UIElement
     @Override
     public void render(UIContext context)
     {
-        super.render(context);
-
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xC00C101A);
+        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF293341);
         this.handleMouse(context);
         this.renderAudio(context);
+        super.render(context);
     }
 
     private void handleMouse(UIContext context)
@@ -323,14 +345,14 @@ public class UIAudioEditor extends UIElement
             if (this.navigating)
             {
                 int mouseX = context.mouseX;
-                double offset = (mouseX - lastX) / zoom;
+                double offset = (mouseX - this.lastX) / zoom;
 
                 this.scale.setShift(this.scale.getShift() - offset);
             }
             else if (this.dragging >= 0)
             {
                 int mouseX = context.mouseX;
-                float offset = (mouseX - lastX) / zoom;
+                float offset = (mouseX - this.lastX) / zoom;
 
                 if (this.dragging == 0 || this.dragging == 1) this.current.start = MathUtils.clamp(this.current.start + offset, 0, this.current.end - 6F / zoom);
                 if (this.dragging == 0 || this.dragging == 2) this.current.end = MathUtils.clamp(this.current.end + offset, this.current.start + 6F / zoom, Float.MAX_VALUE);
@@ -354,12 +376,13 @@ public class UIAudioEditor extends UIElement
         float time = this.player.getPlaybackPosition();
         int cursorX = (int) this.scale.to(time);
         int x = (int) this.scale.to(0D);
-        int y = this.area.my(this.waveform.getHeight());
+        int y = this.area.my(this.getDisplayHeight());
         int x2 = (int) this.scale.to(this.waveform.getDuration());
 
         context.batcher.clip(this.area, context);
 
-        this.waveform.render(context.batcher, Colors.WHITE, x, y, x2 - x, this.waveform.getHeight(), 0F, this.waveform.getDuration());
+        this.renderRuler(context);
+        this.waveform.render(context.batcher, 0xFF76CFFF, x, y, x2 - x, this.getDisplayHeight(), 0F, this.waveform.getDuration());
 
         for (ColorCode code : this.colorCodes)
         {
@@ -374,9 +397,30 @@ public class UIAudioEditor extends UIElement
             this.renderColorCode(context, this.current, true);
         }
 
-        UIClips.renderCursor(context, String.format("%.1f/%.1f", time, waveform.getDuration()), this.area, cursorX);
+        UIClips.renderCursor(context, String.format("%.1f/%.1f", time, this.waveform.getDuration()), this.area, cursorX);
 
         context.batcher.unclip(context);
+    }
+
+    private int getDisplayHeight()
+    {
+        return Math.max(this.waveform.getHeight(), Math.min(160, this.area.h - 48));
+    }
+
+    private void renderRuler(UIContext context)
+    {
+        double secondsPerMark = 80D / this.scale.getZoom();
+        double magnitude = Math.pow(10D, Math.floor(Math.log10(secondsPerMark)));
+        double step = Math.ceil(secondsPerMark / magnitude) * magnitude;
+        double start = Math.max(0D, Math.ceil(this.scale.from(this.area.x) / step) * step);
+        double end = Math.min(this.getDuration(), this.scale.from(this.area.ex()));
+        for (double time = start; time <= end; time += step)
+        {
+            int x = (int) this.scale.to(time);
+            context.batcher.box(x, this.area.y + 24, x + 1, this.area.ey(), 0x183F91CF);
+            context.batcher.text(String.format(Locale.ROOT, "%.2f", time), x + 4, this.area.y + 8, 0xFF9CAFC5);
+        }
+        context.batcher.box(this.area.x, this.area.my(), this.area.ex(), this.area.my() + 1, 0x304F8AAF);
     }
 
     private void renderColorCode(UIContext context, ColorCode code, boolean selected)
@@ -409,14 +453,14 @@ public class UIAudioEditor extends UIElement
 
     private Area getColorCodeArea(ColorCode code)
     {
-        int y = this.area.my(this.waveform.getHeight());
+        int y = this.area.my(this.getDisplayHeight());
 
-        AREA.set(
+        this.codeArea.set(
             (int) this.scale.to(code.start), y,
-            (int) (this.scale.to(code.end) - this.scale.to(code.start)), this.waveform.getHeight()
+            (int) (this.scale.to(code.end) - this.scale.to(code.start)), this.getDisplayHeight()
         );
 
-        return AREA;
+        return this.codeArea;
     }
 
     private int getColorCodeHandle(UIContext context, Area area)

@@ -59,6 +59,8 @@ public class UINotifications
             List<String> splits = font.wrap(notification.message.get(), w - padding * 2);
             int ly = padding;
             int h = padding * 2 + splits.size() * lineHeight - lineMargin;
+            int targetY = y;
+            y = notification.position(targetY);
             int x = (int) Lerps.lerp(context.menu.width, context.menu.width / 2 - w / 2, notification.getFactor(context.getTransition()));
 
             context.batcher.dropShadow(x + 3, y + 3, x + w - 3, y + h - 3, 10, Colors.A25 | color, color);
@@ -73,7 +75,7 @@ public class UINotifications
                 ly += lineHeight;
             }
 
-            y += h + 10;
+            y = targetY + h + 10;
         }
     }
 }

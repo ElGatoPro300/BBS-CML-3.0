@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ public class UIFormCategoryDrawer extends UIElement
 
     public final UIFormList list;
     public final UIFormLibraryGrid grid;
-    public final UIAnimation animation = new UIAnimation(220F, Easing.HERMITE);
+    public final UIAnimation animation = new UIAnimation(UIAnimations.DURATION, Easing.HERMITE);
     public UIFormCategory category;
 
     private final List<Entry> entries = new ArrayList<>();
