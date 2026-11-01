@@ -87,7 +87,7 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
         {
             if (this.custom)
             {
-                int color = this.hover ? this.customHighlightColor : this.customColor;
+                int color = Colors.interpolate(this.customColor, this.customHighlightColor, this.getHoverFactor());
 
                 this.area.render(context.batcher, color);
             }
@@ -97,14 +97,11 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
                 int base2 = BBSSettings.secondaryColor.get() | Colors.A100;
 
                 float[] span = this.getGroupSpan();
-                int c1 = lerpColor(base1, base2, span[0]);
-                int c2 = lerpColor(base1, base2, span[1]);
+                int c1 = Colors.interpolate(base1, base2, span[0]);
+                int c2 = Colors.interpolate(base1, base2, span[1]);
 
-                if (this.hover)
-                {
-                    c1 = Colors.mulRGB(c1, 0.85F);
-                    c2 = Colors.mulRGB(c2, 0.85F);
-                }
+                c1 = Colors.mulRGB(c1, 1F - 0.15F * this.getHoverFactor());
+                c2 = Colors.mulRGB(c2, 1F - 0.15F * this.getHoverFactor());
 
                 context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), c1, c2);
 
@@ -134,29 +131,9 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
         int x = this.area.mx(font.getWidth(label));
         int y = this.area.my(font.getHeight());
 
-        context.batcher.text(label, x, y, Colors.mulRGB(textColor, this.hover ? 0.9F : 1F), textShadow);
+        context.batcher.text(label, x, y, Colors.mulRGB(textColor, 1F - 0.1F * this.getHoverFactor()), textShadow);
 
         this.renderLockedArea(context);
-    }
-
-    private static int lerpColor(int a, int b, float t)
-    {
-        int r1 = (a >> 16) & 0xff;
-        int g1 = (a >> 8) & 0xff;
-        int b1 = a & 0xff;
-        int a1 = (a >> 24) & 0xff;
-
-        int r2 = (b >> 16) & 0xff;
-        int g2 = (b >> 8) & 0xff;
-        int b2 = b & 0xff;
-        int a2 = (b >> 24) & 0xff;
-
-        int r = (int) (r1 + (r2 - r1) * t);
-        int g = (int) (g1 + (g2 - g1) * t);
-        int bl = (int) (b1 + (b2 - b1) * t);
-        int al = (int) (a1 + (a2 - a1) * t);
-
-        return (al << 24) | (r << 16) | (g << 8) | bl;
     }
 
     private float[] getGroupSpan()

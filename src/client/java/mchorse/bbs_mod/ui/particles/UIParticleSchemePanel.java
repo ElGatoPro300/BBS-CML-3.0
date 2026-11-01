@@ -14,16 +14,17 @@ import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.DashboardWindowActions;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomePropertiesPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextEditor;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
@@ -45,6 +46,7 @@ import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeSpaceSection;
 import mchorse.bbs_mod.ui.particles.utils.MolangSyntaxHighlighter;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.IOUtils;
@@ -61,7 +63,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> implements DockLayoutHost
+public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> implements DockLayoutHost, DashboardWindowActions
 {
     /**
      * Default particle placeholder that comes with the engine.
@@ -110,10 +112,10 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
         this.particleView = this.createSectionView();
         this.appearanceView = this.createSectionView();
 
-        this.panelById.put("general", this.generalView);
-        this.panelById.put("emitter", this.emitterView);
-        this.panelById.put("particle", this.particleView);
-        this.panelById.put("appearance", this.appearanceView);
+        this.panelById.put("general", new UIHomePropertiesPanel(this.generalView));
+        this.panelById.put("emitter", new UIHomePropertiesPanel(this.emitterView));
+        this.panelById.put("particle", new UIHomePropertiesPanel(this.particleView));
+        this.panelById.put("appearance", new UIHomePropertiesPanel(this.appearanceView));
         this.panelById.put("molang", this.textEditor);
         this.panelById.put("preview", this.renderer);
 
@@ -131,28 +133,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
         this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
         this.overlay.namesList.setFileIcon(Icons.PARTICLE);
-
-        UIIcon restart = new UIIcon(Icons.TRASH, (b) ->
-        {
-            this.renderer.setScheme(this.data);
-        });
-        restart.tooltip(UIKeys.SNOWSTORM_RESTART_EMITTER);
-
-        UIIcon presets = new UIIcon(Icons.LAYOUT, (b) ->
-        {
-            UIContext context = this.getContext();
-
-            this.layoutController.presets().openPresets(context, context.mouseX, context.mouseY);
-        });
-        presets.tooltip(UIKeys.FILM_LAYOUT_PRESETS);
-
-        UIIcon lock = new UIIcon(() -> this.isLayoutLocked() ? Icons.LOCKED : Icons.UNLOCKED, (b) -> this.layoutController.toggleLock());
-        lock.tooltip(() -> (this.isLayoutLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK).get());
-
-        UIIcon resetLayout = new UIIcon(Icons.REFRESH, (b) -> this.layoutController.reset());
-        resetLayout.tooltip(UIKeys.FILM_LAYOUT_RESET);
-
-        this.iconBar.add(restart, presets, resetLayout, lock);
 
         /* Ctrl+Tab / Ctrl+Shift+Tab cycle the tabs of the dock stack under the cursor (like the film editor). */
         this.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
@@ -209,6 +189,30 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
         this.addSection(this.appearanceView, new UIParticleSchemeCollisionSection(this));
 
         this.fill(null);
+    }
+
+    @Override
+    protected boolean hasSidebar()
+    {
+        return false;
+    }
+
+    @Override
+    protected void openDataManager()
+    {
+        this.dashboard.openAsset();
+    }
+
+    @Override
+    public void fillToolsMenu(ContextMenuManager menu)
+    {
+        menu.action(Icons.REFRESH, UIKeys.SNOWSTORM_RESTART_EMITTER, this::restartEmitter);
+    }
+
+    @Override
+    public void fillLayoutMenu(ContextMenuManager menu)
+    {
+        this.layoutController.fillLayoutMenu(menu);
     }
 
     private void clearParticles()

@@ -546,7 +546,7 @@ public class UIHomeBackground
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;
-            pushQuad(builder, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
+            context.batcher.fillRect(builder, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
 
             long now = System.currentTimeMillis();
             float timeSec = (now % 10000000L) / 1000F;
@@ -562,7 +562,7 @@ public class UIHomeBackground
             int cTRWash = (0x02 << 24) | primaryColor;
             int cBLWash = (0x02 << 24) | primaryColor;
             int cBRWash = (0x05 << 24) | primaryColor;
-            pushQuad(builder, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
+            context.batcher.fillRect(builder, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
 
             /* 3. Smooth high-definition 2D organic noise field with interactive cursor lighting */
             int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
@@ -613,7 +613,7 @@ public class UIHomeBackground
                         int cBotLeft = (leftBotAlpha << 24) | primaryColor;
                         int cBotRight = (rightBotAlpha << 24) | primaryColor;
 
-                        pushQuad(builder, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
+                        context.batcher.fillRect(builder, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
                     }
                 }
             }
@@ -621,7 +621,7 @@ public class UIHomeBackground
             /* 4. Top specular hairline on window panels only */
             if (!isBar)
             {
-                pushQuad(builder, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
+                context.batcher.fillRect(builder, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
             }
 
             RenderSystem.enableBlend();

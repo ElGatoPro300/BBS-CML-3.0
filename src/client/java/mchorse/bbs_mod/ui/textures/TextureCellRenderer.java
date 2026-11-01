@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.textures;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -18,7 +17,7 @@ public class TextureCellRenderer
     public static final int CAPTION_HEIGHT = 16;
     public static final int NAME_THRESHOLD = 60;
 
-    public static void render(UIContext context, TextureEntry entry, int x, int y, int w, int h, boolean hover, boolean selected)
+    public static void render(UIContext context, TextureEntry entry, TextureBrowserImages images, int x, int y, int w, int h, boolean hover, boolean selected)
     {
         Batcher2D batcher = context.batcher;
         int outline = selected ? BBSSettings.primaryColor(Colors.A100) : (hover ? 0x60ffffff : BBSSettings.outlineFor(BBSSettings.surfaceRecessed()));
@@ -36,7 +35,7 @@ public class TextureCellRenderer
         }
         else
         {
-            renderTexture(context, entry, x, y, w, h, hover);
+            renderTexture(context, entry, images, x, y, w, h, hover);
         }
 
         /* Render caption / filename at the bottom */
@@ -64,14 +63,14 @@ public class TextureCellRenderer
         context.batcher.icon(Icons.FOLDER, hover ? Colors.WHITE : Colors.LIGHTEST_GRAY, cx, cy, iconSize, iconSize);
     }
 
-    private static void renderTexture(UIContext context, TextureEntry entry, int x, int y, int w, int h, boolean hover)
+    private static void renderTexture(UIContext context, TextureEntry entry, TextureBrowserImages images, int x, int y, int w, int h, boolean hover)
     {
         Batcher2D batcher = context.batcher;
-        Texture texture = BBSModClient.getTextures().getTexture(entry.link());
+        Texture texture = images.get(entry.link());
         int pw = w - PADDING * 2;
         int ph = h - PADDING * 2 - CAPTION_HEIGHT;
 
-        if (texture == null || texture == BBSModClient.getTextures().getError())
+        if (texture == null)
         {
             int room = h - CAPTION_HEIGHT;
             int iconSize = Math.max(20, Math.min(64, Math.round(room * 0.50F)));

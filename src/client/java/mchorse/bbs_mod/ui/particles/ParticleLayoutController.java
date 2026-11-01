@@ -5,6 +5,10 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
@@ -26,9 +30,16 @@ final class ParticleLayoutController
             .consumer(this::applyPreset);
     }
 
-    UICopyPasteController presets()
+    void fillLayoutMenu(ContextMenuManager menu)
     {
-        return this.presets;
+        menu.action(this.isLocked() ? Icons.LOCKED : Icons.UNLOCKED,
+            this.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, this::toggleLock);
+        menu.action(Icons.LAYOUT, UIKeys.FILM_LAYOUT_PRESETS, () ->
+        {
+            UIContext context = this.panel.getContext();
+            this.presets.openPresets(context, context.mouseX, context.mouseY);
+        });
+        menu.action(Icons.REFRESH, UIKeys.FILM_LAYOUT_RESET, this::reset);
     }
 
     boolean isLocked()

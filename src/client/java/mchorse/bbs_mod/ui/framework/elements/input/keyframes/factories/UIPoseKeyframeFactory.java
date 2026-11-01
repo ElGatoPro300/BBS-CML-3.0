@@ -104,14 +104,14 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
             this.poseEditor.groupsSearch.h(bodyHeight);
             this.poseEditor.add(UI.row(
-                UI.scrollView(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform).h(bodyHeight),
+                UI.scrollView(this.poseEditor.transform, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture).h(bodyHeight),
                 this.poseEditor.groupsSearch
             ));
         }
         else
         {
             this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
-            this.poseEditor.add(this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform);
+            this.poseEditor.add(this.poseEditor.transform, this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture);
         }
 
         /* Ew... */
