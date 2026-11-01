@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -152,7 +153,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        boolean shaderLighting = BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
+        boolean shaderLighting = !context.ui && BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
@@ -165,6 +166,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 context.stack.peek().getPositionMatrix().identity();
                 context.stack.peek().getNormalMatrix().identity();
+                if (context.ui)
+                {
+                    /* Bake with frontal lights; the composite receives the rotating preview's lighting. */
+                    FormLighting.get().framebuffer();
+                    context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+                }
                 /* Iris applies world lighting to the composite; vanilla bakes it into the children. */
                 if (shaderLighting)
                 {
@@ -206,7 +213,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         VertexFormat format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
         RenderPipeline pipeline = context.isPicking()
             ? PICK_COMPOSITE
-            : COMPOSITE;
+            : (context.ui ? BBSShaders.modelPipeline : COMPOSITE);
 
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
