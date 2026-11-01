@@ -243,6 +243,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.worldDraw.render3D(context);
     }
 
+    public boolean renderArmPreview(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
+    {
+        return this.worldDraw.renderArm(matrices, light, player, hand, true);
+    }
+
     @Override
     protected void updateStencilMap(FormRenderingContext context)
     {

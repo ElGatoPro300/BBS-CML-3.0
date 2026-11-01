@@ -170,7 +170,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
             stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * -135F));
             stack.translate(side * 0.32F, 0.0F, 0.0F);
-            renderer.renderArm(stack, LightmapTextureManager.pack(15, 15), MinecraftClient.getInstance().player,
+            renderer.renderArmPreview(stack, LightmapTextureManager.pack(15, 15), MinecraftClient.getInstance().player,
                 this.offHand ? Hand.OFF_HAND : Hand.MAIN_HAND);
         }
         finally
