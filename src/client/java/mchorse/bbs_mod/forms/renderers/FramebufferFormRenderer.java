@@ -223,7 +223,28 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             shading ? BBSShaders.PICKER_BILLBOARD_KEY : BBSShaders.PICKER_BILLBOARD_NO_SHADING_KEY
         );
 
-        this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking());
+        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        try
+        {
+            if (context.ui)
+            {
+                /* The two coincident faces have opposite normals; only the visible face may shade the preview. */
+                GL11.glCullFace(GL11.GL_BACK);
+                RenderSystem.enableCull();
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking());
+        }
+        finally
+        {
+            GL11.glCullFace(cullFace);
+
+            if (!culling)
+            {
+                RenderSystem.disableCull();
+            }
+        }
     }
 
     private void renderModel(Texture texture, VertexFormat format, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
