@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "صدور پروژه",
     "bbs.ui.film.project.import": "وارد کردن پروژه",
     "bbs.ui.film.recording": "در حال ضبط %s",
+    "bbs.ui.film.recording_no_film": "هیچ فیلمی باز نیست. برای ضبط بازپخش، فیلمی باز کنید یا بسازید.",
+    "bbs.ui.film.recording_no_replay": "هیچ بازپخشی انتخاب نشده است. پیش از ضبط، در فیلم بازشده یک بازپخش انتخاب کنید یا بسازید.",
     "bbs.ui.film.render_audio": "رندر صدا (از کلیپ‌های صوتی)",
     "bbs.ui.film.render_audio.error": "کلیپ‌های صوتی قابل رندر نبودند! برای اطلاعات بیشتر به latest.log مراجعه کنید...",
     "bbs.ui.film.render_audio.success": "کلیپ‌های صوتی با موفقیت رندر شدند!",

@@ -524,6 +524,8 @@ public class UIKeys
     public static final IKey FILM_OPEN_REPLAY_EDITOR = L10n.lang("bbs.ui.film.open_replay_editor");
     public static final IKey FILM_SWAP_SMALL_PANELS = L10n.lang("bbs.ui.film.swap_small_panels");
     public static final IKey FILM_RECORDING = L10n.lang("bbs.ui.film.recording");
+    public static final IKey FILM_RECORDING_NO_FILM = L10n.lang("bbs.ui.film.recording_no_film");
+    public static final IKey FILM_RECORDING_NO_REPLAY = L10n.lang("bbs.ui.film.recording_no_replay");
     public static final IKey FILM_TOGGLE_SHADERS = L10n.lang("bbs.ui.film.toggle_shaders");
     public static final IKey FILM_OPEN_SCREENSHOTS = L10n.lang("bbs.ui.film.open_screenshots");
     public static final IKey GENERAL_BROWSE_FOLDER = L10n.lang("bbs.ui.general.browse_folder");

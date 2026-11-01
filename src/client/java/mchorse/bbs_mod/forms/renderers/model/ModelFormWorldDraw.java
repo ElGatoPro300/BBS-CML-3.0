@@ -102,6 +102,11 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(PoseStack matrices, int light, AbstractClientPlayer player, InteractionHand hand)
     {
+        return this.renderArm(matrices, light, player, hand, false);
+    }
+
+    public boolean renderArm(PoseStack matrices, int light, AbstractClientPlayer player, InteractionHand hand, boolean preview)
+    {
         this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
         IAnimator animator = this.host.getAnimator();
@@ -148,16 +153,26 @@ public final class ModelFormWorldDraw
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+            Supplier<GlProgram> mainShader = !preview && BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
                 : BBSShaders::getModel;
 
             GlStateManager._enableDepthTest();
             GlStateManager._enableBlend();
 
-            try (WorldRenderScope scope = new WorldRenderScope())
+            Runnable draw = () -> this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.NO_OVERLAY, color, preview, null, 0F);
+
+            if (preview)
             {
-                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.NO_OVERLAY, color, false, null, 0F);
+                /* Keep the editor's render target and viewport instead of binding the world output. */
+                BBSRendering.renderOffscreen(draw);
+            }
+            else
+            {
+                try (WorldRenderScope scope = new WorldRenderScope())
+                {
+                    draw.run();
+                }
             }
 
             for (ModelGroup group : model.getModel().getAllGroups())

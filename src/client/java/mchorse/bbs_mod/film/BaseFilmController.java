@@ -816,6 +816,7 @@ public abstract class BaseFilmController
 
     public ActorReplayPresentation.Sample getActorSample(ActorEntity actor, float transition)
     {
+        /* Home keeps an editor controller without a loaded film. World actors still render there. */
         if (this.film == null)
         {
             return null;

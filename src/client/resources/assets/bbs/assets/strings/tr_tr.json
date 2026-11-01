@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Projeyi dışa aktar",
     "bbs.ui.film.project.import": "Projeyi içe aktar",
     "bbs.ui.film.recording": "Kayıt %s",
+    "bbs.ui.film.recording_no_film": "Açık bir film yok. Tekrar kaydetmek için bir film açın veya oluşturun.",
+    "bbs.ui.film.recording_no_replay": "Tekrar seçilmedi. Kayda başlamadan önce açık filmde bir tekrar seçin veya oluşturun.",
     "bbs.ui.film.render_audio": "Sesi işle (ses parçalarından)",
     "bbs.ui.film.render_audio.error": "Ses klipleri işlenemedi! Daha fazla bilgi için latest.log dosyasına bakın...",
     "bbs.ui.film.render_audio.success": "Ses klipleri başarılı bir şekilde işlendi!",

@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "Projekt exportálása",
     "bbs.ui.film.project.import": "Projekt importálása",
     "bbs.ui.film.recording": "Felvétel %s",
+    "bbs.ui.film.recording_no_film": "Nincs megnyitott film. Visszajátszás rögzítéséhez nyiss meg vagy hozz létre egy filmet.",
+    "bbs.ui.film.recording_no_replay": "Nincs kijelölt visszajátszás. Rögzítés előtt jelölj ki vagy hozz létre egy visszajátszást a megnyitott filmben.",
     "bbs.ui.film.render_audio": "Audió renderelése (audioklipekből)",
     "bbs.ui.film.render_audio.error": "A hangsávok nem renderelhetők! További információért nézd meg a latest.log fájlt...",
     "bbs.ui.film.render_audio.success": "A hangklipek sikeresen renderelve lettek!",
