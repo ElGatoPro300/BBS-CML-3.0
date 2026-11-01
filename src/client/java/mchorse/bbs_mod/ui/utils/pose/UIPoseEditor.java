@@ -306,8 +306,10 @@ public class UIPoseEditor extends UIElement
             this.texture.removeFromParent();
             this.resize();
         }
-        else if (showTexture && this.texture.getParent() != this)
+        else if (showTexture && this.texture.getParent() == null)
         {
+            /* Only a texture that is in no layout is put in this column: an owner that arranges the controls itself (the key editor of a
+             * pose) keeps it where it placed it, and resizing the editor alone there pushed it below its own place */
             this.addAfter(this.appearanceRow, this.texture);
             this.resize();
         }
