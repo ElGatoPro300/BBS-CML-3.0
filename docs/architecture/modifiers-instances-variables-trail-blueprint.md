@@ -1009,3 +1009,10 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Strings:** 3 new keys per language (22): the Trail parameter description, the Variables `enabled` description and the note of the Variables catalog. Not reviewed by native speakers (least certain: ur, th, fa, he, az, ar).
 - **Not verified in game**: the Trail catalog with its 13 new rows, the Variables catalog with its note and `enabled`, and the Trail rule picker (a rule on `min_opacity` or `freeze` now has its entry once).
 
+### T1d film copies one tick ahead (2026-11-01)
+
+- **Found by the user:** in a film, the Freeze stamps (and every copy) appeared a little ahead of the form they came from; live forms did not.
+- **Cause (read, not run):** the original is drawn at `lerp(prev, current, transition)` of its entity, and the film writes the keyed position of the tick as `current` after `prev` took the previous one, so the form is drawn at the keyed position of `film time - 1`. `TrailFilmRenderer#drawCopy` read the keyed movement at the time of the copy (`now - age`), so a copy of age 0 to 1 sat up to one tick of movement ahead. The live renderer already compensates (`now = age - 1 + partial`).
+- **Change:** `drawCopy` reads the movement at `time + shift - 1`; the tracks a Replay modifier is bound to are read at `time + shift` as before, because the original has those written at the film time (`BaseFilmController`, after `applyEntityTransformOverlays(…, propertyTick, tracks)`). Pose, properties and the bake keep the time of the copy.
+- **To check in game:** a Freeze stamp is born exactly over the form (moving and still), following copies line up with the form at delay 0, a Replay modifier bound to x / z (Shake) still lines up, actors and non-actors, paused and playing.
+

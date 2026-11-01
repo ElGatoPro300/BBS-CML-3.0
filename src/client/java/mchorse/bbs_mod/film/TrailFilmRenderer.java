@@ -215,7 +215,18 @@ public final class TrailFilmRenderer
         FilmModifierPlayback.setRealTick(form, now);
         TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
-        FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift);
+        /* The original is drawn at the interpolation between the previous tick and the current one of its entity, which is one tick behind the
+         * film time (the live copies subtract it too): reading the movement at the time of the copy would put a copy that has just been
+         * generated one tick of movement ahead of the form it comes from. The tracks a Replay modifier is bound to are the exception: the
+         * original has them written at the film time (see BaseFilmController), so the copies read those at the time of the copy */
+        Set<String> bound = FilmModifierPlayback.entityTransformTracks(replay);
+
+        FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift - 1F);
+
+        if (!bound.isEmpty())
+        {
+            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift, bound);
+        }
 
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
         {
