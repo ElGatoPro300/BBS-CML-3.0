@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.command.permission.LeveledPermissionPredicate;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -24,6 +25,7 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.storage.ReadView;
@@ -90,20 +92,10 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
 
     private void executeCommand(String command)
     {
-        if (command.isEmpty())
+        if (!command.isEmpty() && this.getEntityWorld() instanceof ServerWorld serverWorld)
         {
-            return;
+            serverWorld.getServer().getCommandManager().parseAndExecute(this.getCommandSource(serverWorld), command);
         }
-
-        Entity owner = this.getOwner();
-
-        if (owner == null || owner.getEntityWorld() == null)
-        {
-            return;
-        }
-
-        ServerWorld serverWorld = (ServerWorld) owner.getEntityWorld();
-        serverWorld.getServer().getCommandManager().parseAndExecute(owner.getCommandSource(serverWorld), command);
     }
 
     @Override
@@ -149,14 +141,10 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
         return this.properties.useTarget ? this.target : this.stub;
     }
 
-    protected int getPermissionLevel()
+    @Override
+    public ServerCommandSource getCommandSource(ServerWorld world)
     {
-        return 2;
-    }
-
-    public boolean shouldReceiveFeedback()
-    {
-        return false;
+        return super.getCommandSource(world).withPermissions(LeveledPermissionPredicate.GAMEMASTERS).withSilent();
     }
 
     @Override
@@ -180,6 +168,13 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
         if (!this.getEntityWorld().isClient())
         {
             this.lifeLeft += 1;
+
+            int ticking = this.properties.ticking;
+
+            if (ticking > 0 && this.lifeLeft % ticking == 0)
+            {
+                this.executeCommand(this.properties.cmdTicking);
+            }
 
             if (this.lifeLeft >= this.properties.lifeSpan)
             {

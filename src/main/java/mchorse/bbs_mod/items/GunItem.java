@@ -8,6 +8,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -71,7 +73,11 @@ public class GunItem extends Item
 
             if (!properties.cmdFiring.isEmpty())
             {
-                serverWorld.getServer().getCommandManager().parseAndExecute(owner.getCommandSource(serverWorld), properties.cmdFiring);
+                ServerCommandSource source = owner instanceof ServerPlayerEntity player
+                    ? player.getCommandSource()
+                    : owner.getCommandSource(serverWorld);
+
+                serverWorld.getServer().getCommandManager().parseAndExecute(source, properties.cmdFiring);
             }
         }
 
