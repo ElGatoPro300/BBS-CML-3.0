@@ -668,6 +668,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void fill(T data)
     {
+        if (this.data != data)
+        {
+            this.editor.restartAppearance();
+        }
+
         this.data = data;
 
         DataTab current = this.getCurrentDataTab();

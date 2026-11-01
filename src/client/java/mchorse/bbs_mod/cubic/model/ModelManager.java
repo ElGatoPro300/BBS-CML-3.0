@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.model.loaders.MineimatorModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.SceneModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.VoxModelLoader;
 import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.ModelFormats;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.utils.pose.ShapeKeysManager;
 import mchorse.bbs_mod.utils.watchdog.IWatchDogListener;
 import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 
+import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -146,6 +148,14 @@ public class ModelManager implements IWatchDogListener
         return this.loadModel(id, modelLink);
     }
 
+    /** The same effective config used by the loaders, including packaged model defaults. */
+    public MapType readConfig(String id)
+    {
+        Link folder = id.contains(":") ? Link.create(id) : Link.assets(MODELS_PREFIX + id);
+        MapType config = this.loadConfig(folder);
+        return config == null ? new MapType() : config;
+    }
+
     public ModelInstance loadModel(Link modelLink)
     {
         return this.loadModel(modelLink.toString(), modelLink);
@@ -189,12 +199,21 @@ public class ModelManager implements IWatchDogListener
         {
             String string = IOUtils.readText(asset);
 
-            return (MapType) DataToString.fromString(string);
+            BaseType data = DataToString.fromString(string);
+            if (data == null || !data.isMap())
+            {
+                throw new IllegalArgumentException("Model config must be an object: " + modelLink);
+            }
+            return data.asMap();
+        }
+        catch (FileNotFoundException e)
+        {
+            return null;
         }
         catch (Exception e)
-        {}
-
-        return null;
+        {
+            throw new IllegalStateException("Unable to read model config: " + modelLink, e);
+        }
     }
 
     public void reload()

@@ -1224,15 +1224,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* Horizontal track guide line (modern subtle aesthetic) */
         if (BBSSettings.editorTrackLines.get())
         {
-            float lineAlpha = 0.35F;
+            float lineAlpha = BBSSettings.editorTrackOpacity.get();
 
             if (hover)
             {
-                lineAlpha = 0.85F;
+                lineAlpha += (1F - lineAlpha) * 0.8F;
             }
             else if (sheet.selection.hasAny())
             {
-                lineAlpha = 0.60F;
+                lineAlpha += (1F - lineAlpha) * 0.4F;
             }
 
             int lineColor = Colors.setA(sheet.color, lineAlpha);
@@ -1247,7 +1247,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             Keyframe previous = (Keyframe) keyframes.get(j - 1);
             Keyframe frame = (Keyframe) keyframes.get(j);
             int kc = frame.getColor() != null ? frame.getColor().getRGBColor() : sheet.color;
-            int c = Colors.setA(kc, 0.35F);
+            int c = Colors.setA(kc, BBSSettings.editorTrackOpacity.get());
             int xx = this.keyframes.toGraphX(previous.getTick());
             int xxx = this.keyframes.toGraphX(frame.getTick());
 

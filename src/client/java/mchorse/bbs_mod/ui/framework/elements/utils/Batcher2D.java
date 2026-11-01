@@ -34,6 +34,7 @@ public class Batcher2D
 
     private DrawContext context;
     private FontRenderer font;
+    private float opacity = 1F;
 
     public static FontRenderer getDefaultTextRenderer()
     {
@@ -56,6 +57,21 @@ public class Batcher2D
     public FontRenderer getFont()
     {
         return this.font;
+    }
+
+    public float getOpacity()
+    {
+        return this.opacity;
+    }
+
+    public void setOpacity(float opacity)
+    {
+        this.opacity = Math.max(0F, Math.min(1F, opacity));
+    }
+
+    private int applyOpacity(int color)
+    {
+        return (color & Colors.RGB) | (Math.round((color >>> 24) * this.opacity) << 24);
     }
 
     /* Screen space clipping */
@@ -128,6 +144,10 @@ public class Batcher2D
 
     public void fillRect(BufferBuilder builder, Matrix4f matrix4f, float x, float y, float w, float h, int color1, int color2, int color3, int color4)
     {
+        color1 = this.applyOpacity(color1);
+        color2 = this.applyOpacity(color2);
+        color3 = this.applyOpacity(color3);
+        color4 = this.applyOpacity(color4);
         /* c1 ---- c2
          * |        |
          * c3 ---- c4 */
@@ -139,6 +159,8 @@ public class Batcher2D
 
     public void dropShadow(int left, int top, int right, int bottom, int offset, int opaque, int shadow)
     {
+        opaque = this.applyOpacity(opaque);
+        shadow = this.applyOpacity(shadow);
         left -= offset;
         top -= offset;
         right += offset;
@@ -198,6 +220,8 @@ public class Batcher2D
 
     public void dropCircleShadow(int x, int y, int radius, int segments, int opaque, int shadow)
     {
+        opaque = this.applyOpacity(opaque);
+        shadow = this.applyOpacity(shadow);
         Matrix4f matrix4f = this.context.getMatrices().peek().getPositionMatrix();
         BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
@@ -226,6 +250,8 @@ public class Batcher2D
             return;
         }
 
+        opaque = this.applyOpacity(opaque);
+        shadow = this.applyOpacity(shadow);
         Matrix4f matrix4f = this.context.getMatrices().peek().getPositionMatrix();
 
         BufferBuilder builder = Tessellator.getInstance().getBuffer();
@@ -424,6 +450,7 @@ public class Batcher2D
 
     private void fillTexturedBox(BufferBuilder builder, Matrix4f matrix, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
+        color = this.applyOpacity(color);
         builder.vertex(matrix, x, y + h, 0F).texture(u1 / (float) textureW, v2 / (float) textureH).color(color).next();
         builder.vertex(matrix, x + w, y + h, 0F).texture(u2 / (float) textureW, v2 / (float) textureH).color(color).next();
         builder.vertex(matrix, x + w, y, 0F).texture(u2 / (float) textureW, v1 / (float) textureH).color(color).next();
@@ -497,6 +524,13 @@ public class Batcher2D
 
     public void text(String label, float x, float y, int color, boolean shadow)
     {
+        /* Minecraft treats near-zero text alpha as opaque, so skip those glyphs. */
+        color = this.applyOpacity(color);
+        if ((color >>> 24) < 4)
+        {
+            return;
+        }
+
         this.context.drawText(this.font.getRenderer(), label, (int) x, (int) y, color, shadow);
         this.context.draw();
 

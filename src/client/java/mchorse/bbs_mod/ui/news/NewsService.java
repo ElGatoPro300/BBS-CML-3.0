@@ -1,0 +1,228 @@
+package mchorse.bbs_mod.ui.news;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.news.NewsArticle;
+import mchorse.bbs_mod.news.NewsCatalog;
+import mchorse.bbs_mod.news.PriorityAnnouncement;
+import mchorse.bbs_mod.resources.Link;
+
+import net.fabricmc.loader.api.FabricLoader;
+
+import net.minecraft.client.MinecraftClient;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+
+/** Dashboard-owned session. Published state and preferences stay on the client thread. */
+public final class NewsService
+{
+    private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
+    private static final String FOLDER = "textures/banners/news";
+    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(),
+        BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
+    private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
+        .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
+    private final Map<String, Link> images = new HashMap<>();
+    private final Map<String, Long> attemptedImages = new HashMap<>();
+    private List<NewsArticle> entries = List.of();
+    private PriorityAnnouncement priority;
+    private String language = "";
+    private int generation;
+    private int revision;
+    private long refreshAt;
+
+    public List<NewsArticle> entries()
+    {
+        return this.entries;
+    }
+
+    public int revision()
+    {
+        return this.revision;
+    }
+
+    public void refresh(String locale)
+    {
+        if (this.language.equals(locale) && System.currentTimeMillis() < this.refreshAt)
+        {
+            return;
+        }
+
+        String normalized = locale == null ? "en_us" : locale.toLowerCase(Locale.ROOT);
+
+        if (!normalized.matches("[a-z]{2,3}_[a-z]{2,3}"))
+        {
+            normalized = "en_us";
+        }
+
+        boolean changed = !this.language.equals(normalized);
+
+        if (!changed && System.currentTimeMillis() < this.refreshAt)
+        {
+            return;
+        }
+
+        this.language = normalized;
+        this.refreshAt = System.currentTimeMillis() + 300_000L;
+        int request = ++this.generation;
+        String selectedLanguage = normalized;
+
+        if (changed)
+        {
+            this.publish(request, new Snapshot(List.of(), null));
+        }
+
+        CompletableFuture.runAsync(() ->
+        {
+            Snapshot cached = this.load(selectedLanguage, false);
+            MinecraftClient.getInstance().execute(() ->
+            {
+                if (!cached.articles().isEmpty() || cached.priority() != null)
+                {
+                    this.publish(request, cached);
+                }
+            });
+
+            Snapshot fetched = this.load(selectedLanguage, true);
+            MinecraftClient.getInstance().execute(() -> this.publish(request, fetched));
+        });
+    }
+
+    private Snapshot load(String locale, boolean online)
+    {
+        List<NewsArticle> base = this.read("", online);
+        List<NewsArticle> articles = "en_us".equals(locale) ? base : NewsCatalog.merge(base, this.read(locale, online));
+        PriorityAnnouncement priority = this.readPriority("", online);
+
+        if (priority != null && !"en_us".equals(locale))
+        {
+            priority = priority.localize(this.readPriority(locale, online));
+        }
+
+        return new Snapshot(articles, priority);
+    }
+
+    private PriorityAnnouncement readPriority(String locale, boolean online)
+    {
+        try
+        {
+            return this.source.readPriority(locale, online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load priority announcement for {} (online={})", locale, online, exception);
+
+            return online ? this.readPriority(locale, false) : null;
+        }
+    }
+
+    private List<NewsArticle> read(String locale, boolean online)
+    {
+        try
+        {
+            return this.source.read(locale, online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load news feed for {} (online={})", locale, online, exception);
+
+            return online ? this.read(locale, false) : List.of();
+        }
+    }
+
+    private void publish(int request, Snapshot loaded)
+    {
+        if (request == this.generation)
+        {
+            this.entries = List.copyOf(loaded.articles());
+            this.priority = loaded.priority();
+            this.revision++;
+        }
+    }
+
+    public PriorityAnnouncement priority()
+    {
+        return this.priority != null && this.priority.eligible(this.majorVersion, Instant.now()) ? this.priority : null;
+    }
+
+    public boolean hasNews()
+    {
+        return !this.entries.isEmpty() || this.priority() != null;
+    }
+
+    public boolean hasUnread()
+    {
+        PriorityAnnouncement priority = this.priority();
+
+        return priority != null && this.unread(priority.article()) || this.entries.stream().anyMatch(this::unread);
+    }
+
+    public boolean wasShown(PriorityAnnouncement announcement)
+    {
+        return BBSSettings.shownPriorityAnnouncements.get().contains(announcement.key());
+    }
+
+    public void markShown(PriorityAnnouncement announcement)
+    {
+        Set<String> shown = new HashSet<>(BBSSettings.shownPriorityAnnouncements.get());
+        shown.add(announcement.key());
+        BBSSettings.shownPriorityAnnouncements.set(shown);
+    }
+
+    public boolean unread(NewsArticle article)
+    {
+        return !BBSSettings.readNews.get().contains(article.id());
+    }
+
+    public void markRead(NewsArticle article)
+    {
+        if (this.unread(article))
+        {
+            Set<String> read = new HashSet<>(BBSSettings.readNews.get());
+            read.add(article.id());
+            BBSSettings.readNews.set(read);
+        }
+    }
+
+    /** Requests only images actually rendered by a card or reader, with retry backoff. */
+    public Link image(String url)
+    {
+        Link image = this.images.get(url);
+
+        if (image != null || System.currentTimeMillis() < this.attemptedImages.getOrDefault(url, 0L))
+        {
+            return image;
+        }
+
+        this.attemptedImages.put(url, System.currentTimeMillis() + 300_000L);
+        CompletableFuture.runAsync(() ->
+        {
+            try
+            {
+                Path path = this.source.image(url);
+                Link link = Link.assets(FOLDER + "/" + path.getFileName());
+                MinecraftClient.getInstance().execute(() -> this.images.put(url, link));
+            }
+            catch (Exception exception)
+            {
+                LOGGER.debug("Unable to load news image {}", url, exception);
+            }
+        });
+
+        return null;
+    }
+
+    private record Snapshot(List<NewsArticle> articles, PriorityAnnouncement priority)
+    {}
+}

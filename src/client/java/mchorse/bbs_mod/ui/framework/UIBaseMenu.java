@@ -94,7 +94,9 @@ public abstract class UIBaseMenu
     }
 
     public void onOpen(UIBaseMenu oldMenu)
-    {}
+    {
+        this.main.restartAppearance();
+    }
 
     public void onClose(UIBaseMenu nextMenu)
     {

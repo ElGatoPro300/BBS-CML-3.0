@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.ui.dashboard;
 
-import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.openasset.OpenAssetActions;
@@ -24,7 +22,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -140,21 +137,14 @@ public class UIOpenAssetOverlayPanel extends UIOverlayPanel
 
     private void openModel(String path)
     {
-        UIUtils.openFolder(new File(BBSMod.getAssetsFolder(), "models/" + path));
         this.close();
+        this.dashboard.openProject(ContentType.MODELS, path);
     }
 
     private void openAudio(String path)
     {
-        UIAudioEditorPanel panel = this.dashboard.getPanel(UIAudioEditorPanel.class);
-
-        if (panel != null)
-        {
-            this.dashboard.setPanel(panel);
-            panel.openAudio(Link.assets("audio/" + path));
-        }
-
         this.close();
+        this.dashboard.openProject(ContentType.AUDIOS, path);
     }
 
     private void openFolder()

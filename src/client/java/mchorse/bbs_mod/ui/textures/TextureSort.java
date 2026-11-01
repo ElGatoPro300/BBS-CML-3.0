@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -8,6 +9,8 @@ import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
 import java.io.File;
 import java.util.Comparator;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * How a texture browser orders textures and folders. Folders always come first.
@@ -16,6 +19,8 @@ public enum TextureSort
 {
     NAME("name", Icons.FONT, UIKeys.TEXTURES_BROWSER_SORT_NAME, (a, b) -> NaturalOrderComparator.compare(true, a.caption(), b.caption())),
     DATE("date", Icons.TIME, UIKeys.TEXTURES_BROWSER_SORT_DATE, (a, b) -> Long.compare(modified(b), modified(a))),
+    DIMENSIONS("dimensions", Icons.IMAGE, UIKeys.TEXTURES_BROWSER_DIMENSIONS, (a, b) -> 0),
+    FORMAT("format", Icons.PROPERTIES, UIKeys.TEXTURES_BROWSER_FORMAT, (a, b) -> extension(a).compareTo(extension(b))),
     SIZE("size", Icons.PROPERTIES, UIKeys.TEXTURES_BROWSER_SORT_SIZE, (a, b) -> Long.compare(length(b), length(a)));
 
     public final String id;
@@ -60,6 +65,28 @@ public enum TextureSort
         int result = this.comparator.compare(a, b);
 
         return result != 0 ? result : NaturalOrderComparator.compare(true, a.caption(), b.caption());
+    }
+
+    public int compare(TextureEntry a, TextureEntry b, Map<Link, TextureBrowserListing.Metadata> metadata)
+    {
+        TextureBrowserListing.Metadata first = metadata.getOrDefault(a.link(), TextureBrowserListing.Metadata.EMPTY);
+        TextureBrowserListing.Metadata second = metadata.getOrDefault(b.link(), TextureBrowserListing.Metadata.EMPTY);
+        int result = switch (this)
+        {
+            case DATE -> Long.compare(first.modified(), second.modified());
+            case SIZE -> Long.compare(first.size(), second.size());
+            case DIMENSIONS -> Long.compare((long) first.width() * first.height(), (long) second.width() * second.height());
+            case FORMAT -> extension(a).compareTo(extension(b));
+            case NAME -> NaturalOrderComparator.compare(true, a.caption(), b.caption());
+        };
+
+        return result != 0 ? result : NaturalOrderComparator.compare(true, a.caption(), b.caption());
+    }
+
+    private static String extension(TextureEntry entry)
+    {
+        int dot = entry.name().lastIndexOf('.');
+        return dot < 0 ? "" : entry.name().substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
     private static long modified(TextureEntry entry)

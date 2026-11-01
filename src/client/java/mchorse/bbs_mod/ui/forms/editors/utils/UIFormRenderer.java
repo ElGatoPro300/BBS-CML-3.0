@@ -15,6 +15,11 @@ public class UIFormRenderer extends UIModelRenderer
 {
     public Form form;
 
+    protected int getPreviewLight()
+    {
+        return BBSRendering.resolveEntityBlockLight(this.entity, LightmapTextureManager.pack(15, 15));
+    }
+
     @Override
     protected void renderUserModel(UIContext context)
     {
@@ -23,8 +28,7 @@ public class UIFormRenderer extends UIModelRenderer
             return;
         }
 
-        int previewLight = BBSRendering.resolveEntityBlockLight(
-            this.entity, LightmapTextureManager.pack(15, 15));
+        int previewLight = this.getPreviewLight();
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())

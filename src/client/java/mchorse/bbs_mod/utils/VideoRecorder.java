@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.sound.SoundCategory;
 
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -41,6 +42,7 @@ public class VideoRecorder implements AutoCloseable
     private Process process;
     private WritableByteChannel channel;
     private boolean recording;
+    private volatile boolean playbackMuted;
     private GameAudioCapture gameAudio;
     private GameAudioExport gameExport;
     private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
@@ -62,6 +64,19 @@ public class VideoRecorder implements AutoCloseable
     public boolean isCapturingGameAudio()
     {
         return this.gameAudio != null;
+    }
+
+    public boolean isPlaybackMuted()
+    {
+        return this.playbackMuted;
+    }
+
+    private void setPlaybackMuted(boolean muted)
+    {
+        this.playbackMuted = muted;
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        client.getSoundManager().updateSoundVolume(SoundCategory.MASTER, client.options.getSoundVolume(SoundCategory.MASTER));
     }
 
     public boolean isFinalizing()
@@ -212,6 +227,8 @@ public class VideoRecorder implements AutoCloseable
             }
 
             this.recording = true;
+            /* Loopback capture is already inaudible and must retain its normal gain. */
+            this.setPlaybackMuted(this.gameAudio == null);
 
             if (this.gameAudio == null)
             {
@@ -221,6 +238,7 @@ public class VideoRecorder implements AutoCloseable
         catch (Exception e)
         {
             e.printStackTrace();
+            this.recording = false;
             this.releaseResources();
 
             if (this.gameExport != null)
@@ -348,6 +366,8 @@ public class VideoRecorder implements AutoCloseable
 
     private void releaseResources()
     {
+        this.setPlaybackMuted(false);
+
         if (this.gameAudio != null)
         {
             try

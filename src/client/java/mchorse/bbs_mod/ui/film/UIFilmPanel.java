@@ -23,6 +23,7 @@ import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.DashboardWindowActions;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
@@ -74,7 +75,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
+public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost, DashboardWindowActions
 {
     RunnerCameraController runner;
     final Position position = new Position(0, 0, 0, 0, 0);
@@ -314,16 +315,19 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dashboard.openAsset();
     }
 
+    @Override
     public void fillToolsMenu(ContextMenuManager menu)
     {
         this.ensureShellActions().fillFilmContextMenu(menu);
     }
 
+    @Override
     public void fillPanelsMenu(ContextMenuManager menu)
     {
         this.layoutController.fillPanelsMenu(menu);
     }
 
+    @Override
     public void fillLayoutMenu(ContextMenuManager menu)
     {
         this.layoutController.fillLayoutMenu(menu);
@@ -660,6 +664,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.appear();
         this.lifecycle.appear();
+        if (this.data == null && this.selectionPanel != null)
+        {
+            this.selectionPanel.refresh();
+        }
     }
 
     @Override

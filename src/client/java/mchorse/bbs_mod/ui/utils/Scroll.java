@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -431,7 +432,7 @@ public class Scroll
      */
     public void drag(int x, int y)
     {
-        if (BBSSettings.scrollingSmoothness.get())
+        if (UIAnimations.isEnabled() && BBSSettings.scrollingSmoothness.get())
         {
             float delta = MinecraftClient.getInstance().getLastFrameDuration();
 
