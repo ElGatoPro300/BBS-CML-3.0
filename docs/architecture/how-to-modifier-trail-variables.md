@@ -29,6 +29,7 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Fade in | Ticks a copy takes to appear when it has no past yet (animatable). Copies without enough past stay hidden, then fade in. |
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
 | Anchor | Where a frozen copy sits: World, Follow position, Follow all. |
+| Freeze mode (Everything / Position only) | What a frozen copy keeps of the instant it was left behind. **Everything** (default) is a photograph: position, pose, procedural animation, IK and physics stay at that instant. **Position only** keeps just the place: the copy stays where it was generated while its pose, its procedural animation (the walk cycle of a mob), its IK and its physics run as the form's do now. Not animatable; a rule can set it per copy. It does nothing without Freeze. |
 | Shadows | Copies cast shadows (off: only the base form does). |
 | Transition / Entry curve / Exit curve | Fixed copies (Freeze on) fade in when they are created and fade out over the last part of their life, instead of appearing at full opacity and vanishing at the minimum. **Transition** is the length (ticks, or blocks with Distance spacing; 0 = off). Each curve is any interpolation (with its arguments, Bezier included) or, with the **Keyframes** switch, a keyframed curve drawn over the progress (x 0 to 100, y the opacity factor), like the envelope of a clip. |
 | Enabled fade | With a keyed **Enabled**, the whole Trail fades in after it is switched on and out after it is switched off over the **Enabled fade** length (ticks, own parameter, 0 = plain switch), using the entry and exit curves. Only the last change counts; without keys it is a plain switch. |
@@ -81,6 +82,7 @@ Each modifier panel has a **?** button (bottom right) that switches to the catal
 | `delay` | float | 0 | Ticks this copy lags behind the present. |
 | `shadow` | bool | 0 | Whether this copy casts a shadow. |
 | `anchor` | enum | World | Where a frozen copy sits (world, follow position, follow all). |
+| `freeze_mode` | enum | Everything | What a frozen copy keeps of its instant: everything (a photograph) or only its position, the pose running as the form's. |
 | `transform.translate_x`, `_y`, `_z` | float | 0 | Moves this copy along each axis (world / entity space). |
 | `transform.rotate_x`, `_y`, `_z` | float | 0 | Rotates this copy, in degrees (X, then Y, then Z), around its pivot. |
 | `transform.scale_x`, `_y`, `_z` | float | 1 | Scales this copy along each axis, around its pivot. |
@@ -170,6 +172,15 @@ The Variables modifier exposes no instance variables; its declared variables are
 
    Notes: a copy that **follows** the form appears once, when its clock reaches the start of the form, so its life does not restart; use `mod(...)` to repeat the animation. With **nested** Trails `var.index` is the index of the innermost one: use the life as the condition (`var.copy.life > 0`). **Order:** a Pose Overlay **above** the Trail is baked into the pose of the original and every copy replays that pose delayed, so a rule per copy cannot reach it (the rule only sees the original); put it **below** the Trail, where it is applied on top of the final pose of the original and of every copy.
 
+10. **Copies that stay in place but keep walking** (film, live forms and the editor preview). Trail with Freeze on (interval 4, 8 copies) on a mob or a model with a walk cycle, IK or physics, and the button **Freeze mode** on **Position only**. Each copy is left where the form was and from then on shows the pose, the walk cycle, the IK and the physics the form has now, fading with its age. With **Everything** the same copies are photographs: they stand still in the pose they were left in. To mix both in one Trail, leave the button on Everything and add a Variables rule: target **Trail → Freeze mode**, mode **Expression**, operation **Set**, condition `var.index > 0`, value `1` (or an even / odd mode for every other copy).
+
+    Notes:
+    - A copy that keeps only its position shows the **same** pose as the original at that moment (the previous frame's solved pose, so nothing is simulated twice); every such copy is in step with the form and with the others. For a pose that differs per copy use a Pose Overlay below the Trail with `Time = 16 + var.copy.life` (example 9) on top of it.
+    - The modifiers **above** the Trail are not delayed in these copies (they copy the form as it is now); **Later modifiers use the copy time** still moves the ones below.
+    - `var.copy.time` and `var.copy.life` do not change: they still measure the place of the copy (where it was left) and how long it has lived.
+    - The anchors work as before: World leaves the copy at the place it was left, Follow position / Follow all make it travel with the form.
+    - Copies that follow the form (Freeze off) ignore the button.
+
 ## 7. Adding exposed variables to a new modifier type
 
 1. List them in the authoring contract of the proposal (name, kind, type, default, one-line description).
@@ -193,3 +204,4 @@ The Variables modifier exposes no instance variables; its declared variables are
 - Time rules need keyframe maps: they do nothing in the form-editor preview or on live forms. In an animation state, several states playing at once keep only the last one armed.
 - The Time of a Pose Overlay after a Trail reaches a baked copy as translate, rotate and scale only (limit L-V7 of the Overlay blueprint).
 - A Pose Overlay **above** a Trail is part of what is baked and copied: its rules cannot differ per copy (they see the original only). Put it below the Trail for per-copy rules.
+- Freeze mode **Position only**: the pose of a copy is the previous frame's solved pose of the form (one frame late); on the very first frame, with nothing recorded yet, the copy is solved the ordinary way. In the editor preview a copy has no place of its own, so it looks like the original with its offset, scale and opacity.

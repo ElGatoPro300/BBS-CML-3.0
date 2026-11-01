@@ -1,6 +1,6 @@
 # Trail — freeze the position, keep the pose running — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (2026-11-01).** **FP0 ✅** (domain, setting, variable, strings, isolated check), **FP1 ✅** (film adapter), **FP2 ✅** (live forms and preview), **FP3 ✅** (panel button). FP4 pending. Written from a read of the code; nothing run in game. Phases **FP0–FP4** (section 5), one per request.
+> **Status:** **Implemented; blueprint signed off in conversation (2026-11-01).** **FP0 ✅** (domain, setting, variable, strings, isolated check), **FP1 ✅** (film adapter), **FP2 ✅** (live forms and preview), **FP3 ✅** (panel button), **FP4 ✅** (guide and closure). **All phases implemented; in-game verification pending** (section 6). Written from a read of the code; nothing run in game. Phases **FP0–FP4** (section 5), one per request.
 > **Related:** [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (time model D14–D17, baked poses T1c, anchors), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (operator guide), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (`var.copy.time`, `var.copy.life`), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (the other owner of the time of the pose).
 
 ---
@@ -90,7 +90,7 @@ One phase per request; each compiles, its checks pass and it is checked in game 
 | **FP1** ✅ | **High** | Film adapter: `drawCopy` reads the pose group at `poseTime` and the place at `time`; settles the question of 4.3 for the film (reads the newest sample or the chosen option); keeps the Step shifts and the T1d offset; shadows and anchors untouched. Check that pins the split of 4.2 (a unit test of the times handed to each reader where it can run without the client). | In a film, a Position-only stamp is generated exactly over the form (T1d) and its pose is the form's current one, including a mob's procedural animation, IK and physics; a Full stamp is unchanged. |
 | **FP2** ✅ | **High** | Live forms and the form-editor preview: the same split in `TrailLiveRenderer` (`at = clock - offset + poseShift`) and `TrailPreviewRenderer`; the live recording of the history is unchanged. | A morphed player leaves stamps that stay in place and keep walking; the preview shows the same. |
 | **FP3** ✅ | **Medium** | Panel and catalog: the option button, tooltip, enum labels in the catalog, strings in all languages; the saved data round trip (`freeze_mode` default for old scenes). | The option is reachable from the panel, saved and restored, listed in "?", and a scene saved before the change loads as Full. |
-| **FP4** | **Low** | Closure: guide (a table "Full vs Position only", the example of a mob that walks in place), edge cases, the checklist of section 6, README line, status here. | Checklist verified in game. |
+| **FP4** ✅ | **Low** | Closure: guide (a table "Full vs Position only", the example of a mob that walks in place), edge cases, the checklist of section 6, README line, status here. | Checklist verified in game. |
 
 ## 6. Verification checklist (in game, FP4)
 
@@ -155,3 +155,10 @@ One phase per request; each compiles, its checks pass and it is checked in game 
 - **Catalog:** nothing new (FP0 listed the variable with its option labels); `check_modifier_type_contract.py` still reports only its known `color_mask` failure.
 - **Saved scenes:** the stored value defaults to 0, so a Trail saved before the change loads as Everything (`TrailFreezeModeCheck`, "a new Trail freezes everything").
 - **To check in game:** the button appears with the Freeze fields, keeps its value after reselecting the modifier and after saving and reloading, and an old film opens with Everything.
+
+### FP4 implementation notes ✅
+
+- `how-to-modifier-trail-variables.md`: the **Freeze mode** row in the Trail table, the `freeze_mode` row in the exposed variables, the worked example 10 (copies that stay in place but keep walking, with the Variables rule for a mix of both kinds in one Trail and the notes on the same pose for every such copy, the modifiers above the Trail, `var.copy.time` / `var.copy.life`, anchors and following copies), and a limit entry (the pose is the previous frame's; the preview has no place).
+- README line updated. The in-game checklist of section 6 is the open item.
+- Checks of the feature: `check_trail_freeze_mode.py` (domain, history and timing); the adapters (film, live, preview) are compile-verified only.
+
