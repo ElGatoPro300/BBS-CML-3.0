@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -80,15 +81,15 @@ public class FilmRecordingSession
 
     public void pickRecording()
     {
-        if (this.host.panel().replayEditor.getReplay() == null)
-        {
-            return;
-        }
-
         if (this.recording)
         {
             this.stopRecording();
 
+            return;
+        }
+
+        if (!BBSModClient.getFilms().canRecord(this.host.panel().getData(), this.host.getReplay()))
+        {
             return;
         }
 
@@ -110,13 +111,19 @@ public class FilmRecordingSession
 
     public void startRecording(List<String> groups)
     {
+        Film film = this.host.panel().getData();
+        Replay replay = this.host.getReplay();
+
+        if (!BBSModClient.getFilms().canRecord(film, replay))
+        {
+            return;
+        }
+
         if (groups != null && groups.contains("outside"))
         {
             Minecraft.getInstance().gui.setScreen(null);
 
-            Replay replay = this.host.panel().replayEditor.getReplay();
-            Film film = this.host.panel().getData();
-            int index = film.replays.getList().indexOf(replay);
+            int index = CollectionUtils.getIndex(film.replays.getList(), replay);
 
             if (index >= 0)
             {

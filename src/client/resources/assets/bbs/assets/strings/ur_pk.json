@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "پروجیکٹ برآمد کریں",
     "bbs.ui.film.project.import": "پروجیکٹ درآمد کریں",
     "bbs.ui.film.recording": "ریکارڈ کر رہے ہیں %s",
+    "bbs.ui.film.recording_no_film": "کوئی فلم کھلی نہیں ہے۔ ری پلے ریکارڈ کرنے کے لیے فلم کھولیں یا بنائیں۔",
+    "bbs.ui.film.recording_no_replay": "کوئی ری پلے منتخب نہیں ہے۔ ریکارڈنگ سے پہلے کھلی ہوئی فلم میں ری پلے منتخب کریں یا بنائیں۔",
     "bbs.ui.film.render_audio": "آڈیو رینڈر کریں (آڈیو کلپس سے)",
     "bbs.ui.film.render_audio.error": "آڈیو کلپس رینڈر نہیں ہو سکے! مزید معلومات کے لیے latest.log دیکھیں...",
     "bbs.ui.film.render_audio.success": "آڈیو کلپس کامیابی سے رینڈر ہو گئے!",

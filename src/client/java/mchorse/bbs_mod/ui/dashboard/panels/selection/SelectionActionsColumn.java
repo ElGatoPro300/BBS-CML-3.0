@@ -45,7 +45,7 @@ public final class SelectionActionsColumn
                     continue;
                 }
                 actions.add(new SelectionActionRow(host.getTypeIcon(type), host.getTypeLabel(type),
-                    () -> host.addTyped(type), () -> true));
+                    () -> host.addTyped(type), host::canCreate));
 
                 /* Settings edit imported models; creation and geometry remain outside this action. */
                 if (type == ContentType.FILMS)
@@ -59,7 +59,7 @@ public final class SelectionActionsColumn
         }
         else
         {
-            actions.add(new SelectionActionRow(host.getFileIcon(), host.getHeaderTitle(), host::addData, () -> true));
+            actions.add(new SelectionActionRow(host.getFileIcon(), host.getHeaderTitle(), host::addData, host::canCreate));
         }
     }
 
@@ -75,6 +75,8 @@ public final class SelectionActionsColumn
         boolean canRename();
 
         boolean canRemove();
+
+        boolean canCreate();
 
         void dupeSelected();
 

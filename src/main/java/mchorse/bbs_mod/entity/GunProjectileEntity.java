@@ -11,12 +11,14 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -90,20 +92,10 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
 
     private void executeCommand(String command)
     {
-        if (command.isEmpty())
+        if (!command.isEmpty() && this.level() instanceof ServerLevel serverWorld)
         {
-            return;
+            serverWorld.getServer().getCommands().performPrefixedCommand(this.createCommandSourceStackForNameResolution(serverWorld), command);
         }
-
-        Entity owner = this.getOwner();
-
-        if (owner == null || owner.level() == null)
-        {
-            return;
-        }
-
-        ServerLevel serverWorld = (ServerLevel) owner.level();
-        serverWorld.getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStackForNameResolution(serverWorld), command);
     }
 
     @Override
@@ -149,14 +141,10 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
         return this.properties.useTarget ? this.target : this.stub;
     }
 
-    protected int getPermissionLevel()
+    @Override
+    public CommandSourceStack createCommandSourceStackForNameResolution(ServerLevel world)
     {
-        return 2;
-    }
-
-    public boolean shouldReceiveFeedback()
-    {
-        return false;
+        return super.createCommandSourceStackForNameResolution(world).withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput();
     }
 
     @Override
@@ -180,6 +168,13 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
         if (!this.level().isClientSide())
         {
             this.lifeLeft += 1;
+
+            int ticking = this.properties.ticking;
+
+            if (ticking > 0 && this.lifeLeft % ticking == 0)
+            {
+                this.executeCommand(this.properties.cmdTicking);
+            }
 
             if (this.lifeLeft >= this.properties.lifeSpan)
             {

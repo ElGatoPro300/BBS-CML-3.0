@@ -41,6 +41,11 @@ public final class FormLighting implements AutoCloseable
         this.apply(new Vector3f(0F, 1F, -0.2F).normalize(), new Vector3f(-0.85F, 0.85F, 1F).normalize());
     }
 
+    public void framebuffer()
+    {
+        this.apply(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+    }
+
     public void editor(Matrix4fc view)
     {
         Vector3f first = new Vector3f(0F, 0.85F, -1F).normalize();

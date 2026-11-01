@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -42,14 +43,12 @@ import java.util.Map;
 public class ArmorRenderer
 {
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
-    private final HumanoidModel<?> innerModel;
-    private final HumanoidModel<?> outerModel;
+    private final ArmorModelSet<HumanoidModel<?>> models;
     private final TextureAtlas armorTrimsAtlas;
 
-    public ArmorRenderer(HumanoidModel<?> innerModel, HumanoidModel<?> outerModel)
+    public ArmorRenderer(ArmorModelSet<HumanoidModel<?>> models)
     {
-        this.innerModel = innerModel;
-        this.outerModel = outerModel;
+        this.models = models;
         this.armorTrimsAtlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS);
     }
 
@@ -82,7 +81,10 @@ public class ArmorRenderer
 
             this.setAllVisible(bipedModel, true);
 
-            part.resetPose();
+            /* The armor slot already supplies the bone transform, including its origin. */
+            part.x = part.y = part.z = 0F;
+            part.xRot = part.yRot = part.zRot = 0F;
+            part.xScale = part.yScale = part.zScale = 1F;
 
             String materialName = equippable.assetId().map(k -> k.identifier().getPath()).orElse("unknown");
 
@@ -208,7 +210,7 @@ public class ArmorRenderer
     {
         EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 
-        return this.armorTrimsAtlas.getSprite(trim.layerAssetId(leggings ? "humanoid_leggings" : "humanoid", assetKey));
+        return this.armorTrimsAtlas.getSprite(trim.layerAssetId(layer.trimAssetPrefix(), assetKey));
     }
 
     private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
@@ -246,7 +248,7 @@ public class ArmorRenderer
 
     private HumanoidModel<?> getModel(EquipmentSlot slot)
     {
-        return this.usesInnerModel(slot) ? this.innerModel : this.outerModel;
+        return this.models.get(slot);
     }
 
     private boolean usesInnerModel(EquipmentSlot slot)
