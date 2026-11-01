@@ -100,12 +100,15 @@ public final class TrailPreviewRenderer
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;
 
-        CopyRenderer.configure(copy, context.color, form, state, TrailCopies.bakedAt(form, instance.time(), weights), weights);
-        copy.mobStates = TrailCopies.mobStatesAt(form, instance.time());
+        /* A copy that keeps only its position reads the pose and the clock of the preview as they are now */
+        boolean live = instance.livePose();
+
+        CopyRenderer.configure(copy, context.color, form, state, TrailCopies.bakedAt(form, instance.poseTime(now), weights, live), weights);
+        copy.mobStates = TrailCopies.mobStatesAt(form, instance.poseTime(now), live);
 
         if (!Float.isNaN(context.previewTick))
         {
-            copy.previewTick = (float) (context.previewTick - offset);
+            copy.previewTick = (float) (live ? context.previewTick : context.previewTick - offset);
         }
 
         stack.push();

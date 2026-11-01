@@ -181,11 +181,13 @@ public final class TrailLiveRenderer
         InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
-        /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at */
-        double at = clock - instance.context().getTimeOffset() + poseShift;
+        /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps
+         * only its position reads the pose of the present, like the form (the place of the copy is sampled by the caller at its time) */
+        boolean live = instance.livePose();
+        double at = (live ? clock : clock - instance.context().getTimeOffset()) + poseShift;
 
-        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights), weights);
-        copy.mobStates = TrailCopies.mobStatesAt(form, at);
+        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights, live), weights);
+        copy.mobStates = TrailCopies.mobStatesAt(form, at, live);
 
         /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
         if (form instanceof MobForm && hold != null)
@@ -195,7 +197,7 @@ public final class TrailLiveRenderer
 
             for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
             {
-                MobAnimationState animation = TrailCopies.mobStateAt(form, at + (entry.getKey() - split.formTime()));
+                MobAnimationState animation = TrailCopies.mobStateAt(form, at + (entry.getKey() - split.formTime()), live);
 
                 if (animation != null)
                 {

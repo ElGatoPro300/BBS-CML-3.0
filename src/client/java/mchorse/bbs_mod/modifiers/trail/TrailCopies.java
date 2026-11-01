@@ -349,7 +349,13 @@ public final class TrailCopies
     /** @return the animation state the mob of a form had at a time, or {@code null} when none was baked for it */
     public static MobAnimationState mobStateAt(Form form, double time)
     {
-        Map<Form, MobAnimationState> states = mobStatesAt(form, time);
+        return mobStateAt(form, time, false);
+    }
+
+    /** @param present whether {@code time} is the present of the frame (a copy that keeps only its position) */
+    public static MobAnimationState mobStateAt(Form form, double time, boolean present)
+    {
+        Map<Form, MobAnimationState> states = mobStatesAt(form, time, present);
 
         return states == null ? null : states.get(form);
     }
