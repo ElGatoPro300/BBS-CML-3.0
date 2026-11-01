@@ -1064,6 +1064,8 @@
     "bbs.ui.film.project.export": "프로젝트 내보내기",
     "bbs.ui.film.project.import": "프로젝트 가져오기",
     "bbs.ui.film.recording": "녹화 중 %s",
+    "bbs.ui.film.recording_no_film": "열린 필름이 없습니다. 리플레이를 녹화하려면 필름을 열거나 만드세요.",
+    "bbs.ui.film.recording_no_replay": "선택한 리플레이가 없습니다. 녹화하기 전에 열린 필름에서 리플레이를 선택하거나 만드세요.",
     "bbs.ui.film.render_audio": "오디오 렌더링 (오디오 클립에서)",
     "bbs.ui.film.render_audio.error": "오디오 클립을 렌더링할 수 없습니다! 자세한 내용은 latest.log를 참조하십시오...",
     "bbs.ui.film.render_audio.success": "오디오 클립이 성공적으로 렌더링되었습니다!",
