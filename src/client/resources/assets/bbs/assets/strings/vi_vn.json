@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Độ mềm",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Cường độ",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Mức áp dụng mạnh đến đâu, từ 0 đến 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Tuổi của bản sao",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Số tick kể từ khi bản sao này xuất hiện: tuổi của bản sao bị đóng băng, và với bản sao đi theo form là thời gian đồng hồ riêng của nó đã chạy từ lúc bắt đầu. Bằng 0 với bản gốc.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Góc xoay của họa tiết ánh sáng, tính bằng độ. 10 là góc của vanilla.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Phát sáng trong bóng tối",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Mức độ ánh sáng bỏ qua ánh sáng của form: 1 giữ sáng trong bóng tối như vanilla, 0 làm tối như form. Chỉ khi shader pack hỗ trợ.",

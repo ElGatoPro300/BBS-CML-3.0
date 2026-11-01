@@ -59,7 +59,7 @@ Copies come from a history of the real evaluated state (including IK and physics
 
 **Value order.** default → keys → rules.
 
-**Built-in names** (read-only, `var.` prefix): `index`, `count`, `t` (0 to 1 over the instances), `tick` (the present time of the host, the same for every copy), `copy.time` (the time the copy shows: `tick` minus its lag), `random` (deterministic per instance and tick), `outer.index`, `outer.count`, `outer.t` (0, 1, 0 without an outer generator) and `depth`. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, `ease(name, t)` with the interpolation names, and `rand`.
+**Built-in names** (read-only, `var.` prefix): `index`, `count`, `t` (0 to 1 over the instances), `tick` (the present time of the host, the same for every copy), `copy.time` (the time the copy shows: `tick` minus its lag), `copy.life` (ticks since the copy appeared, 0 for the original), `random` (deterministic per instance and tick), `outer.index`, `outer.count`, `outer.t` (0, 1, 0 without an outer generator) and `depth`. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, `ease(name, t)` with the interpolation names, and `rand`.
 
 **Live values.** The Variables panel shows the current `index`, `count`, `t`, the declared variables and the result of each rule at the playhead.
 
@@ -126,7 +126,7 @@ The bones are picked in the *Limbs* group of the target picker. A bone with no t
 
 Every modifier that reads keyed values of its own (the Overlays, the Shake, Color, Glint, Outline, ...) has one more rule target, **Time**. It is the tick the modifier reads its **own** tracks and keyed parameters at; by default the tick the stack gives it (the present, or the copy's time if the Trail says so). A rule can set it (an absolute tick), add to it (a shift), clamp it (Min / Max) or scale it (Multiply). It does not move the animation of the form, and it is not a value formulas can read: there is no `var.time`.
 
-The **age of a copy** is `var.tick - var.copy.time`: 0 for the original, `index * delay` for a following copy (constant), and for a Freeze stamp the ticks since it was left behind (it grows every tick, and a new stamp starts at 0). With nested Trails it is the sum of the ages.
+The **life of a copy** is `var.copy.life`: the ticks since it appeared. For a Freeze stamp it is its age (`var.tick - var.copy.time`, it grows every tick and a new stamp starts at 0); for a copy that follows the form it is the time its own clock has run since the start of the form (`var.copy.time`, 0 until the copy has a past); 0 for the original. With nested Trails it is the life of the innermost one. The **age of a copy** is `var.tick - var.copy.time`: 0 for the original, `index * delay` for a following copy (constant), and for a Freeze stamp the ticks since it was left behind (it grows every tick, and a new stamp starts at 0). With nested Trails it is the sum of the ages.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -147,19 +147,28 @@ The Variables modifier exposes no instance variables; its declared variables are
 7. **Trail inside a Trail.** Two Trails in a row: 3 copies × 2 copies make a grid of 12 trailing instances (the original plus 11 copies); delays add up.
 8. **Copies that rise as they age** (film only). Replay modifiers, top to bottom: Trail (8 copies, delay 2), Transform Overlay, Variables. Rule: target Transform Overlay → `translate_y`, mode curve over `t`, from 0 to 1.5. The original has `t` = 0 and stays where it is; the oldest copy is 1.5 blocks higher, and the others in between. The overlay is below the Trail, so it moves the group of each copy (it does not turn with the copy). Put the Transform Overlay **above** the Trail and each copy carries its own rise inside the form instead, so it turns and scales with the copy. For a rise that depends on time and not on the place, use the mode expression with `var.copy.time`. The same rule on `envelope` (curve from 1 to 0) fades the overlay along the copies.
 
-9. **Copies that play a pose from their birth** (film or animation state). Trail with Freeze (interval 4, 8 copies); after it a Pose Overlay whose "Pose base" has three keys (tick 0: rest pose, tick 20: pose B, tick 40: pose C); a Variables modifier with one rule: target **Pose Overlay → Time**, mode **Expression**, operation **Set**, condition `var.tick - var.copy.time > 0` (leaves the original alone; with a single Trail `var.index > 0` does the same), value `var.tick - var.copy.time`. Each stamp starts on key 1 when it is left behind and plays on to key 2 and key 3 while it fades. The same with a Transform Overlay moves the base of the form.
+9. **Copies that play a pose animation from their birth** (film or animation state, Freeze or not). Replay modifiers, top to bottom: **Trail**, **Pose Overlay**, Variables (the Trail goes **above** the overlay, see the note below). The Pose Overlay has a "Pose base" track with its keys (here three, starting at tick 16: pose A at 16, pose B at 36, pose C at 56). Two rules in Variables:
 
-   | Goal | Value expression |
+   1. Target **Pose Overlay → Time**, mode **Expression**, operation **Set**, condition `var.index > 0`, value `16 + var.copy.life`. Each copy reads the track from its first key (tick 16) when it appears and plays on to the next keys.
+   2. Target **Pose Overlay → Enabled**, mode **Expression**, operation **Set**, condition `var.index == 0`, value `0`. Without this rule the original (index 0) still plays the overlay at the present tick of the film: the condition of rule 1 only keeps that rule from changing the original's time, it does not switch the overlay off for it.
+
+   The value is **first key tick + life**: with keys from tick 0 write `var.copy.life`; with keys from tick 100 write `100 + var.copy.life`. It works the same with a Trail with Freeze and one without. The two forms without `var.copy.life`, for the record:
+
+   | Trail | Value of rule 1 |
    |---|---|
-   | Play from the birth of the copy | `var.tick - var.copy.time` |
-   | Start the track at tick 100 | `100 + (var.tick - var.copy.time)` |
-   | Loop every 40 ticks | `mod(var.tick - var.copy.time, 40)` |
-   | Half speed | `(var.tick - var.copy.time) * 0.5` |
-   | Hold the last key after 40 ticks | `min(var.tick - var.copy.time, 40)` |
-   | Wait 10 ticks before it starts | `var.tick - var.copy.time - 10` (before the first key the track holds key 1) |
+   | Freeze on (stamps) | `16 + (var.tick - var.copy.time)` |
+   | Freeze off (copies that follow the form) | `16 + var.copy.time` (the replay starts at tick 0; otherwise subtract its first tick) |
+
+   | Goal | Value expression (keys from tick 16) |
+   |---|---|
+   | Play from the birth of the copy | `16 + var.copy.life` |
+   | Wait 10 ticks before it starts | `16 + var.copy.life - 10` (before the first key the track holds key 1) |
+   | Loop every 40 ticks | `16 + mod(var.copy.life, 40)` |
+   | Half speed | `16 + var.copy.life * 0.5` |
+   | Hold the last key after 40 ticks | `16 + min(var.copy.life, 40)` |
    | The Trail's delayed playback, per modifier | `var.copy.time` |
 
-   Notes: with **following** copies the age is constant per copy, so these give a different pose per copy, not a running animation; use Freeze for a clock that runs. With **nested** Trails `var.index` is the index of the innermost one, so use the age as the condition. A rule on a modifier **before** the Trail only reaches the root instance: put the Pose Overlay after the Trail to vary it per copy.
+   Notes: a copy that **follows** the form appears once, when its clock reaches the start of the form, so its life does not restart; use `mod(...)` to repeat the animation. With **nested** Trails `var.index` is the index of the innermost one: use the life as the condition (`var.copy.life > 0`). **Order:** a Pose Overlay **above** the Trail is baked into the pose of the original and every copy replays that pose delayed, so a rule per copy cannot reach it (the rule only sees the original); put it **below** the Trail, where it is applied on top of the final pose of the original and of every copy.
 
 ## 7. Adding exposed variables to a new modifier type
 
@@ -183,3 +192,4 @@ The Variables modifier exposes no instance variables; its declared variables are
 - Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.
 - Time rules need keyframe maps: they do nothing in the form-editor preview or on live forms. In an animation state, several states playing at once keep only the last one armed.
 - The Time of a Pose Overlay after a Trail reaches a baked copy as translate, rotate and scale only (limit L-V7 of the Overlay blueprint).
+- A Pose Overlay **above** a Trail is part of what is baked and copied: its rules cannot differ per copy (they see the original only). Put it below the Trail for per-copy rules.

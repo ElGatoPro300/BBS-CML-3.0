@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Miękkość",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Siła",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Jak mocno to działa, od 0 do 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Czas życia kopii",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Tiki od pojawienia się tej kopii: wiek zamrożonej kopii, a w kopii podążającej za formą czas, który jej własny zegar upłynął od początku. 0 dla oryginału.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Obrót wzoru połysku w stopniach. 10 to kąt z podstawowej gry.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Świecenie w ciemności",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Jak bardzo połysk ignoruje światło formy: 1 zachowuje jasność w ciemności jak w podstawowej grze, 0 przyciemnia go jak formę. Tylko jeśli paczka shaderów to obsługuje.",

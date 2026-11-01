@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Kelembutan",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Kekuatan",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Seberapa kuat ini diterapkan, dari 0 sampai 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Usia salinan",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Tick sejak salinan ini muncul: usia salinan yang dibekukan, dan pada salinan yang mengikuti form, waktu yang telah dijalankan jamnya sejak awal. 0 untuk aslinya.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Rotasi pola kilau, dalam derajat. 10 adalah sudut vanilla.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Bercahaya dalam gelap",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Seberapa besar kilau mengabaikan cahaya form: 1 menjaganya tetap terang dalam gelap seperti vanilla, 0 meredupkannya seperti form. Hanya jika shader pack mendukungnya.",

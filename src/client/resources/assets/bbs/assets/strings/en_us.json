@@ -1781,6 +1781,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Softness",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Strength",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "How strongly this applies, from 0 to 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Copy life",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Ticks since this copy appeared: the age of a frozen copy, and for a copy that follows the form the time its own clock has run since the start. 0 for the original.",
     "bbs.ui.forms.editors.modifiers.var.copy_time": "Copy time",
     "bbs.ui.forms.editors.modifiers.var.copy_time.description": "The tick this copy shows: the current tick minus its delay.",
     "bbs.ui.forms.editors.modifiers.var.count": "Count",

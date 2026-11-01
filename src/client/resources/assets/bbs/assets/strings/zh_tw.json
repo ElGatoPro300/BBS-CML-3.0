@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "柔和度",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "強度",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "其作用的強弱，範圍 0 到 1。",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "副本存續時間",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "自此副本出現以來的刻數：凍結副本為其年齡；跟隨形態的副本為其自身時鐘從起點起運行的時間。原件為 0。",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "光澤圖樣的旋轉角度（度）。10 為原版角度。",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "黑暗中發光",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "光澤忽略形態光照的程度：1 與原版一樣在黑暗中保持明亮，0 與形態一樣變暗。僅在光影包支援時有效。",

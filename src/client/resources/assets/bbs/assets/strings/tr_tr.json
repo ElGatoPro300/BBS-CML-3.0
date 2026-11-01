@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Yumuşaklık",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Güç",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Bunun ne kadar güçlü uygulandığı, 0 ile 1 arası.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Kopyanın ömrü",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Bu kopyanın ortaya çıkmasından bu yana geçen tik: dondurulmuş kopyada yaşı, forma uyan kopyada kendi saatinin başlangıçtan beri işlediği süre. Orijinal için 0.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Parıltı deseninin derece cinsinden dönüşü. 10, vanilla açısıdır.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Karanlıkta Parlama",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Parıltının formun ışığını ne kadar yok saydığı: 1 karanlıkta vanilla gibi parlak tutar, 0 formdaki gibi karartır. Yalnızca gölgelendirici paketi destekliyorsa.",

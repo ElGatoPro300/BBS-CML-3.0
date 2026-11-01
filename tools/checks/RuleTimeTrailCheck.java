@@ -261,6 +261,96 @@ public class RuleTimeTrailCheck
             }
         }
 
+        /* The case of the guide for copies that follow: keys from tick 16, the animation starts when the clock of the copy reaches 0 */
+        Setup user = new Setup();
+        TrailSettings following = settings(3, 4D, 0D);
+        double now = 30D;
+
+        user.rule.condition.set("var.index > 0");
+        user.rule.expression.set("var.copy.time + 16");
+
+        List<TrailInstance> copies = TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), now);
+
+        for (TrailInstance instance : copies)
+        {
+            double expected = instance.index() == 0 ? now / 10D : (now - instance.index() * 4D + 16D) / 10D;
+
+            check(near(user.head(instance.context(), now), expected), "follow, 16 + copy time: the instance " + instance.index() + " reads the track at " + expected * 10D);
+        }
+
+        /* The original is not left out by the condition: with no rule on it the overlay still plays the track at the present */
+        check(user.head(copies.get(0).context(), now) != 0D, "follow: a condition on var.index > 0 leaves the original with the overlay at the present tick");
+
+        /* To keep the overlay off the original a second rule switches it off for the index 0 */
+        VariableRule off = new VariableRule("off");
+
+        off.targetModifier.set(user.overlay.instanceId.get());
+        off.targetParam.set("enabled");
+        off.mode.set(RuleMode.EXPRESSION.id);
+        off.condition.set("var.index == 0");
+        off.expression.set("0");
+        user.variables.rules.addRule(off);
+
+        for (TrailInstance instance : copies)
+        {
+            double expected = instance.index() == 0 ? 0D : (now - instance.index() * 4D + 16D) / 10D;
+
+            check(near(user.head(instance.context(), now), expected), "follow, original switched off: the instance " + instance.index() + " reads " + expected);
+        }
+
+        /* The same for Freeze stamps: keys from tick 16, 16 + age, and the original switched off by its own rule */
+        user.rule.expression.set("16 + (var.tick - var.copy.time)");
+
+        List<TrailInstance> stamps = TrailPlanner.plan(settings(3, 5D, 10D), host(id, true, TrailAxis.IDENTITY), 47D);
+
+        for (TrailInstance instance : stamps)
+        {
+            double expected = instance.index() == 0 ? 0D : (16D + instance.context().getTimeOffset()) / 10D;
+
+            check(near(user.head(instance.context(), 47D), expected), "freeze, 16 + age, original switched off: the instance " + instance.index() + " reads " + expected);
+        }
+
+        user.variables.rules.getAllTyped().get(1).enabled.set(false);
+        check(user.head(stamps.get(0).context(), 47D) != 0D, "freeze: without the rule that switches it off the original plays the overlay at the present tick");
+
+        /* The life of a copy (TM6): the age of a stamp, the time since the start for a copy that follows, 0 for the original */
+        for (TrailInstance instance : copies)
+        {
+            double life = instance.index() == 0 ? 0D : now - instance.index() * 4D;
+
+            check(near(instance.context().getLife(), life), "life, following: the instance " + instance.index() + " has the life " + life);
+        }
+
+        for (TrailInstance instance : TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), 6D))
+        {
+            double life = instance.index() == 0 ? 0D : Math.max(0D, 6D - instance.index() * 4D);
+
+            check(near(instance.context().getLife(), life), "life, following, early: the copy " + instance.index() + " has not been alive before the start (" + life + ")");
+        }
+
+        for (TrailInstance instance : stamps)
+        {
+            check(near(instance.context().getLife(), instance.index() == 0 ? 0D : instance.context().getTimeOffset()), "life, freeze: the stamp " + instance.index() + " has its age as life");
+        }
+
+        /* One rule for both kinds of copy: 16 + var.copy.life, the original switched off by the second rule */
+        user.rule.expression.set("16 + var.copy.life");
+        user.variables.rules.getAllTyped().get(1).enabled.set(true);
+
+        for (TrailInstance instance : stamps)
+        {
+            double expected = instance.index() == 0 ? 0D : (16D + instance.context().getTimeOffset()) / 10D;
+
+            check(near(user.head(instance.context(), 47D), expected), "one rule, freeze: the instance " + instance.index() + " reads 16 + life");
+        }
+
+        for (TrailInstance instance : copies)
+        {
+            double expected = instance.index() == 0 ? 0D : (16D + now - instance.index() * 4D) / 10D;
+
+            check(near(user.head(instance.context(), now), expected), "one rule, following: the instance " + instance.index() + " reads 16 + life");
+        }
+
         Setup innermost = new Setup();
         TrailInstance outerCopy = outers.get(1);
         TrailInstance innerOriginal = TrailPlanner.plan(inner, host(id, false, TrailAxis.IDENTITY), 60D, outerCopy.context()).get(0);

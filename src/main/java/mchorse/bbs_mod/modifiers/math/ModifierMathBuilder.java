@@ -30,6 +30,7 @@ public class ModifierMathBuilder extends MathBuilder
     public static final String T = "var.t";
     public static final String TICK = "var.tick";
     public static final String COPY_TIME = "var.copy.time";
+    public static final String COPY_LIFE = "var.copy.life";
     public static final String RANDOM = "var.random";
     public static final String OUTER_INDEX = "var.outer.index";
     public static final String OUTER_COUNT = "var.outer.count";
@@ -37,7 +38,7 @@ public class ModifierMathBuilder extends MathBuilder
     public static final String DEPTH = "var.depth";
 
     public static final List<String> BUILT_INS = List.of(
-        INDEX, COUNT, T, TICK, COPY_TIME, RANDOM, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
+        INDEX, COUNT, T, TICK, COPY_TIME, COPY_LIFE, RANDOM, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
     );
 
     private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*");
@@ -47,6 +48,7 @@ public class ModifierMathBuilder extends MathBuilder
     private final Variable t = this.register(T);
     private final Variable tick = this.register(TICK);
     private final Variable copyTime = this.register(COPY_TIME);
+    private final Variable copyLife = this.register(COPY_LIFE);
     private final Variable random = this.register(RANDOM);
     private final Variable outerIndex = this.register(OUTER_INDEX);
     private final Variable outerCount = this.register(OUTER_COUNT);
@@ -116,7 +118,7 @@ public class ModifierMathBuilder extends MathBuilder
      * Sets the instance variables from a context: {@code var.index},
      * {@code var.count}, {@code var.t} of the innermost generator, the
      * {@code var.outer.*} of the generator above it (0, 1, 0 when none),
-     * {@code var.depth} and {@code var.copy.time} for the current tick.
+     * {@code var.depth}, {@code var.copy.time} and {@code var.copy.life} for the current tick.
      */
     public void setInstance(InstanceContext context, double tick)
     {
@@ -131,6 +133,7 @@ public class ModifierMathBuilder extends MathBuilder
         this.outerT.set(has ? outer.getT() : 0D);
         this.tick.set(tick);
         this.copyTime.set(context.copyTime(tick));
+        this.copyLife.set(context.getLife());
     }
 
     /**

@@ -1781,6 +1781,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Difuminado",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Fuerza",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Con qué fuerza se aplica, de 0 a 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Vida de la copia",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Ticks desde que apareció esta copia: la edad de una copia congelada y, en una copia que sigue al form, el tiempo que su reloj lleva corriendo desde el inicio. 0 para el original.",
     "bbs.ui.forms.editors.modifiers.var.copy_time": "Tiempo de la copia",
     "bbs.ui.forms.editors.modifiers.var.copy_time.description": "El tick que muestra esta copia: el tick actual menos su retardo.",
     "bbs.ui.forms.editors.modifiers.var.count": "Cantidad",

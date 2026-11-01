@@ -1639,6 +1639,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Yumşaqlıq",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Güc",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Bunun nə qədər güclü tətbiq olunduğu, 0-dan 1-ə.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Surətin ömrü",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Bu surətin yarandığı andan keçən tik: dondurulmuş surətdə yaşı, forma izləyən surətdə öz saatının başlanğıcdan işlədiyi vaxt. Orijinal üçün 0.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Parıltı naxışının dərəcə ilə fırlanması. 10 vanilla bucağıdır.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Qaranlıqda parlama",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Parıltının formanın işığını nə qədər nəzərə almadığı: 1 onu vanilla kimi qaranlıqda parlaq saxlayır, 0 forma kimi qaralır. Yalnız şeyder paketi dəstəkləyərsə.",

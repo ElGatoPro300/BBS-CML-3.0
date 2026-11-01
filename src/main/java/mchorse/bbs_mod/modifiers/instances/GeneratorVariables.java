@@ -25,6 +25,9 @@ public final class GeneratorVariables
     public static final ExposedVariable COPY_TIME = ExposedVariable.context(
         "copy.time", ValueType.FLOAT, PREFIX + "copy_time", PREFIX + "copy_time.description"
     );
+    public static final ExposedVariable COPY_LIFE = ExposedVariable.context(
+        "copy.life", ValueType.FLOAT, PREFIX + "copy_life", PREFIX + "copy_life.description"
+    );
     public static final ExposedVariable OUTER_INDEX = ExposedVariable.context(
         "outer.index", ValueType.INT, PREFIX + "outer_index", PREFIX + "outer_index.description"
     );
@@ -39,7 +42,7 @@ public final class GeneratorVariables
     );
 
     public static final List<ExposedVariable> CONTEXT = List.of(
-        INDEX, COUNT, T, COPY_TIME, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
+        INDEX, COUNT, T, COPY_TIME, COPY_LIFE, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
     );
 
     private GeneratorVariables()

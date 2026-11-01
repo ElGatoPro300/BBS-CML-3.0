@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "نرمی",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "طاقت",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "یہ کتنی طاقت سے لاگو ہوتا ہے، 0 سے 1 تک۔",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "کاپی کی عمر",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "اس کاپی کے ظاہر ہونے کے بعد سے ٹکس: منجمد کاپی کی عمر، اور فارم کو فالو کرنے والی کاپی میں وہ وقت جو اس کی اپنی گھڑی نے آغاز سے طے کیا۔ اصل کے لیے 0۔",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "چمک کے نمونے کی گردش ڈگری میں۔ 10 اصل ورژن کا زاویہ ہے۔",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "اندھیرے میں چمک",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "چمک فارم کی روشنی کو کتنا نظر انداز کرتی ہے: 1 اسے اصل ورژن کی طرح اندھیرے میں روشن رکھتا ہے، 0 فارم کی طرح مدھم کرتا ہے۔ صرف اس صورت میں جب شیڈر پیک اسے سپورٹ کرے۔",

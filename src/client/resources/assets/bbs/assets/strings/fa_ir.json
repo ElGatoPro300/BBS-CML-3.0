@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "نرمی",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "قدرت",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "میزان قدرت اعمال، از 0 تا 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "عمر نسخه",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "تعداد تیک‌ها از زمان ظاهر شدن این نسخه: سنِ نسخهٔ منجمد و در نسخه‌ای که فرم را دنبال می‌کند، زمانی که ساعت خودش از ابتدا طی کرده است. برای نسخهٔ اصلی ۰.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "چرخش الگوی درخشش بر حسب درجه. ۱۰ زاویهٔ نسخهٔ اصلی است.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "درخشش در تاریکی",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "میزان نادیده گرفتن نور فرم توسط درخشش: ۱ آن را مانند نسخهٔ اصلی در تاریکی روشن نگه می‌دارد و ۰ مانند فرم تیره‌اش می‌کند. فقط اگر بستهٔ شیدر پشتیبانی کند.",

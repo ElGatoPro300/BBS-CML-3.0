@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Мягкость",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Сила",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Насколько сильно это применяется, от 0 до 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Время жизни копии",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Тики с момента появления этой копии: возраст замороженной копии, а у копии, следующей за формой, время, которое её часы идут с начала. 0 для оригинала.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Поворот узора свечения в градусах. 10 — угол ванили.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Свечение в темноте",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Насколько свечение игнорирует освещение формы: 1 сохраняет яркость в темноте, как в ваниле, 0 приглушает его, как форму. Только если шейдерпак это поддерживает.",

@@ -15,13 +15,14 @@ import java.util.Map;
 public final class InstanceContext
 {
     /** No generator above: a single instance, no offset, full opacity. */
-    public static final InstanceContext ROOT = new InstanceContext(null, 0, 1, 0D, 1D, Map.of());
+    public static final InstanceContext ROOT = new InstanceContext(null, 0, 1, 0D, 1D, 0D, Map.of());
 
     private final InstanceContext parent;
     private final int index;
     private final int count;
     private final double timeOffset;
     private final double alpha;
+    private final double life;
     private final Map<String, Double> values;
 
     private InstanceContext(
@@ -30,6 +31,7 @@ public final class InstanceContext
         int count,
         double timeOffset,
         double alpha,
+        double life,
         Map<String, Double> values
     )
     {
@@ -38,6 +40,7 @@ public final class InstanceContext
         this.count = count;
         this.timeOffset = timeOffset;
         this.alpha = alpha;
+        this.life = life;
         this.values = values;
     }
 
@@ -88,6 +91,15 @@ public final class InstanceContext
         return this.alpha;
     }
 
+    /**
+     * Ticks since this instance appeared, of the innermost generator (0 for the original and for {@link #ROOT}): the age of a
+     * Freeze stamp, and for a copy that follows the form the time its own clock has run since it reached the start of the form.
+     */
+    public double getLife()
+    {
+        return this.life;
+    }
+
     /** The time this instance represents at {@code tick}. */
     public double copyTime(double tick)
     {
@@ -127,6 +139,7 @@ public final class InstanceContext
         private final int count;
         private double timeOffset;
         private double alpha = 1D;
+        private double life;
         private final Map<String, Double> values = new HashMap<>();
 
         private Builder(InstanceContext parent, int index, int count)
@@ -167,6 +180,14 @@ public final class InstanceContext
             return this;
         }
 
+        /** Ticks since this instance appeared (not summed over nested generators: the innermost one's own). */
+        public Builder life(double ticks)
+        {
+            this.life = Math.max(0D, ticks);
+
+            return this;
+        }
+
         /** Instance variable (see {@link ExposedVariable.Kind#INSTANCE}). */
         public Builder set(String id, double value)
         {
@@ -183,6 +204,7 @@ public final class InstanceContext
                 this.count,
                 this.parent.timeOffset + this.timeOffset,
                 this.parent.alpha * this.alpha,
+                this.life,
                 Map.copyOf(this.values)
             );
         }

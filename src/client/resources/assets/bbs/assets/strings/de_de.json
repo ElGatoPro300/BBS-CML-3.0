@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Weichheit",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Stärke",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Wie stark dies wirkt, von 0 bis 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Lebensdauer der Kopie",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Ticks, seit diese Kopie erschienen ist: das Alter einer eingefrorenen Kopie, bei einer Kopie, die dem Form folgt, die Zeit, die ihre eigene Uhr seit dem Start gelaufen ist. 0 für das Original.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Drehung des Schimmermusters in Grad. 10 ist der Vanilla-Winkel.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Leuchten im Dunkeln",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Wie stark der Schimmer das Licht der Form ignoriert: 1 lässt ihn im Dunkeln hell wie in Vanilla, 0 dunkelt ihn wie die Form ab. Nur wenn das Shaderpack es unterstützt.",

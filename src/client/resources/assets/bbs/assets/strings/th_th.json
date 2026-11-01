@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "ความนุ่ม",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "ความแรง",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "ใช้แรงเพียงใด ตั้งแต่ 0 ถึง 1",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "อายุของสำเนา",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "จำนวนติ๊กนับจากที่สำเนานี้ปรากฏ: อายุของสำเนาที่ถูกแช่แข็ง และสำหรับสำเนาที่ตามฟอร์มคือเวลาที่นาฬิกาของมันเดินมาตั้งแต่เริ่มต้น เป็น 0 สำหรับต้นฉบับ",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "การหมุนลวดลายประกายเป็นองศา 10 คือมุมของเกมต้นฉบับ",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "เรืองแสงในที่มืด",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "ประกายเพิกเฉยต่อแสงของฟอร์มมากเพียงใด: 1 คงความสว่างในที่มืดเหมือนเกมต้นฉบับ 0 ทำให้มืดลงเหมือนฟอร์ม เฉพาะเมื่อชุดเชเดอร์รองรับ",

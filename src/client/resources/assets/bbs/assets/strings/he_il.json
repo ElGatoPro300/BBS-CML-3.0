@@ -1639,6 +1639,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "רכות",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "עוצמה",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "באיזו עוצמה זה חל, מ-0 עד 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "חיי העותק",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "ה-ticks מאז שהעותק הזה הופיע: גיל של עותק מוקפא, ובעותק שעוקב אחרי הצורה הזמן ששעון שלו רץ מאז ההתחלה. 0 עבור המקור.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "סיבוב דוגמת הברק במעלות. 10 היא הזווית של וניל.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "זוהר בחושך",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "עד כמה הברק מתעלם מהאור של הצורה: 1 שומר עליו בהיר בחושך כמו בוניל, 0 מעמעם אותו כמו הצורה. רק אם חבילת השיידרים תומכת בכך.",

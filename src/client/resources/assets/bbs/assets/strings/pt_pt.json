@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Suavidade",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Força",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Com que força isto se aplica, de 0 a 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Vida da cópia",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Ticks desde que esta cópia apareceu: a idade de uma cópia congelada e, numa cópia que segue o form, o tempo que o seu relógio corre desde o início. 0 para o original.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Rotação do padrão do brilho, em graus. 10 é o ângulo do vanilla.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Brilho no escuro",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Quanto o brilho ignora a luz da forma: 1 mantém-no brilhante no escuro como no vanilla, 0 escurece-o como a forma. Apenas se o shaderpack o suportar.",

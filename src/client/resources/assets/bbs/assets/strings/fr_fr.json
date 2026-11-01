@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "Douceur",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Force",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Force d'application, de 0 à 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Durée de vie de la copie",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Ticks écoulés depuis l'apparition de cette copie : l'âge d'une copie figée et, pour une copie qui suit la forme, le temps que son horloge a couru depuis le début. 0 pour l'original.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Rotation du motif de la lueur, en degrés. 10 est l'angle de vanilla.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Lueur dans le noir",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Dans quelle mesure la lueur ignore la lumière de la forme : 1 la garde vive dans le noir comme dans vanilla, 0 l'atténue comme la forme. Uniquement si le shaderpack le prend en charge.",

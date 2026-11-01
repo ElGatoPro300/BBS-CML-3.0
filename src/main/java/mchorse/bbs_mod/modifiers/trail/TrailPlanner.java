@@ -75,6 +75,17 @@ public final class TrailPlanner
         return instances;
     }
 
+    /**
+     * Ticks since the copy appeared. A Freeze stamp appeared when it was left behind, so its life is its age; a copy that follows the
+     * form appeared when its own clock reached the start of the form, so its life is the time it shows minus that start.
+     *
+     * @param delay the ticks the copy lags behind its parent instance
+     */
+    private static double life(boolean frozen, double tick, InstanceContext parent, double delay, double first)
+    {
+        return frozen ? delay : Math.max(0D, tick - parent.getTimeOffset() - delay - first);
+    }
+
     private static TrailInstance original(InstanceContext parent, int count, double tick)
     {
         return new TrailInstance(
@@ -123,6 +134,7 @@ public final class TrailPlanner
         double alpha = opacity(settings, u);
         InstanceContext base = InstanceContext.builder(parent, k, count)
             .timeOffset(offset)
+            .life(life(frozen, tick, parent, offset, first))
             .alpha(alpha)
             .set(TrailVariables.OPACITY.id(), alpha)
             .set(TrailVariables.DELAY.id(), offset)
@@ -171,6 +183,7 @@ public final class TrailPlanner
         TrailLimbDeltas limbs = TrailLimbDeltas.read(overrides, generator, limbValues);
         InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
             .timeOffset(finalDelay)
+            .life(life(frozen, tick, parent, finalDelay, first))
             .alpha(finalAlpha)
             .set(TrailVariables.OPACITY.id(), opacity)
             .set(TrailVariables.DELAY.id(), finalDelay)

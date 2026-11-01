@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "النعومة",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "القوة",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "مدى قوة التطبيق، من 0 إلى 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "عمر النسخة",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "عدد الـ ticks منذ ظهور هذه النسخة: عمر النسخة المجمّدة، وفي النسخة التي تتبع الـ form الوقت الذي قطعته ساعتها منذ البداية. 0 للأصل.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "دوران نمط اللمعان بالدرجات. 10 هي زاوية النسخة الأصلية.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "التوهج في الظلام",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "مدى تجاهل اللمعان لإضاءة الشكل: 1 يبقيه ساطعًا في الظلام كما في النسخة الأصلية، 0 يعتّمه مثل الشكل. فقط إذا كانت حزمة الشيدرز تدعم ذلك.",

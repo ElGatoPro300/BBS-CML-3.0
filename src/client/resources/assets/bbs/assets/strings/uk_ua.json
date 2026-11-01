@@ -1645,6 +1645,8 @@
     "bbs.ui.forms.editors.modifiers.var.color.softness": "М'якість",
     "bbs.ui.forms.editors.modifiers.var.color.strength": "Сила",
     "bbs.ui.forms.editors.modifiers.var.color.strength.description": "Наскільки сильно це застосовується, від 0 до 1.",
+    "bbs.ui.forms.editors.modifiers.var.copy_life": "Час життя копії",
+    "bbs.ui.forms.editors.modifiers.var.copy_life.description": "Тіки з моменту появи цієї копії: вік замороженої копії, а в копії, що слідує за формою, час, який її годинник іде від початку. 0 для оригіналу.",
     "bbs.ui.forms.editors.modifiers.var.glint.angle.description": "Обертання візерунка сяйва в градусах. 10 — кут ванілі.",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness": "Світіння в темряві",
     "bbs.ui.forms.editors.modifiers.var.glint.darkness.description": "Наскільки сяйво ігнорує освітлення форми: 1 зберігає яскравість у темряві, як у ваніллі, 0 притлумлює його, як форму. Лише якщо шейдерпак це підтримує.",
