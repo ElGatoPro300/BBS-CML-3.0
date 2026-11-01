@@ -18,6 +18,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexConsumers;
 import net.minecraft.client.render.entity.equipment.EquipmentModel;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.model.EquipmentModelData;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -42,14 +43,12 @@ import java.util.Map;
 public class ArmorRenderer
 {
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
-    private final BipedEntityModel<?> innerModel;
-    private final BipedEntityModel<?> outerModel;
+    private final EquipmentModelData<BipedEntityModel<?>> models;
     private final SpriteAtlasTexture armorTrimsAtlas;
 
-    public ArmorRenderer(BipedEntityModel<?> innerModel, BipedEntityModel<?> outerModel)
+    public ArmorRenderer(EquipmentModelData<BipedEntityModel<?>> models)
     {
-        this.innerModel = innerModel;
-        this.outerModel = outerModel;
+        this.models = models;
         this.armorTrimsAtlas = MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.ARMOR_TRIMS);
     }
 
@@ -82,7 +81,10 @@ public class ArmorRenderer
 
             bipedModel.setVisible(true);
 
-            part.resetTransform();
+            /* The armor slot already supplies the bone transform, including its origin. */
+            part.originX = part.originY = part.originZ = 0F;
+            part.pitch = part.yaw = part.roll = 0F;
+            part.xScale = part.yScale = part.zScale = 1F;
 
             String materialName = equippable.assetId().map(k -> k.getValue().getPath()).orElse("unknown");
 
@@ -208,7 +210,7 @@ public class ArmorRenderer
     {
         EquipmentModel.LayerType layer = leggings ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
 
-        return this.armorTrimsAtlas.getSprite(trim.getTextureId(leggings ? "humanoid_leggings" : "humanoid", assetKey));
+        return this.armorTrimsAtlas.getSprite(trim.getTextureId(layer.getTrimsDirectory(), assetKey));
     }
 
     private void renderTrim(ModelPart part, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
@@ -244,7 +246,7 @@ public class ArmorRenderer
 
     private BipedEntityModel<?> getModel(EquipmentSlot slot)
     {
-        return this.usesInnerModel(slot) ? this.innerModel : this.outerModel;
+        return this.models.getModelData(slot);
     }
 
     private boolean usesInnerModel(EquipmentSlot slot)
