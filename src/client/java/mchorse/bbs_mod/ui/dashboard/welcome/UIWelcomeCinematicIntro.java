@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -95,7 +96,7 @@ public class UIWelcomeCinematicIntro extends UIElement
 
         float elapsed = (System.currentTimeMillis() - this.startTime) / 1000F;
 
-        if (elapsed < 0.4F)
+        if (UIAnimations.isEnabled() && elapsed < 0.4F)
         {
             return;
         }

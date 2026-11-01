@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -27,7 +28,7 @@ import java.util.List;
  */
 public class UIWelcomeOverlayPanel extends UIElement
 {
-    private static final float CLOSE_DURATION_SEC = 1.2F;
+    private static final float CLOSE_DURATION_SEC = UIAnimations.DURATION / 1000F;
 
     private final UIOceanBackground background = new UIOceanBackground();
     private final List<UIElement> slides = new ArrayList<>();
@@ -111,6 +112,11 @@ public class UIWelcomeOverlayPanel extends UIElement
 
     public void playIntro()
     {
+        if (!UIAnimations.isEnabled())
+        {
+            return;
+        }
+
         this.intro = new UIWelcomeCinematicIntro(null);
         this.intro.full(this);
         this.intro.start();
@@ -201,6 +207,11 @@ public class UIWelcomeOverlayPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
+        if (!UIAnimations.isEnabled() && this.intro != null && !this.intro.isFinished())
+        {
+            this.intro.skip();
+        }
+
         float energy = 1.0F;
         float particleEnergy = 1.0F;
 
@@ -213,7 +224,7 @@ public class UIWelcomeOverlayPanel extends UIElement
         else if (this.isClosing)
         {
             float elapsed = (System.currentTimeMillis() - this.closeStartTime) / 1000F;
-            float progress = Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC));
+            float progress = UIAnimations.isEnabled() ? Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC)) : 1F;
 
             /* Dissolve ocean atmosphere gradually to reveal BBS interface */
             energy = 1.0F - progress * progress * (3.0F - 2.0F * progress);

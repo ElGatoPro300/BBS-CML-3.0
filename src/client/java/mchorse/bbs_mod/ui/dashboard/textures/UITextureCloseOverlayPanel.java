@@ -11,7 +11,13 @@ public final class UITextureCloseOverlayPanel extends UIMessageOverlayPanel
 
     public UITextureCloseOverlayPanel(UITextureEditor editor, Runnable onCloseDocument)
     {
+        this(editor, onCloseDocument, () -> {});
+    }
+
+    public UITextureCloseOverlayPanel(UITextureEditor editor, Runnable onCloseDocument, Runnable onCancel)
+    {
         super(UIKeys.GENERAL_SAVE, UIKeys.TEXTURES_UNSAVED.format(editor.getTexture().toString()));
+        this.action = onCancel;
 
         UIButton save = new UIButton(UIKeys.GENERAL_SAVE, (button) ->
             this.choose(() -> editor.saveCurrentTexture(onCloseDocument)));

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
+import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.OverlayTexture;
@@ -29,6 +30,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 public class UIParticleSchemeRenderer extends UIModelRenderer
 {
     private final UIHomeBackground homeBackground = new UIHomeBackground();
+    private final PreviewTickClock clock = new PreviewTickClock();
 
     public ParticleEmitter emitter;
 
@@ -51,20 +53,9 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
     public void setScheme(ParticleScheme scheme)
     {
+        this.clock.reset();
         this.emitter = new ParticleEmitter();
         this.emitter.setScheme(scheme);
-    }
-
-    @Override
-    protected void update()
-    {
-        super.update();
-
-        if (this.emitter != null)
-        {
-            this.emitter.rotation.identity();
-            this.emitter.update();
-        }
     }
 
     @Override
@@ -77,6 +68,11 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         this.emitter.setupCameraProperties(this.camera);
         this.emitter.rotation.identity();
+        int ticks = this.clock.advance(System.nanoTime());
+        for (int i = 0; i < ticks; i++)
+        {
+            this.emitter.update();
+        }
 
         MatrixStack stack = new MatrixStack();
 
@@ -89,7 +85,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
         VertexFormat format = shadersEnabled ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
         RenderLayer layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
-        this.emitter.render(format, layer, stack, OverlayTexture.DEFAULT_UV, context.getTransition());
+        this.emitter.render(format, layer, stack, OverlayTexture.DEFAULT_UV, this.clock.getTransition());
         GlStateManager._disableDepthTest();
         GlStateManager._disableBlend();
 

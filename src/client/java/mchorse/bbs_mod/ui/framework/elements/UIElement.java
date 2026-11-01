@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.animation.UIAppearance;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeybindManager;
@@ -37,6 +38,7 @@ import java.util.function.Supplier;
 public class UIElement implements IUIElement, IUndoElement
 {
     private String undoId = "";
+    private final UIAppearance appearance = new UIAppearance();
 
     /**
      * Area of this element (i.e. position and size) 
@@ -389,6 +391,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     protected void onAdd(UIElement parent)
     {
+        this.restartAppearance();
         this.events.emit(new UIAddedEvent(this));
 
         for (IUITreeEventListener listener : this.getChildren(IUITreeEventListener.class))
@@ -1011,12 +1014,17 @@ public class UIElement implements IUIElement, IUndoElement
 
     public void setVisible(boolean visible)
     {
+        if (visible && !this.visible)
+        {
+            this.restartAppearance();
+        }
+
         this.visible = visible;
     }
 
     public void toggleVisible()
     {
-        this.visible = !this.visible;
+        this.setVisible(!this.visible);
     }
 
     /**
@@ -1368,6 +1376,16 @@ public class UIElement implements IUIElement, IUndoElement
 
     /* Rendering */
 
+    public void restartAppearance()
+    {
+        this.appearance.restart();
+    }
+
+    public final void renderAnimated(UIContext context)
+    {
+        this.appearance.render(this, context);
+    }
+
     @Override
     public boolean canBeRendered(Area viewport)
     {
@@ -1395,7 +1413,14 @@ public class UIElement implements IUIElement, IUndoElement
         {
             if (element.isVisible() && element.canBeRendered(context.getViewport()))
             {
-                element.render(context);
+                if (element instanceof UIElement child)
+                {
+                    child.renderAnimated(context);
+                }
+                else
+                {
+                    element.render(context);
+                }
             }
         }
     }

@@ -66,7 +66,16 @@ public final class TextureBrowserRenderer
                 }
             }
 
-            context.batcher.textShadow(countStr, statusX, statusY, Colors.LIGHTER_GRAY);
+            if (browser.transfers.isBusy())
+            {
+                countStr = browser.transfers.status();
+            }
+            else if (browser.listing.isLoading())
+            {
+                countStr = UIKeys.TEXTURES_BROWSER_REFRESH.get() + "…";
+            }
+
+            context.batcher.textShadow(font.limitToWidth(countStr, Math.max(1, browser.area.w - 44)), statusX, statusY, Colors.LIGHTER_GRAY);
         }
 
     }

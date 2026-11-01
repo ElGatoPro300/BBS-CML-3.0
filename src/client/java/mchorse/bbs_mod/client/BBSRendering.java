@@ -703,13 +703,14 @@ public class BBSRendering
     }
 
     /**
-     * Prefer vanilla entity translucent shader for Iris world draws (or when VAO is unavailable).
+     * Prefer vanilla entity translucent shaders for world draws that need Iris or CPU geometry.
+     * UI studios use the BBS shader on both paths so their lighting stays consistent.
      *
      * @param vaoRendered whether the model has a usable VAO path
      */
     public static boolean useIrisWorldEntityShader(boolean vaoRendered)
     {
-        return (isIrisShadersEnabled() && isRenderingWorld()) || !vaoRendered;
+        return isRenderingWorld() && (isIrisShadersEnabled() || !vaoRendered);
     }
 
     public static void trackTexture(Texture texture)

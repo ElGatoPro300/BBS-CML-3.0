@@ -25,6 +25,7 @@
         "SoundEngineDeviceInvoker",
         "SoundEngineCaptureMixin",
         "SoundSystemCaptureMixin",
+        "SoundListenerMixin",
         "GameRendererMixin",
         "HeldItemRendererMixin",
         "MouseMixin",

@@ -21,6 +21,7 @@ public class ModelVAO implements IModelVAO
     private final Vector3f maximum = new Vector3f();
     private int vao;
     private int vao2;
+    private final int[] buffers = new int[5];
     private int count;
     /* Vertex ranges of the pieces of the limb (a cube each, then the meshes together) and their centers, in limb space. */
     private int[] pieceFirst = new int[0];
@@ -38,8 +39,28 @@ public class ModelVAO implements IModelVAO
 
     public void delete()
     {
-        GL30.glDeleteVertexArrays(this.vao);
-        GL30.glDeleteVertexArrays(this.vao2);
+        if (this.vao != 0)
+        {
+            GL30.glDeleteVertexArrays(this.vao);
+            this.vao = 0;
+        }
+
+        if (this.vao2 != 0)
+        {
+            GL30.glDeleteVertexArrays(this.vao2);
+            this.vao2 = 0;
+        }
+
+        for (int i = 0; i < this.buffers.length; i++)
+        {
+            if (this.buffers[i] != 0)
+            {
+                GL30.glDeleteBuffers(this.buffers[i]);
+                this.buffers[i] = 0;
+            }
+        }
+
+        this.count = 0;
     }
 
     public void collectBounds(Matrix4f matrix, Consumer<Vector3fc> consumer)
@@ -55,6 +76,7 @@ public class ModelVAO implements IModelVAO
 
     public void upload(ModelVAOData data)
     {
+        this.delete();
         this.minimum.set(Float.POSITIVE_INFINITY);
         this.maximum.set(Float.NEGATIVE_INFINITY);
         Vector3f point = new Vector3f();
@@ -69,11 +91,11 @@ public class ModelVAO implements IModelVAO
 
         GL30.glBindVertexArray(this.vao);
 
-        int vertexBuffer = GL30.glGenBuffers();
-        int normalBuffer = GL30.glGenBuffers();
-        int tangentsBuffer = GL30.glGenBuffers();
-        int texCoordBuffer = GL30.glGenBuffers();
-        int midTexCoordBuffer = GL30.glGenBuffers();
+        int vertexBuffer = this.buffers[0] = GL30.glGenBuffers();
+        int normalBuffer = this.buffers[1] = GL30.glGenBuffers();
+        int tangentsBuffer = this.buffers[2] = GL30.glGenBuffers();
+        int texCoordBuffer = this.buffers[3] = GL30.glGenBuffers();
+        int midTexCoordBuffer = this.buffers[4] = GL30.glGenBuffers();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.vertices(), GL30.GL_STATIC_DRAW);

@@ -136,6 +136,21 @@ public class Colors
         interpolate(target, a, b, x, true);
     }
 
+    /** Interpolates packed ARGB without allocating or changing shared color objects. */
+    public static int interpolate(int from, int to, float factor)
+    {
+        int result = 0;
+
+        for (int shift = 0; shift <= 24; shift += 8)
+        {
+            int a = (from >>> shift) & 0xff;
+            int b = (to >>> shift) & 0xff;
+            result |= Math.round(Lerps.lerp(a, b, factor)) << shift;
+        }
+
+        return result;
+    }
+
     public static void interpolate(Color target, int a, int b, float x, boolean alpha)
     {
         target.set(a, alpha);

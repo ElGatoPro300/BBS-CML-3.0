@@ -31,8 +31,10 @@ import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
+import mchorse.bbs_mod.ui.news.NewsService;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
@@ -59,6 +61,8 @@ import java.util.function.Consumer;
 
 public class UIDashboard extends UIBaseMenu
 {
+    private final NewsService news = new NewsService();
+
     private UIDashboardPanels panels;
 
     private UIMenuBar menuBar;
@@ -139,6 +143,11 @@ public class UIDashboard extends UIBaseMenu
         welcome.full(this.overlay);
         this.overlay.add(welcome);
         this.overlay.resize();
+    }
+
+    public NewsService news()
+    {
+        return this.news;
     }
 
     private void showAnnoyingPopups()
@@ -316,6 +325,14 @@ public class UIDashboard extends UIBaseMenu
 
     public Icon getRecentIcon(ContentType type)
     {
+        if (type == ContentType.AUDIOS)
+        {
+            return Icons.SOUND;
+        }
+        if (type == ContentType.MODELS)
+        {
+            return Icons.BLOCK;
+        }
         return type == ContentType.PARTICLES ? Icons.PARTICLE : Icons.FILM;
     }
 
@@ -497,6 +514,7 @@ public class UIDashboard extends UIBaseMenu
 
         /* Hidden from the task bar, reached through the workspace home instead */
         this.panels.registerHiddenPanel(new UIParticleSchemePanel(this));
+        this.panels.registerHiddenPanel(new UIModelSettingsPanel(this));
         this.panels.registerHiddenPanel(new UIAudioEditorPanel(this));
 
         this.setPanel(this.getPanel(UIFilmPanel.class));

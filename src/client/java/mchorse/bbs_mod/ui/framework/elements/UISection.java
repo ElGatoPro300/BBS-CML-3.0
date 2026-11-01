@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -27,7 +28,7 @@ public class UISection extends UIElement
 
     public UILabel title;
     public UIElement fields;
-    public final UIAnimation animation = new UIAnimation(200F, Easing.HERMITE, 1F);
+    public final UIAnimation animation = new UIAnimation(UIAnimations.DURATION, Easing.HERMITE, 1F);
     private Consumer<Boolean> toggleCallback;
     private String stateId;
     private String restoredStatePath;

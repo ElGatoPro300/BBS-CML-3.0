@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -22,6 +23,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 import java.io.File;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Details and metadata panel on the right of the texture browser.
@@ -42,6 +45,13 @@ public class UITextureInfoPanel extends UIElement
     private Link link;
     private Texture texture;
     private long fileSize = 0L;
+    private int selectionCount;
+    private long selectionBytes;
+    private float zoom = 1F;
+    private boolean playing = true;
+    private final Area previewArea = new Area();
+    private final UIIcon playback;
+    private final UIIcon fit;
 
     public UITextureInfoPanel(UITextureBrowser browser)
     {
@@ -109,13 +119,36 @@ public class UITextureInfoPanel extends UIElement
         });
         this.openFolder.tooltip(UIKeys.TEXTURE_OPEN_FOLDER, Direction.LEFT);
 
-        UIElement buttonsRow = UI.row(4, this.copy, this.openFolder);
+        this.playback = new UIIcon(() -> this.playing ? Icons.PAUSE : Icons.PLAY, b -> this.playing = !this.playing);
+        this.playback.tooltip(UIKeys.TEXTURES_BROWSER_PLAYBACK);
+        this.fit = new UIIcon(Icons.REFRESH, b -> this.zoom = 1F);
+        this.fit.tooltip(UIKeys.TEXTURES_BROWSER_FIT);
+        UIElement buttonsRow = UI.row(4, this.copy, this.openFolder, this.playback, this.fit);
         buttonsRow.h(20);
 
         this.controls = UI.column(4, 0, this.linear, this.mipmap, this.edit, buttonsRow);
         this.controls.relative(this).x(PADDING).y(1F, -PADDING).w(1F, -PADDING * 2).anchorY(1F);
 
         this.add(this.controls);
+    }
+
+    public void setSelection(List<TextureEntry> selected)
+    {
+        this.selectionCount = selected.size();
+        this.selectionBytes = selected.stream().map(entry -> this.browser.listing.metadata(entry.link())).mapToLong(TextureBrowserListing.Metadata::size).sum();
+        this.set(selected.size() == 1 && selected.getFirst().isFile() ? selected.getFirst().link() : null);
+    }
+
+    @Override
+    public boolean subMouseScrolled(UIContext context)
+    {
+        if (this.link != null && this.previewArea.isInside(context))
+        {
+            this.zoom = Math.max(0.1F, Math.min(32F, this.zoom * (context.mouseWheel > 0 ? 1.2F : 1F / 1.2F)));
+            return true;
+        }
+
+        return super.subMouseScrolled(context);
     }
 
     public void set(Link link)
@@ -125,6 +158,13 @@ public class UITextureInfoPanel extends UIElement
             link = null;
         }
 
+        if (Objects.equals(this.link, link))
+        {
+            return;
+        }
+
+        this.zoom = 1F;
+        this.playing = true;
         this.link = link;
         this.texture = null;
         this.fileSize = 0L;
@@ -160,6 +200,14 @@ public class UITextureInfoPanel extends UIElement
         context.batcher.box(this.area.x, this.area.y, this.area.x + 1, this.area.ey(), outline);
 
         FontRenderer font = context.batcher.getFont();
+        this.previewArea.set(0, 0, 0, 0);
+
+        if (this.texture != null && this.texture.getParent() != null && this.playing)
+        {
+            this.texture = this.texture.getParent().getTexture((int) context.getTick());
+        }
+
+        this.playback.setVisible(this.texture != null && this.texture.getParent() != null);
 
         if (this.link != null && !this.link.path.isEmpty() && !this.link.path.endsWith("/") && TextureFiles.isTexture(this.link))
         {
@@ -179,11 +227,14 @@ public class UITextureInfoPanel extends UIElement
                 context.batcher.box(previewX, previewY, previewX + previewW, previewY + previewH, 0x38000000);
                 context.batcher.outline(previewX, previewY, previewX + previewW, previewY + previewH, 0x20ffffff, 1);
 
+                this.previewArea.set(previewX, previewY, previewW, previewH);
+                context.batcher.clip(this.previewArea, context);
+
                 if (this.texture != null)
                 {
                     int tw = Math.max(1, this.texture.width);
                     int th = Math.max(1, this.texture.height);
-                    float scale = Math.min((previewW - 8) / (float) tw, (previewH - 8) / (float) th);
+                    float scale = this.zoom * Math.min((previewW - 8) / (float) tw, (previewH - 8) / (float) th);
                     int fw = Math.max(1, Math.round(tw * scale));
                     int fh = Math.max(1, Math.round(th * scale));
                     int fx = previewX + (previewW - fw) / 2;
@@ -192,6 +243,8 @@ public class UITextureInfoPanel extends UIElement
                     context.batcher.iconArea(Icons.CHECKBOARD, fx, fy, fw, fh);
                     context.batcher.fullTexturedBox(this.texture, fx, fy, fw, fh);
                 }
+
+                context.batcher.unclip(context);
             }
 
             /* Info specs */
@@ -219,7 +272,13 @@ public class UITextureInfoPanel extends UIElement
             int cy = this.area.y + (this.area.h - 100) / 2;
 
             context.batcher.sizedIcon(Icons.IMAGE, Colors.GRAY, this.area.mx() - 16, cy, 32, 32);
-            context.batcher.textShadow(UIKeys.TEXTURE_NO_DATA.get(), this.area.mx() - font.getWidth(UIKeys.TEXTURE_NO_DATA.get()) / 2, cy + 38, Colors.GRAY);
+            String message = this.selectionCount > 0 ? UIKeys.TEXTURES_BROWSER_SELECTION_COUNT.format(this.selectionCount).get() : UIKeys.TEXTURE_NO_DATA.get();
+            context.batcher.textShadow(font.limitToWidth(message, Math.max(1, this.area.w - 16)), this.area.x + 8, cy + 38, Colors.GRAY);
+
+            if (this.selectionCount > 0)
+            {
+                context.batcher.textShadow(TextureGridRenderer.size(this.selectionBytes), this.area.x + 8, cy + 56, Colors.LIGHTER_GRAY);
+            }
             this.controls.setVisible(false);
         }
 
