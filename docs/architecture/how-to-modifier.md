@@ -601,7 +601,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 ## Overlay modifiers: additive layers that live in a film replay (found with the Transform Overlay and Pose)
 
-**Rule.** A type of the category Overlay (`ModifierUiCategory.OVERLAY`) only lives in the stack of a **film replay**. It says so with `IModifierType#supportsStack(ModifierStackKind)` (`REPLAY` only); the Add menu of every other host leaves it out and the stack itself (`ModifierStack#accepts`, on add and on load) refuses it, so no paste, drag, "Add to form base" or body-part move can leave one in a form, an animation state or the clip workspace. Any operation that moves a modifier between owners checks `accepts` **before** it removes the modifier from its source.
+**Rule.** A type of the category Overlay (`ModifierUiCategory.OVERLAY`) only lives in the stack of a **film replay** or of an **animation state** (`ModifierStackKind#hostsOverlays`). It says so with `IModifierType#supportsStack(ModifierStackKind)` (`REPLAY` and `STATE`); the Add menu of every other host leaves it out and the stack itself (`ModifierStack#accepts`, on add and on load) refuses it, so no paste, drag, "Add to form base" or body-part move can leave one in a form, an animation state or the clip workspace. Any operation that moves a modifier between owners checks `accepts` **before** it removes the modifier from its source.
 
 **Maths.** An overlay never replaces a base value. It adds with `OverlayMath`, the rules of the overlay tracks of a replay (translation and pivot add, the scale adds what is above or below 1, rotations add; for a bone also the texture, `fix`, colour and lighting), so a track and a modifier with the same values give the same result. A new overlay type reuses it and does not write its own.
 
@@ -610,6 +610,16 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 **Keys.** A type made of tracks per bone returns `hasPoseTracks()`: its group opens by default and `ModifierPoseTrackSheets` lists the tracks. They are channels of the factory of a replay pose track under `…/pose/<LimbTarget id>`, edited with the factory alone; they never join the column sync of the float parameters.
 
 **Variables.** Declare every parameter as an exposed variable. A value per bone is a **variable family** (`limb.<bone>.<channel>`) that the rule picker lists under *Limbs*; a type whose Limb list holds no bones says `listsBones() == false` in its panel, and one whose targets are tracks names the scope and the first row in its panel (`limbScopeLabel`, `limbSelfLabel`).
+
+## The time a modifier reads its own keys at (found with the Transform and Pose Overlays)
+
+**Rule.** A type that reads keyed values of its own (tracks, keyed parameters, envelope) gets the universal rule target **`time`** for free: `IModifierType#readsOwnTime()` is `true` by default and `ExposedVariableRegistry#variablesOf` appends it, so the catalog, the rule picker and the contract check see it. A Variables rule (Set, Add, Min, Max, Multiply) then replaces or shifts the tick the modifier is evaluated at. Return `false` only for a type that reads no keys (Variables) or that sets the time itself (the Trail).
+
+**Where it is read.** The walks choose each modifier's tick in this order: the Trail shift (`ticks`), then the rule (`ModifierOwnTime#resolveHost`), then the Step (`StepTimeline`). A new walk over a stack must call the same helper at the same point, or two paths will disagree; `check_rule_time.py` shows the pattern. `time` moves the modifier's own keys only, never the pose, properties or animation of the form (that is the Step and the Trail's "Later modifiers use the copy time").
+
+**Not a formula value.** There is no `var.time`: a formula reads the present (`var.tick`) and the instance (`var.copy.time`), so a rule never reads the time it writes. The age of a copy is `var.tick - var.copy.time`.
+
+**Hosts.** Film replays and animation states (they have keyframe maps). Not the form editor preview or live forms, like every rule.
 
 ## Changelog (doc only)
 
@@ -637,6 +647,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
 | 2026-10-27 | A modifier that changes the time of other modifiers or values (stack order, resample or hold, targets without a scope per kind) from the Step Interpolation |
+| 2026-11-01 | The time a modifier reads its own keys at: the universal `time` rule target (`readsOwnTime`), where the walks read it, order against the Step; Overlays also live in animation states |
 
 ## The clock of a live form
 
