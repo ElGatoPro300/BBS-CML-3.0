@@ -64,7 +64,10 @@ public class UIPoseBoneStringList extends UIBoneTreeList
         int color = this.marked.test(element) ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.3F);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        context.batcher.icon(Icons.CHECKMARK, color, x + super.rowContentX(element), y + (this.scroll.scrollItemSize - MARK_WIDTH) / 2);
+        /* The mark scrolls with its row and is cut where the content is */
+        this.beginRowClip(context, x, y, this.scroll.scrollItemSize, x + this.area.w);
+        context.batcher.icon(Icons.CHECKMARK, color, x + super.rowContentX(element) - this.hScrollOffset(), y + (this.scroll.scrollItemSize - MARK_WIDTH) / 2);
+        this.endRowClip(context);
     }
 
     @Override
@@ -76,7 +79,7 @@ public class UIPoseBoneStringList extends UIBoneTreeList
             String bone = this.getElementAt(index);
             if (bone != null)
             {
-                int x = this.area.x + super.rowContentX(bone);
+                int x = this.area.x + super.rowContentX(bone) - this.hScrollOffset();
                 if (context.mouseX >= x && context.mouseX < x + MARK_WIDTH)
                 {
                     this.toggleMark.accept(bone);

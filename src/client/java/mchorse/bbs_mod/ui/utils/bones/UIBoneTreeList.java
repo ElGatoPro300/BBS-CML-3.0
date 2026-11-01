@@ -13,8 +13,10 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
+import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -67,6 +69,16 @@ public class UIBoneTreeList extends UIStringList
     private Consumer<String> focusCallback;
     private final Set<String> orphans = new HashSet<>();
     private Function<String, IKey> orphanSuffix;
+
+    /* Horizontal scroll: the rows are as wide as their indent and label need, the check column stays where it is */
+    private double hScroll;
+    private int contentWidth;
+    private int viewWidth;
+    private int measured = Integer.MIN_VALUE;
+    private boolean widthDirty = true;
+    private boolean hBarShown;
+    private boolean hDragging;
+    private float hDragRatio;
 
     public UIBoneTreeList(Consumer<List<String>> callback)
     {
@@ -241,6 +253,16 @@ public class UIBoneTreeList extends UIStringList
     @Override
     public boolean subMouseClicked(UIContext context)
     {
+        if (context.mouseButton == 0 && this.insideHBar(context))
+        {
+            int x = this.hThumbX();
+
+            this.hDragging = true;
+            this.hDragRatio = context.mouseX >= x && context.mouseX < x + this.hThumbWidth() ? (context.mouseX - x) / (float) this.hThumbWidth() : 0.5F;
+
+            return true;
+        }
+
         if (this.area.isInside(context) && context.mouseButton == 0)
         {
             int index = this.getIndexAtCursor(context);
@@ -526,11 +548,11 @@ public class UIBoneTreeList extends UIStringList
     @Override
     protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
     {
-        boolean filtering = this.flat || this.isFiltering();
         Meta meta = this.shownMeta(element);
         int depth = meta == null ? 0 : meta.depth;
         int h = this.scroll.scrollItemSize;
-        int guideX = x + this.checkColumnWidth();
+        int hs = (int) this.hScroll;
+        int guideX = x + this.checkColumnWidth() - hs;
         boolean orphan = this.orphans.contains(element);
         boolean focused = this.rowFocus && this.isFocused(element);
 
@@ -553,16 +575,41 @@ public class UIBoneTreeList extends UIStringList
             this.renderCheckbox(context, x, y, h, selected);
         }
 
+        int right = this.renderMarkers(context, element, x, y, h);
+
+        this.beginRowClip(context, x, y, h, right);
+
         if (meta != null)
         {
-            TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.guideEndX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
+            TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.guideEndX(element) - hs, ROW_PADDING, INDENT, GUIDE_COLOR);
         }
 
+        String label = this.rowLabel(context, element, i);
+
+        boolean lit = hover || focused || (!this.rowFocus && selected);
+        int color = orphan ? Colors.RED : (this.isDisabled(element) ? Colors.GRAY : (lit ? Colors.WHITE : Colors.LIGHTEST_GRAY));
+        int textX = x + this.rowContentX(element) - hs;
+
+        /* Without a horizontal scroll the label is cut to the room it has; with it, the row scrolls and the clip does the cutting */
+        if (!this.hBarShown && right < x + this.area.w)
+        {
+            label = context.batcher.getFont().limitToWidth(label, right - textX - 2);
+        }
+
+        context.batcher.textShadow(label, textX, y + (h - context.batcher.getFont().getHeight()) / 2, color);
+        this.endRowClip(context);
+    }
+
+    /** The text of a row as it is drawn (the tree label, or the full one while filtering, with the note of an orphan). */
+    private String rowLabel(UIContext context, String element, int i)
+    {
+        boolean filtering = this.flat || this.isFiltering();
+        Meta meta = this.shownMeta(element);
         String label = meta == null
             ? (filtering ? this.elementToString(context, i, element) : element)
             : meta.treeLabel;
 
-        if (orphan && this.orphanSuffix != null)
+        if (this.orphans.contains(element) && this.orphanSuffix != null)
         {
             IKey suffix = this.orphanSuffix.apply(element);
 
@@ -572,17 +619,198 @@ public class UIBoneTreeList extends UIStringList
             }
         }
 
-        boolean lit = hover || focused || (!this.rowFocus && selected);
-        int color = orphan ? Colors.RED : (this.isDisabled(element) ? Colors.GRAY : (lit ? Colors.WHITE : Colors.LIGHTEST_GRAY));
-        int textX = x + this.rowContentX(element);
-        int right = this.renderMarkers(context, element, x, y, h);
+        return label;
+    }
 
-        if (right < x + this.area.w)
+    /** @return how far the rows are scrolled to the left, in pixels (what a subclass that draws its own part of a row subtracts) */
+    protected final int hScrollOffset()
+    {
+        return (int) this.hScroll;
+    }
+
+    /**
+     * Clips what a row draws after the check column: that column stays in place while the rest scrolls, and nothing runs under the
+     * vertical scrollbar or the markers.
+     *
+     * @param right where the row's own content must stop (the markers lane, or the right edge)
+     */
+    protected final void beginRowClip(UIContext context, int x, int y, int h, int right)
+    {
+        int left = x + this.checkColumnWidth();
+        int end = Math.min(right, x + this.area.w - (this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0));
+
+        context.batcher.clip(left, y, Math.max(0, end - left), h, context);
+    }
+
+    protected final void endRowClip(UIContext context)
+    {
+        context.batcher.unclip(context);
+    }
+
+    /* Horizontal scroll */
+
+    @Override
+    public void update()
+    {
+        super.update();
+
+        this.widthDirty = true;
+    }
+
+    private int markerReserve()
+    {
+        return this.markers == null ? 0 : 4 * (MARKER + MARKER_GAP) + 3;
+    }
+
+    private int viewWidthFor(boolean vertical)
+    {
+        return this.area.w - this.checkColumnWidth() - (vertical ? this.scroll.getScrollbarWidth() : 0) - this.markerReserve();
+    }
+
+    /** The widest row, measured from where the content starts (after the check column). */
+    private int measureRows(UIContext context)
+    {
+        int width = 0;
+
+        for (String element : this.getVisibleList())
         {
-            label = context.batcher.getFont().limitToWidth(label, right - textX - 2);
+            int row = this.rowContentX(element) - this.checkColumnWidth() + context.batcher.getFont().getWidth(this.rowLabel(context, element, 0)) + 6;
+
+            width = Math.max(width, row);
         }
 
-        context.batcher.textShadow(label, textX, y + (h - context.batcher.getFont().getHeight()) / 2, color);
+        return width;
+    }
+
+    /** Works out whether the rows are wider than the list and, if so, makes room for the horizontal bar below them. */
+    private void layoutHorizontal(UIContext context)
+    {
+        int rowsCount = this.isFiltering() ? this.getVisibleList().size() : this.list.size();
+        int signature = rowsCount * 31 + (this.isFiltering() ? 1 : 0) + (this.flat ? 2 : 0) + this.area.w * 7;
+
+        if (this.widthDirty || signature != this.measured)
+        {
+            this.contentWidth = this.measureRows(context);
+            this.measured = signature;
+            this.widthDirty = false;
+        }
+
+        int rows = rowsCount * this.scroll.scrollItemSize;
+        int bar = this.scroll.getScrollbarWidth();
+        boolean vertical = rows > this.area.h;
+        int view = this.viewWidthFor(vertical);
+        boolean horizontal = this.contentWidth > view;
+
+        if (horizontal && !vertical && rows + bar > this.area.h)
+        {
+            vertical = true;
+            view = this.viewWidthFor(true);
+            horizontal = this.contentWidth > view;
+        }
+
+        this.viewWidth = view;
+        this.hBarShown = horizontal;
+        this.scroll.scrollSize = rows + (horizontal ? bar : 0);
+        this.scroll.clamp();
+        this.hScroll = MathUtils.clamp(this.hScroll, 0D, Math.max(0, this.contentWidth - view));
+
+        if (!horizontal)
+        {
+            this.hDragging = false;
+        }
+    }
+
+    private int hThumbWidth()
+    {
+        return Math.max(8, (int) ((long) this.viewWidth * this.viewWidth / Math.max(1, this.contentWidth)));
+    }
+
+    private int hTrackX()
+    {
+        return this.area.x + this.checkColumnWidth();
+    }
+
+    private int hThumbX()
+    {
+        int max = Math.max(1, this.contentWidth - this.viewWidth);
+
+        return this.hTrackX() + (int) (this.hScroll / max * (this.viewWidth - this.hThumbWidth()));
+    }
+
+    private boolean insideHBar(UIContext context)
+    {
+        int y = this.area.ey() - this.scroll.getScrollbarWidth();
+
+        return this.hBarShown && context.mouseY >= y && context.mouseY < this.area.ey()
+            && context.mouseX >= this.hTrackX() && context.mouseX < this.hTrackX() + this.viewWidth;
+    }
+
+    private void renderHBar(UIContext context)
+    {
+        if (!this.hBarShown)
+        {
+            return;
+        }
+
+        if (this.hDragging)
+        {
+            int track = Math.max(1, this.viewWidth - this.hThumbWidth());
+            double progress = (context.mouseX - (this.hTrackX() + this.hThumbWidth() * this.hDragRatio)) / track;
+
+            this.hScroll = MathUtils.clamp(progress * (this.contentWidth - this.viewWidth), 0D, this.contentWidth - this.viewWidth);
+        }
+
+        int bar = this.scroll.getScrollbarWidth();
+        int y = this.area.ey() - bar;
+        int x = this.hThumbX();
+
+        Scroll.bar(context.batcher, x, y, x + this.hThumbWidth(), this.area.ey(), 0);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.layoutHorizontal(context);
+
+        super.render(context);
+
+        this.renderHBar(context);
+    }
+
+    @Override
+    public boolean subMouseScrolled(UIContext context)
+    {
+        if (this.hBarShown && this.area.isInside(context))
+        {
+            double step = 25D * BBSSettings.scrollingSensitivityHorizontal.get();
+            double delta = 0D;
+
+            if (context.mouseWheelHorizontal != 0D)
+            {
+                delta = context.mouseWheelHorizontal * step;
+            }
+            else if (Window.isShiftPressed() && context.mouseWheel != 0D)
+            {
+                delta = -context.mouseWheel * step;
+            }
+
+            if (delta != 0D)
+            {
+                this.hScroll = MathUtils.clamp(this.hScroll + delta, 0D, Math.max(0, this.contentWidth - this.viewWidth));
+
+                return true;
+            }
+        }
+
+        return super.subMouseScrolled(context);
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        this.hDragging = false;
+
+        return super.subMouseReleased(context);
     }
 
     private boolean isCheckHit(UIContext context, int listIndex)
