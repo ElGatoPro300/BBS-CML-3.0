@@ -1047,6 +1047,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_world");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_follow_position");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.anchor_follow_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_full");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_position");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.propagate");

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.trail;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
+import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -57,6 +58,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UIToggle freeze;
     public final UITrackpad freezeInterval;
     public final UICirculate anchor;
+    public final UICirculate freezeMode;
     public final UIToggle shadows;
     public final UITrackpad fadeIn;
     public final UIToggle propagate;
@@ -203,6 +205,17 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
         this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
 
+        this.freezeMode = new UICirculate((b) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.freezeMode.set(b.getValue());
+            }
+        });
+        this.freezeMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL);
+        this.freezeMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION);
+        this.freezeMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP);
+
         this.shadows = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (t, v) -> t.shadows.set(v));
         this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
 
@@ -342,6 +355,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.freeze.setValue(this.readBoolean("freeze", this.trail.freeze.get()));
         this.freezeInterval.setValue(this.readFloat("freeze_interval", this.trail.freezeInterval.get()));
         this.anchor.setValue(TrailAnchor.fromIndex(this.trail.anchor.get()).ordinal());
+        this.freezeMode.setValue(TrailFreezeMode.fromIndex(this.trail.freezeMode.get()).ordinal());
         this.shadows.setValue(this.trail.shadows.get());
         this.fadeIn.setValue(this.readFloat("fade_in", this.trail.fadeIn.get()));
         this.propagate.setValue(this.trail.propagate.get());
@@ -443,6 +457,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         }
 
         this.freezeSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
+        this.freezeSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE, this.freezeMode));
         this.relayoutInspector();
     }
 

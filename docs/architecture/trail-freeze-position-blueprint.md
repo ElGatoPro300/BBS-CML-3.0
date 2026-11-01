@@ -1,6 +1,6 @@
 # Trail — freeze the position, keep the pose running — blueprint
 
-> **Status:** **Blueprint, signed off in conversation (2026-11-01).** **FP0 ✅** (domain, setting, variable, strings, isolated check), **FP1 ✅** (film adapter), **FP2 ✅** (live forms and preview). FP3–FP4 pending. Written from a read of the code; nothing run in game. Phases **FP0–FP4** (section 5), one per request.
+> **Status:** **Blueprint, signed off in conversation (2026-11-01).** **FP0 ✅** (domain, setting, variable, strings, isolated check), **FP1 ✅** (film adapter), **FP2 ✅** (live forms and preview), **FP3 ✅** (panel button). FP4 pending. Written from a read of the code; nothing run in game. Phases **FP0–FP4** (section 5), one per request.
 > **Related:** [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (time model D14–D17, baked poses T1c, anchors), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (operator guide), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (`var.copy.time`, `var.copy.life`), [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md) (the other owner of the time of the pose).
 
 ---
@@ -89,7 +89,7 @@ One phase per request; each compiles, its checks pass and it is checked in game 
 | **FP0** ✅ | **Medium** | Domain: `TrailFreezeMode`, `freeze_mode` on `TrailModifier` and `TrailSettings`, the exposed enum variable with its strings and option labels, `TrailPlanner` resolving it per copy and filling `TrailInstance#poseTime()`, `TrailNesting` composing it. No adapter reads it yet. Isolated check. | Following copies and Full keep `poseTime == time`; a frozen copy in Position only has `poseTime == tick`; a rule sets the mode per copy; nested Trails compose; `check_modifier_type_contract.py` still reports only its known failure. |
 | **FP1** ✅ | **High** | Film adapter: `drawCopy` reads the pose group at `poseTime` and the place at `time`; settles the question of 4.3 for the film (reads the newest sample or the chosen option); keeps the Step shifts and the T1d offset; shadows and anchors untouched. Check that pins the split of 4.2 (a unit test of the times handed to each reader where it can run without the client). | In a film, a Position-only stamp is generated exactly over the form (T1d) and its pose is the form's current one, including a mob's procedural animation, IK and physics; a Full stamp is unchanged. |
 | **FP2** ✅ | **High** | Live forms and the form-editor preview: the same split in `TrailLiveRenderer` (`at = clock - offset + poseShift`) and `TrailPreviewRenderer`; the live recording of the history is unchanged. | A morphed player leaves stamps that stay in place and keep walking; the preview shows the same. |
-| **FP3** | **Medium** | Panel and catalog: the option button, tooltip, enum labels in the catalog, strings in all languages; the saved data round trip (`freeze_mode` default for old scenes). | The option is reachable from the panel, saved and restored, listed in "?", and a scene saved before the change loads as Full. |
+| **FP3** ✅ | **Medium** | Panel and catalog: the option button, tooltip, enum labels in the catalog, strings in all languages; the saved data round trip (`freeze_mode` default for old scenes). | The option is reachable from the panel, saved and restored, listed in "?", and a scene saved before the change loads as Full. |
 | **FP4** | **Low** | Closure: guide (a table "Full vs Position only", the example of a mob that walks in place), edge cases, the checklist of section 6, README line, status here. | Checklist verified in game. |
 
 ## 6. Verification checklist (in game, FP4)
@@ -147,3 +147,11 @@ One phase per request; each compiles, its checks pass and it is checked in game 
 - **Form-editor preview (`TrailPreviewRenderer#draw`):** a copy has no place of its own (it is the same form at an earlier preview clock), so Position only shows the pose of the preview as it is now: the baked pose and the mob state at `now`, and `previewTick` without the offset. The copy still has its offset, scale and opacity.
 - **Compile-verified only** for the two adapters (they need the client). The domain, timing and history checks of FP0 and FP1 cover what they read. The Trail, rule-time, replay-order and result-pose checks still pass.
 - **To check in game** (section 6, items 1, 2, 4, 7 and 8): a morphed player or a mob that walks leaves stamps that stay in place and keep walking; the preview shows the same; a stamp left while the player stands still keeps its place when the player walks away.
+
+### FP3 implementation notes ✅
+
+- **Panel (`UITrailModifierPanel`):** a `Freeze mode` button (`UICirculate`, Everything / Position only) in the freeze section, under the Anchor row, with a tooltip; it writes `freezeMode` on the Trail and is refilled with the other fields. Not keyed (an integer enum), like the anchor.
+- **Strings:** `trail.freeze_mode`, `_tooltip`, `_full`, `_position` in the 22 languages. They reuse the words of the catalog entry (`var.trail.freeze_mode*`, FP0), copied per language so both places always say the same; the same native-review note applies to the less common languages.
+- **Catalog:** nothing new (FP0 listed the variable with its option labels); `check_modifier_type_contract.py` still reports only its known `color_mask` failure.
+- **Saved scenes:** the stored value defaults to 0, so a Trail saved before the change loads as Everything (`TrailFreezeModeCheck`, "a new Trail freezes everything").
+- **To check in game:** the button appears with the Freeze fields, keeps its value after reselecting the modifier and after saving and reloading, and an old film opens with Everything.
