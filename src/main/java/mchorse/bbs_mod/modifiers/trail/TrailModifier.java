@@ -45,6 +45,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     public final ValueFloat freezeInterval = new ValueFloat("freeze_interval", 10F, 0F, 10000F);
     /** Default {@link TrailAnchor} index of frozen copies. */
     public final ValueInt anchor = new ValueInt("anchor", 0, 0, 2);
+    /** What a frozen copy keeps of its instant ({@link TrailFreezeMode}): not keyed, a rule can set it per copy. */
+    public final ValueInt freezeMode = new ValueInt("freeze_mode", 0, 0, 1);
     public final ValueBoolean shadows = new ValueBoolean("shadows", false);
     public final ValueFloat fadeIn = new ValueFloat("fade_in", 4F, 0F, 10000F);
     /** Scope Form: also copy the body parts of the form. */
@@ -96,6 +98,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.freeze);
         this.add(this.freezeInterval);
         this.add(this.anchor);
+        this.add(this.freezeMode);
         this.add(this.shadows);
         this.add(this.fadeIn);
         this.add(this.propagate);
@@ -169,7 +172,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_distance", tick, this.minDistance.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
             this.hideWhenStill.get()
-        ));
+        )).withFreezeMode(this.freezeMode.get());
     }
 
     /**
@@ -276,6 +279,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             .set(TrailVariables.OPACITY.id(), alpha)
             .set(TrailVariables.DELAY.id(), offset)
             .set(TrailVariables.SHADOW.id(), this.shadows.get() ? 1D : 0D)
-            .set(TrailVariables.ANCHOR.id(), this.anchor.get());
+            .set(TrailVariables.ANCHOR.id(), this.anchor.get())
+            .set(TrailVariables.FREEZE_MODE.id(), this.freezeMode.get());
     }
 }

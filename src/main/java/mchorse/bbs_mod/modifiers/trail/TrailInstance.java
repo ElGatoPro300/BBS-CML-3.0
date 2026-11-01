@@ -17,6 +17,8 @@ import java.util.List;
  * @param limbs    per-bone transform changes of the copy ({@link TrailLimbDeltas#NONE} for none)
  * @param rotation rotation and pivot of the copy ({@link TrailRotation#NONE} for none)
  * @param ages    ticks each Trail of the nesting (outermost first) moved this instance back; empty for a single Trail
+ * @param livePose a frozen copy that keeps only its position ({@link TrailFreezeMode#POSITION}): its pose, procedural animation and
+ *                properties are read at the present, see {@link #poseTime(double)}
  */
 public record TrailInstance(
     int index,
@@ -35,7 +37,8 @@ public record TrailInstance(
     InstanceContext context,
     List<Double> ages,
     TrailRotation rotation,
-    TrailLimbDeltas limbs
+    TrailLimbDeltas limbs,
+    boolean livePose
 )
 {
     public TrailInstance(
@@ -99,6 +102,41 @@ public record TrailInstance(
     )
     {
         this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, TrailLimbDeltas.NONE);
+    }
+
+    /** The shape that existed before the freeze mode: the pose is read at the same time as the position. */
+    public TrailInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages,
+        TrailRotation rotation,
+        TrailLimbDeltas limbs
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, false);
+    }
+
+    /**
+     * The time the pose, the procedural animation and the properties of this instance are read at. The position, the angles and the
+     * anchors are always read at {@link #time()}; a copy that keeps only its position reads the rest at the present.
+     *
+     * @param present the present time of the host (the tick the plan was made at)
+     */
+    public double poseTime(double present)
+    {
+        return this.livePose ? present : this.time;
     }
 
     /** Whether the copy needs a rotation, scale or pivot on top of its position. */

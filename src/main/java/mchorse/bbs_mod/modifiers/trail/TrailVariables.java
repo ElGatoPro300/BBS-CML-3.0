@@ -26,6 +26,10 @@ public final class TrailVariables
     public static final ExposedVariable ANCHOR = ExposedVariable.instanceEnum(
         "anchor", TrailAnchor.OPTIONS, 0, PREFIX + "anchor", PREFIX + "anchor.description"
     );
+    /** What a frozen copy keeps of its instant: everything (a photograph) or only its position. */
+    public static final ExposedVariable FREEZE_MODE = ExposedVariable.instanceEnum(
+        "freeze_mode", TrailFreezeMode.OPTIONS, 0, PREFIX + "freeze_mode", PREFIX + "freeze_mode.description"
+    );
     /*
      * Transform of the whole copy, as var.transform.<kind>_<axis>. Translation
      * moves the copy in the world (entity space), pivot is the local point the
@@ -70,7 +74,7 @@ public final class TrailVariables
     );
 
     public static final List<ExposedVariable> INSTANCE = List.of(
-        OPACITY, DELAY, SHADOW, ANCHOR, MIN_DISTANCE, FADE_DISTANCE, HIDE_WHEN_STILL,
+        OPACITY, DELAY, SHADOW, ANCHOR, FREEZE_MODE, MIN_DISTANCE, FADE_DISTANCE, HIDE_WHEN_STILL,
         TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z,
         SCALE_X, SCALE_Y, SCALE_Z, PIVOT_X, PIVOT_Y, PIVOT_Z
     );

@@ -24,6 +24,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
  * @param exitCurve      curve of the exit progress
  * @param opacityCurve  curve of the opacity along the copies, or {@code null} to use {@code interpolation}
  * @param threshold      minimum travel before copies show ({@link TrailThreshold#OFF} for none)
+ * @param freezeMode     what a frozen copy keeps of its instant ({@link TrailFreezeMode} index; 0 = everything)
  * @param master         factor on the opacity of every copy (the fade after the Trail is enabled or disabled; 1 = steady)
  */
 public record TrailSettings(
@@ -44,12 +45,41 @@ public record TrailSettings(
     IInterp exitCurve,
     double master,
     TrailThreshold threshold,
-    IInterp opacityCurve
+    IInterp opacityCurve,
+    int freezeMode
 )
 {
     public static final double DEFAULT_LOOKBACK = 200D;
 
     public static final TrailSettings DEFAULT = new TrailSettings(4, 2D, 0.1D, "linear", false, 10D, 0, false, 4D);
+
+    /** The settings as they were before the freeze mode: a frozen copy keeps everything of its instant. */
+    public TrailSettings(
+        int copies,
+        double delay,
+        double minOpacity,
+        String interpolation,
+        boolean reverseOpacity,
+        double freezeInterval,
+        int anchor,
+        boolean shadows,
+        double fadeIn,
+        boolean distanceSpacing,
+        double distance,
+        double lookback,
+        double transition,
+        IInterp entryCurve,
+        IInterp exitCurve,
+        double master,
+        TrailThreshold threshold,
+        IInterp opacityCurve
+    )
+    {
+        this(
+            copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn,
+            distanceSpacing, distance, lookback, transition, entryCurve, exitCurve, master, threshold, opacityCurve, 0
+        );
+    }
 
     /** The opacity along the copies follows the named interpolation. */
     public TrailSettings(
@@ -172,7 +202,7 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, this.opacityCurve
+            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, this.opacityCurve, this.freezeMode
         );
     }
 
@@ -181,7 +211,7 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit, this.master, this.threshold, this.opacityCurve
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit, this.master, this.threshold, this.opacityCurve, this.freezeMode
         );
     }
 
@@ -191,7 +221,7 @@ public record TrailSettings(
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
             this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
-            this.transition, this.entryCurve, this.exitCurve, factor, this.threshold, this.opacityCurve
+            this.transition, this.entryCurve, this.exitCurve, factor, this.threshold, this.opacityCurve, this.freezeMode
         );
     }
 
@@ -201,7 +231,7 @@ public record TrailSettings(
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
             this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
-            this.transition, this.entryCurve, this.exitCurve, this.master, value, this.opacityCurve
+            this.transition, this.entryCurve, this.exitCurve, this.master, value, this.opacityCurve, this.freezeMode
         );
     }
 
@@ -211,7 +241,17 @@ public record TrailSettings(
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
             this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
-            this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, curve
+            this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, curve, this.freezeMode
+        );
+    }
+
+    /** The same settings with what a frozen copy keeps of its instant. */
+    public TrailSettings withFreezeMode(int mode)
+    {
+        return new TrailSettings(
+            this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
+            this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, this.opacityCurve, mode
         );
     }
 

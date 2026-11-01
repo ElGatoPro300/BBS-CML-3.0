@@ -140,6 +140,7 @@ public final class TrailPlanner
             .set(TrailVariables.DELAY.id(), offset)
             .set(TrailVariables.SHADOW.id(), settings.shadows() ? 1D : 0D)
             .set(TrailVariables.ANCHOR.id(), settings.anchor())
+            .set(TrailVariables.FREEZE_MODE.id(), settings.freezeMode())
             .set(TrailVariables.MIN_DISTANCE.id(), settings.threshold().minDistance())
             .set(TrailVariables.FADE_DISTANCE.id(), settings.threshold().fade())
             .set(TrailVariables.HIDE_WHEN_STILL.id(), settings.threshold().hideWhenStill() ? 1D : 0D)
@@ -165,6 +166,7 @@ public final class TrailPlanner
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
+        int freezeMode = (int) value(base, overrides, generator, TrailVariables.FREEZE_MODE);
         double ox = value(base, overrides, generator, TrailVariables.TRANSLATE_X);
         double oy = value(base, overrides, generator, TrailVariables.TRANSLATE_Y);
         double oz = value(base, overrides, generator, TrailVariables.TRANSLATE_Z);
@@ -189,6 +191,7 @@ public final class TrailPlanner
             .set(TrailVariables.DELAY.id(), finalDelay)
             .set(TrailVariables.SHADOW.id(), shadow ? 1D : 0D)
             .set(TrailVariables.ANCHOR.id(), anchor)
+            .set(TrailVariables.FREEZE_MODE.id(), freezeMode)
             .set(TrailVariables.MIN_DISTANCE.id(), threshold.minDistance())
             .set(TrailVariables.FADE_DISTANCE.id(), threshold.fade())
             .set(TrailVariables.HIDE_WHEN_STILL.id(), threshold.hideWhenStill() ? 1D : 0D)
@@ -213,7 +216,8 @@ public final class TrailPlanner
         InstanceContext context = builder.build();
 
         return new TrailInstance(
-            k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs
+            k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
+            frozen && TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION
         );
     }
 
