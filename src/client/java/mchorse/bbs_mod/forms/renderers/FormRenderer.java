@@ -71,14 +71,20 @@ public abstract class FormRenderer <T extends Form>
         return Collections.emptyList();
     }
 
-    public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
+    /** Only the preview of the form: without the cards of its name and its hotkey, for small thumbnails that sit next to the name. */
+    public final void renderUIPlain(UIContext context, int x1, int y1, int x2, int y2)
     {
         Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
         Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
 
         RenderSystem.setupLevelDiffuseLighting(lightA, lightB);
-        
+
         this.renderInUI(context, x1, y1, x2, y2);
+    }
+
+    public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
+    {
+        this.renderUIPlain(context, x1, y1, x2, y2);
 
         FontRenderer font = context.batcher.getFont();
         String name = this.form.name.get();

@@ -169,6 +169,17 @@ public class FormUtilsClient
         }
     }
 
+    /** The preview of a form with no cards of its name or its hotkey on top. */
+    public static void renderUIPlain(Form form, UIContext context, int x1, int y1, int x2, int y2)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.renderUIPlain(context, x1, y1, x2, y2);
+        }
+    }
+
     public static void render(Form form, FormRenderingContext context)
     {
         FormRenderer renderer = getRenderer(form);

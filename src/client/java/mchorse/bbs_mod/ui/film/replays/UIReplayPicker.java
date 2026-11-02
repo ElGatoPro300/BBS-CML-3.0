@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -45,6 +46,7 @@ public class UIReplayPicker extends UIElement
     private final Scroll scroll;
 
     private Film film;
+    private Replay excluded;
     private String uid = "";
     private boolean open;
 
@@ -71,10 +73,15 @@ public class UIReplayPicker extends UIElement
         this.h(ROW);
     }
 
-    /** Shows the replay with that uid (or none) of this film. */
-    public void set(Film film, String uid)
+    /**
+     * Shows the replay with that uid (or none) of this film.
+     *
+     * @param excluded a replay that cannot be chosen (the one that owns what is being picked for), or {@code null}
+     */
+    public void set(Film film, String uid, Replay excluded)
     {
         this.film = film;
+        this.excluded = excluded;
         this.uid = uid == null ? "" : uid;
         this.clear.setVisible(!this.uid.isEmpty());
 
@@ -116,9 +123,28 @@ public class UIReplayPicker extends UIElement
         return context.mouseX >= this.area.x && context.mouseX < this.area.x + this.bodyWidth();
     }
 
+    /** The replays that can be chosen: all of the film but the excluded one. */
+    private List<Replay> choices()
+    {
+        List<Replay> choices = new ArrayList<>();
+
+        if (this.film != null)
+        {
+            for (Replay replay : this.film.replays.getList())
+            {
+                if (replay != this.excluded)
+                {
+                    choices.add(replay);
+                }
+            }
+        }
+
+        return choices;
+    }
+
     private int count()
     {
-        return this.film == null ? 0 : this.film.replays.getList().size();
+        return this.choices().size();
     }
 
     private int listHeight()
@@ -158,7 +184,13 @@ public class UIReplayPicker extends UIElement
         }
 
         this.setOpen(false);
-        picking.requestPick((replay) -> this.chosen.accept(replay.ensureUid()));
+        picking.requestPick((replay) ->
+        {
+            if (replay != this.excluded)
+            {
+                this.chosen.accept(replay.ensureUid());
+            }
+        });
     }
 
     private void cancelPick()
@@ -187,7 +219,7 @@ public class UIReplayPicker extends UIElement
         if (this.open && this.listArea.isInside(context))
         {
             int index = (context.mouseY - this.listArea.y + (int) this.scroll.getScroll()) / ROW;
-            List<Replay> replays = this.film.replays.getList();
+            List<Replay> replays = this.choices();
 
             if (index >= 0 && index < replays.size())
             {
@@ -227,6 +259,13 @@ public class UIReplayPicker extends UIElement
         FilmPickingController picking = this.picking(context);
         boolean picked = picking != null && picking.isPickRequested();
         Replay replay = ReplayChoice.find(this.film, this.uid);
+
+        /* A replay cannot be its own object: one saved that way reads as missing */
+        if (replay == this.excluded)
+        {
+            replay = null;
+        }
+
         int textHeight = context.batcher.getFont().getHeight();
         int bodyEnd = this.area.x + this.bodyWidth();
         boolean rowHover = this.area.isInside(context) && this.insideBody(context) && context.mouseY < this.area.y + ROW;
@@ -262,7 +301,7 @@ public class UIReplayPicker extends UIElement
 
     private void renderList(UIContext context)
     {
-        List<Replay> replays = this.film == null ? List.of() : this.film.replays.getList();
+        List<Replay> replays = this.choices();
         int textHeight = context.batcher.getFont().getHeight();
 
         this.scroll.setSize(replays.size());
@@ -308,7 +347,7 @@ public class UIReplayPicker extends UIElement
         }
 
         context.batcher.clip(x, y, THUMBNAIL, ROW, context);
-        FormUtilsClient.renderUI(form, context, x, y, x + THUMBNAIL, y + ROW);
+        FormUtilsClient.renderUIPlain(form, context, x, y, x + THUMBNAIL, y + ROW);
         context.batcher.unclip(context);
     }
 }

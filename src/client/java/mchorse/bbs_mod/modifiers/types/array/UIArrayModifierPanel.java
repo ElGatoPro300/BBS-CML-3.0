@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -332,7 +333,9 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
         if (film != null)
         {
-            this.objectPicker.set(film, uid);
+            UIFilmPanel panel = ReplayChoice.panelOf(this.getContext());
+
+            this.objectPicker.set(film, uid, panel == null ? null : panel.replayEditor.getReplay());
 
             if (!uid.isEmpty() && ReplayChoice.find(film, uid) == null)
             {

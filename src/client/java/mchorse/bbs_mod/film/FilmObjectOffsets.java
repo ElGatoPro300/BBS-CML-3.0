@@ -71,7 +71,7 @@ public final class FilmObjectOffsets
         {
             Replay replay = replays.getList().get(i);
 
-            if (!uid.equals(replay.uid.get()))
+            if (replay == carrier || !uid.equals(replay.uid.get()))
             {
                 continue;
             }
