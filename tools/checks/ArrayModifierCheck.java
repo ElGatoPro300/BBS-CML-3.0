@@ -2,6 +2,7 @@ import mchorse.bbs_mod.modifiers.array.ArrayFitType;
 import mchorse.bbs_mod.modifiers.array.ArrayHost;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
+import mchorse.bbs_mod.modifiers.array.ArrayObjectMode;
 import mchorse.bbs_mod.modifiers.array.ArrayObjectOffset;
 import mchorse.bbs_mod.modifiers.array.ArrayPlanner;
 import mchorse.bbs_mod.modifiers.array.ArraySettings;
@@ -337,6 +338,8 @@ public class ArrayModifierCheck
         saved.propagate.set(false);
         saved.laterUseCopyTime.set(true);
         saved.objectReplay.set("replay-uid");
+        saved.objectMode.set(1);
+        saved.objectMember.set("1/arm");
 
         ArrayModifier loaded = new ArrayModifier();
 
@@ -346,7 +349,7 @@ public class ArrayModifierCheck
             loaded.fitType.get() == 1 && loaded.count.get() == 12 && near(loaded.length.get(), 7.5D) && near(loaded.relativeX.get(), -2D)
                 && near(loaded.constantZ.get(), 0.25D) && loaded.offsetSpace.get() == 1 && near(loaded.delay.get(), 3D) && loaded.delayPosition.get()
                 && near(loaded.minOpacity.get(), 0.4D) && loaded.reverseOpacity.get() && loaded.shadows.get() && near(loaded.fadeIn.get(), 5D)
-                && !loaded.propagate.get() && loaded.laterUseCopyTime.get() && "replay-uid".equals(loaded.objectReplay.get()),
+                && !loaded.propagate.get() && loaded.laterUseCopyTime.get() && "replay-uid".equals(loaded.objectReplay.get()) && loaded.objectMode.get() == 1 && "1/arm".equals(loaded.objectMember.get()),
             "a saved Array loads with the same values"
         );
 
@@ -371,6 +374,21 @@ public class ArrayModifierCheck
         ArrayTransform none = ArrayObjectOffset.relative(same, same);
 
         check(near(none.tx(), 0D) && near(none.ty(), 0D) && near(none.tz(), 0D) && near(none.ry(), 0D), "a replay that is the carrier gives no step");
+
+        /* A limb of the form of the target: a matrix reads as translation, rotation and scale */
+        org.joml.Matrix4d limbMatrix = new org.joml.Matrix4d().translation(1D, 2D, 3D).rotateY(Math.toRadians(40D)).scale(2D, 3D, 4D);
+        ArrayTransform limb = ArrayObjectOffset.fromMatrix(limbMatrix);
+
+        check(near(limb.tx(), 1D) && near(limb.ty(), 2D) && near(limb.tz(), 3D), "a limb matrix gives its translation");
+        check(near(limb.ry(), 40D) && near(limb.rx(), 0D) && near(limb.rz(), 0D), "a limb matrix gives its rotation (" + limb.ry() + ")");
+        check(near(limb.sx(), 2D) && near(limb.sy(), 3D) && near(limb.sz(), 4D), "a limb matrix gives its scale");
+        check(ArrayObjectMode.fromIndex(1) == ArrayObjectMode.MEMBERS && ArrayObjectMode.fromIndex(9) == ArrayObjectMode.MEMBERS, "the object mode has two values");
+
+        List<TrailInstance> grown = ArrayPlanner.plan(
+            settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false), host(id, null, time -> limb, null), NOW
+        );
+
+        check(near(grown.get(2).scaleX(), 4D) && near(grown.get(2).scaleZ(), 16D), "the scale of a limb grows the copies");
 
         List<TrailInstance> staircase = ArrayPlanner.plan(
             settings(ArrayFitType.FIXED_COUNT, 4, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false),

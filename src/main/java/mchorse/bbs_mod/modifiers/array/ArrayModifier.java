@@ -53,6 +53,10 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueInt offsetSpace = new ValueInt("offset_space", 0, 0, 1);
     /** Uid of the replay of the film whose position and turn, relative to this one, are part of the step (empty: none). Not keyed. */
     public final ValueString objectReplay = new ValueString("object_replay", "");
+    /** {@link ArrayObjectMode} index: the whole replay, or one limb of its form. Not keyed. */
+    public final ValueInt objectMode = new ValueInt("object_mode", 0, 0, 1);
+    /** Members mode: the path of the limb or body part in the form of the replay (empty: the whole replay). Not keyed. */
+    public final ValueString objectMember = new ValueString("object_member", "");
     /** Ticks each copy lags behind the previous one. */
     public final ValueFloat delay = new ValueFloat("delay", 0F, 0F, 10000F);
     /** The delay also moves the place of the copy, not only its pose. */
@@ -82,6 +86,8 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         this.add(this.constantZ);
         this.add(this.offsetSpace);
         this.add(this.objectReplay);
+        this.add(this.objectMode);
+        this.add(this.objectMember);
         this.add(this.delay);
         this.add(this.delayPosition);
         this.add(this.minOpacity);

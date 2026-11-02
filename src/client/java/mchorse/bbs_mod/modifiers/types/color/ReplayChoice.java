@@ -19,6 +19,14 @@ public final class ReplayChoice
     /** @return the film the editor is in, or {@code null} outside one */
     public static Film filmOf(UIContext context)
     {
+        UIFilmPanel panel = panelOf(context);
+
+        return panel == null ? null : panel.getData();
+    }
+
+    /** @return the panel of the film the editor is in, or {@code null} outside one */
+    public static UIFilmPanel panelOf(UIContext context)
+    {
         if (context == null || context.menu == null || context.menu.main == null)
         {
             return null;
@@ -28,7 +36,7 @@ public final class ReplayChoice
         {
             if (filmPanel.getData() != null)
             {
-                return filmPanel.getData();
+                return filmPanel;
             }
         }
 

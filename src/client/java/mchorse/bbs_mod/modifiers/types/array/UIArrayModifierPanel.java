@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.modifiers.types.array;
 
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
+import mchorse.bbs_mod.modifiers.array.ArrayObjectMode;
 import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
@@ -18,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -57,6 +60,16 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
     private final UIButton objectButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickObject());
     private final UIIcon objectClear = new UIIcon(Icons.CLOSE, (b) -> this.setObject(""));
+    private final UICirculate objectMode = new UICirculate((b) ->
+    {
+        if (this.array != null)
+        {
+            this.array.objectMode.set(b.getValue());
+            this.rebuildOffsetSection();
+        }
+    });
+    private final UIButton memberButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER_NONE, (b) -> this.pickMember());
+    private final UIIcon memberClear = new UIIcon(Icons.CLOSE, (b) -> this.setMember(""));
 
     private ArrayModifier array;
     private UISection countSection;
@@ -143,6 +156,10 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
         this.objectButton.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP);
         this.objectClear.tooltip(UIKeys.GENERAL_REMOVE);
+        this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM);
+        this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
+        this.objectMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_TOOLTIP);
+        this.memberClear.tooltip(UIKeys.GENERAL_REMOVE);
 
         this.mountLayout();
     }
@@ -276,6 +293,30 @@ public class UIArrayModifierPanel extends UIModifierPanel
         if (this.array != null)
         {
             this.array.objectReplay.set(uid);
+            this.array.objectMember.set("");
+            this.rebuildOffsetSection();
+        }
+    }
+
+    /** Lists the limbs and body parts of the form of the chosen replay, in one tree where only one can be picked. */
+    private void pickMember()
+    {
+        Film film = ReplayChoice.filmOf(this.getContext());
+        Replay replay = this.array == null ? null : ReplayChoice.find(film, this.array.objectReplay.get());
+
+        if (replay != null)
+        {
+            UIAnchorKeyframeFactory.displayAttachments(
+                ReplayChoice.panelOf(this.getContext()), film.replays.getList().indexOf(replay), this.array.objectMember.get(), this::setMember
+            );
+        }
+    }
+
+    private void setMember(String path)
+    {
+        if (this.array != null)
+        {
+            this.array.objectMember.set(path);
             this.rebuildOffsetSection();
         }
     }
@@ -306,6 +347,20 @@ public class UIArrayModifierPanel extends UIModifierPanel
             }
 
             this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT, UI.row(4, this.objectButton, this.objectClear)));
+
+            if (!uid.isEmpty())
+            {
+                this.objectMode.setValue(ArrayObjectMode.fromIndex(this.array.objectMode.get()).ordinal());
+                this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE, this.objectMode));
+
+                if (ArrayObjectMode.fromIndex(this.array.objectMode.get()) == ArrayObjectMode.MEMBERS)
+                {
+                    String member = this.array.objectMember.get();
+
+                    this.memberButton.label = member.isEmpty() ? UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER_NONE : IKey.constant(member);
+                    this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, UI.row(4, this.memberButton, this.memberClear)));
+                }
+            }
         }
 
         this.relayoutInspector();

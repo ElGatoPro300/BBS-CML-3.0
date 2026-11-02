@@ -26,20 +26,28 @@ public final class ArrayObjectOffset
      */
     public static ArrayTransform relative(Place carrier, Place target)
     {
-        Matrix4d inverse = frame(carrier).invert();
-        Matrix4d relative = inverse.mul(frame(target));
-        Vector3d move = relative.getTranslation(new Vector3d());
+        return fromMatrix(frame(carrier).invert().mul(frame(target)));
+    }
+
+    /**
+     * The transform a matrix makes: its translation, its rotation (degrees, X then Y then Z) and the length of its
+     * columns as the scale. A shear cannot be told apart and reads as the closest rotation and scale.
+     */
+    public static ArrayTransform fromMatrix(Matrix4d matrix)
+    {
+        Vector3d move = matrix.getTranslation(new Vector3d());
+        Vector3d scale = matrix.getScale(new Vector3d());
         Vector3d turn = new Vector3d();
 
-        relative.getUnnormalizedRotation(new Quaterniond()).normalize().getEulerAnglesXYZ(turn);
+        matrix.getUnnormalizedRotation(new Quaterniond()).normalize().getEulerAnglesXYZ(turn);
 
         return new ArrayTransform(
-            move.x, move.y, move.z, Math.toDegrees(turn.x), Math.toDegrees(turn.y), Math.toDegrees(turn.z), 1D, 1D, 1D
+            move.x, move.y, move.z, Math.toDegrees(turn.x), Math.toDegrees(turn.y), Math.toDegrees(turn.z), scale.x, scale.y, scale.z
         );
     }
 
     /** From the space of the replay to the world: the same frame the film draws the form in. */
-    private static Matrix4d frame(Place place)
+    public static Matrix4d frame(Place place)
     {
         return new Matrix4d().translation(place.x(), place.y(), place.z()).rotateY(Math.toRadians(-place.bodyYaw()));
     }
