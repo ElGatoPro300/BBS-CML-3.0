@@ -21,15 +21,15 @@ public final class TrailTiming
     }
 
     /** Enabled Trails of the stack in evaluation order. */
-    public static List<TrailModifier> trails(List<Modifier> ordered)
+    public static List<CopyGenerator> trails(List<Modifier> ordered)
     {
-        List<TrailModifier> trails = new ArrayList<>();
+        List<CopyGenerator> trails = new ArrayList<>();
 
         for (Modifier modifier : ordered)
         {
-            if (modifier instanceof TrailModifier trail)
+            if (modifier instanceof CopyGenerator generator)
             {
-                trails.add(trail);
+                trails.add(generator);
             }
         }
 
@@ -43,7 +43,7 @@ public final class TrailTiming
      * @return the tick of every modifier whose time is not the copy's own time ({@code now} minus
      *         the instance's total age), or an empty map when all of them are
      */
-    public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<TrailModifier> trails, TrailInstance instance, double now)
+    public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<? extends CopyGenerator> trails, TrailInstance instance, double now)
     {
         Map<Modifier, Float> ticks = new IdentityHashMap<>();
         List<Double> ages = instance.ages().isEmpty() ? List.of(now - instance.time()) : instance.ages();
@@ -60,7 +60,7 @@ public final class TrailTiming
 
         for (int k = 0; k < positions.length; k++)
         {
-            positions[k] = indexOf(ordered, trails.get(k));
+            positions[k] = indexOf(ordered, trails.get(k).modifier());
         }
 
         for (int p = 0; p < ordered.size(); p++)
@@ -73,7 +73,7 @@ public final class TrailTiming
             {
                 before |= p < positions[k];
 
-                if (p < positions[k] ? !live : trails.get(k).laterUseCopyTime.get())
+                if (p < positions[k] ? !live : trails.get(k).laterUsesCopyTime())
                 {
                     shift += ages.get(k);
                 }

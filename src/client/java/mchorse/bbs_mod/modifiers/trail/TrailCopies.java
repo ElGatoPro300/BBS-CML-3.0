@@ -16,8 +16,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
-import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -62,29 +60,24 @@ public final class TrailCopies
      * outermost first): enabled ones with copies, and ones that were disabled
      * a moment ago and are still fading out.
      */
-    public static List<TrailModifier> active(
+    public static List<CopyGenerator> active(
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        List<TrailModifier> trails = new ArrayList<>();
+        List<CopyGenerator> generators = new ArrayList<>();
 
         for (Modifier modifier : ordered)
         {
-            /* The keyed parameters of a Trail read the stepped time of the Steps above it (its fade holds between steps) */
-            float own = modifier instanceof TrailModifier ? StepTimeline.leadTime(ordered, modifier, context, maps, tick) : tick;
-
-            if (modifier instanceof TrailModifier trail
-                && master(trail, context, maps, own) > 0D
-                && trail.settings(context, maps, own).copies() > 0)
+            if (modifier instanceof CopyGenerator generator && generator.drawsCopies(ordered, context, maps, tick))
             {
-                trails.add(trail);
+                generators.add(generator);
             }
         }
 
-        return trails;
+        return generators;
     }
 
     /** Factor on the opacity of every copy of a Trail (the enabled fade times the envelope); see {@link TrailFactors#master}. */
@@ -93,65 +86,36 @@ public final class TrailCopies
         return TrailFactors.master(trail, context, maps, tick);
     }
 
-    /** Gives the axis a Trail is spaced on; {@code null} means plain time. */
-    @FunctionalInterface
-    public interface AxisProvider
-    {
-        TrailAxis of(TrailModifier trail, boolean distance);
-    }
-
     /**
-     * Planner levels of the nesting: settings and host of each Trail, outermost first.
+     * Planner levels of the nesting: one per generator, outermost first.
      *
      * @param allowDistance whether a path exists (false: Distance spacing falls back to Time)
      */
     public static List<TrailNesting.Level> levels(
-        List<TrailModifier> trails,
+        List<CopyGenerator> generators,
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         double firstTick,
         float tick,
         boolean allowDistance,
-        AxisProvider axes
+        TrailAxisProvider axes
     )
     {
         List<TrailNesting.Level> levels = new ArrayList<>();
 
-        for (TrailModifier trail : trails)
+        for (CopyGenerator generator : generators)
         {
-            float own = StepTimeline.leadTime(ordered, trail, context, maps, tick);
-            TrailSettings settings = trail.settings(context, maps, own);
-
-            if (!allowDistance)
-            {
-                settings = settings.withTimeSpacing();
-            }
-
-            settings = settings.withMaster(master(trail, context, maps, own));
-
-            TrailAxis axis = axes == null ? null : axes.of(trail, settings.distanceSpacing());
-            /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */
-            TrailAxis path = axes == null || !allowDistance ? null : axes.of(trail, true);
-
-            levels.add(new TrailNesting.Level(
-                settings,
-                trail.host(
-                    firstTick, context, maps,
-                    (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
-                    axis == null ? TrailAxis.IDENTITY : axis,
-                    path
-                )
-            ));
+            levels.add(generator.level(ordered, context, maps, firstTick, tick, allowDistance, axes));
         }
 
         return levels;
     }
 
     /** Scope Form without "propagate": the copies leave the body parts out. */
-    public static boolean skipsBodyParts(TrailModifier trail)
+    public static boolean skipsBodyParts(CopyGenerator generator)
     {
-        return trail.targetFilter.getScope() == ModifierScope.FORM && !trail.propagate.get();
+        return generator.modifier().targetFilter.getScope() == ModifierScope.FORM && !generator.copiesBodyParts();
     }
 
     /** Evaluates the modifiers of the whole tree at the given ticks and for the copy's instance while it draws; frames reset on the next set. */
@@ -170,18 +134,18 @@ public final class TrailCopies
     }
 
     /** The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form. */
-    public static void setResultSide(Form root, TrailModifier trail, List<Modifier> ordered)
+    public static void setResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
     {
-        applyResultSide(root, TrailPhases.resultSide(ordered, trail), true);
+        applyResultSide(root, TrailPhases.resultSide(ordered, generator.modifier()), true);
     }
 
     /**
      * The original: the modifiers after the Trail leave its solved pose and go on top of it, like in the copies, so the bake never
      * holds them. Its Form-scope transform keeps them inside (no group frame for the original).
      */
-    public static void armPoseResultSide(Form root, TrailModifier trail, List<Modifier> ordered)
+    public static void armPoseResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
     {
-        applyResultSide(root, TrailPhases.resultSide(ordered, trail), false);
+        applyResultSide(root, TrailPhases.resultSide(ordered, generator.modifier()), false);
     }
 
     private static void applyResultSide(Form form, Set<Modifier> resultSide, boolean group)

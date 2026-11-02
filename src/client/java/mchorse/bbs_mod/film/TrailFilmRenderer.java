@@ -18,13 +18,13 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbFilter;
-import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailTiming;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -86,7 +86,7 @@ public final class TrailFilmRenderer
         float now = tick + context.transition;
         ModifierKeyframeMaps maps = replay.modifierKeyframes;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, replay.contextModifiers);
-        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        List<CopyGenerator> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
         if (trails.isEmpty())
         {
@@ -98,13 +98,13 @@ public final class TrailFilmRenderer
         /* Copies read the baked poses; only the original's draw (after them) records. */
         TrailCopies.disarmBake(form);
 
-        TrailModifier trail = trails.get(0);
+        CopyGenerator generator = trails.get(0);
         List<TrailNesting.Level> levels = TrailCopies.levels(
             trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
             (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        float lead = StepTimeline.leadTime(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        float lead = StepTimeline.leadTime(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now);
         List<TrailInstance> plan = TrailNesting.plan(levels, lead);
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
         ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
@@ -121,7 +121,7 @@ public final class TrailFilmRenderer
         float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
         float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
         EntityState saved = EntityState.capture(entity);
-        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        Map<String, Float> weights = TrailLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
@@ -135,7 +135,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
+                    drawCopy(context, form, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
@@ -146,8 +146,8 @@ public final class TrailFilmRenderer
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
             /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            TrailCopies.armBake(form, now, TrailNesting.window(levels) + StepTimeline.leadLag(ordered, trail, ModifierKeyframeContext.FILM_REPLAY, maps, now));
-            TrailCopies.armPoseResultSide(form, trail, ordered);
+            TrailCopies.armBake(form, now, TrailNesting.window(levels) + StepTimeline.leadLag(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now));
+            TrailCopies.armPoseResultSide(form, generator, ordered);
         }
     }
 
@@ -184,11 +184,11 @@ public final class TrailFilmRenderer
         Replay replay,
         IEntity entity,
         EntityState present,
-        TrailModifier trail,
+        CopyGenerator generator,
         TrailInstance instance,
         Map<String, Float> weights,
         List<Modifier> ordered,
-        List<TrailModifier> trails,
+        List<CopyGenerator> trails,
         double cx,
         double cy,
         double cz,
@@ -202,7 +202,7 @@ public final class TrailFilmRenderer
     )
     {
         InstanceDrawState state = CopyRenderer.stateOf(
-            trail, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
+            generator, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
         /* The place of the copy is read at its time; its pose, properties and animation at the pose time (the present for a copy that keeps only its position) */
         float time = (float) instance.time();
@@ -217,7 +217,7 @@ public final class TrailFilmRenderer
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);
         TrailCopies.setModifierTicks(form, ticks, instance.context());
-        TrailCopies.setResultSide(form, trail, ordered);
+        TrailCopies.setResultSide(form, generator, ordered);
         /* The original is drawn at the interpolation between the previous tick and the current one of its entity, which is one tick behind the
          * film time (the live copies subtract it too): reading the movement at the time of the copy would put a copy that has just been
          * generated one tick of movement ahead of the form it comes from. The tracks a Replay modifier is bound to are the exception: the
@@ -268,7 +268,7 @@ public final class TrailFilmRenderer
             }
         }
         MatrixStack stack = context.stack;
-        TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now);
+        TrailLimbFilter limbs = TrailLimbFilter.apply(generator, form, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now);
 
         stack.push();
 

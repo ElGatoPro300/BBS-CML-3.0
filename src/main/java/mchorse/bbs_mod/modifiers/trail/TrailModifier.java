@@ -8,6 +8,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -17,6 +19,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.List;
 import java.util.function.BiFunction;
 
 /**
@@ -26,7 +29,7 @@ import java.util.function.BiFunction;
  * planning, history and time model live in {@link TrailPlanner},
  * {@link TrailHistory} and {@link TrailSampler}; rendering is an adapter.
  */
-public class TrailModifier extends Modifier implements IInstanceGenerator
+public class TrailModifier extends Modifier implements IInstanceGenerator, CopyGenerator
 {
     /** Copies besides the original. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 4, 0, 1000);
@@ -245,6 +248,69 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
                 return overrides == null ? null : overrides.apply(base, tick);
             }
         };
+    }
+
+    @Override
+    public Modifier modifier()
+    {
+        return this;
+    }
+
+    @Override
+    public boolean copiesBodyParts()
+    {
+        return this.propagate.get();
+    }
+
+    @Override
+    public boolean laterUsesCopyTime()
+    {
+        return this.laterUseCopyTime.get();
+    }
+
+    @Override
+    public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        /* The keyed parameters of a Trail read the stepped time of the Steps above it (its fade holds between steps) */
+        float own = StepTimeline.leadTime(ordered, this, context, maps, tick);
+
+        return TrailFactors.master(this, context, maps, own) > 0D && this.settings(context, maps, own).copies() > 0;
+    }
+
+    @Override
+    public TrailNesting.Level level(
+        List<Modifier> ordered,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double firstTick,
+        float tick,
+        boolean allowDistance,
+        TrailAxisProvider axes
+    )
+    {
+        float own = StepTimeline.leadTime(ordered, this, context, maps, tick);
+        TrailSettings settings = this.settings(context, maps, own);
+
+        if (!allowDistance)
+        {
+            settings = settings.withTimeSpacing();
+        }
+
+        settings = settings.withMaster(TrailFactors.master(this, context, maps, own));
+
+        TrailAxis axis = axes == null ? null : axes.of(this, settings.distanceSpacing());
+        /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */
+        TrailAxis path = axes == null || !allowDistance ? null : axes.of(this, true);
+
+        return new TrailNesting.Level(
+            settings,
+            this.host(
+                firstTick, context, maps,
+                (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
+                axis == null ? TrailAxis.IDENTITY : axis,
+                path
+            )
+        );
     }
 
     @Override

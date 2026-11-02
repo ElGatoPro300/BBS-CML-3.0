@@ -45,7 +45,7 @@ public final class TrailPreviewRenderer
 
         float now = frame.getTick();
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
-        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        List<CopyGenerator> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         if (trails.isEmpty())
         {
@@ -56,13 +56,13 @@ public final class TrailPreviewRenderer
 
         TrailCopies.disarmBake(form);
 
-        TrailModifier trail = trails.get(0);
+        CopyGenerator generator = trails.get(0);
         List<TrailNesting.Level> levels = TrailCopies.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now, false,
             (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get())
         );
         List<TrailInstance> plan = TrailNesting.plan(levels, now);
-        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        Map<String, Float> weights = TrailLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         for (int i = plan.size() - 1; i >= 1; i--)
         {
@@ -70,22 +70,22 @@ public final class TrailPreviewRenderer
 
             if (instance.visible() && instance.alpha() > 0.001D)
             {
-                draw(form, context, trail, instance, weights, ordered, trails, now);
+                draw(form, context, generator, instance, weights, ordered, trails, now);
             }
         }
 
         TrailCopies.armBake(form, now, TrailNesting.window(levels));
-        TrailCopies.armPoseResultSide(form, trail, ordered);
+        TrailCopies.armPoseResultSide(form, generator, ordered);
     }
 
     private static void draw(
         Form form,
         FormRenderingContext context,
-        TrailModifier trail,
+        CopyGenerator generator,
         TrailInstance instance,
         Map<String, Float> weights,
         List<Modifier> ordered,
-        List<TrailModifier> trails,
+        List<CopyGenerator> trails,
         float now
     )
     {
@@ -94,9 +94,9 @@ public final class TrailPreviewRenderer
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now, ticks, instance.context());
 
         TrailCopies.setModifierTicks(form, ticks, instance.context());
-        TrailCopies.setResultSide(form, trail, ordered);
-        TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
-        InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        TrailCopies.setResultSide(form, generator, ordered);
+        TrailLimbFilter limbs = TrailLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;
 

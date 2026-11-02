@@ -60,7 +60,7 @@ public final class TrailLiveRenderer
         TrailLiveState state = renderer.trailLive;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
         float clock = living.age + partial;
-        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        List<CopyGenerator> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         if (trails.isEmpty())
         {
@@ -72,8 +72,8 @@ public final class TrailLiveRenderer
 
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
-        TrailModifier trail = trails.get(0);
-        TrailCopies.AxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
+        CopyGenerator generator = trails.get(0);
+        TrailAxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
         List<TrailNesting.Level> levels = TrailCopies.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, axes
         );
@@ -89,7 +89,7 @@ public final class TrailLiveRenderer
         state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(window));
         state.recordPath(
             living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
-            living.getZ() + offset.translate.z, trail.breakDistance.get()
+            living.getZ() + offset.translate.z, breakDistance(generator)
         );
 
         /* The first age may have moved with the record: plan with the final one. */
@@ -110,7 +110,7 @@ public final class TrailLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        Map<String, Float> weights = TrailLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -143,11 +143,17 @@ public final class TrailLiveRenderer
             double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
             double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, trail, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
+            draw(form, base, generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
         }
 
         TrailCopies.armBake(form, clock, window);
-        TrailCopies.armPoseResultSide(form, trail, ordered);
+        TrailCopies.armPoseResultSide(form, generator, ordered);
+    }
+
+    /** The jump in the path that is a cut, not travel: the one of the Trail (a default for any other generator). */
+    private static float breakDistance(CopyGenerator generator)
+    {
+        return generator.modifier() instanceof TrailModifier trail ? trail.breakDistance.get() : 8F;
     }
 
     private static TrailAxis constantDensity(TrailModifier trail)
@@ -158,11 +164,11 @@ public final class TrailLiveRenderer
     private static void draw(
         Form form,
         FormRenderingContext base,
-        TrailModifier trail,
+        CopyGenerator generator,
         TrailInstance instance,
         Map<String, Float> weights,
         List<Modifier> ordered,
-        List<TrailModifier> trails,
+        List<CopyGenerator> trails,
         MatrixStack stack,
         float clock,
         double dx,
@@ -176,9 +182,9 @@ public final class TrailLiveRenderer
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, clock);
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
         TrailCopies.setModifierTicks(form, ticks, instance.context());
-        TrailCopies.setResultSide(form, trail, ordered);
-        TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        TrailCopies.setResultSide(form, generator, ordered);
+        TrailLimbFilter limbs = TrailLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps

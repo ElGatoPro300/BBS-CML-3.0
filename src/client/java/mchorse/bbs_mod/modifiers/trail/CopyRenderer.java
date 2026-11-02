@@ -39,11 +39,11 @@ public final class CopyRenderer
     }
 
     /** The draw state of a copy as the Trail planned it. */
-    public static InstanceDrawState stateOf(TrailModifier trail, TrailInstance instance)
+    public static InstanceDrawState stateOf(CopyGenerator generator, TrailInstance instance)
     {
         InstanceDrawState state = InstanceDrawState.of(instance);
 
-        if (TrailCopies.skipsBodyParts(trail))
+        if (TrailCopies.skipsBodyParts(generator))
         {
             state.hideBodyParts();
         }
@@ -62,21 +62,21 @@ public final class CopyRenderer
      * @param now    the current time the Trails were planned at
      */
     public static InstanceDrawState stateOf(
-        TrailModifier trail,
+        CopyGenerator generator,
         TrailInstance instance,
         List<Modifier> ordered,
-        List<TrailModifier> trails,
+        List<CopyGenerator> trails,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         double now
     )
     {
-        InstanceDrawState state = stateOf(trail, instance);
+        InstanceDrawState state = stateOf(generator, instance);
         int from = -1;
 
         for (int i = 0; i < ordered.size(); i++)
         {
-            if (ordered.get(i) == trail)
+            if (ordered.get(i) == generator.modifier())
             {
                 from = i;
 

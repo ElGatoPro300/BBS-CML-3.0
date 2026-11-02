@@ -42,14 +42,14 @@ public final class TrailLimbFilter
     }
 
     public static TrailLimbFilter apply(
-        TrailModifier trail,
+        CopyGenerator generator,
         Form form,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        if (trail.targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm model))
+        if (generator.modifier().targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm model))
         {
             return NONE;
         }
@@ -60,7 +60,7 @@ public final class TrailLimbFilter
         for (String bone : FormUtilsClient.getBones(form))
         {
             float weight = ModifierTargetWeights.resolve(
-                context, maps, trail.instanceId.get(), LimbTarget.boneId(bone), tick, trail.targetFilter.targets.get()
+                context, maps, generator.modifier().instanceId.get(), LimbTarget.boneId(bone), tick, generator.modifier().targetFilter.targets.get()
             );
             PoseTransform transform = pose.transforms.get(bone);
 
@@ -87,14 +87,14 @@ public final class TrailLimbFilter
      * when the scope is not Limbs or the form is not a model.
      */
     public static Map<String, Float> weights(
-        TrailModifier trail,
+        CopyGenerator generator,
         Form form,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        if (trail.targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
+        if (generator.modifier().targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
         {
             return null;
         }
@@ -104,7 +104,7 @@ public final class TrailLimbFilter
         for (String bone : FormUtilsClient.getBones(form))
         {
             weights.put(bone, ModifierTargetWeights.resolve(
-                context, maps, trail.instanceId.get(), LimbTarget.boneId(bone), tick, trail.targetFilter.targets.get()
+                context, maps, generator.modifier().instanceId.get(), LimbTarget.boneId(bone), tick, generator.modifier().targetFilter.targets.get()
             ));
         }
 
