@@ -11,8 +11,8 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
+import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
-import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -244,7 +244,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
 
     /** The size of the form and the offset object come from the adapter; without them the level uses 1 block and no object. */
     @Override
-    public TrailNesting.Level level(
+    public CopyNesting.Level level(
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -264,7 +264,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
         double window = (ArrayPlanner.count(settings, host, tick) - 1) * settings.delay();
 
-        return new TrailNesting.Level(ArrayPlanner.of(settings, host), window);
+        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window);
     }
 
     @Override

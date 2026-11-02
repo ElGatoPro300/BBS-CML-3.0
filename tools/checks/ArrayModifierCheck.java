@@ -23,8 +23,8 @@ import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
-import mchorse.bbs_mod.modifiers.trail.TrailInstance;
-import mchorse.bbs_mod.modifiers.trail.TrailNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
+import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 
@@ -150,41 +150,41 @@ public class ArrayModifierCheck
         check(near(slow.get(2).ry(), 80D) && near(slow.get(2).rx(), 0D) && near(slow.get(2).rz(), 0D), "the rotation of the copies adds up (" + slow.get(2).ry() + ")");
 
         /* Local space: the translation goes to the local offset; world space: to the offset of the world */
-        List<TrailInstance> local = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null), NOW);
+        List<CopyInstance> local = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null), NOW);
 
         check(local.size() == 4 && local.get(0).index() == 0 && local.get(0).alpha() == 1D && !local.get(0).localOffset().isMoved(), "the original is index 0, untouched");
         check(near(local.get(2).localOffset().x(), 4D) && near(local.get(2).offsetX(), 0D), "local space: the place is the local offset");
         check(local.get(2).hasLocalTransform(), "a copy with a local offset needs a local transform");
 
-        List<TrailInstance> world = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.WORLD), host(id, null, null, null), NOW);
+        List<CopyInstance> world = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.WORLD), host(id, null, null, null), NOW);
 
         check(near(world.get(2).offsetX(), 4D) && !world.get(2).localOffset().isMoved(), "world space: the place is the offset of the world");
 
         /* The delay of the pose: the place is the present, the pose runs behind */
-        List<TrailInstance> lagged = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, false), host(id, null, null, null), NOW);
+        List<CopyInstance> lagged = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, false), host(id, null, null, null), NOW);
 
         for (int k = 1; k < 4; k++)
         {
-            TrailInstance copy = lagged.get(k);
+            CopyInstance copy = lagged.get(k);
 
             check(near(copy.time(), NOW) && copy.livePose() && near(copy.poseLag(), 3D * k) && near(copy.poseTime(NOW), NOW - 3D * k), "delay: the pose of the copy " + k + " runs " + 3 * k + " ticks behind");
             check(!copy.frozen() && copy.ages().isEmpty(), "delay: the copy " + k + " is not a stamp");
         }
 
         /* The delay of the position: the copy is the form as it was */
-        List<TrailInstance> train = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, true), host(id, null, null, null), NOW);
+        List<CopyInstance> train = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, true), host(id, null, null, null), NOW);
 
         check(near(train.get(2).time(), NOW - 6D) && !train.get(2).livePose() && near(train.get(2).poseTime(NOW), NOW - 6D), "delay position: place and pose are both read 6 ticks ago");
 
         /* The object read at the instant of a delayed copy */
-        List<TrailInstance> moving = ArrayPlanner.plan(
+        List<CopyInstance> moving = ArrayPlanner.plan(
             settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 10D, true),
             host(id, null, time -> new ArrayTransform(time, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D), null), NOW
         );
 
         check(near(moving.get(1).localOffset().x(), NOW - 10D), "delay position: the object is read at the instant of the copy (" + moving.get(1).localOffset().x() + ")");
 
-        List<TrailInstance> present = ArrayPlanner.plan(
+        List<CopyInstance> present = ArrayPlanner.plan(
             settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 10D, false),
             host(id, null, time -> new ArrayTransform(time, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D), null), NOW
         );
@@ -192,7 +192,7 @@ public class ArrayModifierCheck
         check(near(present.get(1).localOffset().x(), NOW), "delay of the pose only: the object is read at the present");
 
         /* Copies whose pose would be from before the form existed are hidden */
-        List<TrailInstance> early = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 10D, false), host(id, null, null, null), 15D);
+        List<CopyInstance> early = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 10D, false), host(id, null, null, null), 15D);
 
         check(early.get(1).visible() && !early.get(2).visible() && early.get(2).alpha() == 0D, "a copy with no past is hidden");
 
@@ -200,12 +200,12 @@ public class ArrayModifierCheck
         ArraySettings fade = new ArraySettings(
             ArrayFitType.FIXED_COUNT, 5, 0D, 1D, 0D, 0D, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false, 0.2D, "linear", null, false, false, 0D, 1D, 1000
         );
-        List<TrailInstance> faded = ArrayPlanner.plan(fade, host(id, null, null, null), NOW);
+        List<CopyInstance> faded = ArrayPlanner.plan(fade, host(id, null, null, null), NOW);
 
         check(near(faded.get(4).alpha(), 0.2D) && faded.get(1).alpha() > faded.get(2).alpha() && faded.get(2).alpha() > faded.get(4).alpha(), "the opacity falls to the minimum at the last copy");
 
         /* A rule per copy: the odd ones are scaled, and a rule on the delay moves the pose */
-        List<TrailInstance> ruled = ArrayPlanner.plan(fixed(4, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
+        List<CopyInstance> ruled = ArrayPlanner.plan(fixed(4, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
         {
             ModifierOverrides overrides = new ModifierOverrides();
 
@@ -228,7 +228,7 @@ public class ArrayModifierCheck
         check(!scoped.getVariableFamilies().isEmpty() && scoped.getVariableFamilies().get(0) == CopyVariables.LIMB, "the Array exposes the per-limb family of the Trail");
 
         String armX = TrailLimbVariable.id("arm", 0, 0);
-        List<TrailInstance> limbs = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
+        List<CopyInstance> limbs = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
         {
             ModifierOverrides overrides = new ModifierOverrides();
 
@@ -245,12 +245,12 @@ public class ArrayModifierCheck
         check(new ArrayModifier().targetFilter != null, "the Array carries the target filter the limb filter reads");
 
         /* The size of the form scales the relative offset */
-        List<TrailInstance> big = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, new double[] {3D, 1D, 1D}, null, null), NOW);
+        List<CopyInstance> big = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, new double[] {3D, 1D, 1D}, null, null), NOW);
 
         check(near(big.get(1).localOffset().x(), 3D) && near(big.get(2).localOffset().x(), 6D), "the relative offset follows the size of the form");
 
         /* Nested with a Trail: the counts multiply and the local offsets add */
-        TrailNesting.Level trail = new TrailNesting.Level(
+        CopyNesting.Level trail = new CopyNesting.Level(
             new TrailSettings(2, 5D, 0.1D, "linear", false, 0D, 0, false, 0D),
             new TrailHost()
             {
@@ -273,25 +273,25 @@ public class ArrayModifierCheck
                 }
             }
         );
-        TrailNesting.Level array = new TrailNesting.Level(ArrayPlanner.of(fixed(3, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null)), 0D);
-        List<TrailInstance> nested = TrailNesting.plan(List.of(trail, array), NOW);
+        CopyNesting.Level array = new CopyNesting.Level(ArrayPlanner.of(fixed(3, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null)), 0D);
+        List<CopyInstance> nested = CopyNesting.plan(List.of(trail, array), NOW);
 
         check(nested.size() == 9, "a Trail of 3 instances and an Array of 3 give 9 (" + nested.size() + ")");
         check(nested.get(0).index() == 0 && !nested.get(0).localOffset().isMoved(), "the original of the nesting is untouched");
 
         double farthest = 0D;
 
-        for (TrailInstance instance : nested)
+        for (CopyInstance instance : nested)
         {
             farthest = Math.max(farthest, instance.localOffset().x());
         }
 
         check(near(farthest, 4D), "the local offsets of the nesting are those of the Array");
 
-        List<TrailInstance> inverted = TrailNesting.plan(List.of(array, trail), NOW);
+        List<CopyInstance> inverted = CopyNesting.plan(List.of(array, trail), NOW);
 
         check(inverted.size() == 9, "the Array outside the Trail gives 9 too");
-        check(new TrailInstance(0, false, 0D, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D, InstanceContext.ROOT).localOffset().x() == 0D, "a Trail instance has no local offset");
+        check(new CopyInstance(0, false, 0D, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D, InstanceContext.ROOT).localOffset().x() == 0D, "a Trail instance has no local offset");
 
         /* The modifier and its type */
         ArrayModifierType type = new ArrayModifierType();
@@ -329,8 +329,8 @@ public class ArrayModifierCheck
         carried.delay.set(2F);
 
         List<Modifier> stack = List.of(carried);
-        TrailNesting.Level level = carried.level(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, 50F, true, new CopyEnvironment(null, new double[] {3D, 1D, 1D}, null));
-        List<TrailInstance> built = TrailNesting.plan(List.of(level), 50D);
+        CopyNesting.Level level = carried.level(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, 50F, true, new CopyEnvironment(null, new double[] {3D, 1D, 1D}, null));
+        List<CopyInstance> built = CopyNesting.plan(List.of(level), 50D);
 
         check(built.size() == 5 && near(built.get(1).localOffset().x(), 3D) && near(built.get(4).localOffset().x(), 12D), "the level uses the size the adapter hands over");
         check(near(level.window(), 8D), "the window reaches back as far as the lag of the last copy (" + level.window() + ")");
@@ -409,13 +409,13 @@ public class ArrayModifierCheck
         check(near(limb.sx(), 2D) && near(limb.sy(), 3D) && near(limb.sz(), 4D), "a limb matrix gives its scale");
         check(ArrayObjectMode.fromIndex(1) == ArrayObjectMode.MEMBERS && ArrayObjectMode.fromIndex(9) == ArrayObjectMode.MEMBERS, "the object mode has two values");
 
-        List<TrailInstance> grown = ArrayPlanner.plan(
+        List<CopyInstance> grown = ArrayPlanner.plan(
             settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false), host(id, null, time -> limb, null), NOW
         );
 
         check(near(grown.get(2).scaleX(), 4D) && near(grown.get(2).scaleZ(), 16D), "the scale of a limb grows the copies");
 
-        List<TrailInstance> staircase = ArrayPlanner.plan(
+        List<CopyInstance> staircase = ArrayPlanner.plan(
             settings(ArrayFitType.FIXED_COUNT, 4, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false),
             host(id, null, time -> ahead, null), NOW
         );

@@ -17,7 +17,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
@@ -108,7 +108,7 @@ public class OverlayTransformRulesCheck
 
             if (index > 0)
             {
-                this.form.modifierPlayback.setResultSide(TrailPhases.resultSide(this.ordered(), this.trail));
+                this.form.modifierPlayback.setResultSide(CopyPhases.resultSide(this.ordered(), this.trail));
             }
 
             return shows;
@@ -122,7 +122,7 @@ public class OverlayTransformRulesCheck
 
             ModifierPosePlayback.applyToFormTransform(
                 transform, this.form, ModifierKeyframeContext.FILM_REPLAY, this.form.modifierPlayback.getMaps(), shows, this.context,
-                TrailPhases.resultOnly(TrailPhases.resultSide(this.ordered(), this.trail))
+                CopyPhases.resultOnly(CopyPhases.resultSide(this.ordered(), this.trail))
             );
 
             return transform;
@@ -136,7 +136,7 @@ public class OverlayTransformRulesCheck
 
             ModifierPosePlayback.applyToFormTransform(
                 transform, this.form, ModifierKeyframeContext.FILM_REPLAY, this.form.modifierPlayback.getMaps(), shows, this.context,
-                TrailPhases.sourceOnly(TrailPhases.resultSide(this.ordered(), this.trail))
+                CopyPhases.sourceOnly(CopyPhases.resultSide(this.ordered(), this.trail))
             );
 
             return transform;

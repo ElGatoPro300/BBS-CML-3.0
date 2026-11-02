@@ -11,13 +11,13 @@ import java.util.function.Predicate;
 /**
  * Which side of a Trail a modifier stands on. The ones above it shape the
  * source and are part of every copy; the ones below it act on the generated
- * result as a whole (the group frame). {@link TrailTiming} decides the time
+ * result as a whole (the group frame). {@link CopyTiming} decides the time
  * each side is evaluated at; this decides where a transform is applied.
  * Zero-UI.
  */
-public final class TrailPhases
+public final class CopyPhases
 {
-    private TrailPhases()
+    private CopyPhases()
     {
     }
 

@@ -14,16 +14,16 @@ import java.util.List;
  * @param alpha   final opacity (curve, rules and fade-in applied)
  * @param anchor  index of the {@link TrailAnchor} (frozen copies)
  * @param context the instance context the modifiers after the Trail see
- * @param limbs    per-bone transform changes of the copy ({@link TrailLimbDeltas#NONE} for none)
- * @param rotation rotation and pivot of the copy ({@link TrailRotation#NONE} for none)
+ * @param limbs    per-bone transform changes of the copy ({@link CopyLimbDeltas#NONE} for none)
+ * @param rotation rotation and pivot of the copy ({@link CopyRotation#NONE} for none)
  * @param ages    ticks each Trail of the nesting (outermost first) moved this instance back; empty for a single Trail
  * @param livePose a frozen copy whose pose, procedural animation and properties run instead of staying at the instant it was left
  *                ({@link TrailFreezeMode#POSITION}, or the anchor {@link TrailAnchor#FOLLOW_ALL}): see {@link #poseTime(double)}
  * @param poseLag ticks the live pose runs behind the present: 0 for a copy that keeps only its position, the lag of a copy that follows the
  *                form for Follow all; not used when the pose is not live
- * @param localOffset translation in the local frame of the form ({@link TrailLocalOffset#NONE} for none), see {@link TrailLocalOffset}
+ * @param localOffset translation in the local frame of the form ({@link CopyLocalOffset#NONE} for none), see {@link CopyLocalOffset}
  */
-public record TrailInstance(
+public record CopyInstance(
     int index,
     boolean frozen,
     double time,
@@ -39,14 +39,14 @@ public record TrailInstance(
     double scaleZ,
     InstanceContext context,
     List<Double> ages,
-    TrailRotation rotation,
-    TrailLimbDeltas limbs,
+    CopyRotation rotation,
+    CopyLimbDeltas limbs,
     boolean livePose,
     double poseLag,
-    TrailLocalOffset localOffset
+    CopyLocalOffset localOffset
 )
 {
-    public TrailInstance(
+    public CopyInstance(
         int index,
         boolean frozen,
         double time,
@@ -63,10 +63,10 @@ public record TrailInstance(
         InstanceContext context
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of(), TrailRotation.NONE, TrailLimbDeltas.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of(), CopyRotation.NONE, CopyLimbDeltas.NONE);
     }
 
-    public TrailInstance(
+    public CopyInstance(
         int index,
         boolean frozen,
         double time,
@@ -84,10 +84,10 @@ public record TrailInstance(
         List<Double> ages
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, TrailRotation.NONE, TrailLimbDeltas.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, CopyRotation.NONE, CopyLimbDeltas.NONE);
     }
 
-    public TrailInstance(
+    public CopyInstance(
         int index,
         boolean frozen,
         double time,
@@ -103,14 +103,14 @@ public record TrailInstance(
         double scaleZ,
         InstanceContext context,
         List<Double> ages,
-        TrailRotation rotation
+        CopyRotation rotation
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, TrailLimbDeltas.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, CopyLimbDeltas.NONE);
     }
 
     /** The shape that existed before the freeze mode: the pose is read at the same time as the position. */
-    public TrailInstance(
+    public CopyInstance(
         int index,
         boolean frozen,
         double time,
@@ -126,15 +126,15 @@ public record TrailInstance(
         double scaleZ,
         InstanceContext context,
         List<Double> ages,
-        TrailRotation rotation,
-        TrailLimbDeltas limbs
+        CopyRotation rotation,
+        CopyLimbDeltas limbs
     )
     {
         this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, false, 0D);
     }
 
     /** The shape that existed before the local offset: the copy is only moved in the world. */
-    public TrailInstance(
+    public CopyInstance(
         int index,
         boolean frozen,
         double time,
@@ -150,13 +150,13 @@ public record TrailInstance(
         double scaleZ,
         InstanceContext context,
         List<Double> ages,
-        TrailRotation rotation,
-        TrailLimbDeltas limbs,
+        CopyRotation rotation,
+        CopyLimbDeltas limbs,
         boolean livePose,
         double poseLag
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, livePose, poseLag, TrailLocalOffset.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, livePose, poseLag, CopyLocalOffset.NONE);
     }
 
     /**

@@ -278,7 +278,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
     }
 
     @Override
-    public TrailNesting.Level level(
+    public CopyNesting.Level level(
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -303,7 +303,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */
         TrailAxis path = axes == null || !allowDistance ? null : axes.of(this, true);
 
-        return new TrailNesting.Level(
+        return new CopyNesting.Level(
             settings,
             this.host(
                 firstTick, context, maps,

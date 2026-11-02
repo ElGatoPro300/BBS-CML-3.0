@@ -16,7 +16,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
-import mchorse.bbs_mod.modifiers.trail.TrailCopies;
+import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 
 import java.util.Collection;
 import java.util.List;
@@ -219,7 +219,7 @@ public final class FilmModifierPlayback
 
         if (ticks != null || instance != null)
         {
-            TrailCopies.setModifierTicks(form, ticks, instance);
+            CopyAdapters.setModifierTicks(form, ticks, instance);
         }
 
         /* Once, at the root: nested forms are walked by the overlay itself. */

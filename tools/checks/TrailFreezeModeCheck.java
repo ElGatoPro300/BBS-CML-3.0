@@ -12,12 +12,12 @@ import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
-import mchorse.bbs_mod.modifiers.trail.TrailInstance;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
-import mchorse.bbs_mod.modifiers.trail.TrailTiming;
+import mchorse.bbs_mod.modifiers.trail.CopyTiming;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
@@ -93,24 +93,24 @@ public class TrailFreezeModeCheck
         String id = "trail-a";
 
         /* Following copies ignore the mode: one clock */
-        for (TrailInstance instance : TrailPlanner.plan(settings(3, 0D, 1), host(id, false, null), NOW))
+        for (CopyInstance instance : TrailPlanner.plan(settings(3, 0D, 1), host(id, false, null), NOW))
         {
             check(!instance.livePose() && near(instance.poseTime(NOW), instance.time()), "following copy " + instance.index() + ": the pose is read at the time of the copy");
         }
 
         /* Full keeps the photograph; Position only reads the pose at the present and the place at the stamp */
-        for (TrailInstance instance : TrailPlanner.plan(settings(3, 10D, 0), host(id, true, null), NOW))
+        for (CopyInstance instance : TrailPlanner.plan(settings(3, 10D, 0), host(id, true, null), NOW))
         {
             check(!instance.livePose() && near(instance.poseTime(NOW), instance.time()), "freeze, Full: the stamp " + instance.index() + " reads its pose at its own instant");
         }
 
-        List<TrailInstance> stamps = TrailPlanner.plan(settings(3, 10D, 1), host(id, true, null), NOW);
+        List<CopyInstance> stamps = TrailPlanner.plan(settings(3, 10D, 1), host(id, true, null), NOW);
 
         check(!stamps.get(0).livePose() && near(stamps.get(0).poseTime(NOW), NOW), "freeze, Position only: the original is the present");
 
         for (int k = 1; k <= 3; k++)
         {
-            TrailInstance stamp = stamps.get(k);
+            CopyInstance stamp = stamps.get(k);
 
             check(stamp.frozen() && stamp.livePose(), "freeze, Position only: the stamp " + k + " keeps only its position");
             check(near(stamp.poseTime(NOW), NOW), "freeze, Position only: the pose of the stamp " + k + " is read at the present");
@@ -129,23 +129,23 @@ public class TrailFreezeModeCheck
 
             return overrides;
         });
-        List<TrailInstance> mixed = TrailPlanner.plan(settings(3, 10D, 0), odd, NOW);
+        List<CopyInstance> mixed = TrailPlanner.plan(settings(3, 10D, 0), odd, NOW);
 
         check(mixed.get(1).livePose() && !mixed.get(2).livePose() && mixed.get(3).livePose(), "a rule on freeze_mode sets the mode per copy");
 
         /* Nesting: a level that keeps only its position makes the composition read the present */
-        TrailNesting.Level live = new TrailNesting.Level(settings(2, 10D, 1), host(id, true, null));
-        TrailNesting.Level plain = new TrailNesting.Level(settings(2, 4D, 0), host(id, false, null));
+        CopyNesting.Level live = new CopyNesting.Level(settings(2, 10D, 1), host(id, true, null));
+        CopyNesting.Level plain = new CopyNesting.Level(settings(2, 4D, 0), host(id, false, null));
 
         boolean anyLive = false;
         boolean anyPlainLive = false;
 
-        for (TrailInstance instance : TrailNesting.plan(List.of(live, plain), NOW))
+        for (CopyInstance instance : CopyNesting.plan(List.of(live, plain), NOW))
         {
             anyLive |= instance.livePose();
         }
 
-        for (TrailInstance instance : TrailNesting.plan(List.of(new TrailNesting.Level(settings(2, 10D, 0), host(id, true, null)), plain), NOW))
+        for (CopyInstance instance : CopyNesting.plan(List.of(new CopyNesting.Level(settings(2, 10D, 0), host(id, true, null)), plain), NOW))
         {
             anyPlainLive |= instance.livePose();
         }
@@ -202,17 +202,17 @@ public class TrailFreezeModeCheck
         TrailModifier trailModifier = new TrailModifier();
         List<Modifier> ordered = List.of(before, trailModifier, after);
         List<TrailModifier> trails = List.of(trailModifier);
-        TrailInstance stamp = TrailPlanner.plan(settings(2, 10D, 0), host(id, true, null), NOW).get(1);
-        TrailInstance liveStamp = TrailPlanner.plan(settings(2, 10D, 1), host(id, true, null), NOW).get(1);
-        Map<Modifier, Float> photo = TrailTiming.modifierTicks(ordered, trails, stamp, NOW);
-        Map<Modifier, Float> presentTicks = TrailTiming.modifierTicks(ordered, trails, liveStamp, NOW);
+        CopyInstance stamp = TrailPlanner.plan(settings(2, 10D, 0), host(id, true, null), NOW).get(1);
+        CopyInstance liveStamp = TrailPlanner.plan(settings(2, 10D, 1), host(id, true, null), NOW).get(1);
+        Map<Modifier, Float> photo = CopyTiming.modifierTicks(ordered, trails, stamp, NOW);
+        Map<Modifier, Float> presentTicks = CopyTiming.modifierTicks(ordered, trails, liveStamp, NOW);
 
         check(!photo.containsKey(before) && near(photo.get(after), NOW), "a photograph: what is before the Trail follows the copy, what is after reads the present");
         check(near(presentTicks.get(before), NOW) && near(presentTicks.get(after), NOW), "keeping only the position: both sides read the present");
 
         trailModifier.laterUseCopyTime.set(true);
 
-        Map<Modifier, Float> later = TrailTiming.modifierTicks(ordered, trails, liveStamp, NOW);
+        Map<Modifier, Float> later = CopyTiming.modifierTicks(ordered, trails, liveStamp, NOW);
 
         check(near(later.get(before), NOW) && !later.containsKey(after), "the toggle of the copy time still leaves what is after the Trail on the time of the copy (the frame's own)");
 
@@ -227,18 +227,18 @@ public class TrailFreezeModeCheck
         for (int anchorIndex = 0; anchorIndex < 4; anchorIndex++)
         {
             TrailSettings withAnchor = new TrailSettings(3, 5D, 0.1D, "linear", false, 10D, anchorIndex, false, 0D);
-            TrailInstance anchoredStamp = TrailPlanner.plan(withAnchor, host(id, true, null), NOW).get(1);
+            CopyInstance anchoredStamp = TrailPlanner.plan(withAnchor, host(id, true, null), NOW).get(1);
 
             check(anchoredStamp.livePose() == (anchorIndex == 3), "anchor " + anchorIndex + ": the stamp " + (anchorIndex == 3 ? "is" : "is not") + " live in the mode Everything");
         }
 
         /* Follow all runs the pose at the lag of a copy that follows the form (index * delay); Position only runs it at the present */
         TrailSettings followAll = new TrailSettings(3, 5D, 0.1D, "linear", false, 10D, 3, false, 0D);
-        List<TrailInstance> followStamps = TrailPlanner.plan(followAll, host(id, true, null), NOW);
+        List<CopyInstance> followStamps = TrailPlanner.plan(followAll, host(id, true, null), NOW);
 
         for (int k = 1; k <= 3; k++)
         {
-            TrailInstance lagStamp = followStamps.get(k);
+            CopyInstance lagStamp = followStamps.get(k);
 
             double age = (NOW % 10D) + (k - 1) * 10D;
 
@@ -250,16 +250,16 @@ public class TrailFreezeModeCheck
         check(!followStamps.get(0).livePose() && near(followStamps.get(0).poseLag(), 0D), "follow all: the original is the present");
 
         /* The modifiers before the Trail run at that lag in a live copy, not at the age of the stamp */
-        TrailInstance lagged = followStamps.get(2);
+        CopyInstance lagged = followStamps.get(2);
         VariablesModifier laggedBefore = new VariablesModifier();
         TrailModifier laggedTrail = new TrailModifier();
-        Map<Modifier, Float> laggedTicks = TrailTiming.modifierTicks(List.of(laggedBefore, laggedTrail), List.of(laggedTrail), lagged, NOW);
+        Map<Modifier, Float> laggedTicks = CopyTiming.modifierTicks(List.of(laggedBefore, laggedTrail), List.of(laggedTrail), lagged, NOW);
 
         check(near(laggedTicks.get(laggedBefore), NOW - lagged.poseLag()), "follow all: what is before the Trail runs at the lag of the copy (" + laggedTicks.get(laggedBefore) + ")");
 
         /* The lag of a stamp does not jump when a new one is left behind and its index goes up: the same stamp, a moment before and after */
-        TrailInstance beforeLeaving = TrailPlanner.plan(followAll, host(id, true, null), 49.99D).get(1);
-        TrailInstance afterLeaving = TrailPlanner.plan(followAll, host(id, true, null), 50.01D).get(2);
+        CopyInstance beforeLeaving = TrailPlanner.plan(followAll, host(id, true, null), 49.99D).get(1);
+        CopyInstance afterLeaving = TrailPlanner.plan(followAll, host(id, true, null), 50.01D).get(2);
 
         check(near(beforeLeaving.time(), 40D) && near(afterLeaving.time(), 40D), "follow all: both are the stamp left at tick 40");
         check(Math.abs(beforeLeaving.poseLag() - afterLeaving.poseLag()) < 0.05D, "follow all: the lag of a stamp is continuous when its index changes (" + beforeLeaving.poseLag() + " -> " + afterLeaving.poseLag() + ")");

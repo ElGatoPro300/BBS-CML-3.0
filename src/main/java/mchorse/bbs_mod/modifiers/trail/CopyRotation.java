@@ -2,11 +2,11 @@ package mchorse.bbs_mod.modifiers.trail;
 
 /**
  * Rotation of a copy (degrees, applied X then Y then Z) around a pivot point of
- * the form, next to the translation and scale of {@link TrailInstance}.
+ * the form, next to the translation and scale of {@link CopyInstance}.
  */
-public record TrailRotation(double x, double y, double z, double pivotX, double pivotY, double pivotZ)
+public record CopyRotation(double x, double y, double z, double pivotX, double pivotY, double pivotZ)
 {
-    public static final TrailRotation NONE = new TrailRotation(0D, 0D, 0D, 0D, 0D, 0D);
+    public static final CopyRotation NONE = new CopyRotation(0D, 0D, 0D, 0D, 0D, 0D);
 
     public boolean isRotated()
     {

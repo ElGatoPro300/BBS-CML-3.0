@@ -18,5 +18,5 @@ public interface CopyPlanner
      * @param tick   the tick the plan is made at
      * @param parent context of an outer generator ({@link InstanceContext#ROOT} when none)
      */
-    List<TrailInstance> plan(double tick, InstanceContext parent);
+    List<CopyInstance> plan(double tick, InstanceContext parent);
 }

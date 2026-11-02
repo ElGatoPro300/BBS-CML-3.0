@@ -39,11 +39,11 @@ public final class CopyRenderer
     }
 
     /** The draw state of a copy as the Trail planned it. */
-    public static InstanceDrawState stateOf(CopyGenerator generator, TrailInstance instance)
+    public static InstanceDrawState stateOf(CopyGenerator generator, CopyInstance instance)
     {
         InstanceDrawState state = InstanceDrawState.of(instance);
 
-        if (TrailCopies.skipsBodyParts(generator))
+        if (CopyAdapters.skipsBodyParts(generator))
         {
             state.hideBodyParts();
         }
@@ -63,7 +63,7 @@ public final class CopyRenderer
      */
     public static InstanceDrawState stateOf(
         CopyGenerator generator,
-        TrailInstance instance,
+        CopyInstance instance,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
         ModifierKeyframeContext context,
@@ -99,7 +99,7 @@ public final class CopyRenderer
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
                 ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
-                ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
+                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now);
             }
 
             /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */
@@ -114,7 +114,7 @@ public final class CopyRenderer
     /**
      * The modifiers below the Trail, applied to the group: call it after the
      * position of the copy and before {@link #applyLocalTransform}, with the
-     * result side armed (see {@code TrailCopies#setResultSide}).
+     * result side armed (see {@code CopyAdapters#setResultSide}).
      */
     public static void applyGroupPose(MatrixStack stack, Form form)
     {
@@ -146,13 +146,13 @@ public final class CopyRenderer
     /**
      * The same, for a Trail in the Limb scope: a copy of a mob shows only the bones the trail reaches.
      *
-     * @param weights the weights of the bones of the root form ({@link TrailLimbFilter#weights}), or {@code null}
+     * @param weights the weights of the bones of the root form ({@link CopyLimbFilter#weights}), or {@code null}
      */
     public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, Map<String, Float> weights)
     {
         configure(copy, baseColor, form, state, baked);
 
-        copy.limbBones = form instanceof MobForm ? TrailLimbFilter.reached(weights) : null;
+        copy.limbBones = form instanceof MobForm ? CopyLimbFilter.reached(weights) : null;
     }
 
     /**
@@ -184,14 +184,14 @@ public final class CopyRenderer
         stack.translate(-px, -py, -pz);
     }
 
-    private static Map<Form, TrailLimbDeltas> limbDeltas(Form form, InstanceDrawState state)
+    private static Map<Form, CopyLimbDeltas> limbDeltas(Form form, InstanceDrawState state)
     {
         if (state.limbs().isEmpty())
         {
             return null;
         }
 
-        Map<Form, TrailLimbDeltas> map = new IdentityHashMap<>();
+        Map<Form, CopyLimbDeltas> map = new IdentityHashMap<>();
 
         map.put(form, state.limbs());
 

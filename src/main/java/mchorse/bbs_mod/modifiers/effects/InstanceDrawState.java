@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.modifiers.effects;
 
-import mchorse.bbs_mod.modifiers.trail.TrailInstance;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
-import mchorse.bbs_mod.modifiers.trail.TrailRotation;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyRotation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,13 +44,13 @@ public final class InstanceDrawState
     private double pivotX;
     private double pivotY;
     private double pivotZ;
-    private TrailLimbDeltas limbs = TrailLimbDeltas.NONE;
+    private CopyLimbDeltas limbs = CopyLimbDeltas.NONE;
     private boolean shadow;
     private boolean skipBodyParts;
     private final List<ICopyDrawEffect> effects = new ArrayList<>();
 
     /** The state of a copy as the Trail planned it. */
-    public static InstanceDrawState of(TrailInstance instance)
+    public static InstanceDrawState of(CopyInstance instance)
     {
         InstanceDrawState state = new InstanceDrawState();
 
@@ -60,9 +60,9 @@ public final class InstanceDrawState
     }
 
     /** Puts the state back to a plan, reusing this object. */
-    public void load(TrailInstance instance)
+    public void load(CopyInstance instance)
     {
-        TrailRotation rotation = instance.rotation();
+        CopyRotation rotation = instance.rotation();
 
         this.reset();
         this.alpha = instance.alpha();
@@ -95,7 +95,7 @@ public final class InstanceDrawState
         this.rotateX = this.rotateY = this.rotateZ = 0D;
         this.scaleX = this.scaleY = this.scaleZ = 1D;
         this.pivotX = this.pivotY = this.pivotZ = 0D;
-        this.limbs = TrailLimbDeltas.NONE;
+        this.limbs = CopyLimbDeltas.NONE;
         this.shadow = false;
         this.skipBodyParts = false;
         this.effects.clear();
@@ -144,9 +144,9 @@ public final class InstanceDrawState
         this.pivotZ = z;
     }
 
-    public void addLimbs(TrailLimbDeltas deltas)
+    public void addLimbs(CopyLimbDeltas deltas)
     {
-        this.limbs = TrailLimbDeltas.compose(this.limbs, deltas);
+        this.limbs = CopyLimbDeltas.compose(this.limbs, deltas);
     }
 
     public void requestShadow()
@@ -265,7 +265,7 @@ public final class InstanceDrawState
         return this.pivotZ;
     }
 
-    public TrailLimbDeltas limbs()
+    public CopyLimbDeltas limbs()
     {
         return this.limbs;
     }

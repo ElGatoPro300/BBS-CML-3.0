@@ -49,7 +49,7 @@ public final class TrailPlanner
         return (tick, parent) -> plan(settings, host, tick, parent);
     }
 
-    public static List<TrailInstance> plan(TrailSettings settings, TrailHost host, double tick)
+    public static List<CopyInstance> plan(TrailSettings settings, TrailHost host, double tick)
     {
         return plan(settings, host, tick, InstanceContext.ROOT);
     }
@@ -57,11 +57,11 @@ public final class TrailPlanner
     /**
      * @param parent context of an outer generator ({@link InstanceContext#ROOT} when none)
      */
-    public static List<TrailInstance> plan(TrailSettings settings, TrailHost host, double tick, InstanceContext parent)
+    public static List<CopyInstance> plan(TrailSettings settings, TrailHost host, double tick, InstanceContext parent)
     {
         int copies = Math.max(0, settings.copies());
         int count = copies + 1;
-        List<TrailInstance> instances = new ArrayList<>(count);
+        List<CopyInstance> instances = new ArrayList<>(count);
 
         instances.add(original(parent, count, tick));
 
@@ -108,15 +108,15 @@ public final class TrailPlanner
         return Math.max(0D, tick - time);
     }
 
-    private static TrailInstance original(InstanceContext parent, int count, double tick)
+    private static CopyInstance original(InstanceContext parent, int count, double tick)
     {
-        return new TrailInstance(
+        return new CopyInstance(
             0, false, tick, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D,
             InstanceContext.builder(parent, 0, count).build()
         );
     }
 
-    private static TrailInstance copy(
+    private static CopyInstance copy(
         TrailSettings settings,
         TrailHost host,
         double tick,
@@ -195,7 +195,7 @@ public final class TrailPlanner
         double sx = value(base, overrides, generator, TrailVariables.SCALE_X);
         double sy = value(base, overrides, generator, TrailVariables.SCALE_Y);
         double sz = value(base, overrides, generator, TrailVariables.SCALE_Z);
-        TrailRotation rotation = new TrailRotation(
+        CopyRotation rotation = new CopyRotation(
             value(base, overrides, generator, TrailVariables.ROTATE_X),
             value(base, overrides, generator, TrailVariables.ROTATE_Y),
             value(base, overrides, generator, TrailVariables.ROTATE_Z),
@@ -204,7 +204,7 @@ public final class TrailPlanner
             value(base, overrides, generator, TrailVariables.PIVOT_Z)
         );
         Map<String, Double> limbValues = new LinkedHashMap<>();
-        TrailLimbDeltas limbs = TrailLimbDeltas.read(overrides, generator, limbValues);
+        CopyLimbDeltas limbs = CopyLimbDeltas.read(overrides, generator, limbValues);
         InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
             .timeOffset(finalDelay)
             .life(life(frozen, tick, parent, finalDelay, first))
@@ -237,7 +237,7 @@ public final class TrailPlanner
 
         InstanceContext context = builder.build();
 
-        return new TrailInstance(
+        return new CopyInstance(
             k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
             frozen && (TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION || TrailAnchor.fromIndex(anchor).isLive()),
             frozen && TrailAnchor.fromIndex(anchor).isLive() ? liveLag(settings, axis, notBefore, tick, now, target) : 0D

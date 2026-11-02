@@ -1,6 +1,6 @@
 # Array modifier and shared copy generators — blueprint
 
-> **Status:** **Design signed off in conversation (2026-11-02); implementation in progress (AR0–AR8 done; the Array is registered and reachable in game since AR5; only the closure, AR9, is left).** Written from a read of the Trail code and of the previous blueprints; the points that were not read in the code are listed in section 9. Phases **AR0–AR9** (section 6), one per request. **AR0 ✅, AR1 ✅, AR2 ✅, AR3 ✅, AR4 ✅, AR5 ✅, AR6 ✅, AR7 ✅, AR8 ✅.**
+> **Status:** **Design signed off in conversation (2026-11-02); all phases implemented (AR0–AR9); in-game verification pending (section 7).** Written from a read of the Trail code and of the previous blueprints; the points that were not read in the code are listed in section 9. Phases **AR0–AR9** (section 6), one per request. **AR0 ✅, AR1 ✅, AR2 ✅, AR3 ✅, AR4 ✅, AR5 ✅, AR6 ✅, AR7 ✅, AR8 ✅, AR9 ✅.**
 > **Related:** [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (instance model, generators, T1d), [trail-freeze-position-blueprint.md](trail-freeze-position-blueprint.md) (pose time and the live pose that the Array reuses for its delay), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (`var.copy.time`, `var.copy.life`), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md).
 
 ---
@@ -107,7 +107,7 @@ One phase per request; each compiles, its checks pass and it is checked in game 
 | **AR6** ✅ | **High** | Object offset by replay: the replay picker widget (button + list of the film's replays), the offset read from the target replay relative to the carrier, hidden outside a film. | A second replay moved by a keyframe drives the step: a spiral / staircase; missing replay gives zero step. |
 | **AR7** ✅ | **Medium** | Members mode: the form tree plus the bone tree with **single selection** (`single` mode of the bone-tree list), the step from one limb / body part. | One limb can be picked; picking another replaces it; the step follows the limb animation. |
 | **AR8** ✅ | **Low** | Scope Limbs for the Array (the existing limb selection, its own tree) and the limb deltas per copy. | Only the chosen limbs are copied; deltas by rule work; the offset-object tree stays independent. |
-| **AR9** | **Low** | Closure: rename the `Trail*` shared classes to generator names in one commit, how-to guide with worked examples (row, staircase, spiral, train, ring of delayed echoes), README line, checklist of section 7 verified in game, status here. | Everything compiles and every check passes after the rename; checklist verified. |
+| **AR9** ✅ | **Low** | Closure: rename the `Trail*` shared classes to generator names in one commit, how-to guide with worked examples (row, staircase, spiral, train, ring of delayed echoes), README line, checklist of section 7 verified in game, status here. | Everything compiles and every check passes after the rename; checklist verified. |
 
 Reasoning levels measure how much has to be invented and the risk of breaking something, not lines of code. AR0–AR1, AR3–AR4 and AR7–AR9 lean on existing behaviour (the per-instance copy drawing, `poseLag` / `poseTime`, the Trail limb filter and tree, the bone-tree list); AR2 and AR6 are where new design lives.
 
@@ -227,3 +227,22 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 - **Check added** (`ArrayModifierCheck`): the type works in both scopes and exposes the limb family, the Array carries the target filter, and a rule that sets a bone delta on one copy gives that copy, and only that copy, a delta with the value the rule set.
 - **Left as it is (Trail behaviour):** with several generators in a stack the scope and the limbs come from the outermost one; the Limbs scope of a mob form copies only the bones the filter reaches.
 - **To check in game:** an Array in the Limbs scope with only an arm checked: only the arm repeats; a rule on `var.index` moving a bone per copy; a mob form in the Limbs scope.
+
+### AR9 implementation notes ✅
+
+- **Rename** (one pass, files moved with `git mv`, every reference in `src` and `tools` updated; the packages stay): `TrailInstance` → `CopyInstance`, `TrailNesting` → `CopyNesting`, `TrailTiming` → `CopyTiming`, `TrailRotation` → `CopyRotation`, `TrailLocalOffset` → `CopyLocalOffset`, `TrailLimbDeltas` → `CopyLimbDeltas`, `TrailPhases` → `CopyPhases`, `TrailCopies` → `CopyAdapters`, `TrailLimbFilter` → `CopyLimbFilter`, `TrailFilmRenderer` → `CopyFilmRenderer`, `TrailLiveRenderer` → `CopyLiveRenderer`, `TrailPreviewRenderer` → `CopyPreviewRenderer`. What is Trail-only keeps its name (`TrailPlanner`, `TrailSettings`, `TrailHost`, `TrailAxis`, `TrailAnchor`, `TrailFreezeMode`, `TrailModifier`, the variables of the Trail...). **The earlier blueprints and guides keep the old names** (they describe the code as it was when written); this map is the way back.
+- **Guide:** [how-to-modifier-array.md](how-to-modifier-array.md) (the step, the count, time, scope, eight worked examples, limits); README line added.
+- **Checks:** the sixteen checks pass after the rename (`check_array_modifier`, the twelve Trail ones, stack gate, rule target tree, rule value types); `compileClientJava` compiles; the contract check keeps only the known `color_mask` failure.
+- **Section 7 (the in-game checklist) is not verified**: nothing of AR3 to AR8 has been run in the client. Open points to settle there: the cost of 100 / 500 / 1000 copies (draw everything, distance culling or a per-frame budget), whether the panel layout is comfortable, and the translations of the less common languages.
+
+## Summary of the series
+
+| Phase | What it left |
+|---|---|
+| AR0–AR1 | `CopyPlanner`, `CopyGenerator`, the adapters on generators; the Trail unchanged |
+| AR2 | The domain (`modifiers/array`), the shared parts (`CopyHost`, `CopyOpacity`, `CopyVariables`), the setting |
+| AR3–AR4 | Local offset drawn; film, live and preview adapters |
+| AR5 | Panel, strings, registration |
+| AR6–AR7 | Offset object by replay and by limb |
+| AR8 | Limbs scope (generic wiring, one check) |
+| AR9 | Rename, guide, closure |

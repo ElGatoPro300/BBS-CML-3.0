@@ -7,7 +7,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
-import mchorse.bbs_mod.modifiers.trail.TrailLiveRenderer;
+import mchorse.bbs_mod.modifiers.trail.CopyLiveRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.selectors.ISelectorOwnerProvider;
 import mchorse.bbs_mod.selectors.SelectorOwner;
@@ -73,7 +73,7 @@ public class MorphRenderer
                 /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
                 StepLiveHold.Plan plan = StepLiveHold.plan(morph.getForm(), player, g);
 
-                TrailLiveRenderer.renderCopies(morph.getForm(), new FormRenderingContext()
+                CopyLiveRenderer.renderCopies(morph.getForm(), new FormRenderingContext()
                     .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g, plan);
 
@@ -164,7 +164,7 @@ public class MorphRenderer
             /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
             StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
 
-            TrailLiveRenderer.renderCopies(form, new FormRenderingContext()
+            CopyLiveRenderer.renderCopies(form, new FormRenderingContext()
                 .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g, plan);
 

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.modifiers.trail.TrailPreviewRenderer;
+import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -224,7 +224,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (this.shouldRenderFormMesh())
         {
-            TrailPreviewRenderer.renderCopies(this.form, formContext);
+            CopyPreviewRenderer.renderCopies(this.form, formContext);
             FormUtilsClient.render(this.form, formContext);
 
             if (this.form.hitbox.get())

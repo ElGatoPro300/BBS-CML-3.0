@@ -37,7 +37,7 @@ public interface CopyGenerator
      * @param allowDistance whether a path exists (false: Distance spacing falls back to Time)
      * @param environment   what the adapter hands over (axes, size of the form, offset objects), or {@code null} for the defaults
      */
-    TrailNesting.Level level(
+    CopyNesting.Level level(
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,

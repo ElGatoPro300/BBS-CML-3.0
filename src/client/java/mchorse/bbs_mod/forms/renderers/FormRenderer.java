@@ -17,8 +17,8 @@ import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -51,7 +51,7 @@ import java.util.function.Supplier;
 public abstract class FormRenderer <T extends Form>
 {
     protected T form;
-    /** Trail history of a live entity wearing this form (see TrailLiveRenderer). */
+    /** Trail history of a live entity wearing this form (see CopyLiveRenderer). */
     public final TrailLiveState trailLive = new TrailLiveState();
     /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
     public final StepLiveHold.State stepLive = new StepLiveHold.State();
@@ -226,7 +226,7 @@ public abstract class FormRenderer <T extends Form>
     {
         Set<Modifier> resultSide = this.form.modifierPlayback.getResultSide();
 
-        this.applyModifiers(transform, resultSide == null ? null : TrailPhases.sourceOnly(resultSide));
+        this.applyModifiers(transform, resultSide == null ? null : CopyPhases.sourceOnly(resultSide));
     }
 
     /**
@@ -245,7 +245,7 @@ public abstract class FormRenderer <T extends Form>
 
         Transform transform = new Transform();
 
-        this.applyModifiers(transform, TrailPhases.resultOnly(resultSide));
+        this.applyModifiers(transform, CopyPhases.resultOnly(resultSide));
         MatrixStackUtils.applyTransform(stack, transform);
     }
 

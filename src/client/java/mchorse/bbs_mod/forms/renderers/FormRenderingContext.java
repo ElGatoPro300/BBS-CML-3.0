@@ -6,8 +6,8 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -52,7 +52,7 @@ public class FormRenderingContext
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
-    public Map<Form, TrailLimbDeltas> limbDeltas;
+    public Map<Form, CopyLimbDeltas> limbDeltas;
     /** Trail copies: extra draw steps modifiers asked for (a renderer that knows them runs them); {@code null} for none. */
     public List<ICopyDrawEffect> drawEffects;
 

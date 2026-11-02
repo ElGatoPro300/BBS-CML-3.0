@@ -5,7 +5,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.modifiers.trail.TrailPreviewRenderer;
+import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 
@@ -33,7 +33,7 @@ public class UIFormRenderer extends UIModelRenderer
             .previewTick(context.getTick() + context.getTransition())
             .modelRenderer();
 
-        TrailPreviewRenderer.renderCopies(this.form, formContext);
+        CopyPreviewRenderer.renderCopies(this.form, formContext);
         FormUtilsClient.render(this.form, formContext);
     }
 }

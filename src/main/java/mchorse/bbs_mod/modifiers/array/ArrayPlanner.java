@@ -4,13 +4,13 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyLocalOffset;
 import mchorse.bbs_mod.modifiers.trail.CopyOpacity;
 import mchorse.bbs_mod.modifiers.trail.CopyPlanner;
+import mchorse.bbs_mod.modifiers.trail.CopyRotation;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
-import mchorse.bbs_mod.modifiers.trail.TrailInstance;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
-import mchorse.bbs_mod.modifiers.trail.TrailLocalOffset;
-import mchorse.bbs_mod.modifiers.trail.TrailRotation;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,7 +23,7 @@ import java.util.Map;
  * the keys and the Variables rules. Instance 0 is the original.
  *
  * <p>The place of copy {@code k} is the step of {@link ArrayStep} applied {@code k} times, measured in the local
- * frame of the form ({@link TrailLocalOffset}) or in the world axes. By default the copy is the form as it is now
+ * frame of the form ({@link CopyLocalOffset}) or in the world axes. By default the copy is the form as it is now
  * and only its pose and animation run {@code k * delay} ticks behind (a live pose, as the Follow all anchor does).
  * With the delay of the position on, the copy is the form as it was {@code k * delay} ticks ago, set apart by the
  * step read at that instant.</p>
@@ -59,7 +59,7 @@ public final class ArrayPlanner
         return Math.max(1, Math.min(max, settings.count()));
     }
 
-    public static List<TrailInstance> plan(ArraySettings settings, ArrayHost host, double tick)
+    public static List<CopyInstance> plan(ArraySettings settings, ArrayHost host, double tick)
     {
         return plan(settings, host, tick, InstanceContext.ROOT);
     }
@@ -67,14 +67,14 @@ public final class ArrayPlanner
     /**
      * @param parent context of an outer generator ({@link InstanceContext#ROOT} when none)
      */
-    public static List<TrailInstance> plan(ArraySettings settings, ArrayHost host, double tick, InstanceContext parent)
+    public static List<CopyInstance> plan(ArraySettings settings, ArrayHost host, double tick, InstanceContext parent)
     {
         int count = count(settings, host, tick);
         double[] size = host.formSize();
         List<ArrayTransform> places = ArrayStep.of(settings, size, host.objectOffset(tick)).placements(count);
-        List<TrailInstance> instances = new ArrayList<>(count);
+        List<CopyInstance> instances = new ArrayList<>(count);
 
-        instances.add(new TrailInstance(
+        instances.add(new CopyInstance(
             0, false, tick, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D,
             InstanceContext.builder(parent, 0, count).build()
         ));
@@ -87,7 +87,7 @@ public final class ArrayPlanner
         return instances;
     }
 
-    private static TrailInstance copy(
+    private static CopyInstance copy(
         ArraySettings settings,
         ArrayHost host,
         double tick,
@@ -139,7 +139,7 @@ public final class ArrayPlanner
         double sx = value(base, overrides, generator, CopyVariables.SCALE_X);
         double sy = value(base, overrides, generator, CopyVariables.SCALE_Y);
         double sz = value(base, overrides, generator, CopyVariables.SCALE_Z);
-        TrailRotation rotation = new TrailRotation(
+        CopyRotation rotation = new CopyRotation(
             value(base, overrides, generator, CopyVariables.ROTATE_X),
             value(base, overrides, generator, CopyVariables.ROTATE_Y),
             value(base, overrides, generator, CopyVariables.ROTATE_Z),
@@ -148,7 +148,7 @@ public final class ArrayPlanner
             value(base, overrides, generator, CopyVariables.PIVOT_Z)
         );
         Map<String, Double> limbValues = new LinkedHashMap<>();
-        TrailLimbDeltas limbs = TrailLimbDeltas.read(overrides, generator, limbValues);
+        CopyLimbDeltas limbs = CopyLimbDeltas.read(overrides, generator, limbValues);
         InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
             .timeOffset(finalLag)
             .life(Math.max(0D, tick - parent.getTimeOffset() - finalLag - first))
@@ -175,11 +175,11 @@ public final class ArrayPlanner
         }
 
         InstanceContext context = builder.build();
-        TrailLocalOffset offset = local ? new TrailLocalOffset(moved.tx(), moved.ty(), moved.tz()) : TrailLocalOffset.NONE;
+        CopyLocalOffset offset = local ? new CopyLocalOffset(moved.tx(), moved.ty(), moved.tz()) : CopyLocalOffset.NONE;
         boolean delayed = settings.delayPosition();
 
         /* The place is read at the delayed instant with the delay of the position; otherwise the pose alone runs behind the present */
-        return new TrailInstance(
+        return new CopyInstance(
             k, false, delayed ? pose : tick, visible, finalAlpha, shadow, 0, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
             !delayed && finalLag > 0D, delayed ? 0D : finalLag, offset
         );

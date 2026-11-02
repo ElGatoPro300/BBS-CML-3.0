@@ -14,9 +14,9 @@ import java.util.Map;
  * Trail asks for "later modifiers use the copy's time". With nested Trails a
  * modifier is delayed by every Trail that comes after it. Zero-UI.
  */
-public final class TrailTiming
+public final class CopyTiming
 {
-    private TrailTiming()
+    private CopyTiming()
     {
     }
 
@@ -43,7 +43,7 @@ public final class TrailTiming
      * @return the tick of every modifier whose time is not the copy's own time ({@code now} minus
      *         the instance's total age), or an empty map when all of them are
      */
-    public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<? extends CopyGenerator> trails, TrailInstance instance, double now)
+    public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<? extends CopyGenerator> trails, CopyInstance instance, double now)
     {
         Map<Modifier, Float> ticks = new IdentityHashMap<>();
         List<Double> ages = instance.ages().isEmpty() ? List.of(now - instance.time()) : instance.ages();

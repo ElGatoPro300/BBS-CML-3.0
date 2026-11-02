@@ -6,9 +6,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -77,16 +77,16 @@ public class ResultPoseDeltasCheck
         turned.rotate.set((float) Math.toRadians(10D), (float) Math.toRadians(20D), (float) Math.toRadians(30D));
         scaled.scale.set(2F, 1F, 0.5F);
 
-        TrailLimbDeltas deltas = TrailLimbDeltas.fromPose(pose);
-        TrailLimbDeltas.Bone head = deltas.bones().get("head");
-        TrailLimbDeltas.Bone arm = deltas.bones().get("arm");
-        TrailLimbDeltas.Bone leg = deltas.bones().get("leg");
+        CopyLimbDeltas deltas = CopyLimbDeltas.fromPose(pose);
+        CopyLimbDeltas.Bone head = deltas.bones().get("head");
+        CopyLimbDeltas.Bone arm = deltas.bones().get("arm");
+        CopyLimbDeltas.Bone leg = deltas.bones().get("leg");
 
         check(deltas.bones().size() == 3 && !deltas.bones().containsKey("untouched"), "a bone the pose leaves alone is not in the deltas");
         check(head != null && near(head.translate(0), 1D) && near(head.translate(1), 2D) && near(head.translate(2), 3D) && near(head.scale(0), 1D), "the translation passes as it is");
         check(arm != null && near(arm.rotate(0), 10D) && near(arm.rotate(1), 20D) && near(arm.rotate(2), 30D), "the rotation goes from radians to degrees");
         check(leg != null && near(leg.scale(0), 2D) && near(leg.scale(1), 1D) && near(leg.scale(2), 0.5D) && near(leg.translate(0), 0D), "the scale is a factor");
-        check(TrailLimbDeltas.fromPose(null).isEmpty() && TrailLimbDeltas.fromPose(new Pose()).isEmpty(), "no pose, no deltas");
+        check(CopyLimbDeltas.fromPose(null).isEmpty() && CopyLimbDeltas.fromPose(new Pose()).isEmpty(), "no pose, no deltas");
 
         PoseTransform quaternion = new Pose().get("q");
 
@@ -97,7 +97,7 @@ public class ResultPoseDeltasCheck
 
         quaternionPose.transforms.put("q", quaternion);
 
-        TrailLimbDeltas.Bone fromQuaternion = TrailLimbDeltas.fromPose(quaternionPose).bones().get("q");
+        CopyLimbDeltas.Bone fromQuaternion = CopyLimbDeltas.fromPose(quaternionPose).bones().get("q");
 
         check(fromQuaternion != null && near(fromQuaternion.rotate(2), 40D), "a quaternion rotation is read as Euler angles");
 
@@ -128,11 +128,11 @@ public class ResultPoseDeltasCheck
         form.modifiers.add(trail);
         form.modifiers.add(after);
 
-        Set<Modifier> resultSide = TrailPhases.resultSide(List.of(before, trail, after), trail);
-        TrailLimbDeltas all = TrailLimbDeltas.fromPose(walk(form, null));
-        TrailLimbDeltas source = TrailLimbDeltas.fromPose(walk(form, TrailPhases.sourceOnly(resultSide)));
-        TrailLimbDeltas result = TrailLimbDeltas.fromPose(walk(form, TrailPhases.resultOnly(resultSide)));
-        TrailLimbDeltas nothing = TrailLimbDeltas.fromPose(walk(form, modifier -> false));
+        Set<Modifier> resultSide = CopyPhases.resultSide(List.of(before, trail, after), trail);
+        CopyLimbDeltas all = CopyLimbDeltas.fromPose(walk(form, null));
+        CopyLimbDeltas source = CopyLimbDeltas.fromPose(walk(form, CopyPhases.sourceOnly(resultSide)));
+        CopyLimbDeltas result = CopyLimbDeltas.fromPose(walk(form, CopyPhases.resultOnly(resultSide)));
+        CopyLimbDeltas nothing = CopyLimbDeltas.fromPose(walk(form, modifier -> false));
 
         check(!all.isEmpty() && nothing.isEmpty(), "the shakes move the limb and an empty filter moves nothing");
         check(!source.isEmpty() && !result.isEmpty() && all.bones().containsKey("head") && !all.bones().containsKey("arm"), "each side moves only the limb it targets");
@@ -150,7 +150,7 @@ public class ResultPoseDeltasCheck
         System.out.println("ResultPoseDeltasCheck OK");
     }
 
-    private static boolean sameBone(TrailLimbDeltas a, TrailLimbDeltas b, String bone)
+    private static boolean sameBone(CopyLimbDeltas a, CopyLimbDeltas b, String bone)
     {
         return java.util.Arrays.equals(a.bones().get(bone).values(), b.bones().get(bone).values());
     }

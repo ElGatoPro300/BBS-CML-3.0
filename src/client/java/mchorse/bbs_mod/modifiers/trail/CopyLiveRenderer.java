@@ -36,9 +36,9 @@ import java.util.Set;
  * past place. Freeze snapshots work the same way (the place where the snapshot
  * was taken). Copies are drawn oldest first, before the original.
  */
-public final class TrailLiveRenderer
+public final class CopyLiveRenderer
 {
-    private TrailLiveRenderer()
+    private CopyLiveRenderer()
     {
     }
 
@@ -60,12 +60,12 @@ public final class TrailLiveRenderer
         TrailLiveState state = renderer.trailLive;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
         float clock = living.age + partial;
-        List<CopyGenerator> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        List<CopyGenerator> trails = CopyAdapters.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         if (trails.isEmpty())
         {
             state.reset();
-            TrailCopies.clearBake(form);
+            CopyAdapters.clearBake(form);
 
             return;
         }
@@ -74,11 +74,11 @@ public final class TrailLiveRenderer
         float now = living.age - 1F + partial;
         CopyGenerator generator = trails.get(0);
         TrailAxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
-        CopyEnvironment environment = new CopyEnvironment(axes, TrailCopies.formSize(form), null);
-        List<TrailNesting.Level> levels = TrailCopies.levels(
+        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(form), null);
+        List<CopyNesting.Level> levels = CopyAdapters.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
         );
-        double window = TrailNesting.window(levels);
+        double window = CopyNesting.window(levels);
 
         /* The copies start from the stepped time, which can be behind now by a step: the history has to reach back that much more */
         if (hold != null)
@@ -94,15 +94,15 @@ public final class TrailLiveRenderer
         );
 
         /* The first age may have moved with the record: plan with the final one. */
-        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
-        TrailCopies.disarmBake(form);
+        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
+        CopyAdapters.disarmBake(form);
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
         /* The Steps after the Trail count too: the fade of the copies (by distance, entry, transition) is planned at that time, so it changes
          * with the body at each step instead of following the real clock */
         float lead = hold == null ? now : hold.time(now, null);
-        List<TrailInstance> plan = TrailNesting.plan(levels, lead);
+        List<CopyInstance> plan = CopyNesting.plan(levels, lead);
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the pose steps */
         float shift = hold == null ? 0F : hold.positionShift(now, null);
         /* The baked pose of a copy is read at the real clock minus its delay plus this: the stepped time of the pose minus the real now */
@@ -111,7 +111,7 @@ public final class TrailLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        Map<String, Float> weights = TrailLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -122,7 +122,7 @@ public final class TrailLiveRenderer
 
         for (int i = plan.size() - 1; i >= 1; i--)
         {
-            TrailInstance instance = plan.get(i);
+            CopyInstance instance = plan.get(i);
 
             if (!instance.visible() || instance.alpha() <= 0.001D)
             {
@@ -147,8 +147,8 @@ public final class TrailLiveRenderer
             draw(form, base, generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
         }
 
-        TrailCopies.armBake(form, clock, window);
-        TrailCopies.armPoseResultSide(form, generator, ordered);
+        CopyAdapters.armBake(form, clock, window);
+        CopyAdapters.armPoseResultSide(form, generator, ordered);
     }
 
     /** The jump in the path that is a cut, not travel: the one of the Trail (a default for any other generator). */
@@ -166,7 +166,7 @@ public final class TrailLiveRenderer
         Form form,
         FormRenderingContext base,
         CopyGenerator generator,
-        TrailInstance instance,
+        CopyInstance instance,
         Map<String, Float> weights,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
@@ -180,21 +180,21 @@ public final class TrailLiveRenderer
         float poseShift
     )
     {
-        Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, clock);
-        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
-        TrailCopies.setModifierTicks(form, ticks, instance.context());
-        TrailCopies.setResultSide(form, generator, ordered);
-        TrailLimbFilter limbs = TrailLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock);
+        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
+        CopyAdapters.setModifierTicks(form, ticks, instance.context());
+        CopyAdapters.setResultSide(form, generator, ordered);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        FormRenderingContext copy = TrailCopies.copyOf(base);
+        FormRenderingContext copy = CopyAdapters.copyOf(base);
 
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps
          * only its position reads the pose of the present, like the form (the place of the copy is sampled by the caller at its time) */
         boolean live = instance.livePose();
         double at = (live ? clock - instance.poseLag() : clock - instance.context().getTimeOffset()) + poseShift;
 
-        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, at, weights, live), weights);
-        copy.mobStates = TrailCopies.mobStatesAt(form, at, live);
+        CopyRenderer.configure(copy, base.color, form, state, CopyAdapters.bakedAt(form, at, weights, live), weights);
+        copy.mobStates = CopyAdapters.mobStatesAt(form, at, live);
 
         /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
         if (form instanceof MobForm && hold != null)
@@ -204,7 +204,7 @@ public final class TrailLiveRenderer
 
             for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
             {
-                MobAnimationState animation = TrailCopies.mobStateAt(form, at + (entry.getKey() - split.formTime()), live);
+                MobAnimationState animation = CopyAdapters.mobStateAt(form, at + (entry.getKey() - split.formTime()), live);
 
                 if (animation != null)
                 {

@@ -28,8 +28,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -158,26 +158,26 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
 
-        return this.buildPose(resultSide == null ? null : TrailPhases.sourceOnly(resultSide));
+        return this.buildPose(resultSide == null ? null : CopyPhases.sourceOnly(resultSide));
     }
 
     /**
      * What the modifiers after a Trail add to the final pose: walked onto an empty pose at the current tick.
      */
-    public TrailLimbDeltas getResultPoseDeltas()
+    public CopyLimbDeltas getResultPoseDeltas()
     {
         Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
 
         if (resultSide == null)
         {
-            return TrailLimbDeltas.NONE;
+            return CopyLimbDeltas.NONE;
         }
 
         Pose pose = new Pose();
 
-        this.applyModifiersToPose(pose, TrailPhases.resultOnly(resultSide));
+        this.applyModifiersToPose(pose, CopyPhases.resultOnly(resultSide));
 
-        return TrailLimbDeltas.fromPose(pose);
+        return CopyLimbDeltas.fromPose(pose);
     }
 
     private Pose buildPose(Predicate<Modifier> accept)
@@ -543,7 +543,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
-        public TrailLimbDeltas getResultPoseDeltas()
+        public CopyLimbDeltas getResultPoseDeltas()
         {
             return ModelFormRenderer.this.getResultPoseDeltas();
         }

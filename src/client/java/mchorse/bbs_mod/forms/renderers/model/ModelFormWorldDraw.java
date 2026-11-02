@@ -18,7 +18,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -70,9 +70,9 @@ public final class ModelFormWorldDraw
         }
 
         /** What the modifiers after a Trail add to the final pose, at the current tick; the same for the original and every copy. */
-        default TrailLimbDeltas getResultPoseDeltas()
+        default CopyLimbDeltas getResultPoseDeltas()
         {
-            return TrailLimbDeltas.NONE;
+            return CopyLimbDeltas.NONE;
         }
 
         ModelFormDrawPipeline getDrawPipeline();
@@ -138,7 +138,7 @@ public final class ModelFormWorldDraw
                 }
             }
 
-            TrailLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
+            CopyLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
 
             if (limbs != null)
             {
@@ -148,7 +148,7 @@ public final class ModelFormWorldDraw
             }
 
             /* The modifiers after a Trail: on top of the final pose (solved or baked), identical in the original and the copies. */
-            TrailLimbDeltas result = this.host.getResultPoseDeltas();
+            CopyLimbDeltas result = this.host.getResultPoseDeltas();
 
             result.applyTo(model.model.getAllGroups());
             result.applyToBones(model.model.getAllBOBJBones());

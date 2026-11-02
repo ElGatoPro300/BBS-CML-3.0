@@ -5,7 +5,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -60,20 +60,20 @@ public class TrailPhasesCheck
         ShakeModifier last = shake(3F);
 
         /* Sides */
-        Set<Modifier> none = TrailPhases.resultSide(List.of(above, trail), trail);
-        Set<Modifier> one = TrailPhases.resultSide(List.of(above, trail, below), trail);
-        Set<Modifier> two = TrailPhases.resultSide(List.of(trail, below, last), trail);
+        Set<Modifier> none = CopyPhases.resultSide(List.of(above, trail), trail);
+        Set<Modifier> one = CopyPhases.resultSide(List.of(above, trail, below), trail);
+        Set<Modifier> two = CopyPhases.resultSide(List.of(trail, below, last), trail);
 
         check(none.isEmpty(), "a Trail at the end of the stack has nothing on its result side");
         check(one.size() == 1 && one.contains(below) && !one.contains(above), "only what comes after the Trail is on its result side");
         check(two.size() == 2 && two.contains(below) && two.contains(last), "every modifier after the Trail is on its result side");
-        check(TrailPhases.resultSide(List.of(above, below), trail).isEmpty(), "a Trail that is not in the list has no result side");
+        check(CopyPhases.resultSide(List.of(above, below), trail).isEmpty(), "a Trail that is not in the list has no result side");
 
         List<Modifier> nested = List.of(trail, below, other, last);
 
-        check(TrailPhases.resultSide(nested, trail).size() == 3 && TrailPhases.resultSide(nested, other).size() == 1, "each Trail of a nesting has its own result side");
-        check(TrailPhases.sourceOnly(one).test(above) && !TrailPhases.sourceOnly(one).test(below), "the source filter lets the modifiers above the Trail through");
-        check(!TrailPhases.resultOnly(one).test(above) && TrailPhases.resultOnly(one).test(below), "the result filter lets the modifiers below the Trail through");
+        check(CopyPhases.resultSide(nested, trail).size() == 3 && CopyPhases.resultSide(nested, other).size() == 1, "each Trail of a nesting has its own result side");
+        check(CopyPhases.sourceOnly(one).test(above) && !CopyPhases.sourceOnly(one).test(below), "the source filter lets the modifiers above the Trail through");
+        check(!CopyPhases.resultOnly(one).test(above) && CopyPhases.resultOnly(one).test(below), "the result filter lets the modifiers below the Trail through");
 
         /* The filter of the playback: each side applies only its own modifiers */
         /* A form reads the global settings when it is built */
@@ -88,8 +88,8 @@ public class TrailPhasesCheck
         form.modifiers.add(below);
 
         double all = offset(form, null);
-        double source = offset(form, TrailPhases.sourceOnly(one));
-        double result = offset(form, TrailPhases.resultOnly(one));
+        double source = offset(form, CopyPhases.sourceOnly(one));
+        double result = offset(form, CopyPhases.resultOnly(one));
         double nothing = offset(form, modifier -> false);
 
         check(all > 0D && nothing == 0D, "the shakes move the form and an empty filter moves nothing");

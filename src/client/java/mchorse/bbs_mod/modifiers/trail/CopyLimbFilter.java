@@ -26,22 +26,22 @@ import java.util.Set;
  * {@link #restore()} puts every touched transform back. Owner-level bones only
  * ({@code limb/<bone>}); other forms are not filtered.
  */
-public final class TrailLimbFilter
+public final class CopyLimbFilter
 {
-    private static final TrailLimbFilter NONE = new TrailLimbFilter(null, new HashMap<>(), new ArrayList<>());
+    private static final CopyLimbFilter NONE = new CopyLimbFilter(null, new HashMap<>(), new ArrayList<>());
 
     private final Pose pose;
     private final Map<String, float[]> previous;
     private final List<String> created;
 
-    private TrailLimbFilter(Pose pose, Map<String, float[]> previous, List<String> created)
+    private CopyLimbFilter(Pose pose, Map<String, float[]> previous, List<String> created)
     {
         this.pose = pose;
         this.previous = previous;
         this.created = created;
     }
 
-    public static TrailLimbFilter apply(
+    public static CopyLimbFilter apply(
         CopyGenerator generator,
         Form form,
         ModifierKeyframeContext context,
@@ -55,7 +55,7 @@ public final class TrailLimbFilter
         }
 
         Pose pose = model.pose.get();
-        TrailLimbFilter filter = new TrailLimbFilter(pose, new HashMap<>(), new ArrayList<>());
+        CopyLimbFilter filter = new CopyLimbFilter(pose, new HashMap<>(), new ArrayList<>());
 
         for (String bone : FormUtilsClient.getBones(form))
         {

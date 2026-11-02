@@ -202,7 +202,7 @@ public abstract class BaseFilmController
             double copyY = cy;
             double copyZ = cz;
 
-            ColorReplayView.during(places, () -> TrailFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
+            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
         }
 
         stack.push();

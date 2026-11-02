@@ -16,10 +16,10 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
-import mchorse.bbs_mod.modifiers.trail.TrailInstance;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
@@ -149,10 +149,10 @@ public class RuleTimeTrailCheck
             pose.get("head");
             this.form.modifierPlayback.set(ModifierKeyframeContext.FILM_REPLAY, this.maps, shows, this.context);
             this.form.modifierPlayback.setInstance(instance);
-            this.form.modifierPlayback.setPoseResultSide(TrailPhases.resultSide(this.ordered(), this.trail));
+            this.form.modifierPlayback.setPoseResultSide(CopyPhases.resultSide(this.ordered(), this.trail));
             ModifierPosePlayback.applyToPose(
                 pose, this.form, ModifierKeyframeContext.FILM_REPLAY, this.maps, shows, this.context,
-                TrailPhases.resultOnly(TrailPhases.resultSide(this.ordered(), this.trail))
+                CopyPhases.resultOnly(CopyPhases.resultSide(this.ordered(), this.trail))
             );
 
             return pose.get("head").translate.y;
@@ -169,10 +169,10 @@ public class RuleTimeTrailCheck
             this.form.modifierPlayback.setInstance(instance);
             ModifierPosePlayback.applyToPose(
                 pose, this.form, ModifierKeyframeContext.FILM_REPLAY, this.maps, shows, this.context,
-                TrailPhases.resultOnly(TrailPhases.resultSide(this.ordered(), this.trail))
+                CopyPhases.resultOnly(CopyPhases.resultSide(this.ordered(), this.trail))
             );
 
-            TrailLimbDeltas.Bone bone = TrailLimbDeltas.fromPose(pose).bones().get("head");
+            CopyLimbDeltas.Bone bone = CopyLimbDeltas.fromPose(pose).bones().get("head");
 
             return bone == null ? 0D : bone.translate(1);
         }
@@ -190,9 +190,9 @@ public class RuleTimeTrailCheck
         /* Following copies: the age is index * delay, the same every tick */
         for (double tick : new double[] {40D, 41D, 57D})
         {
-            List<TrailInstance> follow = TrailPlanner.plan(settings(3, 5D, 0D), host(id, false, TrailAxis.IDENTITY), tick);
+            List<CopyInstance> follow = TrailPlanner.plan(settings(3, 5D, 0D), host(id, false, TrailAxis.IDENTITY), tick);
 
-            for (TrailInstance instance : follow)
+            for (CopyInstance instance : follow)
             {
                 double age = instance.index() * 5D;
 
@@ -211,11 +211,11 @@ public class RuleTimeTrailCheck
         for (double[] row : frozenAges)
         {
             double tick = row[0];
-            List<TrailInstance> frozen = TrailPlanner.plan(settings(3, 5D, 10D), host(id, true, TrailAxis.IDENTITY), tick);
+            List<CopyInstance> frozen = TrailPlanner.plan(settings(3, 5D, 10D), host(id, true, TrailAxis.IDENTITY), tick);
 
             for (int k = 1; k <= 3; k++)
             {
-                TrailInstance instance = frozen.get(k);
+                CopyInstance instance = frozen.get(k);
 
                 check(instance.frozen(), "freeze, tick " + tick + ": the copy " + k + " is a stamp");
                 check(near(instance.context().getTimeOffset(), row[k]), "freeze, tick " + tick + ": the stamp " + k + " has the age " + row[k] + " (" + instance.context().getTimeOffset() + ")");
@@ -227,9 +227,9 @@ public class RuleTimeTrailCheck
         }
 
         /* A warped axis (twice the speed): the age is still the present minus the time the copy shows */
-        List<TrailInstance> warped = TrailPlanner.plan(settings(3, 5D, 0D), host(id, false, TrailAxis.scaled(2D)), 40D);
+        List<CopyInstance> warped = TrailPlanner.plan(settings(3, 5D, 0D), host(id, false, TrailAxis.scaled(2D)), 40D);
 
-        for (TrailInstance instance : warped)
+        for (CopyInstance instance : warped)
         {
             check(near(instance.context().getTimeOffset(), 40D - instance.time()), "warped axis: the age of the copy " + instance.index() + " is the present minus its time");
         }
@@ -242,13 +242,13 @@ public class RuleTimeTrailCheck
 
         TrailSettings outer = settings(2, 10D, 0D);
         TrailSettings inner = settings(2, 3D, 0D);
-        List<TrailInstance> outers = TrailPlanner.plan(outer, host(id, false, TrailAxis.IDENTITY), 60D);
+        List<CopyInstance> outers = TrailPlanner.plan(outer, host(id, false, TrailAxis.IDENTITY), 60D);
 
-        for (TrailInstance a : outers)
+        for (CopyInstance a : outers)
         {
-            List<TrailInstance> inners = TrailPlanner.plan(inner, host(id, false, TrailAxis.IDENTITY), 60D, a.context());
+            List<CopyInstance> inners = TrailPlanner.plan(inner, host(id, false, TrailAxis.IDENTITY), 60D, a.context());
 
-            for (TrailInstance b : inners)
+            for (CopyInstance b : inners)
             {
                 double age = a.index() * 10D + b.index() * 3D;
 
@@ -269,9 +269,9 @@ public class RuleTimeTrailCheck
         user.rule.condition.set("var.index > 0");
         user.rule.expression.set("var.copy.time + 16");
 
-        List<TrailInstance> copies = TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), now);
+        List<CopyInstance> copies = TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), now);
 
-        for (TrailInstance instance : copies)
+        for (CopyInstance instance : copies)
         {
             double expected = instance.index() == 0 ? now / 10D : (now - instance.index() * 4D + 16D) / 10D;
 
@@ -291,7 +291,7 @@ public class RuleTimeTrailCheck
         off.expression.set("0");
         user.variables.rules.addRule(off);
 
-        for (TrailInstance instance : copies)
+        for (CopyInstance instance : copies)
         {
             double expected = instance.index() == 0 ? 0D : (now - instance.index() * 4D + 16D) / 10D;
 
@@ -301,9 +301,9 @@ public class RuleTimeTrailCheck
         /* The same for Freeze stamps: keys from tick 16, 16 + age, and the original switched off by its own rule */
         user.rule.expression.set("16 + (var.tick - var.copy.time)");
 
-        List<TrailInstance> stamps = TrailPlanner.plan(settings(3, 5D, 10D), host(id, true, TrailAxis.IDENTITY), 47D);
+        List<CopyInstance> stamps = TrailPlanner.plan(settings(3, 5D, 10D), host(id, true, TrailAxis.IDENTITY), 47D);
 
-        for (TrailInstance instance : stamps)
+        for (CopyInstance instance : stamps)
         {
             double expected = instance.index() == 0 ? 0D : (16D + instance.context().getTimeOffset()) / 10D;
 
@@ -314,21 +314,21 @@ public class RuleTimeTrailCheck
         check(user.head(stamps.get(0).context(), 47D) != 0D, "freeze: without the rule that switches it off the original plays the overlay at the present tick");
 
         /* The life of a copy (TM6): the age of a stamp, the time since the start for a copy that follows, 0 for the original */
-        for (TrailInstance instance : copies)
+        for (CopyInstance instance : copies)
         {
             double life = instance.index() == 0 ? 0D : now - instance.index() * 4D;
 
             check(near(instance.context().getLife(), life), "life, following: the instance " + instance.index() + " has the life " + life);
         }
 
-        for (TrailInstance instance : TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), 6D))
+        for (CopyInstance instance : TrailPlanner.plan(following, host(id, false, TrailAxis.IDENTITY), 6D))
         {
             double life = instance.index() == 0 ? 0D : Math.max(0D, 6D - instance.index() * 4D);
 
             check(near(instance.context().getLife(), life), "life, following, early: the copy " + instance.index() + " has not been alive before the start (" + life + ")");
         }
 
-        for (TrailInstance instance : stamps)
+        for (CopyInstance instance : stamps)
         {
             check(near(instance.context().getLife(), instance.index() == 0 ? 0D : instance.context().getTimeOffset()), "life, freeze: the stamp " + instance.index() + " has its age as life");
         }
@@ -337,14 +337,14 @@ public class RuleTimeTrailCheck
         user.rule.expression.set("16 + var.copy.life");
         user.variables.rules.getAllTyped().get(1).enabled.set(true);
 
-        for (TrailInstance instance : stamps)
+        for (CopyInstance instance : stamps)
         {
             double expected = instance.index() == 0 ? 0D : (16D + instance.context().getTimeOffset()) / 10D;
 
             check(near(user.head(instance.context(), 47D), expected), "one rule, freeze: the instance " + instance.index() + " reads 16 + life");
         }
 
-        for (TrailInstance instance : copies)
+        for (CopyInstance instance : copies)
         {
             double expected = instance.index() == 0 ? 0D : (16D + now - instance.index() * 4D) / 10D;
 
@@ -352,8 +352,8 @@ public class RuleTimeTrailCheck
         }
 
         Setup innermost = new Setup();
-        TrailInstance outerCopy = outers.get(1);
-        TrailInstance innerOriginal = TrailPlanner.plan(inner, host(id, false, TrailAxis.IDENTITY), 60D, outerCopy.context()).get(0);
+        CopyInstance outerCopy = outers.get(1);
+        CopyInstance innerOriginal = TrailPlanner.plan(inner, host(id, false, TrailAxis.IDENTITY), 60D, outerCopy.context()).get(0);
 
         check(innerOriginal.context().getIndex() == 0 && near(innerOriginal.context().getTimeOffset(), 10D), "nested: var.index is the innermost index (0), the age already includes the outer copy (10)");
         check(near(innermost.head(innerOriginal.context(), 60D), 5D), "nested: a condition on var.index > 0 leaves the copy (1, 0) at the tick it was given (50 here)");

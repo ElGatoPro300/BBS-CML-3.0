@@ -15,9 +15,9 @@ import java.util.List;
  * original and the rest run from the newest to the oldest, so a renderer can
  * draw them from the end. Zero-UI.
  */
-public final class TrailNesting
+public final class CopyNesting
 {
-    private TrailNesting()
+    private CopyNesting()
     {
     }
 
@@ -36,7 +36,7 @@ public final class TrailNesting
         }
     }
 
-    public static List<TrailInstance> plan(List<Level> levels, double tick)
+    public static List<CopyInstance> plan(List<Level> levels, double tick)
     {
         if (levels.isEmpty())
         {
@@ -44,9 +44,9 @@ public final class TrailNesting
         }
 
         Level first = levels.get(0);
-        List<TrailInstance> instances = new ArrayList<>();
+        List<CopyInstance> instances = new ArrayList<>();
 
-        for (TrailInstance instance : first.planner().plan(tick, InstanceContext.ROOT))
+        for (CopyInstance instance : first.planner().plan(tick, InstanceContext.ROOT))
         {
             instances.add(withAges(instance, List.of(tick - instance.time())));
         }
@@ -54,11 +54,11 @@ public final class TrailNesting
         for (int i = 1; i < levels.size(); i++)
         {
             Level level = levels.get(i);
-            List<TrailInstance> next = new ArrayList<>();
+            List<CopyInstance> next = new ArrayList<>();
 
-            for (TrailInstance outer : instances)
+            for (CopyInstance outer : instances)
             {
-                for (TrailInstance inner : level.planner().plan(outer.time(), outer.context()))
+                for (CopyInstance inner : level.planner().plan(outer.time(), outer.context()))
                 {
                     next.add(compose(outer, inner));
                 }
@@ -83,7 +83,7 @@ public final class TrailNesting
         return window;
     }
 
-    private static TrailInstance compose(TrailInstance outer, TrailInstance inner)
+    private static CopyInstance compose(CopyInstance outer, CopyInstance inner)
     {
         List<Double> ages = new ArrayList<>(outer.ages());
 
@@ -92,7 +92,7 @@ public final class TrailNesting
         boolean frozen = inner.frozen() || outer.frozen();
         int anchor = inner.frozen() ? inner.anchor() : outer.anchor();
 
-        return new TrailInstance(
+        return new CopyInstance(
             0,
             frozen,
             inner.time(),
@@ -109,7 +109,7 @@ public final class TrailNesting
             inner.context(),
             ages,
             compose(outer.rotation(), inner.rotation()),
-            TrailLimbDeltas.compose(outer.limbs(), inner.limbs()),
+            CopyLimbDeltas.compose(outer.limbs(), inner.limbs()),
             outer.livePose() || inner.livePose(),
             (outer.livePose() ? outer.poseLag() : 0D) + (inner.livePose() ? inner.poseLag() : 0D),
             outer.localOffset().plus(inner.localOffset())
@@ -117,19 +117,19 @@ public final class TrailNesting
     }
 
     /** Angles add up; the pivot of the inner copy wins when it rotates, else the outer one stays. */
-    private static TrailRotation compose(TrailRotation outer, TrailRotation inner)
+    private static CopyRotation compose(CopyRotation outer, CopyRotation inner)
     {
-        TrailRotation pivot = inner.isRotated() || inner.hasPivot() ? inner : outer;
+        CopyRotation pivot = inner.isRotated() || inner.hasPivot() ? inner : outer;
 
-        return new TrailRotation(
+        return new CopyRotation(
             outer.x() + inner.x(), outer.y() + inner.y(), outer.z() + inner.z(),
             pivot.pivotX(), pivot.pivotY(), pivot.pivotZ()
         );
     }
 
-    private static TrailInstance withAges(TrailInstance instance, List<Double> ages)
+    private static CopyInstance withAges(CopyInstance instance, List<Double> ages)
     {
-        return new TrailInstance(
+        return new CopyInstance(
             instance.index(), instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
             instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
             instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), ages, instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
@@ -138,15 +138,15 @@ public final class TrailNesting
     }
 
     /** The original first, then the others from the newest to the oldest, indexed by position. */
-    private static List<TrailInstance> order(List<TrailInstance> instances, double tick)
+    private static List<CopyInstance> order(List<CopyInstance> instances, double tick)
     {
-        List<TrailInstance> sorted = new ArrayList<>(instances);
+        List<CopyInstance> sorted = new ArrayList<>(instances);
 
-        sorted.sort(Comparator.comparingDouble((TrailInstance instance) -> tick - instance.time()));
+        sorted.sort(Comparator.comparingDouble((CopyInstance instance) -> tick - instance.time()));
 
-        List<TrailInstance> result = new ArrayList<>(sorted.size());
+        List<CopyInstance> result = new ArrayList<>(sorted.size());
 
-        for (TrailInstance instance : sorted)
+        for (CopyInstance instance : sorted)
         {
             if (isOriginal(instance))
             {
@@ -154,7 +154,7 @@ public final class TrailNesting
             }
         }
 
-        for (TrailInstance instance : sorted)
+        for (CopyInstance instance : sorted)
         {
             if (!isOriginal(instance))
             {
@@ -162,13 +162,13 @@ public final class TrailNesting
             }
         }
 
-        List<TrailInstance> indexed = new ArrayList<>(result.size());
+        List<CopyInstance> indexed = new ArrayList<>(result.size());
 
         for (int i = 0; i < result.size(); i++)
         {
-            TrailInstance instance = result.get(i);
+            CopyInstance instance = result.get(i);
 
-            indexed.add(new TrailInstance(
+            indexed.add(new CopyInstance(
                 i, instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
                 instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
                 instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), instance.ages(), instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
@@ -180,7 +180,7 @@ public final class TrailNesting
     }
 
     /** Every Trail of the nesting is at its own index 0. */
-    private static boolean isOriginal(TrailInstance instance)
+    private static boolean isOriginal(CopyInstance instance)
     {
         for (int index : instance.context().getPath())
         {

@@ -28,9 +28,9 @@ import java.util.Set;
  * forms): finding the Trail, cloning a render context, and shifting the
  * modifier frames of a form in time for the draw of a copy.
  */
-public final class TrailCopies
+public final class CopyAdapters
 {
-    private TrailCopies()
+    private CopyAdapters()
     {
     }
 
@@ -91,7 +91,7 @@ public final class TrailCopies
      *
      * @param allowDistance whether a path exists (false: Distance spacing falls back to Time)
      */
-    public static List<TrailNesting.Level> levels(
+    public static List<CopyNesting.Level> levels(
         List<CopyGenerator> generators,
         List<Modifier> ordered,
         ModifierKeyframeContext context,
@@ -106,7 +106,7 @@ public final class TrailCopies
     }
 
     /** The same, with the size of the form and the offset objects the adapter knows. */
-    public static List<TrailNesting.Level> levels(
+    public static List<CopyNesting.Level> levels(
         List<CopyGenerator> generators,
         List<Modifier> ordered,
         ModifierKeyframeContext context,
@@ -117,7 +117,7 @@ public final class TrailCopies
         CopyEnvironment environment
     )
     {
-        List<TrailNesting.Level> levels = new ArrayList<>();
+        List<CopyNesting.Level> levels = new ArrayList<>();
 
         for (CopyGenerator generator : generators)
         {
@@ -168,7 +168,7 @@ public final class TrailCopies
     /** The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form. */
     public static void setResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
     {
-        applyResultSide(root, TrailPhases.resultSide(ordered, generator.modifier()), true);
+        applyResultSide(root, CopyPhases.resultSide(ordered, generator.modifier()), true);
     }
 
     /**
@@ -177,7 +177,7 @@ public final class TrailCopies
      */
     public static void armPoseResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
     {
-        applyResultSide(root, TrailPhases.resultSide(ordered, generator.modifier()), false);
+        applyResultSide(root, CopyPhases.resultSide(ordered, generator.modifier()), false);
     }
 
     private static void applyResultSide(Form form, Set<Modifier> resultSide, boolean group)

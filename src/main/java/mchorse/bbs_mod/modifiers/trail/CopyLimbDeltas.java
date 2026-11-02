@@ -21,9 +21,9 @@ import java.util.Map;
  * (added), rotation in degrees (added) and scale (multiplied) on top of the
  * bone\'s own pose. Sparse: only bones a rule targets are present. Immutable.
  */
-public final class TrailLimbDeltas
+public final class CopyLimbDeltas
 {
-    public static final TrailLimbDeltas NONE = new TrailLimbDeltas(Map.of());
+    public static final CopyLimbDeltas NONE = new CopyLimbDeltas(Map.of());
 
     /** Translation, rotation and scale of one bone: index = kind * 3 + axis. */
     public record Bone(double[] values)
@@ -66,7 +66,7 @@ public final class TrailLimbDeltas
 
     private final Map<String, Bone> bones;
 
-    private TrailLimbDeltas(Map<String, Bone> bones)
+    private CopyLimbDeltas(Map<String, Bone> bones)
     {
         this.bones = bones;
     }
@@ -88,7 +88,7 @@ public final class TrailLimbDeltas
      * are walked onto an empty pose and applied to the final pose of the original and every copy
      * with this.
      */
-    public static TrailLimbDeltas fromPose(Pose pose)
+    public static CopyLimbDeltas fromPose(Pose pose)
     {
         if (pose == null || pose.transforms.isEmpty())
         {
@@ -116,7 +116,7 @@ public final class TrailLimbDeltas
             }
         }
 
-        return bones.isEmpty() ? NONE : new TrailLimbDeltas(bones);
+        return bones.isEmpty() ? NONE : new CopyLimbDeltas(bones);
     }
 
     /**
@@ -124,7 +124,7 @@ public final class TrailLimbDeltas
      *
      * @param values receives the final value of every variable read, by id (may be {@code null})
      */
-    public static TrailLimbDeltas read(ModifierOverrides overrides, String generator, Map<String, Double> values)
+    public static CopyLimbDeltas read(ModifierOverrides overrides, String generator, Map<String, Double> values)
     {
         if (overrides == null)
         {
@@ -155,7 +155,7 @@ public final class TrailLimbDeltas
 
         bones.values().removeIf(Bone::isIdentity);
 
-        return bones.isEmpty() ? NONE : new TrailLimbDeltas(bones);
+        return bones.isEmpty() ? NONE : new CopyLimbDeltas(bones);
     }
 
     /**
@@ -218,7 +218,7 @@ public final class TrailLimbDeltas
     }
 
     /** Nested Trails: translations and rotations of the same bone add, scales multiply. */
-    public static TrailLimbDeltas compose(TrailLimbDeltas outer, TrailLimbDeltas inner)
+    public static CopyLimbDeltas compose(CopyLimbDeltas outer, CopyLimbDeltas inner)
     {
         if (outer.isEmpty())
         {
@@ -254,6 +254,6 @@ public final class TrailLimbDeltas
             }
         }
 
-        return new TrailLimbDeltas(bones);
+        return new CopyLimbDeltas(bones);
     }
 }
