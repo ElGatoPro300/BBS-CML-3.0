@@ -7,17 +7,21 @@ import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
@@ -41,6 +45,8 @@ import org.lwjgl.opengl.GL30;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.Consumer;
 
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
@@ -68,6 +74,15 @@ public final class ImmediateDraw
     /** Keeps the layer textures and transforms while applying scoped pipeline state. */
     public static void draw(MeshData buffer, RenderType layer, boolean doubleSided, RenderPipeline pipeline)
     {
+        if (BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen()
+            && !StencilFormFramebuffer.isPickPassActive() && !doubleSided && pipeline == layer.pipeline()
+            && pipeline.getLocation().getNamespace().equals("minecraft"))
+        {
+            /* Iris configures PBR resources and render targets through the native pass, not just its program. */
+            drawVanillaLayer(buffer, layer);
+
+            return;
+        }
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
         float offsetFactor = GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR);
@@ -119,6 +134,27 @@ public final class ImmediateDraw
             else
             {
                 GlStateManager._disablePolygonOffset();
+            }
+        }
+    }
+
+    private static void drawVanillaLayer(MeshData buffer, RenderType layer)
+    {
+        try (buffer; RenderPassState state = new RenderPassState())
+        {
+            PreparedRenderType prepared = layer.prepare();
+            MeshData.DrawState parameters = buffer.drawState();
+            RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(parameters.primitiveTopology());
+            GpuBuffer indexBuffer = indices.getBuffer(parameters.indexCount());
+            RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+
+            try (GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> "bbs:vanilla_layer", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer());
+                 RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                     () -> "BBS vanilla layer", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+            {
+                RenderSystem.bindDefaultUniforms(pass);
+                prepared.drawFromBuffer(new StagedVertexBuffer.ExecuteInfo(vertices, indexBuffer, indices.type(),
+                    0, 0, parameters.indexCount(), parameters.primitiveTopology()), pass);
             }
         }
     }
