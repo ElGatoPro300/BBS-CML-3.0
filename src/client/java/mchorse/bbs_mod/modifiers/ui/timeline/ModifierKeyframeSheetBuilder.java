@@ -666,7 +666,7 @@ public final class ModifierKeyframeSheetBuilder
             ),
             color
         );
-        UIKeyframeSheet scopeReplay = createFloatSheet(
+        UIKeyframeSheet scopeReplay = !type.supportsScope(ModifierScope.REPLAY) ? null : createFloatSheet(
             maps,
             ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(

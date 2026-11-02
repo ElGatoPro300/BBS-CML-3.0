@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.trail;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 
 import java.util.List;
 
@@ -17,11 +18,14 @@ public interface CopyGenerator
     /** The modifier of the stack this generator is. */
     Modifier modifier();
 
-    /** Scope Form: the copies also draw the body parts of the form. */
-    boolean copiesBodyParts();
+    /** Scope Form: the copies also draw the body parts of the form (read at a tick: a generator may key it). */
+    boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);
 
     /** The modifiers after the generator evaluate at the time of the copy instead of the current tick. */
-    boolean laterUsesCopyTime();
+    boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);
+
+    /** The scope the generator works in at a tick: the stored one, or the one its keyed scope weights give. */
+    ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);
 
     /**
      * @param ordered the modifiers in evaluation order

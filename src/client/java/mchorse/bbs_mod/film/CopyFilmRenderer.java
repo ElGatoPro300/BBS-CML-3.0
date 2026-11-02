@@ -214,7 +214,7 @@ public final class CopyFilmRenderer
         float poseT = (float) instance.poseTime(lead);
         int whole = (int) Math.floor(poseT);
 
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
         replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));

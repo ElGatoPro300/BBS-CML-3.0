@@ -141,6 +141,19 @@ public final class ModifierParamResolver
         return ModifierKeyframeResolver.resolveLink(context, maps, path(maps, instanceId, paramId), tick, stored);
     }
 
+    /** The text of a parameter at the tick: the key before it, or the stored one; rules do not reach it. */
+    public static String resolveString(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String paramId,
+        float tick,
+        String stored
+    )
+    {
+        return ModifierKeyframeResolver.resolveString(context, maps, path(maps, instanceId, paramId), tick, stored);
+    }
+
     /** The text of a parameter as a change between the keys around the tick (see ModifierKeyframeResolver#resolveStringBlend); rules do not reach it. */
     public static ModifierKeyframeResolver.StringBlend resolveStringBlend(
         ModifierKeyframeContext context,

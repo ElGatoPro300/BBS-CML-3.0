@@ -46,6 +46,27 @@ public final class ArrayObjectOffset
         );
     }
 
+    /**
+     * The transform between two others: translation and scale mix straight, the rotation takes the short way round.
+     * A missing object is the identity, so a change to or from none moves the step towards or away from nothing.
+     *
+     * @param mix 0 for {@code a}, 1 for {@code b}
+     */
+    public static ArrayTransform blend(ArrayTransform a, ArrayTransform b, double mix)
+    {
+        Quaterniond from = new Quaterniond().rotationXYZ(Math.toRadians(a.rx()), Math.toRadians(a.ry()), Math.toRadians(a.rz()));
+        Quaterniond to = new Quaterniond().rotationXYZ(Math.toRadians(b.rx()), Math.toRadians(b.ry()), Math.toRadians(b.rz()));
+        Vector3d turn = new Vector3d();
+
+        from.slerp(to, mix).getEulerAnglesXYZ(turn);
+
+        return new ArrayTransform(
+            a.tx() + (b.tx() - a.tx()) * mix, a.ty() + (b.ty() - a.ty()) * mix, a.tz() + (b.tz() - a.tz()) * mix,
+            Math.toDegrees(turn.x), Math.toDegrees(turn.y), Math.toDegrees(turn.z),
+            a.sx() + (b.sx() - a.sx()) * mix, a.sy() + (b.sy() - a.sy()) * mix, a.sz() + (b.sz() - a.sz()) * mix
+        );
+    }
+
     /** From the space of the replay to the world: the same frame the film draws the form in. */
     public static Matrix4d frame(Place place)
     {

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
@@ -257,15 +258,21 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
     }
 
     @Override
-    public boolean copiesBodyParts()
+    public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return this.propagate.get();
     }
 
     @Override
-    public boolean laterUsesCopyTime()
+    public boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return this.laterUseCopyTime.get();
+    }
+
+    @Override
+    public ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.targetFilter.getScope();
     }
 
     @Override

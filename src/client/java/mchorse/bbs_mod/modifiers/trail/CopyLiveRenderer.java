@@ -180,7 +180,7 @@ public final class CopyLiveRenderer
         float poseShift
     )
     {
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock, ModifierKeyframeContext.FORM_DEFAULTS, null);
         CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
         CopyAdapters.setModifierTicks(form, ticks, instance.context());
         CopyAdapters.setResultSide(form, generator, ordered);

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 
 import java.util.ArrayList;
@@ -45,6 +47,19 @@ public final class CopyTiming
      */
     public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<? extends CopyGenerator> trails, CopyInstance instance, double now)
     {
+        return modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FORM_DEFAULTS, null);
+    }
+
+    /** The same, with the keys the options of the generators are read from. */
+    public static Map<Modifier, Float> modifierTicks(
+        List<Modifier> ordered,
+        List<? extends CopyGenerator> trails,
+        CopyInstance instance,
+        double now,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps
+    )
+    {
         Map<Modifier, Float> ticks = new IdentityHashMap<>();
         List<Double> ages = instance.ages().isEmpty() ? List.of(now - instance.time()) : instance.ages();
         double total = 0D;
@@ -73,7 +88,7 @@ public final class CopyTiming
             {
                 before |= p < positions[k];
 
-                if (p < positions[k] ? !live : trails.get(k).laterUsesCopyTime())
+                if (p < positions[k] ? !live : trails.get(k).laterUsesCopyTime(context, maps, (float) now))
                 {
                     shift += ages.get(k);
                 }

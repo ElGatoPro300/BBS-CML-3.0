@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.resources.Link;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -42,10 +43,11 @@ public class ArrayModifierType implements IModifierType
     @Override
     public List<String> getAnimatableParams()
     {
-        return List.of(
-            "delay", "min_opacity", "fade_in", "reverse_opacity", "length",
-            "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "envelope", "enabled"
-        );
+        List<String> ids = new ArrayList<>(this.getDopeTrackParams());
+
+        ids.add("enabled");
+
+        return ids;
     }
 
     @Override
@@ -53,13 +55,21 @@ public class ArrayModifierType implements IModifierType
     {
         /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
         return List.of(
-            "delay", "min_opacity", "fade_in", "reverse_opacity", "length",
-            "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "envelope"
+            "fit_type", "count", "length", "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "offset_space",
+            "object_replay", "object_mode", "object_member", "delay", "delay_position", "later_use_copy_time",
+            "min_opacity", "reverse_opacity", "fade_in", "shadows", "propagate", "envelope"
         );
     }
 
     @Override
     public boolean supportsEnvelope()
+    {
+        return true;
+    }
+
+    /** The form and the limbs each get a keyed weight, so the scope can change over the film (as the Shake's does). */
+    @Override
+    public boolean supportsKeyedScopeWeights()
     {
         return true;
     }

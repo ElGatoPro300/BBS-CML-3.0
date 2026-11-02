@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.array.ArrayTransform;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 
 import java.util.function.DoubleFunction;
@@ -26,7 +28,10 @@ public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectO
     @FunctionalInterface
     public interface ObjectOffsets
     {
-        /** @return the object over time, or {@code null} when the generator has none */
-        DoubleFunction<ArrayTransform> of(Modifier generator);
+        /**
+         * @param context the keys the options of the generator are read from, with the tick they are read at
+         * @return the object over time, or {@code null} when the generator has none
+         */
+        DoubleFunction<ArrayTransform> of(Modifier generator, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);
     }
 }

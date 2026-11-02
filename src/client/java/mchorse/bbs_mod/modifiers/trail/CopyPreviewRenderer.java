@@ -96,7 +96,7 @@ public final class CopyPreviewRenderer
         double offset = now - instance.time();
         /* A copy that is the form as it is now with its pose behind (an Array) runs its frames and its clock that far behind; a stamp keeps its age */
         double lag = instance.livePose() && !instance.frozen() ? instance.poseLag() : offset;
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FORM_DEFAULTS, null);
         CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, lag, now, ticks, instance.context());
 
         CopyAdapters.setModifierTicks(form, ticks, instance.context());

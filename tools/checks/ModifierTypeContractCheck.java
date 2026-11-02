@@ -86,8 +86,9 @@ public class ModifierTypeContractCheck
 
             for (String id : animatable)
             {
-                /* A link (an image) is keyed but no rule or formula can write it, so it is not a variable */
-                if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink)
+                /* A link (an image) or a text (the replay a mask follows) is keyed but no rule or formula can write it, so it is not a variable */
+                if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink
+                    || modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueString)
                 {
                     continue;
                 }

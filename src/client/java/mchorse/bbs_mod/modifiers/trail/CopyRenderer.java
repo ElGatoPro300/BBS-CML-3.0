@@ -39,11 +39,13 @@ public final class CopyRenderer
     }
 
     /** The draw state of a copy as the Trail planned it. */
-    public static InstanceDrawState stateOf(CopyGenerator generator, CopyInstance instance)
+    public static InstanceDrawState stateOf(
+        CopyGenerator generator, CopyInstance instance, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick
+    )
     {
         InstanceDrawState state = InstanceDrawState.of(instance);
 
-        if (CopyAdapters.skipsBodyParts(generator))
+        if (CopyAdapters.skipsBodyParts(generator, context, maps, tick))
         {
             state.hideBodyParts();
         }
@@ -71,7 +73,7 @@ public final class CopyRenderer
         double now
     )
     {
-        InstanceDrawState state = stateOf(generator, instance);
+        InstanceDrawState state = stateOf(generator, instance, context, maps, (float) now);
         int from = -1;
 
         for (int i = 0; i < ordered.size(); i++)
@@ -99,7 +101,7 @@ public final class CopyRenderer
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
                 ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
-                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now);
+                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps);
             }
 
             /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */

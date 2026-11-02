@@ -1,4 +1,10 @@
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.array.ArrayHost;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
@@ -302,7 +308,7 @@ public class ArrayModifierCheck
         check(new HashSet<>(type.getAnimatableParams()).containsAll(type.getDopeTrackParams()), "every child row is animatable");
         check(modifier.getInstanceCount() == 5, "a new Array has 5 instances");
 
-        modifier.fitType.set(1);
+        modifier.fitType.set(1F);
 
         check(modifier.getInstanceCount() == 1, "a fit to length has no count without a host");
 
@@ -336,11 +342,11 @@ public class ArrayModifierCheck
         check(near(level.window(), 8D), "the window reaches back as far as the lag of the last copy (" + level.window() + ")");
         check(carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "an Array with copies draws");
 
-        carried.count.set(1);
+        carried.count.set(1F);
 
         check(!carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "an Array of one instance draws nothing");
 
-        carried.count.set(5);
+        carried.count.set(5F);
         carried.enabled.set(false);
 
         check(!carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "a disabled Array draws nothing");
@@ -348,12 +354,12 @@ public class ArrayModifierCheck
         /* Saved and loaded: every stored value comes back, an Array saved by default loads by default */
         ArrayModifier saved = new ArrayModifier();
 
-        saved.fitType.set(1);
-        saved.count.set(12);
+        saved.fitType.set(1F);
+        saved.count.set(12F);
         saved.length.set(7.5F);
         saved.relativeX.set(-2F);
         saved.constantZ.set(0.25F);
-        saved.offsetSpace.set(1);
+        saved.offsetSpace.set(1F);
         saved.delay.set(3F);
         saved.delayPosition.set(true);
         saved.minOpacity.set(0.4F);
@@ -363,7 +369,7 @@ public class ArrayModifierCheck
         saved.propagate.set(false);
         saved.laterUseCopyTime.set(true);
         saved.objectReplay.set("replay-uid");
-        saved.objectMode.set(1);
+        saved.objectMode.set(1F);
         saved.objectMember.set("1/arm");
 
         ArrayModifier loaded = new ArrayModifier();
@@ -422,6 +428,45 @@ public class ArrayModifierCheck
 
         check(near(staircase.get(3).localOffset().x(), 6D) && near(staircase.get(3).localOffset().y(), 3D) && near(staircase.get(3).localOffset().z(), 9D), "an offset object steps every copy");
         check(near(new ArrayModifier().objectReplay.get().length(), 0D), "a new Array has no offset object");
+
+        /* Everything is keyable: the options are read at the tick from the keys of the film */
+        ArrayModifier keyed = new ArrayModifier();
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("keys");
+        ModifierKeyframeBank bank = maps.getActiveBank(keyed.instanceId.get());
+
+        keyed.count.set(5F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "count"), KeyframeFactories.FLOAT)).insert(0F, 3F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "fit_type"), KeyframeFactories.FLOAT)).insert(0F, 0F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "offset_space"), KeyframeFactories.FLOAT)).insert(0F, 1F);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "delay_position"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "shadows"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "propagate"), KeyframeFactories.BOOLEAN)).insert(0F, false);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "later_use_copy_time"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+
+        ArraySettings atZero = keyed.settings(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
+
+        check(atZero.count() == 3 && atZero.fitType() == ArrayFitType.FIXED_COUNT, "the count is read from its keys, not the stored one");
+        check(atZero.space() == ArraySpace.WORLD && atZero.delayPosition() && atZero.shadows(), "the space and the toggles are read from their keys");
+        check(!keyed.copiesBodyParts(ModifierKeyframeContext.FILM_REPLAY, maps, 0F) && keyed.laterUsesCopyTime(ModifierKeyframeContext.FILM_REPLAY, maps, 0F), "the options the adapters read come from their keys");
+        check(keyed.copiesBodyParts(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F) && !keyed.laterUsesCopyTime(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F), "without keys the stored options are used");
+
+        /* The keyed text of the object: the replay at the tick, not the stored one */
+        ((KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "object_replay"), KeyframeFactories.STRING)).insert(0F, "uid-b");
+        keyed.objectReplay.set("uid-a");
+
+        check("uid-b".equals(ModifierParamResolver.resolveString(ModifierKeyframeContext.FILM_REPLAY, maps, keyed.instanceId.get(), "object_replay", 0F, keyed.objectReplay.get())), "the object replay is read from its keys");
+        check("uid-a".equals(ModifierParamResolver.resolveString(ModifierKeyframeContext.FORM_DEFAULTS, null, keyed.instanceId.get(), "object_replay", 0F, keyed.objectReplay.get())), "without keys the stored replay is used");
+
+        /* The scope changes over the film with its keyed weights, like the Shake's */
+        keyed.targetFilter.scope.set(ModifierScope.FORM.id);
+
+        check(keyed.scope(ModifierKeyframeContext.FILM_REPLAY, maps, 5F) == ModifierScope.FORM, "no scope keys: the stored scope");
+
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeFormPath(keyed.instanceId.get(), bank), KeyframeFactories.FLOAT)).insert(0F, 0F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeLimbPath(keyed.instanceId.get(), bank), KeyframeFactories.FLOAT)).insert(0F, 1F);
+
+        check(keyed.scope(ModifierKeyframeContext.FILM_REPLAY, maps, 5F) == ModifierScope.LIMB, "keyed scope weights switch the Array to the Limbs scope");
+        check(new ArrayModifierType().supportsKeyedScopeWeights(), "the Array keys its scope like the Shake");
 
         /* Registered with the other types */
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);

@@ -266,3 +266,25 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 - **Scroll of the bone list:** choosing a bone made the panel build the section again, which listed the bones again and scrolled to the row. `UIMemberSelector#set` now does nothing when the form and the chosen path are the ones already shown.
 - **Mob limbs with no step:** the matrices of a mob's bones are recorded while the model is drawn (`MobPoseRenderContext#afterRotate`), and a part that is hidden is not drawn, so the saddle and the bridle of a camel without them had no matrix and the Array fell back to no object. While matrices are being collected (nothing is drawn then) `prepare` now shows the skeleton parts, and `exit` puts their visibility back. **This is the diagnosis from reading the code; it has not been run.**
 - **Replay picker:** with no replay chosen (or a missing one) the row shows the replay icon in the place of the preview.
+
+### Follow-up: every option of the Array is keyable (after AR9)
+
+- **What is keyable now:** besides the numbers it already had, the **fit type, the count, the offset space, the object mode** (numbers: they are float values so a key can hold them and are rounded when read), **delay the position, shadows, include body parts, later modifiers use the copy time** (toggles), **the offset replay and the offset limb** (texts, read as the key before the tick) and the **scope**, which the type now keys with the weights of the Form and of the Limbs like the Shake does (`supportsKeyedScopeWeights`). The per-limb checks of the Limbs scope were already keyed.
+- **Read at the tick:** `ArrayModifier#settings` reads every option from the keys (`ModifierParamResolver`); `CopyGenerator` options the adapters read (`copiesBodyParts`, `laterUsesCopyTime`, and the new `scope`) take the keys and the tick, and `CopyLimbFilter`, `CopyAdapters#skipsBodyParts`, `CopyRenderer#stateOf` and `CopyTiming#modifierTicks` pass them (the Trail returns its stored values, unchanged). `CopyEnvironment.ObjectOffsets` is asked with the keys and the tick, and `FilmObjectOffsets` reads the replay, the limb and the mode through them.
+- **Scope at a tick:** the one whose keyed weight is on while the other is off (the rule the panel already used to show it); no keys, or both on, keep the stored scope.
+- **Panel:** every control writes a key at the playhead on a film (the timeline sink) and stores outside one; the picker and the limb selector write and read their texts the same way. The timeline gets a row for each option (`ArrayModifierClientDescriptor` labels).
+- **Rules:** the new options are declared variables (`fit_type`, `offset_space` and `object_mode` as enums, the toggles as booleans), so a Variables rule can drive them; the option labels reuse the words of the buttons (6 keys copied into the 22 languages). `count` is the context variable of every generator, so it is not declared twice. A text (the replay, the limb) is keyed but not a variable.
+- **Contract check:** keyed texts are skipped like links (no rule writes a replay), which also removes the old `color_mask` failure: **the contract check now passes completely.**
+- **Left unkeyed:** the **fade curve** (an interpolation with arguments; the Trail only keys it as a curve over the copies, not over time) and the size cap, which is a setting.
+- **Checks:** `ArrayModifierCheck` covers the keys of the count, fit type, space, toggles and texts, the scope switching with its weights, and the unchanged stored values without keys; all sixteen checks and the contract check pass; `compileClientJava` compiles. The panel and the timeline rows are compile-verified only.
+- **Not verified:** whether the timeline shows and edits the new rows (text rows and the scope keys) as comfortably as the existing ones.
+
+### Follow-up: timeline tracks of the Array (after AR9)
+
+- **No "scope · replay" weight track** for a type without the Replay scope: `ModifierKeyframeSheetBuilder` only builds it when the type supports that scope (the Array, and also the Glint, had it with no meaning).
+- **Reverted at the author's request:** the mode button for the option tracks and the replay picker for the replay track were taken out again (`ModifierEnumTracks` and the changes of the float and string keyframe editors); those tracks keep the plain trackpad and the text box. Only the removal of the replay-scope track stays.
+- **Compile-verified only;** the Array and contract checks pass.
+
+### Follow-up: the limb track shows the tree (after AR9)
+
+- The keyframe editor of the `object_member` track now shows `UIMemberSelector` (the tree of forms and bones, one row chosen) and **under it the text box with the path**, which stays and follows the row chosen, so a limb of a form that is not the one shown can still be read. The tree is of the form of the replay the Array points to at that key: the `object_replay` key that holds at the tick, or the stored replay when it has none. A row chosen writes the key; typing in the box writes it too. Found when first drawn (the editor is not in the tree when it is built). Compile-verified only.

@@ -49,7 +49,7 @@ public final class CopyLimbFilter
         float tick
     )
     {
-        if (generator.modifier().targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm model))
+        if (generator.scope(context, maps, tick) != ModifierScope.LIMB || !(form instanceof ModelForm model))
         {
             return NONE;
         }
@@ -94,7 +94,7 @@ public final class CopyLimbFilter
         float tick
     )
     {
-        if (generator.modifier().targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
+        if (generator.scope(context, maps, tick) != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
         {
             return null;
         }

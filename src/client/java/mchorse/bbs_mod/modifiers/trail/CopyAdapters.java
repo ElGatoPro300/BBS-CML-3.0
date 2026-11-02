@@ -145,9 +145,9 @@ public final class CopyAdapters
     }
 
     /** Scope Form without "propagate": the copies leave the body parts out. */
-    public static boolean skipsBodyParts(CopyGenerator generator)
+    public static boolean skipsBodyParts(CopyGenerator generator, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return generator.modifier().targetFilter.getScope() == ModifierScope.FORM && !generator.copiesBodyParts();
+        return generator.scope(context, maps, tick) == ModifierScope.FORM && !generator.copiesBodyParts(context, maps, tick);
     }
 
     /** Evaluates the modifiers of the whole tree at the given ticks and for the copy's instance while it draws; frames reset on the next set. */

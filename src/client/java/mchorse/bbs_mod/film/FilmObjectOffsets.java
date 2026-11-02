@@ -11,6 +11,8 @@ import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayObjectMode;
 import mchorse.bbs_mod.modifiers.array.ArrayObjectOffset;
 import mchorse.bbs_mod.modifiers.array.ArrayTransform;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 
 import org.joml.Matrix4d;
@@ -44,24 +46,47 @@ public final class FilmObjectOffsets
             return null;
         }
 
-        return (generator) ->
+        return (generator, context, maps, tick) ->
         {
             if (!(generator instanceof ArrayModifier array))
             {
                 return null;
             }
 
-            return object(carrier, carrierEntity, entities, transition, replays, array);
+            String id = array.instanceId.get();
+            ModifierKeyframeResolver.StringBlend replay = ModifierParamResolver.resolveStringBlend(context, maps, id, "object_replay", tick, array.objectReplay.get());
+            String member = ModifierParamResolver.resolveString(context, maps, id, "object_member", tick, array.objectMember.get());
+            ArrayObjectMode mode = ArrayObjectMode.fromIndex(ModifierParamResolver.resolveEnum(
+                context, maps, maps == null ? null : maps.getEvaluationOverrides(), id, "object_mode", tick, Math.round(array.objectMode.get()), ArrayObjectMode.OPTIONS.size()
+            ));
+
+            DoubleFunction<ArrayTransform> from = object(carrier, carrierEntity, entities, transition, replays, replay.from(), member, mode);
+
+            if (replay.mix() <= 0F || replay.from().equals(replay.to()))
+            {
+                return from;
+            }
+
+            DoubleFunction<ArrayTransform> to = object(carrier, carrierEntity, entities, transition, replays, replay.to(), member, mode);
+
+            if (from == null && to == null)
+            {
+                return null;
+            }
+
+            /* The replay changes between two keys: the step moves from the object of one to the object of the other (no object counts as no step) */
+            double mix = replay.mix();
+
+            return (time) -> ArrayObjectOffset.blend(
+                from == null ? ArrayTransform.IDENTITY : from.apply(time), to == null ? ArrayTransform.IDENTITY : to.apply(time), mix
+            );
         };
     }
 
     private static DoubleFunction<ArrayTransform> object(
-        Replay carrier, IEntity carrierEntity, IntObjectMap<IEntity> entities, float transition, Replays replays, ArrayModifier array
+        Replay carrier, IEntity carrierEntity, IntObjectMap<IEntity> entities, float transition, Replays replays, String uid, String member, ArrayObjectMode mode
     )
     {
-        String uid = array.objectReplay.get();
-        String member = array.objectMember.get();
-
         if (uid.isEmpty())
         {
             return null;
@@ -76,7 +101,7 @@ public final class FilmObjectOffsets
                 continue;
             }
 
-            if (ArrayObjectMode.fromIndex(array.objectMode.get()) == ArrayObjectMode.MEMBERS && !member.isEmpty())
+            if (mode == ArrayObjectMode.MEMBERS && !member.isEmpty())
             {
                 /* A limb is read as the film draws it now: the same transform for every time, found once */
                 ArrayTransform[] limb = new ArrayTransform[1];

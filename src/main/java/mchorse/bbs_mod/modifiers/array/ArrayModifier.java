@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.modifiers.array;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
@@ -18,7 +19,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
-import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
@@ -37,10 +37,10 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
 {
     private static final float LIMIT = 1000000F;
 
-    /** {@link ArrayFitType} index. Not keyed. */
-    public final ValueInt fitType = new ValueInt("fit_type", 0, 0, 1);
-    /** Copies of a fixed count, the original included. Not keyed (an integer channel); a rule can set it. */
-    public final ValueInt count = new ValueInt("count", 5, 1, Integer.MAX_VALUE);
+    /** {@link ArrayFitType} index. A float so a key can hold it (the keyed values are read as floats). */
+    public final ValueFloat fitType = new ValueFloat("fit_type", 0F, 0F, 1F);
+    /** Copies of a fixed count, the original included. A float for its keys; it is rounded when it is read. */
+    public final ValueFloat count = new ValueFloat("count", 5F, 1F, (float) Integer.MAX_VALUE);
     /** Length in blocks a fit to length fills. */
     public final ValueFloat length = new ValueFloat("length", 5F, 0F, LIMIT);
     public final ValueFloat relativeX = new ValueFloat("relative_x", 1F, -LIMIT, LIMIT);
@@ -49,13 +49,13 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueFloat constantX = new ValueFloat("constant_x", 0F, -LIMIT, LIMIT);
     public final ValueFloat constantY = new ValueFloat("constant_y", 0F, -LIMIT, LIMIT);
     public final ValueFloat constantZ = new ValueFloat("constant_z", 0F, -LIMIT, LIMIT);
-    /** {@link ArraySpace} index of the translation of the step. Not keyed. */
-    public final ValueInt offsetSpace = new ValueInt("offset_space", 0, 0, 1);
-    /** Uid of the replay of the film whose position and turn, relative to this one, are part of the step (empty: none). Not keyed. */
+    /** {@link ArraySpace} index of the translation of the step. */
+    public final ValueFloat offsetSpace = new ValueFloat("offset_space", 0F, 0F, 1F);
+    /** Uid of the replay of the film whose position and turn, relative to this one, are part of the step (empty: none). */
     public final ValueString objectReplay = new ValueString("object_replay", "");
-    /** {@link ArrayObjectMode} index: the whole replay, or one limb of its form. Not keyed. */
-    public final ValueInt objectMode = new ValueInt("object_mode", 0, 0, 1);
-    /** Members mode: the path of the limb or body part in the form of the replay (empty: the whole replay). Not keyed. */
+    /** {@link ArrayObjectMode} index: the whole replay, or one limb of its form. */
+    public final ValueFloat objectMode = new ValueFloat("object_mode", 0F, 0F, 1F);
+    /** Members mode: the path of the limb or body part in the form of the replay (empty: the whole replay). */
     public final ValueString objectMember = new ValueString("object_member", "");
     /** Ticks each copy lags behind the previous one. */
     public final ValueFloat delay = new ValueFloat("delay", 0F, 0F, 10000F);
@@ -119,15 +119,12 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     {
         String id = this.instanceId.get();
         ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
-        int count = this.count.get();
-
-        if (overrides != null && overrides.has(id, "count"))
-        {
-            count = (int) Math.round(overrides.apply(id, "count", ExposedVariable.ValueType.INT, count));
-        }
+        int count = ModifierParamResolver.resolveInt(keyContext, maps, overrides, id, "count", tick, Math.round(this.count.get()));
 
         return new ArraySettings(
-            ArrayFitType.fromIndex(this.fitType.get()),
+            ArrayFitType.fromIndex(ModifierParamResolver.resolveEnum(
+                keyContext, maps, overrides, id, "fit_type", tick, Math.round(this.fitType.get()), ArrayFitType.OPTIONS.size()
+            )),
             Math.max(1, count),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "length", tick, this.length.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_x", tick, this.relativeX.get()),
@@ -136,14 +133,16 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_x", tick, this.constantX.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_y", tick, this.constantY.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_z", tick, this.constantZ.get()),
-            ArraySpace.fromIndex(this.offsetSpace.get()),
+            ArraySpace.fromIndex(ModifierParamResolver.resolveEnum(
+                keyContext, maps, overrides, id, "offset_space", tick, Math.round(this.offsetSpace.get()), ArraySpace.OPTIONS.size()
+            )),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
-            this.delayPosition.get(),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "delay_position", tick, this.delayPosition.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
             this.fadeCurve.getKey(),
             null,
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
-            this.shadows.get(),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "shadows", tick, this.shadows.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get()),
             1D,
             maxCopies()
@@ -224,22 +223,44 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     }
 
     @Override
-    public boolean copiesBodyParts()
+    public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.propagate.get();
+        return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), "propagate", tick, this.propagate.get());
     }
 
     @Override
-    public boolean laterUsesCopyTime()
+    public boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.laterUseCopyTime.get();
+        return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), "later_use_copy_time", tick, this.laterUseCopyTime.get());
+    }
+
+    /**
+     * The scope at a tick. With scope keys (the weights of the Form and of the Limbs) it is the one whose weight is on while the
+     * other is off, like the scope the panel shows; with none, or a mix of both, it is the stored scope.
+     */
+    @Override
+    public ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        ModifierScope stored = this.targetFilter.getScope();
+
+        if (maps == null || context == ModifierKeyframeContext.FORM_DEFAULTS || (stored != ModifierScope.FORM && stored != ModifierScope.LIMB))
+        {
+            return stored;
+        }
+
+        String id = this.instanceId.get();
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+        boolean form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.targetFilter) > epsilon;
+        boolean limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.targetFilter) > epsilon;
+
+        return form != limb ? (limb ? ModifierScope.LIMB : ModifierScope.FORM) : stored;
     }
 
     @Override
     public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return this.master(context, maps, tick) > 0D
-            && (ArrayFitType.fromIndex(this.fitType.get()) == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
+            && (this.settings(context, maps, tick).fitType() == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
     }
 
     /** The size of the form and the offset object come from the adapter; without them the level uses 1 block and no object. */
@@ -258,7 +279,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         ArrayHost host = this.host(
             firstTick,
             environment == null ? null : environment.formSize(),
-            environment == null || environment.objects() == null ? null : environment.objects().of(this),
+            environment == null || environment.objects() == null ? null : environment.objects().of(this, context, maps, tick),
             (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
         );
         /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
@@ -270,7 +291,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     @Override
     public int getInstanceCount()
     {
-        return this.fitType.get() == 0 ? Math.max(1, Math.min(maxCopies(), this.count.get())) : 1;
+        return Math.round(this.fitType.get()) == 0 ? Math.max(1, Math.min(maxCopies(), Math.round(this.count.get()))) : 1;
     }
 
     /**

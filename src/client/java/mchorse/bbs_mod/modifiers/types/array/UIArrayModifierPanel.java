@@ -12,6 +12,8 @@ import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
@@ -63,7 +65,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     {
         if (this.array != null)
         {
-            this.array.objectMode.set(b.getValue());
+            this.writeIndex("object_mode", b.getValue(), this.array.objectMode);
             this.rebuildOffsetSection();
         }
     });
@@ -79,7 +81,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         {
             if (this.array != null)
             {
-                this.array.fitType.set(b.getValue());
+                this.writeIndex("fit_type", b.getValue(), this.array.fitType);
                 this.rebuildCountSection();
             }
         });
@@ -87,13 +89,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.fitType.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_LENGTH);
         this.fitType.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_TYPE_TOOLTIP);
 
-        this.count = new UITrackpad((v) ->
-        {
-            if (this.array != null)
-            {
-                this.array.count.set(v.intValue());
-            }
-        });
+        this.count = this.floatTrackpad("count", (a, v) -> a.count.set(v));
         this.count.limit(1D).integer();
         this.count.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_COUNT_TOOLTIP, Direction.BOTTOM);
 
@@ -112,7 +108,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         {
             if (this.array != null)
             {
-                this.array.offsetSpace.set(b.getValue());
+                this.writeIndex("offset_space", b.getValue(), this.array.offsetSpace);
             }
         });
         this.space.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_LOCAL);
@@ -123,7 +119,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.delay.limit(0D);
         this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
 
-        this.delayPosition = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION, (a, v) -> a.delayPosition.set(v));
+        this.delayPosition = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION, "delay_position", (a, v) -> a.delayPosition.set(v));
         this.delayPosition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION_TOOLTIP);
 
         this.minOpacity = this.floatTrackpad("min_opacity", (a, v) -> a.minOpacity.set(v));
@@ -141,14 +137,14 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.fadeIn.limit(0D);
         this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
 
-        this.shadows = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (a, v) -> a.shadows.set(v));
+        this.shadows = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, "shadows", (a, v) -> a.shadows.set(v));
         this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
 
-        this.propagate = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE, (a, v) -> a.propagate.set(v));
+        this.propagate = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE, "propagate", (a, v) -> a.propagate.set(v));
         this.propagate.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE_TOOLTIP);
 
-        this.laterUseCopyTime = this.plainToggle(
-            UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, (a, v) -> a.laterUseCopyTime.set(v)
+        this.laterUseCopyTime = this.boolToggle(
+            UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, "later_use_copy_time", (a, v) -> a.laterUseCopyTime.set(v)
         );
         this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LATER_COPY_TIME_TOOLTIP);
 
@@ -204,17 +200,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         });
     }
 
-    private UIToggle plainToggle(IKey label, BiConsumer<ArrayModifier, Boolean> write)
-    {
-        return new UIToggle(label, false, (b) ->
-        {
-            if (this.array != null)
-            {
-                write.accept(this.array, b.getValue());
-            }
-        });
-    }
-
     @Override
     protected void addTypeControls()
     {
@@ -256,8 +241,8 @@ public class UIArrayModifierPanel extends UIModifierPanel
             return;
         }
 
-        this.fitType.setValue(ArrayFitType.fromIndex(this.array.fitType.get()).ordinal());
-        this.count.setValue(this.array.count.get());
+        this.fitType.setValue(ArrayFitType.fromIndex(this.readIndex("fit_type", this.array.fitType)).ordinal());
+        this.count.setValue(this.readFloat("count", this.array.count.get()));
         this.length.setValue(this.readFloat("length", this.array.length.get()));
         this.relativeX.setValue(this.readFloat("relative_x", this.array.relativeX.get()));
         this.relativeY.setValue(this.readFloat("relative_y", this.array.relativeY.get()));
@@ -265,15 +250,15 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.constantX.setValue(this.readFloat("constant_x", this.array.constantX.get()));
         this.constantY.setValue(this.readFloat("constant_y", this.array.constantY.get()));
         this.constantZ.setValue(this.readFloat("constant_z", this.array.constantZ.get()));
-        this.space.setValue(ArraySpace.fromIndex(this.array.offsetSpace.get()).ordinal());
+        this.space.setValue(ArraySpace.fromIndex(this.readIndex("offset_space", this.array.offsetSpace)).ordinal());
         this.delay.setValue(this.readFloat("delay", this.array.delay.get()));
-        this.delayPosition.setValue(this.array.delayPosition.get());
+        this.delayPosition.setValue(this.readBoolean("delay_position", this.array.delayPosition.get()));
         this.minOpacity.setValue(this.readFloat("min_opacity", this.array.minOpacity.get()));
         this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.array.reverseOpacity.get()));
         this.fadeIn.setValue(this.readFloat("fade_in", this.array.fadeIn.get()));
-        this.shadows.setValue(this.array.shadows.get());
-        this.propagate.setValue(this.array.propagate.get());
-        this.laterUseCopyTime.setValue(this.array.laterUseCopyTime.get());
+        this.shadows.setValue(this.readBoolean("shadows", this.array.shadows.get()));
+        this.propagate.setValue(this.readBoolean("propagate", this.array.propagate.get()));
+        this.laterUseCopyTime.setValue(this.readBoolean("later_use_copy_time", this.array.laterUseCopyTime.get()));
         this.rebuildCountSection();
         this.rebuildOffsetSection();
     }
@@ -282,8 +267,14 @@ public class UIArrayModifierPanel extends UIModifierPanel
     {
         if (this.array != null)
         {
-            this.array.objectReplay.set(uid);
-            this.array.objectMember.set("");
+            this.writeText("object_replay", uid, this.array.objectReplay);
+
+            /* On a film the limb is keyed on its own; only the stored one is put back with the replay */
+            if (this.animatableSink == null)
+            {
+                this.array.objectMember.set("");
+            }
+
             this.rebuildOffsetSection();
         }
     }
@@ -292,7 +283,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     {
         if (this.array != null)
         {
-            this.array.objectMember.set(path);
+            this.writeText("object_member", path, this.array.objectMember);
             this.rebuildOffsetSection();
         }
     }
@@ -304,7 +295,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     private void rebuildOffsetSection()
     {
         Film film = ReplayChoice.filmOf(this.getContext());
-        String uid = this.array == null ? "" : this.array.objectReplay.get();
+        String uid = this.array == null ? "" : this.readText("object_replay", this.array.objectReplay.get());
 
         this.offsetSection.fields.removeAll();
         this.offsetSection.fields.add(
@@ -329,14 +320,14 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
             if (!uid.isEmpty())
             {
-                this.objectMode.setValue(ArrayObjectMode.fromIndex(this.array.objectMode.get()).ordinal());
+                this.objectMode.setValue(ArrayObjectMode.fromIndex(this.readIndex("object_mode", this.array.objectMode)).ordinal());
                 this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE, this.objectMode));
 
-                if (ArrayObjectMode.fromIndex(this.array.objectMode.get()) == ArrayObjectMode.MEMBERS)
+                if (ArrayObjectMode.fromIndex(this.readIndex("object_mode", this.array.objectMode)) == ArrayObjectMode.MEMBERS)
                 {
                     Replay target = ReplayChoice.find(film, uid);
 
-                    this.memberSelector.set(target == null ? null : target.form.get(), this.array.objectMember.get());
+                    this.memberSelector.set(target == null ? null : target.form.get(), this.readText("object_member", this.array.objectMember.get()));
                     this.offsetSection.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER), this.memberSelector);
                 }
             }
@@ -361,7 +352,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
      */
     private void rebuildCountSection()
     {
-        boolean fitLength = this.array != null && ArrayFitType.fromIndex(this.array.fitType.get()) == ArrayFitType.FIT_LENGTH;
+        boolean fitLength = this.array != null && ArrayFitType.fromIndex(this.readIndex("fit_type", this.array.fitType)) == ArrayFitType.FIT_LENGTH;
 
         this.countSection.fields.removeAll();
         this.countSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_TYPE, this.fitType));
@@ -387,5 +378,42 @@ public class UIArrayModifierPanel extends UIModifierPanel
     private boolean readBoolean(String param, boolean stored)
     {
         return this.animatableSink != null ? this.animatableSink.readBoolean(param, stored) : stored;
+    }
+
+    private String readText(String param, String stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readString(param, stored) : stored;
+    }
+
+    /** The index of an option (a number on the timeline, so a key can hold it). */
+    private int readIndex(String param, ValueFloat stored)
+    {
+        return Math.round(this.readFloat(param, stored.get()));
+    }
+
+    /** Keys the index of an option at the playhead on a film, or stores it. */
+    private void writeIndex(String param, int index, ValueFloat stored)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(param, index);
+        }
+        else
+        {
+            stored.set((float) index);
+        }
+    }
+
+    /** Keys a text at the playhead on a film, or stores it. */
+    private void writeText(String param, String text, ValueString stored)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeString(param, text);
+        }
+        else
+        {
+            stored.set(text);
+        }
     }
 }
