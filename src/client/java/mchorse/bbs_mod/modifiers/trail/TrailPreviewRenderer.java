@@ -59,7 +59,11 @@ public final class TrailPreviewRenderer
         CopyGenerator generator = trails.get(0);
         List<TrailNesting.Level> levels = TrailCopies.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now, false,
-            (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get())
+            new CopyEnvironment(
+                (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get()),
+                TrailCopies.formSize(form),
+                null
+            )
         );
         List<TrailInstance> plan = TrailNesting.plan(levels, now);
         Map<String, Float> weights = TrailLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
@@ -90,8 +94,10 @@ public final class TrailPreviewRenderer
     )
     {
         double offset = now - instance.time();
+        /* A copy that is the form as it is now with its pose behind (an Array) runs its frames and its clock that far behind; a stamp keeps its age */
+        double lag = instance.livePose() && !instance.frozen() ? instance.poseLag() : offset;
         Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
-        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now, ticks, instance.context());
+        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, lag, now, ticks, instance.context());
 
         TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, generator, ordered);
@@ -108,7 +114,7 @@ public final class TrailPreviewRenderer
 
         if (!Float.isNaN(context.previewTick))
         {
-            copy.previewTick = (float) (live ? context.previewTick : context.previewTick - offset);
+            copy.previewTick = (float) (live ? context.previewTick - (instance.frozen() ? 0D : instance.poseLag()) : context.previewTick - offset);
         }
 
         stack.push();

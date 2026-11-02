@@ -74,8 +74,9 @@ public final class TrailLiveRenderer
         float now = living.age - 1F + partial;
         CopyGenerator generator = trails.get(0);
         TrailAxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
+        CopyEnvironment environment = new CopyEnvironment(axes, TrailCopies.formSize(form), null);
         List<TrailNesting.Level> levels = TrailCopies.levels(
-            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, axes
+            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
         );
         double window = TrailNesting.window(levels);
 
@@ -93,7 +94,7 @@ public final class TrailLiveRenderer
         );
 
         /* The first age may have moved with the record: plan with the final one. */
-        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, axes);
+        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
         TrailCopies.disarmBake(form);
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
