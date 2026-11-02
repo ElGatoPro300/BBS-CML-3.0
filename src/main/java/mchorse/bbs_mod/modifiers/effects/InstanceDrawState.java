@@ -32,6 +32,9 @@ public final class InstanceDrawState
     private double translateX;
     private double translateY;
     private double translateZ;
+    private double localX;
+    private double localY;
+    private double localZ;
     private double rotateX;
     private double rotateY;
     private double rotateZ;
@@ -66,6 +69,9 @@ public final class InstanceDrawState
         this.translateX = instance.offsetX();
         this.translateY = instance.offsetY();
         this.translateZ = instance.offsetZ();
+        this.localX = instance.localOffset().x();
+        this.localY = instance.localOffset().y();
+        this.localZ = instance.localOffset().z();
         this.scaleX = instance.scaleX();
         this.scaleY = instance.scaleY();
         this.scaleZ = instance.scaleZ();
@@ -85,6 +91,7 @@ public final class InstanceDrawState
         this.alpha = 1D;
         this.tintR = this.tintG = this.tintB = 1D;
         this.translateX = this.translateY = this.translateZ = 0D;
+        this.localX = this.localY = this.localZ = 0D;
         this.rotateX = this.rotateY = this.rotateZ = 0D;
         this.scaleX = this.scaleY = this.scaleZ = 1D;
         this.pivotX = this.pivotY = this.pivotZ = 0D;
@@ -197,6 +204,22 @@ public final class InstanceDrawState
         return this.translateZ;
     }
 
+    /** Translation in the local frame of the form: the matrix stack applies it before the rotation and the scale. */
+    public double localX()
+    {
+        return this.localX;
+    }
+
+    public double localY()
+    {
+        return this.localY;
+    }
+
+    public double localZ()
+    {
+        return this.localZ;
+    }
+
     public double rotateX()
     {
         return this.rotateX;
@@ -262,11 +285,12 @@ public final class InstanceDrawState
         return this.effects;
     }
 
-    /** Whether the copy needs a rotation or a scale on top of its position. */
+    /** Whether the copy needs a local offset, a rotation or a scale on top of its position. */
     public boolean hasLocalTransform()
     {
         return this.scaleX != 1D || this.scaleY != 1D || this.scaleZ != 1D
-            || this.rotateX != 0D || this.rotateY != 0D || this.rotateZ != 0D;
+            || this.rotateX != 0D || this.rotateY != 0D || this.rotateZ != 0D
+            || this.localX != 0D || this.localY != 0D || this.localZ != 0D;
     }
 
     public boolean isTinted()

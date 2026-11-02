@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
@@ -101,7 +102,11 @@ public final class TrailFilmRenderer
         CopyGenerator generator = trails.get(0);
         List<TrailNesting.Level> levels = TrailCopies.levels(
             trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
-            (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
+            new CopyEnvironment(
+                (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance),
+                TrailCopies.formSize(form),
+                null
+            )
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
         float lead = StepTimeline.leadTime(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now);

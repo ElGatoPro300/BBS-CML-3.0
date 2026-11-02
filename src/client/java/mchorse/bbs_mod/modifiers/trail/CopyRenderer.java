@@ -170,6 +170,7 @@ public final class CopyRenderer
         float py = (float) state.pivotY();
         float pz = (float) state.pivotZ();
 
+        stack.translate((float) state.localX(), (float) state.localY(), (float) state.localZ());
         stack.translate(px, py, pz);
 
         if (state.rotateX() != 0D || state.rotateY() != 0D || state.rotateZ() != 0D)

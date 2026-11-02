@@ -35,7 +35,7 @@ public interface CopyGenerator
      * @param firstTick     first time the form existed
      * @param tick          the current tick
      * @param allowDistance whether a path exists (false: Distance spacing falls back to Time)
-     * @param axes          the axis the copies are spaced on, or {@code null} for plain time
+     * @param environment   what the adapter hands over (axes, size of the form, offset objects), or {@code null} for the defaults
      */
     TrailNesting.Level level(
         List<Modifier> ordered,
@@ -44,6 +44,6 @@ public interface CopyGenerator
         double firstTick,
         float tick,
         boolean allowDistance,
-        TrailAxisProvider axes
+        CopyEnvironment environment
     );
 }

@@ -7,10 +7,14 @@ import mchorse.bbs_mod.modifiers.array.ArraySettings;
 import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.array.ArrayStep;
 import mchorse.bbs_mod.modifiers.array.ArrayTransform;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
@@ -282,6 +286,35 @@ public class ArrayModifierCheck
 
         check(exposed.contains(TrailVariables.OPACITY.id()) && exposed.contains(CopyVariables.TRANSLATE_X.id()) && exposed.contains("relative_x"), "the shared and the own variables are exposed");
         check(TrailVariables.SCALE_X == CopyVariables.SCALE_X && TrailVariables.INSTANCE.contains(CopyVariables.OPACITY), "the Trail keeps the shared variables");
+
+        /* The draw state of a copy carries the local offset to the renderer */
+        InstanceDrawState state = InstanceDrawState.of(local.get(2));
+
+        check(near(state.localX(), 4D) && near(state.translateX(), 0D) && state.hasLocalTransform(), "the draw state keeps the local offset apart from the translation");
+        check(!InstanceDrawState.of(local.get(0)).hasLocalTransform(), "the original needs no local transform");
+        check(near(InstanceDrawState.of(world.get(2)).translateX(), 4D) && near(InstanceDrawState.of(world.get(2)).localX(), 0D), "world space stays in the translation");
+
+        /* The level an adapter gets: the size of the form it hands over, the window the lags need */
+        ArrayModifier carried = new ArrayModifier();
+
+        carried.delay.set(2F);
+
+        List<Modifier> stack = List.of(carried);
+        TrailNesting.Level level = carried.level(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, 50F, true, new CopyEnvironment(null, new double[] {3D, 1D, 1D}, null));
+        List<TrailInstance> built = TrailNesting.plan(List.of(level), 50D);
+
+        check(built.size() == 5 && near(built.get(1).localOffset().x(), 3D) && near(built.get(4).localOffset().x(), 12D), "the level uses the size the adapter hands over");
+        check(near(level.window(), 8D), "the window reaches back as far as the lag of the last copy (" + level.window() + ")");
+        check(carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "an Array with copies draws");
+
+        carried.count.set(1);
+
+        check(!carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "an Array of one instance draws nothing");
+
+        carried.count.set(5);
+        carried.enabled.set(false);
+
+        check(!carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "a disabled Array draws nothing");
 
         System.out.println(failures == 0 ? "ArrayModifierCheck ok" : "ArrayModifierCheck FAILED (" + failures + ")");
 

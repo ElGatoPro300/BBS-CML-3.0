@@ -9,9 +9,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
-import mchorse.bbs_mod.modifiers.trail.TrailAxisProvider;
 import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
@@ -232,7 +232,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
             && (ArrayFitType.fromIndex(this.fitType.get()) == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
     }
 
-    /** The size and the object offset are those of the adapter's host: the level uses the defaults here (1 block, no object). */
+    /** The size of the form and the offset object come from the adapter; without them the level uses 1 block and no object. */
     @Override
     public TrailNesting.Level level(
         List<Modifier> ordered,
@@ -241,16 +241,20 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         double firstTick,
         float tick,
         boolean allowDistance,
-        TrailAxisProvider axes
+        CopyEnvironment environment
     )
     {
-        ArraySettings settings = this.settings(context, maps, tick);
+        ArraySettings settings = withMaster(this.settings(context, maps, tick), this.master(context, maps, tick));
         ArrayHost host = this.host(
-            firstTick, null, null,
+            firstTick,
+            environment == null ? null : environment.formSize(),
+            environment == null || environment.objects() == null ? null : environment.objects().of(this),
             (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
         );
+        /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
+        double window = (ArrayPlanner.count(settings, host, tick) - 1) * settings.delay();
 
-        return new TrailNesting.Level(ArrayPlanner.of(withMaster(settings, this.master(context, maps, tick)), host), 0D);
+        return new TrailNesting.Level(ArrayPlanner.of(settings, host), window);
     }
 
     @Override

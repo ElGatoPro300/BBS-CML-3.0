@@ -102,14 +102,46 @@ public final class TrailCopies
         TrailAxisProvider axes
     )
     {
+        return levels(generators, ordered, context, maps, firstTick, tick, allowDistance, CopyEnvironment.of(axes));
+    }
+
+    /** The same, with the size of the form and the offset objects the adapter knows. */
+    public static List<TrailNesting.Level> levels(
+        List<CopyGenerator> generators,
+        List<Modifier> ordered,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double firstTick,
+        float tick,
+        boolean allowDistance,
+        CopyEnvironment environment
+    )
+    {
         List<TrailNesting.Level> levels = new ArrayList<>();
 
         for (CopyGenerator generator : generators)
         {
-            levels.add(generator.level(ordered, context, maps, firstTick, tick, allowDistance, axes));
+            levels.add(generator.level(ordered, context, maps, firstTick, tick, allowDistance, environment));
         }
 
         return levels;
+    }
+
+    /**
+     * Size of the form in blocks for the relative offset of an Array: its hitbox when it has one.
+     *
+     * @return {@code null} when the form has no clear size (the Array then uses 1 block)
+     */
+    public static double[] formSize(Form form)
+    {
+        if (!form.hitbox.get())
+        {
+            return null;
+        }
+
+        double width = Math.max(0.01D, form.hitboxWidth.get());
+
+        return new double[] {width, Math.max(0.01D, form.hitboxHeight.get()), width};
     }
 
     /** Scope Form without "propagate": the copies leave the body parts out. */

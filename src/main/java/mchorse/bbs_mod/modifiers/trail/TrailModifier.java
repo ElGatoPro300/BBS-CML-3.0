@@ -285,9 +285,10 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         double firstTick,
         float tick,
         boolean allowDistance,
-        TrailAxisProvider axes
+        CopyEnvironment environment
     )
     {
+        TrailAxisProvider axes = environment == null ? null : environment.axes();
         float own = StepTimeline.leadTime(ordered, this, context, maps, tick);
         TrailSettings settings = this.settings(context, maps, own);
 
