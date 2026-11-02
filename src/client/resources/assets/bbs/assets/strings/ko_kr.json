@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "모든 모델 블록을 렌더링해야 하는지 여부",
     "bbs.config.model_blocks.title": "모델 블록",
     "bbs.config.model_blocks.tooltip": "모델 블록과 관련된 옵션",
+    "bbs.config.modifiers.array_max_copies": "Array 최대 복사본 수",
+    "bbs.config.modifiers.array_max_copies-comment": "Array 수정자가 그릴 수 있는 최대 복사본 수이며 원본을 포함합니다. 상한은 없습니다. 값이 크면 부품이 많은 폼에서 게임이 느려질 수 있습니다.",
     "bbs.config.modifiers.auto_fold_companion_groups": "스코프에 따라 companion 그룹 자동 접기",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion 트랙이 보일 때 스코프를 바꾸면 마스크·림·바인딩 하위 그룹이 자동으로 펼쳐지거나 접힙니다. 끄면 접힘 상태를 유지합니다.",
     "bbs.config.modifiers.color_effect_limit": "폼당 색상 효과 수와 효과당 마스크 수",

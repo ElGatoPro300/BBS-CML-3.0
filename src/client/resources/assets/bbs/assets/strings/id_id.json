@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Whether all model blocks should be rendered",
     "bbs.config.model_blocks.title": "Blok Model",
     "bbs.config.model_blocks.tooltip": "Opsi terkait blok model",
+    "bbs.config.modifiers.array_max_copies": "Salinan maksimum Array",
+    "bbs.config.modifiers.array_max_copies-comment": "Jumlah salinan terbanyak yang boleh digambar oleh pengubah Array, termasuk yang asli. Tidak ada batas atas: nilai yang tinggi dapat memperlambat permainan pada form dengan banyak bagian.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Lipat otomatis grup companion menurut scope",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Saat track companion terlihat, subgrup Mask, Limb, dan Binding terbuka atau tertutup otomatis saat scope diubah. Matikan untuk mempertahankan status lipatan Anda.",
     "bbs.config.modifiers.color_effect_limit": "Efek warna per form dan masker per efek",

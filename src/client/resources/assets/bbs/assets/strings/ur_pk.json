@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "کیا تمام ماڈل بلاکس رینڈر کیے جائیں",
     "bbs.config.model_blocks.title": "ماڈل بلاکس",
     "bbs.config.model_blocks.tooltip": "ماڈل بلاکس سے متعلق اختیارات",
+    "bbs.config.modifiers.array_max_copies": "Array کی زیادہ سے زیادہ نقلیں",
+    "bbs.config.modifiers.array_max_copies-comment": "Array موڈیفائر زیادہ سے زیادہ جتنی نقلیں بنا سکتا ہے، اصل سمیت۔ اوپری حد نہیں ہے: بڑی قدر بہت سے حصوں والی فارمز میں گیم کو سست کر سکتی ہے۔",
     "bbs.config.modifiers.auto_fold_companion_groups": "دائرہ کار کے مطابق companion گروپس خود بخود موڑیں",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "جب companion ٹریکس نظر آئیں تو دائرہ کار بدلنے پر ماسک، Limbs اور بائنڈنگ ذیلی گروپس خود کھلتے یا بند ہوتے ہیں۔ اپنے فولڈ کی حالت رکھنے کے لیے بند کریں۔",
     "bbs.config.modifiers.color_effect_limit": "فی فارم رنگ کے اثرات اور فی اثر ماسک",

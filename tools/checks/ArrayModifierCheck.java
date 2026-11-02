@@ -1,0 +1,293 @@
+import mchorse.bbs_mod.modifiers.array.ArrayFitType;
+import mchorse.bbs_mod.modifiers.array.ArrayHost;
+import mchorse.bbs_mod.modifiers.array.ArrayModifier;
+import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
+import mchorse.bbs_mod.modifiers.array.ArrayPlanner;
+import mchorse.bbs_mod.modifiers.array.ArraySettings;
+import mchorse.bbs_mod.modifiers.array.ArraySpace;
+import mchorse.bbs_mod.modifiers.array.ArrayStep;
+import mchorse.bbs_mod.modifiers.array.ArrayTransform;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.trail.CopyVariables;
+import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailInstance;
+import mchorse.bbs_mod.modifiers.trail.TrailNesting;
+import mchorse.bbs_mod.modifiers.trail.TrailSettings;
+import mchorse.bbs_mod.modifiers.trail.TrailVariables;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.DoubleFunction;
+
+/**
+ * Checks (AR2) the Array in the domain: the step and the place of each copy, the count of both fit types and its
+ * cap, local and world space, the delay of the pose and of the position, the fade, a rule per copy, the nesting
+ * with a Trail and the shape of the type. Nothing draws it yet.
+ */
+public class ArrayModifierCheck
+{
+    private static final double NOW = 50D;
+
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static boolean near(double a, double b)
+    {
+        return Math.abs(a - b) < 1.0E-6D;
+    }
+
+    private static ArrayHost host(String id, double[] size, DoubleFunction<ArrayTransform> object, BiFunction<InstanceContext, Double, ModifierOverrides> overrides)
+    {
+        return new ArrayHost()
+        {
+            @Override
+            public double firstTick()
+            {
+                return 0D;
+            }
+
+            @Override
+            public String generatorId()
+            {
+                return id;
+            }
+
+            @Override
+            public double[] formSize()
+            {
+                return size == null ? ArrayHost.super.formSize() : size;
+            }
+
+            @Override
+            public ArrayTransform objectOffset(double time)
+            {
+                return object == null ? null : object.apply(time);
+            }
+
+            @Override
+            public ModifierOverrides overrides(InstanceContext base, double tick)
+            {
+                return overrides == null ? null : overrides.apply(base, tick);
+            }
+        };
+    }
+
+    private static ArraySettings settings(ArrayFitType fit, int count, double length, double relativeX, double constantX, ArraySpace space, double delay, boolean delayPosition)
+    {
+        return new ArraySettings(
+            fit, count, length, relativeX, 0D, 0D, constantX, 0D, 0D, space, delay, delayPosition,
+            1D, "linear", null, false, false, 0D, 1D, ArraySettings.DEFAULT_MAX_COPIES
+        );
+    }
+
+    private static ArraySettings fixed(int count, double relativeX, double constantX, ArraySpace space)
+    {
+        return settings(ArrayFitType.FIXED_COUNT, count, 0D, relativeX, constantX, space, 0D, false);
+    }
+
+    public static void main(String[] args)
+    {
+        String id = "array-a";
+
+        /* The step: relative offset times the size of the form, plus the constant offset */
+        ArrayStep step = ArrayStep.of(fixed(4, 1D, 0.5D, ArraySpace.LOCAL), new double[] {2D, 1D, 1D}, null);
+
+        check(near(step.length(), 2.5D), "the step is relative times size plus constant");
+
+        List<ArrayTransform> row = step.placements(4);
+
+        check(row.size() == 4 && near(row.get(0).tx(), 0D) && near(row.get(1).tx(), 2.5D) && near(row.get(3).tx(), 7.5D), "the copies are the step applied i times");
+        check(near(row.get(3).sx(), 1D) && near(row.get(3).rx(), 0D) && near(row.get(3).ry(), 0D), "a plain step does not scale or turn");
+
+        /* Fit length: as many steps as fit in the length, at least one, at most the cap */
+        ArraySettings fit = settings(ArrayFitType.FIT_LENGTH, 4, 10D, 0D, 2D, ArraySpace.LOCAL, 0D, false);
+
+        check(ArrayPlanner.count(fit, host(id, null, null, null), NOW) == 5, "fit length 10 with a step of 2 gives 5 copies, the original included");
+        check(ArrayPlanner.count(settings(ArrayFitType.FIT_LENGTH, 4, 10D, 0D, 0D, ArraySpace.LOCAL, 0D, false), host(id, null, null, null), NOW) == 1, "a step of zero gives one copy");
+        check(ArrayPlanner.count(settings(ArrayFitType.FIT_LENGTH, 4, 1D, 0D, 2D, ArraySpace.LOCAL, 0D, false), host(id, null, null, null), NOW) == 1, "a length shorter than a step gives one copy");
+
+        ArraySettings capped = new ArraySettings(
+            ArrayFitType.FIT_LENGTH, 4, 1000000D, 0D, 0D, 0D, 1D, 0D, 0D, ArraySpace.LOCAL, 0D, false, 1D, "linear", null, false, false, 0D, 1D, 20
+        );
+
+        check(ArrayPlanner.count(capped, host(id, null, null, null), NOW) == 20, "the cap clamps a huge length");
+        check(ArrayPlanner.count(fixed(5000, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, null), NOW) == ArraySettings.DEFAULT_MAX_COPIES, "the cap clamps a huge fixed count");
+        check(ArrayModifier.maxCopies() == 1000, "the maximum of copies is 1000 by default");
+
+        /* The object offset: 90 degrees about Y and a translation of 1 along X, scaled by 2 */
+        ArrayStep spiral = ArrayStep.of(fixed(3, 0D, 0D, ArraySpace.LOCAL), new double[] {1D, 1D, 1D}, new ArrayTransform(1D, 0D, 0D, 0D, 90D, 0D, 2D, 2D, 2D));
+        List<ArrayTransform> turned = spiral.placements(3);
+
+        check(near(turned.get(1).tx(), 1D) && near(turned.get(1).tz(), 0D), "the first step of an object offset is its translation");
+        check(near(turned.get(2).tx(), 1D) && near(turned.get(2).tz(), -2D), "the second step is turned and scaled by the object (1 + turn(2, 0, 0) = (1, 0, -2))");
+        check(near(turned.get(2).sx(), 4D), "the scale of the copies is the step scale to the power i");
+        check(near(turned.get(1).ry(), 90D), "the first copy is turned by the object");
+
+        List<ArrayTransform> slow = ArrayStep.of(fixed(3, 0D, 0D, ArraySpace.LOCAL), new double[] {1D, 1D, 1D}, new ArrayTransform(0D, 0D, 0D, 0D, 40D, 0D, 1D, 1D, 1D)).placements(3);
+
+        check(near(slow.get(2).ry(), 80D) && near(slow.get(2).rx(), 0D) && near(slow.get(2).rz(), 0D), "the rotation of the copies adds up (" + slow.get(2).ry() + ")");
+
+        /* Local space: the translation goes to the local offset; world space: to the offset of the world */
+        List<TrailInstance> local = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null), NOW);
+
+        check(local.size() == 4 && local.get(0).index() == 0 && local.get(0).alpha() == 1D && !local.get(0).localOffset().isMoved(), "the original is index 0, untouched");
+        check(near(local.get(2).localOffset().x(), 4D) && near(local.get(2).offsetX(), 0D), "local space: the place is the local offset");
+        check(local.get(2).hasLocalTransform(), "a copy with a local offset needs a local transform");
+
+        List<TrailInstance> world = ArrayPlanner.plan(fixed(4, 0D, 2D, ArraySpace.WORLD), host(id, null, null, null), NOW);
+
+        check(near(world.get(2).offsetX(), 4D) && !world.get(2).localOffset().isMoved(), "world space: the place is the offset of the world");
+
+        /* The delay of the pose: the place is the present, the pose runs behind */
+        List<TrailInstance> lagged = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, false), host(id, null, null, null), NOW);
+
+        for (int k = 1; k < 4; k++)
+        {
+            TrailInstance copy = lagged.get(k);
+
+            check(near(copy.time(), NOW) && copy.livePose() && near(copy.poseLag(), 3D * k) && near(copy.poseTime(NOW), NOW - 3D * k), "delay: the pose of the copy " + k + " runs " + 3 * k + " ticks behind");
+            check(!copy.frozen() && copy.ages().isEmpty(), "delay: the copy " + k + " is not a stamp");
+        }
+
+        /* The delay of the position: the copy is the form as it was */
+        List<TrailInstance> train = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, true), host(id, null, null, null), NOW);
+
+        check(near(train.get(2).time(), NOW - 6D) && !train.get(2).livePose() && near(train.get(2).poseTime(NOW), NOW - 6D), "delay position: place and pose are both read 6 ticks ago");
+
+        /* The object read at the instant of a delayed copy */
+        List<TrailInstance> moving = ArrayPlanner.plan(
+            settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 10D, true),
+            host(id, null, time -> new ArrayTransform(time, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D), null), NOW
+        );
+
+        check(near(moving.get(1).localOffset().x(), NOW - 10D), "delay position: the object is read at the instant of the copy (" + moving.get(1).localOffset().x() + ")");
+
+        List<TrailInstance> present = ArrayPlanner.plan(
+            settings(ArrayFitType.FIXED_COUNT, 3, 0D, 0D, 0D, ArraySpace.LOCAL, 10D, false),
+            host(id, null, time -> new ArrayTransform(time, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D), null), NOW
+        );
+
+        check(near(present.get(1).localOffset().x(), NOW), "delay of the pose only: the object is read at the present");
+
+        /* Copies whose pose would be from before the form existed are hidden */
+        List<TrailInstance> early = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 10D, false), host(id, null, null, null), 15D);
+
+        check(early.get(1).visible() && !early.get(2).visible() && early.get(2).alpha() == 0D, "a copy with no past is hidden");
+
+        /* The fade along the copies */
+        ArraySettings fade = new ArraySettings(
+            ArrayFitType.FIXED_COUNT, 5, 0D, 1D, 0D, 0D, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false, 0.2D, "linear", null, false, false, 0D, 1D, 1000
+        );
+        List<TrailInstance> faded = ArrayPlanner.plan(fade, host(id, null, null, null), NOW);
+
+        check(near(faded.get(4).alpha(), 0.2D) && faded.get(1).alpha() > faded.get(2).alpha() && faded.get(2).alpha() > faded.get(4).alpha(), "the opacity falls to the minimum at the last copy");
+
+        /* A rule per copy: the odd ones are scaled, and a rule on the delay moves the pose */
+        List<TrailInstance> ruled = ArrayPlanner.plan(fixed(4, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
+        {
+            ModifierOverrides overrides = new ModifierOverrides();
+
+            if (base.getIndex() % 2 == 1)
+            {
+                overrides.add(id, CopyVariables.SCALE_X.id(), OverrideOp.SET, 3D);
+                overrides.add(id, CopyVariables.DELAY.id(), OverrideOp.SET, 4D);
+            }
+
+            return overrides;
+        }), NOW);
+
+        check(near(ruled.get(1).scaleX(), 3D) && near(ruled.get(2).scaleX(), 1D) && near(ruled.get(3).scaleX(), 3D), "a rule on the scale sets it per copy");
+        check(ruled.get(1).livePose() && near(ruled.get(1).poseLag(), 4D) && !ruled.get(2).livePose(), "a rule on the delay sets the lag per copy");
+
+        /* The size of the form scales the relative offset */
+        List<TrailInstance> big = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, new double[] {3D, 1D, 1D}, null, null), NOW);
+
+        check(near(big.get(1).localOffset().x(), 3D) && near(big.get(2).localOffset().x(), 6D), "the relative offset follows the size of the form");
+
+        /* Nested with a Trail: the counts multiply and the local offsets add */
+        TrailNesting.Level trail = new TrailNesting.Level(
+            new TrailSettings(2, 5D, 0.1D, "linear", false, 0D, 0, false, 0D),
+            new TrailHost()
+            {
+                @Override
+                public double firstTick()
+                {
+                    return 0D;
+                }
+
+                @Override
+                public boolean freezeAt(double time)
+                {
+                    return false;
+                }
+
+                @Override
+                public String generatorId()
+                {
+                    return "trail-a";
+                }
+            }
+        );
+        TrailNesting.Level array = new TrailNesting.Level(ArrayPlanner.of(fixed(3, 0D, 2D, ArraySpace.LOCAL), host(id, null, null, null)), 0D);
+        List<TrailInstance> nested = TrailNesting.plan(List.of(trail, array), NOW);
+
+        check(nested.size() == 9, "a Trail of 3 instances and an Array of 3 give 9 (" + nested.size() + ")");
+        check(nested.get(0).index() == 0 && !nested.get(0).localOffset().isMoved(), "the original of the nesting is untouched");
+
+        double farthest = 0D;
+
+        for (TrailInstance instance : nested)
+        {
+            farthest = Math.max(farthest, instance.localOffset().x());
+        }
+
+        check(near(farthest, 4D), "the local offsets of the nesting are those of the Array");
+
+        List<TrailInstance> inverted = TrailNesting.plan(List.of(array, trail), NOW);
+
+        check(inverted.size() == 9, "the Array outside the Trail gives 9 too");
+        check(new TrailInstance(0, false, 0D, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D, InstanceContext.ROOT).localOffset().x() == 0D, "a Trail instance has no local offset");
+
+        /* The modifier and its type */
+        ArrayModifierType type = new ArrayModifierType();
+        ArrayModifier modifier = (ArrayModifier) type.create();
+
+        check(type.getId().equals(modifier.getType()), "the modifier is of its type");
+        check(type.getAnimatableParams().contains("enabled") && !type.getDopeTrackParams().contains("enabled"), "enabled is the package row, not a child");
+        check(new HashSet<>(type.getAnimatableParams()).containsAll(type.getDopeTrackParams()), "every child row is animatable");
+        check(modifier.getInstanceCount() == 5, "a new Array has 5 instances");
+
+        modifier.fitType.set(1);
+
+        check(modifier.getInstanceCount() == 1, "a fit to length has no count without a host");
+
+        HashSet<String> exposed = new HashSet<>();
+
+        for (ExposedVariable variable : type.getExposedVariables())
+        {
+            check(exposed.add(variable.id()), "no variable is listed twice: " + variable.id());
+        }
+
+        check(exposed.contains(TrailVariables.OPACITY.id()) && exposed.contains(CopyVariables.TRANSLATE_X.id()) && exposed.contains("relative_x"), "the shared and the own variables are exposed");
+        check(TrailVariables.SCALE_X == CopyVariables.SCALE_X && TrailVariables.INSTANCE.contains(CopyVariables.OPACITY), "the Trail keeps the shared variables");
+
+        System.out.println(failures == 0 ? "ArrayModifierCheck ok" : "ArrayModifierCheck FAILED (" + failures + ")");
+
+        if (failures != 0)
+        {
+            System.exit(1);
+        }
+    }
+}

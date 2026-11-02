@@ -1,0 +1,289 @@
+package mchorse.bbs_mod.modifiers.array;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
+import mchorse.bbs_mod.modifiers.trail.CopyVariables;
+import mchorse.bbs_mod.modifiers.trail.TrailAxisProvider;
+import mchorse.bbs_mod.modifiers.trail.TrailNesting;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.interps.Interpolation;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.DoubleFunction;
+
+/**
+ * Generator that draws the form again as copies set apart in space, like the Array modifier of Blender: each
+ * copy is the previous one moved by a step made of a relative offset (a factor on the size of the form), a
+ * constant offset and the transform of an offset object. The modifiers before it shape the state that is copied;
+ * the ones after it run once per instance (original included). The planning lives in {@link ArrayPlanner}
+ * and {@link ArrayStep}; rendering is an adapter.
+ */
+public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyGenerator
+{
+    private static final float LIMIT = 1000000F;
+
+    /** {@link ArrayFitType} index. Not keyed. */
+    public final ValueInt fitType = new ValueInt("fit_type", 0, 0, 1);
+    /** Copies of a fixed count, the original included. Not keyed (an integer channel); a rule can set it. */
+    public final ValueInt count = new ValueInt("count", 5, 1, Integer.MAX_VALUE);
+    /** Length in blocks a fit to length fills. */
+    public final ValueFloat length = new ValueFloat("length", 5F, 0F, LIMIT);
+    public final ValueFloat relativeX = new ValueFloat("relative_x", 1F, -LIMIT, LIMIT);
+    public final ValueFloat relativeY = new ValueFloat("relative_y", 0F, -LIMIT, LIMIT);
+    public final ValueFloat relativeZ = new ValueFloat("relative_z", 0F, -LIMIT, LIMIT);
+    public final ValueFloat constantX = new ValueFloat("constant_x", 0F, -LIMIT, LIMIT);
+    public final ValueFloat constantY = new ValueFloat("constant_y", 0F, -LIMIT, LIMIT);
+    public final ValueFloat constantZ = new ValueFloat("constant_z", 0F, -LIMIT, LIMIT);
+    /** {@link ArraySpace} index of the translation of the step. Not keyed. */
+    public final ValueInt offsetSpace = new ValueInt("offset_space", 0, 0, 1);
+    /** Ticks each copy lags behind the previous one. */
+    public final ValueFloat delay = new ValueFloat("delay", 0F, 0F, 10000F);
+    /** The delay also moves the place of the copy, not only its pose. */
+    public final ValueBoolean delayPosition = new ValueBoolean("delay_position", false);
+    /** Opacity of the last copy. */
+    public final ValueFloat minOpacity = new ValueFloat("min_opacity", 1F, 0F, 1F);
+    public final Interpolation fadeCurve = new Interpolation("fade_curve", Interpolations.MAP);
+    /** The last copies are the most opaque. */
+    public final ValueBoolean reverseOpacity = new ValueBoolean("reverse_opacity", false);
+    public final ValueBoolean shadows = new ValueBoolean("shadows", false);
+    public final ValueFloat fadeIn = new ValueFloat("fade_in", 0F, 0F, 10000F);
+    /** Scope Form: also copy the body parts of the form. */
+    public final ValueBoolean propagate = new ValueBoolean("propagate", true);
+    /** Modifiers after the Array evaluate at the copy's own time instead of the current tick. */
+    public final ValueBoolean laterUseCopyTime = new ValueBoolean("later_use_copy_time", false);
+
+    public ArrayModifier()
+    {
+        this.add(this.fitType);
+        this.add(this.count);
+        this.add(this.length);
+        this.add(this.relativeX);
+        this.add(this.relativeY);
+        this.add(this.relativeZ);
+        this.add(this.constantX);
+        this.add(this.constantY);
+        this.add(this.constantZ);
+        this.add(this.offsetSpace);
+        this.add(this.delay);
+        this.add(this.delayPosition);
+        this.add(this.minOpacity);
+        this.add(this.fadeCurve);
+        this.add(this.reverseOpacity);
+        this.add(this.shadows);
+        this.add(this.fadeIn);
+        this.add(this.propagate);
+        this.add(this.laterUseCopyTime);
+    }
+
+    /** The most copies the settings allow: the setting of the game, or its default before the settings exist. */
+    public static int maxCopies()
+    {
+        return BBSSettings.arrayMaxCopies == null ? ArraySettings.DEFAULT_MAX_COPIES : Math.max(1, BBSSettings.arrayMaxCopies.get());
+    }
+
+    @Override
+    public Link getType()
+    {
+        return ArrayModifierType.ID;
+    }
+
+    /**
+     * Parameters at a tick: keyed values (with the Variables rules in force on the host) for the animatable
+     * ones, the stored value for the rest.
+     */
+    public ArraySettings settings(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+        int count = this.count.get();
+
+        if (overrides != null && overrides.has(id, "count"))
+        {
+            count = (int) Math.round(overrides.apply(id, "count", ExposedVariable.ValueType.INT, count));
+        }
+
+        return new ArraySettings(
+            ArrayFitType.fromIndex(this.fitType.get()),
+            Math.max(1, count),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "length", tick, this.length.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_x", tick, this.relativeX.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_y", tick, this.relativeY.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_z", tick, this.relativeZ.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_x", tick, this.constantX.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_y", tick, this.constantY.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_z", tick, this.constantZ.get()),
+            ArraySpace.fromIndex(this.offsetSpace.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
+            this.delayPosition.get(),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
+            this.fadeCurve.getKey(),
+            null,
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
+            this.shadows.get(),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get()),
+            1D,
+            maxCopies()
+        );
+    }
+
+    /**
+     * Factor on the opacity of every copy: the enabled switch times the envelope. The eye button wins over the
+     * keys of enabled; there is no fade when it changes.
+     */
+    public double master(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+
+        if (this.muted.get() || !ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, this.enabled.get()))
+        {
+            return 0D;
+        }
+
+        double envelope = ModifierParamResolver.resolveFloatHost(context, maps, id, "envelope", tick, this.envelope.get());
+
+        return Double.isNaN(envelope) ? 1D : Math.max(0D, Math.min(1D, envelope));
+    }
+
+    /**
+     * Host for the planner: the size of the form, the offset object and the rule overrides per copy.
+     *
+     * @param firstTick first time the form existed
+     * @param size      size of the form in blocks, or {@code null} for 1 block
+     * @param object    the offset object relative to the form at a time, or {@code null} for none
+     * @param overrides evaluates the rules for a copy's context and a tick, or {@code null}
+     */
+    public ArrayHost host(
+        double firstTick,
+        double[] size,
+        DoubleFunction<ArrayTransform> object,
+        BiFunction<InstanceContext, Double, ModifierOverrides> overrides
+    )
+    {
+        return new ArrayHost()
+        {
+            @Override
+            public double firstTick()
+            {
+                return firstTick;
+            }
+
+            @Override
+            public String generatorId()
+            {
+                return ArrayModifier.this.instanceId.get();
+            }
+
+            @Override
+            public double[] formSize()
+            {
+                return size == null ? ArrayHost.super.formSize() : size;
+            }
+
+            @Override
+            public ArrayTransform objectOffset(double time)
+            {
+                return object == null ? null : object.apply(time);
+            }
+
+            @Override
+            public ModifierOverrides overrides(InstanceContext base, double tick)
+            {
+                return overrides == null ? null : overrides.apply(base, tick);
+            }
+        };
+    }
+
+    @Override
+    public Modifier modifier()
+    {
+        return this;
+    }
+
+    @Override
+    public boolean copiesBodyParts()
+    {
+        return this.propagate.get();
+    }
+
+    @Override
+    public boolean laterUsesCopyTime()
+    {
+        return this.laterUseCopyTime.get();
+    }
+
+    @Override
+    public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.master(context, maps, tick) > 0D
+            && (ArrayFitType.fromIndex(this.fitType.get()) == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
+    }
+
+    /** The size and the object offset are those of the adapter's host: the level uses the defaults here (1 block, no object). */
+    @Override
+    public TrailNesting.Level level(
+        List<Modifier> ordered,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double firstTick,
+        float tick,
+        boolean allowDistance,
+        TrailAxisProvider axes
+    )
+    {
+        ArraySettings settings = this.settings(context, maps, tick);
+        ArrayHost host = this.host(
+            firstTick, null, null,
+            (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
+        );
+
+        return new TrailNesting.Level(ArrayPlanner.of(withMaster(settings, this.master(context, maps, tick)), host), 0D);
+    }
+
+    @Override
+    public int getInstanceCount()
+    {
+        return this.fitType.get() == 0 ? Math.max(1, Math.min(maxCopies(), this.count.get())) : 1;
+    }
+
+    /**
+     * Fixed-count defaults from the stored parameters (no keys, no rules, no object), for walks that only need
+     * contexts. {@link ArrayPlanner} is the authority.
+     */
+    @Override
+    public void configureInstance(InstanceContext.Builder instance)
+    {
+        if (instance.index() == 0)
+        {
+            return;
+        }
+
+        double offset = instance.index() * this.delay.get();
+
+        instance.timeOffset(offset)
+            .set(CopyVariables.DELAY.id(), offset)
+            .set(CopyVariables.SHADOW.id(), this.shadows.get() ? 1D : 0D);
+    }
+
+    private static ArraySettings withMaster(ArraySettings s, double master)
+    {
+        return new ArraySettings(
+            s.fitType(), s.count(), s.length(), s.relativeX(), s.relativeY(), s.relativeZ(), s.constantX(), s.constantY(), s.constantZ(),
+            s.space(), s.delay(), s.delayPosition(), s.minOpacity(), s.interpolation(), s.opacityCurve(), s.reverseOpacity(), s.shadows(),
+            s.fadeIn(), master, s.maxCopies()
+        );
+    }
+}

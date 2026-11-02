@@ -4,8 +4,6 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.utils.interps.IInterp;
-import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,13 +40,7 @@ public final class TrailPlanner
     /** Opacity of a copy at {@code u} (0 newest, 1 oldest) along the curve, between 1 and the minimum. */
     public static double opacity(TrailSettings settings, double u)
     {
-        IInterp interp = settings.opacityCurve() != null
-            ? settings.opacityCurve()
-            : Interpolations.MAP.getOrDefault(settings.interpolation(), Interpolations.LINEAR);
-        double curve = interp.interpolate(0D, 1D, clamp(u));
-        double min = clamp(settings.minOpacity());
-
-        return settings.reverseOpacity() ? min + (1D - min) * curve : 1D - (1D - min) * curve;
+        return CopyOpacity.opacity(settings.opacityCurve(), settings.interpolation(), settings.minOpacity(), settings.reverseOpacity(), u);
     }
 
     /** The planner of a Trail with its settings and host bound. */

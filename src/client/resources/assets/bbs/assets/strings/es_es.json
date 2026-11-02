@@ -276,6 +276,8 @@
     "bbs.config.model_blocks.render_all-comment": "model",
     "bbs.config.model_blocks.title": "Bloques de modelos",
     "bbs.config.model_blocks.tooltip": "Opciones relacionadas con los bloques de modelos",
+    "bbs.config.modifiers.array_max_copies": "Máximo de copias de un Array",
+    "bbs.config.modifiers.array_max_copies-comment": "Las copias máximas que puede dibujar un modificador Array, la original incluida. No hay límite superior: un valor alto puede ralentizar el juego en formas con muchas partes.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Plegar grupos companion según ámbito",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Con tracks compañeros visibles, Máscaras, Limbs y Enlaces se abren o cierran al cambiar de ámbito. Desactívalo para conservar tus pliegues.",
     "bbs.config.modifiers.color_effect_limit": "Efectos de color por forma y máscaras por efecto",

@@ -21,6 +21,7 @@ import java.util.List;
  *                ({@link TrailFreezeMode#POSITION}, or the anchor {@link TrailAnchor#FOLLOW_ALL}): see {@link #poseTime(double)}
  * @param poseLag ticks the live pose runs behind the present: 0 for a copy that keeps only its position, the lag of a copy that follows the
  *                form for Follow all; not used when the pose is not live
+ * @param localOffset translation in the local frame of the form ({@link TrailLocalOffset#NONE} for none), see {@link TrailLocalOffset}
  */
 public record TrailInstance(
     int index,
@@ -41,7 +42,8 @@ public record TrailInstance(
     TrailRotation rotation,
     TrailLimbDeltas limbs,
     boolean livePose,
-    double poseLag
+    double poseLag,
+    TrailLocalOffset localOffset
 )
 {
     public TrailInstance(
@@ -131,6 +133,32 @@ public record TrailInstance(
         this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, false, 0D);
     }
 
+    /** The shape that existed before the local offset: the copy is only moved in the world. */
+    public TrailInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages,
+        TrailRotation rotation,
+        TrailLimbDeltas limbs,
+        boolean livePose,
+        double poseLag
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, livePose, poseLag, TrailLocalOffset.NONE);
+    }
+
     /**
      * The time the pose, the procedural animation and the properties of this instance are read at. The position, the angles and the
      * anchors are always read at {@link #time()}; a copy that keeps only its position reads the rest at the present.
@@ -145,7 +173,7 @@ public record TrailInstance(
     /** Whether the copy needs a rotation, scale or pivot on top of its position. */
     public boolean hasLocalTransform()
     {
-        return this.scaleX != 1D || this.scaleY != 1D || this.scaleZ != 1D || this.rotation.isRotated();
+        return this.scaleX != 1D || this.scaleY != 1D || this.scaleZ != 1D || this.rotation.isRotated() || this.localOffset.isMoved();
     }
 
     public TrailAnchor getAnchor()

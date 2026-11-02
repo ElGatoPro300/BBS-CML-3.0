@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "是否渲染全部模型方块",
     "bbs.config.model_blocks.title": "模型方块",
     "bbs.config.model_blocks.tooltip": "与模型方块相关的选项",
+    "bbs.config.modifiers.array_max_copies": "Array 的最大副本数",
+    "bbs.config.modifiers.array_max_copies-comment": "Array 修改器最多可绘制的副本数，包含原件。没有上限：数值过高可能会让包含大量部件的形态拖慢游戏。",
     "bbs.config.modifiers.auto_fold_companion_groups": "按作用域自动折叠 companion 分组",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "显示 companion 轨道时，切换作用域会自动展开或折叠「遮罩」「肢体」「绑定」子组。关闭后保留你的折叠状态。",
     "bbs.config.modifiers.color_effect_limit": "每个形态的颜色效果数与每个效果的遮罩数",

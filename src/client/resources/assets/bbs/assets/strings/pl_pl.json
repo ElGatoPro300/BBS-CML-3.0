@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Czy wszystkie modele bloków powinny być renderowane",
     "bbs.config.model_blocks.title": "Modele bloków",
     "bbs.config.model_blocks.tooltip": "Opcje związane z modelami bloków",
+    "bbs.config.modifiers.array_max_copies": "Maksymalna liczba kopii Array",
+    "bbs.config.modifiers.array_max_copies-comment": "Największa liczba kopii, które może narysować modyfikator Array, razem z oryginałem. Nie ma górnego limitu: wysoka wartość może spowolnić grę na formach z wieloma częściami.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Automatycznie zwijaj grupy companion według zakresu",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Gdy ścieżki companion są widoczne, podgrupy Maski, Limbs i Powiązania otwierają się lub zamykają przy zmianie zakresu. Wyłącz, aby zachować własne zwinięcia.",
     "bbs.config.modifiers.color_effect_limit": "Efekty koloru na formę i maski na efekt",

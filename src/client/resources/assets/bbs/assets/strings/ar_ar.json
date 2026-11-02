@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "ﻣﺎ ﺇﺫﺍ ﻛﺎﻥ ﻳﺠﺐ ﻋﺮﺽ ﺟﻤﻴﻊ ﻛﺘﻞ ﺍﻟﻨﻤﺎﺫﺝ",
     "bbs.config.model_blocks.title": "كتل النماذج",
     "bbs.config.model_blocks.tooltip": "الخيارات المتعلقة بكتل النماذج",
+    "bbs.config.modifiers.array_max_copies": "الحد الأقصى لنسخ Array",
+    "bbs.config.modifiers.array_max_copies-comment": "أكبر عدد من النسخ يمكن لمعدِّل Array رسمه، بما فيها الأصل. لا يوجد حد أعلى: قد تُبطئ القيمة العالية اللعبة في الأشكال ذات الأجزاء الكثيرة.",
     "bbs.config.modifiers.auto_fold_companion_groups": "طي مجموعات المرافق تلقائياً حسب النطاق",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "عند إظهار مسارات المرافق، تُفتح أو تُغلق مجموعات الأقنعة والأطراف والروابط تلقائياً عند تغيير النطاق. عطّله للاحتفاظ بحالة الطي لديك.",
     "bbs.config.modifiers.color_effect_limit": "تأثيرات اللون لكل شكل وأقنعة لكل تأثير",

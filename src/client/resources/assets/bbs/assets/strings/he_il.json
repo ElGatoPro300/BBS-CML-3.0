@@ -260,6 +260,8 @@
     "bbs.config.model_blocks.render_all-comment": "האם יש להציג את כל בלוקי הדגם",
     "bbs.config.model_blocks.title": "דגם בלוקים",
     "bbs.config.model_blocks.tooltip": "אפשרויות הקשורות לבלוקים מודל",
+    "bbs.config.modifiers.array_max_copies": "מספר העותקים המרבי של Array",
+    "bbs.config.modifiers.array_max_copies-comment": "מספר העותקים הגדול ביותר שמתקן Array רשאי לצייר, כולל המקור. אין גבול עליון: ערך גבוה עלול להאט את המשחק בצורות עם חלקים רבים.",
     "bbs.config.modifiers.auto_fold_companion_groups": "קיפול אוטומטי של קבוצות companion לפי היקף",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "כשמסלולי companion גלויים, תתי-הקבוצות מסכות, Limbs וקישורים נפתחות או נסגרות אוטומטית בעת שינוי היקף. כבו כדי לשמור על מצב הקיפול שלך.",
     "bbs.config.modifiers.color_effect_limit": "אפקטי צבע לכל צורה ומסכות לכל אפקט",

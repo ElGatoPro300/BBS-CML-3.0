@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Indique si tous les blocs de modèle doivent être rendus.",
     "bbs.config.model_blocks.title": "Blocs de modèle",
     "bbs.config.model_blocks.tooltip": "Options liées aux blocks de modèles",
+    "bbs.config.modifiers.array_max_copies": "Copies maximales d'un Array",
+    "bbs.config.modifiers.array_max_copies-comment": "Le nombre maximal de copies qu'un modificateur Array peut dessiner, l'original compris. Il n'y a pas de limite supérieure : une valeur élevée peut ralentir le jeu sur les formes comportant de nombreuses parties.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Replier auto. les groupes companion selon la portée",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Quand les pistes companion sont visibles, les sous-groupes Masques, Limbs et Liaisons s’ouvrent ou se ferment automatiquement au changement de portée. Désactivez pour conserver vos plis.",
     "bbs.config.modifiers.color_effect_limit": "Effets de couleur par forme et masques par effet",

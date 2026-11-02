@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Tüm model bloklarının görünüp görünmeyeceğini belirler",
     "bbs.config.model_blocks.title": "Model blokları",
     "bbs.config.model_blocks.tooltip": "Model bloklarıyla ilgili seçenekler",
+    "bbs.config.modifiers.array_max_copies": "Bir Array'in en fazla kopyası",
+    "bbs.config.modifiers.array_max_copies-comment": "Bir Array değiştiricisinin çizebileceği en fazla kopya sayısı, orijinal dahil. Üst sınır yoktur: yüksek bir değer, çok parçalı formlarda oyunu yavaşlatabilir.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Kapsama göre companion gruplarını otomatik katla",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Companion track’ler görünürken kapsam değişince Maskeler, Limbs ve Bağlantılar alt grupları otomatik açılır veya kapanır. Kapatırsanız kendi katlama durumunuz korunur.",
     "bbs.config.modifiers.color_effect_limit": "Form başına renk efekti ve efekt başına maske",

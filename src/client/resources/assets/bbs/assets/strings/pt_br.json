@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Se todos os blocos do modelo deverão ser renderizados",
     "bbs.config.model_blocks.title": "Blocos de modelo",
     "bbs.config.model_blocks.tooltip": "Opções relacionadas aos blocos de modelo",
+    "bbs.config.modifiers.array_max_copies": "Máximo de cópias de um Array",
+    "bbs.config.modifiers.array_max_copies-comment": "O máximo de cópias que um modificador Array pode desenhar, incluindo a original. Não há limite superior: um valor alto pode deixar o jogo mais lento em formas com muitas partes.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Recolher grupos companion conforme o escopo",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Com tracks companion visíveis, Máscaras, Limbs e Ligações abrem ou fecham automaticamente ao mudar o escopo. Desative para manter seus recolhimentos.",
     "bbs.config.modifiers.color_effect_limit": "Efeitos de cor por forma e máscaras por efeito",

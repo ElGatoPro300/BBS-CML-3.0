@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "اینکه آیا همه بلوک‌های مدل باید رندر شوند",
     "bbs.config.model_blocks.title": "بلوک‌های مدل",
     "bbs.config.model_blocks.tooltip": "گزینه‌های مربوط به بلوک‌های مدل",
+    "bbs.config.modifiers.array_max_copies": "حداکثر نسخه‌های Array",
+    "bbs.config.modifiers.array_max_copies-comment": "بیشترین تعداد نسخه‌ای که تغییردهندهٔ Array می‌تواند بکشد، با احتساب اصل. حد بالایی وجود ندارد: مقدار زیاد می‌تواند بازی را در فرم‌هایی با بخش‌های فراوان کند کند.",
     "bbs.config.modifiers.auto_fold_companion_groups": "جمع‌کردن خودکار گروه‌های companion بر اساس محدوده",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "وقتی ترک‌های companion دیده می‌شوند، زیر‌گروه‌های ماسک، Limb و پیوند با تغییر محدوده باز یا بسته می‌شوند. خاموش کنید تا وضعیت جمع‌بودن خودتان حفظ شود.",
     "bbs.config.modifiers.color_effect_limit": "افکت‌های رنگ برای هر فرم و ماسک برای هر افکت",

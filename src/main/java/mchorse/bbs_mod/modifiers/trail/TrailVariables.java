@@ -19,10 +19,21 @@ public final class TrailVariables
 {
     private static final String PREFIX = "bbs.ui.forms.editors.modifiers.var.trail.";
 
-    public static final ExposedVariable OPACITY = instance("opacity", ValueType.FLOAT, 1D);
-    /** Ticks this copy lags behind (follow) or the age of its snapshot (freeze). */
-    public static final ExposedVariable DELAY = instance("delay", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SHADOW = instance("shadow", ValueType.BOOL, 0D);
+    public static final ExposedVariable OPACITY = CopyVariables.OPACITY;
+    public static final ExposedVariable DELAY = CopyVariables.DELAY;
+    public static final ExposedVariable SHADOW = CopyVariables.SHADOW;
+    public static final ExposedVariable TRANSLATE_X = CopyVariables.TRANSLATE_X;
+    public static final ExposedVariable TRANSLATE_Y = CopyVariables.TRANSLATE_Y;
+    public static final ExposedVariable TRANSLATE_Z = CopyVariables.TRANSLATE_Z;
+    public static final ExposedVariable ROTATE_X = CopyVariables.ROTATE_X;
+    public static final ExposedVariable ROTATE_Y = CopyVariables.ROTATE_Y;
+    public static final ExposedVariable ROTATE_Z = CopyVariables.ROTATE_Z;
+    public static final ExposedVariable SCALE_X = CopyVariables.SCALE_X;
+    public static final ExposedVariable SCALE_Y = CopyVariables.SCALE_Y;
+    public static final ExposedVariable SCALE_Z = CopyVariables.SCALE_Z;
+    public static final ExposedVariable PIVOT_X = CopyVariables.PIVOT_X;
+    public static final ExposedVariable PIVOT_Y = CopyVariables.PIVOT_Y;
+    public static final ExposedVariable PIVOT_Z = CopyVariables.PIVOT_Z;
     public static final ExposedVariable ANCHOR = ExposedVariable.instanceEnum(
         "anchor", TrailAnchor.OPTIONS, 0, PREFIX + "anchor", PREFIX + "anchor.description"
     );
@@ -30,24 +41,6 @@ public final class TrailVariables
     public static final ExposedVariable FREEZE_MODE = ExposedVariable.instanceEnum(
         "freeze_mode", TrailFreezeMode.OPTIONS, 0, PREFIX + "freeze_mode", PREFIX + "freeze_mode.description"
     );
-    /*
-     * Transform of the whole copy, as var.transform.<kind>_<axis>. Translation
-     * moves the copy in the world (entity space), pivot is the local point the
-     * rotation (degrees, X then Y then Z) and the scale turn and grow around.
-     */
-    public static final ExposedVariable TRANSLATE_X = instance("transform.translate_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable TRANSLATE_Y = instance("transform.translate_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable TRANSLATE_Z = instance("transform.translate_z", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_X = instance("transform.rotate_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_Y = instance("transform.rotate_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_Z = instance("transform.rotate_z", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SCALE_X = instance("transform.scale_x", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Y = instance("transform.scale_y", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Z = instance("transform.scale_z", ValueType.FLOAT, 1D);
-    public static final ExposedVariable PIVOT_X = instance("transform.pivot_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable PIVOT_Y = instance("transform.pivot_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable PIVOT_Z = instance("transform.pivot_z", ValueType.FLOAT, 0D);
-
     /* Minimum travel before this copy shows (see TrailThreshold). */
     public static final ExposedVariable MIN_DISTANCE = instance("threshold.min_distance", ValueType.FLOAT, 0D);
     public static final ExposedVariable FADE_DISTANCE = instance("threshold.fade_distance", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE);
@@ -79,14 +72,7 @@ public final class TrailVariables
         SCALE_X, SCALE_Y, SCALE_Z, PIVOT_X, PIVOT_Y, PIVOT_Z
     );
 
-    /** Per-limb transform of a copy: {@code limb.<bone>.transform.<kind>_<axis>} (pivot is only for the whole copy). */
-    public static final ExposedVariableFamily LIMB = new ExposedVariableFamily(
-        "limb",
-        List.of(TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z, SCALE_X, SCALE_Y, SCALE_Z),
-        "bbs.ui.forms.editors.modifiers.variables.limb_title",
-        "bbs.ui.forms.editors.modifiers.variables.limb_name",
-        "bbs.ui.forms.editors.modifiers.variables.limb_description"
-    );
+    public static final ExposedVariableFamily LIMB = CopyVariables.LIMB;
 
     /** Ids used before the transform variables were grouped, and what they became. */
     private static final Map<String, String> RENAMED = Map.of(

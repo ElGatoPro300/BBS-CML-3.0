@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Rendereljen minden modellblokkot",
     "bbs.config.model_blocks.title": "Modellblokkok",
     "bbs.config.model_blocks.tooltip": "A modellblokkokkal kapcsolatos beállítások",
+    "bbs.config.modifiers.array_max_copies": "Array maximális másolatszáma",
+    "bbs.config.modifiers.array_max_copies-comment": "A legtöbb másolat, amit egy Array módosító kirajzolhat, az eredetivel együtt. Nincs felső korlát: magas érték lelassíthatja a játékot sok részből álló formáknál.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion csoportok automatikus összecsukása hatókör szerint",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Ha a companion sávok látszanak, a Maszkok, Limbs és Kötések alcsoportok a hatókör váltásakor automatikusan nyílnak vagy záródnak. Kapcsold ki, ha meg akarod tartani a saját összecsukást.",
     "bbs.config.modifiers.color_effect_limit": "Színeffektek formánként és maszkok effektenként",

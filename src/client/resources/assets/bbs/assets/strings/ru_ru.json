@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Отрисовываются ли блок-модели в мире",
     "bbs.config.model_blocks.title": "Блок-модели",
     "bbs.config.model_blocks.tooltip": "Настройки касающиеся блок-моделей",
+    "bbs.config.modifiers.array_max_copies": "Максимум копий массива (Array)",
+    "bbs.config.modifiers.array_max_copies-comment": "Наибольшее число копий, которое может нарисовать модификатор Array, включая оригинал. Верхнего предела нет: большое значение может замедлить игру на формах со множеством частей.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Автосворачивать группы companion по области",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Когда companion-треки видны, подгруппы «Маски», Limbs и «Привязки» открываются или закрываются при смене области. Выключите, чтобы сохранить своё состояние свёрнутости.",
     "bbs.config.modifiers.color_effect_limit": "Цветовых эффектов на форму и масок на эффект",

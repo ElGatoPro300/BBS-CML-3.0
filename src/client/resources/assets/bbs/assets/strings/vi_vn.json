@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Hiển thị tất cả các khối model",
     "bbs.config.model_blocks.title": "Khối model",
     "bbs.config.model_blocks.tooltip": "Tùy chọn liên quan đến khối model",
+    "bbs.config.modifiers.array_max_copies": "Số bản sao tối đa của Array",
+    "bbs.config.modifiers.array_max_copies-comment": "Số bản sao nhiều nhất mà bộ sửa đổi Array được vẽ, tính cả bản gốc. Không có giới hạn trên: giá trị cao có thể làm chậm trò chơi với các form có nhiều bộ phận.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Tự động thu nhóm companion theo phạm vi",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Khi track companion đang hiện, các nhóm con Mặt nạ, Limb và Liên kết tự mở hoặc đóng khi đổi phạm vi. Tắt để giữ trạng thái thu/mở của bạn.",
     "bbs.config.modifiers.color_effect_limit": "Hiệu ứng màu mỗi form và mặt nạ mỗi hiệu ứng",

@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "ทุกบล็อกโมเดลควรได้รับการเรนเดอร์หรือไม่",
     "bbs.config.model_blocks.title": "โมเดลบล็อก",
     "bbs.config.model_blocks.tooltip": "ตัวเลือกที่เกี่ยวข้องกับบล็อกโมเดล",
+    "bbs.config.modifiers.array_max_copies": "จำนวนสำเนาสูงสุดของ Array",
+    "bbs.config.modifiers.array_max_copies-comment": "จำนวนสำเนาสูงสุดที่ตัวปรับแต่ง Array วาดได้ รวมต้นฉบับ ไม่มีขีดจำกัดบน ค่าที่สูงอาจทำให้เกมช้าลงเมื่อใช้กับฟอร์มที่มีหลายส่วน",
     "bbs.config.modifiers.auto_fold_companion_groups": "พับกลุ่ม companion อัตโนมัติตามขอบเขต",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "เมื่อแทร็ก companion แสดงอยู่ กลุ่มย่อยมาสก์ Limb และลิงก์จะเปิดหรือปิดอัตโนมัติเมื่อเปลี่ยนขอบเขต ปิดเพื่อคงสถานะพับของคุณ",
     "bbs.config.modifiers.color_effect_limit": "เอฟเฟกต์สีต่อฟอร์มและมาสก์ต่อเอฟเฟกต์",

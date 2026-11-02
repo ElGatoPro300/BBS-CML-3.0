@@ -266,6 +266,8 @@
     "bbs.config.model_blocks.render_all-comment": "Ob alle Modell-Blöcke gerendert werden sollen",
     "bbs.config.model_blocks.title": "Modell-Blöcke",
     "bbs.config.model_blocks.tooltip": "Optionen zu Modell-Blöcken",
+    "bbs.config.modifiers.array_max_copies": "Maximale Kopien eines Arrays",
+    "bbs.config.modifiers.array_max_copies-comment": "Die höchste Anzahl an Kopien, die ein Array-Modifikator zeichnen darf, das Original eingeschlossen. Es gibt keine Obergrenze: Ein hoher Wert kann das Spiel bei Formen mit vielen Teilen verlangsamen.",
     "bbs.config.modifiers.auto_fold_companion_groups": "Companion-Gruppen nach Scope automatisch einklappen",
     "bbs.config.modifiers.auto_fold_companion_groups-comment": "Wenn Companion-Tracks sichtbar sind, öffnen oder schließen sich die Untergruppen Masken, Limbs und Bindungen automatisch beim Scope-Wechsel. Ausschalten, um den eigenen Klappzustand zu behalten.",
     "bbs.config.modifiers.color_effect_limit": "Farbeffekte pro Form und Masken pro Effekt",
