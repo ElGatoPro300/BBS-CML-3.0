@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Bloki, które wypełniają kopie: rysuje się tyle kroków, ile się mieści, razem z oryginałem. Ograniczone maksimum Array w ustawieniach.",
     "bbs.ui.forms.editors.modifiers.array.object": "Obiekt przesunięcia",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Kończyna",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Wybierz kończynę",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Wybrany replay już nie istnieje: nie daje przesunięcia.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Tryb obiektu",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Forma",

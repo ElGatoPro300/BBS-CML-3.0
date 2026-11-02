@@ -1460,7 +1460,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Nüsxələrin doldurduğu bloklar: sığan qədər addım çəkilir, original daxil olmaqla. Ayarlardakı Array yuxarı həddi ilə məhdudlaşır.",
     "bbs.ui.forms.editors.modifiers.array.object": "Sürüşdürmə obyekti",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Əza",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Əza seçin",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Seçilmiş replay artıq yoxdur: sürüşdürmə vermir.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Obyekt rejimi",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

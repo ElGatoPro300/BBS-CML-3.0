@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Blocs que remplissent les copies : on dessine autant de pas qu'il en tient, l'original compris. Limité par le maximum d'Array dans les réglages.",
     "bbs.ui.forms.editors.modifiers.array.object": "Objet de décalage",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Membre",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Choisir un membre",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Le replay choisi n'existe plus : il n'apporte aucun décalage.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Mode de l'objet",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Forme",

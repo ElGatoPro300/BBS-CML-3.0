@@ -253,3 +253,10 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 - **Picking in the 3D view:** the alt-pick of the film view already highlighted the replay under the mouse and gave its name. `FilmPickingController` gets `requestPick(callback)` / `cancelPick()` / `isPickRequested()`: while a request is armed the view behaves as with Alt held (highlight and name card), the gizmo is off, the next left click on a replay gives it to the callback, and a right click, a click on nothing or Escape cancels. The eyedropper shows as pressed while armed and pressing it again cancels.
 - **Strings:** `bbs.ui.film.replays.picker.none / missing / pick` in the 22 languages (native review for the less common ones). The list has no categories (the replay list of the editor has them).
 - **Checks:** compile-verified only (UI and the 3D view need the client); the contract and Array checks pass.
+
+### Follow-up: Members picker with two trees (after AR9)
+
+- **`UIMemberSelector`** (`modifiers/ui/limb`) replaces the button that opened the flat list of the anchor picker. In Members mode the *Limb* row is now always a form tree (left half) and the bones of the form picked in it (right half), like the Limb selector of the scope but with no check boxes and no buttons, and with a single row chosen among all the forms and body parts (the *self* row of a body part is its own transform). The tree of the Limbs scope stays apart.
+- **Stored value unchanged:** the attachment path (`0/1/arm`). The selector converts between the Limb-target ids it lists (body-part uids) and that path (body-part ids): `path` going out, `locate` to mark the chosen row and open its form when the Array is shown again. The *self* row of the root form is the empty path, which is the whole replay.
+- **Strings:** `array.object_member_none` is gone (no button left to label), from `UIKeys` and the 22 languages.
+- **Compile-verified only;** the Array check and the contract check are unchanged.

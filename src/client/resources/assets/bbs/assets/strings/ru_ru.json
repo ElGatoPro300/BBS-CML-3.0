@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Блоки, которые занимают копии: рисуется столько шагов, сколько помещается, включая оригинал. Ограничено максимумом Array в настройках.",
     "bbs.ui.forms.editors.modifiers.array.object": "Объект смещения",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Конечность",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Выберите конечность",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Выбранного реплея больше нет: он не даёт смещения.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Режим объекта",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Форма",

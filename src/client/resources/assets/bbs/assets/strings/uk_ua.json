@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Блоки, які займають копії: малюється стільки кроків, скільки вміщується, разом з оригіналом. Обмежено максимумом Array у налаштуваннях.",
     "bbs.ui.forms.editors.modifiers.array.object": "Об’єкт зміщення",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Кінцівка",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Оберіть кінцівку",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Обраного реплея більше немає: він не дає зміщення.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Режим об’єкта",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Форма",

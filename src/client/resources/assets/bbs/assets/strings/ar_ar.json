@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "الكتل التي تملؤها النسخ: تُرسم خطوات بقدر ما يتسع لها، بما فيها الأصل. محدود بالحد الأقصى لـ Array في الإعدادات.",
     "bbs.ui.forms.editors.modifiers.array.object": "كائن الإزاحة",
     "bbs.ui.forms.editors.modifiers.array.object_member": "طرف",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "اختر طرفاً",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "الإعادة المختارة لم تعد موجودة: لا تعطي إزاحة.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "وضع الكائن",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "الشكل",

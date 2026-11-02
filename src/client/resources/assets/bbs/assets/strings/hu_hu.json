@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "A másolatok által kitöltött blokkok: annyi lépés rajzolódik, amennyi elfér, az eredetivel együtt. A beállításokban lévő Array-maximum korlátozza.",
     "bbs.ui.forms.editors.modifiers.array.object": "Eltolási objektum",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Végtag",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Válassz végtagot",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "A kiválasztott replay már nem létezik: nem ad eltolást.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Objektum módja",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Forma",

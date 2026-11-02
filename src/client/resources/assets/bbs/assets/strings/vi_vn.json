@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Số khối mà các bản sao lấp đầy: vẽ bao nhiêu bước vừa, tính cả bản gốc. Bị giới hạn bởi mức tối đa Array trong cài đặt.",
     "bbs.ui.forms.editors.modifiers.array.object": "Đối tượng độ lệch",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Chi",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Chọn một chi",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Replay đã chọn không còn tồn tại: nó không tạo độ lệch.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Chế độ đối tượng",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

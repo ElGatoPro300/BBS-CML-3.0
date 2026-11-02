@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Blocos que as cópias preenchem: desenham-se tantos passos quantos couberem, incluindo a original. Limitado pelo máximo de Array nas configurações.",
     "bbs.ui.forms.editors.modifiers.array.object": "Objeto de deslocamento",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Membro",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Escolha um membro",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "O replay escolhido não existe mais: não contribui com deslocamento.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Modo do objeto",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Forma",

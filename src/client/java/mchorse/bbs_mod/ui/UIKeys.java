@@ -1083,7 +1083,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_mode_form");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_mode_members");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_member");
-    public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER_NONE = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_member_none");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_missing");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SPACE = L10n.lang("bbs.ui.forms.editors.modifiers.array.space");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.array.space_tooltip");

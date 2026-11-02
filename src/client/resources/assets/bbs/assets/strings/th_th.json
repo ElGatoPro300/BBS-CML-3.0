@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "บล็อกที่สำเนาเติมเต็ม: วาดตามจำนวนขั้นที่พอดี รวมต้นฉบับ ถูกจำกัดด้วยค่าสูงสุดของ Array ในการตั้งค่า",
     "bbs.ui.forms.editors.modifiers.array.object": "วัตถุระยะเลื่อน",
     "bbs.ui.forms.editors.modifiers.array.object_member": "แขนขา",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "เลือกแขนขา",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "รีเพลย์ที่เลือกไม่มีอยู่แล้ว: จึงไม่ให้ระยะเลื่อน",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "โหมดวัตถุ",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "ฟอร์ม",

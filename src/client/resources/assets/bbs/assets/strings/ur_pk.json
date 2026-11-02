@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "وہ بلاکس جنہیں نقلیں بھرتی ہیں: جتنے قدم سمائیں اتنے بنتے ہیں، اصل سمیت۔ سیٹنگز میں Array کی زیادہ سے زیادہ حد سے محدود ہے۔",
     "bbs.ui.forms.editors.modifiers.array.object": "انحراف کی شے",
     "bbs.ui.forms.editors.modifiers.array.object_member": "عضو",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "ایک عضو چنیں",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "منتخب ری پلے اب موجود نہیں: یہ کوئی انحراف نہیں دیتا۔",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "شے کا موڈ",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "فارم",

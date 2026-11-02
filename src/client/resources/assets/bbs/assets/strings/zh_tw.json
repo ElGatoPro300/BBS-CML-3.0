@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "副本所占的方塊長度：繪製放得下的步數，包含原件。受設定中的 Array 上限限制。",
     "bbs.ui.forms.editors.modifiers.array.object": "偏移物件",
     "bbs.ui.forms.editors.modifiers.array.object_member": "肢體",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "選擇肢體",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "所選回放已不存在：它不提供偏移。",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "物件模式",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "形態",

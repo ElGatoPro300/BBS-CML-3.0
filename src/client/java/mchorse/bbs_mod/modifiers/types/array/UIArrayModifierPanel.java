@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.array.ArrayObjectMode;
 import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -18,15 +19,12 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Interpolations;
@@ -69,8 +67,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             this.rebuildOffsetSection();
         }
     });
-    private final UIButton memberButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER_NONE, (b) -> this.pickMember());
-    private final UIIcon memberClear = new UIIcon(Icons.CLOSE, (b) -> this.setMember(""));
+    private final UIMemberSelector memberSelector = new UIMemberSelector(this::setMember);
 
     private ArrayModifier array;
     private UISection countSection;
@@ -159,7 +156,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM);
         this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
         this.objectMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_TOOLTIP);
-        this.memberClear.tooltip(UIKeys.GENERAL_REMOVE);
 
         this.mountLayout();
     }
@@ -292,20 +288,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         }
     }
 
-    /** Lists the limbs and body parts of the form of the chosen replay, in one tree where only one can be picked. */
-    private void pickMember()
-    {
-        Film film = ReplayChoice.filmOf(this.getContext());
-        Replay replay = this.array == null ? null : ReplayChoice.find(film, this.array.objectReplay.get());
-
-        if (replay != null)
-        {
-            UIAnchorKeyframeFactory.displayAttachments(
-                ReplayChoice.panelOf(this.getContext()), film.replays.getList().indexOf(replay), this.array.objectMember.get(), this::setMember
-            );
-        }
-    }
-
     private void setMember(String path)
     {
         if (this.array != null)
@@ -352,10 +334,10 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
                 if (ArrayObjectMode.fromIndex(this.array.objectMode.get()) == ArrayObjectMode.MEMBERS)
                 {
-                    String member = this.array.objectMember.get();
+                    Replay target = ReplayChoice.find(film, uid);
 
-                    this.memberButton.label = member.isEmpty() ? UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER_NONE : IKey.constant(member);
-                    this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, UI.row(4, this.memberButton, this.memberClear)));
+                    this.memberSelector.set(target == null ? null : target.form.get(), this.array.objectMember.get());
+                    this.offsetSection.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER), this.memberSelector);
                 }
             }
         }

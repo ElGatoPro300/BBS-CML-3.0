@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Blok yang diisi salinan: digambar sebanyak langkah yang muat, termasuk yang asli. Dibatasi oleh maksimum Array di pengaturan.",
     "bbs.ui.forms.editors.modifiers.array.object": "Objek offset",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Anggota tubuh",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Pilih anggota tubuh",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Replay yang dipilih sudah tidak ada: tidak memberi offset.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Mode objek",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

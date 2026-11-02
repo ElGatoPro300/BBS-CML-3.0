@@ -1480,7 +1480,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Bloques que llenan las copias: se dibujan tantos pasos como quepan, la original incluida. Limitada por el máximo de Array en los ajustes.",
     "bbs.ui.forms.editors.modifiers.array.object": "Objeto de desplazamiento",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Limb",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Elige un limb",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "El replay elegido ya no existe: no aporta desplazamiento.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Modo del objeto",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

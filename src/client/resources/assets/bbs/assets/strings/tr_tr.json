@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Kopyaların doldurduğu bloklar: sığan kadar adım çizilir, orijinal dahil. Ayarlardaki Array üst sınırıyla sınırlıdır.",
     "bbs.ui.forms.editors.modifiers.array.object": "Kaydırma nesnesi",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Uzuv",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Bir uzuv seç",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Seçilen replay artık yok: kaydırma sağlamaz.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Nesne modu",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

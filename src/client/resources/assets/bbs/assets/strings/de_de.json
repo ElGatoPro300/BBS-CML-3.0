@@ -1466,7 +1466,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Blöcke, die die Kopien füllen: Es werden so viele Schritte gezeichnet, wie passen, das Original eingeschlossen. Begrenzt durch das Array-Maximum in den Einstellungen.",
     "bbs.ui.forms.editors.modifiers.array.object": "Versatzobjekt",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Glied",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Glied wählen",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "Das gewählte Replay existiert nicht mehr: Es liefert keinen Versatz.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Objektmodus",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",

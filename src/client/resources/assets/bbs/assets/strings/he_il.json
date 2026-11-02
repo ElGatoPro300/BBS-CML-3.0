@@ -1460,7 +1460,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "הבלוקים שהעותקים ממלאים: מצוירים כמה צעדים שנכנסים, כולל המקור. מוגבל על ידי המקסימום של Array בהגדרות.",
     "bbs.ui.forms.editors.modifiers.array.object": "אובייקט היסט",
     "bbs.ui.forms.editors.modifiers.array.object_member": "איבר",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "בחר איבר",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "הריפליי שנבחר כבר לא קיים: הוא לא נותן היסט.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "מצב אובייקט",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "צורה",

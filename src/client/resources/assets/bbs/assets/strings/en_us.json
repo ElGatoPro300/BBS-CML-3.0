@@ -1480,7 +1480,6 @@
     "bbs.ui.forms.editors.modifiers.array.length_tooltip": "Blocks the copies fill: as many steps as fit are drawn, the original included. Limited by the Array maximum in the settings.",
     "bbs.ui.forms.editors.modifiers.array.object": "Offset object",
     "bbs.ui.forms.editors.modifiers.array.object_member": "Limb",
-    "bbs.ui.forms.editors.modifiers.array.object_member_none": "Choose a limb",
     "bbs.ui.forms.editors.modifiers.array.object_missing": "The chosen replay no longer exists: it gives no offset.",
     "bbs.ui.forms.editors.modifiers.array.object_mode": "Object mode",
     "bbs.ui.forms.editors.modifiers.array.object_mode_form": "Form",
