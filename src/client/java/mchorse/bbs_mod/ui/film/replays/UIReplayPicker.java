@@ -277,6 +277,11 @@ public class UIReplayPicker extends UIElement
         {
             this.renderThumbnail(context, replay.form.get(), this.area.x, this.area.y);
         }
+        else
+        {
+            /* No replay: the icon of a replay, dimmed, in the place of its preview */
+            context.batcher.icon(Icons.PLAYER, this.uid.isEmpty() ? Colors.GRAY : Colors.ORANGE, this.area.x + THUMBNAIL / 2F, this.area.y + ROW / 2F, 0.5F, 0.5F);
+        }
 
         String label = replay != null ? replay.getName() : this.uid.isEmpty() ? UIKeys.FILM_REPLAYS_PICKER_NONE.get() : UIKeys.FILM_REPLAYS_PICKER_MISSING.get();
         int color = replay != null ? Colors.WHITE : this.uid.isEmpty() ? Colors.GRAY : Colors.ORANGE;

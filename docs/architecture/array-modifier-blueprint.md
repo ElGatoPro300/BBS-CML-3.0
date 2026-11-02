@@ -260,3 +260,9 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 - **Stored value unchanged:** the attachment path (`0/1/arm`). The selector converts between the Limb-target ids it lists (body-part uids) and that path (body-part ids): `path` going out, `locate` to mark the chosen row and open its form when the Array is shown again. The *self* row of the root form is the empty path, which is the whole replay.
 - **Strings:** `array.object_member_none` is gone (no button left to label), from `UIKeys` and the 22 languages.
 - **Compile-verified only;** the Array check and the contract check are unchanged.
+
+### Follow-up: picker fixes (after AR9)
+
+- **Scroll of the bone list:** choosing a bone made the panel build the section again, which listed the bones again and scrolled to the row. `UIMemberSelector#set` now does nothing when the form and the chosen path are the ones already shown.
+- **Mob limbs with no step:** the matrices of a mob's bones are recorded while the model is drawn (`MobPoseRenderContext#afterRotate`), and a part that is hidden is not drawn, so the saddle and the bridle of a camel without them had no matrix and the Array fell back to no object. While matrices are being collected (nothing is drawn then) `prepare` now shows the skeleton parts, and `exit` puts their visibility back. **This is the diagnosis from reading the code; it has not been run.**
+- **Replay picker:** with no replay chosen (or a missing one) the row shows the replay icon in the place of the preview.

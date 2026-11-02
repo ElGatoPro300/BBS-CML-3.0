@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -31,6 +32,8 @@ public class UIMemberSelector extends UIElement
     private final Consumer<String> chosen;
 
     private Form root;
+    private String shownPath;
+    private boolean built;
     private String chosenPrefix = "";
     private String chosenRow;
 
@@ -58,7 +61,15 @@ public class UIMemberSelector extends UIElement
      */
     public void set(Form root, String path)
     {
+        /* The same form with the same row chosen is what is already listed: filling again would scroll the lists back */
+        if (this.built && root == this.root && Objects.equals(path, this.shownPath))
+        {
+            return;
+        }
+
         this.root = root;
+        this.shownPath = path;
+        this.built = true;
 
         String prefix = "";
         String row = null;
@@ -108,6 +119,7 @@ public class UIMemberSelector extends UIElement
 
         this.chosenPrefix = node.prefix();
         this.chosenRow = row;
+        this.shownPath = path;
         this.chosen.accept(path);
     }
 

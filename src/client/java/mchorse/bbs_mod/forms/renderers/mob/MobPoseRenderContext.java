@@ -368,6 +368,13 @@ public final class MobPoseRenderContext
     {
         MobPoseRenderContext context = CURRENT.get().peek();
 
+        /* Collecting the matrices of the bones draws nothing: a bone the mob hides (the saddle and the bridle of a camel that has none) is shown for it
+         * so it still gets its matrix, and goes back to what it was when the scope ends */
+        if (context != null && context.matrices != null && context.names.containsKey(part))
+        {
+            part.visible = true;
+        }
+
         if (context != null && context.layers.containsKey(part))
         {
             MobSkeleton model = context.layers.get(part);
