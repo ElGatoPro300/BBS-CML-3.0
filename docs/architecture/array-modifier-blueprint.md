@@ -1,0 +1,146 @@
+# Array modifier and shared copy generators — blueprint
+
+> **Status:** **Design signed off in conversation (2026-11-02); nothing implemented.** Written from a read of the Trail code and of the previous blueprints; the points that were not read in the code are listed in section 9. Phases **AR0–AR9** (section 6), one per request.
+> **Related:** [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (instance model, generators, T1d), [trail-freeze-position-blueprint.md](trail-freeze-position-blueprint.md) (pose time and the live pose that the Array reuses for its delay), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (`var.copy.time`, `var.copy.life`), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md).
+
+---
+
+## 1. Problem and goal
+
+The Trail makes copies of a form **along time**: copy `i` is the form as it was `i * interval` ticks ago (or a stamp left behind), and everything about it comes from the recorded history. There is no way to make copies **in space**: N copies of a form at regular offsets (a row of soldiers, a staircase, a spiral, a ring of echoes), with each copy still being a full form that can be faded, delayed, scaled and driven by Variables rules per copy.
+
+Goal: an **Array modifier** modelled on Blender's, that reuses the copy machinery of the Trail (instances, per-copy variables, opacity, shadow, scope, limbs, delay of the pose, rendering of a copy in the three hosts) instead of duplicating it. The Trail keeps its behaviour exactly.
+
+Out of scope for this series: start and end caps, merge, **fit curve**, offsets driven by the keyed form transform (a Transform Overlay before the Array already does that).
+
+## 2. Terms
+
+| Term | Meaning |
+|---|---|
+| **Step** | The transform applied once per copy: `step = relative + constant + object` (translation, plus the rotation and scale of the object offset). Copy `i` is placed at `step` applied `i` times (copy 0 is the original). |
+| **Relative offset** | Per-axis factor times the size of the form (Blender "Relative Offset"). |
+| **Constant offset** | Per-axis distance in blocks (Blender "Constant Offset"). |
+| **Object offset** | The transform of another object relative to the form that has the Array (Blender "Object Offset"). Here: a replay of the film, or one limb / body part of a form. |
+| **Fit type** | *Fixed count* (the user gives the number) or *Fit length* (the number follows from a length). |
+| **Generator** | Anything that decides how many copies exist and gives each one an instance (`InstanceContext`): today the Trail; new: the Array. |
+| **Planner** | The part of a generator that turns settings and time into instances. Temporal for the Trail, spatial for the Array. |
+| **Copy drawing** | Drawing one instance of the form with its offset, scale, alpha, shadow, scope, limbs and pose time. Shared. |
+
+## 3. Decisions to lock
+
+| # | Decision |
+|---|----------|
+| D-A1 | **Share by layers, not by one big class.** Shared: the instance model (`InstanceContext`, `IInstanceGenerator`, per-copy variables and rules), copy drawing, alpha / shadow / scope / limbs handling, the time-shift and history machinery (`TrailTiming`, pose time, baked poses). **Separate planners**: `TrailPlanner` (temporal) and a new `ArrayPlanner` (spatial) behind a small interface. |
+| D-A2 | **Extract with the Trail as the only client first (AR0–AR1) and prove it changes nothing**, then build the Array on top. The `Trail*` names stay until a dedicated rename phase (AR9). |
+| D-A3 | **Copy 0 is the original** (as in the Trail and Blender); `count` includes it. `var.index` goes `0..count-1`, `var.count` is the effective count. |
+| D-A4 | **Fit type has two values**: *Fixed count* (default) and *Fit length*. In Fit length the user gives a `length` in blocks and `count = max(1, floor(length / |step translation|))`, as Blender does; a step of zero length gives 1 copy. The result is capped by the maximum of copies (D-A9). *Fit curve* is not offered. |
+| D-A5 | **Offsets combine, all three at once**, as in Blender. Relative and constant are per axis (`x`, `y`, `z`) and keyable / rule-driven like other numeric values. |
+| D-A6 | **Size of the form for the relative offset** = the size of the form (its hitbox when it has one); fallback **1 block** when the form has no clear size. Settled in AR2 (section 9, point 2). |
+| D-A7 | **Offset space: local (default) or world**, an enum option. Local: the array turns with the form; world: the step is fixed in world axes. |
+| D-A8 | **Delay.** Default: the **position** of each copy follows from the step relative to the **current** form and only its **pose and animation** run `index * delay` ticks behind (the live pose of the Follow all anchor, reusing `poseLag` / `poseTime`). A second option, **Delay position** (off by default), also delays the position: each copy is placed from the form as it was `index * delay` ticks ago, so the row follows the form like a train. |
+| D-A9 | **Maximum of copies is a client setting**, default **1000**, minimum 1, **no upper limit**. Both Fixed count and Fit length are capped by it; a request above the cap is clamped silently (a notice on the panel next to the field). |
+| D-A10 | **Object offset is a replay of the film** (picker widget, AR6) with two selection modes: **Form** (default; the whole replay, i.e. its form as placed in the world) and **Members** (a replay plus **one** limb / body part chosen in a form tree and bone tree that allow a single selection, AR7). The step is that object's transform **relative to the form that carries the Array**, applied cumulatively `i` times. |
+| D-A11 | **The object is read at the present**; with *Delay position* on, at the delayed instant of each copy. A missing replay or bone gives a zero step; the other offsets still apply. No error. |
+| D-A12 | **Outside a film** (animation states, form stack) there are no replays: the picker is hidden and *Form* mode reads as no object; in *Members* mode only a limb of the form that carries the modifier can be selected. |
+| D-A13 | **Scope Limbs is in the first version** (the same selection the Trail has, its own tree). It is a separate tree from the single-selection tree of D-A10: the first says *which parts are copied*, the second *which object is the offset*. |
+| D-A14 | **Shared with the Trail by construction** (same fields and same exposed variables, so the same rules work): delay, opacity (minimum, reverse, fade in), shadow, include body parts (`propagate`), scope Form / Limbs, per-copy offset / rotation / scale and limb deltas, "later modifiers use the copy time". **Not shared** (Trail only): interval, distance spacing, threshold, axis, freeze mode, anchors, transition curves of the lifetime. |
+| D-A15 | **Hosts:** replay stack, animation state stack and form stack, like the Trail. The three adapters (film, live, preview) draw the Array. The live form and the preview have no film: see D-A12. |
+| D-A16 | **Several generators in one stack** are allowed and compose with the nesting rule the Trail already has (`TrailNesting`); the first version is checked with one Array, one Trail, and Array above or below a Trail. |
+
+## 4. Design
+
+### 4.1 What is extracted (AR0 and AR1)
+
+| Piece today | Becomes |
+|---|---|
+| `TrailInstance` (record with time, alpha, offsets, scale, rotation, limbs, `livePose`, `poseLag`, ages) | `CopyInstance`-shaped record read by the shared drawing; the Trail keeps filling it. Fields that only the Trail uses (`frozen`, `anchor`, ages) stay available but optional. |
+| `TrailPlanner` | Implements `CopyPlanner` (`plan(settings, time, ...) -> List<instance>`). No change in behaviour. |
+| `TrailSettings` | Split in a **common part** (delay, opacity, shadow, scope, propagate, offsets, rotation, scale, limbs, later-use-copy-time) and the **temporal part**. The Trail's record keeps its 19 components and legacy constructors through delegation. |
+| `TrailVariables` | The shared instance variables move to a shared holder; the Trail's list is that plus its own. |
+| `TrailFilmRenderer`, `TrailLiveRenderer`, `TrailPreviewRenderer`, `CopyRenderer`, `TrailCopies`, `TrailLimbFilter` | Draw "the active generators", not "the first Trail". The copy drawing itself is already per instance. |
+| `TrailNesting`, `TrailTiming` | Operate on generators, not Trails. |
+
+Rule: **no behavioural change in AR0 and AR1.** The existing checks (`TrailFreezeModeCheck`, the Trail phase checks, rule-time, replay-order, result-pose) must pass unchanged at the end of each of them.
+
+### 4.2 Array domain (AR2)
+
+- `ArrayModifier` (`bbs:array`): `fit_type`, `count`, `length`, `relative` (x, y, z), `constant` (x, y, z), `offset_space`, `delay`, `delay_position`, the shared common part, the object-offset fields (replay id, mode, member path).
+- `ArrayPlanner`: effective count (D-A4, D-A9), then for each `i` the placement: `step^i` in the chosen space; the instance gets the placement in its offset / rotation / scale components so the shared drawing needs no new path. With *Delay position* the placement is computed from the form sampled at `time - i * delay`.
+- `ArrayStep` (pure maths): composition of relative, constant and object steps into one affine step and its `i`-th power (exact, no accumulation error).
+- Exposed variables: the shared ones, plus `array.step_x/y/z` style per-copy overrides are **not** added; the per-copy offset variables of the shared set are enough and keep rules consistent with the Trail. `var.index`, `var.count`, `var.t` as for any generator.
+
+### 4.3 Rendering
+
+The film adapter draws copy `i` as `drawCopy` does for a Trail copy, placing the entity at the instance position. For a pose-lag copy it uses `poseTime(present)` exactly as Follow all does, so the delay needs no new machinery. The two risks are the **cost of up to a thousand copies per frame** and **entity position reading for the object offset**: both are looked at in AR3, with a culling / budget decision recorded in the notes (section 9).
+
+### 4.4 UI
+
+The panel reuses the Trail panel rows for the shared fields. New widgets: the **fit type** button, the offset triples, the **replay picker** (a button that opens a list of the replays of the film, AR6) and the **single selection** tree for Members mode (AR7). The existing bone-tree list gains a `single` selection mode instead of a new class.
+
+### 4.5 Setting
+
+`BBSSettings`: an integer setting for the maximum of copies, default 1000, minimum 1, with no maximum (declared like the other integer settings; strings in the 22 languages; the panel reads it live).
+
+## 5. Parameters (first version)
+
+| Group | Parameters |
+|---|---|
+| Count | Fit type (Fixed count / Fit length), count, length |
+| Offsets | Relative (x, y, z), constant (x, y, z), object offset (replay + mode + member), offset space (local / world) |
+| Time | Delay (ticks per copy), Delay position (off by default), later modifiers use the copy time |
+| Look | Opacity minimum, reverse, fade in; shadow |
+| Scope | Form / Limbs, include body parts |
+| Per copy | Offset, rotation, scale and limb deltas through the shared instance variables and Variables rules |
+
+## 6. Phases
+
+One phase per request; each compiles, its checks pass and it is checked in game before the next. Reasoning levels: **low / medium / high / very high**.
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **AR0** | **Medium** | Minimal domain extraction: the `CopyPlanner` interface and the shared instance record, with `TrailPlanner`, `TrailNesting` and `TrailTiming` on them. The split of the settings and instance variables into common and temporal parts is **not** done here: it moves to AR2, when the Array needs it. No Array yet, no change of behaviour. | All existing Trail, rule-time, replay-order, result-pose and overlay checks pass unchanged; legacy settings constructors still work; a saved Trail loads identically. |
+| **AR1** | **Medium** | Adapters: `TrailFilmRenderer`, `TrailLiveRenderer`, `TrailPreviewRenderer`, `CopyRenderer`, `TrailCopies`, `TrailLimbFilter` draw "the active generators" through the interface. Still only the Trail. | Compile; in game a Trail looks exactly as before in a film, a live form and the preview (Freeze, Position only, Follow all, Limbs scope, nested Trails). |
+| **AR2** | **High** | Array domain: first the split of the settings and instance variables into common and temporal parts (moved from AR0), then `ArrayModifier`, `ArrayStep` maths, `ArrayPlanner` (count, Fit length, three offsets, local and world space, delay and Delay position), exposed variables, registration, the maximum-of-copies setting, strings of the domain. No panel and no rendering. | Isolated check: effective count (fixed, fit length, zero step, cap), the `i`-th power of a step with rotation and scale, local versus world, delay and Delay position instances, rule override per copy, nesting with a Trail, the form-size fallback. At the start, verify that the offset, rotation and scale components of the instance place a copy in local and world space (see the note below the table). |
+| **AR3** | **Medium** | Film adapter draws Array copies (offset, pose lag via `poseTime`, alpha, shadow). The decision on cost for large counts (budget or culling) is a separate optional step after measuring, recorded in the notes. | In a film a row of copies appears at the offsets; delay shows the pose behind; Delay position makes a train; 1000 copies stay usable or the budget decision is documented. |
+| **AR4** | **Medium** | Live forms and the form-editor preview draw Array copies (no replays there, D-A12). | A morphed player and the editor preview show the row. |
+| **AR5** | **Medium** | Panel and strings: fit type, count, length, relative / constant triples, space, delay, Delay position, shared rows; notice when the cap clamps; strings in the 22 languages; saved data round trip. | Reachable, saved and restored, listed in "?"; `organize_lang.py --parity` clean; old scenes unaffected. |
+| **AR6** | **High** | Object offset by replay: the replay picker widget (button + list of the film's replays), the offset read from the target replay relative to the carrier, hidden outside a film. | A second replay moved by a keyframe drives the step: a spiral / staircase; missing replay gives zero step. |
+| **AR7** | **Medium** | Members mode: the form tree plus the bone tree with **single selection** (`single` mode of the bone-tree list), the step from one limb / body part. | One limb can be picked; picking another replaces it; the step follows the limb animation. |
+| **AR8** | **Low** | Scope Limbs for the Array (the existing limb selection, its own tree) and the limb deltas per copy. | Only the chosen limbs are copied; deltas by rule work; the offset-object tree stays independent. |
+| **AR9** | **Low** | Closure: rename the `Trail*` shared classes to generator names in one commit, how-to guide with worked examples (row, staircase, spiral, train, ring of delayed echoes), README line, checklist of section 7 verified in game, status here. | Everything compiles and every check passes after the rename; checklist verified. |
+
+Reasoning levels measure how much has to be invented and the risk of breaking something, not lines of code. AR0–AR1, AR3–AR4 and AR7–AR9 lean on existing behaviour (the per-instance copy drawing, `poseLag` / `poseTime`, the Trail limb filter and tree, the bone-tree list); AR2 and AR6 are where new design lives.
+
+**Condition for the lowered levels of AR3 and AR4:** they assume the offset, rotation and scale components of the instance can place a copy both in the local space of the form and in world axes. This was read, not verified. If local space needs a new placement path, AR3 and AR4 go back to **High**; AR2 verifies it first and records the result here.
+
+## 7. Verification checklist (in game, AR9)
+
+1. Fixed count 5 with relative X = 1: a row touching the original; constant X = 2: a spaced row; both together add up.
+2. Fit length 10 with constant 2: five copies (the original plus four); change the step and the count follows; the cap clamps a huge length and shows the notice.
+3. Object offset with a second replay rotated and raised by a keyframe: a spiral staircase; local versus world space.
+4. Members mode with a limb (an arm): the step follows the arm's animation.
+5. Delay 3 without Delay position: the pose of each copy runs behind, the row stays put; with Delay position: the row trails the form.
+6. A Variables rule on `var.index` for opacity, scale and rotation per copy.
+7. Scope Limbs: only the chosen limbs repeat.
+8. An Array above and below a Trail; two Arrays; an Array in an animation state (no replay picker).
+9. Maximum-of-copies setting changed, 1000 copies, film scrubbing, playing and video export give the same frames.
+10. Save and reload the film; an old film opens as before.
+
+## 8. Edge cases
+
+- **Count 1 / length smaller than a step:** only the original; no error.
+- **Zero step in Fit length:** one copy.
+- **Object offset with scale 0 or a very large object:** the step collapses or explodes by construction; no clamping beyond the cap.
+- **The offset object is the carrier itself:** the step is the identity; one visible stack.
+- **A replay that is deleted or renamed after being picked:** zero step, picker shows it as missing (strings in AR6).
+- **Delay with a Freeze-less Array:** the delay is pose-only by default, so there is no history to record unless *Delay position* is on.
+- **Particles and sounds** of the form are not copied, as for every copy.
+
+## 9. Open questions and unverified assumptions
+
+- **Cost of many copies.** 1000 copies per frame may be too heavy for forms with many bones. AR3 decides between drawing everything (setting responsibility lies with the user), a distance culling, or a per-frame budget; recorded in the AR3 notes.
+- **Size of the form** (D-A6): the code has a hitbox for model and mob forms; for others the fallback is 1 block. AR2 reads the form API to see what exists and records which forms use which source.
+- **Replay lookup from a modifier.** That a modifier running in the film adapter can reach the replay list and the transform of another replay at a given tick (it should, as the film adapter already evaluates replays) is read, not verified; settled in AR6.
+- **Single-selection mode in the bone tree.** The list was extended with horizontal scrolling; a `single` mode is a small change, but how the selection is saved (path of the limb) is decided in AR7.
+- **Compose with nesting.** `TrailNesting` composes `livePose`, lags and offsets for Trail inside Trail; Array inside Trail and Trail inside Array reuse it, but the position-delay case is the one to check (AR3).
+- **Rename timing.** Renaming late (AR9) leaves the code reading "Trail" for a while; accepted to keep each phase reviewable.
