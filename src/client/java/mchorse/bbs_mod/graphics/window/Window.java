@@ -6,6 +6,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import net.minecraft.client.Minecraft;
@@ -44,13 +45,15 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
-        MouseHandler mouseHandler = Minecraft.getInstance().mouseHandler;
+        if (mouse < 0 || mouse > InputCodes.MOUSE_BUTTON_LAST)
+        {
+            return false;
+        }
 
-        if (mouse == 0) return mouseHandler.isLeftPressed();
-        if (mouse == 1) return mouseHandler.isRightPressed();
-        if (mouse == 2) return mouseHandler.isMiddlePressed();
+        /* Minecraft's gameplay flags are not updated while a screen consumes mouse events. */
+        int mask = 1 << (SdlInput.toSdlButton(mouse) - 1);
 
-        return false;
+        return (SDLMouse.SDL_GetMouseState(null, null) & mask) != 0;
     }
 
     public static boolean isCtrlPressed()
