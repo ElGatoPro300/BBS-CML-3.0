@@ -2,6 +2,7 @@ import mchorse.bbs_mod.modifiers.array.ArrayFitType;
 import mchorse.bbs_mod.modifiers.array.ArrayHost;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
+import mchorse.bbs_mod.modifiers.array.ArrayObjectOffset;
 import mchorse.bbs_mod.modifiers.array.ArrayPlanner;
 import mchorse.bbs_mod.modifiers.array.ArraySettings;
 import mchorse.bbs_mod.modifiers.array.ArraySpace;
@@ -335,6 +336,7 @@ public class ArrayModifierCheck
         saved.fadeIn.set(5F);
         saved.propagate.set(false);
         saved.laterUseCopyTime.set(true);
+        saved.objectReplay.set("replay-uid");
 
         ArrayModifier loaded = new ArrayModifier();
 
@@ -344,7 +346,7 @@ public class ArrayModifierCheck
             loaded.fitType.get() == 1 && loaded.count.get() == 12 && near(loaded.length.get(), 7.5D) && near(loaded.relativeX.get(), -2D)
                 && near(loaded.constantZ.get(), 0.25D) && loaded.offsetSpace.get() == 1 && near(loaded.delay.get(), 3D) && loaded.delayPosition.get()
                 && near(loaded.minOpacity.get(), 0.4D) && loaded.reverseOpacity.get() && loaded.shadows.get() && near(loaded.fadeIn.get(), 5D)
-                && !loaded.propagate.get() && loaded.laterUseCopyTime.get(),
+                && !loaded.propagate.get() && loaded.laterUseCopyTime.get() && "replay-uid".equals(loaded.objectReplay.get()),
             "a saved Array loads with the same values"
         );
 
@@ -353,6 +355,30 @@ public class ArrayModifierCheck
         plain.fromData(new ArrayModifier().toData());
 
         check(plain.fitType.get() == 0 && plain.count.get() == 5 && near(plain.relativeX.get(), 1D) && plain.propagate.get() && !plain.delayPosition.get(), "a default Array loads by default");
+
+        /* The offset object: where another replay stands in the frame of the carrier */
+        ArrayObjectOffset.Place origin = new ArrayObjectOffset.Place(0D, 0D, 0D, 0D);
+        ArrayTransform ahead = ArrayObjectOffset.relative(origin, new ArrayObjectOffset.Place(2D, 1D, 3D, 0D));
+
+        check(near(ahead.tx(), 2D) && near(ahead.ty(), 1D) && near(ahead.tz(), 3D) && near(ahead.ry(), 0D), "a replay in front of a replay with no turn is just its position");
+
+        ArrayTransform turnedCarrier = ArrayObjectOffset.relative(new ArrayObjectOffset.Place(0D, 0D, 0D, 90D), new ArrayObjectOffset.Place(0D, 0D, 2D, 120D));
+
+        check(near(turnedCarrier.tx(), 2D) && near(turnedCarrier.tz(), 0D), "the position is measured in the frame of the carrier (" + turnedCarrier.tx() + ", " + turnedCarrier.tz() + ")");
+        check(near(turnedCarrier.ry(), -30D), "the turn is the difference of the body yaws (" + turnedCarrier.ry() + ")");
+
+        ArrayObjectOffset.Place same = new ArrayObjectOffset.Place(4D, 5D, 6D, 33D);
+        ArrayTransform none = ArrayObjectOffset.relative(same, same);
+
+        check(near(none.tx(), 0D) && near(none.ty(), 0D) && near(none.tz(), 0D) && near(none.ry(), 0D), "a replay that is the carrier gives no step");
+
+        List<TrailInstance> staircase = ArrayPlanner.plan(
+            settings(ArrayFitType.FIXED_COUNT, 4, 0D, 0D, 0D, ArraySpace.LOCAL, 0D, false),
+            host(id, null, time -> ahead, null), NOW
+        );
+
+        check(near(staircase.get(3).localOffset().x(), 6D) && near(staircase.get(3).localOffset().y(), 3D) && near(staircase.get(3).localOffset().z(), 9D), "an offset object steps every copy");
+        check(near(new ArrayModifier().objectReplay.get().length(), 0D), "a new Array has no offset object");
 
         /* Registered with the other types */
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);

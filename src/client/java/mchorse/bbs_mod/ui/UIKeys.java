@@ -1073,6 +1073,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_RELATIVE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.array.relative_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT = L10n.lang("bbs.ui.forms.editors.modifiers.array.constant");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.array.constant_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT = L10n.lang("bbs.ui.forms.editors.modifiers.array.object");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.array.object_missing");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SPACE = L10n.lang("bbs.ui.forms.editors.modifiers.array.space");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.array.space_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_LOCAL = L10n.lang("bbs.ui.forms.editors.modifiers.array.space_local");

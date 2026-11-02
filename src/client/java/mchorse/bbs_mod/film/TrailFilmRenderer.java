@@ -105,7 +105,7 @@ public final class TrailFilmRenderer
             new CopyEnvironment(
                 (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance),
                 TrailCopies.formSize(form),
-                null
+                FilmObjectOffsets.of(replay)
             )
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */

@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.modifiers.types.array;
 
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -12,12 +14,16 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.function.BiConsumer;
@@ -49,8 +55,12 @@ public class UIArrayModifierPanel extends UIModifierPanel
     public final UIToggle propagate;
     public final UIToggle laterUseCopyTime;
 
+    private final UIButton objectButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickObject());
+    private final UIIcon objectClear = new UIIcon(Icons.CLOSE, (b) -> this.setObject(""));
+
     private ArrayModifier array;
     private UISection countSection;
+    private UISection offsetSection;
 
     public UIArrayModifierPanel()
     {
@@ -131,6 +141,9 @@ public class UIArrayModifierPanel extends UIModifierPanel
         );
         this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LATER_COPY_TIME_TOOLTIP);
 
+        this.objectButton.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP);
+        this.objectClear.tooltip(UIKeys.GENERAL_REMOVE);
+
         this.mountLayout();
     }
 
@@ -195,12 +208,9 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.countSection = UIModifierSections.section("array.count", UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SECTION_COUNT, true);
 
         this.addTypeControl(this.countSection);
-        this.addTypeControl(UIModifierSections.section(
-            "array.offset", UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SECTION_OFFSET, true,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE, this.space),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_RELATIVE, UI.row(4, this.relativeX, this.relativeY, this.relativeZ)),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT, UI.row(4, this.constantX, this.constantY, this.constantZ))
-        ));
+        this.offsetSection = UIModifierSections.section("array.offset", UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SECTION_OFFSET, true);
+
+        this.addTypeControl(this.offsetSection);
         this.addTypeControl(UIModifierSections.section(
             "array.time", UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SECTION_TIME, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY, this.delay),
@@ -215,6 +225,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn)
         ));
         this.rebuildCountSection();
+        this.rebuildOffsetSection();
     }
 
     @Override
@@ -251,6 +262,53 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.propagate.setValue(this.array.propagate.get());
         this.laterUseCopyTime.setValue(this.array.laterUseCopyTime.get());
         this.rebuildCountSection();
+        this.rebuildOffsetSection();
+    }
+
+    /** Lists the replays of the film to choose the offset object. */
+    private void pickObject()
+    {
+        ReplayChoice.open(this.getContext(), ReplayChoice.filmOf(this.getContext()), this::setObject);
+    }
+
+    private void setObject(String uid)
+    {
+        if (this.array != null)
+        {
+            this.array.objectReplay.set(uid);
+            this.rebuildOffsetSection();
+        }
+    }
+
+    /**
+     * The offset object needs a film (only a film has replays), so outside one its row is left out. In a film it
+     * says when the replay that was chosen is no longer there.
+     */
+    private void rebuildOffsetSection()
+    {
+        Film film = ReplayChoice.filmOf(this.getContext());
+        String uid = this.array == null ? "" : this.array.objectReplay.get();
+
+        this.offsetSection.fields.removeAll();
+        this.offsetSection.fields.add(
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE, this.space),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_RELATIVE, UI.row(4, this.relativeX, this.relativeY, this.relativeZ)),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT, UI.row(4, this.constantX, this.constantY, this.constantZ))
+        );
+
+        if (film != null)
+        {
+            this.objectButton.label = ReplayChoice.label(film, uid);
+
+            if (!uid.isEmpty() && ReplayChoice.find(film, uid) == null)
+            {
+                this.offsetSection.fields.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MISSING).color(Colors.ORANGE, true));
+            }
+
+            this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT, UI.row(4, this.objectButton, this.objectClear)));
+        }
+
+        this.relayoutInspector();
     }
 
     private void editFade()

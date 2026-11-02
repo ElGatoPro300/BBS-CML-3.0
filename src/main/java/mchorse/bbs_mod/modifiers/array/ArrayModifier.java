@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -50,6 +51,8 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueFloat constantZ = new ValueFloat("constant_z", 0F, -LIMIT, LIMIT);
     /** {@link ArraySpace} index of the translation of the step. Not keyed. */
     public final ValueInt offsetSpace = new ValueInt("offset_space", 0, 0, 1);
+    /** Uid of the replay of the film whose position and turn, relative to this one, are part of the step (empty: none). Not keyed. */
+    public final ValueString objectReplay = new ValueString("object_replay", "");
     /** Ticks each copy lags behind the previous one. */
     public final ValueFloat delay = new ValueFloat("delay", 0F, 0F, 10000F);
     /** The delay also moves the place of the copy, not only its pose. */
@@ -78,6 +81,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         this.add(this.constantY);
         this.add(this.constantZ);
         this.add(this.offsetSpace);
+        this.add(this.objectReplay);
         this.add(this.delay);
         this.add(this.delayPosition);
         this.add(this.minOpacity);
