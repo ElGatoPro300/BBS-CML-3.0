@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,9 +21,19 @@ public final class TrailNesting
     {
     }
 
-    /** One Trail of the nesting: its settings and host, outermost first. */
-    public record Level(TrailSettings settings, TrailHost host)
+    /**
+     * One generator of the nesting, outermost first.
+     *
+     * @param planner the planner with its settings and host bound
+     * @param window  how far back in time the generator reads the history
+     */
+    public record Level(CopyPlanner planner, double window)
     {
+        /** A Trail level. */
+        public Level(TrailSettings settings, TrailHost host)
+        {
+            this(TrailPlanner.of(settings, host), settings.window());
+        }
     }
 
     public static List<TrailInstance> plan(List<Level> levels, double tick)
@@ -34,7 +46,7 @@ public final class TrailNesting
         Level first = levels.get(0);
         List<TrailInstance> instances = new ArrayList<>();
 
-        for (TrailInstance instance : TrailPlanner.plan(first.settings(), first.host(), tick))
+        for (TrailInstance instance : first.planner().plan(tick, InstanceContext.ROOT))
         {
             instances.add(withAges(instance, List.of(tick - instance.time())));
         }
@@ -46,7 +58,7 @@ public final class TrailNesting
 
             for (TrailInstance outer : instances)
             {
-                for (TrailInstance inner : TrailPlanner.plan(level.settings(), level.host(), outer.time(), outer.context()))
+                for (TrailInstance inner : level.planner().plan(outer.time(), outer.context()))
                 {
                     next.add(compose(outer, inner));
                 }
@@ -65,7 +77,7 @@ public final class TrailNesting
 
         for (Level level : levels)
         {
-            window += level.settings().window();
+            window += level.window();
         }
 
         return window;

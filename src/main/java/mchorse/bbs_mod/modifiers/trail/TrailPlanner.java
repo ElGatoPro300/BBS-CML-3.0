@@ -51,6 +51,12 @@ public final class TrailPlanner
         return settings.reverseOpacity() ? min + (1D - min) * curve : 1D - (1D - min) * curve;
     }
 
+    /** The planner of a Trail with its settings and host bound. */
+    public static CopyPlanner of(TrailSettings settings, TrailHost host)
+    {
+        return (tick, parent) -> plan(settings, host, tick, parent);
+    }
+
     public static List<TrailInstance> plan(TrailSettings settings, TrailHost host, double tick)
     {
         return plan(settings, host, tick, InstanceContext.ROOT);
