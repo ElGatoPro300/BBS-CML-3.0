@@ -14,6 +14,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
@@ -315,6 +317,47 @@ public class ArrayModifierCheck
         carried.enabled.set(false);
 
         check(!carried.drawsCopies(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 50F), "a disabled Array draws nothing");
+
+        /* Saved and loaded: every stored value comes back, an Array saved by default loads by default */
+        ArrayModifier saved = new ArrayModifier();
+
+        saved.fitType.set(1);
+        saved.count.set(12);
+        saved.length.set(7.5F);
+        saved.relativeX.set(-2F);
+        saved.constantZ.set(0.25F);
+        saved.offsetSpace.set(1);
+        saved.delay.set(3F);
+        saved.delayPosition.set(true);
+        saved.minOpacity.set(0.4F);
+        saved.reverseOpacity.set(true);
+        saved.shadows.set(true);
+        saved.fadeIn.set(5F);
+        saved.propagate.set(false);
+        saved.laterUseCopyTime.set(true);
+
+        ArrayModifier loaded = new ArrayModifier();
+
+        loaded.fromData(saved.toData());
+
+        check(
+            loaded.fitType.get() == 1 && loaded.count.get() == 12 && near(loaded.length.get(), 7.5D) && near(loaded.relativeX.get(), -2D)
+                && near(loaded.constantZ.get(), 0.25D) && loaded.offsetSpace.get() == 1 && near(loaded.delay.get(), 3D) && loaded.delayPosition.get()
+                && near(loaded.minOpacity.get(), 0.4D) && loaded.reverseOpacity.get() && loaded.shadows.get() && near(loaded.fadeIn.get(), 5D)
+                && !loaded.propagate.get() && loaded.laterUseCopyTime.get(),
+            "a saved Array loads with the same values"
+        );
+
+        ArrayModifier plain = new ArrayModifier();
+
+        plain.fromData(new ArrayModifier().toData());
+
+        check(plain.fitType.get() == 0 && plain.count.get() == 5 && near(plain.relativeX.get(), 1D) && plain.propagate.get() && !plain.delayPosition.get(), "a default Array loads by default");
+
+        /* Registered with the other types */
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+
+        check(ModifierRegistry.INSTANCE.get(ArrayModifierType.ID) instanceof ArrayModifierType, "the Array is a built-in type");
 
         System.out.println(failures == 0 ? "ArrayModifierCheck ok" : "ArrayModifierCheck FAILED (" + failures + ")");
 

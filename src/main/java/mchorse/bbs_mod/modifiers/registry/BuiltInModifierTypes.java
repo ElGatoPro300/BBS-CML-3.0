@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.registry;
 
+import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
@@ -30,6 +31,7 @@ public final class BuiltInModifierTypes
         registry.register(new ShakeModifierType());
         registry.register(new VariablesModifierType());
         registry.register(new TrailModifierType());
+        registry.register(new ArrayModifierType());
         registry.register(new OutlineModifierType());
         registry.register(new ColorGradeModifierType());
         registry.register(new ColorTintModifierType());

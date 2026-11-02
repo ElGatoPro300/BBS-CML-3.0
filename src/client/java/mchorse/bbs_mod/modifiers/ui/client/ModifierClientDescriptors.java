@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.types.array.ArrayModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.UIColorAlphaModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorGlowModifierPanel;
@@ -49,6 +50,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new ShakeModifierClientDescriptor());
         INSTANCE.register(new VariablesModifierClientDescriptor());
         INSTANCE.register(new TrailModifierClientDescriptor());
+        INSTANCE.register(new ArrayModifierClientDescriptor());
         INSTANCE.register(new OutlineModifierClientDescriptor());
         INSTANCE.register(new GlintModifierClientDescriptor());
         INSTANCE.register(new StepModifierClientDescriptor());

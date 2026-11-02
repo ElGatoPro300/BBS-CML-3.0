@@ -18,18 +18,18 @@ public final class ArrayVariables
     private static final String PREFIX = "bbs.ui.forms.editors.modifiers.var.array.";
 
     public static final List<ExposedVariable> PARAMS = List.of(
-        param("length", ValueType.FLOAT, 5D),
-        param("relative_x", ValueType.FLOAT, 1D),
-        param("relative_y", ValueType.FLOAT, 0D),
-        param("relative_z", ValueType.FLOAT, 0D),
-        param("constant_x", ValueType.FLOAT, 0D),
-        param("constant_y", ValueType.FLOAT, 0D),
-        param("constant_z", ValueType.FLOAT, 0D),
-        param("min_opacity", ValueType.FLOAT, 1D),
-        param("fade_in", ValueType.FLOAT, 0D),
-        param("reverse_opacity", ValueType.BOOL, 0D),
-        param("envelope", ValueType.FLOAT, 1D),
-        param("enabled", ValueType.BOOL, 1D)
+        param("length", ValueType.FLOAT, 5D, "array.length"),
+        param("relative_x", ValueType.FLOAT, 1D, "array.relative_x"),
+        param("relative_y", ValueType.FLOAT, 0D, "array.relative_y"),
+        param("relative_z", ValueType.FLOAT, 0D, "array.relative_z"),
+        param("constant_x", ValueType.FLOAT, 0D, "array.constant_x"),
+        param("constant_y", ValueType.FLOAT, 0D, "array.constant_y"),
+        param("constant_z", ValueType.FLOAT, 0D, "array.constant_z"),
+        param("min_opacity", ValueType.FLOAT, 1D, "trail.min_opacity"),
+        param("fade_in", ValueType.FLOAT, 0D, "trail.fade_in"),
+        param("reverse_opacity", ValueType.BOOL, 0D, "trail.reverse_opacity"),
+        param("envelope", ValueType.FLOAT, 1D, "envelope"),
+        param("enabled", ValueType.BOOL, 1D, "enabled")
     );
 
     private ArrayVariables()
@@ -48,10 +48,10 @@ public final class ArrayVariables
     }
 
     /** A parameter as a variable; its name is the label the panel and the tracks show. */
-    private static ExposedVariable param(String id, ValueType type, double defaultValue)
+    private static ExposedVariable param(String id, ValueType type, double defaultValue, String label)
     {
         return ExposedVariable.instance(
-            id, type, defaultValue, "bbs.ui.forms.editors.modifiers.array." + id, PREFIX + "param.description"
+            id, type, defaultValue, "bbs.ui.forms.editors.modifiers." + label, PREFIX + "param.description"
         );
     }
 }
