@@ -149,6 +149,7 @@ public final class FormRenderCommands implements AutoCloseable
      * Routed and batched geometry draws outside any render pass, where 26.3 leaves the default
      * framebuffer bound and the scissor of the last pass (another UI cell), so bring back the
      * caller's framebuffer (the GUI picture or main target when none was bound) and the pass scissor.
+     * Iris binds its shadow attachments when the program starts; its square viewport must survive that fallback.
      */
     private static void bindTarget(RenderTarget target, int framebuffer, int[] viewport, ScissorState scissor)
     {
@@ -158,7 +159,7 @@ public final class FormRenderCommands implements AutoCloseable
         {
             offscreen.bind();
         }
-        else if (framebuffer == 0)
+        else if (framebuffer == 0 && !BBSRendering.isIrisShadowPass())
         {
             Framebuffer.bindMinecraft(target);
         }
