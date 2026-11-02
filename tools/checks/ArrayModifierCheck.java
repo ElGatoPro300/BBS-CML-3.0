@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -21,6 +22,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
 import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
@@ -218,6 +220,29 @@ public class ArrayModifierCheck
 
         check(near(ruled.get(1).scaleX(), 3D) && near(ruled.get(2).scaleX(), 1D) && near(ruled.get(3).scaleX(), 3D), "a rule on the scale sets it per copy");
         check(ruled.get(1).livePose() && near(ruled.get(1).poseLag(), 4D) && !ruled.get(2).livePose(), "a rule on the delay sets the lag per copy");
+
+        /* The Limbs scope: the type offers it, and a rule moves the bone of a copy (the deltas are those of the Trail) */
+        ArrayModifierType scoped = new ArrayModifierType();
+
+        check(scoped.getSupportedScopes().contains(ModifierScope.LIMB) && scoped.getSupportedScopes().contains(ModifierScope.FORM), "the Array works in the Form and the Limbs scope");
+        check(!scoped.getVariableFamilies().isEmpty() && scoped.getVariableFamilies().get(0) == CopyVariables.LIMB, "the Array exposes the per-limb family of the Trail");
+
+        String armX = TrailLimbVariable.id("arm", 0, 0);
+        List<TrailInstance> limbs = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, null, null, (base, tick) ->
+        {
+            ModifierOverrides overrides = new ModifierOverrides();
+
+            if (base.getIndex() == 2)
+            {
+                overrides.add(id, armX, OverrideOp.SET, 1.5D);
+            }
+
+            return overrides;
+        }), NOW);
+
+        check(limbs.get(1).limbs().isEmpty() && !limbs.get(2).limbs().isEmpty(), "a rule gives a limb delta to one copy only");
+        check(near(limbs.get(2).limbs().bones().get("arm").translate(0), 1.5D), "the limb delta of a copy is the one the rule set");
+        check(new ArrayModifier().targetFilter != null, "the Array carries the target filter the limb filter reads");
 
         /* The size of the form scales the relative offset */
         List<TrailInstance> big = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, new double[] {3D, 1D, 1D}, null, null), NOW);
