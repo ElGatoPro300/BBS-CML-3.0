@@ -22,6 +22,8 @@ public class FormRenderingContext
     public final Camera camera = new Camera();
     public StencilMap stencilMap;
     public boolean ui;
+    /** Children are being flattened into a framebuffer, rather than drawn into the inventory target. */
+    public boolean framebufferContent;
     public int color;
     public boolean modelRenderer;
     public boolean captureAlbedo;
@@ -46,6 +48,7 @@ public class FormRenderingContext
         this.previewTick = Float.NaN;
         this.stencilMap = null;
         this.ui = false;
+        this.framebufferContent = false;
         this.captureAlbedo = false;
         this.color = 0xffffffff;
         this.modelRenderer = false;

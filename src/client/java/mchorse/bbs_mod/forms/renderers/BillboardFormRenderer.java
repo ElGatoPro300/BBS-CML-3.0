@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -102,7 +103,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
-        boolean inventory = context.type == FormRenderType.ITEM_INVENTORY;
+        boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -302,8 +303,17 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
         this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
 
-        RenderType layer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_billboard", pipeline);
-        Draw.flush(builder, layer);
+        if (pipeline == BBSShaders.getModelCapturePipeline())
+        {
+            /* Match model children: retain the capture's blend state and bind the albedo program explicitly. */
+            ImmediateDraw.draw(builder.buildOrThrow(), BBSShaders.modelPipeline, BBSShaders.getModelCapture(), true);
+        }
+        else
+        {
+            RenderType layer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_billboard", pipeline);
+
+            Draw.flush(builder, layer);
+        }
 
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         texture.setFilterMipmap(false, false);

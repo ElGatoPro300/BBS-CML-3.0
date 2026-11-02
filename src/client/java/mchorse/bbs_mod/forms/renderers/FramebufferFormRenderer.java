@@ -162,7 +162,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        boolean shaderLighting = !context.ui && BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
+        boolean preview = context.ui || context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
+        boolean shaderLighting = !preview && BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
@@ -170,12 +171,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             context.stack.pushPose();
             int light = context.light;
             boolean captureAlbedo = context.captureAlbedo;
+            boolean framebufferContent = context.framebufferContent;
             int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
             try
             {
                 context.stack.last().pose().identity();
                 context.stack.last().normal().identity();
-                if (context.ui)
+                context.framebufferContent = true;
+                if (preview)
                 {
                     /* Bake with frontal lights; the composite receives the rotating preview's lighting. */
                     FormLighting.get().framebuffer();
@@ -195,10 +198,15 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 DepthConvention.clearDepthAttachment();
                 GL11.glCullFace(GL11.GL_FRONT);
+                GlStateManager._enableCull();
                 GlStateManager._enableBlend(0);
                 GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 BBSRendering.renderOffscreen(() ->
                 {
+                    /* Iris switches depth state when leaving its world pipeline; configure the capture afterwards. */
+                    framebuffer.apply();
+                    GlStateManager._enableDepthTest();
+                    DepthConvention.depthCloserOrEqual();
                     if (context.isPicking())
                     {
                         StencilFormFramebuffer.withTarget(framebuffer, () -> super.renderBodyParts(context));
@@ -214,6 +222,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 GL11.glCullFace(cullFace);
                 context.light = light;
                 context.captureAlbedo = captureAlbedo;
+                context.framebufferContent = framebufferContent;
                 context.stack.popPose();
                 RenderSystem.getModelViewStack().popMatrix();
             }
@@ -222,14 +231,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         VertexFormat format = DefaultVertexFormat.ENTITY;
         RenderPipeline pipeline = context.isPicking()
             ? PICK_COMPOSITE
-            : (context.ui ? BBSShaders.modelPipeline : COMPOSITE);
+            : (preview ? BBSShaders.modelPipeline : COMPOSITE);
 
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         try
         {
-            if (context.ui)
+            if (preview)
             {
                 /* Coincident faces have opposite normals; only the visible face may shade the preview. */
                 GL11.glCullFace(GL11.GL_BACK);
@@ -237,13 +246,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
-                context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.ui, context.isPicking());
+                context.isPicking() ? context.getPickingIndex() : context.light, context.color, preview || context.framebufferContent, context.isPicking());
         }
         finally
         {
             GL11.glCullFace(cullFace);
 
-            if (!culling)
+            if (culling)
+            {
+                GlStateManager._enableCull();
+            }
+            else
             {
                 GlStateManager._disableCull();
             }
