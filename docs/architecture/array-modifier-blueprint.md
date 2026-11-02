@@ -246,3 +246,10 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 | AR6–AR7 | Offset object by replay and by limb |
 | AR8 | Limbs scope (generic wiring, one check) |
 | AR9 | Rename, guide, closure |
+
+### Follow-up: replay picker widget (after AR9)
+
+- **`UIReplayPicker`** (`ui/film/replays`, reusable): a row with the preview of the form and the name of the replay (or "No replay selected" / "Replay not found"), a clear icon, an **eyedropper** and, on clicking the row, a **list of the replays of the film that opens right under it** (inside the panel, six rows and a scrollbar; the widget grows and tells its owner to lay out again). Replaces the button and the clear icon of the *Offset object* row of the Array. The colour mask still uses `ReplayChoice` (its menu); it can take the widget later.
+- **Picking in the 3D view:** the alt-pick of the film view already highlighted the replay under the mouse and gave its name. `FilmPickingController` gets `requestPick(callback)` / `cancelPick()` / `isPickRequested()`: while a request is armed the view behaves as with Alt held (highlight and name card), the gizmo is off, the next left click on a replay gives it to the callback, and a right click, a click on nothing or Escape cancels. The eyedropper shows as pressed while armed and pressing it again cancels.
+- **Strings:** `bbs.ui.film.replays.picker.none / missing / pick` in the 22 languages (native review for the less common ones). The list has no categories (the replay list of the editor has them).
+- **Checks:** compile-verified only (UI and the 3D view need the client); the contract and Array checks pass.

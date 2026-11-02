@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -58,8 +59,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     public final UIToggle propagate;
     public final UIToggle laterUseCopyTime;
 
-    private final UIButton objectButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickObject());
-    private final UIIcon objectClear = new UIIcon(Icons.CLOSE, (b) -> this.setObject(""));
+    private final UIReplayPicker objectPicker = new UIReplayPicker(this::setObject, this::relayoutInspector);
     private final UICirculate objectMode = new UICirculate((b) ->
     {
         if (this.array != null)
@@ -154,8 +154,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         );
         this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LATER_COPY_TIME_TOOLTIP);
 
-        this.objectButton.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP);
-        this.objectClear.tooltip(UIKeys.GENERAL_REMOVE);
+        this.objectPicker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP);
         this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM);
         this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
         this.objectMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_TOOLTIP);
@@ -282,12 +281,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.rebuildOffsetSection();
     }
 
-    /** Lists the replays of the film to choose the offset object. */
-    private void pickObject()
-    {
-        ReplayChoice.open(this.getContext(), ReplayChoice.filmOf(this.getContext()), this::setObject);
-    }
-
     private void setObject(String uid)
     {
         if (this.array != null)
@@ -339,14 +332,15 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
         if (film != null)
         {
-            this.objectButton.label = ReplayChoice.label(film, uid);
+            this.objectPicker.set(film, uid);
 
             if (!uid.isEmpty() && ReplayChoice.find(film, uid) == null)
             {
                 this.offsetSection.fields.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MISSING).color(Colors.ORANGE, true));
             }
 
-            this.offsetSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT, UI.row(4, this.objectButton, this.objectClear)));
+            this.objectPicker.marginTop(3);
+            this.offsetSection.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT), this.objectPicker);
 
             if (!uid.isEmpty())
             {

@@ -570,6 +570,9 @@ public class UIKeys
     public static final IKey FILM_REPLAY_SHADOW_SIZE = L10n.lang("bbs.ui.film.replay.shadow_size");
     public static final IKey FILM_REPLAY_TAB_1 = L10n.lang("bbs.ui.film.replay.tab.1");
     public static final IKey FILM_REPLAY_TAB_2 = L10n.lang("bbs.ui.film.replay.tab.2");
+    public static final IKey FILM_REPLAYS_PICKER_NONE = L10n.lang("bbs.ui.film.replays.picker.none");
+    public static final IKey FILM_REPLAYS_PICKER_MISSING = L10n.lang("bbs.ui.film.replays.picker.missing");
+    public static final IKey FILM_REPLAYS_PICKER_PICK = L10n.lang("bbs.ui.film.replays.picker.pick");
     public static final IKey FILM_REPLAY_TAB_3 = L10n.lang("bbs.ui.film.replay.tab.3");
     public static final IKey FILM_REPLAY_TITLE = L10n.lang("bbs.ui.film.replay.title");
     public static final IKey FILM_RESET_REPLAYS = L10n.lang("bbs.ui.film.reset_replays");

@@ -10,7 +10,7 @@ The Array repeats the form as **copies set apart in space**, like the Array modi
 |---|---|
 | **Relative offset** (X Y Z) | A factor on the size of the form: its hitbox when it has one, otherwise 1 block. `1` on X puts each copy right next to the previous one. |
 | **Constant offset** (X Y Z) | A distance in blocks. |
-| **Offset object** | Another replay of the film, or one limb of its form: its position, turn and scale, **relative to the replay that carries the Array**, are added to the step. Only in a film. |
+| **Offset object** | Another replay of the film (chosen in the picker row: click it to open the list, or press the eyedropper and click a replay in the 3D view; Escape cancels), or one limb of its form: its position, turn and scale, **relative to the replay that carries the Array**, are added to the step. Only in a film. |
 
 The three add up. The translation of the step is exact; the rotation of copy `i` is the step rotation `i` times and its scale the step scale to the power `i` (a step that both turns and scales unevenly would need a shear, which a copy cannot draw).
 
