@@ -43,7 +43,7 @@ public class WorldChunkMixin
             /* Asked before the block entity is looked up, not after: this runs on every block
              * change on the server, and looking it up and serializing it to NBT was being paid
              * for even with nothing being filmed and the feature turned off. */
-            if (!isTracking())
+            if (!isTracking(world))
             {
                 return;
             }
@@ -63,16 +63,16 @@ public class WorldChunkMixin
         BlockState previous = info.getReturnValue();
         LevelChunk chunk = (LevelChunk) (Object) this;
 
-        if (previous != null && isTracking() && chunk.getLevel() instanceof ServerLevel)
+        if (previous != null && chunk.getLevel() instanceof ServerLevel world && isTracking(world))
         {
-            BBSMod.getActions().changedBlock(pos, previous, replaced.get());
+            BBSMod.getActions().changedBlock(world, pos, previous, replaced.get());
         }
     }
 
-    private static boolean isTracking()
+    private static boolean isTracking(ServerLevel world)
     {
         ActionManager actions = BBSMod.getActions();
 
-        return actions != null && actions.isTracking();
+        return actions != null && actions.isTracking(world);
     }
 }

@@ -96,7 +96,7 @@ public class Keybind
             return false;
         }
 
-        if (keyCode != this.combo.getMainKey())
+        if (this.combo.keys.isEmpty() || keyCode != this.combo.getMainKey())
         {
             return false;
         }
@@ -145,7 +145,7 @@ public class Keybind
     {
         mouseButton = -mouseButton;
 
-        if (mouseButton != this.combo.getMainKey())
+        if (this.combo.keys.isEmpty() || mouseButton != this.combo.getMainKey())
         {
             return false;
         }
