@@ -118,7 +118,10 @@ public final class FilmObjectOffsets
                 };
             }
 
-            return (time) -> ArrayObjectOffset.relative(place(carrier, (float) time), place(replay, (float) time));
+            /* The replays are drawn at the interpolation between the previous tick and the current one of their entities, one tick behind the film
+             * time (see CopyFilmRenderer): the step has to be measured between them where they are drawn, or a copy would be set apart from the
+             * form by where the object and the form will be one tick later, which shows when the form stops with a cut */
+            return (time) -> ArrayObjectOffset.relative(place(carrier, (float) time - 1F), place(replay, (float) time - 1F));
         }
 
         return null;

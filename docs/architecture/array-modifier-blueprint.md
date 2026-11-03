@@ -306,3 +306,8 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 ### Follow-up: the fade out of the life of a copy (after the above)
 
 - The first version faded a copy out over the *Fade in* ticks (4 by default) and in Distance spacing that was a cut. The Trail now has its own **Fade out** (`life_fade`, ticks, 40 by default; `TrailSettings#lifeFade`): a copy is full opacity until it is (*Max life* − *Fade out*) ticks old, fades linearly to nothing at *Max life* and is gone; 0 is a cut. A fade longer than the life fades over the whole life. The tooltip of *Limit life* and the new label are in the 22 languages (native review for the less common ones).
+
+### Follow-up: the object offset in time with the drawn replays (after the above)
+
+- **The bug:** a replay is drawn at the interpolation between the previous tick and the current one of its entity, **one tick behind the film time** (`CopyFilmRenderer` already reads the movement of a copy at `time - 1` for this). The object offset of a whole replay was measured from the keys at the film time itself, so a copy (and the copies of the copies of a Trail) was set apart from the drawn form by where the object and the form would be a tick later. While both move it is a constant error; when the form stops with a cut it jumps, and the copy shows a tick of movement ahead of where it should be.
+- **Fix:** `FilmObjectOffsets` reads the keys of the carrier and of the object at `time - 1`, where they are drawn. A limb (Members mode) was already read from the drawn entities, so it did not have it. Compile-verified; it needs the film to see.
