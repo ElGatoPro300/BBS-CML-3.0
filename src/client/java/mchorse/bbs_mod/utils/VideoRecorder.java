@@ -443,6 +443,7 @@ public class VideoRecorder implements AutoCloseable
 
     private void writePbo(int index) throws IOException
     {
+        int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
         GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[index]);
         ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
 
@@ -465,7 +466,44 @@ public class VideoRecorder implements AutoCloseable
                 GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
             }
 
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
+        }
+    }
+
+    private void captureTexture(int pbo) throws IOException
+    {
+        int texture = GL30.glGetInteger(GL30.GL_TEXTURE_BINDING_2D);
+        int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
+        int alignment = GL30.glGetInteger(GL30.GL_PACK_ALIGNMENT);
+        int rowLength = GL30.glGetInteger(GL30.GL_PACK_ROW_LENGTH);
+        int skipPixels = GL30.glGetInteger(GL30.GL_PACK_SKIP_PIXELS);
+        int skipRows = GL30.glGetInteger(GL30.GL_PACK_SKIP_ROWS);
+
+        try
+        {
+            GL30.glBindTexture(GL30.GL_TEXTURE_2D, this.textureId);
+
+            if (GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_WIDTH) != this.textureWidth
+                || GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_HEIGHT) != this.textureHeight)
+            {
+                throw new IOException("Video frame dimensions do not match the export dimensions");
+            }
+
+            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, 1);
+            GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, 0);
+            GL30.glPixelStorei(GL30.GL_PACK_SKIP_PIXELS, 0);
+            GL30.glPixelStorei(GL30.GL_PACK_SKIP_ROWS, 0);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[pbo]);
+            GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0L);
+        }
+        finally
+        {
+            GL30.glBindTexture(GL30.GL_TEXTURE_2D, texture);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
+            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, alignment);
+            GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, rowLength);
+            GL30.glPixelStorei(GL30.GL_PACK_SKIP_PIXELS, skipPixels);
+            GL30.glPixelStorei(GL30.GL_PACK_SKIP_ROWS, skipRows);
         }
     }
 
@@ -484,12 +522,7 @@ public class VideoRecorder implements AutoCloseable
             int pbo = this.pboIndex;
             int nextPbo = (this.pboIndex + 1) % this.pbos.length;
 
-            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, 1);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[pbo]);
-            GL30.glBindTexture(GL30.GL_TEXTURE_2D, this.textureId);
-            GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0);
-
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+            this.captureTexture(pbo);
 
             if (this.counter != 0)
             {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemActionClip;
@@ -121,6 +122,11 @@ public class ActionManager
         }
     }
 
+    public boolean isTracking(ServerWorld world)
+    {
+        return this.dc.containsKey(world) && (BBSSettings.damageControl == null || BBSSettings.damageControl.get());
+    }
+
     public void reset()
     {
         this.players.clear();
@@ -216,7 +222,10 @@ public class ActionManager
             if (next.film.getId().equals(filmId))
             {
                 next.stop();
-                this.stopDamage(next.getWorld());
+                if (next.stopDamage)
+                {
+                    this.stopDamage(next.getWorld());
+                }
                 it.remove();
             }
         }
@@ -288,6 +297,8 @@ public class ActionManager
         if (remove != null)
         {
             this.stop(remove.getFilm().getId());
+            /* The recording owns this capture even after its playback reaches the film end. */
+            this.stopDamage(remove.getWorld());
         }
 
         return remove;
@@ -351,9 +362,11 @@ public class ActionManager
         }
     }
 
-    public void changedBlock(BlockPos pos, BlockState state, BlockEntity blockEntity)
+    public void changedBlock(ServerWorld world, BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
-        for (DamageControl control : this.dc.values())
+        DamageControl control = this.dc.get(world);
+
+        if (control != null)
         {
             control.addBlock(pos, state, blockEntity);
         }
