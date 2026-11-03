@@ -27,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Interpolations;
@@ -103,6 +104,14 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.constantX = this.floatTrackpad("constant_x", (a, v) -> a.constantX.set(v));
         this.constantY = this.floatTrackpad("constant_y", (a, v) -> a.constantY.set(v));
         this.constantZ = this.floatTrackpad("constant_z", (a, v) -> a.constantZ.set(v));
+
+        /* Each axis in its colour, as in the transform rows */
+        for (UITrackpad[] axes : new UITrackpad[][] {{this.relativeX, this.relativeY, this.relativeZ}, {this.constantX, this.constantY, this.constantZ}})
+        {
+            axes[0].textbox.setColor(Colors.RED);
+            axes[1].textbox.setColor(Colors.GREEN);
+            axes[2].textbox.setColor(Colors.BLUE);
+        }
 
         this.space = new UICirculate((b) ->
         {
@@ -300,8 +309,10 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.offsetSection.fields.removeAll();
         this.offsetSection.fields.add(
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE, this.space),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_RELATIVE, UI.row(4, this.relativeX, this.relativeY, this.relativeZ)),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT, UI.row(4, this.constantX, this.constantY, this.constantZ))
+            UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_RELATIVE),
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.relativeX, this.relativeY, this.relativeZ),
+            UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_CONSTANT),
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.constantX, this.constantY, this.constantZ)
         );
 
         if (film != null)
