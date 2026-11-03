@@ -67,7 +67,7 @@ public final class CopyNesting
             instances = next;
         }
 
-        return order(instances, tick);
+        return order(fade(instances), tick);
     }
 
     /** Sum of the history windows of every Trail: how far back the composition can reach. */
@@ -112,7 +112,8 @@ public final class CopyNesting
             CopyLimbDeltas.compose(outer.limbs(), inner.limbs()),
             outer.livePose() || inner.livePose(),
             (outer.livePose() ? outer.poseLag() : 0D) + (inner.livePose() ? inner.poseLag() : 0D),
-            outer.localOffset().plus(inner.localOffset())
+            outer.localOffset().plus(inner.localOffset()),
+            inner.fade() != null ? inner.fade() : outer.fade()
         );
     }
 
@@ -133,8 +134,37 @@ public final class CopyNesting
             instance.index(), instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
             instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
             instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), ages, instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
-            instance.localOffset()
+            instance.localOffset(), instance.fade()
         );
+    }
+
+    /**
+     * The fade by distance of the copies whose Trail counts the separation: the distance is the path of the form plus how far the
+     * offsets of the nesting (the Array) set the copy apart from it.
+     */
+    private static List<CopyInstance> fade(List<CopyInstance> instances)
+    {
+        List<CopyInstance> faded = new ArrayList<>(instances.size());
+
+        for (CopyInstance instance : instances)
+        {
+            if (instance.fade() == null)
+            {
+                faded.add(instance);
+
+                continue;
+            }
+
+            CopyLocalOffset local = instance.localOffset();
+            double separation = Math.sqrt(
+                instance.offsetX() * instance.offsetX() + instance.offsetY() * instance.offsetY() + instance.offsetZ() * instance.offsetZ()
+                    + local.x() * local.x() + local.y() * local.y() + local.z() * local.z()
+            );
+
+            faded.add(instance.withAlpha(instance.alpha() * instance.fade().factor(separation)));
+        }
+
+        return faded;
     }
 
     /** The original first, then the others from the newest to the oldest, indexed by position. */
@@ -172,7 +202,7 @@ public final class CopyNesting
                 i, instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
                 instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
                 instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), instance.ages(), instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
-                instance.localOffset()
+                instance.localOffset(), null
             ));
         }
 

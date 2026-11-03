@@ -89,6 +89,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
     /** Copies vanish again when the form stops; off keeps them once they have shown. */
     public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
+    /** The distance of a copy also counts how far an Array sets it apart from the form. */
+    public final ValueBoolean separation = new ValueBoolean("separation", false);
 
     public TrailModifier()
     {
@@ -117,6 +119,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         this.add(this.minDistance);
         this.add(this.distanceFade);
         this.add(this.hideWhenStill);
+        this.add(this.separation);
         this.add(this.transitionIn);
         this.add(this.transitionOut);
         this.add(this.transitionInKeyed);
@@ -175,7 +178,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         ).withThreshold(new TrailThreshold(
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_distance", tick, this.minDistance.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
-            this.hideWhenStill.get()
+            this.hideWhenStill.get(),
+            this.separation.get()
         )).withFreezeMode(this.freezeMode.get());
     }
 

@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Tout",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Position seule",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Ce qu'une copie figée garde de l'instant où elle a été laissée : tout (une photo) ou seulement sa position, tandis que sa pose et ses animations continuent comme celles de la forme.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Compter la séparation",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "La distance qui estompe les copies compte aussi de combien un Array écarte chaque copie de la forme, et pas seulement le trajet de la forme.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Répète la forme en copies espacées dans l'espace, comme le modificateur Array de Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Modifie l'opacité de la forme. Animez-la avec des keyframes pour la faire apparaître et disparaître en fondu.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Fait briller la forme avec une couleur et un halo doux, même dans le noir. L'intensité et le rayon peuvent être animés.",

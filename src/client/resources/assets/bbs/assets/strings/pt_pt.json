@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Tudo",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Apenas posição",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "O que uma cópia congelada mantém do instante em que foi deixada: tudo (uma fotografia) ou apenas a posição, enquanto a pose e as animações continuam a correr como as do form.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Contar a separação",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "A distância que esbate as cópias também conta o quanto um Array afasta cada cópia da forma, e não só o percurso da forma.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Repete a forma como cópias separadas no espaço, como o modificador Array do Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Altera a opacidade da forma. Use keyframes para a fazer aparecer e desaparecer gradualmente.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Faz a forma brilhar com uma cor e um halo suave, mesmo no escuro. A intensidade e o raio podem ser animados.",

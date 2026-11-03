@@ -1753,6 +1753,8 @@
     "bbs.ui.forms.editors.modifiers.trail.section.opacity": "Opacidad",
     "bbs.ui.forms.editors.modifiers.trail.section.transitions": "Transiciones",
     "bbs.ui.forms.editors.modifiers.trail.section.travel": "Recorrido mínimo",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Contar separación",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "La distancia que desvanece las copias cuenta también cuánto separa un Array cada copia del form, no solo el recorrido del form.",
     "bbs.ui.forms.editors.modifiers.trail.shadows": "Sombras",
     "bbs.ui.forms.editors.modifiers.trail.shadows_tooltip": "Las copias proyectan sombras.",
     "bbs.ui.forms.editors.modifiers.trail.spacing": "Espaciado",

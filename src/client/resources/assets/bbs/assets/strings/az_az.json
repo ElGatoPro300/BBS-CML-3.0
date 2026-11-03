@@ -1625,6 +1625,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Hər şey",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Yalnız mövqe",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Dondurulmuş surətin buraxıldığı andan nəyi saxladığı: hər şeyi (foto) və ya yalnız mövqeyini; pozası və animasiyaları formanınkı kimi işləməyə davam edir.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Ayrılığı say",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "Nüsxələri solduran məsafə yalnız formanın yolunu deyil, Array-in hər nüsxəni formadan nə qədər uzaqlaşdırdığını da sayır.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Formanı Blender-dəki Array dəyişdiricisi kimi fəzada aralı nüsxələr şəklində təkrarlayır.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Formanın şəffaflığını dəyişir. Açar kadrlarla formanı yavaş-yavaş göstərmək və gizlətmək olar.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Formanı rənglə və yumşaq haşiyə ilə qaranlıqda belə parlayan edir. İntensivlik və radius animasiya edilə bilər.",

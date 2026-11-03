@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Усе",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Лише позиція",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Що заморожена копія зберігає від моменту, коли її залишили: усе (знімок) або лише позицію, поки її поза й анімації продовжують іти, як у форми.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Враховувати рознесення",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "Відстань, за якою копії зникають, враховує й те, наскільки Array відсуває кожну копію від форми, а не лише шлях форми.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Повторює форму у вигляді копій, рознесених у просторі, як модифікатор Array у Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Змінює непрозорість форми. За допомогою ключових кадрів її можна плавно показувати та приховувати.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Змушує форму світитися кольором із м'яким ореолом, навіть у темряві. Інтенсивність і радіус можна анімувати.",

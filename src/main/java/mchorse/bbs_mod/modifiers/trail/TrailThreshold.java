@@ -16,8 +16,10 @@ import mchorse.bbs_mod.utils.interps.IInterp;
  *
  * @param minDistance blocks of path before a copy starts to show
  * @param fade        blocks over which it reaches full opacity (0 = a cut)
+ * @param separation  the distance also counts how far the copy is set apart from the form by what is nested with the Trail
+ *                    (the offset an Array gives it), not only the path the form travelled
  */
-public record TrailThreshold(double minDistance, double fade, boolean hideWhenStill)
+public record TrailThreshold(double minDistance, double fade, boolean hideWhenStill, boolean separation)
 {
     public static final double DEFAULT_FADE = 0.25D;
 
@@ -25,6 +27,12 @@ public record TrailThreshold(double minDistance, double fade, boolean hideWhenSt
     public static final double IMPLICIT_MIN = 0.02D;
 
     public static final TrailThreshold OFF = new TrailThreshold(0D, DEFAULT_FADE, false);
+
+    /** The path of the form is the only distance. */
+    public TrailThreshold(double minDistance, double fade, boolean hideWhenStill)
+    {
+        this(minDistance, fade, hideWhenStill, false);
+    }
 
     public boolean isOn()
     {
@@ -54,13 +62,21 @@ public record TrailThreshold(double minDistance, double fade, boolean hideWhenSt
      */
     public double factor(TrailAxis path, double first, double tick, double time, double timeShift, IInterp entry, IInterp exit)
     {
+        return this.factor(path, first, tick, time, timeShift, entry, exit, 0D);
+    }
+
+    /**
+     * @param extra blocks the copy is set apart from the form besides the path (the offset of an Array); it is the same a moment ago
+     */
+    public double factor(TrailAxis path, double first, double tick, double time, double timeShift, IInterp entry, IInterp exit, double extra)
+    {
         if (!this.isOn() || path == null)
         {
             return 1D;
         }
 
-        double travelled = this.travelled(path, first, tick, time);
-        double before = this.travelled(path, first, tick - LOOK, time - timeShift * LOOK);
+        double travelled = this.travelled(path, first, tick, time) + extra;
+        double before = this.travelled(path, first, tick - LOOK, time - timeShift * LOOK) + extra;
         double progress = this.fade > 0D
             ? (travelled - this.effectiveMin()) / this.fade
             : (travelled >= this.effectiveMin() ? 1D : 0D);

@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "全部",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "仅位置",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "冻结副本保留它被留下那一刻的什么：全部（如同照片），或仅保留位置，此时它的姿势和动画仍像形态一样继续运行。",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "计入间隔",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "使副本淡出的距离除了形态走过的路径，还会计入 Array 把每个副本与形态拉开的距离。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "像 Blender 的 Array 修改器一样，把形态重复为在空间中分开的副本。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "改变形态的不透明度。用关键帧可让其渐显渐隐。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "让形态以某种颜色和柔和的光晕发光，在黑暗中也一样。强度和半径可制作动画。",

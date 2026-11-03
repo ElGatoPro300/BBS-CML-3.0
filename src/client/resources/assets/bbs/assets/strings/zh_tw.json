@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "全部",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "僅位置",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "凍結副本保留其被留下那一刻的什麼：全部（如同照片），或僅保留位置，此時它的姿勢與動畫仍像形態一樣繼續運行。",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "計入間隔",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "使副本淡出的距離除了形態走過的路徑，還會計入 Array 把每個副本與形態拉開的距離。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "像 Blender 的 Array 修改器一樣，把形態重複為在空間中分開的副本。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "改變形態的不透明度。使用關鍵影格可讓其漸顯漸隱。",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "讓形態以某種顏色和柔和的光暈發光，在黑暗中也一樣。強度和半徑可製作動畫。",

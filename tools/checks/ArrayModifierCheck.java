@@ -28,6 +28,8 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
@@ -293,6 +295,67 @@ public class ArrayModifierCheck
         }
 
         check(near(farthest, 4D), "the local offsets of the nesting are those of the Array");
+
+        /* A Trail that counts the separation: copies set apart by the Array are not faded as if they had not moved */
+        TrailAxis still = new TrailAxis()
+        {
+            @Override
+            public double value(double time)
+            {
+                return 5D;
+            }
+
+            @Override
+            public double timeAt(double value, double notBefore, double now)
+            {
+                return now;
+            }
+        };
+
+        for (boolean counts : new boolean[] {false, true})
+        {
+            CopyNesting.Level fading = new CopyNesting.Level(
+                new TrailSettings(1, 5D, 1D, "linear", false, 0D, 0, false, 0D).withThreshold(new TrailThreshold(1D, 0.25D, true, counts)),
+                new TrailHost()
+                {
+                    @Override
+                    public double firstTick()
+                    {
+                        return 0D;
+                    }
+
+                    @Override
+                    public boolean freezeAt(double time)
+                    {
+                        return false;
+                    }
+
+                    @Override
+                    public String generatorId()
+                    {
+                        return "trail-b";
+                    }
+
+                    @Override
+                    public TrailAxis pathAxis()
+                    {
+                        return still;
+                    }
+                }
+            );
+            List<CopyInstance> separated = CopyNesting.plan(List.of(fading, array), NOW);
+            double best = 0D;
+
+            for (CopyInstance instance : separated)
+            {
+                if (instance.localOffset().isMoved() && !instance.context().getPath().isEmpty() && instance.context().getPath().get(0) != 0)
+                {
+                    best = Math.max(best, instance.alpha());
+                }
+            }
+
+            check(counts ? best > 0.9D : best == 0D, "the copies of the Trail set apart by an Array " + (counts ? "show when the Trail counts the separation (" + best + ")" : "stay hidden by a still form when it does not"));
+        }
 
         List<CopyInstance> inverted = CopyNesting.plan(List.of(array, trail), NOW);
 

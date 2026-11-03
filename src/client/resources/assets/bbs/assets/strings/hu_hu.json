@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Minden",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Csak a helyzet",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Mit őriz meg egy befagyasztott másolat attól a pillanattól, amikor hátrahagyták: mindent (fényképet) vagy csak a helyzetét, miközben a pózja és az animációi a formhoz hasonlóan tovább futnak.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Elválasztás számítása",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "A másolatokat halványító távolság azt is számolja, mennyire távolítja el egy Array az egyes másolatokat a formától, nem csak a form útját.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "A formát a térben elválasztott másolatokként ismétli, mint a Blender Array módosítója.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Megváltoztatja az alak átlátszatlanságát. Kulcskockákkal finoman be- és kifuttatható.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Színnel és lágy fénykoszorúval világítja az alakot, sötétben is. Az intenzitás és a sugár animálható.",

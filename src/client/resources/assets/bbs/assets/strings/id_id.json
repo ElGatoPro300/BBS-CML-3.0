@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Semuanya",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Hanya posisi",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Apa yang dipertahankan salinan beku dari saat ia ditinggalkan: semuanya (sebuah foto) atau hanya posisinya, sementara pose dan animasinya tetap berjalan seperti form.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Hitung pemisahan",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "Jarak yang memudarkan salinan juga menghitung seberapa jauh Array memisahkan tiap salinan dari form, bukan hanya lintasan form.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Mengulang form sebagai salinan yang terpisah di ruang, seperti pengubah Array di Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Mengubah opasitas bentuk. Dengan keyframe, bentuk bisa dimunculkan dan dipudarkan perlahan.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Membuat bentuk bercahaya dengan warna dan lingkaran cahaya lembut, bahkan dalam gelap. Intensitas dan radius dapat dianimasikan.",

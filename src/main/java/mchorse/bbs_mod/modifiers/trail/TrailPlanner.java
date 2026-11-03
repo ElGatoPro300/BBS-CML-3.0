@@ -182,9 +182,14 @@ public final class TrailPlanner
         TrailThreshold threshold = new TrailThreshold(
             Math.max(0D, value(base, overrides, generator, TrailVariables.MIN_DISTANCE)),
             Math.max(0D, value(base, overrides, generator, TrailVariables.FADE_DISTANCE)),
-            value(base, overrides, generator, TrailVariables.HIDE_WHEN_STILL) != 0D
+            value(base, overrides, generator, TrailVariables.HIDE_WHEN_STILL) != 0D,
+            settings.threshold().separation()
         );
-        double travel = threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+        /* A Trail that counts the separation leaves this factor to the nesting, which knows the offsets the other generators give the copy */
+        CopyFade fade = threshold.separation() && threshold.isOn()
+            ? new CopyFade(threshold, host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
+            : null;
+        double travel = fade != null ? 1D : threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
@@ -240,7 +245,9 @@ public final class TrailPlanner
         return new CopyInstance(
             k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs,
             frozen && (TrailFreezeMode.fromIndex(freezeMode) == TrailFreezeMode.POSITION || TrailAnchor.fromIndex(anchor).isLive()),
-            frozen && TrailAnchor.fromIndex(anchor).isLive() ? liveLag(settings, axis, notBefore, tick, now, target) : 0D
+            frozen && TrailAnchor.fromIndex(anchor).isLive() ? liveLag(settings, axis, notBefore, tick, now, target) : 0D,
+            CopyLocalOffset.NONE,
+            fade
         );
     }
 

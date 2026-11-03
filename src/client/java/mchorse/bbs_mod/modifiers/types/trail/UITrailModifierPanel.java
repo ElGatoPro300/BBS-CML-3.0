@@ -54,6 +54,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad minDistance;
     public final UITrackpad distanceFade;
     public final UIToggle hideWhenStill;
+    public final UIToggle separation;
     public final UIToggle reverseOpacity;
     public final UIToggle freeze;
     public final UITrackpad freezeInterval;
@@ -183,6 +184,9 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
         this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
 
+        this.separation = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION, (t, v) -> t.separation.set(v));
+        this.separation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP);
+
         this.reverseOpacity = this.boolToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY, "reverse_opacity", (t, v) -> t.reverseOpacity.set(v)
         );
@@ -311,7 +315,8 @@ public class UITrailModifierPanel extends UIModifierPanel
             "trail.travel", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRAVEL, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE, this.minDistance),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE, this.distanceFade),
-            this.hideWhenStill
+            this.hideWhenStill,
+            this.separation
         );
         this.freezeSection = UIModifierSections.section("trail.freeze", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE, true);
         this.transitionSection = UIModifierSections.section(
@@ -352,6 +357,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.minDistance.setValue(this.readFloat("min_distance", this.trail.minDistance.get()));
         this.distanceFade.setValue(this.readFloat("distance_fade", this.trail.distanceFade.get()));
         this.hideWhenStill.setValue(this.trail.hideWhenStill.get());
+        this.separation.setValue(this.trail.separation.get());
         this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.trail.reverseOpacity.get()));
         this.freeze.setValue(this.readBoolean("freeze", this.trail.freeze.get()));
         this.freezeInterval.setValue(this.readFloat("freeze_interval", this.trail.freezeInterval.get()));

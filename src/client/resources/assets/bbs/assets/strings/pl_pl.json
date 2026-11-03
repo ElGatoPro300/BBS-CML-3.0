@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "Wszystko",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "Tylko pozycja",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "Co zamrożona kopia zachowuje z chwili, w której została zostawiona: wszystko (zdjęcie) albo tylko pozycję, podczas gdy jej poza i animacje biegną dalej jak w formie.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "Licz odsunięcie",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "Odległość, która zanika kopie, liczy też to, jak daleko Array odsuwa każdą kopię od formy, a nie tylko drogę formy.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Powtarza formę jako kopie rozmieszczone w przestrzeni, jak modyfikator Array w Blenderze.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "Zmienia przezroczystość formy. Dzięki klatkom kluczowym można ją płynnie pokazywać i ukrywać.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "Sprawia, że forma świeci kolorem z miękką poświatą, nawet w ciemności. Intensywność i promień można animować.",

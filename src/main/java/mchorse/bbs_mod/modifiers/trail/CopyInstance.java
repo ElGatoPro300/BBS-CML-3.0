@@ -43,9 +43,46 @@ public record CopyInstance(
     CopyLimbDeltas limbs,
     boolean livePose,
     double poseLag,
-    CopyLocalOffset localOffset
+    CopyLocalOffset localOffset,
+    CopyFade fade
 )
 {
+    /** The shape that existed before the fade left to the nesting: the opacity is final. */
+    public CopyInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages,
+        CopyRotation rotation,
+        CopyLimbDeltas limbs,
+        boolean livePose,
+        double poseLag,
+        CopyLocalOffset localOffset
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, livePose, poseLag, localOffset, null);
+    }
+
+    /** The same instance with another opacity. */
+    public CopyInstance withAlpha(double alpha)
+    {
+        return new CopyInstance(
+            this.index, this.frozen, this.time, this.visible, alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
+            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, null
+        );
+    }
+
     public CopyInstance(
         int index,
         boolean frozen,

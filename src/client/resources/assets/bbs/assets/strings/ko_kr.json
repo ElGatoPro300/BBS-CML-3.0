@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "전부",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "위치만",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "고정된 복사본이 남겨진 순간에서 무엇을 유지하는지: 전부(사진처럼) 또는 위치만. 포즈와 애니메이션은 폼처럼 계속 진행됩니다.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "분리 거리 포함",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "복사본을 흐리게 하는 거리에 폼이 이동한 경로뿐 아니라 Array가 각 복사본을 폼에서 떨어뜨린 거리도 포함합니다.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "Blender의 Array 수정자처럼 폼을 공간에서 떨어진 복사본으로 반복합니다.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "형태의 불투명도를 바꿉니다. 키프레임으로 서서히 나타나거나 사라지게 할 수 있습니다.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "형태가 색과 부드러운 후광으로 어둠 속에서도 빛나게 합니다. 강도와 반경을 애니메이션할 수 있습니다.",

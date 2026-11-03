@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "كل شيء",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "الموضع فقط",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "ما تحتفظ به النسخة المجمّدة من اللحظة التي تُركت فيها: كل شيء (صورة فوتوغرافية) أو موضعها فقط، بينما تستمر وضعيتها وحركاتها في العمل مثل الـ form.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "احتساب التباعد",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "المسافة التي تُخفِّت النسخ تحتسب أيضاً مقدار ما يُبعده Array بين كل نسخة والشكل، وليس مسار الشكل فقط.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "يكرر الشكل على هيئة نسخ متباعدة في الفضاء، مثل معدِّل Array في Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "يغيّر عتامة الشكل. باستخدام الإطارات المفتاحية يمكن إظهاره وإخفاؤه تدريجيًا.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "يجعل الشكل يتوهج بلون وهالة ناعمة حتى في الظلام. يمكن تحريك الشدة ونصف القطر.",

@@ -1631,6 +1631,8 @@
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_full": "همه‌چیز",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_position": "فقط موقعیت",
     "bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip": "آنچه نسخهٔ منجمد از لحظه‌ای که جا گذاشته شد نگه می‌دارد: همه‌چیز (یک عکس) یا فقط موقعیتش، در حالی که ژست و انیمیشن‌هایش مثل فرم به کار خود ادامه می‌دهند.",
+    "bbs.ui.forms.editors.modifiers.trail.separation": "احتساب فاصله",
+    "bbs.ui.forms.editors.modifiers.trail.separation_tooltip": "فاصله‌ای که نسخه‌ها را محو می‌کند، علاوه بر مسیر فرم، میزان دورکردن هر نسخه از فرم توسط Array را هم می‌شمارد.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:array": "فرم را به‌صورت نسخه‌هایی که در فضا از هم جدا هستند تکرار می‌کند، مانند تغییردهندهٔ Array در Blender.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_alpha": "شفافیت شکل را تغییر می‌دهد. با کی‌فریم می‌توان آن را به‌تدریج ظاهر و محو کرد.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_glow": "شکل را با یک رنگ و هاله‌ای نرم، حتی در تاریکی، درخشان می‌کند. شدت و شعاع قابل انیمیت هستند.",
