@@ -37,6 +37,7 @@ public class ActionRecorder
 {
     private Film film;
     private ServerPlayer entity;
+    private final ServerLevel world;
     private Clips clips = new Clips("...", BBSMod.getFactoryActionClips());
     private int tick;
     private int countdown;
@@ -52,6 +53,7 @@ public class ActionRecorder
     {
         this.film = film;
         this.entity = entity;
+        this.world = entity.level();
         this.tick = tick;
         this.countdown = countdown;
         this.initialTick = tick;
@@ -65,6 +67,11 @@ public class ActionRecorder
     public Film getFilm()
     {
         return this.film;
+    }
+
+    public ServerLevel getWorld()
+    {
+        return this.world;
     }
 
     public Clips getClips()
