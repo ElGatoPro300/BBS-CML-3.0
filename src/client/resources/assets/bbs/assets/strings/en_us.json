@@ -1737,7 +1737,7 @@
     "bbs.ui.forms.editors.modifiers.trail.hide_when_still": "Hide when still",
     "bbs.ui.forms.editors.modifiers.trail.hide_when_still_tooltip": "On: copies hide again when the form stops. Off: once the form has moved the minimum distance from the start, copies stay.",
     "bbs.ui.forms.editors.modifiers.trail.interpolation": "Fade curve",
-    "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Later modifiers use the copy time",
+    "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Copy time",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Modifiers after the Trail evaluate at the time of each copy instead of the current tick.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Max lookback",
     "bbs.ui.forms.editors.modifiers.trail.lookback_tooltip": "Ticks a copy may reach back to. Copies farther back are not drawn.",

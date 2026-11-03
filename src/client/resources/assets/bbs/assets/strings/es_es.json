@@ -1737,7 +1737,7 @@
     "bbs.ui.forms.editors.modifiers.trail.hide_when_still": "Ocultar al quedarse quieto",
     "bbs.ui.forms.editors.modifiers.trail.hide_when_still_tooltip": "Activado: las copias se ocultan de nuevo al parar el form. Desactivado: cuando el form ha recorrido la distancia mínima desde el inicio, las copias se quedan.",
     "bbs.ui.forms.editors.modifiers.trail.interpolation": "Curva de fundido",
-    "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Los modificadores posteriores usan el tiempo de la copia",
+    "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Tiempo de copia",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Los modificadores posteriores a la Estela se evalúan en el tiempo de cada copia en lugar del tick actual.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Retroceso máximo",
     "bbs.ui.forms.editors.modifiers.trail.lookback_tooltip": "Ticks hacia atrás que puede alcanzar una copia. Las copias más lejanas no se dibujan.",
