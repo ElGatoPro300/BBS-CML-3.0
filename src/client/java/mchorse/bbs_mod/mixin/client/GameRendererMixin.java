@@ -230,11 +230,6 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     @Inject(method = "render", at = @At(value = "FIELD", target = "Lnet/minecraft/client/option/GameOptions;hudHidden:Z", opcode = Opcodes.GETFIELD, ordinal = 0))
     private void onBeforeHudRendering(RenderTickCounter tickCounter, boolean tick, CallbackInfo info)
     {
-        ICameraController current = BBSModClient.getCameraController().getCurrent();
-
-        if (MinecraftClient.getInstance().options.hudHidden && current == null)
-        {
-            BBSRendering.onRenderBeforeScreen();
-        }
+        BBSRendering.onRenderBeforeScreen();
     }
 }
