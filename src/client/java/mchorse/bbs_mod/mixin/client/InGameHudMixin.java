@@ -3,7 +3,6 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 
@@ -26,15 +25,7 @@ public class InGameHudMixin
 
         if (current instanceof PlayCameraController || UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu)
         {
-            BBSRendering.onRenderBeforeScreen();
-
             info.cancel();
         }
-    }
-
-    @Inject(method = "render", at = @At("TAIL"))
-    public void onRenderEnd(CallbackInfo info)
-    {
-        BBSRendering.onRenderBeforeScreen();
     }
 }
