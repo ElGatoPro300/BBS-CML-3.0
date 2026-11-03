@@ -110,7 +110,7 @@ public final class UnboundKeybindCheck implements BBSAddonMod
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
             ScreenEvents.afterExtract(screen).register((current, draw, x, y, delta) ->
             {
-                if (this.tested || client.getOverlay() != null)
+                if (this.tested || client.gui.overlay() != null)
                 {
                     return;
                 }

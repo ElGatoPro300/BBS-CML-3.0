@@ -96,7 +96,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
             if (client.level != null)
             {
-                client.levelRenderer.allChanged();
+                client.levelExtractor.allChanged();
             }
             BBSShaders.setup();
             this.close();

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 
@@ -85,7 +87,7 @@ public final class VideoCaptureCheck implements BBSAddonMod
         Field framebuffer = BBSRendering.class.getDeclaredField("framebuffer");
         framebuffer.setAccessible(true);
         RenderTarget previous = (RenderTarget) framebuffer.get(null);
-        RenderTarget nativeTarget = Minecraft.getInstance().getMainRenderTarget();
+        RenderTarget nativeTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         boolean canRender = BBSRendering.canRender;
         int[] parameters = {GL11.GL_PACK_ALIGNMENT, GL11.GL_PACK_ROW_LENGTH, GL11.GL_PACK_SKIP_PIXELS, GL11.GL_PACK_SKIP_ROWS};
         int[] saved = new int[parameters.length];
@@ -96,12 +98,12 @@ public final class VideoCaptureCheck implements BBSAddonMod
         }
         try (RenderPassState state = new RenderPassState())
         {
-            TextureTarget source = new TextureTarget("video-capture-fixture", 8, 8, true);
+            TextureTarget source = new TextureTarget("video-capture-fixture", 8, 8, true, GpuFormat.RGBA8_UNORM);
             int sentinel = GL30.glGenBuffers();
             try
             {
                 framebuffer.set(null, source);
-                Minecraft.getInstance().mainRenderTarget = source;
+                ((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$setMainRenderTarget(source);
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
                 GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
                 GL11.glColorMask(true, true, true, true);
@@ -150,7 +152,7 @@ public final class VideoCaptureCheck implements BBSAddonMod
             {
                 recorder.stopRecording();
                 framebuffer.set(null, previous);
-                Minecraft.getInstance().mainRenderTarget = nativeTarget;
+                ((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$setMainRenderTarget(nativeTarget);
                 source.destroyBuffers();
                 GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, pack);
                 GL30.glDeleteBuffers(sentinel);
@@ -187,7 +189,10 @@ public final class VideoCaptureCheck implements BBSAddonMod
 
     private void startWorldCapture(Minecraft client, boolean hidden) throws Exception
     {
-        client.options.hideGui = hidden;
+        if (client.gui.hud.isHidden() != hidden)
+        {
+            client.gui.hud.toggle();
+        }
         this.output = configure(hidden ? "world-hidden-hud" : "world-visible-hud");
         BBSRendering.setCustomSize(true, 96, 64);
         BBSRendering.scheduleAfterNextExportFrame(() ->
@@ -196,7 +201,7 @@ public final class VideoCaptureCheck implements BBSAddonMod
 
     private void tick(Minecraft client) throws Exception
     {
-        if (!this.started && client.getOverlay() == null)
+        if (!this.started && client.gui.overlay() == null)
         {
             require(client.gameDirectory.getName().startsWith("video-capture-"), "Use a disposable video-capture-* game directory");
             require(System.getenv("BBS_CHECK_FFMPEG") != null, "Set BBS_CHECK_FFMPEG to an existing ffmpeg executable");
@@ -204,7 +209,7 @@ public final class VideoCaptureCheck implements BBSAddonMod
             client.createWorldOpenFlows().createFreshLevel("video-capture-fixture",
                 new LevelSettings("video-capture-fixture", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false),
                     true, WorldDataConfiguration.DEFAULT),
-                new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.screen);
+                new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
         }
         if (client.level == null || ++this.ticks < 40)
         {
@@ -231,7 +236,7 @@ public final class VideoCaptureCheck implements BBSAddonMod
                 nonzero |= bytes[i] != 0;
             }
             require(nonzero, "First world frame is empty");
-            System.out.println("PASS: real world export, HUD hidden=" + client.options.hideGui + ", " + count + " complete frames");
+            System.out.println("PASS: real world export, HUD hidden=" + client.gui.hud.isHidden() + ", " + count + " complete frames");
             if (this.stage++ == 1)
             {
                 this.startWorldCapture(client, true);

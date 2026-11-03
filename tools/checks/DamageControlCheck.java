@@ -127,13 +127,13 @@ public final class DamageControlCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
                 this.started = true;
                 client.createWorldOpenFlows().createFreshLevel("damage-control-fixture",
                     new LevelSettings("damage-control-fixture", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false),
                         true, WorldDataConfiguration.DEFAULT),
-                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.screen);
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             if (this.renderTicks < 0 || client.level == null)
             {
@@ -142,7 +142,7 @@ public final class DamageControlCheck implements BBSAddonMod
             this.renderTicks += 1;
             if (this.renderTicks == 40)
             {
-                client.levelRenderer.allChanged();
+                client.levelExtractor.allChanged();
             }
             if (this.renderTicks == 80)
             {
