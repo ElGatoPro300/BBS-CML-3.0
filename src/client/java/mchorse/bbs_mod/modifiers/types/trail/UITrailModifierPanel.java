@@ -55,6 +55,9 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad distanceFade;
     public final UIToggle hideWhenStill;
     public final UIToggle separation;
+    public final UIToggle limitLife;
+    public final UITrackpad maxLife;
+    public final UITrackpad lifeFade;
     public final UIToggle reverseOpacity;
     public final UIToggle freeze;
     public final UITrackpad freezeInterval;
@@ -183,6 +186,29 @@ public class UITrailModifierPanel extends UIModifierPanel
 
         this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
         this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
+
+        this.limitLife = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE, (t, v) -> t.limitLife.set(v));
+        this.limitLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP);
+
+        this.maxLife = new UITrackpad((v) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.maxLife.set(v.floatValue());
+            }
+        });
+        this.maxLife.limit(0D);
+        this.maxLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
+
+        this.lifeFade = new UITrackpad((v) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.lifeFade.set(v.floatValue());
+            }
+        });
+        this.lifeFade.limit(0D);
+        this.lifeFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
 
         this.separation = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION, (t, v) -> t.separation.set(v));
         this.separation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP);
@@ -358,6 +384,9 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.distanceFade.setValue(this.readFloat("distance_fade", this.trail.distanceFade.get()));
         this.hideWhenStill.setValue(this.trail.hideWhenStill.get());
         this.separation.setValue(this.trail.separation.get());
+        this.limitLife.setValue(this.trail.limitLife.get());
+        this.maxLife.setValue(this.trail.maxLife.get());
+        this.lifeFade.setValue(this.trail.lifeFade.get());
         this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.trail.reverseOpacity.get()));
         this.freeze.setValue(this.readBoolean("freeze", this.trail.freeze.get()));
         this.freezeInterval.setValue(this.readFloat("freeze_interval", this.trail.freezeInterval.get()));
@@ -452,7 +481,10 @@ public class UITrailModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity),
             this.shadows,
             this.propagate,
-            this.laterUseCopyTime
+            this.laterUseCopyTime,
+            this.limitLife,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE, this.maxLife),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIFE_FADE, this.lifeFade)
         );
 
         this.freezeSection.fields.removeAll();

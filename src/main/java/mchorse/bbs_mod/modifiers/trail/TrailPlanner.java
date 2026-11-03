@@ -190,7 +190,8 @@ public final class TrailPlanner
             ? new CopyFade(threshold, host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
             : null;
         double travel = fade != null ? 1D : threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
-        double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel : 0D;
+        double lived = lifeFactor(settings, finalDelay);
+        double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel * lived : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
         int freezeMode = (int) value(base, overrides, generator, TrailVariables.FREEZE_MODE);
@@ -249,6 +250,24 @@ public final class TrailPlanner
             CopyLocalOffset.NONE,
             fade
         );
+    }
+
+    /**
+     * Factor of a copy that is {@code age} ticks old: 1 while it is younger than the longest life less the fade, then it fades out
+     * over the fade ticks (a cut when there are none) and is gone. 1 always when the life is not limited.
+     */
+    private static double lifeFactor(TrailSettings settings, double age)
+    {
+        double max = settings.maxLife();
+
+        if (max <= 0D)
+        {
+            return 1D;
+        }
+
+        double fade = Math.min(max, settings.lifeFade());
+
+        return fade > 0D ? clamp((max - age) / fade) : (age < max ? 1D : 0D);
     }
 
     private static double value(InstanceContext base, ModifierOverrides overrides, String generator, ExposedVariable variable)

@@ -89,6 +89,11 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
     /** Copies vanish again when the form stops; off keeps them once they have shown. */
     public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
+    /** A copy disappears when it is {@link #maxLife} ticks old (off: copies age out only through the spacing, and not at all in Distance spacing while the form stands still). */
+    public final ValueBoolean limitLife = new ValueBoolean("limit_life", false);
+    public final ValueFloat maxLife = new ValueFloat("max_life", 100F, 0F, 100000F);
+    /** Ticks before the end of its life over which a copy fades out. */
+    public final ValueFloat lifeFade = new ValueFloat("life_fade", 40F, 0F, 100000F);
     /** The distance of a copy also counts how far an Array sets it apart from the form. */
     public final ValueBoolean separation = new ValueBoolean("separation", false);
 
@@ -120,6 +125,9 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         this.add(this.distanceFade);
         this.add(this.hideWhenStill);
         this.add(this.separation);
+        this.add(this.limitLife);
+        this.add(this.maxLife);
+        this.add(this.lifeFade);
         this.add(this.transitionIn);
         this.add(this.transitionOut);
         this.add(this.transitionInKeyed);
@@ -180,7 +188,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
             this.hideWhenStill.get(),
             this.separation.get()
-        )).withFreezeMode(this.freezeMode.get());
+        )).withFreezeMode(this.freezeMode.get()).withMaxLife(this.limitLife.get() ? this.maxLife.get() : 0D, this.lifeFade.get());
     }
 
     /**

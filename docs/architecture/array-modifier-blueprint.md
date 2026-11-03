@@ -295,3 +295,14 @@ Reasoning levels measure how much has to be invented and the risk of breaking so
 - **Option:** the Trail has *Count separation* (`separation`, stored; strings in the 22 languages). With it on, the distance of a copy is the path of the form **plus** how far the offsets of the nesting (the Array: local and world translation) set the copy apart from the form. Off by default, so nothing changes for the existing scenes.
 - **How:** the Trail with the option does not apply the factor itself: `CopyInstance` carries a `CopyFade` (threshold, path, times, curves) and `CopyNesting` applies it once the copy is composed, with the length of the composed offset, so it works with the Array before or after the Trail. With two Trails that count it, the inner one wins. A Trail alone behaves as before (its own offsets are the only separation).
 - **Checks:** `TrailThresholdCheck` (the extra distance) and `ArrayModifierCheck` (a still form: the copies set apart by an Array stay hidden without the option and show with it); all the others pass.
+
+### Follow-up: longest life of a Trail copy (after AR9)
+
+- **Why:** in Distance spacing a copy is placed where the form was along its path, so while the form stands still the copies had nothing to age them out.
+- **Option:** the Trail has *Limit life* (`limit_life`, off by default) and *Max life* (`max_life`, ticks, 100 by default), stored values (not keyed). With it on, a copy whose age (the ticks since the instant it shows: the `delay` variable) reaches the limit is gone; if the Trail has a *Fade in*, the copy fades out over that many ticks before the limit, and with none it is a cut. It applies to every spacing and to stamps (Freeze) too.
+- **How:** `TrailSettings` gets a last component `maxLife` (0 or less is no limit; the older shapes of the record give 0 and every `with*` keeps it); `TrailPlanner#lifeFactor` multiplies the opacity of the copy by it. The strings (`limit_life`, `max_life`, tooltip) are in the 22 languages (native review for the less common ones).
+- **Check:** `ArrayModifierCheck` (copies 5, 10 and 15 ticks old with a life of 12: the third is gone; the life survives the other `with*` changes; the fade out).
+
+### Follow-up: the fade out of the life of a copy (after the above)
+
+- The first version faded a copy out over the *Fade in* ticks (4 by default) and in Distance spacing that was a cut. The Trail now has its own **Fade out** (`life_fade`, ticks, 40 by default; `TrailSettings#lifeFade`): a copy is full opacity until it is (*Max life* − *Fade out*) ticks old, fades linearly to nothing at *Max life* and is gone; 0 is a cut. A fade longer than the life fades over the whole life. The tooltip of *Limit life* and the new label are in the 22 languages (native review for the less common ones).

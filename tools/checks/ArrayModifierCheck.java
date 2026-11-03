@@ -28,6 +28,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
@@ -356,6 +357,39 @@ public class ArrayModifierCheck
 
             check(counts ? best > 0.9D : best == 0D, "the copies of the Trail set apart by an Array " + (counts ? "show when the Trail counts the separation (" + best + ")" : "stay hidden by a still form when it does not"));
         }
+
+        /* The longest life of a copy: the Trail of copies 5, 10 and 15 ticks old with a life of 12 keeps two of them */
+        TrailHost steady = new TrailHost()
+        {
+            @Override
+            public double firstTick()
+            {
+                return 0D;
+            }
+
+            @Override
+            public boolean freezeAt(double time)
+            {
+                return false;
+            }
+
+            @Override
+            public String generatorId()
+            {
+                return "trail-c";
+            }
+        };
+        TrailSettings lives = new TrailSettings(3, 5D, 1D, "linear", false, 0D, 0, false, 0D);
+        List<CopyInstance> unlimited = TrailPlanner.plan(lives, steady, NOW);
+        List<CopyInstance> limited = TrailPlanner.plan(lives.withMaxLife(12D), steady, NOW);
+
+        check(unlimited.get(3).alpha() > 0D, "without a limit the oldest copy is there");
+        check(limited.get(1).alpha() > 0D && limited.get(2).alpha() > 0D && limited.get(3).alpha() == 0D, "a copy older than the longest life is gone");
+        check(lives.withMaxLife(12D, 8D).withMaster(1D).withTimeSpacing().lifeFade() == 8D, "the longest life survives the other changes of the settings");
+
+        List<CopyInstance> fading = TrailPlanner.plan(new TrailSettings(3, 5D, 1D, "linear", false, 0D, 0, false, 0D).withMaxLife(12D, 8D), steady, NOW);
+
+        check(fading.get(2).alpha() > 0D && fading.get(2).alpha() < 1D, "a copy near the end of its life fades out over the fade ticks (" + fading.get(2).alpha() + ")");
 
         List<CopyInstance> inverted = CopyNesting.plan(List.of(array, trail), NOW);
 

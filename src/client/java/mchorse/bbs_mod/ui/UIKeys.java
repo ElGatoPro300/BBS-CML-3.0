@@ -1055,6 +1055,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_full");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.freeze_mode_position");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.limit_life");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIFE_FADE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.life_fade");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.max_life");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.separation");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.separation_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows");
