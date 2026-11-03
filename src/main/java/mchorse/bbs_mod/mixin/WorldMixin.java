@@ -18,9 +18,9 @@ public class WorldMixin
     @Inject(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;II)Z", at = @At("HEAD"))
     public void onSetBlockState(BlockPos pos, BlockState state, int flags, int maxUpdateDepth, CallbackInfoReturnable<Boolean> info)
     {
-        if ((Object) this instanceof ServerWorld world)
+        if ((Object) this instanceof ServerWorld world && BBSMod.getActions().isTracking(world))
         {
-            BBSMod.getActions().changedBlock(pos, world.getBlockState(pos), world.getBlockEntity(pos));
+            BBSMod.getActions().changedBlock(world, pos, world.getBlockState(pos), world.getBlockEntity(pos));
         }
     }
 }
