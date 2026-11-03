@@ -69,7 +69,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             this.rebuildOffsetSection();
         }
     });
-    private final UIMemberSelector memberSelector = new UIMemberSelector(this::setMember);
+    private final UIMemberSelector memberSelector = new UIMemberSelector(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, this::setMember);
 
     private ArrayModifier array;
     private UISection countSection;
@@ -328,7 +328,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
                     Replay target = ReplayChoice.find(film, uid);
 
                     this.memberSelector.set(target == null ? null : target.form.get(), this.readText("object_member", this.array.objectMember.get()));
-                    this.offsetSection.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER), this.memberSelector);
+                    this.offsetSection.fields.add(this.memberSelector);
                 }
             }
         }

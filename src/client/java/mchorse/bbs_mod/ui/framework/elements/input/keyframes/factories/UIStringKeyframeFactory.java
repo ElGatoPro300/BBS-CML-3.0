@@ -143,7 +143,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
          * and under it the path as text, which keeps telling which limb was chosen when the form it belongs to is not the one shown */
         if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/object_member"))
         {
-            this.selector = new UIMemberSelector(this::chooseMember)
+            this.selector = new UIMemberSelector(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, this::chooseMember)
             {
                 private boolean ready;
 

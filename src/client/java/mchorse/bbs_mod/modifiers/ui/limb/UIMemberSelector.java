@@ -1,16 +1,23 @@
 package mchorse.bbs_mod.modifiers.ui.limb;
 
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -27,18 +34,26 @@ public class UIMemberSelector extends UIElement
 {
     public static final int ROWS = 8;
 
+    private static final int HEADER = 18;
+    private static final int ICON = 18;
+
     private final UIFormTreeSelector tree;
     private final UIBoneTreeList bones;
     private final Consumer<String> chosen;
+    private final UIIcon hidden;
 
+    private boolean showingHidden;
     private Form root;
     private String shownPath;
     private boolean built;
     private String chosenPrefix = "";
     private String chosenRow;
 
-    /** @param chosen called with the attachment path of the row the user clicked */
-    public UIMemberSelector(Consumer<String> chosen)
+    /**
+     * @param title  the label of the picker: it takes the row of the eye, which sits at its right
+     * @param chosen called with the attachment path of the row the user clicked
+     */
+    public UIMemberSelector(IKey title, Consumer<String> chosen)
     {
         this.chosen = chosen;
         this.bones = new UIBoneTreeList((selected) -> this.pick(selected.isEmpty() ? null : selected.get(0)));
@@ -47,10 +62,25 @@ public class UIMemberSelector extends UIElement
 
         int height = UIStringList.DEFAULT_HEIGHT * ROWS;
 
-        this.tree.relative(this).xy(0, 0).w(0.5F, -1).h(height);
-        this.bones.relative(this).x(0.5F, 1).y(0).w(0.5F, -1).h(height);
-        this.h(height);
-        this.add(this.tree, this.bones);
+        /* The eye above the bones shows the ones the form hides, as in the Limb selector of a modifier */
+        this.hidden = new UIIcon(() -> this.showingHidden ? Icons.VISIBLE : Icons.INVISIBLE, (b) ->
+        {
+            this.showingHidden = !this.showingHidden;
+            b.tooltip(this.showingHidden ? UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN : UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
+            this.refill();
+        });
+        this.hidden.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
+        this.hidden.relative(this).x(1F, -ICON).y(0).wh(ICON, ICON);
+        this.hidden.setVisible(false);
+
+        UILabel label = UI.label(title, HEADER).labelAnchor(0F, 0.5F);
+
+        label.relative(this).xy(0, 0).w(1F, -ICON).h(HEADER);
+
+        this.tree.relative(this).xy(0, HEADER).w(0.5F, -1).h(height);
+        this.bones.relative(this).x(0.5F, 1).y(HEADER).w(0.5F, -1).h(height);
+        this.h(HEADER + height);
+        this.add(label, this.hidden, this.tree, this.bones);
     }
 
     /**
@@ -88,15 +118,31 @@ public class UIMemberSelector extends UIElement
         this.fill(this.tree.getSelected());
     }
 
+    /** Lists the bones of the form shown again (the eye changed what is listed), keeping the list where it was scrolled. */
+    private void refill()
+    {
+        double scroll = this.bones.scroll.getScroll();
+
+        this.fill(this.tree.getSelected());
+        this.bones.scroll.setScroll(scroll);
+        this.bones.scroll.clamp();
+    }
+
     /** Lists the bones of a form of the tree; the chosen row is marked when it is one of them. */
     private void fill(UIFormTreeSelector.Node node)
     {
         this.bones.beginCustomFill();
 
+        /* The eye is for a form that hides some of its bones: a model form with disabled bones */
+        ModelInstance model = node == null ? null : ModifierLimbTreeFiller.modelOf(node.form());
+        Collection<String> disabled = model == null ? null : model.getEffectiveDisabledBones();
+
+        this.hidden.setVisible(disabled != null && !disabled.isEmpty());
+
         if (node != null)
         {
             ModifierLimbTreeFiller.fillNode(
-                this.bones, node.form(), node.prefix(), Set.of(), Set.of(), false, true, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF
+                this.bones, node.form(), node.prefix(), Set.of(), Set.of(), this.showingHidden, true, UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SELF
             );
 
             if (this.chosenRow != null && node.prefix().equals(this.chosenPrefix))
