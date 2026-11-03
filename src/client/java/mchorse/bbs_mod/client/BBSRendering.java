@@ -453,13 +453,6 @@ public class BBSRendering
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
         }
-
-        VideoRecorder recorder = BBSModClient.getVideoRecorder();
-
-        if (recorder.isRecording() && canRender)
-        {
-            recorder.recordFrame();
-        }
     }
 
     public static void onRenderBeforeScreen()
@@ -476,7 +469,16 @@ public class BBSRendering
                 texture.setSize(source.textureWidth, source.textureHeight);
             }
             GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.textureWidth, source.textureHeight);
+
+            /* Read the completed scene while the native framebuffer is bound. */
+            VideoRecorder recorder = BBSModClient.getVideoRecorder();
+
+            if (recorder.isRecording() && canRender)
+            {
+                recorder.recordFrame();
+            }
         }
+
         toggleFramebuffer(false);
 
         if (pendingExportResolutionAction != null)

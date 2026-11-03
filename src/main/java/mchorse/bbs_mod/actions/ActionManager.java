@@ -228,7 +228,10 @@ public class ActionManager
             if (next.film.getId().equals(filmId))
             {
                 next.stop();
-                this.stopDamage(next.getWorld());
+                if (next.stopDamage)
+                {
+                    this.stopDamage(next.getWorld());
+                }
                 it.remove();
             }
         }
@@ -300,7 +303,8 @@ public class ActionManager
         if (remove != null)
         {
             this.stop(remove.getFilm().getId());
-            this.stopDamage(entity.getEntityWorld());
+            /* The recording owns this capture even after its playback reaches the film end. */
+            this.stopDamage(remove.getWorld());
         }
 
         return remove;
@@ -364,17 +368,21 @@ public class ActionManager
         }
     }
 
-    public void changedBlock(BlockPos pos, BlockState state, NbtCompound blockEntity)
+    public void changedBlock(ServerWorld world, BlockPos pos, BlockState state, NbtCompound blockEntity)
     {
-        for (DamageControl control : this.dc.values())
+        DamageControl control = this.dc.get(world);
+
+        if (control != null)
         {
             control.addBlock(pos, state, blockEntity);
         }
     }
 
-    public void changedBlock(BlockPos pos, BlockState state, BlockEntity blockEntity)
+    public void changedBlock(ServerWorld world, BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
-        for (DamageControl control : this.dc.values())
+        DamageControl control = this.dc.get(world);
+
+        if (control != null)
         {
             control.addBlock(pos, state, blockEntity);
         }

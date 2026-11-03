@@ -252,14 +252,9 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         BBSRendering.onWorldRenderEnd();
     }
 
-     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;render(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 0)
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;render(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"))
     private void onBeforeHudRendering(RenderTickCounter tickCounter, boolean tick, CallbackInfo info)
     {
-        ICameraController current = BBSModClient.getCameraController().getCurrent();
-
-        if (MinecraftClient.getInstance().options.hudHidden && current == null)
-        {
-            BBSRendering.onRenderBeforeScreen();
-        }
+        BBSRendering.onRenderBeforeScreen();
     }
 }
