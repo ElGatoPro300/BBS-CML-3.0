@@ -66,7 +66,12 @@ public final class ControllerContext
     /** Render evaluation cannot change tick state or depend on the number of render passes. */
     public Scope render(float partialTick)
     {
-        Scope scope = new Scope();
+        Scope scope = new Scope(this.renderDepth > 0);
+        if (this.renderDepth > 0)
+        {
+            this.renderDepth++;
+            return scope;
+        }
         this.variables = new HashMap<>(this.variables);
         if (this.renderDepth == 0)
         {
@@ -87,16 +92,26 @@ public final class ControllerContext
     public final class Scope implements AutoCloseable
     {
         private final Map<String, Object> saved = ControllerContext.this.variables;
-        private final Set<String> savedStructs = new HashSet<>(ControllerContext.this.structs);
+        private final Set<String> savedStructs;
+        private final boolean nested;
         private final double savedTime = ControllerContext.this.animationTime;
         private final double savedStateTime = ControllerContext.this.stateTime;
+
+        private Scope(boolean nested)
+        {
+            this.nested = nested;
+            this.savedStructs = nested ? null : new HashSet<>(ControllerContext.this.structs);
+        }
 
         @Override
         public void close()
         {
-            ControllerContext.this.variables = this.saved;
-            ControllerContext.this.structs.clear();
-            ControllerContext.this.structs.addAll(this.savedStructs);
+            if (!this.nested)
+            {
+                ControllerContext.this.variables = this.saved;
+                ControllerContext.this.structs.clear();
+                ControllerContext.this.structs.addAll(this.savedStructs);
+            }
             ControllerContext.this.animationTime = this.savedTime;
             ControllerContext.this.stateTime = this.savedStateTime;
             ControllerContext.this.renderDepth--;
