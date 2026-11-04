@@ -92,11 +92,11 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack));
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack, this::openKindMenu));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
-        this.addButton = new UIIcon(Icons.ADD, (b) -> this.openAddMenu());
+        this.addButton = new UIIcon(Icons.ADD, (b) -> this.addVariable());
         this.addButton.tooltip(UIKeys.FILM_VARIABLES_ADD, Direction.BOTTOM);
 
         this.issuesButton = new UIIcon(Icons.WARNING, (b) -> this.openIssues());
@@ -333,14 +333,41 @@ public class UIVariablesTimelinePanel extends UIElement
 
     /* Menus */
 
-    private void openAddMenu()
+    /** A new variable is always a float; its type is changed afterwards with the button of its track. */
+    private void addVariable()
     {
-        if (this.currentStore() == null)
+        VariableTracks store = this.currentStore();
+
+        if (store != null)
+        {
+            this.actions.add(store, VariableKind.FLOAT);
+        }
+    }
+
+    /** The list of types a track can be changed to, the current one checked; the keys are kept and adapted to the new type. */
+    private void openKindMenu(int row)
+    {
+        if (row < 0 || row >= this.tracks.size())
         {
             return;
         }
 
-        this.getContext().replaceContextMenu((menu) -> this.fillAddActions(menu));
+        VariableTrack track = this.tracks.get(row);
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            for (VariableKind kind : VariableKind.values())
+            {
+                boolean current = track.getKind() == kind;
+
+                menu.action(current ? Icons.CHECKMARK : Icons.NONE, kindLabel(kind), () -> track.convertTo(kind));
+            }
+        });
+    }
+
+    public static IKey kindLabel(VariableKind kind)
+    {
+        return kind == VariableKind.INT ? UIKeys.FILM_VARIABLES_KIND_INT : UIKeys.FILM_VARIABLES_KIND_FLOAT;
     }
 
     private void fillContextMenu(ContextMenuManager menu)
@@ -373,8 +400,7 @@ public class UIVariablesTimelinePanel extends UIElement
 
         if (store != null)
         {
-            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD_FLOAT, () -> this.actions.add(store, VariableKind.FLOAT));
-            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD_INT, () -> this.actions.add(store, VariableKind.INT));
+            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT));
         }
     }
 

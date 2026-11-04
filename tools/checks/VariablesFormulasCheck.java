@@ -25,6 +25,8 @@ import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
 import java.io.File;
 import java.util.List;
 
@@ -272,16 +274,48 @@ public class VariablesFormulasCheck
         check(maps.expressionTexts().size() == 2 && VariableReferences.count("bbs.global.speed", maps.expressionTexts()) == 1, "the field expressions of the maps are scanned");
     }
 
+    private static void checkConvert()
+    {
+        VariableTracks tracks = new VariableTracks("t");
+        VariableTrack track = tracks.addTrack("speed", 0);
+
+        track.keyframes.insert(0F, 1.4D);
+        track.keyframes.insert(10F, 2.6D);
+        track.keyframes.insert(20F, -0.4D);
+
+        long revision = tracks.revision();
+
+        check(track.convertTo(mchorse.bbs_mod.film.variables.VariableKind.INT) && track.isInt(), "a float track becomes an int track");
+        check(track.intKeyframes.getKeyframes().size() == 3 && track.keyframes.isEmpty(), "its keys move to the channel of the new kind");
+        check(track.intKeyframes.get(0).getValue() == 1 && track.intKeyframes.get(1).getValue() == 3 && track.intKeyframes.get(2).getValue() == 0, "the values are rounded to whole numbers");
+        check(near(track.intKeyframes.get(1).getTick(), 10D), "and the ticks stay");
+        check(tracks.revision() > revision, "the change is seen by the readers of the tracks");
+        check(near(track.sample(10D), 3D), "and the track samples as the new kind");
+
+        check(track.convertTo(mchorse.bbs_mod.film.variables.VariableKind.FLOAT) && !track.isInt() && track.keyframes.getKeyframes().size() == 3 && track.intKeyframes.isEmpty(), "and back to float keeps the (rounded) keys");
+        check(near(track.keyframes.get(1).getValue(), 3D), "the rounding is not undone");
+        check(!track.convertTo(mchorse.bbs_mod.film.variables.VariableKind.FLOAT) && !track.convertTo(null), "no change for the same kind or none");
+
+        VariableTrack loaded = new VariableTrack("0");
+
+        track.convertTo(mchorse.bbs_mod.film.variables.VariableKind.INT);
+        loaded.fromData(track.toData());
+        check(loaded.isInt() && loaded.intKeyframes.getKeyframes().size() == 3, "a converted track saves and loads in its new kind");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "variables-formulas-check.json")));
         BBSSettings.modifiersEnabled.set(true);
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
+        KeyframeFactories.setup();
+
         checkRules();
         checkBuilder();
         checkCamera();
         checkReferences();
+        checkConvert();
 
         System.out.println(failures == 0 ? "VariablesFormulasCheck ok" : "VariablesFormulasCheck FAILED (" + failures + ")");
 

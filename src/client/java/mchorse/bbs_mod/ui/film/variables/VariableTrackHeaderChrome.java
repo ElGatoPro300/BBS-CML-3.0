@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -17,6 +18,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 {
     private final Supplier<List<? extends UIKeyframeElement>> rows;
     private final BiConsumer<Integer, Integer> move;
+    private final IntConsumer changeKind;
 
     private int from = -1;
     private int to = -1;
@@ -25,11 +27,13 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     /**
      * @param rows the sheets in list order
      * @param move receives the place a track was dragged from and to
+     * @param changeKind receives the place of the track whose type button was clicked
      */
-    VariableTrackHeaderChrome(Supplier<List<? extends UIKeyframeElement>> rows, BiConsumer<Integer, Integer> move)
+    VariableTrackHeaderChrome(Supplier<List<? extends UIKeyframeElement>> rows, BiConsumer<Integer, Integer> move, IntConsumer changeKind)
     {
         this.rows = rows;
         this.move = move;
+        this.changeKind = changeKind;
     }
 
     @Override
@@ -111,6 +115,32 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         this.to = -1;
 
         return moved;
+    }
+
+    /** The button that changes the type of the variable, just right of the drag handle. */
+    @Override
+    public int extraButtons(UIKeyframeElement element)
+    {
+        return 1;
+    }
+
+    @Override
+    public Icon extraButtonIcon(UIKeyframeElement element, int index)
+    {
+        return Icons.REFRESH;
+    }
+
+    @Override
+    public boolean onExtraButton(UIKeyframeElement element, int index)
+    {
+        int row = this.topLevelIndex(element);
+
+        if (row >= 0)
+        {
+            this.changeKind.accept(row);
+        }
+
+        return true;
     }
 
     @Override

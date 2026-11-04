@@ -598,8 +598,8 @@ public class UIKeys
     public static final IKey FILM_VARIABLES_LOCAL_TOOLTIP = L10n.lang("bbs.ui.film.variables.local_tooltip");
     public static final IKey FILM_VARIABLES_GLOBAL_TOOLTIP = L10n.lang("bbs.ui.film.variables.global_tooltip");
     public static final IKey FILM_VARIABLES_ADD = L10n.lang("bbs.ui.film.variables.add");
-    public static final IKey FILM_VARIABLES_ADD_FLOAT = L10n.lang("bbs.ui.film.variables.add_float");
-    public static final IKey FILM_VARIABLES_ADD_INT = L10n.lang("bbs.ui.film.variables.add_int");
+    public static final IKey FILM_VARIABLES_KIND_FLOAT = L10n.lang("bbs.ui.film.variables.kind_float");
+    public static final IKey FILM_VARIABLES_KIND_INT = L10n.lang("bbs.ui.film.variables.kind_int");
     public static final IKey FILM_VARIABLES_RENAME = L10n.lang("bbs.ui.film.variables.rename");
     public static final IKey FILM_VARIABLES_COLOR = L10n.lang("bbs.ui.film.variables.color");
     public static final IKey FILM_VARIABLES_COPY_NAME = L10n.lang("bbs.ui.film.variables.copy_name");

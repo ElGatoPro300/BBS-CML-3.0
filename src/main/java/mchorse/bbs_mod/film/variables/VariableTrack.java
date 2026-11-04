@@ -7,6 +7,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -101,6 +102,63 @@ public class VariableTrack extends ValueGroup
     public KeyframeChannel<? extends Number> getChannel()
     {
         return this.isInt() ? this.intKeyframes : this.keyframes;
+    }
+
+    /**
+     * Changes the kind of the track and moves its keys to the channel of the new kind, one for one, keeping the tick, the
+     * interpolation, the handles and the rest of what a key carries. The values are adapted: a float becomes the nearest whole number
+     * (an int is widened back unchanged). When the kinds cannot convert (see {@link VariableKind#canConvert}) the track starts over
+     * with one key {@code 0} at tick 0. One undo step.
+     *
+     * @return whether the kind changed
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public boolean convertTo(VariableKind target)
+    {
+        VariableKind current = this.getKind();
+
+        if (target == null || target == current)
+        {
+            return false;
+        }
+
+        KeyframeChannel from = this.getChannel();
+        KeyframeChannel to = target == VariableKind.INT ? this.intKeyframes : this.keyframes;
+        boolean keep = VariableKind.canConvert(current, target);
+
+        this.preNotify();
+
+        to.removeAll(false);
+
+        if (keep)
+        {
+            for (Object object : from.getKeyframes())
+            {
+                Keyframe source = (Keyframe) object;
+                double value = ((Number) source.getValue()).doubleValue();
+                int index = to.insert(source.getTick(), target == VariableKind.INT ? (Object) (int) Math.round(value) : (Object) value, false);
+                Keyframe key = to.get(index);
+
+                key.setDuration(source.getDuration());
+                key.getInterpolation().copy(source.getInterpolation());
+                key.curves.copy(source.curves);
+                key.lx = source.lx;
+                key.ly = source.ly;
+                key.rx = source.rx;
+                key.ry = source.ry;
+            }
+        }
+        else
+        {
+            to.insert(0F, target == VariableKind.INT ? (Object) 0 : (Object) 0D, false);
+        }
+
+        from.removeAll(false);
+        this.kind.set(target.id);
+
+        this.postNotify();
+
+        return true;
     }
 
     /**

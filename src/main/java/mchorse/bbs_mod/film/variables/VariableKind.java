@@ -16,6 +16,15 @@ public enum VariableKind
         this.id = id;
     }
 
+    /**
+     * Whether the keys of a track of one kind keep their meaning as keys of another. Both kinds today are numbers, so they do; a
+     * later kind that is not a number (a color) would not convert to or from a number, and its keys are replaced by a single 0.
+     */
+    public static boolean canConvert(VariableKind from, VariableKind to)
+    {
+        return from != null && to != null;
+    }
+
     /** @return the kind with that id, or {@code null} when it is not one (a type of a later version) */
     public static VariableKind of(String id)
     {
