@@ -432,13 +432,13 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.context(menu -> {
                 UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
                 PoseTrackMenus.add(menu, this.keyframeEditor.view.getDopeSheet(), clicked, this::updateChannelsList);
-                if (this.replay.form.get() instanceof ModelForm modelForm) {
-                    int mouseY = this.getContext().mouseY;
-                    UIKeyframeSheet sheet = this.keyframeEditor.view.getGraph().getSheet(mouseY);
+                Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
+                if (sheetForm instanceof ModelForm modelForm) {
+                    UIKeyframeSheet sheet = clicked;
 
                     if (sheet != null
                             && sheet.channel.getFactory() == KeyframeFactories.POSE
-                            && sheet.id.equals("pose")) {
+                            && StringUtils.fileName(sheet.id).equals("pose")) {
                         menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> {
                             ModelInstance model = ModelFormRenderer.getModel(modelForm);
 
@@ -477,7 +477,6 @@ public class UIReplaysEditor extends UIElement {
                             && sheet.channel.getFactory() == KeyframeFactories.POSE
                             && PerLimbService.isPoseName(StringUtils.fileName(sheet.id));
 
-                    Form sheetForm = sheet != null && sheet.property != null ? FormUtils.getForm(sheet.property) : null;
                     boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
 
                     if (isPoseTrack && sheet.selection.hasAny() && limbTracksOn) {
