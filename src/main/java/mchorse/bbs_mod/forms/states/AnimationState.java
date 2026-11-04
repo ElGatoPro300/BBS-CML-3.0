@@ -1,16 +1,22 @@
 package mchorse.bbs_mod.forms.states;
 
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.FormProperties;
+import mchorse.bbs_mod.film.variables.HostVariables;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public class AnimationState extends ValueGroup
 {
@@ -28,6 +34,61 @@ public class AnimationState extends ValueGroup
     public final ValueBoolean looping = new ValueBoolean("looping", false);
     public final ValueInt offset = new ValueInt("offset", 0);
 
+    /**
+     * The local variables of the state ({@code bbs.local.<name>} inside the state): sampled at the <b>state time</b>, never mixed
+     * with the local tracks of a replay that plays the state.
+     */
+    public final VariableTracks localVariables = new VariableTracks("local_variables");
+
+    /** Where the global tracks come from when the state plays inside a film; {@code null} in the live world (globals read 0). */
+    private Supplier<VariableTracks> filmGlobals;
+
+    /**
+     * Gives the state the global tracks of the film it plays in (read-only: a state never writes them). The film is not
+     * discoverable from the data of a state, so the runtime that plays a state inside a film attaches it; without it the
+     * globals read 0 and are noted.
+     */
+    public void attachFilm(Supplier<VariableTracks> globals)
+    {
+        this.filmGlobals = globals;
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        this.localVariables.clearIfAbsent(data);
+
+        super.fromData(data);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return VariableTracks.persists(value) && super.canPersist(value);
+    }
+
+    private VariableTracks globalVariables()
+    {
+        if (this.filmGlobals != null)
+        {
+            return this.filmGlobals.get();
+        }
+
+        Object node = this.getParent();
+
+        while (node instanceof BaseValue value)
+        {
+            if (value instanceof Film film)
+            {
+                return film.globalVariables;
+            }
+
+            node = value.getParent();
+        }
+
+        return null;
+    }
+
     public AnimationState(String id)
     {
         super(id);
@@ -37,6 +98,11 @@ public class AnimationState extends ValueGroup
         this.add(this.properties);
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
+        this.add(this.localVariables);
+
+        /* The expressions and rules of the state read its own tracks and, inside a film, the global ones */
+        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);
+
         this.add(this.main);
         this.add(this.keybind);
         this.add(this.duration);

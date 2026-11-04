@@ -1,6 +1,6 @@
 # Variables timeline — blueprint
 
-> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅, VT4b ✅.**
+> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅, VT4b ✅, VT6 ✅.**
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (Variables Timeline, Formula Parser Profiles, animation-state notes), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (§2 three variable levels, D11 formula engine, D18 publish-to-timeline deferred), [array-modifier-blueprint.md](array-modifier-blueprint.md) (phase format), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (`var.*` is not this feature).
 
 ---
@@ -144,7 +144,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | **VT4** ✅ | **Very high** | Film dock Variables panel; Local/Global; CRUD + **kind**; track color; keyframe editor; rename warning (include field expressions); layout / undo; **UI strings ×22**. | Compile; in-game panel checklist. |
 | **VT5** ✅ | **Low** | How-to guide (include field-expression examples); leftover parity; README. | `organize_lang.py --parity`. |
 | **VT4b** ✅ | **Medium** | *Requested after VT4.* (1) **Reorder tracks** in the Variables panel like the Modifiers timeline (`VariableTracks.moveTrack` in the domain, drag in the label column, undo; the ids of the list are positional, so a move must keep them consistent). (2) **Red unknown variables** in formula editors and in trackpad / slider expressions: mark `bbs.local.*` / `bbs.global.*` names with no track in the bound stores (`VariableCatalog`), and show `getExpressionIssues()` / `Trace.missing()` where the warnings belong; new strings x22. | Domain check for `moveTrack`; compile; in-game. |
-| **VT6** | **High** | `AnimationState` local store; state-time evaluation; `bbs.local.*` = state; `bbs.global.*` only with film. | Isolated state check. |
+| **VT6** ✅ | **High** | `AnimationState` local store; state-time evaluation; `bbs.local.*` = state; `bbs.global.*` only with film. | Isolated state check. |
 | **VT7** | **High** | State editor Variables section (locals only); reuse VT4 widgets; field expressions when state host is active. | Compile; in-game. |
 | **VT8** | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green. |
 
@@ -349,3 +349,12 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - **Not done:** red inside the camera Math clip editor and a list of `getExpressionIssues()` / `Trace.missing()` in the live view (the red marks cover the places where the text is edited). No tooltip on a red trackpad expression (the trackpad has no dynamic tooltip).
 - **Check:** `check_variables_formulas` gains `moveTrack` (order, ids, revision, refused moves) and `unknown` (listed once in order, known names, names that are part of other names); the rest of the suite passes; `compileClientJava` compiles. The drag and the colors are compile-verified only.
 - **In game (pending):** with 3+ variables, drag one by its handle and undo; type `bbs.global.nope + 1` in a trackpad (red) then create `nope` and re-open the field; a Variables rule with `bbs.global.nope > 0` (red, tooltip).
+
+### VT6 implementation notes ✅
+
+- **Domain only (plus one editor mark).** `AnimationState.localVariables` (`VariableTracks`, key `local_variables`), sparse exactly as on a replay (`clearIfAbsent` before loading, `canPersist` skips an empty list). Inside a state `bbs.local.*` is **always** the tracks of the state; a replay that plays the state does not merge its own locals in (D-V12).
+- **State time:** the state's `modifierKeyframes` get `setVariables(HostVariables(localVariables, globals))`. The state is evaluated with the state tick (`StatePlayer`, the form editor preview), and every formula that reads the maps (field expressions, Variables rules, `variablesAt(tick)`) samples at that same tick, so locals follow the state time with no further wiring.
+- **Globals (D-V12):** read-only, only with a film. A state's data does not say which film plays it (the form it hangs from is not parented to a replay), so `AnimationState.attachFilm(Supplier<VariableTracks>)` is the hook the runtime that plays a state inside a film uses; without it (or after a parent walk finds no `Film`) `bbs.global.*` reads 0 and is noted in `getExpressionIssues()`. **Not wired yet:** nothing calls `attachFilm` in the film player, so inside a film the globals of a state read 0 until that call is added (small, but it needs a look at how the film controller builds its forms; left for VT7 with the editor, or a follow-up).
+- **Camera Math clip editor (requested with VT6):** `MathClip.unknownVariables(text)` lists the timeline names the clip cannot read (a global that does not exist, every local because a camera clip has no host, every global when the clip is in no film). `UIMathClip` colors the expression red when it does not parse **or** names such a variable, with the tooltip *Unknown variable: names* (key from VT4b; no new strings), also when the clip is loaded.
+- **No UI for state variables yet** (the Variables section of the state editor is VT7); the data exists and formulas already read it.
+- **Check:** `tools/check_variables_states.py` (`VariablesStatesCheck`): no key when empty, an expression of the state follows its local at the state time, save / load, reload without the key clears, global 0 and noted with no film, read from an attached film, stores kept apart. All earlier checks pass; `compileClientJava` compiles. The Math clip mark is compile-verified only.

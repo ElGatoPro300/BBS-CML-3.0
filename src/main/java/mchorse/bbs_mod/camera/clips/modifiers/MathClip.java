@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
+import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.Variable;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -94,6 +96,17 @@ public class MathClip extends ComponentClip
     public Set<String> getVariableIssues()
     {
         return Set.copyOf(this.variableIssues);
+    }
+
+    /**
+     * The timeline variables a text names that this clip cannot read: a global that does not exist, any local (a camera clip has
+     * no host replay) and every global when the clip is in no film. For the red mark of the editor.
+     */
+    public List<String> unknownVariables(String text)
+    {
+        FilmVariablesLookup lookup = this.variables.lookup(0D);
+
+        return VariableReferences.unknown(text, lookup::has);
     }
 
     public void clearVariableIssues()
