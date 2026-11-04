@@ -13,10 +13,12 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -73,6 +75,12 @@ public class ModifierKeyframeMaps extends ValueGroup
         String text = path == null ? null : this.expressions.get(path);
 
         return text == null ? "" : text;
+    }
+
+    /** The texts of every field expression of these maps (for the scan that tells where a variable is named). */
+    public List<String> expressionTexts()
+    {
+        return new ArrayList<>(this.expressions.values());
     }
 
     public boolean hasExpression(String path)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
+import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -235,6 +236,22 @@ public class VariablesFormulasCheck
         check(near(position.point.x, 3D) && clip.getVariableIssues().isEmpty(), "an expression without timeline names is untouched");
     }
 
+    private static void checkReferences()
+    {
+        List<String> texts = List.of("bbs.global.speed * 2 + bbs.global.speed", "bbs.global.speed2 + 1", "-bbs.global.speed", "x.bbs.global.speed", "16 + bbs.local.speed", "bbs.global.speed_x", "bbs.global.speed.y");
+
+        check(VariableReferences.count("bbs.global.speed", texts) == 4, "a name counts where it is a whole name (twice in one text, after a sign, not inside a longer name)");
+        check(VariableReferences.count("bbs.local.speed", texts) == 1 && VariableReferences.count("bbs.global.gone", texts) == 0, "locals and globals of the same name are counted apart; nothing found is 0");
+        check(VariableReferences.count("", texts) == 0 && VariableReferences.count(null, texts) == 0 && VariableReferences.count("bbs.global.speed", null) == 0, "no name or no texts: 0");
+
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("keys");
+
+        maps.setExpression("a/amount", "16 + bbs.global.speed");
+        maps.setExpression("a/speed", "bbs.local.wave");
+
+        check(maps.expressionTexts().size() == 2 && VariableReferences.count("bbs.global.speed", maps.expressionTexts()) == 1, "the field expressions of the maps are scanned");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "variables-formulas-check.json")));
@@ -244,6 +261,7 @@ public class VariablesFormulasCheck
         checkRules();
         checkBuilder();
         checkCamera();
+        checkReferences();
 
         System.out.println(failures == 0 ? "VariablesFormulasCheck ok" : "VariablesFormulasCheck FAILED (" + failures + ")");
 

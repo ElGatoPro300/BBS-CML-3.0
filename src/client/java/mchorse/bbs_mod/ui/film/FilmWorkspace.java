@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -25,6 +26,7 @@ final class FilmWorkspace extends UIElement
             case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
             case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
             case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> UIKeys.FILM_WORKSPACE_MODIFIERS;
+            case UIFilmPanel.PANEL_VARIABLES_ID -> UIKeys.FILM_WORKSPACE_VARIABLES;
             case "preview" -> UIKeys.FILM_WORKSPACE_PREVIEW;
             case "editArea" -> UIKeys.FILM_WORKSPACE_INSPECTOR;
             case "replayProps" -> UIKeys.FILM_WORKSPACE_PROPERTIES;
@@ -74,11 +76,30 @@ final class FilmWorkspace extends UIElement
                 this.film.panelById.put(id, modifiersTimeline);
                 this.add(modifiersTimeline);
             }
-
-            return;
+        }
+        else if (existing != null)
+        {
+            existing.removeFromParent();
+            this.film.panelById.remove(id);
         }
 
-        if (existing != null)
+        this.syncVariablesPanel(want);
+    }
+
+    /** The Variables panel follows the Modifiers feature: its tracks are read by the field expressions and rules of the modifiers. */
+    private void syncVariablesPanel(boolean want)
+    {
+        String id = UIFilmPanel.PANEL_VARIABLES_ID;
+        UIElement existing = this.film.panelById.get(id);
+
+        if (want && existing == null)
+        {
+            UIVariablesTimelinePanel variables = new UIVariablesTimelinePanel(this.film);
+
+            this.film.panelById.put(id, variables);
+            this.add(variables);
+        }
+        else if (!want && existing != null)
         {
             existing.removeFromParent();
             this.film.panelById.remove(id);

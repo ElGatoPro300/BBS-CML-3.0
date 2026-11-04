@@ -21,7 +21,8 @@ final class FilmDockRequiredPanels
         "replayProps",
         "replayTimeline",
         "actionTimeline",
-        UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID
+        UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID,
+        UIFilmPanel.PANEL_VARIABLES_ID
     );
 
     /**
@@ -67,10 +68,13 @@ final class FilmDockRequiredPanels
         if (ModifiersFeatures.isEnabled())
         {
             out = add(out, hidden, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, "replayTimeline", -1);
+            /* The Variables panel belongs to the same feature: the field expressions that read it live in the Modifiers timeline */
+            out = add(out, hidden, UIFilmPanel.PANEL_VARIABLES_ID, "replayTimeline", -1);
         }
         else
         {
             out = EditorLayoutNode.copyWithRemovedPanel(out, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+            out = EditorLayoutNode.copyWithRemovedPanel(out, UIFilmPanel.PANEL_VARIABLES_ID);
         }
 
         return out;
