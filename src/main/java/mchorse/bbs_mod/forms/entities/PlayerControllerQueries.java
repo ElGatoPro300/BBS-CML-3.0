@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.block.BlockState;
@@ -45,8 +46,10 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     private PlayerAnimationState state = PlayerAnimationState.DEFAULT;
     private Entity nativeEntity;
     private LivingEntity living;
-    private ItemStack main;
     private double horizontal;
+    private double bodyYaw;
+    private double headYaw;
+    private double pitch;
 
     private static double bool(boolean value)
     {
@@ -84,20 +87,26 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             this.state = entity.getPlayerAnimationState();
             this.nativeEntity = entity instanceof MCEntity ? ((MCEntity) entity).getMcEntity() : null;
             this.living = this.nativeEntity instanceof LivingEntity ? (LivingEntity) this.nativeEntity : null;
-            this.main = entity.getEquipmentStack(EquipmentSlot.MAINHAND);
             this.horizontal = Math.hypot(entity.getVelocity().x, entity.getVelocity().z) * 20D;
+            this.bodyYaw = Lerps.lerpYaw(entity.getPrevBodyYaw(), entity.getBodyYaw(), partial);
+            this.headYaw = Lerps.lerpYaw(entity.getPrevHeadYaw(), entity.getHeadYaw(), partial);
+            this.pitch = Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), partial);
         }
     }
 
     public void tick(ControllerContext context)
     {
+        if (this.entity == null) return;
+        this.bodyYaw = this.entity.getBodyYaw();
+        this.headYaw = this.entity.getHeadYaw();
+        this.pitch = this.entity.getPitch();
         if (this.initialized) this.distance += Math.hypot(this.entity.getX() - this.previousX, this.entity.getZ() - this.previousZ);
         this.previousX = this.entity.getX();
         this.previousZ = this.entity.getZ();
         this.initialized = true;
         context.set("v.attack_time", (double) this.entity.getHandSwingProgress(0F));
         context.set("v.player_x_rotation", (double) this.entity.getPitch());
-        context.set("v.player_y_rotation", (double) (this.entity.getHeadYaw() - this.entity.getBodyYaw()));
+        context.set("v.player_y_rotation", Lerps.normalizeYaw(this.entity.getBodyYaw(), this.entity.getHeadYaw()) - this.entity.getBodyYaw());
         context.set("v.is_first_person", 0D);
         context.set("v.is_paperdoll", 0D);
         context.set("v.is_holding_right", this.entity.getEquipmentStack(EquipmentSlot.MAINHAND).isEmpty() ? 0D : 1D);
@@ -117,13 +126,17 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     public Object apply(String name, List<Object> arguments)
     {
         IEntity entity = this.entity;
-        if (entity == null) return 0D;
+        if (entity == null) return switch (name)
+        {
+            case "is_alive", "is_on_ground" -> 1D;
+            case "health", "max_health" -> 20D;
+            default -> 0D;
+        };
         PlayerAnimationState state = this.state;
         Entity nativeEntity = this.nativeEntity;
         LivingEntity living = this.living;
         double horizontal = this.horizontal;
         boolean using = state.has(PlayerAnimationState.USING_ITEM);
-        ItemStack main = this.main;
         return switch (name)
         {
             case "is_on_ground" -> bool(entity.isOnGround());
@@ -153,10 +166,11 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "walk_distance" -> this.distance;
             case "death_ticks" -> (double) state.deathTicks();
             case "vertical_speed" -> entity.getVelocity().y * 20D;
-            case "body_y_rotation", "target_y_rotation" -> (double) entity.getBodyYaw();
-            case "target_x_rotation", "head_x_rotation", "head_pitch" -> (double) entity.getPitch();
-            case "head_y_rotation", "head_yaw" -> (double) (entity.getHeadYaw() - entity.getBodyYaw());
-            case "yaw_speed" -> (entity.getBodyYaw() - entity.getPrevBodyYaw()) * 20D;
+            case "body_y_rotation", "target_y_rotation" -> this.bodyYaw;
+            case "target_x_rotation", "head_x_rotation", "head_pitch" -> this.pitch;
+            case "head_y_rotation" -> this.headYaw;
+            case "head_yaw" -> Lerps.normalizeYaw(this.bodyYaw, this.headYaw) - this.bodyYaw;
+            case "yaw_speed" -> (Lerps.normalizeYaw(entity.getPrevBodyYaw(), entity.getBodyYaw()) - entity.getPrevBodyYaw()) * 20D;
             case "ride_body_y_rotation" -> nativeEntity != null && nativeEntity.getVehicle() != null ? (double) nativeEntity.getVehicle().getYaw() : (double) entity.getBodyYaw();
             case "position" -> component(entity.getX(), entity.getY(), entity.getZ(), arguments);
             case "position_x" -> entity.getX();
@@ -168,7 +182,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "max_health" -> living == null ? 20D : (double) living.getMaxHealth();
             case "main_hand_item_use_duration" -> using && !state.has(PlayerAnimationState.USING_OFFHAND) ? state.useTicks() / 20D : 0D;
             case "item_in_use_duration" -> using ? state.useTicks() / 20D : 0D;
-            case "main_hand_item_max_duration" -> main.isEmpty() ? 36D : Math.max(1D, main.getMaxUseTime() / 20D);
+            case "main_hand_item_max_duration" -> this.itemUseDuration();
             case "blocking" -> bool(using && PlayerAnimationAdapter.getUseAction(entity).name().equals("BLOCK"));
             case "item_is_charged" -> bool(CrossbowItem.isCharged(this.item(arguments)));
             case "get_equipped_item_name" -> this.itemName(this.item(arguments)).replace("minecraft:", "");
@@ -216,6 +230,12 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             default -> EquipmentSlot.MAINHAND;
         };
         return this.entity.getEquipmentStack(slot);
+    }
+
+    private double itemUseDuration()
+    {
+        ItemStack main = this.entity.getEquipmentStack(EquipmentSlot.MAINHAND);
+        return main.isEmpty() ? 36D : Math.max(1D, main.getMaxUseTime() / 20D);
     }
 
     private String itemName(ItemStack item)
