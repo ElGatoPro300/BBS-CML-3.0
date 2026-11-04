@@ -2,6 +2,8 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
+import mchorse.bbs_mod.modifiers.math.FieldExpression;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -14,8 +16,11 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.DoubleFunction;
 
 /**
  * Stores per-modifier-instance keyframe channels keyed by canonical path strings
@@ -31,10 +36,22 @@ import java.util.function.Consumer;
 public class ModifierKeyframeMaps extends ValueGroup
 {
     private static final String ACTIVE_BANKS_KEY = "__active_banks";
+    private static final String EXPRESSIONS_KEY = "__expressions";
 
     /* Raw channel map for O(1) lookup; mirrors ValueGroup children for I/O */
     private final Map<String, KeyframeChannel<?>> channels = new HashMap<>();
     private ModifierOverrides evaluationOverrides;
+    /**
+     * Field expressions by canonical channel path: the text of a numeric parameter that follows the variables of the timeline
+     * ({@code 16 + bbs.global.x}). Sparse: written only when not empty, and a parameter with one ignores its keys (D-V21).
+     */
+    private final Map<String, String> expressions = new HashMap<>();
+    /** The parsed expressions by text (not saved): parsing is the costly part, so a text is parsed once. */
+    private final Map<String, FieldExpression> parsedExpressions = new HashMap<>();
+    /** What the expressions could not do since the last {@link #clearExpressionIssues()}: invalid texts and variables not found. */
+    private final Set<String> expressionIssues = new LinkedHashSet<>();
+    /** The variables of the timeline as the host of these maps sees them, by tick; {@code null} when it has none. */
+    private DoubleFunction<FilmVariablesLookup> variables;
     /**
      * Per-instance active bank; missing = {@link ModifierKeyframeBank#EXPANDED}
      * (fold UI replaces compact bank; compact paths stay dormant).
@@ -44,6 +61,98 @@ public class ModifierKeyframeMaps extends ValueGroup
     public ModifierKeyframeMaps(String id)
     {
         super(id);
+    }
+
+    /* -------------------------------------------------------------------
+     * Field expressions
+     * ------------------------------------------------------------------- */
+
+    /** The expression of the parameter on that canonical path, or an empty string when it has none. */
+    public String getExpression(String path)
+    {
+        String text = path == null ? null : this.expressions.get(path);
+
+        return text == null ? "" : text;
+    }
+
+    public boolean hasExpression(String path)
+    {
+        return path != null && this.expressions.containsKey(path);
+    }
+
+    /**
+     * Sets the expression of a parameter; an empty (or blank) text removes it and the parameter goes back to its number and its
+     * keys. One undo step for the whole change.
+     */
+    public void setExpression(String path, String text)
+    {
+        if (path == null || path.isEmpty())
+        {
+            return;
+        }
+
+        String value = text == null ? "" : text.trim();
+
+        if (value.equals(this.getExpression(path)))
+        {
+            return;
+        }
+
+        this.preNotify(0);
+
+        if (value.isEmpty())
+        {
+            this.expressions.remove(path);
+        }
+        else
+        {
+            this.expressions.put(path, value);
+        }
+
+        this.postNotify(0);
+    }
+
+    /**
+     * Wires the variables of the timeline of the host of these maps: for a tick (film tick with its fraction) the lookup the
+     * expressions read. The film gives its replays their own local tracks and the global ones of the film.
+     */
+    public void setVariables(DoubleFunction<FilmVariablesLookup> variables)
+    {
+        this.variables = variables;
+    }
+
+    /**
+     * The value of an expression at a tick: the text parsed once, the variables of the host read at that tick. An invalid text
+     * and the variables that cannot be read give 0 and are noted in {@link #getExpressionIssues()}; nothing is thrown.
+     */
+    public double evaluateExpression(String text, double tick)
+    {
+        FieldExpression expression = this.parsedExpressions.computeIfAbsent(text, FieldExpression::new);
+        FilmVariablesLookup lookup = this.variables == null ? FilmVariablesLookup.NONE : this.variables.apply(tick);
+
+        if (!expression.isValid())
+        {
+            this.expressionIssues.add(text);
+
+            return 0D;
+        }
+
+        double value = expression.evaluate(lookup, tick);
+
+        this.expressionIssues.addAll(lookup.missing());
+
+        return value;
+    }
+
+    /** The invalid expressions and the variables that could not be read since the issues were last cleared. */
+    public Set<String> getExpressionIssues()
+    {
+        return Set.copyOf(this.expressionIssues);
+    }
+
+    public void clearExpressionIssues()
+    {
+        this.expressionIssues.clear();
     }
 
     public ModifierKeyframeBank getActiveBank(String instanceId)
@@ -519,6 +628,18 @@ public class ModifierKeyframeMaps extends ValueGroup
             data = new MapType();
         }
 
+        if (!this.expressions.isEmpty())
+        {
+            MapType expressions = new MapType();
+
+            for (Map.Entry<String, String> entry : this.expressions.entrySet())
+            {
+                expressions.putString(entry.getKey(), entry.getValue());
+            }
+
+            data.put(EXPRESSIONS_KEY, expressions);
+        }
+
         if (!this.activeBanks.isEmpty())
         {
             MapType banks = new MapType();
@@ -546,6 +667,7 @@ public class ModifierKeyframeMaps extends ValueGroup
         this.removeAll();
         this.channels.clear();
         this.activeBanks.clear();
+        this.expressions.clear();
 
         if (!data.isMap())
         {
@@ -553,6 +675,17 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         MapType map = data.asMap();
+
+        if (map.has(EXPRESSIONS_KEY) && map.get(EXPRESSIONS_KEY).isMap())
+        {
+            for (Map.Entry<String, BaseType> entry : map.getMap(EXPRESSIONS_KEY))
+            {
+                if (entry.getValue() != null && entry.getValue().isString() && !entry.getValue().asString().trim().isEmpty())
+                {
+                    this.expressions.put(entry.getKey(), entry.getValue().asString());
+                }
+            }
+        }
 
         if (map.has(ACTIVE_BANKS_KEY) && map.get(ACTIVE_BANKS_KEY).isMap())
         {
@@ -574,7 +707,7 @@ public class ModifierKeyframeMaps extends ValueGroup
         {
             String path = entry.getKey();
 
-            if (ACTIVE_BANKS_KEY.equals(path))
+            if (ACTIVE_BANKS_KEY.equals(path) || EXPRESSIONS_KEY.equals(path))
             {
                 continue;
             }

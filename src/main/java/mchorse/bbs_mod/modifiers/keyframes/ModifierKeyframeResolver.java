@@ -67,6 +67,12 @@ public final class ModifierKeyframeResolver
             return formDefault;
         }
 
+        /* A field expression drives the parameter and its keys are ignored while it is set (D-V21) */
+        if (maps.hasExpression(path))
+        {
+            return (float) maps.evaluateExpression(maps.getExpression(path), tick);
+        }
+
         KeyframeChannel<?> raw = maps.get(path);
 
         if (raw == null || raw.isEmpty())

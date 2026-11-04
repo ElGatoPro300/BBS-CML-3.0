@@ -24,9 +24,28 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public class VariableTracks extends ValueList<VariableTrack>
 {
+    private long revision;
+
     public VariableTracks(String id)
     {
         super(id);
+    }
+
+    /**
+     * A number that goes up every time something in the list changes (a key, a track added, renamed or removed). A reader that
+     * keeps what it sampled compares it to know when to sample again.
+     */
+    public long revision()
+    {
+        return this.revision;
+    }
+
+    @Override
+    public void postNotify(BaseValue value, int flag)
+    {
+        this.revision += 1L;
+
+        super.postNotify(value, flag);
     }
 
     /**

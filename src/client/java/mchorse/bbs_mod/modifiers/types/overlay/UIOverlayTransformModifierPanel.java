@@ -47,7 +47,7 @@ public class UIOverlayTransformModifierPanel extends UIModifierPanel
                     pad.setValue(this.read(id));
                 }
             });
-            this.wireAnimatableTrackpad(pad);
+            this.wireAnimatableTrackpad(pad, id);
             this.pads.put(id, pad);
         }
 

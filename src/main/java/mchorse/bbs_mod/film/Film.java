@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -80,6 +81,9 @@ public class Film extends ValueGroup
         this.add(this.clipModifiers);
         this.add(this.clipModifierKeyframes);
         this.add(this.globalVariables);
+
+        /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
+        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);
 
         this.add(this.inventory);
         this.add(this.hp);

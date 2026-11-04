@@ -214,6 +214,42 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public boolean supportsExpressions()
+    {
+        return this.modifier != null
+            && this.maps != null
+            && (this.context == ModifierKeyframeContext.FILM_REPLAY || this.context == ModifierKeyframeContext.FILM_CLIP);
+    }
+
+    @Override
+    public String readExpression(String paramId)
+    {
+        if (!this.supportsExpressions() || paramId == null || paramId.isEmpty())
+        {
+            return "";
+        }
+
+        return this.maps.getExpression(this.resolveWritePath(paramId));
+    }
+
+    @Override
+    public void writeExpression(String paramId, String text)
+    {
+        if (!this.supportsExpressions() || paramId == null || paramId.isEmpty())
+        {
+            return;
+        }
+
+        this.maps.setExpression(this.resolveWritePath(paramId), text);
+
+        /* Inside a drag the commit waits for the end of the edit */
+        if (!this.batching)
+        {
+            this.afterCommit.run();
+        }
+    }
+
+    @Override
     public void writeBoolean(String paramId, boolean value)
     {
         this.insertValue(paramId, value);

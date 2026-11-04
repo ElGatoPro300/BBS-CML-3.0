@@ -74,6 +74,26 @@ public interface ModifierAnimatableSink
         return stored;
     }
 
+    /**
+     * Whether the numeric parameters of this host can follow a field expression ({@code 16 + bbs.global.x}): a film host that
+     * reads the variables of the timeline.
+     */
+    default boolean supportsExpressions()
+    {
+        return false;
+    }
+
+    /** The expression of a numeric parameter, or an empty string when it has none. */
+    default String readExpression(String paramId)
+    {
+        return "";
+    }
+
+    /** Sets the expression of a numeric parameter; an empty text removes it. */
+    default void writeExpression(String paramId, String text)
+    {
+    }
+
     default boolean readBoolean(String paramId, boolean formDefault)
     {
         return formDefault;

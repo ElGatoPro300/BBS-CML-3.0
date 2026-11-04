@@ -229,7 +229,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
             }
         });
 
-        this.wireAnimatableTrackpad(trackpad);
+        this.wireAnimatableTrackpad(trackpad, param);
 
         return trackpad;
     }

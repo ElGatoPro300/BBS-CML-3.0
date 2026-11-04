@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.MathBuilder;
+import mchorse.bbs_mod.modifiers.math.FieldExpressionLiterals;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -33,6 +34,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class UITrackpad extends UIBaseTextbox
@@ -49,6 +51,7 @@ public class UITrackpad extends UIBaseTextbox
     private static final int SLIDER_GAP = 5;
     private static final int SLIDER_TRACK_H = 3;
     private static final long SLIDER_GLIDE_MS = 140L;
+    private static final int EXPRESSION_PADDING = 4;
     /** Same gray an off toggle uses for its track */
     private static final int SLIDER_TRACK_EMPTY = 0x444444;
 
@@ -91,6 +94,13 @@ public class UITrackpad extends UIBaseTextbox
     public boolean relative;
     public boolean allowCanceling = true;
     public IKey forcedLabel;
+
+    /* Field expressions (opt-in): the getter gives null when the host cannot have them and an empty text when it has none */
+    private Supplier<String> expressionGetter;
+    private Consumer<String> expressionSetter;
+    /** The text of the field when it took focus, so only what the user edited is committed. */
+    private String focusedText = "";
+    private boolean laidOutSlider;
 
     /* Value dragging fields */
     private boolean wasInside;
@@ -196,7 +206,7 @@ public class UITrackpad extends UIBaseTextbox
     {
         double range = this.max - this.min;
 
-        return Double.isFinite(range) && range > 0 && range <= SLIDER_MAX_RANGE;
+        return Double.isFinite(range) && range > 0 && range <= SLIDER_MAX_RANGE && !this.expressionActive();
     }
 
     public UITrackpad integer()
@@ -266,6 +276,120 @@ public class UITrackpad extends UIBaseTextbox
         return this;
     }
 
+    /**
+     * Lets the field hold an expression with names (such as {@code 16 + bbs.global.strength}) instead of a number. While it has
+     * one the field shows its text, and dragging, the wheel, the chevrons and the arrow keys change its last numeric literal.
+     *
+     * @param getter gives the expression ("" when none) or {@code null} when the host cannot have expressions at all
+     * @param setter stores the expression; an empty text removes it
+     */
+    public UITrackpad expression(Supplier<String> getter, Consumer<String> setter)
+    {
+        this.expressionGetter = getter;
+        this.expressionSetter = setter;
+
+        return this;
+    }
+
+    private boolean expressionEnabled()
+    {
+        return this.expressionGetter != null && this.expressionGetter.get() != null;
+    }
+
+    private boolean expressionActive()
+    {
+        if (this.expressionGetter == null)
+        {
+            return false;
+        }
+
+        String text = this.expressionGetter.get();
+
+        return text != null && !text.isEmpty();
+    }
+
+    /** The field shows the last literal of its expression as its value, so a drag continues from it. */
+    private void syncExpressionValue()
+    {
+        FieldExpressionLiterals.Literal literal = FieldExpressionLiterals.last(this.expressionGetter.get());
+
+        this.setValueInternal(literal == null ? 0D : literal.value());
+
+        if (!this.isFocused())
+        {
+            this.updateTextField();
+        }
+    }
+
+    /** Changes the last literal of the expression to a value (clamped to the field), keeping the rest of the text. */
+    private void rewriteLiteral(double value)
+    {
+        String text = this.expressionGetter.get();
+        String draft = this.textbox.getText().trim();
+
+        /* A draft being typed is the base, so an arrow key does not throw it away */
+        if (this.isFocused() && FieldExpressionLiterals.hasName(draft))
+        {
+            text = draft;
+        }
+
+        FieldExpressionLiterals.Literal literal = FieldExpressionLiterals.last(text);
+
+        if (literal == null)
+        {
+            return;
+        }
+
+        this.setValueInternal(value);
+        this.expressionSetter.accept(FieldExpressionLiterals.add(text, this.value - literal.value()));
+        this.updateTextField();
+    }
+
+    /**
+     * Commits the text the user edited. A text with a name is an expression and is stored; a plain number replaces the expression
+     * as a number; arithmetic without names is left to {@link #evaluate()}.
+     *
+     * @return whether the text was handled here
+     */
+    private boolean commitExpression()
+    {
+        String text = this.textbox.getText().trim();
+        boolean active = this.expressionActive();
+
+        if (text.isEmpty())
+        {
+            /* An emptied field keeps its expression; with none, it is a 0 */
+            if (!active)
+            {
+                this.setValueInternal(0D);
+            }
+
+            return true;
+        }
+
+        if (FieldExpressionLiterals.isPlainNumber(text))
+        {
+            this.expressionSetter.accept("");
+            this.setValueInternal(Double.parseDouble(text));
+
+            return true;
+        }
+
+        if (FieldExpressionLiterals.hasName(text))
+        {
+            this.expressionSetter.accept(text);
+
+            return true;
+        }
+
+        if (active)
+        {
+            this.expressionSetter.accept("");
+        }
+
+        return false;
+    }
+
     /* Values presets */
 
     public UITrackpad degrees()
@@ -307,6 +431,14 @@ public class UITrackpad extends UIBaseTextbox
      */
     public void setValue(double value)
     {
+        /* A field with an expression shows the literal it drags, not the evaluated value a model refresh brings */
+        if (this.expressionActive())
+        {
+            this.syncExpressionValue();
+
+            return;
+        }
+
         double previous = this.value;
 
         this.setValueInternal(value);
@@ -322,7 +454,11 @@ public class UITrackpad extends UIBaseTextbox
 
     private void updateTextField()
     {
-        if (Window.isAltPressed())
+        if (this.expressionActive())
+        {
+            this.textbox.setText(this.expressionGetter.get());
+        }
+        else if (Window.isAltPressed())
         {
             this.textbox.setText(this.integer ? String.valueOf((int) this.value) : String.valueOf(this.value));
         }
@@ -379,6 +515,13 @@ public class UITrackpad extends UIBaseTextbox
      */
     public void setValueAndNotify(double value)
     {
+        if (this.expressionActive())
+        {
+            this.rewriteLiteral(value);
+
+            return;
+        }
+
         double oldValue = this.value;
 
         this.setValue(value);
@@ -399,6 +542,7 @@ public class UITrackpad extends UIBaseTextbox
         super.focus(context);
 
         this.updateTextField();
+        this.focusedText = this.textbox.getText();
         this.textbox.setFocused(true);
         this.textbox.moveCursorToEnd();
     }
@@ -406,14 +550,32 @@ public class UITrackpad extends UIBaseTextbox
     @Override
     public void unfocus(UIContext context)
     {
-        this.evaluate();
+        /* With expressions the typing is committed once, here, and only when the user changed the text */
+        boolean typing = this.expressionEnabled();
+        boolean edited = !typing || !this.textbox.getText().equals(this.focusedText);
+
+        if (typing && !edited)
+        {
+            /* Nothing to commit */
+        }
+        else if (!typing || !this.commitExpression())
+        {
+            this.evaluate();
+        }
 
         super.unfocus(context);
 
         this.textbox.setFocused(false);
 
+        if (this.expressionActive())
+        {
+            this.syncExpressionValue();
+
+            return;
+        }
+
         /* Reset the value in case it's out of range */
-        if (this.delayedInput)
+        if (this.delayedInput || (typing && edited))
         {
             this.setValueAndNotify(this.value);
         }
@@ -433,17 +595,26 @@ public class UITrackpad extends UIBaseTextbox
 
         int w = this.area.w < 60 ? 10 : 14;
 
-        this.textbox.area.copy(this.area);
-
-        if (this.isSlider())
-        {
-            this.textbox.area.w = SLIDER_VALUE_W;
-        }
+        this.layoutTextbox();
 
         this.plusOne.copy(this.area);
         this.minusOne.copy(this.area);
         this.plusOne.w = this.minusOne.w = w;
         this.plusOne.x = this.area.ex() - w;
+    }
+
+    /** The text box takes the whole field, but for the value box of a slider (a field with an expression is never a slider). */
+    private void layoutTextbox()
+    {
+        boolean slider = this.isSlider();
+
+        this.laidOutSlider = slider;
+        this.textbox.area.copy(this.area);
+
+        if (slider)
+        {
+            this.textbox.area.w = SLIDER_VALUE_W;
+        }
     }
 
     /**
@@ -655,7 +826,7 @@ public class UITrackpad extends UIBaseTextbox
         boolean result = this.textbox.keyPressed(context);
         String text = this.textbox.getText();
 
-        if (this.textbox.isFocused() && !text.equals(old))
+        if (this.textbox.isFocused() && !text.equals(old) && !this.expressionEnabled())
         {
             try
             {
@@ -715,7 +886,7 @@ public class UITrackpad extends UIBaseTextbox
         boolean result = this.textbox.textInput(inputCharacter);
         String text = this.textbox.getText();
 
-        if (this.textbox.isFocused() && !text.equals(old))
+        if (this.textbox.isFocused() && !text.equals(old) && !this.expressionEnabled())
         {
             try
             {
@@ -737,6 +908,12 @@ public class UITrackpad extends UIBaseTextbox
 
     private boolean numberCharacterAllowed(char character)
     {
+        /* A field that can hold an expression takes the letters of a variable name too */
+        if (this.expressionEnabled() && (Character.isLetter(character) || character == '_' || character == ','))
+        {
+            return true;
+        }
+
         return Character.isDigit(character) || allowedNumberCharacters.contains(character);
     }
 
@@ -880,6 +1057,12 @@ public class UITrackpad extends UIBaseTextbox
         boolean dragging = this.isDraggingTime();
         boolean hover = this.area.isInside(context);
 
+        /* An expression turns a slider into a plain field (and back) without waiting for a resize */
+        if (this.isSlider() != this.laidOutSlider)
+        {
+            this.layoutTextbox();
+        }
+
         if ((hover || dragging) && !this.textbox.isFocused())
         {
             context.setCursor(Cursors.Cursor.RESIZE_EW);
@@ -911,11 +1094,19 @@ public class UITrackpad extends UIBaseTextbox
             }
 
             FontRenderer font = context.batcher.getFont();
+            boolean expression = this.expressionActive();
             String label = this.forcedLabel == null ? format(this.value) : this.forcedLabel.get();
+
+            if (expression)
+            {
+                label = font.limitToWidth(this.expressionGetter.get(), this.area.w - EXPRESSION_PADDING * 2);
+            }
+
             int lx = this.area.mx(font.getWidth(label));
             int ly = this.area.my() - font.getHeight() / 2;
 
-            context.batcher.text(label, lx, ly, this.textbox.getColor());
+            /* An expression reads in the accent color, so it is not mistaken for a number */
+            context.batcher.text(label, lx, ly, expression ? BBSSettings.primaryColor(Colors.A100) : this.textbox.getColor());
 
             /* The increment arrows only show while the trackpad is hovered */
             if (BBSSettings.enableTrackpadIncrements.get() && hover)
@@ -995,7 +1186,8 @@ public class UITrackpad extends UIBaseTextbox
 
                         if (this.value != newValue)
                         {
-                            if (this.delayedInput)
+                            /* An expression has nothing to delay: its literal is rewritten as it drags */
+                            if (this.delayedInput && !this.expressionActive())
                             {
                                 this.setValue(newValue);
                             }

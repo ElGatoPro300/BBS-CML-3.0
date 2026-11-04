@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
+import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -105,6 +106,12 @@ public class Replay extends ValueGroup
         return VariableTracks.persists(value) && super.canPersist(value);
     }
 
+    /** The global tracks of the film this replay is in, or {@code null} when it is in none. */
+    private VariableTracks globalVariables()
+    {
+        return this.getParent() instanceof Replays replays && replays.getParent() instanceof Film film ? film.globalVariables : null;
+    }
+
     public Replay(String id)
     {
         super(id);
@@ -118,6 +125,9 @@ public class Replay extends ValueGroup
         this.add(this.contextModifiers);
         this.add(this.localVariables);
         this.add(this.actions);
+
+        /* The expressions of the modifier parameters read the local tracks of this replay and the global ones of its film */
+        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);
 
         this.add(this.enabled);
         this.add(this.category);

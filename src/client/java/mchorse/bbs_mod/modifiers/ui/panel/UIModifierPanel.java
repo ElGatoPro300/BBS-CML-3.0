@@ -883,6 +883,38 @@ public abstract class UIModifierPanel extends UIElement
         });
     }
 
+    /**
+     * Same as {@link #wireAnimatableTrackpad(UITrackpad)}, and the field may also hold an expression with the variables of the
+     * timeline when the host is a film ({@code 16 + bbs.global.x}). In the form editor it stays a plain number.
+     */
+    protected final void wireAnimatableTrackpad(UITrackpad trackpad, String paramId)
+    {
+        this.wireAnimatableTrackpad(trackpad, () -> paramId);
+    }
+
+    protected final void wireAnimatableTrackpad(UITrackpad trackpad, Supplier<String> paramId)
+    {
+        this.wireAnimatableTrackpad(trackpad);
+
+        if (trackpad == null || paramId == null)
+        {
+            return;
+        }
+
+        trackpad.expression(
+            () -> this.animatableSink != null && this.animatableSink.supportsExpressions()
+                ? this.animatableSink.readExpression(paramId.get())
+                : null,
+            (text) ->
+            {
+                if (this.animatableSink != null)
+                {
+                    this.animatableSink.writeExpression(paramId.get(), text);
+                }
+            }
+        );
+    }
+
     public void fill(Modifier modifier)
     {
         String nextId = modifier == null ? "" : modifier.instanceId.get();

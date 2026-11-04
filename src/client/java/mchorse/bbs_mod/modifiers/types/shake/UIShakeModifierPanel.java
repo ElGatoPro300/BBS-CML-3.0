@@ -52,7 +52,7 @@ public class UIShakeModifierPanel extends UIModifierPanel
                 this.amount.setValue(this.readAmount());
             }
         });
-        this.wireAnimatableTrackpad(this.amount);
+        this.wireAnimatableTrackpad(this.amount, "amount");
 
         this.speed = new UITrackpad((v) ->
         {
@@ -78,7 +78,7 @@ public class UIShakeModifierPanel extends UIModifierPanel
                 this.speed.setValue(this.readSpeed());
             }
         });
-        this.wireAnimatableTrackpad(this.speed);
+        this.wireAnimatableTrackpad(this.speed, "speed");
 
         this.phase = new UITrackpad((v) ->
         {
@@ -105,7 +105,7 @@ public class UIShakeModifierPanel extends UIModifierPanel
                 this.phase.setValue(this.readPhase());
             }
         });
-        this.wireAnimatableTrackpad(this.phase);
+        this.wireAnimatableTrackpad(this.phase, "phase");
 
         this.limbPhase = new UITrackpad((v) -> this.writeFocusedLimbPhase(v.floatValue()));
         this.limbPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);

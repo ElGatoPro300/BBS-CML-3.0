@@ -304,7 +304,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         };
         name.setText(variable.name.get());
         this.colorName(variable, name);
-        this.wireAnimatableTrackpad(value);
+        this.wireAnimatableTrackpad(value, () -> this.valueParam(variable));
         this.configureValue(variable, value);
         value.setValue(this.readValue(variable));
 

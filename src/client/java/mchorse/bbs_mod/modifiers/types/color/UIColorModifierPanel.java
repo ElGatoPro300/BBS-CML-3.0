@@ -57,7 +57,7 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
             }
         });
 
-        this.wireAnimatableTrackpad(trackpad);
+        this.wireAnimatableTrackpad(trackpad, param);
 
         return trackpad;
     }

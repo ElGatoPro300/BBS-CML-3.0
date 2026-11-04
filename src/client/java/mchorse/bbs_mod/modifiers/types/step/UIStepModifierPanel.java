@@ -94,7 +94,7 @@ public class UIStepModifierPanel extends UIModifierPanel
             }
         });
 
-        this.wireAnimatableTrackpad(trackpad);
+        this.wireAnimatableTrackpad(trackpad, param);
 
         return trackpad;
     }
