@@ -227,6 +227,70 @@ public final class ModifierReplayOverlay
     }
 
     /**
+     * Several numeric tracks of one entity at one tick and one instance: the stack is merged and the Variables rules are prepared
+     * <b>once</b> (the rules of an instance at a tick do not depend on the track), and each track only walks the modifiers. The same
+     * numbers as calling {@link #overlayNumericTrack} for each track, which prepared the rules again every time (seven times per
+     * copy of a Trail or an Array for the seven channels of an entity).
+     */
+    public static final class TrackBatch
+    {
+        private final List<Modifier> ordered;
+        private final ModifierKeyframeContext context;
+        private final ModifierKeyframeMaps maps;
+        private final float tick;
+        private final Map<Modifier, Float> ticks;
+        private final InstanceContext instance;
+
+        private TrackBatch(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Map<Modifier, Float> ticks, InstanceContext instance)
+        {
+            this.ordered = ordered;
+            this.context = context;
+            this.maps = maps;
+            this.tick = tick;
+            this.ticks = ticks;
+            this.instance = instance;
+        }
+
+        /** The value of a track with the deltas of the modifiers added; the base itself when modifiers are off. */
+        public float overlay(String trackId, float base)
+        {
+            if (this.ordered == null || trackId == null || trackId.isEmpty())
+            {
+                return base;
+            }
+
+            float[] total = new float[] {0F};
+
+            walkNumericTrackDeltas(trackId, this.ordered, this.context, this.maps, this.tick, total, this.ticks, this.instance);
+
+            return base + total[0];
+        }
+    }
+
+    /** Prepares the stack and the rules for a batch of tracks; see {@link TrackBatch}. */
+    public static TrackBatch batch(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks,
+        InstanceContext instance
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || context == null)
+        {
+            return new TrackBatch(null, context, maps, tick, ticks, instance);
+        }
+
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
+
+        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance);
+
+        return new TrackBatch(ordered, context, maps, tick, ticks, instance);
+    }
+
+    /**
      * After {@code ReplayKeyframes.apply}, overlay player-channel Shake bindings
      * onto the entity (position / rotation / sticks). Form property bindings stay
      * on {@link #applyPropertyOverlays}.
