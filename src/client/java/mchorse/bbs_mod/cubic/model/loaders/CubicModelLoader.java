@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.model.loaders;
 
 import mchorse.bbs_mod.cubic.CubicLoader;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.obj.MeshOBJ;
 import mchorse.bbs_mod.obj.MeshesOBJ;
 import mchorse.bbs_mod.obj.OBJMaterial;
@@ -56,7 +58,10 @@ public class CubicModelLoader implements IModelLoader
         }
 
         Link modelTexture = IModelLoader.getLink(model.combine("model.png"), links, ".png");
-        ModelInstance newModel = new ModelInstance(id, null, new Animations(models.parser), modelTexture);
+        ControllerProfile controller = this.loadController(models.provider, model, config);
+        MolangParser animationParser = controller == null ? models.parser : controller.parser;
+        ModelInstance newModel = new ModelInstance(id, null, new Animations(animationParser), modelTexture);
+        newModel.animationController = controller;
         Model theModel = null;
 
         if (modelBBS != null)
@@ -64,7 +69,7 @@ public class CubicModelLoader implements IModelLoader
             try (InputStream stream = models.provider.getAsset(modelBBS))
             {
                 CubicLoader loader = new CubicLoader();
-                CubicLoader.LoadingInfo info = loader.load(models.parser, stream, modelBBS.path);
+                CubicLoader.LoadingInfo info = loader.load(animationParser, stream, modelBBS.path);
 
                 if (info.model != null)
                 {
@@ -92,7 +97,7 @@ public class CubicModelLoader implements IModelLoader
 
             if (theModel == null)
             {
-                theModel = new Model(models.parser);
+                theModel = new Model(animationParser);
                 theModel.textureWidth = 1;
                 theModel.textureHeight = 1;
             }
@@ -145,6 +150,24 @@ public class CubicModelLoader implements IModelLoader
         newModel.applyConfig(config);
 
         return newModel;
+    }
+
+    private ControllerProfile loadController(AssetProvider provider, Link folder, MapType config)
+    {
+        String path = config.getString("controller");
+        if (path.isEmpty()) return null;
+        if (path.contains("..") || path.contains(":") || path.startsWith("/") || path.startsWith("\\"))
+        {
+            throw new IllegalArgumentException("Controller path must be relative to its model");
+        }
+        try (InputStream stream = provider.getAsset(folder.combine(path)))
+        {
+            return new ControllerProfile(DataToString.mapFromString(IOUtils.readText(stream)));
+        }
+        catch (Exception error)
+        {
+            throw new IllegalArgumentException("Failed to load animation controller: " + path, error);
+        }
     }
 
     private void tryMakingFlatMaterials(AssetProvider provider, Collection<Link> links, Link model, ModelInstance newModel, Model theModel, Map<String, MeshesOBJ> compile)
