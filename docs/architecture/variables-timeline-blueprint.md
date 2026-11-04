@@ -1,17 +1,17 @@
 # Variables timeline — blueprint
 
-> **Status:** **Design signed off (2026-11-04).** One phase per request. **VT0 ✅ (this document), VT1 ✅ (domain and storage).**
+> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅.**
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (Variables Timeline, Formula Parser Profiles, animation-state notes), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (§2 three variable levels, D11 formula engine, D18 publish-to-timeline deferred), [array-modifier-blueprint.md](array-modifier-blueprint.md) (phase format), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (`var.*` is not this feature).
 
 ---
 
 ## 1. Problem and goal
 
-The modifiers / variables design already reserves `bbs.local.*` and `bbs.global.*` and describes a **Variables timeline** next to the film timelines, but **no domain model, evaluator, formula wiring, or panel exists yet**. Authors cannot key film-scoped or replay-scoped float curves and read them from Modifier Math, camera Math, or Variables-modifier expressions.
+The modifiers / variables design already reserves `bbs.local.*` and `bbs.global.*` and describes a **Variables timeline** next to the film timelines. After VT1 the **domain store** exists, but authors still cannot evaluate those curves or plug them into everyday modifier editing.
 
-Goal: a **new Variables timeline** with two categories — **local** (per selected / host replay, later also per animation state) and **global** (per film) — float keyframe tracks only in v1, sparse persistence, formula consumers, film dock UI (and later a Variables section on the animation-state editor), without inventing a Math modifier or D18 publish-from-stack.
+Goal: a **new Variables timeline** with two categories — **local** (per selected / host replay, later also per animation state) and **global** (per film) — **float and int** keyframe tracks in this series, sparse persistence, formula consumers, and — as the **primary authoring path for numeric params** — the ability to type expressions such as `16 + bbs.global.variable_de_ejemplo` into **modifier timeline trackpads / sliders** so the parameter follows the variable without requiring a Variables modifier. The Variables modifier + rules remain the path for richer logic and for **booleans**. Film dock UI and animation-state Variables UI still land in later phases. No Math modifier type and no D18 publish-from-stack in this series.
 
-Out of scope for this series: `int` / boolean / texture tracks; automatic rename propagation across formulas; publishing stack / Variables-modifier values into this timeline (D18); a dedicated Math modifier type (API hooks only).
+Out of scope for this series: **boolean / texture** variable tracks; formula-capable **toggles**; expressions in trackpads **outside** the modifiers timeline (camera clip editors, dashboard, unrelated panels); automatic rename propagation across formulas; publishing stack / Variables-modifier values into this timeline (D18); a dedicated Math modifier type (API hooks only).
 
 ---
 
@@ -19,14 +19,16 @@ Out of scope for this series: `int` / boolean / texture tracks; automatic rename
 
 | Term | Meaning |
 |---|---|
-| **Variable track** | One named float curve: stable `id`, optional display `label`, persisted **track color**, and a `KeyframeChannel` of floats. |
+| **Variable track** | One named numeric curve: stable `id`, optional display `label`, persisted **track color**, a **value kind** (`float` or `int`), and a matching keyframe channel. |
 | **Local variables** | Tracks stored on a **replay** (film) or on an **animation state** (VT6+). Formula path: `bbs.local.<id>`. |
-| **Global variables** | Tracks stored on the **film**. Formula path: `bbs.global.<id>`. |
+| **Global variables** | Tracks stored on the **film**. Formula path: `bbs.global.<id>` (dot after `global`, not `bbs.global_name`). |
 | **Host replay** | The replay whose evaluation context is running (modifier / form on that replay). Locals in formulas resolve against **this** store, not against whatever replay happens to be selected in the UI. |
 | **Selected replay** | The replay the film UI has selected; the Variables panel edits **its** locals. Disabled when none is selected. |
 | **State locals** | Tracks owned by an `AnimationState`. Inside a state, `bbs.local.*` **always** means these tracks (never the film replay’s locals). |
-| **Variables modifier** | Existing stack type (`var.*`, rules, declared variables). **Not** this timeline; it **consumes** `bbs.local.*` / `bbs.global.*` when wired (VT3). |
+| **Variables modifier** | Existing stack type (`var.*`, rules, declared variables). **Not** this timeline; it **consumes** `bbs.local.*` / `bbs.global.*` when wired (VT3), and remains the way to drive **booleans** and complex overrides. |
 | **Track color** | RGB persisted on the track; used by the track / keyframe chrome (same picker UX as keyframe color). Chosen at creation (random), editable later. |
+| **Field expression** | A string on a **numeric modifier parameter** (float or int trackpad / slider on the modifiers timeline), e.g. `16 + bbs.global.strength`, persisted and evaluated each tick. Distinct from collapsing `UITrackpad`’s current one-shot `MathBuilder` evaluate-on-unfocus into a bare number. |
+| **Last numeric literal** | The rightmost number token in a field expression (e.g. the `16` in `16 + bbs.global.strength`, or the `0.5` in `bbs.global.x * 0.5`). Drag / scroll / chevrons / arrow keys adjust **that** token, then keep the rest of the expression. |
 
 ---
 
@@ -37,7 +39,7 @@ Out of scope for this series: `int` / boolean / texture tracks; automatic rename
 | **D-V1** | **Two categories only in the film panel:** Local (selected replay) and Global (film). No other scopes in v1. |
 | **D-V2** | **Storage:** globals on `Film`; locals on `Replay`; later locals on `AnimationState` (VT6). Same track value type everywhere. |
 | **D-V3** | **Formula paths:** `bbs.local.<id>` and `bbs.global.<id>`. Ids are stable identifiers (letters, digits, underscore; not starting with a digit) — same shape as `VariableNames` identifiers. Display `label` may differ and is not used in formulas. |
-| **D-V4** | **Type v1 = float only.** No int / boolean / texture tracks until a later series. |
+| **D-V4** | **Track kinds in this series: `float` and `int`.** No boolean / texture tracks here. Booleans stay on Variables-modifier rules (and future work), not on this timeline. Int tracks use an integer keyframe channel; float tracks keep the double channel of VT1 (CurveClip-compatible). |
 | **D-V5** | **Film evaluation time:** both locals and globals sample at the **film tick** (plus transition where the host already passes fractional time). |
 | **D-V6** | **Host vs UI for locals:** formulas on a replay resolve `bbs.local.*` from **that replay’s** store (host). The panel edits the **selected** replay’s store. Selecting another replay does not change what a running host reads. |
 | **D-V7** | **Camera Math clip:** may resolve **`bbs.global.*` only**. **`bbs.local.*` is not offered** there (no single host replay; same id on two replays would be ambiguous). Unknown / disallowed name → `0` + warning, never throw. |
@@ -51,6 +53,14 @@ Out of scope for this series: `int` / boolean / texture tracks; automatic rename
 | **D-V15** | **Duplicate ids** forbidden within the same store (globals on one film; locals on one replay / one state). Globals and locals may share the same id string (namespaces differ). Two replays may each have `bbs.local.speed`. |
 | **D-V16** | **Panel integration:** new film dock panel id (e.g. `variables`), registered like Modifiers (`panelById`, panels menu, `ValueEditorLayout`, undo). Reuse curve/keyframe editing patterns from `UICurveClip` / shared keyframe widgets; do not fork a private dock engine. |
 | **D-V17** | **Feature gate:** follow the same experimental / visibility pattern the film already uses for Modifiers if one applies; otherwise always available once VT4 lands. Settled in VT4 notes if a gate is required. |
+| **D-V18** | **Primary numeric UX = field expressions on the modifiers timeline.** Float and int **trackpads and sliders** (bounded trackpads) in the **modifiers** film UI (shared `UIModifierPanel` / binding rows wired to the film or state animatable sink) accept a **persisted expression string**, not only a number. Example the user must be able to type and keep: `16 + bbs.global.variable_de_ejemplo`. Namespaces stay dotted (`bbs.global.<id>`). |
+| **D-V19** | **Evaluate every tick; do not collapse to a bare number on commit.** Unlike today’s `UITrackpad.evaluate()` (which runs `MathBuilder` on unfocus and replaces the text with a number), a field expression **stays as text** in the control and in saved data. Playback / scrub resolve it through Modifier Math + the variables lookup. Invalid expression → treat as `0` + warning (same spirit as D-V8), never throw. |
+| **D-V20** | **Drag adjusts the last numeric literal.** While the field holds an expression, cursor drag, scroll wheel, chevrons and up/down keys change **only the last numeric literal** in the string (same step / amplifier rules as today), rewrite that token, keep the rest, then re-evaluate the live preview value for callbacks. A plain number (no expression) keeps today’s behaviour. If the expression has **no** numeric literal (e.g. only `bbs.global.x`), drag is a no-op or temporarily refuses (record the choice in VT3f notes; prefer no-op + optional notice). |
+| **D-V21** | **Expression vs keyframes:** a non-empty field expression **drives that parameter** at evaluation time. Numeric keyframes for the same param are **ignored while the expression is set** (UI should make that obvious: dim keys / notice). Clearing the expression restores normal number + keyframe behaviour. Inserting keys while an expression is set is either blocked or clears the expression after confirm — settle in VT3f; default proposal: **block** with a short notice. |
+| **D-V22** | **Where expressions are stored:** sparse per-(modifier instance, param id) string map on the same host that owns the modifier keyframes (replay / state), written only when non-empty. Exact type name in VT3f (`ModifierFieldExpressions` or similar). Form stack defaults without a film/state host stay numeric-only unless a later phase opts in. |
+| **D-V23** | **Scope of the widget change:** only modifiers-timeline numeric fields (film Modifiers dock / state modifiers when present). Do **not** turn every `UITrackpad` in the product into an expression field. Prefer an opt-in mode / subclass / wrapper used by `UIModifierPanel` and replay-binding weight trackpads, not a global `UITrackpad` behaviour change. |
+| **D-V24** | **Int fields:** integer trackpads persist expressions the same way; the evaluated result is rounded/truncated to int for the param (match existing int trackpad rounding). Int **variable tracks** sample as integers; using an int var inside a float expression is allowed (widened to float). Using a float var in an int field expression is allowed; the **final** value is still converted to int. |
+| **D-V25** | **Secondary path unchanged:** Variables-modifier rules (including expression mode + Add/Set/…) still work after VT3 and remain the way to drive **booleans** and multi-rule logic. Field expressions do not replace that system. |
 
 ---
 
@@ -62,42 +72,60 @@ Suggested package: `mchorse.bbs_mod.film.variables` (pure domain; no `net.minecr
 
 | Piece | Role |
 |---|---|
-| `VariableTrack` (`ValueGroup`) | `id` (`ValueString`), `label` (`ValueString`), `color` (`ValueInt` RGB), `channel` (`KeyframeChannel<Double>` or project float channel factory — match CurveClip / existing float keys). |
-| `VariableTracks` (`ValueList<VariableTrack>` or thin wrapper) | Ordered list; add / remove / rename-id with validation; sparse `fromData` / `toData`. |
+| `VariableTrack` (`ValueGroup`) | `name`, `label`, `color`, **`kind` (`float` \| `int`)**, keyframe channel matching the kind (double channel for float as in VT1; integer channel for int). VT1 shipped float-only; **VT1b** adds `kind` + int channel with sparse defaults so old tracks stay float. |
+| `VariableTracks` (`ValueList<VariableTrack>`) | Ordered list; add / remove / rename-id with validation; sparse `fromData` / `toData`. |
 | `Film#globalVariables` | Film-owned `VariableTracks`. |
 | `Replay#localVariables` | Replay-owned `VariableTracks`. |
 | `AnimationState#localVariables` | State-owned `VariableTracks` (VT6). |
-| `TimelineVariableNames` (or shared helper) | Validate id: identifier, non-empty, not duplicate in store; reject empty / invalid. Do **not** treat `bbs` as a user id segment — users only type the leaf id. |
-| `FilmVariablesLookup` (interface) | `double getLocal(String id)`, `double getGlobal(String id)` (or optional + warn sink). Implemented by a resolver bound to film tick + host locals store + film globals. |
-| `FilmVariablesResolver` | Builds lookup for a tick (and transition); **per-frame / per-tick cache** of evaluated maps so many formulas in one frame do not re-interpolate every track. |
+| `VariableTrackNames` | Validate leaf id (already in VT1). |
+| `FilmVariablesLookup` (interface) | Numeric get for local/global by id (double is enough at the formula boundary; ints widen). |
+| `FilmVariablesResolver` | Tick (+ transition) sampling; **per-tick cache**. |
 | `StateVariablesResolver` (VT6) | State time + state locals; globals only if a film lookup is attached. |
+| `FieldExpressionLiterals` (pure helper) | Find / replace the **last numeric literal** in an expression string (VT3f). Zero-UI; unit-checkable. |
+| `ModifierFieldExpressions` (name TBD) | Sparse map instanceId+paramId → expression string on the replay/state host (VT3f). |
 
-Registration of “available variables” for UI / validators: enumerate tracks from the bound stores (and optionally expose names to `ModifierFormulaValidator` for red marks — detail in VT3).
+Registration of “available variables” for UI / validators: enumerate tracks from the bound stores (`VariableCatalog`; red marks in VT3 / VT3f).
 
 ### 4.2 Adapter / UI
 
 | Piece | Role |
 |---|---|
-| `UIVariablesTimelinePanel` (name TBD) | Film dock panel: category switch Local / Global; track list (add, rename id/label, delete, **color picker**); keyframe editor reused from curve / keyframe stack patterns (`UICurveClip` collaborators where practical). |
-| Wiring in `UIFilmPanel` | `panelById`, layout controller / panels menu, undo, selected-replay binding; locals disabled with empty selection. |
-| Rename warning | Dialog or notice when renaming an `id` that appears in known formula fields (best-effort scan of Variables rules / Math clip strings / modifier formulas in reach — exact scan scope recorded in VT4). |
-| Animation state editor (VT7) | “Variables” subsection next to modifiers; **locals only**; reuse track list + keyframe widgets from VT4. |
-| Strings | `UIKeys` / JSON in all **22** locales when UI strings appear (VT4 / VT5 / VT7). |
+| `UIVariablesTimelinePanel` (name TBD) | Film dock panel: Local / Global; track list (add, kind float/int, rename, delete, **color picker**); keyframe editor. |
+| Wiring in `UIFilmPanel` | `panelById`, panels menu, undo, selected-replay binding; locals disabled with empty selection. |
+| Rename warning | Best-effort scan of Variables rules, Math clips, **field expressions**, modifier formulas (scope in VT4). |
+| **Modifier field expression UI (VT3f)** | Opt-in expression mode on modifiers-timeline float/int trackpads and sliders: keep text, allow letters for `bbs.…`, parse with Modifier Math + variables lookup, drag edits last literal (D-V20). Wire through `UIModifierPanel#wireAnimatableTrackpad` / binding rows. |
+| Animation state editor (VT7) | “Variables” subsection; locals only; reuse VT4 widgets; field expressions work when state lookup exists. |
+| Strings | `UIKeys` / JSON in all **22** locales when UI strings appear (VT3f notices, VT4 / VT5 / VT7). |
 
 ### 4.3 Formula wiring (VT3)
 
-- `ModifierMathBuilder`: resolve `bbs.local.*` / `bbs.global.*` via injected `FilmVariablesLookup` (or equivalent context set each evaluate). Today only a comment reserves the namespaces.
-- Camera `MathClip`: inject **globals-only** lookup from the film; do not bind locals.
-- Variables-modifier `RuleRuntime` / expression path: same modifier lookup as Math profile.
-- Missing variable: `0`; report through existing formula / modifier warning channels if present, else a lightweight log / UI mark decided in VT3 notes.
+- `ModifierMathBuilder`: resolve `bbs.local.*` / `bbs.global.*` via injected `FilmVariablesLookup`. Today only a comment reserves the namespaces.
+- Camera `MathClip`: **globals only**.
+- Variables-modifier `RuleRuntime` / expression path: same modifier lookup.
+- Missing variable: `0` + warning, never throw.
+- **VT3f** reuses the same builder/lookup for field expressions; it does not invent a second parser.
 
 ### 4.4 Relationship to existing “three levels”
 
 | Level | Namespace | This series |
 |---|---|---|
 | Instance / generator built-ins | `var.index`, … | Unchanged (Trail / Array / etc.) |
-| Variables modifier declared / published | `var.<name>`, `var.<Modifier>.<name>` | Unchanged; **reads** timeline vars in expressions after VT3 |
+| Variables modifier declared / published | `var.<name>`, `var.<Modifier>.<name>` | Unchanged; **reads** timeline vars in expressions after VT3; still owns **boolean** / complex rule workflows |
 | Film / replay / state timeline | `bbs.local.*`, `bbs.global.*` | **This blueprint** |
+| Modifier field expressions | same `bbs.*` inside trackpad/slider text | **VT3f** (primary numeric UX) |
+
+### 4.5 Field expressions (VT3f) — behaviour sketch
+
+```text
+Trackpad text (persisted):   16 + bbs.global.variable_de_ejemplo
+At film tick t:              evaluate Modifier Math with lookup → e.g. 16 + 3.5 → 19.5
+User drags right one step:   17 + bbs.global.variable_de_ejemplo   (last literal 16 → 17)
+User clears to a number:     17   (expression map entry removed; normal number + keys again)
+```
+
+Hook into `ModifierParamResolver` (or the same layer keys already use): if an expression exists for `(instanceId, paramId)`, return its evaluated value and **skip** the numeric keyframe path for that param (D-V21).
+
+Today’s `UITrackpad` already allows a limited math alphabet and collapses math on unfocus — VT3f must **opt in** a mode that (1) allows identifier characters for `bbs.local` / `bbs.global`, (2) keeps the string, (3) routes drag to last-literal rewrite instead of `setValue` on a bare double.
 
 ---
 
@@ -108,31 +136,32 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | Phase | Reasoning | Content | Check / verify |
 |-------|-----------|---------|----------------|
 | **VT0** ✅ | **Medium** | This blueprint + README line. No code. | Developer sign-off. |
-| **VT1** ✅ | **High** | Domain tracks + collections on `Film` / `Replay`; name validation; sparse serialization; enumerate available vars. No evaluator UI. | Isolated `tools/checks/` + `tools/check_*.py`: save/load, valid/duplicate names, old film without block. Existing modifier/trail/rule checks still pass. |
-| **VT2** | **High** | `FilmVariablesResolver` + lookup API; film-tick sampling; per-tick cache; host-replay locals vs other replay. | Isolated check: interpolate between keys; before first key; locals of another replay invisible to host. |
-| **VT3** | **High** | Wire Modifier Math + Variables rules + camera Math (**globals only** on camera); missing → 0 + warn; API ready for future Math modifier. | Isolated formula check; existing math/rule checks still pass. |
-| **VT4** | **Very high** | Film dock Variables panel; Local/Global; CRUD; track color picker; keyframe editor; rename warning; no selection → locals disabled; layout / undo; **UI strings in 22 languages** for this panel. | Compile client; in-game checklist items for panel (section 7); domain checks still pass. |
-| **VT5** | **Low** | How-to guide `how-to-variables-timeline.md`; any leftover string parity; README cross-links. Prefer landing panel strings in VT4 so this stays documentation-heavy. | `organize_lang.py --parity`; guide reviewed. |
+| **VT1** ✅ | **High** | Domain tracks + collections on `Film` / `Replay`; name validation; sparse serialization; enumerate available vars (float only at land). | `check_variables_timeline` + existing checks. |
+| **VT1b** | **Medium** | Amend domain: track **`kind` float \| int**, int channel, create API, catalog, sparse load of VT1 float tracks as float. | Extend variables timeline check: int round-trip, old float track loads as float. |
+| **VT2** | **High** | `FilmVariablesResolver` + lookup API; film-tick sampling; per-tick cache; host-replay locals vs other replay; float and int sample to double at the formula boundary. | Isolated check: interpolate; before first key; other replay’s locals invisible. |
+| **VT3f** | **Very high** | **Modifier field expressions:** persist expression map; resolve in `ModifierParamResolver`; opt-in trackpad/slider mode on modifiers timeline (keep text, parse `16 + bbs.global.…`, **drag last literal**); strings for notices; no Variables panel required if tracks exist in data. | Domain check for last-literal rewrite + expression resolve; compile client; in-game: type expression, scrub film, drag trackpad. |
+| **VT3** | **High** | Wire Modifier Math + Variables rules + camera Math (**globals only** on camera); missing → 0 + warn; API ready for future Math modifier. (May share lookup work already done for VT3f.) | Isolated formula / rules check. |
+| **VT4** | **Very high** | Film dock Variables panel; Local/Global; CRUD + **kind**; track color; keyframe editor; rename warning (include field expressions); layout / undo; **UI strings ×22**. | Compile; in-game panel checklist. |
+| **VT5** | **Low** | How-to guide (include field-expression examples); leftover parity; README. | `organize_lang.py --parity`. |
 | **VT6** | **High** | `AnimationState` local store; state-time evaluation; `bbs.local.*` = state; `bbs.global.*` only with film. | Isolated state check. |
-| **VT7** | **High** | State editor Variables section (locals only); reuse VT4 widgets; strings in 22 languages. | Compile; in-game state editor checklist. |
-| **VT8** | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green; section 7 signed off as far as possible without claiming unrun client tests. |
+| **VT7** | **High** | State editor Variables section (locals only); reuse VT4 widgets; field expressions when state host is active. | Compile; in-game. |
+| **VT8** | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green. |
 
-### 5.1 Quota / execution priority (after sign-off)
+### 5.1 Quota / execution priority (amended)
 
-Dependency order is fixed for correctness: **VT1 → VT2 → VT3 → VT4**, then **VT6 → VT7**, with **VT5** documentation (and **VT8** closure) as lighter follow-ups.
+Hard dependencies: **VT1 → VT1b → VT2 → VT3f**. VT3f is the product priority (numeric UX without a Variables modifier). VT4 is still needed to **author** tracks in the UI, but VT3f can be verified with tracks created in domain/checks or temporary fixtures.
 
-To spend remaining Cursor API quota on the hardest work first, run requests in this order:
+Recommended request order to spend remaining Cursor quota on the hard path:
 
-1. **VT1** (High) — foundation  
-2. **VT2** (High) — evaluation  
-3. **VT3** (High) — formula consumers  
-4. **VT4** (Very high) — film UI (largest adapter blast radius)  
-5. **VT6** (High) — state domain  
-6. **VT7** (High) — state UI  
-7. **VT5** (Low) — guide / leftover langs  
-8. **VT8** (Low) — closure  
+1. **VT1b** (Medium) — int kind  
+2. **VT2** (High) — evaluation (required before expressions mean anything at tick)  
+3. **VT3f** (Very high) — **field expressions / last-literal drag** ← main quota target  
+4. **VT3** (High) — Variables rules + camera Math (completes consumers)  
+5. **VT4** (Very high) — Variables timeline panel  
+6. **VT6 → VT7** — states  
+7. **VT5 → VT8** — guide / closure  
 
-Do **not** skip ahead of a dependency (e.g. no VT4 before VT1–VT3). Still **one phase per chat request**.
+Still **one phase per chat request**. Do not start VT3f before VT2.
 
 ---
 
@@ -142,9 +171,11 @@ Do **not** skip ahead of a dependency (e.g. no VT4 before VT1–VT3). Still **on
 |-------|----------------|-----|
 | VT0 | Medium | Cross-doc decisions; no code risk. |
 | VT1 | High | New persisted model on Film/Replay; sparse Value patterns; must not break old films. |
+| VT1b | Medium | Kind + int channel without breaking VT1 float data. |
 | VT2 | High | Correct host scoping, interpolation contract, cache invalidation. |
+| VT3f | Very high | Persistence + param resolver + careful `UITrackpad` opt-in; last-literal editing; undo/scrub; must not break normal numeric trackpads. |
 | VT3 | High | Three consumers, two profiles (camera vs modifier), warn-not-throw, validator UX. |
-| VT4 | Very high | Dock/layout/undo, dual category UI, keyframe reuse, color, rename scan, i18n×22. |
+| VT4 | Very high | Dock/layout/undo, dual category UI, kind picker, keyframe reuse, color, rename scan, i18n×22. |
 | VT5 | Low | Docs + parity. |
 | VT6 | High | Second host (state) and dual-context globals. |
 | VT7 | High | Second editor surface; reuse without forking widgets. |
@@ -158,12 +189,15 @@ Do **not** skip ahead of a dependency (e.g. no VT4 before VT1–VT3). Still **on
 2. Create local `strength` on replay A; only formulas on A see `bbs.local.strength`; replay B with the same id is independent.  
 3. Camera Math clip reads `bbs.global.strength`; `bbs.local.x` in that clip yields 0 (and a warning), no crash.  
 4. Old film without variables block opens unchanged; saving without creating tracks writes no new block (or empty omitted — match sparse rule).  
-5. Rename local id used in a formula → warning; formula still has old name (broken → 0) until edited by hand.  
+5. Rename local id used in a formula / field expression → warning; string still has old name (broken → 0) until edited by hand.  
 6. Track color: new track gets a random color; changing it persists after save/reload; keyframes still edit as usual.  
 7. No replay selected → Local category disabled; Global still works.  
 8. Animation state: local track at state time; live world `bbs.global.*` → 0; state inside film can read film globals.  
 9. Layout: Variables panel in panels menu, dock layout save/load, undo add/delete track.  
-10. `organize_lang.py --parity` clean for keys added in this series.
+10. `organize_lang.py --parity` clean for keys added in this series.  
+11. **Field expression:** on a Shake (or similar) float trackpad in the modifiers timeline, type `16 + bbs.global.variable_de_ejemplo`, unfocus — text **stays**; scrubbing the film changes the effective parameter; dragging the trackpad changes `16` → `17` (etc.) and keeps the `+ bbs.global.…` suffix; save/reload restores the expression.  
+12. **Int field / int track:** same pattern on an int trackpad with an int global; boolean toggles are **not** expression fields (use Variables rules).  
+13. Plain numeric trackpad (no expression) still behaves exactly as before.
 
 ---
 
@@ -176,27 +210,35 @@ Do **not** skip ahead of a dependency (e.g. no VT4 before VT1–VT3). Still **on
 - **Empty keyframe channel:** `0` (D-V14).  
 - **Label-only rename:** formulas unchanged (safe).  
 - **Same leaf id in local and global:** both legal; paths differ.  
-- **D18 publish / Math modifier:** absent; lookup API must not assume them.
+- **D18 publish / Math modifier:** absent; lookup API must not assume them.  
+- **Expression with no numeric literal:** drag no-op (D-V20).  
+- **Expression set + existing keys:** keys ignored until expression cleared (D-V21).  
+- **Typo `bbs.global_foo` (underscore, no dot):** not a timeline variable; parse fails or name unknown → `0` + warning (teach dotted form in the guide).
 
 ---
 
 ## 9. Open questions and unverified assumptions
 
-Settled in conversation before VT0 write-up:
+Settled in conversation:
 
 - Track color **persisted**; **random** at create; picker like keyframe color.  
-- Camera Math: **globals only**.
+- Camera Math: **globals only**.  
+- **Float + int** tracks; **booleans** not on this timeline (Variables rules instead).  
+- **Field expressions** on modifiers-timeline trackpads/sliders as primary numeric UX; last-literal drag; persist string (do not collapse like today’s trackpad math).
 
 Still soft / verify in implementation notes:
 
 1. ~~**Exact sparse `toData` shape**~~ — settled in VT1: the owner omits the key of an empty list; a track is always written whole (see the VT1 notes).  
 2. **Before-first-key** interpolate behaviour of `KeyframeChannel` — read in VT1 (`findSegment` holds the first key before it, the last after it; an empty double channel interpolates to `0D`), so D-V14 matches the channel; VT2 verifies it with a check.  
-3. **Rename reference scan scope** (which formula fields are searched) — decide in VT4 without blocking VT1–VT3.  
-4. **Warning channel** for missing vars (console vs UI mark vs formula validator) — VT3.  
-5. **Random color algorithm** (full RGB vs curated palette) — VT1/VT4 helper; either is fine if contrast is decent.  
-6. **Feature gate** for the Variables panel — VT4, mirror Modifiers if required by product settings.
+3. **Rename reference scan scope** (rules, Math clips, **field expressions**) — VT4.  
+4. **Warning channel** for missing vars — VT3 / VT3f.  
+5. ~~**Random color algorithm**~~ — VT1 helper is fine.  
+6. **Feature gate** for the Variables panel — VT4.  
+7. **Exact storage type** for `ModifierFieldExpressions` (on replay vs on modifier instance) — VT3f.  
+8. **Block vs confirm** when the user tries to insert keys while an expression is set — default **block** (D-V21); confirm in VT3f notes if UX prefers otherwise.  
+9. Whether form-editor modifier panels (no film) get the same opt-in when only state/form hosts exist — default **film/state animatable sink only** for VT3f.
 
-No further product questions block VT1 after sign-off of this document.
+This blueprint amendment is ready for developer sign-off before **VT1b**.
 
 ---
 
@@ -206,8 +248,15 @@ No further product questions block VT1 after sign-off of this document.
 
 - Blueprint created; README index line added.  
 - Closed with the developer: persisted track color; random color on create; keyframe-like color UI; camera Math = `bbs.global.*` only.  
-- Execution priority after sign-off: VT1→VT2→VT3→VT4→VT6→VT7 then VT5→VT8 (quota on high-reasoning phases first, dependencies respected).  
+- Execution priority after sign-off: originally VT1→VT2→VT3→VT4→…; **amended** after VT1 to put field expressions first (see §5.1 and the amendment notes below).  
 - No Java / checks in this phase.
+
+### Blueprint amendment (2026-11-04) — field expressions + int ✅ (docs only)
+
+- Product: primary numeric path is typing e.g. `16 + bbs.global.variable_de_ejemplo` in a **modifiers timeline** float/int trackpad/slider; text persists; drag edits the **last numeric literal**; booleans stay on Variables rules.  
+- Decisions added: **D-V18…D-V25**; **D-V4** widened to float+int.  
+- New phases: **VT1b** (int kind), **VT3f** (field expressions, Very high). Quota order: VT1b → VT2 → **VT3f** → VT3 → VT4 → …  
+- No Java in this amendment.
 
 ### VT1 implementation notes ✅
 
