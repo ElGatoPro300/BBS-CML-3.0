@@ -10,8 +10,6 @@ import java.util.Map;
 
 public class ActionsConfig implements IMapSerializable
 {
-    private static Map<String, ActionConfig> a = new HashMap<>();
-    private static Map<String, ActionConfig> b = new HashMap<>();
 
     public Map<String, ActionConfig> actions = new HashMap<>();
 
@@ -44,15 +42,7 @@ public class ActionsConfig implements IMapSerializable
         {
             ActionsConfig config = (ActionsConfig) obj;
 
-            a.clear();
-            a.putAll(this.actions);
-            b.clear();
-            b.putAll(config.actions);
-
-            removeDefaultActions(a);
-            removeDefaultActions(b);
-
-            return a.equals(b);
+            return this.actions.equals(config.actions);
         }
 
         return false;
@@ -66,6 +56,18 @@ public class ActionsConfig implements IMapSerializable
         {
             this.actions.put(entry.getKey(), entry.getValue().copy());
         }
+    }
+
+    /** Model defaults with explicit per-form overrides, including disabled slots. */
+    public static ActionsConfig resolve(ActionsConfig defaults, ActionsConfig overrides)
+    {
+        ActionsConfig result = new ActionsConfig();
+        result.copy(defaults);
+        for (Map.Entry<String, ActionConfig> entry : overrides.actions.entrySet())
+        {
+            result.actions.put(entry.getKey(), entry.getValue().copy());
+        }
+        return result;
     }
 
     public ActionConfig getConfig(String key)
@@ -82,10 +84,7 @@ public class ActionsConfig implements IMapSerializable
         {
             if (entry.getValue().isDefault())
             {
-                if (!entry.getValue().name.equals(entry.getKey()))
-                {
-                    data.putString(entry.getKey(), entry.getValue().name);
-                }
+                data.putString(entry.getKey(), entry.getValue().name);
             }
             else
             {

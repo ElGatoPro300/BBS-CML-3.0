@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.models.editor;
 
+import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.values.ValueActionsConfig;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueList;
@@ -20,6 +22,7 @@ import java.util.Objects;
 /** Editable metadata only. Unknown config fields survive round trips unchanged. */
 public class ModelSettings extends ValueGroup
 {
+    public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
     public final ValueBoolean procedural = new ValueBoolean("procedural", false);
     public final ValueBoolean culling = new ValueBoolean("culling", true);
     public final ValueBoolean onCpu = new ValueBoolean("on_cpu", false);
@@ -59,6 +62,7 @@ public class ModelSettings extends ValueGroup
     {
         super(id);
         this.poseGroup.set(id);
+        this.add(this.actions);
         this.add(this.procedural);
         this.add(this.culling);
         this.add(this.onCpu);

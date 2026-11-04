@@ -198,7 +198,7 @@ public abstract class UIModelRenderer extends UIElement
         super.render(context);
     }
 
-    private void updateLogic(UIContext context)
+    protected void updateLogic(UIContext context)
     {
         long tick = context.getTick();
         long i = tick - this.tick;

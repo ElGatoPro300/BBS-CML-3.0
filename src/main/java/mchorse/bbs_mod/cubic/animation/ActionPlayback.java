@@ -3,13 +3,17 @@ package mchorse.bbs_mod.cubic.animation;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.utils.MathUtils;
 
 public class ActionPlayback
 {
     public Animation action;
     public ActionConfig config;
 
-    private int fade;
+    private float fade;
+    private float fadeDuration;
+    private Animation masked;
+    private String mask = "";
     private float ticks;
     private int duration;
     private double speed = 1;
@@ -23,7 +27,7 @@ public class ActionPlayback
     {
         this.action = action;
         this.config = config;
-        this.duration = action.getLengthInTicks();
+        this.duration = Math.max(1, action.getLengthInTicks());
         this.looping = looping;
         this.setSpeed(1);
     }
@@ -37,13 +41,14 @@ public class ActionPlayback
     /** Refreshes configuration without sharing keyframe data or restarting the animation. */
     public void configure(ActionConfig config)
     {
-        float remaining = this.config.fade > 0F ? this.fade / this.config.fade : 0F;
+        float remaining = this.fadeDuration > 0F ? this.fade / this.fadeDuration : 0F;
         boolean fading = this.isFading();
         this.config = config.copy();
         this.setSpeed(1D);
         if (fading)
         {
-            this.fade = Math.max(0, Math.round(this.config.fade * Math.min(1F, remaining)));
+            this.fadeDuration = this.isFadingModeOut() ? this.exitDuration() : Math.max(0F, this.config.fade);
+            this.fade = this.fadeDuration * MathUtils.clamp(remaining, 0F, 1F);
         }
     }
 
@@ -54,10 +59,7 @@ public class ActionPlayback
      */
     public void rewind()
     {
-        if (this.config.loop)
-        {
-            this.ticks = Math.copySign(1, this.speed) < 0 ? this.duration : 0;
-        }
+        this.ticks = this.speed < 0D ? this.duration : 0F;
 
         this.stopFade();
     }
@@ -93,7 +95,8 @@ public class ActionPlayback
      */
     public void fadeOut()
     {
-        this.fade = (int) this.config.fade;
+        this.fadeDuration = this.exitDuration();
+        this.fade = this.fadeDuration;
         this.fading = Fade.OUT;
     }
 
@@ -102,7 +105,8 @@ public class ActionPlayback
      */
     public void fadeIn()
     {
-        this.fade = (int) this.config.fade;
+        this.fadeDuration = Math.max(0F, this.config.fade);
+        this.fade = this.fadeDuration;
         this.fading = Fade.IN;
     }
 
@@ -123,7 +127,7 @@ public class ActionPlayback
 
     public int getFade()
     {
-        return this.fade;
+        return (int) Math.ceil(this.fade);
     }
 
     /**
@@ -134,9 +138,16 @@ public class ActionPlayback
      */
     public float getFadeFactor(float transition)
     {
-        float factor = (this.fade - transition) / this.config.fade;
-
-        return this.fading == Fade.OUT ? factor : 1 - factor;
+        if (this.fadeDuration <= 0F)
+        {
+            return this.fading == Fade.OUT ? 0F : 1F;
+        }
+        float factor = MathUtils.clamp((this.fade - transition) / this.fadeDuration, 0F, 1F);
+        if (this.config.smooth)
+        {
+            factor = factor * factor * (3F - 2F * factor);
+        }
+        return this.fading == Fade.OUT ? factor : 1F - factor;
     }
 
     /**
@@ -153,7 +164,7 @@ public class ActionPlayback
     {
         if (this.fading != Fade.FINISHED && this.fade > 0)
         {
-            this.fade--;
+            this.fade = Math.max(0F, this.fade - 1F);
         }
 
         if (!this.playing) return;
@@ -167,64 +178,104 @@ public class ActionPlayback
              looping = false;
         }
 
-        if (!looping && this.fading != Fade.OUT && this.ticks >= this.duration)
+        if (!looping && this.fading != Fade.OUT && (this.speed >= 0D ? this.ticks >= this.duration : this.ticks <= 0F))
         {
             this.fadeOut();
         }
 
         if (looping)
         {
-            if (this.ticks >= this.duration && this.speed > 0)
+            float start = MathUtils.clamp(this.config.tick, 0, this.duration - 1);
+            float length = this.duration - start;
+            if (this.ticks >= this.duration || this.ticks < 0F)
             {
-                this.ticks -= this.duration;
-                this.ticks += this.config.tick;
+                this.ticks = start + ((this.ticks - start) % length + length) % length;
             }
-            else if (this.ticks < 0 && this.speed < 0)
-            {
-                this.ticks = this.duration + this.ticks;
-                this.ticks -= this.config.tick;
-            }
+        }
+    }
+
+    public boolean hasFinished()
+    {
+        return !this.isLooping() && (this.speed >= 0D ? this.ticks >= this.duration : this.ticks <= 0F);
+    }
+
+    public boolean isLooping()
+    {
+        return this.looping && this.config.loop;
+    }
+
+    public float exitDuration()
+    {
+        return Math.max(0F, this.config.fadeOut < 0F ? this.config.fade : this.config.fadeOut);
+    }
+
+    public void syncFrom(ActionPlayback previous)
+    {
+        if (previous != null && this.isLooping() && previous.isLooping()
+            && !this.config.syncGroup.isEmpty() && this.config.syncGroup.equals(previous.config.syncGroup))
+        {
+            float start = MathUtils.clamp(this.config.tick, 0, this.duration - 1);
+            float oldStart = MathUtils.clamp(previous.config.tick, 0, previous.duration - 1);
+            float phase = (previous.getTick(0F) - oldStart) / (previous.duration - oldStart);
+            this.ticks = start + phase * (this.duration - start);
         }
     }
 
     public float getTick(float transition)
     {
-        boolean looping = this.looping;
-
-        if (!this.config.loop)
+        float tick = this.ticks + (this.playing ? (float) (transition * this.speed) : 0F);
+        if (!this.isLooping())
         {
-            looping = false;
+            return MathUtils.clamp(tick, 0F, this.duration);
         }
+        float start = MathUtils.clamp(this.config.tick, 0, this.duration - 1);
+        float length = this.duration - start;
+        return tick >= 0F && tick < this.duration ? tick : start + ((tick - start) % length + length) % length;
+    }
 
-        float ticks = this.ticks + (float) (transition * this.speed);
-
-        if (looping)
+    private Animation maskedAnimation(IModel model)
+    {
+        if (this.config.bones.isBlank())
         {
-            if (ticks >= this.duration && this.speed > 0)
+            return this.action;
+        }
+        if (this.masked == null || !this.mask.equals(this.config.bones))
+        {
+            this.mask = this.config.bones;
+            this.masked = new Animation(this.action.id, this.action.parser);
+            this.masked.setLength(this.action.getLength());
+            for (String root : this.mask.split(","))
             {
-                ticks -= this.duration;
-            }
-            else if (this.ticks < 0 && this.speed < 0)
-            {
-                ticks = this.duration + ticks;
+                String name = root.trim();
+                if (this.action.parts.containsKey(name))
+                {
+                    this.masked.parts.put(name, this.action.parts.get(name));
+                }
+                if (!model.getAllGroupKeys().contains(name)) continue;
+                for (String child : model.getAllChildrenKeys(name))
+                {
+                    if (this.action.parts.containsKey(child))
+                    {
+                        this.masked.parts.put(child, this.action.parts.get(child));
+                    }
+                }
             }
         }
-
-        return ticks;
+        return this.masked;
     }
 
     public void apply(IEntity target, IModel armature, float transition, float blend, boolean skipInitial)
     {
         float tick = this.getTick(transition);
 
-        armature.apply(target, this.action, tick, blend, transition, skipInitial);
+        armature.apply(target, this.maskedAnimation(armature), tick, blend, transition, skipInitial || !this.config.bones.isBlank());
     }
 
     public void postApply(IEntity target, IModel armature, float transition)
     {
         float tick = this.getTick(transition);
 
-        armature.postApply(target, this.action, tick, transition);
+        armature.postApply(target, this.maskedAnimation(armature), tick, transition);
     }
 
     public static enum Fade
