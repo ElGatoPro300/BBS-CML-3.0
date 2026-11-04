@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
@@ -56,6 +57,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
 
+    private final AnimationConfigResolver actionConfigs = new AnimationConfigResolver();
     private ActionsConfig lastConfigs;
     private IAnimator animator;
     private ModelInstance lastModel;
@@ -180,7 +182,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
-        ActionsConfig actionsConfig = this.form.actions.get();
+        ActionsConfig actionsConfig = model == null ? this.form.actions.get() : this.actionConfigs.resolve(model.actions, this.form.actions.get());
 
         if (model == null || this.lastModel == model)
         {

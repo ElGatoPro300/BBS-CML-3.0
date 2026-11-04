@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -67,6 +68,7 @@ public class ModelInstance implements IModelInstance
     /* Model's additional properties */
     public String poseGroup;
     public boolean procedural;
+    public final ActionsConfig actions = new ActionsConfig();
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -160,6 +162,7 @@ public class ModelInstance implements IModelInstance
             return;
         }
 
+        this.actions.fromData(config.getMap("actions"));
         this.procedural = config.getBool("procedural", this.procedural);
         this.culling = config.getBool("culling", this.culling);
         this.onCpu = config.getBool("on_cpu", this.onCpu);
