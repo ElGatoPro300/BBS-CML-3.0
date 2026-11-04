@@ -29,9 +29,12 @@ import java.util.Random;
 public class VariableTrack extends ValueGroup
 {
     public static final int DEFAULT_COLOR = 0x7CCAC7;
+    /** The value from which a number is true. */
+    public static final double BOOL_THRESHOLD = 0.5D;
 
     private static final String KEYFRAMES = "keyframes";
     private static final String INT_KEYFRAMES = "int_keyframes";
+    private static final String BOOL_KEYFRAMES = "bool_keyframes";
     private static final String KIND = "kind";
 
     public final ValueString name = new ValueString("name", "");
@@ -39,12 +42,14 @@ public class VariableTrack extends ValueGroup
     public final ValueInt color = new ValueInt("color", DEFAULT_COLOR).color();
     /** The name of the group the track is listed in; empty is the default group. Written only when not empty. */
     public final ValueString group = new ValueString("group", "");
-    /** The kind of the track ({@link VariableKind#id}); written only for an int track. */
+    /** The kind of the track ({@link VariableKind#id}); written only for an int or bool track. */
     public final ValueString kind = new ValueString(KIND, VariableKind.FLOAT.id);
     /** The keys of a float track. */
     public final KeyframeChannel<Double> keyframes = new KeyframeChannel<>(KEYFRAMES, KeyframeFactories.DOUBLE);
     /** The keys of an int track. */
     public final KeyframeChannel<Integer> intKeyframes = new KeyframeChannel<>(INT_KEYFRAMES, KeyframeFactories.INTEGER);
+    /** The keys of a bool track. */
+    public final KeyframeChannel<Boolean> boolKeyframes = new KeyframeChannel<>(BOOL_KEYFRAMES, KeyframeFactories.BOOLEAN);
 
     /**
      * A random RGB colour for a new track: any hue, saturated and bright enough
@@ -75,6 +80,7 @@ public class VariableTrack extends ValueGroup
         this.add(this.kind);
         this.add(this.keyframes);
         this.add(this.intKeyframes);
+        this.add(this.boolKeyframes);
     }
 
     public String getName()
@@ -90,10 +96,12 @@ public class VariableTrack extends ValueGroup
         return label.isEmpty() ? this.getName() : label;
     }
 
-    /** The kind of the track: float unless it was created as an int track. */
+    /** The kind of the track: float unless it was created as an int or a bool track. */
     public VariableKind getKind()
     {
-        return VariableKind.INT.id.equals(this.kind.get()) ? VariableKind.INT : VariableKind.FLOAT;
+        VariableKind kind = VariableKind.of(this.kind.get());
+
+        return kind == null ? VariableKind.FLOAT : kind;
     }
 
     public boolean isInt()
@@ -101,16 +109,59 @@ public class VariableTrack extends ValueGroup
         return this.getKind() == VariableKind.INT;
     }
 
-    /** The keys of the track, whatever its kind: the double channel of a float track, the integer channel of an int one. */
-    public KeyframeChannel<? extends Number> getChannel()
+    public boolean isBool()
     {
-        return this.isInt() ? this.intKeyframes : this.keyframes;
+        return this.getKind() == VariableKind.BOOL;
+    }
+
+    /** The keys of the track, whatever its kind: the double channel of a float track, the integer channel of an int one, the boolean channel of a bool one. */
+    public KeyframeChannel<?> getChannel()
+    {
+        return this.channelOf(this.getKind());
+    }
+
+    private KeyframeChannel<?> channelOf(VariableKind kind)
+    {
+        switch (kind)
+        {
+            case INT:
+                return this.intKeyframes;
+            case BOOL:
+                return this.boolKeyframes;
+            default:
+                return this.keyframes;
+        }
+    }
+
+    /** A key value of a channel as a number: a boolean is 1 or 0. */
+    private static double numberOf(Object value)
+    {
+        if (value instanceof Boolean)
+        {
+            return (Boolean) value ? 1D : 0D;
+        }
+
+        return ((Number) value).doubleValue();
+    }
+
+    /** A number as the key value of a kind: a whole number, a boolean from 0.5 up, or the number itself. */
+    private static Object valueOf(VariableKind kind, double value)
+    {
+        switch (kind)
+        {
+            case INT:
+                return (int) Math.round(value);
+            case BOOL:
+                return value >= BOOL_THRESHOLD;
+            default:
+                return value;
+        }
     }
 
     /**
      * Changes the kind of the track and moves its keys to the channel of the new kind, one for one, keeping the tick, the
      * interpolation, the handles and the rest of what a key carries. The values are adapted: a float becomes the nearest whole number
-     * (an int is widened back unchanged). When the kinds cannot convert (see {@link VariableKind#canConvert}) the track starts over
+     * (an int is widened back unchanged), and a number becomes true from 0.5 up (a boolean becomes 1 or 0). When the kinds cannot convert (see {@link VariableKind#canConvert}) the track starts over
      * with one key {@code 0} at tick 0. One undo step.
      *
      * @return whether the kind changed
@@ -126,7 +177,7 @@ public class VariableTrack extends ValueGroup
         }
 
         KeyframeChannel from = this.getChannel();
-        KeyframeChannel to = target == VariableKind.INT ? this.intKeyframes : this.keyframes;
+        KeyframeChannel to = this.channelOf(target);
         boolean keep = VariableKind.canConvert(current, target);
 
         this.preNotify();
@@ -138,8 +189,7 @@ public class VariableTrack extends ValueGroup
             for (Object object : from.getKeyframes())
             {
                 Keyframe source = (Keyframe) object;
-                double value = ((Number) source.getValue()).doubleValue();
-                int index = to.insert(source.getTick(), target == VariableKind.INT ? (Object) (int) Math.round(value) : (Object) value, false);
+                int index = to.insert(source.getTick(), valueOf(target, numberOf(source.getValue())), false);
                 Keyframe key = to.get(index);
 
                 key.setDuration(source.getDuration());
@@ -153,7 +203,7 @@ public class VariableTrack extends ValueGroup
         }
         else
         {
-            to.insert(0F, target == VariableKind.INT ? (Object) 0 : (Object) 0D, false);
+            to.insert(0F, valueOf(target, 0D), false);
         }
 
         from.removeAll(false);
@@ -166,32 +216,33 @@ public class VariableTrack extends ValueGroup
 
     /**
      * The value of the track at a tick, as a double whatever its kind: {@code 0} when it has no keys, the first key's value before it,
-     * the last key's after it and the interpolation of the keys around it between them. An int track gives a whole number.
+     * the last key's after it and the interpolation of the keys around it between them. An int track gives a whole number and a bool track
+     * 1 or 0.
      */
     public double sample(double tick)
     {
-        Number value = this.getChannel().interpolate((float) tick);
+        Object value = this.getChannel().interpolate((float) tick);
 
-        return value == null ? 0D : value.doubleValue();
+        return value == null ? 0D : numberOf(value);
     }
 
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        /* Sparse: a float track writes what it wrote before the kinds existed; an int track writes its kind and its own channel */
+        /* Sparse: a float track writes what it wrote before the kinds existed; an int or bool track writes its kind and its own channel */
         if (value == this.group)
         {
             return !this.group.get().isEmpty() && super.canPersist(value);
         }
 
-        if (value == this.kind || value == this.intKeyframes)
+        if (value == this.kind)
         {
-            return this.isInt() && super.canPersist(value);
+            return this.getKind() != VariableKind.FLOAT && super.canPersist(value);
         }
 
-        if (value == this.keyframes)
+        if (value == this.keyframes || value == this.intKeyframes || value == this.boolKeyframes)
         {
-            return !this.isInt() && super.canPersist(value);
+            return value == this.getChannel() && super.canPersist(value);
         }
 
         return super.canPersist(value);
@@ -211,32 +262,33 @@ public class VariableTrack extends ValueGroup
                 map.remove(KIND);
                 map.remove(KEYFRAMES);
                 map.remove(INT_KEYFRAMES);
-            }
-            else if (kind == VariableKind.INT)
-            {
-                map.remove(KEYFRAMES);
-
-                if (map.has(INT_KEYFRAMES) && !isChannelOf(map.get(INT_KEYFRAMES), KeyframeFactories.INTEGER))
-                {
-                    map.remove(INT_KEYFRAMES);
-                }
+                map.remove(BOOL_KEYFRAMES);
             }
             else
             {
-                map.remove(KIND);
-                map.remove(INT_KEYFRAMES);
+                /* Only the channel of the track's kind is read, and only when its keys are of the kind's value type */
+                String own = kind == VariableKind.INT ? INT_KEYFRAMES : kind == VariableKind.BOOL ? BOOL_KEYFRAMES : KEYFRAMES;
+                IKeyframeFactory<?> factory = kind == VariableKind.INT ? KeyframeFactories.INTEGER : kind == VariableKind.BOOL ? KeyframeFactories.BOOLEAN : KeyframeFactories.DOUBLE;
 
-                /* Only keys of the track's own value type are read: keys of another (or an unknown) one are not */
-                if (map.has(KEYFRAMES) && !isChannelOf(map.get(KEYFRAMES), KeyframeFactories.DOUBLE))
+                for (String id : new String[] {KEYFRAMES, INT_KEYFRAMES, BOOL_KEYFRAMES})
                 {
-                    map.remove(KEYFRAMES);
+                    if (!id.equals(own) || (map.has(id) && !isChannelOf(map.get(id), factory)))
+                    {
+                        map.remove(id);
+                    }
+                }
+
+                if (kind == VariableKind.FLOAT)
+                {
+                    map.remove(KIND);
                 }
             }
 
             this.keyframes.removeAll(false);
             this.intKeyframes.removeAll(false);
+            this.boolKeyframes.removeAll(false);
             /* A track that is reloaded without a kind is a float track again */
-            this.kind.set(kind == VariableKind.INT ? VariableKind.INT.id : VariableKind.FLOAT.id);
+            this.kind.set(kind == null ? VariableKind.FLOAT.id : kind.id);
 
             data = map;
         }

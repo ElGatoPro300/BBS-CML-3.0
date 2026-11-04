@@ -176,7 +176,7 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         track.name.set(name);
         track.color.set(color);
-        track.kind.set(kind == VariableKind.INT ? VariableKind.INT.id : VariableKind.FLOAT.id);
+        track.kind.set(kind == null ? VariableKind.FLOAT.id : kind.id);
 
         this.preNotify();
         this.add(track);

@@ -437,3 +437,11 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - The *Custom* group was not a group of the author but a built-in row of the timeline layout, so it had no menu. The panel now builds that row itself (`VariableGroupHeader` with an empty name = the default group), holding the tracks with no group, so it has the same pencil button and menu as the others: **Rename group** and **Change color** (the default group cannot be removed). Renaming it stores a title (an empty text gives the built-in *Custom* back).
 - **Group color:** *Change color* opens the usual color picker for the group row; it is stored with the group (`VariableGroupNames` now keeps a title and a color per group, `-1` = automatic; old data with plain names still loads) and survives renaming the group.
 - The default group only shows while it has tracks. `check_variables_formulas` covers colors, the default title, rename keeping the color and save / load. UI compile-verified only.
+
+### Bool tracks (B1: model and data) ✅
+
+- **Reverses D-V4 (and the bool remarks of D-V25) for the track kinds:** the timeline now has `float`, `int` and `bool`. Booleans in rules of the Variables modifier are unchanged.
+- `VariableKind.BOOL("bool")`; `VariableTrack.boolKeyframes` (`bool_keyframes`, `KeyframeFactories.BOOLEAN`) is the third channel. As the int one, only the channel of the kind is saved, and `kind` is written for int and bool tracks; a track without `kind` stays a float track and saves as before.
+- Conversion between kinds keeps the keys (`canConvert` is always true): a number becomes true from 0.5 up (`VariableTrack.BOOL_THRESHOLD`), a boolean becomes 1 or 0. `sample` gives 1 or 0 for a bool track, so formulas read it as a number.
+- `getChannel()` is now `KeyframeChannel<?>`. The change-type menu skips `BOOL` until the UI phase (no label or editor yet).
+- Next: B2 formulas (check references/catalog), B3 UI (menu, toggle editor, label), B4 languages.

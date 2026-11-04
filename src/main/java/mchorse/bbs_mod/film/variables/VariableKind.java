@@ -2,12 +2,13 @@ package mchorse.bbs_mod.film.variables;
 
 /**
  * The value type of a variable track (the {@code kind} it is saved with). A float track samples as a decimal number, an int track as a
- * whole number; formulas read both as a double. Zero-UI.
+ * whole number and a bool track as 1 or 0; formulas read all of them as a double. Zero-UI.
  */
 public enum VariableKind
 {
     FLOAT("float"),
-    INT("int");
+    INT("int"),
+    BOOL("bool");
 
     public final String id;
 
@@ -17,7 +18,7 @@ public enum VariableKind
     }
 
     /**
-     * Whether the keys of a track of one kind keep their meaning as keys of another. Both kinds today are numbers, so they do; a
+     * Whether the keys of a track of one kind keep their meaning as keys of another. Every kind today reads as a number (a bool is 1 or 0, and a number is a bool from 0.5 up), so they do; a
      * later kind that is not a number (a color) would not convert to or from a number, and its keys are replaced by a single 0.
      */
     public static boolean canConvert(VariableKind from, VariableKind to)

@@ -513,6 +513,12 @@ public class UIVariablesTimelinePanel extends UIElement
         {
             for (VariableKind kind : VariableKind.values())
             {
+                /* The bool kind has no label or editor yet (the UI phase of the bool tracks) */
+                if (kind == VariableKind.BOOL)
+                {
+                    continue;
+                }
+
                 boolean current = track.getKind() == kind;
 
                 menu.action(current ? Icons.CHECKMARK : Icons.NONE, kindLabel(kind), () -> track.convertTo(kind));
