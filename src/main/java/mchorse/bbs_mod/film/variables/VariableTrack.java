@@ -103,6 +103,17 @@ public class VariableTrack extends ValueGroup
         return this.isInt() ? this.intKeyframes : this.keyframes;
     }
 
+    /**
+     * The value of the track at a tick, as a double whatever its kind: {@code 0} when it has no keys, the first key's value before it,
+     * the last key's after it and the interpolation of the keys around it between them. An int track gives a whole number.
+     */
+    public double sample(double tick)
+    {
+        Number value = this.getChannel().interpolate((float) tick);
+
+        return value == null ? 0D : value.doubleValue();
+    }
+
     @Override
     protected boolean canPersist(BaseValue value)
     {
