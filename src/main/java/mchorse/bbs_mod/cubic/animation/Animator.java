@@ -502,7 +502,7 @@ public class Animator implements IAnimator
 
     private void applyActionPipeline(IEntity target, IModelInstance armature, float transition)
     {
-        boolean controlled = this.controller != null && this.previewRole == null;
+        boolean controlled = target != null && this.controller != null && this.previewRole == null;
         if (controlled)
         {
             controlled = this.controller.usesDefaults(this.activeRole, this.active) && this.controller.usesDefaults(this.itemRole, this.itemAction);
