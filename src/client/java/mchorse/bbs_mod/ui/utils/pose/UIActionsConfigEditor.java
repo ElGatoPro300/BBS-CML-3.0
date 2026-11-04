@@ -11,13 +11,16 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 
 import java.util.Collection;
+import java.util.function.Consumer;
 
 public class UIActionsConfigEditor extends UIElement
 {
@@ -31,6 +34,15 @@ public class UIActionsConfigEditor extends UIElement
     public UISection actionsSection;
     public UISection configSection;
 
+    public final UITrackpad fadeOut;
+    public final UIToggle smooth;
+    public final UIToggle interruptible;
+    public final UITrackpad priority;
+    public final UITextbox syncGroup;
+    public final UITextbox bones;
+    public Consumer<String> selection;
+    private ActionsConfig defaults = new ActionsConfig();
+    private String selected;
     private ActionsConfig configs;
     private ActionConfig config;
     private Runnable preCallback;
@@ -81,9 +93,23 @@ public class UIActionsConfigEditor extends UIElement
         });
         this.tick.limit(0).integer();
 
-        this.actionsSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_ACTIONS, this.actions);
+        this.fadeOut = new UITrackpad(v -> this.edit(() -> this.config.fadeOut = v.floatValue()));
+        this.fadeOut.limit(-1F);
+        this.smooth = new UIToggle(UIKeys.ACTIONS_SMOOTH, b -> this.edit(() -> this.config.smooth = b.getValue()));
+        this.interruptible = new UIToggle(UIKeys.ACTIONS_INTERRUPTIBLE, b -> this.edit(() -> this.config.interruptible = b.getValue()));
+        this.priority = new UITrackpad(v -> this.edit(() -> this.config.priority = v.intValue()));
+        this.priority.limit(-1F).integer();
+        this.smooth.tooltip(UIKeys.ACTIONS_SMOOTH);
+        this.interruptible.tooltip(UIKeys.ACTIONS_INTERRUPTIBLE);
+        this.syncGroup = new UITextbox(v -> this.edit(() -> this.config.syncGroup = v));
+        this.bones = new UITextbox(v -> this.edit(() -> this.config.bones = v));
+
+        UISearchList<String> actionSearch = new UISearchList<>(this.actions);
+        actionSearch.label(UIKeys.GENERAL_SEARCH).h(132);
+        this.actionsSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_ACTIONS, actionSearch);
 
         UIElement configContent = UI.column(5, 0,
+            new UIButton(UIKeys.VALUE_RESET, b -> this.resetAction()),
             this.animations,
             this.loop,
             UI.label(UIKeys.FORMS_EDITORS_ACTIONS_SPEED),
@@ -91,7 +117,12 @@ public class UIActionsConfigEditor extends UIElement
             UI.label(UIKeys.FORMS_EDITORS_ACTIONS_FADE),
             this.fade,
             UI.label(UIKeys.FORMS_EDITORS_ACTIONS_TICK),
-            this.tick
+            this.tick,
+            UI.label(UIKeys.ACTIONS_FADE_OUT).tooltip(UIKeys.ACTIONS_FADE_OUT), this.fadeOut,
+            this.smooth, this.interruptible,
+            UI.label(UIKeys.ACTIONS_PRIORITY).tooltip(UIKeys.ACTIONS_PRIORITY), this.priority,
+            UI.label(UIKeys.ACTIONS_SYNC_GROUP).tooltip(UIKeys.ACTIONS_SYNC_GROUP), this.syncGroup,
+            UI.label(UIKeys.ACTIONS_BONES).tooltip(UIKeys.ACTIONS_BONES), this.bones
         );
         this.configSection = new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, configContent);
 
@@ -102,11 +133,31 @@ public class UIActionsConfigEditor extends UIElement
         );
     }
 
+    public void resetAction()
+    {
+        if (this.configs == null || this.selected == null) return;
+        this.callback(this.preCallback);
+        this.configs.actions.remove(this.selected);
+        this.callback(this.postCallback);
+        this.pickAction(this.selected, true);
+    }
+
+    private void edit(Runnable edit)
+    {
+        this.callback(this.preCallback);
+        edit.run();
+        this.callback(this.postCallback);
+    }
+
     private void callback(Runnable runnable)
     {
         if (runnable != null)
         {
             runnable.run();
+            if (runnable == this.preCallback && this.config != null)
+            {
+                this.configs.actions.put(this.selected, this.config);
+            }
         }
     }
 
@@ -121,6 +172,7 @@ public class UIActionsConfigEditor extends UIElement
         Collection<String> animations = model != null ? model.animations.animations.keySet() : null;
         Collection<String> actions = animator != null ? animator.getActions() : null;
 
+        this.defaults = model == null ? new ActionsConfig() : model.actions;
         this.setConfigs(configs, animations, actions);
     }
 
@@ -144,21 +196,20 @@ public class UIActionsConfigEditor extends UIElement
             this.actions.add(actions);
             this.actions.sort();
 
-            this.pickAction("idle", true);
+            this.pickAction(this.selected != null && actions.contains(this.selected) ? this.selected : "idle", true);
         }
     }
 
     private void pickAction(String key, boolean select)
     {
+        this.selected = key;
         ActionsConfig config = this.configs;
 
         this.config = config.actions.get(key);
 
         if (this.config == null)
         {
-            this.config = new ActionConfig(key);
-
-            config.actions.put(key, this.config);
+            this.config = this.defaults.getConfig(key).copy();
         }
 
         this.animations.list.setCurrentScroll(this.config.name);
@@ -172,6 +223,13 @@ public class UIActionsConfigEditor extends UIElement
         this.speed.setValue(this.config.speed);
         this.fade.setValue(this.config.fade);
         this.tick.setValue(this.config.tick);
+        this.fadeOut.setValue(this.config.fadeOut);
+        this.smooth.setValue(this.config.smooth);
+        this.interruptible.setValue(this.config.interruptible);
+        this.priority.setValue(this.config.priority);
+        this.syncGroup.setText(this.config.syncGroup);
+        this.bones.setText(this.config.bones);
+        if (this.selection != null) this.selection.accept(key);
 
         if (select)
         {

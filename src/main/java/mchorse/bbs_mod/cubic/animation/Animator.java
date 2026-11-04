@@ -13,10 +13,14 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Animator class
@@ -61,6 +65,11 @@ public class Animator implements IAnimator
     public int jumpingCounter;
 
     private IModelInstance model;
+    private final AnimationBlend<ActionPlayback> primaryBlend = new AnimationBlend<>();
+    private final AnimationBlend<ActionPlayback> itemBlend = new AnimationBlend<>();
+    private final AnimationPoseMixer primaryPoses = new AnimationPoseMixer();
+    private final AnimationPoseMixer itemPoses = new AnimationPoseMixer();
+    private String previewRole;
     private final Map<String, ActionPlayback> extraActions = new HashMap<>();
     private final Map<String, ActionPlayback> configuredActions = new HashMap<>();
     private String activeRole = "idle";
@@ -73,11 +82,15 @@ public class Animator implements IAnimator
     {
         List<String> names = new ArrayList<>(Arrays.asList(
             "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling",
-            "swipe", "jump", "hurt", "land", "shoot", "consume", "base_pre", "base_post"
+            "swipe", "jump", "jump_alt", "hurt", "land", "shoot", "consume", "base_pre", "base_post"
         ));
 
         names.addAll(PlayerActionSelector.EXTRA_ACTIONS);
 
+        for (String name : this.configuredActions.keySet())
+        {
+            if (!names.contains(name)) names.add(name);
+        }
         return names;
     }
 
@@ -110,6 +123,25 @@ public class Animator implements IAnimator
             this.extraActions.put(name, this.configureAction(name, actions, true, 1));
         }
 
+        Set<String> standard = new LinkedHashSet<>(Arrays.asList(
+            "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling", "swipe", "jump", "jump_alt",
+            "hurt", "land", "shoot", "consume", "base_pre", "base_post"));
+        standard.addAll(PlayerActionSelector.EXTRA_ACTIONS);
+        for (String name : new ArrayList<>(this.configuredActions.keySet()))
+        {
+            if (!standard.contains(name) && !actions.actions.containsKey(name))
+            {
+                ActionsConfig disabled = new ActionsConfig();
+                disabled.actions.put(name, new ActionConfig(""));
+                this.configureAction(name, disabled, true, 1);
+                this.configuredActions.remove(name);
+            }
+        }
+        for (String name : actions.actions.keySet())
+        {
+            if (!standard.contains(name)) this.configureAction(name, actions, true, 1);
+        }
+
         if (!fade)
         {
             this.setActiveAction(this.idle);
@@ -117,6 +149,7 @@ public class Animator implements IAnimator
             if (this.idle != null)
             {
                 this.idle.resetFade();
+                this.primaryBlend.transition(this.idle, 0F, false);
             }
         }
     }
@@ -152,6 +185,7 @@ public class Animator implements IAnimator
             {
                 this.active = null;
                 this.lastActive = null;
+                this.primaryBlend.clear();
             }
             else
             {
@@ -160,7 +194,7 @@ public class Animator implements IAnimator
         }
         if (role.equals(this.itemRole))
         {
-            this.itemAction = next;
+            this.setItemAction(next);
         }
         if (previous != null && previous != next)
         {
@@ -208,31 +242,21 @@ public class Animator implements IAnimator
 
         this.controlActions(target);
 
-        if (this.itemAction != null)
-        {
-            this.itemAction.update();
-        }
+        this.tickActions();
+    }
 
-        /* Update primary actions */
-        if (this.basePre != null)
-        {
-            this.basePre.update();
-        }
-
-        if (this.basePost != null)
-        {
-            this.basePost.update();
-        }
-
-        if (this.active != null)
-        {
-            this.active.update();
-        }
-
-        if (this.lastActive != null)
-        {
-            this.lastActive.update();
-        }
+    /** Advances runtime clocks without consulting an entity (also used by preview checks). */
+    public void tickActions()
+    {
+        Set<ActionPlayback> playing = new LinkedHashSet<>(this.primaryBlend.weights(0F).keySet());
+        playing.addAll(this.itemBlend.weights(0F).keySet());
+        if (this.active != null) playing.add(this.active);
+        if (this.itemAction != null) playing.add(this.itemAction);
+        if (this.basePre != null) playing.add(this.basePre);
+        if (this.basePost != null) playing.add(this.basePost);
+        playing.forEach(ActionPlayback::update);
+        this.primaryBlend.update();
+        this.itemBlend.update();
 
         /* Update secondary actions */
         Iterator<ActionPlayback> it = this.actions.iterator();
@@ -258,6 +282,12 @@ public class Animator implements IAnimator
      */
     protected void controlActions(IEntity target)
     {
+        if (this.previewRole != null)
+        {
+            this.setActiveAction(this.configuredActions.get(this.previewRole));
+            this.setItemAction(null);
+            return;
+        }
         Vec3d velocity = target.getVelocity();
         double dx = target.getX() - this.prevX;
         double dz = target.getZ() - this.prevZ;
@@ -376,43 +406,50 @@ public class Animator implements IAnimator
             next = null;
         }
 
-        if (next != this.itemAction)
-        {
-            this.itemAction = next;
-            this.itemRole = next == null ? null : this.getConfiguredRole(next);
-
-            if (next != null)
-            {
-                next.rewind();
-                next.fadeIn();
-            }
-        }
+        this.setItemAction(next);
     }
 
-    /**
-     * Set current active (primary) action 
-     */
+    private void setItemAction(ActionPlayback next)
+    {
+        if (next == this.itemAction) return;
+        ActionPlayback previous = this.itemAction;
+        this.itemAction = next;
+        this.itemRole = next == null ? null : this.getConfiguredRole(next);
+        if (next != null && !this.itemBlend.weights(0F).containsKey(next))
+        {
+            next.rewind();
+            next.syncFrom(previous);
+        }
+        float duration = Math.max(previous == null ? 0F : previous.exitDuration(), next == null ? 0F : next.config.fade);
+        this.itemBlend.transition(next, duration, next == null ? previous.config.smooth : next.config.smooth);
+    }
+
+    /** Select a role for the isolated editor preview; null restores entity control. */
+    public void preview(String role)
+    {
+        this.previewRole = role;
+        if (role != null) this.setActiveAction(this.configuredActions.get(role));
+    }
+
     public void setActiveAction(ActionPlayback action)
     {
-        if (this.active == action || action == null)
-        {
-            return;
-        }
-
-        if (this.active != null && action.priority < this.active.priority)
-        {
-            return;
-        }
-
-        if (this.active != null)
-        {
-            this.lastActive = this.active;
-        }
-
+        if (this.active == action || action == null) return;
+        if (this.active != null && !Objects.equals(this.activeRole, this.getConfiguredRole(action))
+            && !this.active.isLooping() && !this.active.hasFinished()
+            && (!this.active.config.interruptible || action.priority < this.active.priority)) return;
+        ActionPlayback previous = this.active;
+        boolean contributing = this.primaryBlend.weights(0F).containsKey(action);
+        this.lastActive = previous;
         this.active = action;
         this.activeRole = this.getConfiguredRole(action);
-        this.active.rewind();
-        this.active.fadeIn();
+        if (!contributing)
+        {
+            action.rewind();
+            action.syncFrom(previous);
+        }
+        action.fadeIn();
+        float duration = Math.max(action.config.fade, previous == null || previous.config.fadeOut < 0F ? 0F : previous.exitDuration());
+        this.primaryBlend.transition(action, duration, action.config.smooth);
     }
 
     public void addAction(ActionPlayback action)
@@ -432,7 +469,7 @@ public class Animator implements IAnimator
 
         if (this.actions.contains(action))
         {
-            if (rewind)
+            if (rewind && action.config.interruptible)
             {
                 action.rewind();
             }
@@ -456,27 +493,18 @@ public class Animator implements IAnimator
             this.basePre.apply(target, armature.getModel(), transition, 1F, false);
         }
 
-        if (this.lastActive != null && this.active != null && this.active.isFading())
-        {
-            this.lastActive.apply(target, armature.getModel(), transition, 1F, false);
-        }
-
         if (this.active != null)
         {
-            float fade = this.active.isFading() ? this.active.getFadeFactor(transition) : 1F;
-
-            this.active.apply(target, armature.getModel(), transition, fade, false);
+            this.applyBlend(this.primaryBlend, target, armature, transition, false);
         }
 
         if (this.basePost != null)
         {
-            this.basePost.apply(target, armature.getModel(), transition, 1F, false);
+            this.basePost.apply(target, armature.getModel(), transition, 1F, true);
         }
 
-        if (this.itemAction != null)
-        {
-            this.itemAction.apply(target, armature.getModel(), transition, this.itemAction.isFading() ? this.itemAction.getFadeFactor(transition) : 1F, true);
-        }
+        this.applyBlend(this.itemBlend, target, armature, transition, true);
+        this.actions.sort(Comparator.comparingInt(action -> action.priority));
 
         for (ActionPlayback action : this.actions)
         {
@@ -491,11 +519,17 @@ public class Animator implements IAnimator
         }
     }
 
+    private void applyBlend(AnimationBlend<ActionPlayback> blend, IEntity target, IModelInstance armature, float transition, boolean overlay)
+    {
+        AnimationPoseMixer poses = overlay ? this.itemPoses : this.primaryPoses;
+        poses.apply(target, armature.getModel(), blend.weights(transition), transition, overlay);
+    }
+
     @Override
     public void playAnimation(String name)
     {
         Animation animation = this.model.getAnimations().get(name);
 
-        this.addAction(new ActionPlayback(animation, new ActionConfig(), false, -1));
+        if (animation != null) this.addAction(new ActionPlayback(animation, new ActionConfig(), false, -1));
     }
 }

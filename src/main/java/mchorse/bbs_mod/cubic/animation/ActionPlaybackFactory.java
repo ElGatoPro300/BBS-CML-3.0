@@ -22,8 +22,9 @@ public final class ActionPlaybackFactory
         if (previous != null && previous.action == animation)
         {
             previous.configure(config);
+            previous.priority = config.priority < 0 ? priority : config.priority;
             return previous;
         }
-        return new ActionPlayback(animation, config.copy(), looping, priority);
+        return new ActionPlayback(animation, config.copy(), looping, config.priority < 0 ? priority : config.priority);
     }
 }

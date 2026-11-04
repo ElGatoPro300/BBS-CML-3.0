@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.model;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
+import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -26,6 +28,7 @@ import java.util.Map;
 final class UIModelSettingsPreview extends UIFormRenderer
 {
     private final UIGizmoToolbar geometryToolbar = new UIGizmoToolbar();
+    private final PreviewTickClock clock = new PreviewTickClock();
     private ModelSettings settings;
     private UIModelGeometryEditor geometry;
     private ModelInstance source;
@@ -34,6 +37,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
     private boolean firstPerson;
     private boolean offHand;
     private boolean walking;
+    private String animationRole;
     private final Camera orbitCamera = new Camera();
 
     UIModelSettingsPreview()
@@ -68,6 +72,29 @@ final class UIModelSettingsPreview extends UIFormRenderer
     {
         if (this.geometry != null) this.geometry.viewport.released(context);
         return super.subMouseReleased(context);
+    }
+
+    void previewAction(String role)
+    {
+        this.animationRole = role;
+        this.applyPreviewAction();
+    }
+
+    private void applyPreviewAction()
+    {
+        if (this.form == null) return;
+        ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.form);
+        boolean procedural = this.settings != null && this.settings.procedural.get() && this.animationRole == null;
+        if (this.preview != null && this.preview.procedural != procedural)
+        {
+            this.preview.procedural = procedural;
+            renderer.resetAnimator();
+        }
+        renderer.ensureAnimator(0F);
+        if (renderer.getAnimator() instanceof Animator animator)
+        {
+            animator.preview(this.animationRole);
+        }
     }
 
     void setWalking(boolean walking)
@@ -115,11 +142,34 @@ final class UIModelSettingsPreview extends UIFormRenderer
     }
 
     @Override
+    protected void updateLogic(UIContext context)
+    {
+        int ticks = this.clock.advance(System.nanoTime());
+        for (int i = 0; i < ticks; i++)
+        {
+            this.update();
+        }
+    }
+
+    @Override
+    protected float getPreviewTransition(UIContext context)
+    {
+        return this.clock.getTransition();
+    }
+
+    @Override
+    protected float getPreviewTick(UIContext context)
+    {
+        return this.timer + this.clock.getTransition();
+    }
+
+    @Override
     protected void update()
     {
         this.entity.setPosition(this.entity.getX() + (this.walking ? 0.08D : 0D), this.entity.getY(), this.entity.getZ());
         this.entity.update();
         super.update();
+        if (this.form != null) ((ModelFormRenderer) FormUtilsClient.getRenderer(this.form)).tick(this.entity);
     }
 
     @Override
@@ -152,7 +202,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
             return;
         }
         ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.form);
-        renderer.ensureAnimator(context.getTransition());
+        renderer.ensureAnimator(this.getPreviewTransition(context));
         MatrixStack stack = this.stack;
         Map<ModelGroup, Boolean> visibility = new LinkedHashMap<>();
         for (ModelGroup group : this.preview.model.getAllGroups())
@@ -182,6 +232,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
 
     void setSettings(ModelSettings settings)
     {
+        this.clock.reset();
         this.settings = settings;
         this.source = null;
         this.preview = null;
@@ -207,6 +258,10 @@ final class UIModelSettingsPreview extends UIFormRenderer
         ModelInstance current = this.settings == null ? null : BBSModClient.getModels().getModel(this.settings.getId());
         if (current != this.source || this.dirty)
         {
+            if (current != this.source)
+            {
+                this.clock.reset();
+            }
             this.source = current;
             this.dirty = false;
             this.preview = null;
@@ -233,6 +288,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
                     }
                 });
                 this.form = form;
+                this.applyPreviewAction();
             }
         }
         /* Model setup can finish on the render thread after the instance was first published. */

@@ -20,6 +20,16 @@ public class UIFormRenderer extends UIModelRenderer
         return BBSRendering.resolveEntityBlockLight(this.entity, LightmapTextureManager.pack(15, 15));
     }
 
+    protected float getPreviewTransition(UIContext context)
+    {
+        return context.getTransition();
+    }
+
+    protected float getPreviewTick(UIContext context)
+    {
+        return context.getTickTransition();
+    }
+
     @Override
     protected void renderUserModel(UIContext context)
     {
@@ -31,9 +41,9 @@ public class UIFormRenderer extends UIModelRenderer
         int previewLight = this.getPreviewLight();
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.entity, this.stack, previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(FormRenderType.PREVIEW, this.entity, this.stack, previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
             .camera(this.camera)
-            .previewTick(context.getTick() + context.getTransition())
+            .previewTick(this.getPreviewTick(context))
             .modelRenderer();
 
         FormUtilsClient.render(this.form, formContext);
