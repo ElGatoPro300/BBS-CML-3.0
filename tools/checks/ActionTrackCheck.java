@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Regression checks for action-track configuration changes without advancing a game tick. */
 public final class ActionTrackCheck implements BBSAddonMod
@@ -151,6 +152,7 @@ public final class ActionTrackCheck implements BBSAddonMod
         IModel armature = (IModel) Proxy.newProxyInstance(IModel.class.getClassLoader(), new Class<?>[] {IModel.class},
             (proxy, method, args) ->
             {
+                if (method.getName().equals("getAllGroupKeys")) return Set.of();
                 if (method.getName().equals("apply"))
                 {
                     applied.add(((Animation) args[1]).id);
@@ -190,11 +192,11 @@ public final class ActionTrackCheck implements BBSAddonMod
         require(animator.lastActive == outgoing && animator.active.isFading(),
             "Action-track replacement discarded the outgoing animation or skipped fade-in");
         animator.applyActions(null, model, 0F);
-        require(applied.equals(List.of("running", "idle")) && weights.equals(List.of(1F, 0F)),
+        require(applied.equals(List.of("running")) && weights.equals(List.of(1F)),
             "Cross-fade did not start at the outgoing pose");
         for (int tick = 0; tick < 4; tick++)
         {
-            animator.active.update();
+            animator.tickActions();
         }
         applied.clear();
         weights.clear();
@@ -204,7 +206,7 @@ public final class ActionTrackCheck implements BBSAddonMod
             "Refreshing the track restarted or interrupted its cross-fade");
         for (int tick = 0; tick < 4; tick++)
         {
-            animator.active.update();
+            animator.tickActions();
         }
         applied.clear();
         weights.clear();

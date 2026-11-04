@@ -6,10 +6,9 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -21,7 +20,7 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.FloatBuffer;
+import java.nio.ByteBuffer;
 
 /**
  * Screenshot recorder
@@ -57,49 +56,86 @@ public class ScreenshotRecorder
      */
     public void takeScreenshot(File output, int texture, int width, int height)
     {
-        FloatBuffer pixelData = BufferUtils.createFloatBuffer(width * height * 4);
-
-        GlStateManager._bindTexture(texture);
-        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_FLOAT, pixelData);
-        pixelData.rewind();
-
-        this.saveScreenshot(pixelData, output, width, height);
+        this.saveScreenshot(this.readPixels(texture, width, height), output, width, height);
     }
 
-    /**
-     * Take a screenshot from the screen and save it to designated file
-     */
+    /** Take a screenshot from the current read framebuffer. */
     public void takeScreenshot(File output, int width, int height)
     {
-        FloatBuffer pixelData = BufferUtils.createFloatBuffer(width * height * 4);
-
-        GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_FLOAT, pixelData);
-        pixelData.rewind();
-
-        this.saveScreenshot(pixelData, output, width, height);
+        this.saveScreenshot(this.readPixels(-1, width, height), output, width, height);
     }
 
-    private void saveScreenshot(FloatBuffer pixelData, File output, int width, int height)
+    private ByteBuffer readPixels(int texture, int width, int height)
     {
-        /* Pixel data must be converted first from floats to 32 bit hex */
-        int[] pixels = new int[width * height];
+        if (width < 1 || height < 1)
+        {
+            throw new IllegalArgumentException("Screenshot dimensions must be positive");
+        }
 
+        ByteBuffer pixels = BufferUtils.createByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 4));
+        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int packBuffer = GL11.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
+        int[] parameters = {GL11.GL_PACK_ALIGNMENT, GL11.GL_PACK_ROW_LENGTH, GL11.GL_PACK_SKIP_PIXELS, GL11.GL_PACK_SKIP_ROWS};
+        int[] saved = new int[parameters.length];
+        for (int i = 0; i < parameters.length; i++)
+        {
+            saved[i] = GL11.glGetInteger(parameters[i]);
+        }
+
+        try
+        {
+            if (texture != -1)
+            {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+                if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != width
+                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != height)
+                {
+                    throw new IllegalArgumentException("Screenshot dimensions do not match the source texture");
+                }
+            }
+
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
+            if (texture == -1)
+            {
+                GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+            }
+            else
+            {
+                GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+            }
+            return pixels;
+        }
+        finally
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, binding);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
+            for (int i = 0; i < parameters.length; i++)
+            {
+                GL11.glPixelStorei(parameters[i], saved[i]);
+            }
+        }
+    }
+
+    private void saveScreenshot(ByteBuffer pixelData, File output, int width, int height)
+    {
+        int[] pixels = new int[width * height];
         for (int y = 0; y < height; ++y)
         {
             for (int x = 0; x < width; ++x)
             {
-                float r = pixelData.get() * 255;
-                float g = pixelData.get() * 255;
-                float b = pixelData.get() * 255;
-                float a = pixelData.get() * 255;
-                int i = ((height - 1) - y) * width + x;
-
-                pixels[i] = ((int) a << 24) + ((int) r << 16) + ((int) g << 8) + (int) b;
+                int r = pixelData.get() & 255;
+                int g = pixelData.get() & 255;
+                int b = pixelData.get() & 255;
+                int a = pixelData.get() & 255;
+                pixels[(height - 1 - y) * width + x] = a << 24 | r << 16 | g << 8 | b;
             }
         }
 
         ScreenshotRunner runner = new ScreenshotRunner(width, height, pixels, output);
-
         new Thread(runner).start();
     }
 

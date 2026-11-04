@@ -30,7 +30,7 @@ final class ModelSettingsDock implements DockLayoutHost
 
     private String layout()
     {
-        return this.panel.geometryMode ? "model.geometry.tabs.v2" : "model.settings.tabs";
+        return this.panel.geometryMode ? "model.geometry.tabs.v3" : "model.settings.tabs.v2";
     }
 
     private EditorLayoutNode defaults()
@@ -39,10 +39,10 @@ final class ModelSettingsDock implements DockLayoutHost
         {
             return new EditorLayoutNode.SplitterNode(false, 0.22F, new EditorLayoutNode.PanelNode("uv"),
                 new EditorLayoutNode.SplitterNode(false, 0.60F, new EditorLayoutNode.PanelNode("preview"),
-                    new EditorLayoutNode.SplitterNode(true, 0.5F, new EditorLayoutNode.StackNode(List.of("general", "equipment", "properties"), "properties"), new EditorLayoutNode.PanelNode("hierarchy"))));
+                    new EditorLayoutNode.SplitterNode(true, 0.5F, new EditorLayoutNode.StackNode(List.of("general", "equipment", "animations", "properties"), "properties"), new EditorLayoutNode.PanelNode("hierarchy"))));
         }
         return new EditorLayoutNode.SplitterNode(false, 0.68F, new EditorLayoutNode.PanelNode("preview"),
-            new EditorLayoutNode.StackNode(List.of("general", "equipment", "properties"), "general"));
+            new EditorLayoutNode.StackNode(List.of("general", "equipment", "animations", "properties"), "general"));
     }
 
     @Override
@@ -138,6 +138,7 @@ final class ModelSettingsDock implements DockLayoutHost
             case "properties" -> UIKeys.UI_CREATOR_GEOMETRY;
             case "general" -> UIKeys.MODELS_GENERAL;
             case "equipment" -> UIKeys.MODEL_BLOCKS_EQUIPMENT;
+            case "animations" -> UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS;
             default -> UIKeys.FILM_WORKSPACE_PREVIEW;
         };
     }
@@ -181,7 +182,7 @@ final class ModelSettingsDock implements DockLayoutHost
     public void onDockPanelActivated(String panelId)
     {
         boolean geometry = "properties".equals(panelId);
-        if (geometry || "general".equals(panelId) || "equipment".equals(panelId))
+        if (geometry || "general".equals(panelId) || "equipment".equals(panelId) || "animations".equals(panelId))
         {
             if (geometry != this.panel.geometryMode)
             {

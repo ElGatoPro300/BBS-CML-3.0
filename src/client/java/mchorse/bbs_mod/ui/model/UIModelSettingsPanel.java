@@ -39,6 +39,7 @@ import java.util.Set;
 public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettings> implements DashboardWindowActions
 {
     final UIModelSettingsPreview preview = new UIModelSettingsPreview();
+    private final UIModelAnimations animations = new UIModelAnimations(this);
     final UIElement dockArea = new UIElement();
     final UIModelGeometryEditor geometry = new UIModelGeometryEditor(this);
     boolean geometryMode;
@@ -95,6 +96,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         UIElement generalPanel = new UIHomePropertiesPanel(this.general);
         UIElement equipmentPanel = new UIHomePropertiesPanel(this.equipment);
         this.settingsPanels.put("general", generalPanel);
+        this.settingsPanels.put("animations", new UIHomePropertiesPanel(this.animations.view));
         this.settingsPanels.put("equipment", equipmentPanel);
         this.settingsPanels.put("properties", new UIHomePropertiesPanel(this.geometry.properties));
         this.geometryPanels.putAll(this.settingsPanels);
@@ -273,6 +275,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     {
         this.generalFields.fill(this.data);
         this.equipmentFields.fill(this.data);
+        this.animations.fill(this.data);
         this.preview.dirty();
     }
 
@@ -379,6 +382,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     public void render(UIContext context)
     {
+        this.animations.refresh(this.data);
         this.homeBackground.render(context, this.area);
         super.render(context);
     }
