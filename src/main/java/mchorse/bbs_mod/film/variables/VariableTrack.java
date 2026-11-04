@@ -2,32 +2,46 @@ package mchorse.bbs_mod.film.variables;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.Random;
 
 /**
- * One float track of the variables timeline: the stable name formulas read it by
+ * One track of the variables timeline: the stable name formulas read it by
  * ({@code bbs.local.<name>} or {@code bbs.global.<name>}, depending on the store that
- * owns it), an optional display label, the colour of the track and its keyframes.
- * The float type of the timeline is kept in a double channel, as the curves of
- * the Curve clip. Zero-UI.
+ * owns it), an optional display label, the colour of the track, its value
+ * {@link VariableKind kind} and its keyframes.
+ *
+ * <p>A float track keeps its keys in a double channel, as the curves of the Curve clip; an
+ * int track keeps them in an integer channel. A track has both channels but only the one of
+ * its kind is used and saved, so a track saved before the kinds existed (no {@code kind}
+ * key) is a float track and saves exactly as it did. The kind is chosen when the track is
+ * created and does not change. Zero-UI.</p>
  */
 public class VariableTrack extends ValueGroup
 {
     public static final int DEFAULT_COLOR = 0x7CCAC7;
 
     private static final String KEYFRAMES = "keyframes";
+    private static final String INT_KEYFRAMES = "int_keyframes";
+    private static final String KIND = "kind";
 
     public final ValueString name = new ValueString("name", "");
     public final ValueString label = new ValueString("label", "");
     public final ValueInt color = new ValueInt("color", DEFAULT_COLOR).color();
+    /** The kind of the track ({@link VariableKind#id}); written only for an int track. */
+    public final ValueString kind = new ValueString(KIND, VariableKind.FLOAT.id);
+    /** The keys of a float track. */
     public final KeyframeChannel<Double> keyframes = new KeyframeChannel<>(KEYFRAMES, KeyframeFactories.DOUBLE);
+    /** The keys of an int track. */
+    public final KeyframeChannel<Integer> intKeyframes = new KeyframeChannel<>(INT_KEYFRAMES, KeyframeFactories.INTEGER);
 
     /**
      * A random RGB colour for a new track: any hue, saturated and bright enough
@@ -42,9 +56,9 @@ public class VariableTrack extends ValueGroup
         return Colors.HSVtoRGB(hue, saturation, value).getRGBColor() & Colors.RGB;
     }
 
-    private static boolean isFloatChannel(BaseType channel)
+    private static boolean isChannelOf(BaseType channel, IKeyframeFactory<?> factory)
     {
-        return channel.isMap() && KeyframeFactories.FACTORIES.get(channel.asMap().getString("type")) == KeyframeFactories.DOUBLE;
+        return channel.isMap() && KeyframeFactories.FACTORIES.get(channel.asMap().getString("type")) == factory;
     }
 
     public VariableTrack(String id)
@@ -54,7 +68,9 @@ public class VariableTrack extends ValueGroup
         this.add(this.name);
         this.add(this.label);
         this.add(this.color);
+        this.add(this.kind);
         this.add(this.keyframes);
+        this.add(this.intKeyframes);
     }
 
     public String getName()
@@ -70,16 +86,80 @@ public class VariableTrack extends ValueGroup
         return label.isEmpty() ? this.getName() : label;
     }
 
+    /** The kind of the track: float unless it was created as an int track. */
+    public VariableKind getKind()
+    {
+        return VariableKind.INT.id.equals(this.kind.get()) ? VariableKind.INT : VariableKind.FLOAT;
+    }
+
+    public boolean isInt()
+    {
+        return this.getKind() == VariableKind.INT;
+    }
+
+    /** The keys of the track, whatever its kind: the double channel of a float track, the integer channel of an int one. */
+    public KeyframeChannel<? extends Number> getChannel()
+    {
+        return this.isInt() ? this.intKeyframes : this.keyframes;
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        /* Sparse: a float track writes what it wrote before the kinds existed; an int track writes its kind and its own channel */
+        if (value == this.kind || value == this.intKeyframes)
+        {
+            return this.isInt() && super.canPersist(value);
+        }
+
+        if (value == this.keyframes)
+        {
+            return !this.isInt() && super.canPersist(value);
+        }
+
+        return super.canPersist(value);
+    }
+
     @Override
     public void fromData(BaseType data)
     {
-        /* Only float tracks exist: keys of another (or an unknown) value type are not read */
-        if (data.isMap() && data.asMap().has(KEYFRAMES) && !isFloatChannel(data.asMap().get(KEYFRAMES)))
+        if (data.isMap())
         {
             MapType map = (MapType) data.asMap().copy();
+            VariableKind kind = map.has(KIND) ? VariableKind.of(map.getString(KIND)) : VariableKind.FLOAT;
 
-            map.remove(KEYFRAMES);
+            if (kind == null)
+            {
+                /* A kind of a later version: an empty float track, nothing of its keys is read */
+                map.remove(KIND);
+                map.remove(KEYFRAMES);
+                map.remove(INT_KEYFRAMES);
+            }
+            else if (kind == VariableKind.INT)
+            {
+                map.remove(KEYFRAMES);
+
+                if (map.has(INT_KEYFRAMES) && !isChannelOf(map.get(INT_KEYFRAMES), KeyframeFactories.INTEGER))
+                {
+                    map.remove(INT_KEYFRAMES);
+                }
+            }
+            else
+            {
+                map.remove(KIND);
+                map.remove(INT_KEYFRAMES);
+
+                /* Only keys of the track's own value type are read: keys of another (or an unknown) one are not */
+                if (map.has(KEYFRAMES) && !isChannelOf(map.get(KEYFRAMES), KeyframeFactories.DOUBLE))
+                {
+                    map.remove(KEYFRAMES);
+                }
+            }
+
             this.keyframes.removeAll(false);
+            this.intKeyframes.removeAll(false);
+            /* A track that is reloaded without a kind is a float track again */
+            this.kind.set(kind == VariableKind.INT ? VariableKind.INT.id : VariableKind.FLOAT.id);
 
             data = map;
         }

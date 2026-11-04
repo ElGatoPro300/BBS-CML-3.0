@@ -69,17 +69,31 @@ public class VariableTracks extends ValueList<VariableTrack>
     /** The names of the tracks that formulas can read, in order, each once. */
     public List<String> validNames()
     {
+        List<String> names = new ArrayList<>();
+
+        for (VariableTrack track : this.validTracks())
+        {
+            names.add(track.getName());
+        }
+
+        return names;
+    }
+
+    /** The tracks that formulas can read, in order: those with a valid name, the first one of each name. */
+    public List<VariableTrack> validTracks()
+    {
         Set<String> names = new LinkedHashSet<>();
+        List<VariableTrack> tracks = new ArrayList<>();
 
         for (VariableTrack track : this.list)
         {
-            if (VariableTrackNames.check(track.getName(), null) == VariableTrackNames.Result.OK)
+            if (VariableTrackNames.check(track.getName(), null) == VariableTrackNames.Result.OK && names.add(track.getName()))
             {
-                names.add(track.getName());
+                tracks.add(track);
             }
         }
 
-        return new ArrayList<>(names);
+        return tracks;
     }
 
     /**
@@ -100,14 +114,26 @@ public class VariableTracks extends ValueList<VariableTrack>
         return VariableTrackNames.check(name, others);
     }
 
-    /** Adds a track with a random colour; {@code null} when the name is not valid or taken. */
+    /** Adds a float track with a random colour; {@code null} when the name is not valid or taken. */
     public VariableTrack addTrack(String name)
     {
-        return this.addTrack(name, VariableTrack.randomColor(ThreadLocalRandom.current()));
+        return this.addTrack(name, VariableKind.FLOAT);
     }
 
-    /** Adds a track at the end; {@code null} when the name is not valid or taken. */
+    /** Adds a track of a kind with a random colour; {@code null} when the name is not valid or taken. */
+    public VariableTrack addTrack(String name, VariableKind kind)
+    {
+        return this.addTrack(name, VariableTrack.randomColor(ThreadLocalRandom.current()), kind);
+    }
+
+    /** Adds a float track at the end; {@code null} when the name is not valid or taken. */
     public VariableTrack addTrack(String name, int color)
+    {
+        return this.addTrack(name, color, VariableKind.FLOAT);
+    }
+
+    /** Adds a track of a kind at the end; {@code null} when the name is not valid or taken. */
+    public VariableTrack addTrack(String name, int color, VariableKind kind)
     {
         if (this.check(name, null) != VariableTrackNames.Result.OK)
         {
@@ -118,6 +144,7 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         track.name.set(name);
         track.color.set(color);
+        track.kind.set(kind == VariableKind.INT ? VariableKind.INT.id : VariableKind.FLOAT.id);
 
         this.preNotify();
         this.add(track);

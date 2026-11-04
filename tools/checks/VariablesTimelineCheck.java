@@ -2,6 +2,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.variables.VariableCatalog;
+import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTrackNames;
@@ -16,9 +17,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Checks (VT1) the domain of the variables timeline: names (valid, invalid, duplicated, rename), the random colour of a
+ * Checks (VT1, VT1b) the domain of the variables timeline: names (valid, invalid, duplicated, rename), the random colour of a
  * new track, the save and load of global tracks on the film and local tracks on a replay, sparse data (no key while
- * there are no tracks, old films without the key), tracks of an unknown value type and the catalog of formula names.
+ * there are no tracks, old films without the key), tracks of an unknown value type, the catalog of formula names and the two kinds of track (float and int).
  * Nothing here needs the client; the film and the replay are stood in for by owners wired as they are.
  */
 public class VariablesTimelineCheck
@@ -343,6 +344,129 @@ public class VariablesTimelineCheck
         check("bbs.global.speed".equals(VariableScope.GLOBAL.formulaName("speed")), "a track name gives its formula name");
     }
 
+    private static void checkKinds()
+    {
+        FilmOwner film = new FilmOwner();
+        VariableTrack steps = film.globalVariables.addTrack("steps", 0x112233, VariableKind.INT);
+        VariableTrack level = film.globalVariables.addTrack("level", 0x445566);
+
+        check(steps != null && steps.getKind() == VariableKind.INT && steps.isInt(), "an int track is created with its kind");
+        check(level != null && level.getKind() == VariableKind.FLOAT && !level.isInt(), "a track created without a kind is a float track");
+        check(film.globalVariables.addTrack("steps", VariableKind.INT) == null, "the names are shared by both kinds: a taken name is refused");
+        check(steps.intKeyframes.getFactory() == KeyframeFactories.INTEGER && steps.getChannel() == steps.intKeyframes, "an int track keeps its keys in an integer channel");
+        check(level.getChannel() == level.keyframes && level.keyframes.getFactory() == KeyframeFactories.DOUBLE, "a float track keeps its keys in a double channel");
+
+        steps.intKeyframes.insert(0F, 2);
+        steps.intKeyframes.insert(30F, 9);
+        level.keyframes.insert(0F, 0.5D);
+
+        MapType data = film.toData().asMap();
+        ListType tracks = data.getList("global_variables");
+        MapType savedSteps = tracks.get(0).asMap();
+        MapType savedLevel = tracks.get(1).asMap();
+
+        check("int".equals(savedSteps.getString("kind")) && savedSteps.has("int_keyframes") && !savedSteps.has("keyframes"), "an int track writes its kind and its own channel only");
+        check(!savedLevel.has("kind") && !savedLevel.has("int_keyframes") && savedLevel.has("keyframes"), "a float track writes what it wrote before the kinds (no kind, no int channel)");
+
+        FilmOwner restored = new FilmOwner();
+
+        restored.fromData(data);
+
+        VariableTrack restoredSteps = restored.globalVariables.find("steps");
+        VariableTrack restoredLevel = restored.globalVariables.find("level");
+
+        check(restoredSteps != null && restoredSteps.isInt() && restoredSteps.intKeyframes.toData().equals(steps.intKeyframes.toData()), "an int track loads with its kind and its keys");
+        check(restoredLevel != null && !restoredLevel.isInt() && restoredLevel.keyframes.toData().equals(level.keyframes.toData()), "a float track loads as a float track");
+        check(restored.toData().equals(data), "a film with both kinds saves again as it was loaded");
+
+        /* A track saved by VT1 (no kind key at all) is a float track and saves as it did */
+        MapType old = new MapType();
+        MapType oldChannel = new MapType();
+        ListType oldKeys = new ListType();
+
+        oldChannel.putString("type", "double");
+        oldChannel.put("keyframes", oldKeys);
+        old.putString("name", "legacy");
+        old.putInt("color", 0xABCDEF);
+        old.put("keyframes", oldChannel);
+
+        ListType legacyList = new ListType();
+
+        legacyList.add(old);
+
+        VariableTracks legacy = new VariableTracks("legacy");
+
+        legacy.fromData(legacyList);
+
+        VariableTrack legacyTrack = legacy.find("legacy");
+
+        check(legacyTrack != null && legacyTrack.getKind() == VariableKind.FLOAT && legacyTrack.keyframes.getFactory() == KeyframeFactories.DOUBLE, "a track without a kind loads as a float track");
+        MapType resaved = ((ListType) legacy.toData()).get(0).asMap();
+
+        check(!resaved.has("kind") && !resaved.has("int_keyframes") && resaved.has("keyframes") && resaved.getInt("color") == 0xABCDEF, "a track saved before the kinds saves with no kind and its double channel");
+
+        /* Reloading a float track over an int one leaves a float track */
+        steps.fromData(old);
+
+        check(!steps.isInt() && steps.intKeyframes.isEmpty(), "a track reloaded without a kind is a float track again");
+
+        /* Foreign data: a kind of a later version, and keys of the wrong type in the channel of the kind */
+        MapType future = new MapType();
+
+        future.putString("name", "later");
+        future.putString("kind", "bool");
+        future.put("keyframes", oldChannel);
+
+        MapType wrong = new MapType();
+
+        wrong.putString("name", "wrong");
+        wrong.putString("kind", "int");
+        wrong.put("int_keyframes", oldChannel);
+
+        ListType foreign = new ListType();
+
+        foreign.add(future);
+        foreign.add(wrong);
+
+        VariableTracks others = new VariableTracks("others");
+
+        others.fromData(foreign);
+
+        check(others.find("later") != null && others.find("later").getKind() == VariableKind.FLOAT && others.find("later").keyframes.isEmpty(), "a kind of a later version loads as an empty float track");
+        check(others.find("wrong") != null && others.find("wrong").isInt() && others.find("wrong").intKeyframes.isEmpty(), "an int track with keys of another type loads empty and stays an int track");
+        check(VariableKind.of("int") == VariableKind.INT && VariableKind.of("float") == VariableKind.FLOAT && VariableKind.of("bool") == null, "the ids of the kinds");
+
+        /* The catalog tells the kind of each variable */
+        VariableTracks locals = new VariableTracks("locals");
+        VariableTracks globals = new VariableTracks("globals");
+
+        locals.addTrack("count", VariableKind.INT);
+        globals.addTrack("wave", VariableKind.FLOAT);
+        globals.addTrack("tier", VariableKind.INT);
+
+        List<VariableCatalog.Entry> entries = VariableCatalog.entries(locals, globals);
+
+        check(entries.equals(List.of(
+            new VariableCatalog.Entry("bbs.local.count", VariableKind.INT),
+            new VariableCatalog.Entry("bbs.global.wave", VariableKind.FLOAT),
+            new VariableCatalog.Entry("bbs.global.tier", VariableKind.INT)
+        )), "the catalog lists each variable with its kind");
+        check(VariableCatalog.formulaNames(locals, globals).equals(List.of("bbs.local.count", "bbs.global.wave", "bbs.global.tier")), "the names of the catalog do not change with the kinds");
+        check(globals.validTracks().size() == 2 && globals.validTracks().get(1).isInt(), "the readable tracks keep their kind");
+
+        /* A copy of a replay copies int tracks too */
+        ReplayOwner source = film.addReplay();
+        VariableTrack local = source.localVariables.addTrack("beat", 0x010203, VariableKind.INT);
+
+        local.intKeyframes.insert(4F, 7);
+
+        ReplayOwner copy = new ReplayOwner("copy");
+
+        copy.copy(source);
+
+        check(copy.localVariables.find("beat") != null && copy.localVariables.find("beat").isInt() && copy.localVariables.find("beat").intKeyframes.toData().equals(local.intKeyframes.toData()), "copying a replay copies its int tracks");
+    }
+
     public static void main(String[] args)
     {
         KeyframeFactories.setup();
@@ -353,6 +477,7 @@ public class VariablesTimelineCheck
         checkSparse();
         checkForeignData();
         checkCatalog();
+        checkKinds();
 
         System.out.println(failures == 0 ? "VariablesTimelineCheck ok" : "VariablesTimelineCheck FAILED (" + failures + ")");
 

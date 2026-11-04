@@ -26,22 +26,40 @@ public final class VariableCatalog
     {
         List<String> names = new ArrayList<>();
 
-        addNames(names, VariableScope.LOCAL, locals);
-        addNames(names, VariableScope.GLOBAL, globals);
+        for (Entry entry : entries(locals, globals))
+        {
+            names.add(entry.formulaName());
+        }
 
         return names;
     }
 
-    private static void addNames(List<String> names, VariableScope scope, VariableTracks tracks)
+    /** One variable a formula can read: its formula name and the kind of its track. */
+    public record Entry(String formulaName, VariableKind kind)
+    {
+    }
+
+    /** The same variables as {@link #formulaNames}, each with its kind (a float or an int track). */
+    public static List<Entry> entries(VariableTracks locals, VariableTracks globals)
+    {
+        List<Entry> entries = new ArrayList<>();
+
+        addEntries(entries, VariableScope.LOCAL, locals);
+        addEntries(entries, VariableScope.GLOBAL, globals);
+
+        return entries;
+    }
+
+    private static void addEntries(List<Entry> entries, VariableScope scope, VariableTracks tracks)
     {
         if (tracks == null)
         {
             return;
         }
 
-        for (String name : tracks.validNames())
+        for (VariableTrack track : tracks.validTracks())
         {
-            names.add(scope.formulaName(name));
+            entries.add(new Entry(scope.formulaName(track.getName()), track.getKind()));
         }
     }
 }
