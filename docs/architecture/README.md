@@ -35,13 +35,14 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [shell-hygiene-plan.md](shell-hygiene-plan.md) | **Closed:** dock unify + gizmo peels (5 commits; see `shared-dock.md`) |
 | [particle-modifiers-blueprint.md](particle-modifiers-blueprint.md) | Modifiers on the Particle form: Step (held list), colour on the CPU, mask by particle centre, glow, glint, picker gate, blend restored from 2.2; phases P0–P9 (P5b added); **all phases implemented and compiled, in-game verification pending (checklist in section 19)** |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
-| [variables-timeline-blueprint.md](variables-timeline-blueprint.md) | Film / replay / animation-state **Variables timeline** (`bbs.local.*` / `bbs.global.*` float tracks, formulas, dock panel, state editor); phases VT0–VT8 (+ VT1b, VT3f); **signed off; amended for float+int and modifier field expressions; VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅; next VT5** |
+| [variables-timeline-blueprint.md](variables-timeline-blueprint.md) | Film / replay / animation-state **Variables timeline** (`bbs.local.*` / `bbs.global.*` float tracks, formulas, dock panel, state editor); phases VT0–VT8 (+ VT1b, VT3f); **signed off; amended for float+int and modifier field expressions; VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅; next VT6** (extra phase VT4b planned: reorder tracks, red unknown variables) |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Operator guide: Replay / Properties scope (bindings, pickers, companions) |
 | [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) | Operator / author guide: Clip modifiers workspace + `CLIP` scope (**Landed** C0–C5) |
 | [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md) | Operator guide: Shake **Phase** (Form / Limb / Replay extras) |
 | [how-to-modifier-array.md](how-to-modifier-array.md) | Operator guide for the Array modifier: the step (relative, constant, object offset), fit type, delay, scope, worked examples and limits |
 | [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) | Operator / author guide: Trail, Variables, rules, exposed variables and the "?" catalog |
+| [how-to-variables-timeline.md](how-to-variables-timeline.md) | Operator guide: Variables timeline (`bbs.local.*` / `bbs.global.*`), the Variables panel, field expressions in trackpads, rules and camera Math, examples |
 | [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md) | Operator guide: Limb scope (form-tree selector, target ids, playback order) |
 | [how-to-agy-terminal-phases.md](how-to-agy-terminal-phases.md) | Terminal-primary `agy` / Gemini for one low-reasoning plan phase (rest Cursor Auto) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |

@@ -1,6 +1,6 @@
 # Variables timeline — blueprint
 
-> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅.**
+> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅.**
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (Variables Timeline, Formula Parser Profiles, animation-state notes), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (§2 three variable levels, D11 formula engine, D18 publish-to-timeline deferred), [array-modifier-blueprint.md](array-modifier-blueprint.md) (phase format), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (`var.*` is not this feature).
 
 ---
@@ -142,7 +142,8 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | **VT3f** ✅ | **Very high** | **Modifier field expressions:** persist expression map; resolve in `ModifierParamResolver`; opt-in trackpad/slider mode on modifiers timeline (keep text, parse `16 + bbs.global.…`, **drag last literal**); strings for notices; no Variables panel required if tracks exist in data. | Domain check for last-literal rewrite + expression resolve; compile client; in-game: type expression, scrub film, drag trackpad. |
 | **VT3** ✅ | **High** | Wire Modifier Math + Variables rules + camera Math (**globals only** on camera); missing → 0 + warn; API ready for future Math modifier. (May share lookup work already done for VT3f.) | Isolated formula / rules check. |
 | **VT4** ✅ | **Very high** | Film dock Variables panel; Local/Global; CRUD + **kind**; track color; keyframe editor; rename warning (include field expressions); layout / undo; **UI strings ×22**. | Compile; in-game panel checklist. |
-| **VT5** | **Low** | How-to guide (include field-expression examples); leftover parity; README. | `organize_lang.py --parity`. |
+| **VT5** ✅ | **Low** | How-to guide (include field-expression examples); leftover parity; README. | `organize_lang.py --parity`. |
+| **VT4b** | **Medium** | *Requested after VT4, not started.* (1) **Reorder tracks** in the Variables panel like the Modifiers timeline (`VariableTracks.moveTrack` in the domain, drag in the label column, undo; the ids of the list are positional, so a move must keep them consistent). (2) **Red unknown variables** in formula editors and in trackpad / slider expressions: mark `bbs.local.*` / `bbs.global.*` names with no track in the bound stores (`VariableCatalog`), and show `getExpressionIssues()` / `Trace.missing()` where the warnings belong; new strings x22. | Domain check for `moveTrack`; compile; in-game. |
 | **VT6** | **High** | `AnimationState` local store; state-time evaluation; `bbs.local.*` = state; `bbs.global.*` only with film. | Isolated state check. |
 | **VT7** | **High** | State editor Variables section (locals only); reuse VT4 widgets; field expressions when state host is active. | Compile; in-game. |
 | **VT8** | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green. |
@@ -334,3 +335,9 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - **Not done on purpose:** the red mark of unknown tracks inside the formula editors and the warning display of `getExpressionIssues()` / `Trace.missing()` (the data is there; showing it needs a place in the Variables-modifier and trackpad chrome), reordering tracks (`moveTrack`), editing the display `label`, animation states (VT6/VT7).
 - **Check:** `check_variables_formulas` gains the reference scan (whole-name counting, locals and globals apart, the maps' expression texts); everything else is unchanged and passes; `compileClientJava` compiles; imports organized; languages checked with a script (19 keys in each file, same placeholders, no English copies, formula ids kept). **The panel itself is compile-verified only** (`Film` and the UI cannot run outside the game).
 - **In game (pending):** film → Panels menu → Variables (with Modifiers enabled); add a global float and an integer variable; drag keys, scrub the film; right-click a track → rename (see the reference count), color, copy name, remove; switch to Local with and without a replay selected; type `16 + bbs.global.<name>` in a modifier trackpad and watch the value follow the keys; undo / redo each step; hide and show the panel; reload the film.
+
+### VT5 implementation notes ✅
+
+- **Docs only, no code.** New operator guide [how-to-variables-timeline.md](how-to-variables-timeline.md): the two kinds and what each host reads, the panel, field expressions (with the drag table, including the sum / subtraction added to an expression with no number), rules and camera Math, what happens when a name is missing, four worked examples. Linked from the README.
+- **Parity:** VT4 already shipped its 19 keys in the 22 languages; VT5 adds no strings, and `organize_lang.py --parity` reports no key of this series. The older mismatches (keys the non-English files never had) are unrelated.
+- **Extra phase VT4b** (reorder tracks; red unknown variables in formula editors and trackpad / slider expressions) is registered in the phase table, not started.
