@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -41,6 +44,8 @@ public class Film extends ValueGroup
     public final ModifierKeyframeMaps clipModifierKeyframes = new ModifierKeyframeMaps(
         ModifiersConstants.CLIP_KEYFRAMES_ID
     );
+    /** Global tracks of the variables timeline ({@code bbs.global.*}); written only when there are tracks. */
+    public final VariableTracks globalVariables = new VariableTracks("global_variables");
 
     public final Inventory inventory = new Inventory("inventory");
     public final ValueFloat hp = new ValueFloat("hp", 20F);
@@ -74,6 +79,7 @@ public class Film extends ValueGroup
         this.add(this.replayCategoryNames);
         this.add(this.clipModifiers);
         this.add(this.clipModifierKeyframes);
+        this.add(this.globalVariables);
 
         this.add(this.inventory);
         this.add(this.hp);
@@ -87,6 +93,20 @@ public class Film extends ValueGroup
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
         this.add(this.contributors);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        this.globalVariables.clearIfAbsent(data);
+
+        super.fromData(data);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return VariableTracks.persists(value) && super.canPersist(value);
     }
 
     public void addWork(String uuid, String name, long ticks)

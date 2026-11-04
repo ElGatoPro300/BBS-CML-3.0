@@ -35,7 +35,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [shell-hygiene-plan.md](shell-hygiene-plan.md) | **Closed:** dock unify + gizmo peels (5 commits; see `shared-dock.md`) |
 | [particle-modifiers-blueprint.md](particle-modifiers-blueprint.md) | Modifiers on the Particle form: Step (held list), colour on the CPU, mask by particle centre, glow, glint, picker gate, blend restored from 2.2; phases P0–P9 (P5b added); **all phases implemented and compiled, in-game verification pending (checklist in section 19)** |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
-| [variables-timeline-blueprint.md](variables-timeline-blueprint.md) | Film / replay / animation-state **Variables timeline** (`bbs.local.*` / `bbs.global.*` float tracks, formulas, dock panel, state editor); phases VT0–VT8; **VT0 ✅ blueprint, awaiting sign-off before VT1** |
+| [variables-timeline-blueprint.md](variables-timeline-blueprint.md) | Film / replay / animation-state **Variables timeline** (`bbs.local.*` / `bbs.global.*` float tracks, formulas, dock panel, state editor); phases VT0–VT8; **signed off; VT0 ✅ (blueprint), VT1 ✅ (domain and storage)** |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Operator guide: Replay / Properties scope (bindings, pickers, companions) |
 | [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) | Operator / author guide: Clip modifiers workspace + `CLIP` scope (**Landed** C0–C5) |

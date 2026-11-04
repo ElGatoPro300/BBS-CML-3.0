@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ColorMigration;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -53,6 +55,8 @@ public class Replay extends ValueGroup
     public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
     /** Film-only modifier slots (timeline Add); does not grow {@link Form#modifiers}. */
     public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+    /** Local tracks of the variables timeline ({@code bbs.local.*} of this replay); written only when there are tracks. */
+    public final VariableTracks localVariables = new VariableTracks("local_variables");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
 
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
@@ -86,11 +90,19 @@ public class Replay extends ValueGroup
     @Override
     public void fromData(BaseType data)
     {
+        this.localVariables.clearIfAbsent(data);
+
         super.fromData(data);
 
         /* Old tracks of properties that became modifiers */
         OutlineMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
         ColorMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return VariableTracks.persists(value) && super.canPersist(value);
     }
 
     public Replay(String id)
@@ -104,6 +116,7 @@ public class Replay extends ValueGroup
         this.add(this.properties);
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
+        this.add(this.localVariables);
         this.add(this.actions);
 
         this.add(this.enabled);
