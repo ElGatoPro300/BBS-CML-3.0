@@ -12,6 +12,7 @@ public class Animations implements IMapSerializable
 {
     public MolangParser parser;
     public Map<String, Animation> animations = new HashMap<>();
+    public final Map<String, String> aliases = new HashMap<>();
 
     public Animations(MolangParser parser)
     {
@@ -30,7 +31,7 @@ public class Animations implements IMapSerializable
 
     public Animation get(String id)
     {
-        return this.animations.get(id);
+        return this.animations.get(this.aliases.getOrDefault(id, id));
     }
 
     @Override

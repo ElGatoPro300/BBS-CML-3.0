@@ -87,13 +87,17 @@ def convert(animation, available):
             CHANNELS[key]: channel(value)
             for key, value in transform.items() if key in CHANNELS
         }
+        if "relative_to" in transform:
+            groups[destination]["relative_to"] = transform["relative_to"]
         for frames in groups[destination].values():
+            if isinstance(frames, dict):
+                continue
             for frame in frames:
                 frame[2:] = [adapt_expression(value) for value in frame[2:]]
     length = animation.get("animation_length", 0)
     if not isinstance(length, (int, float)):
         length = 0
-    last = max((frame[0] for group in groups.values() for frames in group.values() for frame in frames), default=0)
+    last = max((frame[0] for group in groups.values() for frames in group.values() if isinstance(frames, list) for frame in frames), default=0)
     return {"duration": max(length, last, 1 if not last else 0), "groups": groups}, unmapped
 
 

@@ -22,6 +22,12 @@ final class InventoryMorphEntity extends MCEntity
     }
 
     @Override
+    public boolean isRenderingInUI()
+    {
+        return true;
+    }
+
+    @Override
     public float getYaw()
     {
         return this.headYaw;

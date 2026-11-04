@@ -44,7 +44,7 @@ public class FormRenderingContext
         this.animationTick = Float.NaN;
         this.previewTick = Float.NaN;
         this.stencilMap = null;
-        this.ui = false;
+        this.ui = entity != null && entity.isRenderingInUI();
         this.captureAlbedo = false;
         this.color = 0xffffffff;
         this.modelRenderer = false;
