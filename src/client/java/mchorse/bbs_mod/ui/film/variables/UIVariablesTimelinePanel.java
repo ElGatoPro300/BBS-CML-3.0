@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -13,8 +14,11 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -24,8 +28,11 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -57,6 +64,10 @@ public class UIVariablesTimelinePanel extends UIElement
 
     private VariableScope scope;
     private VariableTracks lastStore;
+    /** The groups and the group of each track when the sheets were arranged: a change rearranges them. */
+    private String lastLayout = "";
+    private List<UIKeyframeElement> arranged = List.of();
+    private final Map<String, Boolean> collapsed = new HashMap<>();
     private boolean inspectorShown;
     /** What the formulas could not read in the last sweep; the formulas add to the host's set again while they run. */
     private Set<String> issues = Set.of();
@@ -92,7 +103,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack, this::openKindMenu, this::rowAt));
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::elementAt, this::openGroupMenu));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
@@ -181,7 +192,7 @@ public class UIVariablesTimelinePanel extends UIElement
         VariableTracks store = this.currentStore();
         List<VariableTrack> list = store == null ? List.of() : store.getAllTyped();
 
-        if (store != this.lastStore || !this.sameTracks(list))
+        if (store != this.lastStore || !this.sameTracks(list) || !layoutKey(store, list).equals(this.lastLayout))
         {
             this.rebuild(store, list);
 
@@ -241,7 +252,7 @@ public class UIVariablesTimelinePanel extends UIElement
             view.addSheet(sheet);
         }
 
-        view.organizeTracks();
+        this.arrange(store);
 
         if (fresh && !list.isEmpty())
         {
@@ -249,6 +260,106 @@ public class UIVariablesTimelinePanel extends UIElement
         }
 
         this.lastStore = store;
+        this.lastLayout = layoutKey(store, list);
+    }
+
+    /** The groups of the store and the group of every track, as one text to compare. */
+    private static String layoutKey(VariableTracks store, List<VariableTrack> list)
+    {
+        if (store == null)
+        {
+            return "";
+        }
+
+        StringBuilder key = new StringBuilder(String.join("\u0001", store.allGroups())).append(store.groups.toData()).append('\u0002');
+
+        for (VariableTrack track : list)
+        {
+            key.append(track.group.get()).append('\u0001');
+        }
+
+        return key.toString();
+    }
+
+    /**
+     * Puts the sheets in their groups: the tracks with no group in the default group of the timeline, then one folded row per group of
+     * the author (empty ones included). The fold state of each group is kept across rebuilds.
+     */
+    private void arrange(VariableTracks store)
+    {
+        for (UIKeyframeElement element : this.arranged)
+        {
+            if (element instanceof VariableGroupHeader header)
+            {
+                this.collapsed.put(header.id(), header.collapsed);
+            }
+        }
+
+        Map<String, VariableGroupHeader> headers = new LinkedHashMap<>();
+
+        if (store != null)
+        {
+            for (String name : store.allGroups())
+            {
+                headers.put(name, new VariableGroupHeader(name, IKey.constant(name), store.groupColor(name), this.collapsed.getOrDefault(VariableGroupHeader.PREFIX + name, false)));
+            }
+        }
+
+        /* The default group takes the tracks with no group; it has the title and the color the author gave it, if any */
+        String custom = store == null ? "" : store.defaultGroupTitle();
+        IKey defaultTitle = custom.isEmpty() ? L10n.lang("bbs.ui.keyframes.track_group.custom") : IKey.constant(custom);
+        VariableGroupHeader fallback = new VariableGroupHeader("", defaultTitle, store == null ? -1 : store.groupColor(""), this.collapsed.getOrDefault(VariableGroupHeader.PREFIX, false));
+
+        for (int i = 0; i < this.tracks.size(); i++)
+        {
+            VariableGroupHeader header = headers.get(this.tracks.get(i).group.get());
+
+            (header == null ? fallback : header).add(this.sheets.get(i));
+        }
+
+        List<UIKeyframeElement> elements = new ArrayList<>();
+
+        if (!fallback.children.isEmpty())
+        {
+            elements.add(fallback);
+        }
+
+        elements.addAll(headers.values());
+        this.arranged = elements;
+        this.editor.view.getDopeSheet().replaceElements(elements);
+    }
+
+    /** The row under a mouse y: a track, a group of the author, or one of the timeline's own groups. */
+    private UIKeyframeElement elementAt(int mouseY)
+    {
+        UIKeyframeDopeSheet sheet = this.editor.view.getDopeSheet();
+
+        return this.find(sheet.getElements(), mouseY, new int[] {sheet.getDopeSheetY()}, (int) sheet.getTrackHeight());
+    }
+
+    private UIKeyframeElement find(List<UIKeyframeElement> elements, int mouseY, int[] y, int height)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (mouseY >= y[0] && mouseY < y[0] + height)
+            {
+                return element;
+            }
+
+            y[0] += height;
+
+            if (element instanceof UIKeyframeGroup group)
+            {
+                UIKeyframeElement inside = this.find(group.getVisibleChildren(), mouseY, y, height);
+
+                if (inside != null)
+                {
+                    return inside;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** The name the track is listed by; an integer track says so (the kind is technical, not a sentence). */
@@ -264,32 +375,58 @@ public class UIVariablesTimelinePanel extends UIElement
         return index < 0 ? null : this.tracks.get(index);
     }
 
-    /** The row of the track under a mouse y; above the list is the first row and below it the last. */
-    private int rowAt(int mouseY)
-    {
-        UIKeyframeSheet sheet = this.editor.view.getDopeSheet().getSheet(mouseY);
-
-        if (sheet != null)
-        {
-            return this.sheets.indexOf(sheet);
-        }
-
-        if (this.sheets.isEmpty())
-        {
-            return -1;
-        }
-
-        return mouseY < this.editor.view.getDopeSheet().getDopeSheetY(this.sheets.get(0)) ? 0 : this.sheets.size() - 1;
-    }
-
-    /** A track dragged to another place of the list: one undo step, the sheets are rebuilt by the next sync. */
-    private void moveTrack(int from, int to)
+    /**
+     * A track dropped on a row: on another track it takes its place (and its group); on a group of the author it joins that group;
+     * on the default group of the timeline it leaves its group. One undo step each.
+     */
+    private void dropTrack(int from, UIKeyframeElement target)
     {
         VariableTracks store = this.currentStore();
 
-        if (store != null && from >= 0 && from < this.tracks.size())
+        if (store == null || from < 0 || from >= this.tracks.size())
         {
-            store.moveTrack(this.tracks.get(from), to);
+            return;
+        }
+
+        VariableTrack track = this.tracks.get(from);
+
+        if (target instanceof UIKeyframeSheet sheet)
+        {
+            int to = this.sheets.indexOf(sheet);
+
+            if (to >= 0 && !store.moveTrack(track, to))
+            {
+                track.group.set(this.tracks.get(to).group.get());
+            }
+        }
+        else if (target instanceof VariableGroupHeader header)
+        {
+            track.group.set(header.name);
+        }
+    }
+
+    /** The menu of a group of the author, from its button. */
+    private void openGroupMenu(VariableGroupHeader header)
+    {
+        VariableTracks store = this.currentStore();
+
+        if (store == null)
+        {
+            return;
+        }
+
+        this.getContext().replaceContextMenu((menu) -> this.fillGroupActions(menu, store, header));
+    }
+
+    /** Rename and color for every group (the default one included); only the groups of the author can be removed. */
+    private void fillGroupActions(ContextMenuManager menu, VariableTracks store, VariableGroupHeader header)
+    {
+        menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () -> this.actions.renameGroup(store, header.name, header.title.get()));
+        menu.action(Icons.COLOR, UIKeys.FILM_VARIABLES_COLOR, () -> this.actions.colorGroup(store, header.name, header.color));
+
+        if (!header.isDefault())
+        {
+            menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE_GROUP, Colors.RED, () -> store.removeGroup(header.name));
         }
     }
 
@@ -397,13 +534,32 @@ public class UIVariablesTimelinePanel extends UIElement
             return;
         }
 
-        VariableTrack track = this.trackOf(this.editor.view.getDopeSheet().getSheet(this.getContext().mouseY));
+        UIKeyframeElement hit = this.elementAt(this.getContext().mouseY);
+        VariableTrack track = hit instanceof UIKeyframeSheet sheet ? this.trackOf(sheet) : null;
 
         this.fillAddActions(menu);
+
+        if (hit instanceof VariableGroupHeader header)
+        {
+            this.fillGroupActions(menu, store, header);
+        }
 
         if (track == null)
         {
             return;
+        }
+
+        for (String group : store.allGroups())
+        {
+            if (!group.equals(track.group.get()))
+            {
+                menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(group), () -> track.group.set(group));
+            }
+        }
+
+        if (!track.group.get().isEmpty())
+        {
+            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> track.group.set(""));
         }
 
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME, () -> this.actions.rename(store, this.scope, track));
@@ -419,6 +575,7 @@ public class UIVariablesTimelinePanel extends UIElement
         if (store != null)
         {
             menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT));
+            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_ADD_GROUP, () -> this.actions.addGroup(store));
         }
     }
 
@@ -457,7 +614,7 @@ public class UIVariablesTimelinePanel extends UIElement
     {
         VariableTracks store = this.currentStore();
 
-        if (store != null && !store.isEmpty())
+        if (store != null && (!store.isEmpty() || !store.allGroups().isEmpty()))
         {
             return;
         }

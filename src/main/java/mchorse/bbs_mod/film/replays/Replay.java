@@ -124,6 +124,7 @@ public class Replay extends ValueGroup
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
         this.add(this.localVariables);
+        this.add(this.localVariables.groups);
         this.add(this.actions);
 
         /* The expressions of the modifier parameters read the local tracks of this replay and the global ones of its film */

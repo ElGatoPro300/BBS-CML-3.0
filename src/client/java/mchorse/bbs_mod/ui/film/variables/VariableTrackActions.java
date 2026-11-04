@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -48,6 +49,52 @@ final class VariableTrackActions
         );
 
         prompt.text.setText(suggest(store));
+        UIOverlay.addOverlay(this.context.get(), prompt);
+    }
+
+    /** Asks for a name and adds an empty group of variables. */
+    void addGroup(VariableTracks store)
+    {
+        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
+            UIKeys.FILM_VARIABLES_ADD_GROUP,
+            UIKeys.FILM_VARIABLES_GROUP_NAME_MESSAGE,
+            (text) ->
+            {
+                String name = text.trim();
+
+                if (!name.isEmpty() && !store.addGroup(name))
+                {
+                    this.context.get().notifyError(UIKeys.FILM_VARIABLES_GROUP_NAME_TAKEN);
+                }
+            }
+        );
+
+        UIOverlay.addOverlay(this.context.get(), prompt);
+    }
+
+    /** @param shown the title the row shows now (the default group has no name of its own, only a title) */
+    void renameGroup(VariableTracks store, String group, String shown)
+    {
+        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
+            UIKeys.FILM_VARIABLES_RENAME_GROUP,
+            UIKeys.FILM_VARIABLES_GROUP_NAME_MESSAGE,
+            (text) ->
+            {
+                String name = text.trim();
+
+                if (group.isEmpty())
+                {
+                    /* The default group keeps a title, an empty text gives the built-in one back */
+                    store.setDefaultGroupTitle(name);
+                }
+                else if (!name.isEmpty() && !name.equals(group) && !store.renameGroup(group, name))
+                {
+                    this.context.get().notifyError(UIKeys.FILM_VARIABLES_GROUP_NAME_TAKEN);
+                }
+            }
+        );
+
+        prompt.text.setText(shown);
         UIOverlay.addOverlay(this.context.get(), prompt);
     }
 
@@ -83,11 +130,22 @@ final class VariableTrackActions
     /** Opens the same color picker the other color fields use, at the mouse; the track follows it as it moves. */
     void color(VariableTrack track)
     {
+        this.pickColor(track.color.get(), (color) -> track.color.set(color));
+    }
+
+    /** The same picker for a group; a group with the automatic color starts from the one it shows. */
+    void colorGroup(VariableTracks store, String group, int shown)
+    {
+        this.pickColor(shown, (color) -> store.setGroupColor(group, color));
+    }
+
+    private void pickColor(int current, IntConsumer apply)
+    {
         UIContext context = this.context.get();
-        UIColorPicker picker = new UIColorPicker((color) -> track.color.set(color & Colors.RGB));
+        UIColorPicker picker = new UIColorPicker((color) -> apply.accept(color & Colors.RGB));
 
         picker.wh(PICKER_WIDTH, PICKER_HEIGHT);
-        picker.setColor(Colors.A100 | track.color.get());
+        picker.setColor(Colors.A100 | current);
         context.menu.overlay.add(picker);
         picker.setup(context.globalX(context.mouseX), context.globalY(context.mouseY));
         picker.bounds(context.menu.main, 2);

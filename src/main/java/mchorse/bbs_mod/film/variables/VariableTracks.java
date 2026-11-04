@@ -6,9 +6,12 @@ import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -26,9 +29,14 @@ public class VariableTracks extends ValueList<VariableTrack>
 {
     private long revision;
 
+    /** The groups of this store; the owner adds it next to the tracks so it is saved and undone with them. */
+    public final VariableGroupNames groups;
+
     public VariableTracks(String id)
     {
         super(id);
+
+        this.groups = new VariableGroupNames(id + "_groups");
     }
 
     /**
@@ -54,6 +62,11 @@ public class VariableTracks extends ValueList<VariableTrack>
      */
     public static boolean persists(BaseValue value)
     {
+        if (value instanceof VariableGroupNames names)
+        {
+            return !names.get().isEmpty();
+        }
+
         return !(value instanceof VariableTracks tracks) || !tracks.isEmpty();
     }
 
@@ -200,7 +213,12 @@ public class VariableTracks extends ValueList<VariableTrack>
             return false;
         }
 
+        VariableTrack target = this.list.get(to);
+
         this.preNotify();
+
+        /* Dropped on a track of another group, the track joins that group */
+        track.group.set(target.group.get());
         this.list.remove(from);
         this.list.add(to, track);
         this.sync();
@@ -241,6 +259,137 @@ public class VariableTracks extends ValueList<VariableTrack>
         {
             this.list.clear();
         }
+
+        if (ownerData != null && ownerData.isMap() && !ownerData.asMap().has(this.groups.getId()))
+        {
+            this.groups.set(new LinkedHashMap<>());
+        }
+    }
+
+    /** Every group of the store, sorted: the ones made by the author and the ones tracks point to. */
+    public List<String> allGroups()
+    {
+        TreeSet<String> names = this.groups.names();
+
+        for (VariableTrack track : this.list)
+        {
+            if (!track.group.get().isEmpty())
+            {
+                names.add(track.group.get());
+            }
+        }
+
+        return new ArrayList<>(names);
+    }
+
+    private void putStyle(String name, VariableGroupNames.Style style)
+    {
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        next.put(name, style);
+        this.groups.set(next);
+    }
+
+    /** Adds a group; {@code false} when the name is empty or the group exists. One undo step. */
+    public boolean addGroup(String name)
+    {
+        String clean = name == null ? "" : name.trim();
+
+        if (clean.isEmpty() || this.allGroups().contains(clean))
+        {
+            return false;
+        }
+
+        this.putStyle(clean, VariableGroupNames.Style.NONE);
+
+        return true;
+    }
+
+    /** The color of a group (RGB), or -1 for the automatic one; {@code ""} is the default group. */
+    public int groupColor(String name)
+    {
+        return this.groups.style(name).color();
+    }
+
+    public void setGroupColor(String name, int rgb)
+    {
+        VariableGroupNames.Style style = this.groups.style(name);
+
+        this.putStyle(name, new VariableGroupNames.Style(style.title(), rgb & 0xFFFFFF));
+    }
+
+    /** The title the author gave the default group, or an empty text for the built-in one. */
+    public String defaultGroupTitle()
+    {
+        return this.groups.style("").title();
+    }
+
+    public void setDefaultGroupTitle(String title)
+    {
+        VariableGroupNames.Style style = this.groups.style("");
+
+        this.putStyle("", new VariableGroupNames.Style(title == null ? "" : title.trim(), style.color()));
+    }
+
+    /** Renames a group and moves its tracks to the new name, as one undo step; {@code false} when the new name is empty or taken. */
+    public boolean renameGroup(String from, String to)
+    {
+        String clean = to == null ? "" : to.trim();
+
+        if (clean.isEmpty() || !this.allGroups().contains(from) || (!clean.equals(from) && this.allGroups().contains(clean)))
+        {
+            return false;
+        }
+
+        if (clean.equals(from))
+        {
+            return true;
+        }
+
+        BaseValue root = this.getParent() == null ? this : this.getParent();
+
+        root.preNotify();
+
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        next.put(clean, next.getOrDefault(from, VariableGroupNames.Style.NONE));
+        next.remove(from);
+        this.groups.set(next);
+
+        for (VariableTrack track : this.list)
+        {
+            if (from.equals(track.group.get()))
+            {
+                track.group.set(clean);
+            }
+        }
+
+        root.postNotify();
+
+        return true;
+    }
+
+    /** Removes a group; its tracks go back to the default group. One undo step. */
+    public void removeGroup(String name)
+    {
+        BaseValue root = this.getParent() == null ? this : this.getParent();
+
+        root.preNotify();
+
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        next.remove(name);
+        this.groups.set(next);
+
+        for (VariableTrack track : this.list)
+        {
+            if (name.equals(track.group.get()))
+            {
+                track.group.set("");
+            }
+        }
+
+        root.postNotify();
     }
 
     @Override

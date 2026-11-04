@@ -81,6 +81,7 @@ public class Film extends ValueGroup
         this.add(this.clipModifiers);
         this.add(this.clipModifierKeyframes);
         this.add(this.globalVariables);
+        this.add(this.globalVariables.groups);
 
         /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
         this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);

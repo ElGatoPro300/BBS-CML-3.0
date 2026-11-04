@@ -419,3 +419,21 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 
 - **Track drag:** the target row was computed by arithmetic from the list origin; it is now asked to the dope sheet itself (`getSheet(mouseY)`, the hit test of the context menu), with the first / last row above / below the list, and the row under the mouse is highlighted while dragging, as in the Modifiers timeline. The root cause of "nothing happens" was not found by reading the code (the domain move is checked in both directions): confirm in game.
 - **Red expressions:** the unknown-name logic (`VariableReferences.unknown` against `FilmVariablesLookup.has`) checks out in the domain check, including a name that exists in the film. The valid color was the theme accent, which can be a red; it is now a fixed light blue, so red means only *unknown variable*. If a field that evaluates correctly is still red, note its text and whether it is a local, a global or in a clip / state workspace: that points to a host without variables.
+
+### Improvement: groups of variables ✅
+
+- **Context menu of the timeline:** *Add variable group* (asks for a name) and, on the row of a group of the author, *Rename group* and *Remove group* (its tracks go back to the default group). On a track: *Move to group: name* for every other group and *Remove from group*. Dropping a dragged track on a track of another group makes it join that group.
+- **Model:** `VariableTrack.group` (name, written only when not empty) and `VariableTracks.groups` (`VariableGroupNames`, so an empty group survives; written only when not empty, cleared on load when absent like the tracks; each owner adds it next to its tracks). `allGroups()` is the sorted union of both; rename and remove are one undo step.
+- **Panel:** tracks with no group stay in the timeline's own default group (the *Custom* one); each group of the author is a folded row after it (`VariableGroupHeader`), its fold state kept across rebuilds. The empty-state hint no longer covers the graph when there are only groups.
+- **Strings:** 7 keys (`add_group`, `rename_group`, `remove_group`, `group_name_message`, `group_name_taken`, `move_to_group`, `ungroup`) in the 22 languages; native review pending. `check_variables_formulas` covers the model. The UI is compile-verified only.
+
+### Fixes: group menu and dragging between groups ✅
+
+- **Rename group:** besides the context menu, every group of the author now has a **button at the left of its row** (pencil) that opens its menu (*Rename group*, *Remove group*), using the click geometry of the dope sheet itself. The right-click hit test is kept, but the cause of the missing entry was not found by reading the code, so the button is the reliable way in.
+- **Drag between groups:** the drag target is now any row (a track or a group). A track dropped on another track takes its place and its group; on a group of the author it joins that group (also an empty one); on the default group of the timeline it leaves its group. The row under the mouse is highlighted, groups included, and the drag handle works with a single track too. Compile-verified only.
+
+### Fix: the default group can be renamed, and every group has a color ✅
+
+- The *Custom* group was not a group of the author but a built-in row of the timeline layout, so it had no menu. The panel now builds that row itself (`VariableGroupHeader` with an empty name = the default group), holding the tracks with no group, so it has the same pencil button and menu as the others: **Rename group** and **Change color** (the default group cannot be removed). Renaming it stores a title (an empty text gives the built-in *Custom* back).
+- **Group color:** *Change color* opens the usual color picker for the group row; it is stored with the group (`VariableGroupNames` now keeps a title and a color per group, `-1` = automatic; old data with plain names still loads) and survives renaming the group.
+- The default group only shows while it has tracks. `check_variables_formulas` covers colors, the default title, rename keeping the color and save / load. UI compile-verified only.

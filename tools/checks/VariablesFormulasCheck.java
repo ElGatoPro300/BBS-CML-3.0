@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
+import mchorse.bbs_mod.film.variables.VariableGroupNames;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
@@ -312,6 +313,54 @@ public class VariablesFormulasCheck
         check(loaded.isInt() && loaded.intKeyframes.getKeyframes().size() == 3, "a converted track saves and loads in its new kind");
     }
 
+    private static void checkGroups()
+    {
+        VariableTracks tracks = new VariableTracks("t");
+        VariableTrack a = tracks.addTrack("a", 0);
+        VariableTrack b = tracks.addTrack("b", 0);
+
+        check(tracks.allGroups().isEmpty() && !VariableTracks.persists(tracks.groups), "a store with no groups lists none and writes no key");
+        check(!a.toData().asMap().has("group"), "a track in no group writes no group key");
+
+        check(tracks.addGroup("  Camera ") && tracks.allGroups().equals(List.of("Camera")) && VariableTracks.persists(tracks.groups), "a group is added (trimmed) and then written");
+        check(!tracks.addGroup("Camera") && !tracks.addGroup("  ") && !tracks.addGroup(null), "a repeated or empty name is refused");
+
+        a.group.set("Camera");
+
+        check(a.toData().asMap().getString("group").equals("Camera"), "a track in a group writes it");
+        check(tracks.renameGroup("Camera", "Rig") && a.group.get().equals("Rig") && tracks.allGroups().equals(List.of("Rig")), "renaming moves the tracks of the group");
+        check(!tracks.renameGroup("Rig", "Rig2") == false && tracks.addGroup("Other") && !tracks.renameGroup("Rig2", "Other") && !tracks.renameGroup("nope", "x"), "a name already taken or a group that does not exist is refused");
+
+        b.group.set("Other");
+
+        check(tracks.moveTrack(a, 1) && a.group.get().equals("Other"), "dropping a track on one of another group joins that group");
+
+        tracks.removeGroup("Other");
+
+        check(a.group.get().isEmpty() && b.group.get().isEmpty() && !tracks.allGroups().contains("Other"), "removing a group sends its tracks back to the default group");
+
+        tracks.addGroup("Tint");
+        tracks.setGroupColor("Tint", 0x336699);
+        tracks.setDefaultGroupTitle("  Mine ");
+
+        check(tracks.groupColor("Tint") == 0x336699 && tracks.groupColor("Other") == -1 && tracks.groupColor("") == -1, "a group keeps its color; the automatic one is -1");
+        check(tracks.defaultGroupTitle().equals("Mine") && tracks.allGroups().contains("Tint") && !tracks.allGroups().contains(""), "the default group keeps a title and is not listed as a group");
+        check(tracks.renameGroup("Tint", "Hue") && tracks.groupColor("Hue") == 0x336699 && tracks.groupColor("Tint") == -1, "renaming a group keeps its color");
+
+        VariableGroupNames loadedGroups = new VariableGroupNames("g");
+
+        loadedGroups.fromData(tracks.groups.toData());
+
+        check(loadedGroups.style("Hue").color() == 0x336699 && loadedGroups.style("").title().equals("Mine"), "colors and the default title save and load");
+
+        VariableTrack loose = new VariableTrack("9");
+
+        loose.group.set("Gone");
+        tracks.add(loose);
+
+        check(tracks.allGroups().contains("Gone"), "a group a track points to exists even if not listed");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "variables-formulas-check.json")));
@@ -325,6 +374,7 @@ public class VariablesFormulasCheck
         checkCamera();
         checkReferences();
         checkConvert();
+        checkGroups();
 
         System.out.println(failures == 0 ? "VariablesFormulasCheck ok" : "VariablesFormulasCheck FAILED (" + failures + ")");
 

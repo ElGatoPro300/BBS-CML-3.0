@@ -37,6 +37,8 @@ public class VariableTrack extends ValueGroup
     public final ValueString name = new ValueString("name", "");
     public final ValueString label = new ValueString("label", "");
     public final ValueInt color = new ValueInt("color", DEFAULT_COLOR).color();
+    /** The name of the group the track is listed in; empty is the default group. Written only when not empty. */
+    public final ValueString group = new ValueString("group", "");
     /** The kind of the track ({@link VariableKind#id}); written only for an int track. */
     public final ValueString kind = new ValueString(KIND, VariableKind.FLOAT.id);
     /** The keys of a float track. */
@@ -69,6 +71,7 @@ public class VariableTrack extends ValueGroup
         this.add(this.name);
         this.add(this.label);
         this.add(this.color);
+        this.add(this.group);
         this.add(this.kind);
         this.add(this.keyframes);
         this.add(this.intKeyframes);
@@ -176,6 +179,11 @@ public class VariableTrack extends ValueGroup
     protected boolean canPersist(BaseValue value)
     {
         /* Sparse: a float track writes what it wrote before the kinds existed; an int track writes its kind and its own channel */
+        if (value == this.group)
+        {
+            return !this.group.get().isEmpty() && super.canPersist(value);
+        }
+
         if (value == this.kind || value == this.intKeyframes)
         {
             return this.isInt() && super.canPersist(value);

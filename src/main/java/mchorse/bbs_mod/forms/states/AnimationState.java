@@ -99,6 +99,7 @@ public class AnimationState extends ValueGroup
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
         this.add(this.localVariables);
+        this.add(this.localVariables.groups);
 
         /* The expressions and rules of the state read its own tracks and, inside a film, the global ones */
         this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);

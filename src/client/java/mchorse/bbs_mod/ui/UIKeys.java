@@ -616,6 +616,13 @@ public class UIKeys
     public static final IKey FILM_VARIABLES_KEY_IGNORED = L10n.lang("bbs.ui.film.variables.key_ignored");
     public static final IKey FILM_VARIABLES_ISSUES = L10n.lang("bbs.ui.film.variables.issues");
     public static final IKey FILM_VARIABLES_ISSUES_CLEAR = L10n.lang("bbs.ui.film.variables.issues_clear");
+    public static final IKey FILM_VARIABLES_ADD_GROUP = L10n.lang("bbs.ui.film.variables.add_group");
+    public static final IKey FILM_VARIABLES_RENAME_GROUP = L10n.lang("bbs.ui.film.variables.rename_group");
+    public static final IKey FILM_VARIABLES_REMOVE_GROUP = L10n.lang("bbs.ui.film.variables.remove_group");
+    public static final IKey FILM_VARIABLES_GROUP_NAME_MESSAGE = L10n.lang("bbs.ui.film.variables.group_name_message");
+    public static final IKey FILM_VARIABLES_GROUP_NAME_TAKEN = L10n.lang("bbs.ui.film.variables.group_name_taken");
+    public static final IKey FILM_VARIABLES_MOVE_TO_GROUP = L10n.lang("bbs.ui.film.variables.move_to_group");
+    public static final IKey FILM_VARIABLES_UNGROUP = L10n.lang("bbs.ui.film.variables.ungroup");
     public static final IKey FILM_VARIABLES_UNKNOWN = L10n.lang("bbs.ui.film.variables.unknown");
     public static final IKey FILM_VARIABLES_EMPTY = L10n.lang("bbs.ui.film.variables.empty");
     public static final IKey FILM_MODIFIERS_TRACK_PARAM = L10n.lang("bbs.ui.film.modifiers.track_param");
