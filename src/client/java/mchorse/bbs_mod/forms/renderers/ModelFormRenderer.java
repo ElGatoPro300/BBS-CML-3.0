@@ -68,7 +68,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         super(form);
 
-        this.drawPipeline = new ModelFormDrawPipeline(form, this.bones, this::getPose);
+        this.drawPipeline = new ModelFormDrawPipeline(form, this.bones, this::getPose, this::getAnimator);
         this.uiPreview = new ModelFormUiPreview(new UiPreviewHost());
         this.worldDraw = new ModelFormWorldDraw(new WorldDrawHost());
     }

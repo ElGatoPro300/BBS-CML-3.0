@@ -90,7 +90,7 @@ public final class ModelFormWorldDraw
                 : BBSShaders.MODEL_KEY;
             ShaderProgramKey shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, context.ui, context.stencilMap, context.getTransition());
         }
     }
 
