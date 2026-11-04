@@ -128,7 +128,7 @@ public class ModifierKeyframeMaps extends ValueGroup
     public double evaluateExpression(String text, double tick)
     {
         FieldExpression expression = this.parsedExpressions.computeIfAbsent(text, FieldExpression::new);
-        FilmVariablesLookup lookup = this.variables == null ? FilmVariablesLookup.NONE : this.variables.apply(tick);
+        FilmVariablesLookup lookup = this.variablesAt(tick);
 
         if (!expression.isValid())
         {
@@ -144,7 +144,25 @@ public class ModifierKeyframeMaps extends ValueGroup
         return value;
     }
 
-    /** The invalid expressions and the variables that could not be read since the issues were last cleared. */
+    /**
+     * The variables of the timeline as the host of these maps sees them at a tick: the lookup every formula of the host reads
+     * (field expressions, the rules of the Variables modifiers). A host with no variables gives {@link FilmVariablesLookup#NONE}.
+     */
+    public FilmVariablesLookup variablesAt(double tick)
+    {
+        return this.variables == null ? FilmVariablesLookup.NONE : this.variables.apply(tick);
+    }
+
+    /** Notes names a formula of the host asked for that could not be read; they join {@link #getExpressionIssues()}. */
+    public void noteVariableIssues(Collection<String> names)
+    {
+        this.expressionIssues.addAll(names);
+    }
+
+    /**
+     * What the formulas of this host could not do since the last {@link #clearExpressionIssues()}: the invalid field expressions
+     * and the timeline variables that could not be read (a track that does not exist, a local with no host, a global with no film).
+     */
     public Set<String> getExpressionIssues()
     {
         return Set.copyOf(this.expressionIssues);

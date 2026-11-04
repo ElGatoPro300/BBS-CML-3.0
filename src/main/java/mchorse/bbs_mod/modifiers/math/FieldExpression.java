@@ -2,9 +2,6 @@ package mchorse.bbs_mod.modifiers.math;
 
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.math.IExpression;
-import mchorse.bbs_mod.math.Variable;
-
-import java.util.Map;
 
 /**
  * The expression of a modifier parameter (such as {@code 16 + bbs.global.strength}), parsed once with the Modifier Math profile and
@@ -57,10 +54,7 @@ public final class FieldExpression
 
         this.builder.setTick(tick);
 
-        for (Map.Entry<String, Variable> entry : this.builder.getTimelineVariables().entrySet())
-        {
-            entry.getValue().set(lookup.value(entry.getKey()));
-        }
+        this.builder.load(lookup);
 
         try
         {

@@ -2,11 +2,19 @@ package mchorse.bbs_mod.camera.clips.modifiers;
 
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValueExpression;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
+import mchorse.bbs_mod.film.variables.HostVariables;
+import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.math.IExpression;
-import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.Variable;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Math modifier
@@ -19,10 +27,19 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
  * This modifier provides all essential input variables for math 
  * expressions, such as: position, angle, progress, progress offset from 
  * fixture, current value and more!
+ *
+ * It also reads the <b>global</b> variables of the film timeline ({@code bbs.global.<id>}), sampled at the tick of the clip
+ * context. A camera clip has no host replay, so no local track can answer {@code bbs.local.<id>}: that name reads 0 (the formula
+ * still parses) and, like a global that does not exist, it is noted in {@link #getVariableIssues()}.
  */
 public class MathClip extends ComponentClip
 {
-    public MathBuilder builder = new MathBuilder();
+    public TimelineMathBuilder builder = new TimelineMathBuilder();
+
+    /** The global variables of the film this clip belongs to; none when the clip is not in a film. */
+    private final HostVariables variables = new HostVariables(() -> null, this::filmGlobals);
+    /** The timeline variables the expression named that could not be read, since the issues were last cleared. */
+    private final Set<String> variableIssues = new LinkedHashSet<>();
 
     public Variable varTicks;
     public Variable varOffset;
@@ -73,6 +90,34 @@ public class MathClip extends ComponentClip
         this.varFov = this.builder.register("fov");
     }
 
+    /** The names of timeline variables the expression asked for that could not be read (a missing track, a local, no film). */
+    public Set<String> getVariableIssues()
+    {
+        return Set.copyOf(this.variableIssues);
+    }
+
+    public void clearVariableIssues()
+    {
+        this.variableIssues.clear();
+    }
+
+    private VariableTracks filmGlobals()
+    {
+        Object node = this.getParent();
+
+        while (node instanceof BaseValue value)
+        {
+            if (value instanceof Film film)
+            {
+                return film.globalVariables;
+            }
+
+            node = value.getParent();
+        }
+
+        return null;
+    }
+
     @Override
     public void applyClip(ClipContext context, Position position)
     {
@@ -100,6 +145,27 @@ public class MathClip extends ComponentClip
             this.varPitch.set(position.angle.pitch);
             this.varRoll.set(position.angle.roll);
             this.varFov.set(position.angle.fov);
+
+            if (!this.builder.getTimelineVariables().isEmpty())
+            {
+                FilmVariablesLookup lookup = this.variables.lookup(context.ticks + context.transition);
+
+                this.builder.load(lookup);
+
+                /* The builder keeps the names of earlier versions of the expression: only the ones it uses now are a problem */
+                if (!lookup.missing().isEmpty())
+                {
+                    String text = this.expression.toString();
+
+                    for (String name : lookup.missing())
+                    {
+                        if (text.contains(name))
+                        {
+                            this.variableIssues.add(name);
+                        }
+                    }
+                }
+            }
 
             if (this.isActive(0))
             {

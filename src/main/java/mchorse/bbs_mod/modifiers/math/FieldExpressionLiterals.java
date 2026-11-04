@@ -143,20 +143,100 @@ public final class FieldExpressionLiterals
     }
 
     /**
-     * The text with its last literal changed by {@code delta}, the rest untouched.
-     *
-     * @return the same text when it has no literal
+     * The value a drag edits in a text: the last literal, or {@code 0} when the text has none. A literal that ends the text
+     * after a binary {@code +} or {@code -} counts with the sign of that operator ({@code bbs.global.x - 3} is {@code -3}), so
+     * dragging up always makes the result larger.
      */
-    public static String add(String text, double delta)
+    public static double offset(String text)
     {
         Literal literal = last(text);
 
         if (literal == null)
         {
-            return text;
+            return 0D;
         }
 
-        return text.substring(0, literal.start()) + format(literal.value() + delta) + text.substring(literal.end());
+        int operator = tailOperator(text, literal);
+
+        return operator >= 0 && text.charAt(operator) == '-' ? -literal.value() : literal.value();
+    }
+
+    /**
+     * The text with its drag value set to {@code value}, the rest untouched:
+     * <ul>
+     *   <li>a literal in the middle of the text is replaced in place ({@code 16 + bbs.global.x} becomes {@code 17 + bbs.global.x});</li>
+     *   <li>a literal that ends the text after {@code +} or {@code -} is rewritten with its operator ({@code bbs.global.x - 3}
+     *       set to 2 is {@code bbs.global.x + 2});</li>
+     *   <li>a text with no literal gets one added at its end ({@code bbs.global.x} set to -1 is {@code bbs.global.x - 1}); a value of 0
+     *       adds nothing.</li>
+     * </ul>
+     */
+    public static String set(String text, double value)
+    {
+        if (text == null)
+        {
+            return "";
+        }
+
+        Literal literal = last(text);
+
+        if (literal == null)
+        {
+            return signed(text.stripTrailing(), value, false);
+        }
+
+        int operator = tailOperator(text, literal);
+
+        if (operator >= 0)
+        {
+            return signed(text.substring(0, operator).stripTrailing(), value, true);
+        }
+
+        return text.substring(0, literal.start()) + format(value) + text.substring(literal.end());
+    }
+
+    /** The text with its drag value changed by {@code delta}, see {@link #set(String, double)}. */
+    public static String add(String text, double delta)
+    {
+        return set(text, offset(text) + delta);
+    }
+
+    /** {@code head + n} or {@code head - n}; with nothing to add (a value of 0 on a text with no literal) the head alone. */
+    private static String signed(String head, double value, boolean keepZero)
+    {
+        String number = format(Math.abs(value));
+
+        if (!keepZero && number.equals("0"))
+        {
+            return head;
+        }
+
+        return head + (value < 0D && !number.equals("0") ? " - " : " + ") + number;
+    }
+
+    /** The index of the binary {@code +} or {@code -} right before a literal that ends the text, or -1. */
+    private static int tailOperator(String text, Literal literal)
+    {
+        if (!text.substring(literal.end()).isBlank() || text.charAt(literal.start()) == '-')
+        {
+            return -1;
+        }
+
+        int index = literal.start() - 1;
+
+        while (index >= 0 && text.charAt(index) == ' ')
+        {
+            index -= 1;
+        }
+
+        if (index < 0)
+        {
+            return -1;
+        }
+
+        char c = text.charAt(index);
+
+        return (c == '+' || c == '-') && !isSign(text, index) ? index : -1;
     }
 
     /** A number as a literal: up to three decimals, no trailing zeros ({@code 17}, {@code 0.75}, {@code -2}). */

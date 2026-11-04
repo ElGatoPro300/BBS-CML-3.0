@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.math;
 
-import mchorse.bbs_mod.film.variables.VariableScope;
-import mchorse.bbs_mod.math.MathBuilder;
+import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
 import mchorse.bbs_mod.math.Variable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 
@@ -26,7 +25,7 @@ import java.util.regex.Pattern;
  * {@link #getTimelineVariables()} gives them to the caller, which fills them from a
  * {@code FilmVariablesLookup}.</p>
  */
-public class ModifierMathBuilder extends MathBuilder
+public class ModifierMathBuilder extends TimelineMathBuilder
 {
     public static final String INDEX = "var.index";
     public static final String COUNT = "var.count";
@@ -63,8 +62,6 @@ public class ModifierMathBuilder extends MathBuilder
     private Predicate<String> instanceNames = (id) -> false;
     private ToDoubleFunction<String> instanceDefaults = (id) -> 0D;
     private InstanceContext currentInstance;
-    /** The timeline variables ({@code bbs.local.*}, {@code bbs.global.*}) the formula has named, by formula name. */
-    private final Map<String, Variable> timelineVariables = new LinkedHashMap<>();
 
     public ModifierMathBuilder()
     {
@@ -170,15 +167,6 @@ public class ModifierMathBuilder extends MathBuilder
     {
         Variable variable = super.getVariable(name);
 
-        if (variable == null && name.startsWith("bbs.") && VariableScope.of(name) != null)
-        {
-            /* A variable of the timeline: created when the formula names it, filled by the caller from its lookup */
-            variable = this.register(name);
-            this.timelineVariables.put(name, variable);
-
-            return variable;
-        }
-
         if (variable != null || !name.startsWith("var."))
         {
             return variable;
@@ -198,15 +186,6 @@ public class ModifierMathBuilder extends MathBuilder
         variable.set(this.currentInstance == null ? fallback : this.currentInstance.get(id, fallback));
 
         return variable;
-    }
-
-    /**
-     * The timeline variables the formulas parsed so far have named ({@code bbs.local.<id>}, {@code bbs.global.<id>}), by formula
-     * name. The caller sets each one from its {@code FilmVariablesLookup} before evaluating.
-     */
-    public Map<String, Variable> getTimelineVariables()
-    {
-        return this.timelineVariables;
     }
 
     /** Whether a formula may name the variable (created on demand for instance variables). */

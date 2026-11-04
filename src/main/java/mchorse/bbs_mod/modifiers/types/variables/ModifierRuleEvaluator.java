@@ -72,8 +72,10 @@ public final class ModifierRuleEvaluator
     /**
      * @param variables the variables visible to the traced modifier at the tick, by bare formula name
      * @param rules     one entry per rule of the traced modifier, in order
+     * @param missing   the timeline variables ({@code bbs.local.*}, {@code bbs.global.*}) the rules asked for that could not be read;
+     *                  they read 0
      */
-    public record Trace(Map<String, Double> variables, List<RuleTrace> rules)
+    public record Trace(Map<String, Double> variables, List<RuleTrace> rules, List<String> missing)
     {
     }
 
@@ -94,7 +96,7 @@ public final class ModifierRuleEvaluator
 
         run(ordered, context, keyContext, maps, tick, traced, rules);
 
-        return new Trace(new LinkedHashMap<>(traced.runtime().values()), rules);
+        return new Trace(new LinkedHashMap<>(traced.runtime().values()), rules, traced.runtime().missing());
     }
 
     /**
@@ -123,6 +125,7 @@ public final class ModifierRuleEvaluator
     )
     {
         boolean tracedSeen = false;
+        List<RuleRuntime> toReport = new ArrayList<>();
 
         ModifierOverrides overrides = null;
 
@@ -156,6 +159,7 @@ public final class ModifierRuleEvaluator
 
             runtime.sync(variables, ordered);
             runtime.load(variables, context, keyContext, maps, tick);
+            toReport.add(runtime);
 
             for (VariableRule rule : variables.rules.getAllTyped())
             {
@@ -215,6 +219,11 @@ public final class ModifierRuleEvaluator
                     overrides.stop(owner, param);
                 }
             }
+        }
+
+        for (RuleRuntime runtime : toReport)
+        {
+            runtime.report(maps);
         }
 
         if (traced != null && !tracedSeen)

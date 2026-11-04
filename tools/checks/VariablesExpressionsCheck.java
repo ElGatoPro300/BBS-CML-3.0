@@ -52,7 +52,10 @@ public class VariablesExpressionsCheck
         check(FieldExpressionLiterals.add("bbs.global.x * 0.5", 0.25D).equals("bbs.global.x * 0.75"), "a decimal literal at the end");
         check(FieldExpressionLiterals.add("bbs.global.x * 0.5", -1D).equals("bbs.global.x * -0.5"), "a literal can go negative");
         check(FieldExpressionLiterals.add("2 * 3 + 4", 1D).equals("2 * 3 + 5"), "the last of several literals");
-        check(FieldExpressionLiterals.add("16 - 3", 1D).equals("16 - 4"), "after a subtraction the number is the literal, not its sign");
+        check(FieldExpressionLiterals.add("16 - 3", 1D).equals("16 - 2"), "after a subtraction dragging up makes the result larger");
+        check(FieldExpressionLiterals.add("16 - 3", 5D).equals("16 + 2"), "and passing zero turns the subtraction into an addition");
+        check(FieldExpressionLiterals.add("bbs.global.x + 2", -3D).equals("bbs.global.x - 1"), "and an addition into a subtraction");
+        check(near(FieldExpressionLiterals.offset("bbs.global.x - 3"), -3D) && near(FieldExpressionLiterals.offset("bbs.global.x + 3"), 3D) && near(FieldExpressionLiterals.offset("16 + bbs.global.x"), 16D) && near(FieldExpressionLiterals.offset("bbs.global.x * 2"), 2D), "the value a drag edits has the sign of its operator");
         check(FieldExpressionLiterals.add("-5 + bbs.local.a", 2D).equals("-3 + bbs.local.a"), "a sign at the start belongs to the literal");
         check(FieldExpressionLiterals.add("4 * -2", 1D).equals("4 * -1"), "a sign after an operator belongs to the literal");
         check(FieldExpressionLiterals.add("max(bbs.global.x, 10)", 5D).equals("max(bbs.global.x, 15)"), "a literal inside a call");
@@ -60,7 +63,11 @@ public class VariablesExpressionsCheck
         check(FieldExpressionLiterals.add("7", 1D).equals("8") && FieldExpressionLiterals.add("7.5", 0.5D).equals("8"), "a plain number is one literal");
         check(FieldExpressionLiterals.add(".25 + bbs.global.x", 0.25D).equals("0.5 + bbs.global.x"), "a literal that starts with a dot");
 
-        check(FieldExpressionLiterals.last("bbs.global.x") == null && FieldExpressionLiterals.add("bbs.global.x", 1D).equals("bbs.global.x"), "no literal: the text stays");
+        check(FieldExpressionLiterals.last("bbs.global.x") == null && near(FieldExpressionLiterals.offset("bbs.global.x"), 0D), "no literal: the drag value is 0");
+        check(FieldExpressionLiterals.add("bbs.global.x", 1D).equals("bbs.global.x + 1") && FieldExpressionLiterals.add("bbs.global.x", -1.5D).equals("bbs.global.x - 1.5"), "no literal: a drag adds a sum or a subtraction at the end");
+        check(FieldExpressionLiterals.set("bbs.global.x", 0D).equals("bbs.global.x") && FieldExpressionLiterals.set("bbs.global.x + 4", 0D).equals("bbs.global.x + 0"), "a value of 0 adds nothing to a text with no literal, and keeps the one that is there");
+        check(FieldExpressionLiterals.set("math.sin(bbs.global.x) ", 2D).equals("math.sin(bbs.global.x) + 2") && FieldExpressionLiterals.set("bbs.global.x*bbs.local.y", -2D).equals("bbs.global.x*bbs.local.y - 2"), "the added term follows the whole expression");
+        check(FieldExpressionLiterals.add(FieldExpressionLiterals.add("bbs.global.x", 1D), 1D).equals("bbs.global.x + 2"), "the next drag edits the term that was added");
         check(FieldExpressionLiterals.last("bbs.global.x2") == null && FieldExpressionLiterals.last("bbs.local.a1 + bbs.global.b22") == null, "a number inside a name is no literal");
         check(FieldExpressionLiterals.add("bbs.global.x2 + 3", 1D).equals("bbs.global.x2 + 4"), "a name with a number does not hide the literal after it");
         check(FieldExpressionLiterals.last("") == null && FieldExpressionLiterals.last(null) == null, "empty text has no literal");

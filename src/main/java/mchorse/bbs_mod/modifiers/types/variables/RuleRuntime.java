@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -41,6 +42,14 @@ final class RuleRuntime
     private final List<Binding> bindings = new ArrayList<>();
     private final Map<String, Double> values = new LinkedHashMap<>();
     private String signature = null;
+    /** The variables of the timeline at the tick of the last {@link #load}: what {@code bbs.local.*} / {@code bbs.global.*} read. */
+    private FilmVariablesLookup timeline = FilmVariablesLookup.NONE;
+
+    /** The timeline variables the rules of the last {@link #load} asked for that could not be read (read as 0). */
+    List<String> missing()
+    {
+        return new ArrayList<>(this.timeline.missing());
+    }
 
     /** Value of every visible variable at the last {@link #load}, by its bare formula name. */
     Map<String, Double> values()
@@ -162,6 +171,10 @@ final class RuleRuntime
     )
     {
         this.values.clear();
+
+        /* The timeline variables of the host at this tick; a host with no maps (the form editor) has none and they read 0 */
+        this.timeline = maps == null || keyContext == ModifierKeyframeContext.FORM_DEFAULTS ? FilmVariablesLookup.NONE : maps.variablesAt(tick);
+        this.builder.load(this.timeline);
         this.builder.setInstance(context, tick);
         this.builder.setInstanceValues(context);
         this.builder.setRandom(ModifierMathBuilder.instanceRandom(
@@ -194,9 +207,35 @@ final class RuleRuntime
         }
     }
 
+    /**
+     * Tells the maps of the host which timeline variables the rules could not read, once the instance is done (the warning:
+     * the value was 0 and the formula went on).
+     */
+    void report(ModifierKeyframeMaps maps)
+    {
+        List<String> missing = this.timeline.missing();
+
+        if (maps != null && !missing.isEmpty())
+        {
+            maps.noteVariableIssues(missing);
+        }
+    }
+
     ModifierFormula formula(String text)
     {
-        return this.formulas.computeIfAbsent(text == null ? "" : text, (t) -> ModifierFormula.compile(this.builder, t));
+        String key = text == null ? "" : text;
+        ModifierFormula formula = this.formulas.get(key);
+
+        if (formula == null)
+        {
+            formula = ModifierFormula.compile(this.builder, key);
+            this.formulas.put(key, formula);
+
+            /* The formula may have named timeline variables for the first time: they take their value now, not a frame later */
+            this.builder.load(this.timeline);
+        }
+
+        return formula;
     }
 
     /** Numbers of a comma separated pattern; entries that are not numbers count as 0. */

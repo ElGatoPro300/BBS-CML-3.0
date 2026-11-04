@@ -311,9 +311,7 @@ public class UITrackpad extends UIBaseTextbox
     /** The field shows the last literal of its expression as its value, so a drag continues from it. */
     private void syncExpressionValue()
     {
-        FieldExpressionLiterals.Literal literal = FieldExpressionLiterals.last(this.expressionGetter.get());
-
-        this.setValueInternal(literal == null ? 0D : literal.value());
+        this.setExpressionValue(FieldExpressionLiterals.offset(this.expressionGetter.get()));
 
         if (!this.isFocused())
         {
@@ -321,7 +319,19 @@ public class UITrackpad extends UIBaseTextbox
         }
     }
 
-    /** Changes the last literal of the expression to a value (clamped to the field), keeping the rest of the text. */
+    /**
+     * The value an expression is dragged at is a term of its text, not the value of the field, so the range of the field does not
+     * apply to it (a 16 in a field that goes from 0 to 10 stays 16).
+     */
+    private void setExpressionValue(double value)
+    {
+        this.value = this.integer ? (int) value : value;
+    }
+
+    /**
+     * Changes what a drag edits in the expression to a value, keeping the rest of the text: the last literal, or a {@code + n} /
+     * {@code - n} added at the end when the text has none.
+     */
     private void rewriteLiteral(double value)
     {
         String text = this.expressionGetter.get();
@@ -333,15 +343,8 @@ public class UITrackpad extends UIBaseTextbox
             text = draft;
         }
 
-        FieldExpressionLiterals.Literal literal = FieldExpressionLiterals.last(text);
-
-        if (literal == null)
-        {
-            return;
-        }
-
-        this.setValueInternal(value);
-        this.expressionSetter.accept(FieldExpressionLiterals.add(text, this.value - literal.value()));
+        this.setExpressionValue(value);
+        this.expressionSetter.accept(FieldExpressionLiterals.set(text, this.value));
         this.updateTextField();
     }
 
