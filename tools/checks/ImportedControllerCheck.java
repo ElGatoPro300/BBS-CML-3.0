@@ -81,6 +81,9 @@ public class ImportedControllerCheck
         }
         String[] scenarios = {"idle", "walk", "sprint", "crouch", "jump", "fall", "swim", "crawl", "elytra", "creative", "ride", "sleep", "dead", "riptide", "sword", "bow", "crossbow", "shield", "eat", "drink", "trident", "spyglass", "horn", "brush", "transitions", "item_transitions"};
         Map<String, Object> results = new LinkedHashMap<>();
+        long tickNanos = 0L;
+        long renderNanos = 0L;
+        int measuredTicks = 0;
         int poseSamples = 0;
         for (String scenario : scenarios)
         {
@@ -97,12 +100,20 @@ public class ImportedControllerCheck
                 inputs.tick = tick;
                 pass.runtime.context.set("v.attack_time", inputs.scenario.equals("sword") ? tick % 6 / 6D : 0D);
                 pass.runtime.context.set("v.is_holding_right", inputs.item().isEmpty() ? 0D : 1D);
+                long beforeTick = System.nanoTime();
                 pass.runtime.tick();
+                if (tick >= 20)
+                {
+                    tickNanos += System.nanoTime() - beforeTick;
+                    measuredTicks++;
+                }
                 maxLayers = Math.max(maxLayers, pass.runtime.samples(0F).size());
                 for (float partial : new float[] {0F, 0.5F, 0.9F})
                 {
                     loaded.model.resetPose();
+                    long beforeRender = System.nanoTime();
                     pass.apply(null, instance, partial);
+                    if (tick >= 20) renderNanos += System.nanoTime() - beforeRender;
                     finite(loaded, scenario);
                     legMotion = Math.max(legMotion, Math.abs(loaded.model.getGroup("left_leg").current.rotate.x));
                     for (String name : new String[] {"body", "head", "left_arm", "right_arm", "left_leg", "right_leg"})
@@ -114,9 +125,32 @@ public class ImportedControllerCheck
                 }
             }
             if (maxLayers == 0 && !scenario.equals("dead")) throw new AssertionError("No active layers for " + scenario);
+            if (scenario.equals("walk") && legMotion > 60D) throw new AssertionError("Walking was amplified by the inactive backwards layer: " + legMotion);
             if (minimumScale < 0.0001D && !scenario.equals("dead")) throw new AssertionError("Collapsed player bone: " + scenario + ", scale " + minimumScale);
             results.put(scenario, Map.of("max_layers", maxLayers, "max_left_leg_x", legMotion, "minimum_scale", minimumScale, "states", pass.runtime.states()));
             System.out.println("PASS " + scenario + ": " + maxLayers + " layers, leg motion " + legMotion);
+        }
+        for (float yaw : new float[] {0F, 90F, 180F, -90F})
+        {
+            Inputs heading = new Inputs("walk");
+            heading.yaw = yaw;
+            ControllerPosePass pass = new ControllerPosePass(profile);
+            pass.runtime.context.queries(heading::query);
+            for (int tick = 0; tick < 100; tick++)
+            {
+                heading.tick = tick;
+                pass.runtime.tick();
+            }
+            loaded.model.resetPose();
+            pass.apply(null, instance, 0.5F);
+            double rootYaw = loaded.model.getGroup("anchor_low").current.rotate.y;
+            double headYaw = loaded.model.getGroup("head").current.rotate.y;
+            double forward = ControllerContext.number(pass.runtime.context.get("v.sfdeke"));
+            if (Math.abs(rootYaw) > 1D || Math.abs(headYaw) > 15D || forward < 0.99D)
+            {
+                throw new AssertionError("World heading " + yaw + " reversed the rig: root=" + rootYaw + ", head=" + headYaw + ", forward=" + forward);
+            }
+            System.out.println("PASS world heading " + yaw + ": root/head yaw " + rootYaw + "/" + headYaw);
         }
         ControllerPosePass sampling = new ControllerPosePass(profile);
         Inputs neutral = new Inputs("idle");
@@ -149,8 +183,11 @@ public class ImportedControllerCheck
         results.put("controller_states", profile.controllers.values().stream().mapToInt(definition -> definition.states().size()).sum());
         results.put("scenario_pose_samples", poseSamples);
         results.put("clip_pose_samples", clipSamples);
+        results.put("mean_tick_ms", tickNanos / (measuredTicks * 1_000_000D));
+        results.put("mean_render_ms", renderNanos / (measuredTicks * 3_000_000D));
         Files.writeString(Path.of("build/imported-controller-validation.json"), new GsonBuilder().setPrettyPrinting().create().toJson(results));
         System.out.println("PASS: " + poseSamples + " scenario poses and " + clipSamples + " clip samples; no rejected expressions");
+        System.out.println("CPU mean tick/render ms: " + results.get("mean_tick_ms") + "/" + results.get("mean_render_ms"));
     }
 
     private static void finite(CubicLoader.LoadingInfo loaded, String scenario)
@@ -168,6 +205,7 @@ public class ImportedControllerCheck
     {
         String scenario;
         int tick;
+        float yaw;
 
         Inputs(String scenario)
         {
@@ -192,6 +230,8 @@ public class ImportedControllerCheck
             boolean moving = Set.of("walk", "sprint", "crouch", "swim", "crawl", "elytra", "creative").contains(this.scenario);
             double speed = this.scenario.equals("sprint") ? 0.28D : moving ? 0.12D : 0D;
             double vertical = this.scenario.equals("jump") ? 0.3D : this.scenario.equals("fall") ? -0.4D : 0D;
+            double dx = -Math.sin(Math.toRadians(this.yaw)) * speed;
+            double dz = Math.cos(Math.toRadians(this.yaw)) * speed;
             boolean using = !this.item().isEmpty() && !this.scenario.equals("sword");
             return switch (name)
             {
@@ -216,11 +256,13 @@ public class ImportedControllerCheck
                 case "modified_move_speed" -> speed * 20D / 4.316406D;
                 case "vertical_speed" -> vertical * 20D;
                 case "modified_distance_moved" -> speed * this.tick;
-                case "position" -> args.isEmpty() || ControllerContext.number(args.get(0)) == 0D ? 0D
-                    : ControllerContext.number(args.get(0)) == 1D ? vertical * this.tick : speed * this.tick;
-                case "position_delta", "movement_direction" -> args.isEmpty() || ControllerContext.number(args.get(0)) == 0D ? 0D
-                    : ControllerContext.number(args.get(0)) == 1D ? vertical : speed;
-                case "position_z" -> speed * this.tick;
+                case "position" -> args.isEmpty() || ControllerContext.number(args.get(0)) == 0D ? dx * this.tick
+                    : ControllerContext.number(args.get(0)) == 1D ? vertical * this.tick : dz * this.tick;
+                case "position_delta", "movement_direction" -> args.isEmpty() || ControllerContext.number(args.get(0)) == 0D ? dx
+                    : ControllerContext.number(args.get(0)) == 1D ? vertical : dz;
+                case "position_x" -> dx * this.tick;
+                case "position_z" -> dz * this.tick;
+                case "head_y_rotation", "body_y_rotation", "target_y_rotation" -> (double) this.yaw;
                 case "health", "max_health" -> this.scenario.equals("dead") && name.equals("health") ? 0D : 20D;
                 case "main_hand_item_use_duration", "item_in_use_duration" -> using ? (this.tick + 1) / 20D : 0D;
                 case "main_hand_item_max_duration" -> 36D;

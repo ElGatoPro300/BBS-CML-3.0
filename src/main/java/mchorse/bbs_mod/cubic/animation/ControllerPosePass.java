@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.animation;
 
+import mchorse.bbs_mod.cubic.CubicModelAnimator;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.RigBone;
@@ -8,6 +9,8 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerLayerMixer;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerRuntime;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
+import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerControllerQueries;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -28,6 +31,7 @@ public final class ControllerPosePass
     private final Map<String, Transform> output = new LinkedHashMap<>();
     private IModel model;
     private final ControllerLayerMixer mixer = new ControllerLayerMixer();
+    private final Transform sampled = new Transform();
 
     public ControllerPosePass(ControllerProfile profile)
     {
@@ -39,6 +43,7 @@ public final class ControllerPosePass
 
     public void tick(IEntity entity, IModel model)
     {
+        if (entity == null) return;
         this.queries.bind(entity, model, 0F);
         this.queries.tick(this.runtime.context);
         this.runtime.tick();
@@ -58,7 +63,7 @@ public final class ControllerPosePass
 
     public Scope scope(IEntity entity, IModel model, float partial)
     {
-        if (this.runtime.ticks() == 0L) this.tick(entity, model);
+        if (entity != null && this.runtime.ticks() == 0L) this.tick(entity, model);
         this.queries.bind(entity, model, partial);
         ControllerContext previous = this.profile.parser.bind(this.runtime.context);
         return new Scope(previous, this.runtime.context.render(partial));
@@ -86,6 +91,7 @@ public final class ControllerPosePass
     public void apply(IEntity entity, IModelInstance instance, float partial)
     {
         IModel model = instance.getModel();
+        if (entity == null && this.runtime.ticks() == 0L) return;
         if (this.runtime.ticks() == 0L) this.tick(entity, model);
         this.bind(model);
         for (Map.Entry<String, RigBone> entry : this.bones.entrySet()) this.output.get(entry.getKey()).copy(entry.getValue().getBoneTransform());
@@ -97,17 +103,27 @@ public final class ControllerPosePass
             {
                 Animation animation = instance.getAnimations().get(sample.animation());
                 if (animation == null || sample.weight() == 0F) continue;
-                model.resetPose();
+                boolean direct = model instanceof Model && animation.parser == this.profile.parser;
+                if (!direct) model.resetPose();
                 this.runtime.context.animationTime = sample.time();
                 this.runtime.context.stateTime = sample.stateTime();
-                model.apply(entity, animation, (float) (sample.time() * 20D), 1F, partial, true);
+                if (!direct) model.apply(entity, animation, (float) (sample.time() * 20D), 1F, partial, true);
                 Map<String, float[]> pose = new LinkedHashMap<>();
-                for (String name : animation.parts.keySet())
+                for (Map.Entry<String, AnimationPart> part : animation.parts.entrySet())
                 {
+                    String name = part.getKey();
                     RigBone bone = this.bones.get(name);
                     if (bone == null) continue;
-                    Transform value = bone.getBoneTransform();
                     Transform initial = this.initial.get(name);
+                    Transform value = bone.getBoneTransform();
+                    if (direct)
+                    {
+                        CubicModelAnimator.sample(part.getValue(), (float) (sample.time() * 20D), this.sampled);
+                        this.sampled.translate.add(initial.translate);
+                        this.sampled.rotate.add(initial.rotate);
+                        this.sampled.scale.mul(initial.scale);
+                        value = this.sampled;
+                    }
                     float weight = sample.weight();
                     float[] channels = ControllerLayerMixer.identity();
                     channels[0] = (value.translate.x - initial.translate.x) * weight;
