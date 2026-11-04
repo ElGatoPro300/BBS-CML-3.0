@@ -38,6 +38,7 @@ import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.resource.DataConfiguration;
+import net.minecraft.resource.featuretoggle.FeatureFlags;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
@@ -87,7 +88,7 @@ public class AnimationEditorClientCheck implements BBSAddonMod
                 System.out.println("CHECK: fixture shaders enabled=" + Iris.getIrisConfig().areShadersEnabled());
                 client.createIntegratedServerLoader().createAndStart("animation-controller-fixture-" + System.currentTimeMillis(),
                     new LevelInfo("animation-controller-fixture", GameMode.CREATIVE, false, Difficulty.PEACEFUL,
-                        true, new GameRules(), DataConfiguration.SAFE_MODE),
+                        true, new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
                     new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
                 return;
             }
