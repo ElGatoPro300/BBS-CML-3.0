@@ -252,6 +252,15 @@ public class VariablesFormulasCheck
         check(VariableReferences.unknown("bbs.global.speed + bbs.global.gone * bbs.local.nope + bbs.global.gone", known::contains).equals(List.of("bbs.global.gone", "bbs.local.nope")), "unknown names are listed once, in order");
         check(VariableReferences.unknown("2 * bbs.global.speed", known::contains).isEmpty() && VariableReferences.unknown("x.bbs.global.y", known::contains).isEmpty(), "known names and plain text give nothing");
 
+        VariableTracks real = new VariableTracks("real");
+
+        real.addTrack("x", 0).keyframes.insert(0F, 1D);
+
+        FilmVariablesLookup live = new HostVariables(() -> null, () -> real).lookup(5D);
+
+        check(VariableReferences.unknown("16 + bbs.global.x", live::has).isEmpty() && VariableReferences.unknown("bbs.global.x * 2", live::has).isEmpty(), "a name that exists in the film is not unknown");
+        check(VariableReferences.unknown("16 + bbs.global.y", live::has).equals(List.of("bbs.global.y")), "and one that does not is");
+
         VariableTracks order = new VariableTracks("order");
 
         order.addTrack("a", 0);

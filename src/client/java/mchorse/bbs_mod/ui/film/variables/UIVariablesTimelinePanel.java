@@ -92,7 +92,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack, this::openKindMenu));
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack, this::openKindMenu, this::rowAt));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
@@ -262,6 +262,24 @@ public class UIVariablesTimelinePanel extends UIElement
         int index = sheet == null ? -1 : this.sheets.indexOf(sheet);
 
         return index < 0 ? null : this.tracks.get(index);
+    }
+
+    /** The row of the track under a mouse y; above the list is the first row and below it the last. */
+    private int rowAt(int mouseY)
+    {
+        UIKeyframeSheet sheet = this.editor.view.getDopeSheet().getSheet(mouseY);
+
+        if (sheet != null)
+        {
+            return this.sheets.indexOf(sheet);
+        }
+
+        if (this.sheets.isEmpty())
+        {
+            return -1;
+        }
+
+        return mouseY < this.editor.view.getDopeSheet().getDopeSheetY(this.sheets.get(0)) ? 0 : this.sheets.size() - 1;
     }
 
     /** A track dragged to another place of the list: one undo step, the sheets are rebuilt by the next sync. */

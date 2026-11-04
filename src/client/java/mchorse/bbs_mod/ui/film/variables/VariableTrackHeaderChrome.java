@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.ui.film.variables;
 
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -19,6 +22,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Supplier<List<? extends UIKeyframeElement>> rows;
     private final BiConsumer<Integer, Integer> move;
     private final IntConsumer changeKind;
+    private final IntUnaryOperator rowAt;
 
     private int from = -1;
     private int to = -1;
@@ -27,10 +31,12 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     /**
      * @param rows the sheets in list order
      * @param move receives the place a track was dragged from and to
+     * @param rowAt the row under a mouse y (the nearest one when the mouse is above or below the list)
      * @param changeKind receives the place of the track whose type button was clicked
      */
-    VariableTrackHeaderChrome(Supplier<List<? extends UIKeyframeElement>> rows, BiConsumer<Integer, Integer> move, IntConsumer changeKind)
+    VariableTrackHeaderChrome(Supplier<List<? extends UIKeyframeElement>> rows, BiConsumer<Integer, Integer> move, IntConsumer changeKind, IntUnaryOperator rowAt)
     {
+        this.rowAt = rowAt;
         this.rows = rows;
         this.move = move;
         this.changeKind = changeKind;
@@ -96,7 +102,8 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return;
         }
 
-        int index = (int) Math.floor((mouseY - this.originY) / trackHeight);
+        /* The row the mouse is over, asked to the dope sheet itself: the same hit test as the context menu */
+        int index = this.rowAt.applyAsInt(mouseY);
 
         this.to = Math.max(0, Math.min(this.rows.get().size() - 1, index));
     }
@@ -115,6 +122,15 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         this.to = -1;
 
         return moved;
+    }
+
+    @Override
+    public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
+    {
+        if (this.from >= 0 && this.topLevelIndex(element) == this.to)
+        {
+            context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
+        }
     }
 
     /** The button that changes the type of the variable, just right of the drag handle. */

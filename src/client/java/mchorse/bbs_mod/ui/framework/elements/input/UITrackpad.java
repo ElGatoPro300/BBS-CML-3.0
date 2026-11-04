@@ -53,6 +53,8 @@ public class UITrackpad extends UIBaseTextbox
     private static final int SLIDER_TRACK_H = 3;
     private static final long SLIDER_GLIDE_MS = 140L;
     private static final int EXPRESSION_PADDING = 4;
+    /** A fixed light blue for an expression that reads well: the accent color of a theme may be a red, which is the color of a problem */
+    private static final int EXPRESSION_COLOR = 0xff7fd8ff;
     /** Same gray an off toggle uses for its track */
     private static final int SLIDER_TRACK_EMPTY = 0x444444;
 
@@ -1127,8 +1129,8 @@ public class UITrackpad extends UIBaseTextbox
             int lx = this.area.mx(font.getWidth(label));
             int ly = this.area.my() - font.getHeight() / 2;
 
-            /* An expression reads in the accent color, so it is not mistaken for a number */
-            context.batcher.text(label, lx, ly, expression ? (this.expressionIssue.getAsBoolean() ? Colors.RED : BBSSettings.primaryColor(Colors.A100)) : this.textbox.getColor());
+            /* An expression reads in its own color, so it is not mistaken for a number; red is only for a name that does not exist */
+            context.batcher.text(label, lx, ly, expression ? (this.expressionIssue.getAsBoolean() ? Colors.RED : EXPRESSION_COLOR) : this.textbox.getColor());
 
             /* The increment arrows only show while the trackpad is hovered */
             if (BBSSettings.enableTrackpadIncrements.get() && hover)
