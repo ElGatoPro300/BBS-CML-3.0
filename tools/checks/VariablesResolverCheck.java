@@ -50,7 +50,7 @@ public class VariablesResolverCheck
         double between = resolver.at(20D).value("bbs.global.wave");
 
         check(between > 4D && between < 8D, "between two keys the value is interpolated (" + between + ")");
-        check(near(between, wave.getChannel().interpolate(20F).doubleValue()), "the value is what the channel interpolates");
+        check(near(between, wave.keyframes.interpolate(20F).doubleValue()), "the value is what the channel interpolates");
         check(near(wave.sample(20D), between), "a track samples what the lookup reads");
         check(resolver.at(20.5D).value("bbs.global.wave") > between, "the fraction of a tick (the transition) counts");
 
@@ -83,6 +83,17 @@ public class VariablesResolverCheck
         }
 
         check(steps.getChannel().getFactory() == KeyframeFactories.INTEGER, "the int track samples its integer channel");
+
+        /* A bool track: 1 or 0, in steps, so a formula can use it as a number or as a condition */
+        VariableTrack flag = locals.addTrack("flag", VariableKind.BOOL);
+
+        flag.boolKeyframes.insert(0F, false);
+        flag.boolKeyframes.insert(10F, true);
+
+        FilmVariablesResolver bools = new FilmVariablesResolver(locals, null);
+
+        check(bools.at(0D).value("bbs.local.flag") == 0D && bools.at(9.9D).value("bbs.local.flag") == 0D && bools.at(10D).value("bbs.local.flag") == 1D && bools.at(80D).value("bbs.local.flag") == 1D, "a bool track reads 1 or 0 at the tick of its keys");
+        check(bools.at(0D).has("bbs.local.flag") && bools.at(0D).missing().isEmpty(), "a bool track is a variable the context can read");
     }
 
     private static void checkHosts()

@@ -414,7 +414,7 @@ public class VariablesTimelineCheck
         MapType future = new MapType();
 
         future.putString("name", "later");
-        future.putString("kind", "bool");
+        future.putString("kind", "color");
         future.put("keyframes", oldChannel);
 
         MapType wrong = new MapType();
@@ -434,7 +434,7 @@ public class VariablesTimelineCheck
 
         check(others.find("later") != null && others.find("later").getKind() == VariableKind.FLOAT && others.find("later").keyframes.isEmpty(), "a kind of a later version loads as an empty float track");
         check(others.find("wrong") != null && others.find("wrong").isInt() && others.find("wrong").intKeyframes.isEmpty(), "an int track with keys of another type loads empty and stays an int track");
-        check(VariableKind.of("int") == VariableKind.INT && VariableKind.of("float") == VariableKind.FLOAT && VariableKind.of("bool") == null, "the ids of the kinds");
+        check(VariableKind.of("int") == VariableKind.INT && VariableKind.of("float") == VariableKind.FLOAT && VariableKind.of("bool") == VariableKind.BOOL && VariableKind.of("color") == null, "the ids of the kinds");
 
         /* The catalog tells the kind of each variable */
         VariableTracks locals = new VariableTracks("locals");
@@ -467,6 +467,63 @@ public class VariablesTimelineCheck
         check(copy.localVariables.find("beat") != null && copy.localVariables.find("beat").isInt() && copy.localVariables.find("beat").intKeyframes.toData().equals(local.intKeyframes.toData()), "copying a replay copies its int tracks");
     }
 
+    private static void checkBools()
+    {
+        VariableTracks tracks = new VariableTracks("tracks");
+        VariableTrack flag = tracks.addTrack("flag", 0x010203, VariableKind.BOOL);
+        VariableTrack level = tracks.addTrack("level", 0x040506);
+
+        check(flag != null && flag.getKind() == VariableKind.BOOL && flag.isBool() && !flag.isInt(), "a bool track is created with its kind");
+        check(flag.boolKeyframes.getFactory() == KeyframeFactories.BOOLEAN && flag.getChannel() == flag.boolKeyframes, "a bool track keeps its keys in a boolean channel");
+        check(tracks.addTrack("flag", VariableKind.BOOL) == null, "the names are shared with the bool kind");
+
+        flag.boolKeyframes.insert(0F, false);
+        flag.boolKeyframes.insert(10F, true);
+
+        check(flag.sample(0D) == 0D && flag.sample(5D) == 0D && flag.sample(10D) == 1D && flag.sample(99D) == 1D, "a bool track samples 1 or 0, in steps");
+
+        MapType saved = (MapType) tracks.toData().asList().get(0);
+        MapType savedLevel = (MapType) tracks.toData().asList().get(1);
+
+        check("bool".equals(saved.getString("kind")) && saved.has("bool_keyframes") && !saved.has("keyframes") && !saved.has("int_keyframes"), "a bool track writes its kind and its own channel only");
+        check(!savedLevel.has("kind") && !savedLevel.has("bool_keyframes"), "a float track does not write the bool channel");
+
+        VariableTracks restored = new VariableTracks("tracks");
+
+        restored.fromData(tracks.toData());
+
+        check(restored.find("flag") != null && restored.find("flag").isBool() && restored.find("flag").boolKeyframes.toData().equals(flag.boolKeyframes.toData()), "a bool track loads with its kind and its keys");
+        check(restored.toData().equals(tracks.toData()), "tracks with a bool track save again as they were loaded");
+
+        /* Conversion: from 0.5 up is true, a boolean is 1 or 0 */
+        level.keyframes.insert(0F, 0.49D);
+        level.keyframes.insert(10F, 0.5D);
+        level.keyframes.insert(20F, 3D);
+        level.keyframes.insert(30F, -2D);
+
+        check(level.convertTo(VariableKind.BOOL) && level.isBool() && level.keyframes.isEmpty(), "a float track converts to bool and leaves its double channel");
+        check(level.sample(0D) == 0D && level.sample(10D) == 1D && level.sample(20D) == 1D && level.sample(30D) == 0D, "a number is true from 0.5 up, false below");
+        check(level.convertTo(VariableKind.INT) && level.sample(10D) == 1D && level.sample(30D) == 0D && level.boolKeyframes.isEmpty(), "a bool track converts to int as 1 or 0");
+        check(level.convertTo(VariableKind.FLOAT) && level.sample(20D) == 1D && level.intKeyframes.isEmpty(), "and back to float as 1 or 0");
+
+        /* Foreign data: bool keys in the channel of a float track, and doubles in the channel of a bool track */
+        MapType wrong = new MapType();
+
+        wrong.putString("name", "wrong");
+        wrong.putString("kind", "bool");
+        wrong.put("bool_keyframes", ((MapType) tracks.toData().asList().get(1)).get("keyframes"));
+
+        ListType foreign = new ListType();
+
+        foreign.add(wrong);
+
+        VariableTracks others = new VariableTracks("others");
+
+        others.fromData(foreign);
+
+        check(others.find("wrong") != null && others.find("wrong").isBool() && others.find("wrong").boolKeyframes.isEmpty(), "a bool track with keys of another type loads empty and stays a bool track");
+    }
+
     public static void main(String[] args)
     {
         KeyframeFactories.setup();
@@ -478,6 +535,7 @@ public class VariablesTimelineCheck
         checkForeignData();
         checkCatalog();
         checkKinds();
+        checkBools();
 
         System.out.println(failures == 0 ? "VariablesTimelineCheck ok" : "VariablesTimelineCheck FAILED (" + failures + ")");
 

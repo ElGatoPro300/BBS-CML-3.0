@@ -444,4 +444,9 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - `VariableKind.BOOL("bool")`; `VariableTrack.boolKeyframes` (`bool_keyframes`, `KeyframeFactories.BOOLEAN`) is the third channel. As the int one, only the channel of the kind is saved, and `kind` is written for int and bool tracks; a track without `kind` stays a float track and saves as before.
 - Conversion between kinds keeps the keys (`canConvert` is always true): a number becomes true from 0.5 up (`VariableTrack.BOOL_THRESHOLD`), a boolean becomes 1 or 0. `sample` gives 1 or 0 for a bool track, so formulas read it as a number.
 - `getChannel()` is now `KeyframeChannel<?>`. The change-type menu skips `BOOL` until the UI phase (no label or editor yet).
-- Next: B2 formulas (check references/catalog), B3 UI (menu, toggle editor, label), B4 languages.
+
+### Bool tracks (B2: formulas) ✅
+
+- No change was needed in the evaluation: `FilmVariablesResolver` already reads every track through `VariableTrack.sample`, so `bbs.local.x` / `bbs.global.x` of a bool track read 1 or 0 (in steps), usable as a number or as a condition. `has` / `missing` and the catalog (`VariableCatalog.Entry` carries the kind) treat it as any variable.
+- Checks: `VariablesTimelineCheck` (`checkBools`: kind, channel, sparse save, round trip, conversion at the 0.5 threshold in all directions, foreign data; the "future kind" case now uses an unknown id instead of `bool`) and `VariablesResolverCheck` (bool track reads 1 / 0) pass, with the formulas, expressions and states checks.
+- Next: B3 UI (menu, toggle editor, label), B4 languages.
