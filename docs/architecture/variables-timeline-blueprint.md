@@ -404,3 +404,7 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 
 - The server-side film player (`ActionPlayer.spawnActor`) now attaches the film globals to the form copy of every actor, as `BaseFilmController` does for the client entities, so `bbs.global.*` also resolves in states that run on actors. Those are the two places a replay form is copied for playback; the live world still has no film (globals read 0). Compile-verified only.
 - The phase table of this blueprint did not render as a table because the file had doubled carriage returns (`CR CR LF`) at the end of almost every line; normalized to `CR LF`.
+
+### Fix after testing: key inspector in the film Inspector tab ✅
+
+- The picked key of a variable was edited in a side panel inside the Variables timeline (a VT4 decision to avoid touching the editor-mode controller). It now opens in the film **Inspector** (shared `editArea`) like the Modifiers timeline: `FilmVariablesHost` gives the edit target and the top offset, and `FilmEditorModeController` has a third inspector owner (`VARIABLES`) so only one of replay / modifiers / variables shows its inspector at a time. The panel's own inspector remains only for hosts that give no target. The state editor was already using its shared inspector. Compile-verified only.

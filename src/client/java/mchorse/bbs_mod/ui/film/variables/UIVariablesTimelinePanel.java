@@ -86,7 +86,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.external = host.getEditTarget() != null;
         this.editor = new UIKeyframeEditor(host::createView)
             .target(this.external ? host.getEditTarget() : this.inspector)
-            .editPanelTopOffset(() -> 0)
+            .editPanelTopOffset(host::getEditTopOffset)
             .pickListener(host::onKeyPicked);
         this.editor.setUndoId(host.getUndoId());
         this.editor.view.duration(host::getDuration);

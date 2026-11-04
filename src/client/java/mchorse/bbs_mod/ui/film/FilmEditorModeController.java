@@ -25,7 +25,8 @@ public class FilmEditorModeController
     private enum ReplayEditOwner
     {
         REPLAY,
-        MODIFIERS
+        MODIFIERS,
+        VARIABLES
     }
 
     public interface Host
@@ -44,6 +45,9 @@ public class FilmEditorModeController
 
         /** Inspector ownership for the Modifiers timeline (shared {@code editArea}). */
         void setModifiersKeyframePropertiesVisible(boolean visible);
+
+        /** Inspector ownership for the Variables timeline (shared {@code editArea}). */
+        void setVariablesKeyframePropertiesVisible(boolean visible);
 
         /** Preview sizing + flight side-effects after a mode switch. */
         void afterEditorModeChanged();
@@ -100,17 +104,23 @@ public class FilmEditorModeController
         boolean modifiersOwnInspector = selected == replayEditor
             && this.replayEditOwner == ReplayEditOwner.MODIFIERS
             && modifiersTimeline;
+        boolean variablesTimeline = hasFilm && this.host.dock().isDockPanelActive(UIFilmPanel.PANEL_VARIABLES_ID);
+        boolean variablesOwnInspector = selected == replayEditor
+            && this.replayEditOwner == ReplayEditOwner.VARIABLES
+            && variablesTimeline;
+        boolean otherOwnInspector = modifiersOwnInspector || variablesOwnInspector;
 
         cameraEditor.setVisible(cameraTimeline || (editAreaActive && selected == cameraEditor));
-        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor && !modifiersOwnInspector));
+        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor && !otherOwnInspector));
         actionEditor.setVisible(actionTimeline || (editAreaActive && selected == actionEditor));
         cameraEditor.setTimelineVisible(cameraTimeline);
         replayEditor.setTimelineVisible(replayTimeline);
         actionEditor.setTimelineVisible(actionTimeline);
         cameraEditor.setPropertiesVisible(editAreaActive && selected == cameraEditor);
-        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor && !modifiersOwnInspector);
+        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor && !otherOwnInspector);
         actionEditor.setPropertiesVisible(editAreaActive && selected == actionEditor);
         this.host.setModifiersKeyframePropertiesVisible(editAreaActive && modifiersOwnInspector);
+        this.host.setVariablesKeyframePropertiesVisible(editAreaActive && variablesOwnInspector);
     }
 
     public int getPanelIndex()
@@ -123,7 +133,7 @@ public class FilmEditorModeController
         UIElement selected = switch (panelId)
         {
             case "main" -> this.host.cameraEditor();
-            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> this.host.replayEditor();
+            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
             case "actionTimeline" -> this.host.actionEditor();
             default -> null;
         };
@@ -153,6 +163,15 @@ public class FilmEditorModeController
             boolean changed = this.replayEditOwner != ReplayEditOwner.MODIFIERS;
 
             this.replayEditOwner = ReplayEditOwner.MODIFIERS;
+
+            return changed;
+        }
+
+        if (UIFilmPanel.PANEL_VARIABLES_ID.equals(panelId))
+        {
+            boolean changed = this.replayEditOwner != ReplayEditOwner.VARIABLES;
+
+            this.replayEditOwner = ReplayEditOwner.VARIABLES;
 
             return changed;
         }

@@ -56,6 +56,12 @@ public interface VariablesHost
         return null;
     }
 
+    /** Top offset in pixels of the inspector inside the edit target (the film keeps room for its drag icon). */
+    default int getEditTopOffset()
+    {
+        return 0;
+    }
+
     /** Called when a key is picked and its inspector mounted. */
     default void onKeyPicked()
     {

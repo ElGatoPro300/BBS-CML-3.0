@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -137,6 +138,19 @@ public final class FilmVariablesHost implements VariablesHost
                 math.clearVariableIssues();
             }
         }
+    }
+
+    /** The picked key is edited in the Inspector of the film, as the keys of the Modifiers timeline are. */
+    @Override
+    public UIElement getEditTarget()
+    {
+        return this.film.editArea;
+    }
+
+    @Override
+    public int getEditTopOffset()
+    {
+        return this.film.getEditPanelTopOffsetPx();
     }
 
     @Override

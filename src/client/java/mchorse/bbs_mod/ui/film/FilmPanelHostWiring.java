@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -321,6 +322,17 @@ final class FilmPanelHostWiring
             if (element instanceof UIModifiersTimelinePanel modifiers)
             {
                 modifiers.setPropertiesVisible(visible);
+            }
+        }
+
+        @Override
+        public void setVariablesKeyframePropertiesVisible(boolean visible)
+        {
+            UIElement element = this.panel.panelById.get(UIFilmPanel.PANEL_VARIABLES_ID);
+
+            if (element instanceof UIVariablesTimelinePanel variables)
+            {
+                variables.setPropertiesVisible(visible);
             }
         }
 
