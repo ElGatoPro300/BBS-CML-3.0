@@ -38,7 +38,13 @@ public class CubicModelAnimator
         }
 
         double start = finite(segment.a.getValue().get(), defaultValue);
+        if (segment.a == segment.b) return start;
         double destination = finite(segment.b.getValue().get(), defaultValue);
+
+        if (segment.b.getInterpolation().getInterp() == Interpolations.LINEAR)
+        {
+            return finite(Lerps.lerp(start, destination, segment.x), defaultValue);
+        }
 
         if (segment.b.getInterpolation().getInterp() == Interpolations.BEZIER)
         {
@@ -103,9 +109,10 @@ public class CubicModelAnimator
 
     private static void applyGroupAnimation(ModelGroup group, AnimationPart animation, float frame, float blend)
     {
-        Vector3d position = interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
-        Vector3d scale = interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
-        Vector3d rotation = interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+        sampleVectors(animation, frame);
+        Vector3d position = p;
+        Vector3d scale = s;
+        Vector3d rotation = r;
 
         scale.sub(1, 1, 1);
 
@@ -136,6 +143,22 @@ public class CubicModelAnimator
         }
     }
 
+    /** Samples only this bone's channels; controller layers do not need a full model traversal. */
+    public static void sample(AnimationPart animation, float frame, Transform output)
+    {
+        sampleVectors(animation, frame);
+        output.translate.set((float) p.x, (float) p.y, (float) p.z);
+        output.scale.set((float) s.x, (float) s.y, (float) s.z);
+        output.rotate.set((float) -r.x, (float) -r.y, (float) r.z);
+    }
+
+    private static void sampleVectors(AnimationPart animation, float frame)
+    {
+        interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
+        interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
+        interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+    }
+
     private static void animateGroupPost(ModelGroup group, Animation animation, float frame)
     {
         AnimationPart part = animation.parts.get(group.id);
@@ -153,9 +176,10 @@ public class CubicModelAnimator
 
     private static void applyGroupAnimationPost(ModelGroup group, AnimationPart animation, float frame)
     {
-        Vector3d position = interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
-        Vector3d scale = interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
-        Vector3d rotation = interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+        sampleVectors(animation, frame);
+        Vector3d position = p;
+        Vector3d scale = s;
+        Vector3d rotation = r;
 
         scale.sub(1, 1, 1);
 

@@ -64,6 +64,23 @@ public class BedrockControllerCheck
         close(ControllerContext.number(first.context.get("v.exits")), 1D, "State exit missing");
         second.tick();
         close(ControllerContext.number(second.context.get("v.entries")), 0D, "Actor state leaked");
+        ControllerRuntime weighted = new ControllerRuntime(new ControllerProfile(DataToString.mapFromString("""
+            {"scripts":{"animate":[{"idle":"v.weight"}]},"clips":{"idle":{"name":"idle","duration":1,"loop":true}}}
+            """)));
+        weighted.context.set("v.weight", 0.25D);
+        weighted.tick();
+        weighted.context.set("v.weight", 0.75D);
+        weighted.tick();
+        close(weighted.samples(0F).get(0).weight(), 0.25D, "Script weight snapped by a whole tick");
+        close(weighted.samples(0.5F).get(0).weight(), 0.5D, "Script weights are not interpolated between ticks");
+        close(weighted.samples(1F).get(0).weight(), 0.75D, "Script weight endpoint changed");
+        ControllerRuntime directions = new ControllerRuntime(new ControllerProfile(DataToString.mapFromString("""
+            {"scripts":{"animate":[{"forward":"v.move"},{"backward":"-v.move"}]},
+             "clips":{"forward":{"name":"forward","duration":1,"loop":true},"backward":{"name":"backward","duration":1,"loop":true}}}
+            """)));
+        directions.context.set("v.move", 1D);
+        directions.tick();
+        if (directions.samples(0.5F).size() != 1 || !directions.samples(0.5F).get(0).animation().equals("forward")) throw new AssertionError("Inactive backwards motion was subtracted from forward motion");
         System.out.println("PASS: strings, structs, nested return, short circuit, bounded loops, entries/exits, loop events, fractional fades and actor isolation");
     }
 
