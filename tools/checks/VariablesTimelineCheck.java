@@ -522,6 +522,26 @@ public class VariablesTimelineCheck
         others.fromData(foreign);
 
         check(others.find("wrong") != null && others.find("wrong").isBool() && others.find("wrong").boolKeyframes.isEmpty(), "a bool track with keys of another type loads empty and stays a bool track");
+
+        /* Loading a track (what undo and redo do) is silent: a notification would be recorded as a new change in the undo history */
+        VariableTracks watched = new VariableTracks("watched");
+        VariableTrack target = watched.addTrack("target", 0x010203);
+
+        target.keyframes.insert(0F, 1D);
+
+        BaseType asFloat = target.toData();
+
+        target.convertTo(VariableKind.BOOL);
+
+        BaseType asBool = target.toData();
+        int[] notifications = {0};
+
+        watched.preCallback((changed, mode) -> notifications[0]++);
+        target.fromData(asFloat);
+        target.fromData(asBool);
+        target.fromData(asFloat);
+
+        check(notifications[0] == 0 && target.getKind() == VariableKind.FLOAT && target.keyframes.toData().equals(((MapType) asFloat).get("keyframes")), "loading a track of another kind notifies nothing and restores its keys (" + notifications[0] + ")");
     }
 
     public static void main(String[] args)

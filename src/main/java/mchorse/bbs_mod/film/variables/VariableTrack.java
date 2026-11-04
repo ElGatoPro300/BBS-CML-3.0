@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.variables;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -287,8 +288,9 @@ public class VariableTrack extends ValueGroup
             this.keyframes.removeAll(false);
             this.intKeyframes.removeAll(false);
             this.boolKeyframes.removeAll(false);
-            /* A track that is reloaded without a kind is a float track again */
-            this.kind.set(kind == null ? VariableKind.FLOAT.id : kind.id);
+            /* A track that is reloaded without a kind is a float track again. Silent: loading is what an undo or redo does, and a
+             * notification there would be recorded as a new change and break the order of the undo history. */
+            this.kind.fromData(new StringType(kind == null ? VariableKind.FLOAT.id : kind.id));
 
             data = map;
         }
