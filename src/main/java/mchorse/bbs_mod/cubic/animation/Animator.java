@@ -76,6 +76,7 @@ public class Animator implements IAnimator
     private String itemRole;
     private ActionPlayback itemAction;
     private int previousHurt;
+    private ControllerPosePass controller;
 
     @Override
     public List<String> getActions()
@@ -97,6 +98,10 @@ public class Animator implements IAnimator
     @Override
     public void setup(IModelInstance model, ActionsConfig actions, boolean fade)
     {
+        if (this.model != model)
+        {
+            this.controller = model == null || model.getAnimationController() == null ? null : new ControllerPosePass(model.getAnimationController());
+        }
         this.model = model;
 
         this.idle = this.configureAction("idle", actions, true, 1);
@@ -233,6 +238,7 @@ public class Animator implements IAnimator
     @Override
     public void update(IEntity target)
     {
+        if (this.controller != null) this.controller.tick(target, this.model.getModel());
         /* Fix issue with forms sudden running action */
         if (this.prevX == Float.MAX_VALUE)
         {
@@ -482,6 +488,38 @@ public class Animator implements IAnimator
     @Override
     public void applyActions(IEntity target, IModelInstance armature, float transition)
     {
+        try (ControllerPosePass.Scope scope = this.controller == null ? null : this.controller.scope(target, armature.getModel(), transition))
+        {
+            this.applyActionPipeline(target, armature, transition);
+        }
+    }
+
+    private void applyActionPipeline(IEntity target, IModelInstance armature, float transition)
+    {
+        boolean controlled = this.controller != null && this.previewRole == null;
+        if (controlled)
+        {
+            controlled = this.controller.usesDefaults(this.activeRole, this.active) && this.controller.usesDefaults(this.itemRole, this.itemAction);
+            controlled &= this.controller.usesDefaults("base_pre", this.basePre) && this.controller.usesDefaults("base_post", this.basePost);
+            for (ActionPlayback action : this.actions)
+            {
+                if (this.configuredActions.containsValue(action) && !this.controller.usesDefaults(this.getConfiguredRole(action), action)) controlled = false;
+            }
+        }
+        if (controlled) this.controller.apply(target, armature, transition);
+        else this.applyPrimaryActions(target, armature, transition);
+        this.actions.sort(Comparator.comparingInt(action -> action.priority));
+
+        for (ActionPlayback action : this.actions)
+        {
+            if (controlled && this.configuredActions.containsValue(action) && this.controller.handles(action)) continue;
+            if (action.isFading()) action.apply(target, armature.getModel(), transition, action.getFadeFactor(transition), true);
+            else action.apply(target, armature.getModel(), transition, 1F, true);
+        }
+    }
+
+    private void applyPrimaryActions(IEntity target, IModelInstance armature, float transition)
+    {
         if (this.basePre != null)
         {
             this.basePre.apply(target, armature.getModel(), transition, 1F, false);
@@ -498,19 +536,6 @@ public class Animator implements IAnimator
         }
 
         this.applyBlend(this.itemBlend, target, armature, transition, true);
-        this.actions.sort(Comparator.comparingInt(action -> action.priority));
-
-        for (ActionPlayback action : this.actions)
-        {
-            if (action.isFading())
-            {
-                action.apply(target, armature.getModel(), transition, action.getFadeFactor(transition), true);
-            }
-            else
-            {
-                action.apply(target, armature.getModel(), transition, 1F, true);
-            }
-        }
     }
 
     private void applyBlend(AnimationBlend<ActionPlayback> blend, IEntity target, IModelInstance armature, float transition, boolean overlay)
@@ -522,6 +547,14 @@ public class Animator implements IAnimator
     @Override
     public void playAnimation(String name)
     {
+        ActionPlayback configured = this.configuredActions.get(name);
+        if (configured != null)
+        {
+            ActionConfig config = configured.config.copy();
+            config.loop = false;
+            this.addAction(new ActionPlayback(configured.action, config, false, configured.priority));
+            return;
+        }
         Animation animation = this.model.getAnimations().get(name);
 
         if (animation != null) this.addAction(new ActionPlayback(animation, new ActionConfig(), false, -1));
