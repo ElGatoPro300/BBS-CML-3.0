@@ -23,6 +23,7 @@ import java.util.Objects;
 public class ModelSettings extends ValueGroup
 {
     public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
+    public final ValueString controller = new ValueString("controller", "");
     public final ValueBoolean procedural = new ValueBoolean("procedural", false);
     public final ValueBoolean culling = new ValueBoolean("culling", true);
     public final ValueBoolean onCpu = new ValueBoolean("on_cpu", false);
@@ -63,6 +64,7 @@ public class ModelSettings extends ValueGroup
         super(id);
         this.poseGroup.set(id);
         this.add(this.actions);
+        this.add(this.controller);
         this.add(this.procedural);
         this.add(this.culling);
         this.add(this.onCpu);
