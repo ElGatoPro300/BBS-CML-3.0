@@ -1,6 +1,6 @@
 # Variables timeline — blueprint
 
-> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅, VT4b ✅, VT6 ✅, VT7 ✅.**
+> **Status:** **Design signed off (2026-11-04); amended 2026-11-04** (float+int tracks, modifier field expressions **VT3f**). One phase per request. **VT0 ✅, VT1 ✅, VT1b ✅, VT2 ✅, VT3f ✅, VT3 ✅, VT4 ✅, VT5 ✅, VT4b ✅, VT6 ✅, VT7 ✅, VT8 ✅ (series closed; in-game checklist pending).**
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (Variables Timeline, Formula Parser Profiles, animation-state notes), [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (§2 three variable levels, D11 formula engine, D18 publish-to-timeline deferred), [array-modifier-blueprint.md](array-modifier-blueprint.md) (phase format), [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) (`var.*` is not this feature).
 
 ---
@@ -146,7 +146,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | **VT4b** ✅ | **Medium** | *Requested after VT4.* (1) **Reorder tracks** in the Variables panel like the Modifiers timeline (`VariableTracks.moveTrack` in the domain, drag in the label column, undo; the ids of the list are positional, so a move must keep them consistent). (2) **Red unknown variables** in formula editors and in trackpad / slider expressions: mark `bbs.local.*` / `bbs.global.*` names with no track in the bound stores (`VariableCatalog`), and show `getExpressionIssues()` / `Trace.missing()` where the warnings belong; new strings x22. | Domain check for `moveTrack`; compile; in-game. |
 | **VT6** ✅ | **High** | `AnimationState` local store; state-time evaluation; `bbs.local.*` = state; `bbs.global.*` only with film. | Isolated state check. |
 | **VT7** ✅ | **High** | State editor Variables section (locals only); reuse VT4 widgets; field expressions when state host is active. | Compile; in-game. |
-| **VT8** | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green. |
+| **VT8** ✅ | **Low** | Closure: review, checklist, README/blueprint status, guide polish. | All checks green. |
 
 ### 5.1 Quota / execution priority (amended)
 
@@ -212,7 +212,7 @@ Still **one phase per chat request**. Do not start VT3f before VT2.
 - **Label-only rename:** formulas unchanged (safe).  
 - **Same leaf id in local and global:** both legal; paths differ.  
 - **D18 publish / Math modifier:** absent; lookup API must not assume them.  
-- **Expression with no numeric literal:** drag no-op (D-V20).  
+- **Expression with no numeric literal:** drag adds a `+ n` / `- n` term at the end (amends D-V20; see the VT3f notes).  
 - **Expression set + existing keys:** keys ignored until expression cleared (D-V21).  
 - **Typo `bbs.global_foo` (underscore, no dot):** not a timeline variable; parse fails or name unknown → `0` + warning (teach dotted form in the guide).
 
@@ -234,9 +234,9 @@ Still soft / verify in implementation notes:
 3. **Rename reference scan scope** (rules, Math clips, **field expressions**) — VT4.  
 4. **Warning channel** for missing vars — VT3 / VT3f.  
 5. ~~**Random color algorithm**~~ — VT1 helper is fine.  
-6. **Feature gate** for the Variables panel — VT4.  
+6. ~~**Feature gate** for the Variables panel~~ — VT4: follows the Modifiers feature.  
 7. **Exact storage type** for `ModifierFieldExpressions` (on replay vs on modifier instance) — VT3f.  
-8. **Block vs confirm** when the user tries to insert keys while an expression is set — default **block** (D-V21); confirm in VT3f notes if UX prefers otherwise.  
+8. **Block vs confirm** when inserting keys while an expression is set — settled in VT3f: keys are **ignored, not blocked** (D-V21 amended); a notice is still possible later.  
 9. Whether form-editor modifier panels (no film) get the same opt-in when only state/form hosts exist — default **film/state animatable sink only** for VT3f.
 
 This blueprint amendment is ready for developer sign-off before **VT1b**.
@@ -367,3 +367,12 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - **Globals of a state inside a film (the VT6 gap):** `Form.attachFilmVariables(globals)` attaches the film's global tracks to the states of a form and its body parts; `BaseFilmController` calls it on the copy of the form of every replay entity. Read-only, as D-V12 says. Not attached anywhere else (the live world has no film: globals read 0).
 - **Not done:** states played by the server-side or by other film entry points that do not go through `BaseFilmController` (they read the globals as 0); reordering and everything else of the panel works as in the film dock. In-game only: the category, creating a variable in a state, keys, an expression in a state modifier, a film with a state that reads `bbs.global.*`.
 - **Check:** `check_variables_states` (VT6) covers the domain; the UI and the film attach are compile-verified. All earlier checks pass; `compileClientJava` compiles; the 22 languages hold the new tooltip.
+
+### VT8 closure ✅
+
+- **Review:** all domain checks of the series green (`variables_timeline`, `variables_resolver`, `variables_expressions`, `variables_formulas`, `variables_states`) plus the modifier suites that share code (`array_modifier`, `replay_order`, `modifier_stack_gate`, `modifier_type_contract`, `rule_*`, `trail_*`); `compileClientJava` compiles; the 22 language files hold every key of the series with matching placeholders. Known failures that are **not** from this series: `check_color_modifiers` (`color_mask: the Limb scope is for the effects, not the mask`, also failing before), `check_java_fixture` (needs an argument), `check_model_fog_textures` (needs PIL). `organize_lang.py --parity` still lists older keys the non-English files never had; none of this series.
+- **Checklist of section 7, by what was verified:**
+  - *Verified by a domain check:* 1 (rules follow the curve), 2 (locals per host), 3 (camera Math: local reads 0 and is noted, no crash; the film path through `HostVariables`), 4 (sparse persistence), 5 (rename keeps the old string; the count of references), 8 (state locals at state time; globals 0 without a film, read from an attached one), 11 and 12 (expressions, literal rewrite, int conversion), 13 (plain trackpads: no getter, unchanged code path).
+  - *Compile-verified only, to be seen in game:* 5 (the prompts), 6 (color picker and persistence through save / reload), 7 (Local tab with no replay), 9 (Panels menu, layout save / load, undo of add / delete / reorder), the typing / unfocus behavior of 11, the state editor category, the red marks, the film attach of state globals, and 10 for the series' keys (script-checked).
+- **Open items, none blocking:** native review of the 21 non-English translations; the notice for keys inserted under an expression; the unwired trackpads (envelope, per-limb weights, colour-mask transform, Shake limb phase, replay binding rows); states played outside `BaseFilmController` read globals as 0; a list view of `getExpressionIssues()` / `Trace.missing()`; no Math modifier type and no publish-from-stack (D-V13 / D18, out of scope by design).
+- Series status: **VT0–VT8, VT1b, VT3f, VT4b all landed.**
