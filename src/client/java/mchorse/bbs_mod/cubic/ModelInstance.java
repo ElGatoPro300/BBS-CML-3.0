@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -61,6 +62,7 @@ public class ModelInstance implements IModelInstance
     public final String id;
     public IModel model;
     public Animations animations;
+    public ControllerProfile animationController;
     public Link texture;
     public Map<String, Link> materialTextures = Map.of();
     public Map<String, String> materialOwners = Map.of();
@@ -117,6 +119,12 @@ public class ModelInstance implements IModelInstance
     public Animations getAnimations()
     {
         return this.animations;
+    }
+
+    @Override
+    public ControllerProfile getAnimationController()
+    {
+        return this.animationController;
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
