@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "إعادة تسمية",
     "bbs.ui.film.variables.rename_message": "أحرف وأرقام وشرطات سفلية فقط، ولا يمكن أن يبدأ برقم. لا يتم تحديث الصيغ التي تستخدم الاسم القديم. المراجع الموجودة: %s",
     "bbs.ui.film.variables.rename_title": "إعادة تسمية المتغير",
+    "bbs.ui.film.variables.unknown": "متغير غير معروف: %s",
     "bbs.ui.film.video_recording": "جاري التسجيل %s، اضغط %s للإيقاف...",
     "bbs.ui.film.video_reference": "مرجع: %s",
     "bbs.ui.film.video_reference_help": "في المحرر فقط. لا يُضمّن في الفيديو والصوت المُصدَّرين.",

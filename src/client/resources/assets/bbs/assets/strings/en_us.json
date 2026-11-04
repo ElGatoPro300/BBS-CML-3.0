@@ -1221,6 +1221,7 @@
     "bbs.ui.film.variables.rename": "Rename",
     "bbs.ui.film.variables.rename_message": "Letters, digits and underscores only; it cannot start with a digit. Formulas that use the old name are not updated. References found: %s",
     "bbs.ui.film.variables.rename_title": "Rename variable",
+    "bbs.ui.film.variables.unknown": "Unknown variable: %s",
     "bbs.ui.film.video_recording": "Recording %s, press %s to stop...",
     "bbs.ui.film.video_reference": "Reference: %s",
     "bbs.ui.film.video_reference_help": "Editor only. Excluded from exported video and audio.",

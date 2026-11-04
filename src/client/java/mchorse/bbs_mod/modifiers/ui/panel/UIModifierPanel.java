@@ -913,6 +913,8 @@ public abstract class UIModifierPanel extends UIElement
                 }
             }
         );
+        trackpad.expressionIssue(() -> this.animatableSink != null
+            && !this.animatableSink.unknownVariables(this.animatableSink.readExpression(paramId.get())).isEmpty());
     }
 
     public void fill(Modifier modifier)

@@ -187,6 +187,29 @@ public class VariableTracks extends ValueList<VariableTrack>
     }
 
     /**
+     * Moves a track to another place of the list (an index of the list); the ids of the tracks follow their places. One undo step.
+     *
+     * @return whether the order changed
+     */
+    public boolean moveTrack(VariableTrack track, int to)
+    {
+        int from = this.list.indexOf(track);
+
+        if (from < 0 || to < 0 || to >= this.list.size() || from == to)
+        {
+            return false;
+        }
+
+        this.preNotify();
+        this.list.remove(from);
+        this.list.add(to, track);
+        this.sync();
+        this.postNotify();
+
+        return true;
+    }
+
+    /**
      * Renames a track of this list when the new name is valid and free (a track of
      * another list is left alone: {@code INVALID}). Formulas that read the old name
      * are not rewritten: the caller warns about them.

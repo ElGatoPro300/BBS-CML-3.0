@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "이름 변경",
     "bbs.ui.film.variables.rename_message": "문자, 숫자, 밑줄만 사용할 수 있으며 숫자로 시작할 수 없습니다. 이전 이름을 사용하는 수식은 업데이트되지 않습니다. 찾은 참조: %s",
     "bbs.ui.film.variables.rename_title": "변수 이름 변경",
+    "bbs.ui.film.variables.unknown": "알 수 없는 변수: %s",
     "bbs.ui.film.video_recording": "녹화 중 %s, 중지하려면 %s를 누르세요...",
     "bbs.ui.film.video_reference": "참고 영상: %s",
     "bbs.ui.film.video_reference_help": "편집기에서만 표시됩니다. 내보내는 영상과 오디오에는 포함되지 않습니다.",

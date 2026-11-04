@@ -24,6 +24,7 @@ The panel needs the Modifiers feature on. Open it from the **Panels** menu of th
 
 - Tabs **Local** / **Global** (icons; hover for the tooltip). Local needs a selected replay.
 - **+** or right-click: add a float or an integer variable. A new one starts with a key `0` at tick 0.
+- Drag the handle at the left of a track to **reorder** the tracks.
 - Right-click a track: **Rename**, **Change color**, **Copy formula name** (puts `bbs.global.name` on the clipboard), **Remove**.
 - Rename and Remove show how many places still use the name. **Formulas are never rewritten**: after renaming, fix them by hand or they read 0.
 - Click a key to edit tick, value and interpolation in the side inspector. The track color is only a label.
@@ -58,7 +59,7 @@ An integer field converts the final result to an integer. Fields that are not wi
 - A name that does not exist, a local with no host, an invalid expression: the value is **0**, nothing crashes, the formula goes on.
 - A name that is not a variable of this shape (`bbs.global.a.b`, `bbs.cloud.x`) is rejected by the formula editors like any unknown name.
 - Creating a variable later fixes formulas that named it earlier: no need to retype them.
-- Not shown yet: a red mark on unknown variables in the editors and a visible warning list (planned as VT4b, see the blueprint).
+- A name with no variable is shown in **red**: a trackpad expression turns red, and the condition / value of a Variables rule turns red with the tooltip "Unknown variable". It still reads 0.
 
 ## 6. Worked examples
 

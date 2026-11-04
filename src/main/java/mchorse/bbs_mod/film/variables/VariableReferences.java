@@ -15,6 +15,9 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Where a variable of the timeline is named. Renaming or removing a track does not rewrite the formulas that read it (D-V10), so
@@ -61,6 +64,39 @@ public final class VariableReferences
         }
 
         return count;
+    }
+
+    private static final Pattern TIMELINE_NAME = Pattern.compile("bbs\\.(?:local|global)\\.[A-Za-z_][A-Za-z0-9_]*");
+
+    /**
+     * The variables of the timeline a text names that do not exist, each once, in the order they appear (for the red mark in the
+     * formula editors).
+     *
+     * @param exists whether a formula name ({@code bbs.global.speed}) can be read
+     */
+    public static List<String> unknown(String text, Predicate<String> exists)
+    {
+        List<String> names = new ArrayList<>();
+
+        if (text == null || text.isEmpty())
+        {
+            return names;
+        }
+
+        Matcher matcher = TIMELINE_NAME.matcher(text);
+
+        while (matcher.find())
+        {
+            String name = matcher.group();
+            boolean before = matcher.start() == 0 || !isNamePart(text.charAt(matcher.start() - 1)) && text.charAt(matcher.start() - 1) != '.';
+
+            if (before && !exists.test(name) && !names.contains(name))
+            {
+                names.add(name);
+            }
+        }
+
+        return names;
     }
 
     /** The formula texts of a film: every field expression, every rule of a Variables modifier and every camera Math clip. */

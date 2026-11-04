@@ -1203,6 +1203,7 @@
     "bbs.ui.film.variables.rename": "Yenidən adlandır",
     "bbs.ui.film.variables.rename_message": "Yalnız hərflər, rəqəmlər və alt xətt; rəqəmlə başlaya bilməz. Köhnə adı istifadə edən düsturlar yenilənmir. Tapılan istinadlar: %s",
     "bbs.ui.film.variables.rename_title": "Dəyişənin adını dəyiş",
+    "bbs.ui.film.variables.unknown": "Naməlum dəyişən: %s",
     "bbs.ui.film.video_recording": "%s qeyd edilir, dayandırmaq üçün %s düyməsinə basın...",
     "bbs.ui.film.video_reference": "İstinad: %s",
     "bbs.ui.film.video_reference_help": "Yalnız redaktorda. İxrac edilən video və səsə daxil edilmir.",

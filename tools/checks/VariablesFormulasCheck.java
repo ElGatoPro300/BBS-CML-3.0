@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
 import mchorse.bbs_mod.film.variables.VariableReferences;
+import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -243,6 +244,25 @@ public class VariablesFormulasCheck
         check(VariableReferences.count("bbs.global.speed", texts) == 4, "a name counts where it is a whole name (twice in one text, after a sign, not inside a longer name)");
         check(VariableReferences.count("bbs.local.speed", texts) == 1 && VariableReferences.count("bbs.global.gone", texts) == 0, "locals and globals of the same name are counted apart; nothing found is 0");
         check(VariableReferences.count("", texts) == 0 && VariableReferences.count(null, texts) == 0 && VariableReferences.count("bbs.global.speed", null) == 0, "no name or no texts: 0");
+
+        List<String> known = List.of("bbs.global.speed", "bbs.local.wave");
+
+        check(VariableReferences.unknown("bbs.global.speed + bbs.global.gone * bbs.local.nope + bbs.global.gone", known::contains).equals(List.of("bbs.global.gone", "bbs.local.nope")), "unknown names are listed once, in order");
+        check(VariableReferences.unknown("2 * bbs.global.speed", known::contains).isEmpty() && VariableReferences.unknown("x.bbs.global.y", known::contains).isEmpty(), "known names and plain text give nothing");
+
+        VariableTracks order = new VariableTracks("order");
+
+        order.addTrack("a", 0);
+        order.addTrack("b", 0);
+        order.addTrack("c", 0);
+
+        long revision = order.revision();
+        VariableTrack first = order.find("a");
+
+        check(order.moveTrack(first, 2) && order.validNames().equals(List.of("b", "c", "a")), "a track moves to another place");
+        check(order.find("a").getId().equals("2") && order.find("b").getId().equals("0"), "the ids follow the places");
+        check(order.revision() > revision, "and the move counts as a change");
+        check(!order.moveTrack(first, 2) && !order.moveTrack(first, 3) && !order.moveTrack(first, -1) && !order.moveTrack(new VariableTrack("x"), 0), "moves that change nothing are refused");
 
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("keys");
 

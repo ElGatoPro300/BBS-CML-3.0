@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Zmień nazwę",
     "bbs.ui.film.variables.rename_message": "Tylko litery, cyfry i podkreślenia; nazwa nie może zaczynać się od cyfry. Formuły używające starej nazwy nie są aktualizowane. Znalezione odwołania: %s",
     "bbs.ui.film.variables.rename_title": "Zmień nazwę zmiennej",
+    "bbs.ui.film.variables.unknown": "Nieznana zmienna: %s",
     "bbs.ui.film.video_recording": "Nagrywanie %s, naciśnij %s, aby zatrzymać...",
     "bbs.ui.film.video_reference": "Materiał referencyjny: %s",
     "bbs.ui.film.video_reference_help": "Tylko w edytorze. Wykluczone z eksportowanego obrazu i dźwięku.",

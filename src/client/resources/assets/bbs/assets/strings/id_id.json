@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Ganti nama",
     "bbs.ui.film.variables.rename_message": "Hanya huruf, angka, dan garis bawah; tidak boleh diawali dengan angka. Rumus yang memakai nama lama tidak diperbarui. Referensi ditemukan: %s",
     "bbs.ui.film.variables.rename_title": "Ganti nama variabel",
+    "bbs.ui.film.variables.unknown": "Variabel tidak dikenal: %s",
     "bbs.ui.film.video_recording": "Recording %s, press %s to stop...",
     "bbs.ui.film.video_reference": "Referensi: %s",
     "bbs.ui.film.video_reference_help": "Hanya di editor. Tidak disertakan dalam video dan audio yang diekspor.",

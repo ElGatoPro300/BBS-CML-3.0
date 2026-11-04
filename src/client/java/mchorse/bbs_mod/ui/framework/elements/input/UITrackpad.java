@@ -33,6 +33,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -98,6 +99,8 @@ public class UITrackpad extends UIBaseTextbox
     /* Field expressions (opt-in): the getter gives null when the host cannot have them and an empty text when it has none */
     private Supplier<String> expressionGetter;
     private Consumer<String> expressionSetter;
+    /** Whether the expression names something that does not exist; it is drawn in red. */
+    private BooleanSupplier expressionIssue = () -> false;
     /** The text of the field when it took focus, so only what the user edited is committed. */
     private String focusedText = "";
     private boolean laidOutSlider;
@@ -287,6 +290,13 @@ public class UITrackpad extends UIBaseTextbox
     {
         this.expressionGetter = getter;
         this.expressionSetter = setter;
+
+        return this;
+    }
+
+    public UITrackpad expressionIssue(BooleanSupplier issue)
+    {
+        this.expressionIssue = issue;
 
         return this;
     }
@@ -1109,7 +1119,7 @@ public class UITrackpad extends UIBaseTextbox
             int ly = this.area.my() - font.getHeight() / 2;
 
             /* An expression reads in the accent color, so it is not mistaken for a number */
-            context.batcher.text(label, lx, ly, expression ? BBSSettings.primaryColor(Colors.A100) : this.textbox.getColor());
+            context.batcher.text(label, lx, ly, expression ? (this.expressionIssue.getAsBoolean() ? Colors.RED : BBSSettings.primaryColor(Colors.A100)) : this.textbox.getColor());
 
             /* The increment arrows only show while the trackpad is hovered */
             if (BBSSettings.enableTrackpadIncrements.get() && hover)

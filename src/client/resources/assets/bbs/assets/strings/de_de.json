@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Umbenennen",
     "bbs.ui.film.variables.rename_message": "Nur Buchstaben, Ziffern und Unterstriche; der Name darf nicht mit einer Ziffer beginnen. Formeln, die den alten Namen verwenden, werden nicht aktualisiert. Gefundene Verweise: %s",
     "bbs.ui.film.variables.rename_title": "Variable umbenennen",
+    "bbs.ui.film.variables.unknown": "Unbekannte Variable: %s",
     "bbs.ui.film.video_recording": "Nehme %s auf, drücke %s um zu stoppen...",
     "bbs.ui.film.video_reference": "Referenz: %s",
     "bbs.ui.film.video_reference_help": "Nur im Editor. Wird nicht als Video oder Audio exportiert.",

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
+import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -219,6 +221,19 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         return this.modifier != null
             && this.maps != null
             && (this.context == ModifierKeyframeContext.FILM_REPLAY || this.context == ModifierKeyframeContext.FILM_CLIP);
+    }
+
+    @Override
+    public List<String> unknownVariables(String text)
+    {
+        if (!this.supportsExpressions())
+        {
+            return List.of();
+        }
+
+        FilmVariablesLookup lookup = this.maps.variablesAt(this.activeTick());
+
+        return VariableReferences.unknown(text, lookup::has);
     }
 
     @Override

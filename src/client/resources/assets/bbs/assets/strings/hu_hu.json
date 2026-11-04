@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Átnevezés",
     "bbs.ui.film.variables.rename_message": "Csak betűk, számjegyek és aláhúzásjelek; számjeggyel nem kezdődhet. A régi nevet használó képletek nem frissülnek. Talált hivatkozások: %s",
     "bbs.ui.film.variables.rename_title": "Változó átnevezése",
+    "bbs.ui.film.variables.unknown": "Ismeretlen változó: %s",
     "bbs.ui.film.video_recording": "%s felvétele, nyomd meg a(z) %s gombot a leállításhoz...",
     "bbs.ui.film.video_reference": "Referencia: %s",
     "bbs.ui.film.video_reference_help": "Csak a szerkesztőben. Nem kerül bele az exportált videóba és hangba.",

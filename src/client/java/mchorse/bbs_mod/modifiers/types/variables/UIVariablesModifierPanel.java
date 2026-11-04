@@ -204,12 +204,19 @@ public class UIVariablesModifierPanel extends UIModifierPanel
                         this.markStructural();
                         this.variablesModifier.rules.removeRule(rule);
                         this.rebuildRules();
-                    }
+                    },
+                    this::unknownVariables
                 ));
             }
         }
 
         this.relayoutInspector();
+    }
+
+    /** The timeline variables a formula names that the host cannot read, for the red mark. */
+    private List<String> unknownVariables(String text)
+    {
+        return this.animatableSink == null ? List.of() : this.animatableSink.unknownVariables(text);
     }
 
     private void remove(DeclaredVariable variable)

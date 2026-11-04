@@ -4,6 +4,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.resources.Link;
 
+import java.util.List;
+
 /**
  * When set on a timeline-mounted {@code UIModifierPanel}, animatable params
  * read/write replay or state keyframes instead of form defaults.
@@ -92,6 +94,12 @@ public interface ModifierAnimatableSink
     /** Sets the expression of a numeric parameter; an empty text removes it. */
     default void writeExpression(String paramId, String text)
     {
+    }
+
+    /** The variables of the timeline a text names that this host cannot read (they read 0); empty when it has no variables. */
+    default List<String> unknownVariables(String text)
+    {
+        return List.of();
     }
 
     default boolean readBoolean(String paramId, boolean formDefault)

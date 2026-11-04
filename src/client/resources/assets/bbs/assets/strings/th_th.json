@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "เปลี่ยนชื่อ",
     "bbs.ui.film.variables.rename_message": "ใช้ได้เฉพาะตัวอักษร ตัวเลข และเครื่องหมายขีดล่าง และต้องไม่ขึ้นต้นด้วยตัวเลข สูตรที่ใช้ชื่อเดิมจะไม่ได้รับการอัปเดต พบการอ้างอิง: %s",
     "bbs.ui.film.variables.rename_title": "เปลี่ยนชื่อตัวแปร",
+    "bbs.ui.film.variables.unknown": "ไม่รู้จักตัวแปร: %s",
     "bbs.ui.film.video_recording": "กำลังบันทึก %s, กด %s เพื่อหยุด...",
     "bbs.ui.film.video_reference": "วิดีโออ้างอิง: %s",
     "bbs.ui.film.video_reference_help": "แสดงเฉพาะในตัวแก้ไข ไม่รวมในวิดีโอและเสียงที่ส่งออก",

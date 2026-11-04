@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Переименовать",
     "bbs.ui.film.variables.rename_message": "Только буквы, цифры и подчёркивания; имя не может начинаться с цифры. Формулы, использующие старое имя, не обновляются. Найдено ссылок: %s",
     "bbs.ui.film.variables.rename_title": "Переименовать переменную",
+    "bbs.ui.film.variables.unknown": "Неизвестная переменная: %s",
     "bbs.ui.film.video_recording": "Записывается %s, нажмите %s чтобы остановить...",
     "bbs.ui.film.video_reference": "Образец: %s",
     "bbs.ui.film.video_reference_help": "Только в редакторе. Не включается в экспортируемые видео и аудио.",

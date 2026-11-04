@@ -84,6 +84,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(this::getDuration);
         this.editor.view.backgroundRenderer(this::renderBackground);
         this.editor.view.context(this::fillContextMenu);
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(() -> this.scope, this::setScope);
@@ -266,6 +267,17 @@ public class UIVariablesTimelinePanel extends UIElement
         int index = sheet == null ? -1 : this.sheets.indexOf(sheet);
 
         return index < 0 ? null : this.tracks.get(index);
+    }
+
+    /** A track dragged to another place of the list: one undo step, the sheets are rebuilt by the next sync. */
+    private void moveTrack(int from, int to)
+    {
+        VariableTracks store = this.currentStore();
+
+        if (store != null && from >= 0 && from < this.tracks.size())
+        {
+            store.moveTrack(this.tracks.get(from), to);
+        }
     }
 
     /* Menus */

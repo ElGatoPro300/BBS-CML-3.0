@@ -612,6 +612,7 @@ public class UIKeys
     public static final IKey FILM_VARIABLES_NAME_INVALID = L10n.lang("bbs.ui.film.variables.name_invalid");
     public static final IKey FILM_VARIABLES_NAME_TAKEN = L10n.lang("bbs.ui.film.variables.name_taken");
     public static final IKey FILM_VARIABLES_NO_REPLAY = L10n.lang("bbs.ui.film.variables.no_replay");
+    public static final IKey FILM_VARIABLES_UNKNOWN = L10n.lang("bbs.ui.film.variables.unknown");
     public static final IKey FILM_VARIABLES_EMPTY = L10n.lang("bbs.ui.film.variables.empty");
     public static final IKey FILM_MODIFIERS_TRACK_PARAM = L10n.lang("bbs.ui.film.modifiers.track_param");
     public static final IKey FILM_WORKSPACE_PREVIEW = L10n.lang("bbs.ui.film.workspace.preview");

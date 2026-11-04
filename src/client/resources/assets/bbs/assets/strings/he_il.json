@@ -1203,6 +1203,7 @@
     "bbs.ui.film.variables.rename": "שנה שם",
     "bbs.ui.film.variables.rename_message": "אותיות, ספרות וקווים תחתונים בלבד; אי אפשר להתחיל בספרה. נוסחאות שמשתמשות בשם הישן אינן מתעדכנות. הפניות שנמצאו: %s",
     "bbs.ui.film.variables.rename_title": "שנה שם משתנה",
+    "bbs.ui.film.variables.unknown": "משתנה לא מוכר: %s",
     "bbs.ui.film.video_recording": "מקליט %s, הקש %s כדי לעצור...",
     "bbs.ui.film.video_reference": "סרטון עזר: %s",
     "bbs.ui.film.video_reference_help": "בעורך בלבד. לא נכלל בווידאו ובשמע המיוצאים.",

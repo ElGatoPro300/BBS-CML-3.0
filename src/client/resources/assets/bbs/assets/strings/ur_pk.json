@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "نام بدلیں",
     "bbs.ui.film.variables.rename_message": "صرف حروف، ہندسے اور انڈرسکور؛ ہندسے سے شروع نہیں ہو سکتا۔ پرانا نام استعمال کرنے والے فارمولے اپ ڈیٹ نہیں ہوتے۔ ملنے والے حوالے: %s",
     "bbs.ui.film.variables.rename_title": "متغیر کا نام بدلیں",
+    "bbs.ui.film.variables.unknown": "نامعلوم متغیر: %s",
     "bbs.ui.film.video_recording": "ریکارڈنگ %s، روکنے کے لیے %s دبائیں...",
     "bbs.ui.film.video_reference": "حوالہ: %s",
     "bbs.ui.film.video_reference_help": "صرف ایڈیٹر میں۔ برآمد شدہ ویڈیو اور آڈیو میں شامل نہیں ہوتا۔",

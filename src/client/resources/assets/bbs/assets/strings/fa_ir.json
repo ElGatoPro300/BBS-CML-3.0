@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "تغییر نام",
     "bbs.ui.film.variables.rename_message": "فقط حروف، ارقام و زیرخط؛ نمی‌تواند با رقم شروع شود. فرمول‌هایی که از نام قدیمی استفاده می‌کنند به‌روز نمی‌شوند. ارجاعات یافت‌شده: %s",
     "bbs.ui.film.variables.rename_title": "تغییر نام متغیر",
+    "bbs.ui.film.variables.unknown": "متغیر ناشناخته: %s",
     "bbs.ui.film.video_recording": "در حال ضبط %s، برای توقف %s را فشار دهید...",
     "bbs.ui.film.video_reference": "مرجع: %s",
     "bbs.ui.film.video_reference_help": "فقط در ویرایشگر. در ویدیو و صدای خروجی قرار نمی‌گیرد.",

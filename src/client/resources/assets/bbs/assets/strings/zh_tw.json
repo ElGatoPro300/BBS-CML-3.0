@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "重命名",
     "bbs.ui.film.variables.rename_message": "只能使用字母、數字和底線，且不能以數字開頭。使用舊名稱的公式不會被更新。找到的引用：%s",
     "bbs.ui.film.variables.rename_title": "重命名變數",
+    "bbs.ui.film.variables.unknown": "未知變數：%s",
     "bbs.ui.film.video_recording": "正在錄製 %s, 按 %s 停止...",
     "bbs.ui.film.video_reference": "參考影片：%s",
     "bbs.ui.film.video_reference_help": "僅在編輯器中顯示，不包含在匯出的影片和音訊中。",

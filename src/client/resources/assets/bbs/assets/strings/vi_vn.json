@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Đổi tên",
     "bbs.ui.film.variables.rename_message": "Chỉ gồm chữ cái, chữ số và dấu gạch dưới; không được bắt đầu bằng chữ số. Các công thức dùng tên cũ sẽ không được cập nhật. Số tham chiếu tìm thấy: %s",
     "bbs.ui.film.variables.rename_title": "Đổi tên biến",
+    "bbs.ui.film.variables.unknown": "Biến không xác định: %s",
     "bbs.ui.film.video_recording": "Đang ghi %s, nhấn %s để dừng...",
     "bbs.ui.film.video_reference": "Tham chiếu: %s",
     "bbs.ui.film.video_reference_help": "Chỉ trong trình biên tập. Không xuất cùng video và âm thanh.",

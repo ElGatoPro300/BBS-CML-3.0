@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -53,6 +54,7 @@ public class UIVariableRuleBlock extends UIElement
     private final Runnable relayout;
     private final IntConsumer move;
     private final Runnable remove;
+    private final Function<String, List<String>> unknownVariables;
     private final UIElement fields = new UIElement();
     private UIButton opButton;
     private UIButton modeButton;
@@ -67,10 +69,13 @@ public class UIVariableRuleBlock extends UIElement
         Runnable markUndo,
         Runnable relayout,
         IntConsumer move,
-        Runnable remove
+        Runnable remove,
+        Function<String, List<String>> unknownVariables
     )
     {
         super();
+
+        this.unknownVariables = unknownVariables;
 
         this.rule = rule;
         this.owner = owner;
@@ -742,8 +747,17 @@ public class UIVariableRuleBlock extends UIElement
         boolean valid = formula
             ? this.owner.validateFormula(text, this.host.get()) == null
             : VariablesModifier.isValidPattern(text);
+        List<String> unknown = valid && formula ? this.unknownVariables.apply(text) : List.of();
 
-        box.setColor(valid ? Colors.WHITE : Colors.RED, true);
+        box.setColor(valid && unknown.isEmpty() ? Colors.WHITE : Colors.RED, true);
+
+        if (!unknown.isEmpty())
+        {
+            box.tooltip(UIKeys.FILM_VARIABLES_UNKNOWN.format(String.join(", ", unknown)));
+
+            return;
+        }
+
         box.tooltip(valid
             ? IKey.EMPTY
             : (formula ? UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INVALID_EXPRESSION : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INVALID_PATTERN));

@@ -1209,6 +1209,7 @@
     "bbs.ui.film.variables.rename": "Renommer",
     "bbs.ui.film.variables.rename_message": "Lettres, chiffres et tirets bas uniquement ; le nom ne peut pas commencer par un chiffre. Les formules qui utilisent l'ancien nom ne sont pas mises à jour. Références trouvées : %s",
     "bbs.ui.film.variables.rename_title": "Renommer la variable",
+    "bbs.ui.film.variables.unknown": "Variable inconnue : %s",
     "bbs.ui.film.video_recording": "Enregistrement de %s, appuyez sur %s pour arrêter...",
     "bbs.ui.film.video_reference": "Référence : %s",
     "bbs.ui.film.video_reference_help": "Uniquement dans l’éditeur. Exclu de la vidéo et de l’audio exportés.",
