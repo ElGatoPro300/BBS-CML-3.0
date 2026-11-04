@@ -78,8 +78,12 @@ public class WorldRendererMixin
         }
     }
 
-    /** Splits the main pass so BBS draws between solid and classic translucent geometry. */
-    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    /**
+     * Splits the main pass so BBS draws between solid and classic translucent geometry.
+     * Applied after Iris's default-order wrapper so BBS runs outside it, before Iris
+     * copies opaque depth and executes the shader pack's deferred passes.
+     */
+    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"), order = 1100)
     private void bbs$runSolidFeaturesStage(LevelRenderer renderer, ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass,
         Operation<Void> original, @Local RenderTarget target, @Local RenderPass mainPass)
     {
