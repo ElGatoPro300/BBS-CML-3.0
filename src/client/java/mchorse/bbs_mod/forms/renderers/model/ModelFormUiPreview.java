@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
@@ -92,7 +93,11 @@ public final class ModelFormUiPreview
 
             model.model.resetPose();
 
-            animator.applyActions(null, model, context.getTransition());
+            if (animator instanceof Animator)
+            {
+                ((Animator) animator).applyActionsInUI(this.host.getPreviewEntity(), model, context.getTransition());
+            }
+            else animator.applyActions(null, model, context.getTransition());
             model.model.applyPose(this.host.getPose());
             ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
             ModelPhysicsRuntime.apply(this.host.getPreviewEntity(), model, form, context.getTransition(), uiMatrix);

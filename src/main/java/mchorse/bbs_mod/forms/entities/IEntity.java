@@ -39,6 +39,11 @@ public interface IEntity
     public default void setPlayerAnimationState(PlayerAnimationState state)
     {}
 
+    public default boolean isRenderingInUI()
+    {
+        return false;
+    }
+
     public boolean isSneaking();
 
     public void setSneaking(boolean sneaking);

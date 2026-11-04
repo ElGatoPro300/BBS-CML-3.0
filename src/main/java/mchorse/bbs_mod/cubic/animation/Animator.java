@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.cubic.IModelInstance;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
@@ -77,6 +78,8 @@ public class Animator implements IAnimator
     private ActionPlayback itemAction;
     private int previousHurt;
     private ControllerPosePass controller;
+    private ControllerPosePass uiController;
+    private int uiAge = Integer.MIN_VALUE;
 
     @Override
     public List<String> getActions()
@@ -101,6 +104,8 @@ public class Animator implements IAnimator
         if (this.model != model)
         {
             this.controller = model == null || model.getAnimationController() == null ? null : new ControllerPosePass(model.getAnimationController());
+            this.uiController = this.controller == null ? null : new ControllerPosePass(model.getAnimationController(), true);
+            this.uiAge = Integer.MIN_VALUE;
         }
         this.model = model;
 
@@ -494,31 +499,57 @@ public class Animator implements IAnimator
     @Override
     public void applyActions(IEntity target, IModelInstance armature, float transition)
     {
-        try (ControllerPosePass.Scope scope = this.controller == null ? null : this.controller.scope(target, armature.getModel(), transition))
+        if (target != null && target.isRenderingInUI())
         {
-            this.applyActionPipeline(target, armature, transition);
+            this.applyActionsInUI(target, armature, transition);
+            return;
+        }
+        this.applyActions(target, armature, transition, this.controller);
+    }
+
+    public ControllerContext controllerContext(boolean ui)
+    {
+        ControllerPosePass pass = ui ? this.uiController : this.controller;
+        return pass == null ? null : pass.runtime.context;
+    }
+
+    public void applyActionsInUI(IEntity target, IModelInstance armature, float transition)
+    {
+        if (target != null && this.uiController != null && this.uiAge != target.getAge())
+        {
+            this.uiController.tick(target, armature.getModel());
+            this.uiAge = target.getAge();
+        }
+        this.applyActions(target, armature, transition, this.uiController);
+    }
+
+    private void applyActions(IEntity target, IModelInstance armature, float transition, ControllerPosePass controller)
+    {
+        try (ControllerPosePass.Scope scope = controller == null ? null : controller.scope(target, armature.getModel(), transition))
+        {
+            this.applyActionPipeline(target, armature, transition, controller);
         }
     }
 
-    private void applyActionPipeline(IEntity target, IModelInstance armature, float transition)
+    private void applyActionPipeline(IEntity target, IModelInstance armature, float transition, ControllerPosePass controller)
     {
-        boolean controlled = target != null && this.controller != null && this.previewRole == null;
+        boolean controlled = target != null && controller != null && this.previewRole == null;
         if (controlled)
         {
-            controlled = this.controller.usesDefaults(this.activeRole, this.active) && this.controller.usesDefaults(this.itemRole, this.itemAction);
-            controlled &= this.controller.usesDefaults("base_pre", this.basePre) && this.controller.usesDefaults("base_post", this.basePost);
+            controlled = controller.usesDefaults(this.activeRole, this.active) && controller.usesDefaults(this.itemRole, this.itemAction);
+            controlled &= controller.usesDefaults("base_pre", this.basePre) && controller.usesDefaults("base_post", this.basePost);
             for (ActionPlayback action : this.actions)
             {
-                if (this.configuredActions.containsValue(action) && !this.controller.usesDefaults(this.getConfiguredRole(action), action)) controlled = false;
+                if (this.configuredActions.containsValue(action) && !controller.usesDefaults(this.getConfiguredRole(action), action)) controlled = false;
             }
         }
-        if (controlled) this.controller.apply(target, armature, transition);
+        if (controlled) controller.apply(target, armature, transition);
         else this.applyPrimaryActions(target, armature, transition);
         this.actions.sort(Comparator.comparingInt(action -> action.priority));
 
         for (ActionPlayback action : this.actions)
         {
-            if (controlled && this.configuredActions.containsValue(action) && this.controller.handles(action)) continue;
+            if (controlled && this.configuredActions.containsValue(action) && controller.handles(action)) continue;
             if (action.isFading()) action.apply(target, armature.getModel(), transition, action.getFadeFactor(transition), true);
             else action.apply(target, armature.getModel(), transition, 1F, true);
         }

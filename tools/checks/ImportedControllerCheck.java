@@ -3,6 +3,7 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.Animator;
+import mchorse.bbs_mod.cubic.animation.ControllerBoneTransforms;
 import mchorse.bbs_mod.cubic.animation.ControllerPosePass;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.utils.pose.Pose;
 
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.google.gson.GsonBuilder;
@@ -130,6 +132,7 @@ public class ImportedControllerCheck
             results.put(scenario, Map.of("max_layers", maxLayers, "max_left_leg_x", legMotion, "minimum_scale", minimumScale, "states", pass.runtime.states()));
             System.out.println("PASS " + scenario + ": " + maxLayers + " layers, leg motion " + legMotion);
         }
+        checkHeadPitch(loaded, instance, profile);
         for (float yaw : new float[] {0F, 90F, 180F, -90F})
         {
             Inputs heading = new Inputs("walk");
@@ -201,11 +204,40 @@ public class ImportedControllerCheck
         }
     }
 
+    private static void checkHeadPitch(CubicLoader.LoadingInfo loaded, Instance instance, ControllerProfile profile)
+    {
+        for (String scenario : List.of("idle", "walk", "sprint", "crouch"))
+        {
+            for (float pitch : new float[] {-60F, 0F, 60F})
+            {
+                Inputs input = new Inputs(scenario);
+                input.pitch = pitch;
+                ControllerPosePass pass = new ControllerPosePass(profile);
+                pass.runtime.context.queries(input::query);
+                double maximumError = 0D;
+                for (int tick = 0; tick < 120; tick++)
+                {
+                    input.tick = tick;
+                    pass.runtime.tick();
+                    loaded.model.resetPose();
+                    pass.apply(null, instance, 0.5F);
+                    Vector3f angles = ControllerBoneTransforms.currentMatrix(loaded.model.getBone("head"))
+                        .getUnnormalizedRotation(new Quaternionf()).getEulerAnglesZYX(new Vector3f());
+                    if (tick > 20) maximumError = Math.max(maximumError, Math.abs(Math.toDegrees(angles.x) + pitch));
+                }
+                double limit = scenario.equals("crouch") ? 22D : 12D;
+                if (maximumError > limit) throw new AssertionError("Head inherited the torso tilt: " + scenario + "/" + pitch + ": " + maximumError);
+                System.out.println("PASS head pitch " + scenario + "/" + pitch + ": maximum offset " + maximumError);
+            }
+        }
+    }
+
     private static final class Inputs
     {
         String scenario;
         int tick;
         float yaw;
+        float pitch;
 
         Inputs(String scenario)
         {
@@ -263,6 +295,7 @@ public class ImportedControllerCheck
                 case "position_x" -> dx * this.tick;
                 case "position_z" -> dz * this.tick;
                 case "head_y_rotation", "body_y_rotation", "target_y_rotation" -> (double) this.yaw;
+                case "target_x_rotation", "head_x_rotation", "head_pitch" -> (double) this.pitch;
                 case "health", "max_health" -> this.scenario.equals("dead") && name.equals("health") ? 0D : 20D;
                 case "main_hand_item_use_duration", "item_in_use_duration" -> using ? (this.tick + 1) / 20D : 0D;
                 case "main_hand_item_max_duration" -> 36D;

@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public class MCEntity implements IEntity
 {
     private Entity mcEntity;
+    private boolean renderingInUI;
     private PlayerAnimationState recordedAnimation;
     private PlayerAnimationState previousAnimation;
     private int recordedHurtTimer;
@@ -35,6 +36,17 @@ public class MCEntity implements IEntity
     public MCEntity(Entity mcEntity)
     {
         this.mcEntity = mcEntity;
+    }
+
+    @Override
+    public boolean isRenderingInUI()
+    {
+        return this.renderingInUI;
+    }
+
+    public void setRenderingInUI(boolean ui)
+    {
+        this.renderingInUI = ui;
     }
 
     public Entity getMcEntity()

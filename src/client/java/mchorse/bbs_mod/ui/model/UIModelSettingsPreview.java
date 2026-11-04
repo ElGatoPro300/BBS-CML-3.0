@@ -14,7 +14,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
-import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
@@ -29,7 +28,6 @@ import java.util.Map;
 final class UIModelSettingsPreview extends UIFormRenderer
 {
     private final UIGizmoToolbar geometryToolbar = new UIGizmoToolbar();
-    private final PreviewTickClock clock = new PreviewTickClock();
     private ModelSettings settings;
     private UIModelGeometryEditor geometry;
     private ModelInstance source;
@@ -143,32 +141,9 @@ final class UIModelSettingsPreview extends UIFormRenderer
     }
 
     @Override
-    protected void updateLogic(UIContext context)
-    {
-        int ticks = this.clock.advance(System.nanoTime());
-        for (int i = 0; i < ticks; i++)
-        {
-            this.update();
-        }
-    }
-
-    @Override
-    protected float getPreviewTransition(UIContext context)
-    {
-        return this.clock.getTransition();
-    }
-
-    @Override
-    protected float getPreviewTick(UIContext context)
-    {
-        return this.timer + this.clock.getTransition();
-    }
-
-    @Override
     protected void update()
     {
         this.entity.setPosition(this.entity.getX() + (this.walking ? 0.08D : 0D), this.entity.getY(), this.entity.getZ());
-        this.entity.update();
         super.update();
         if (this.form != null) ((ModelFormRenderer) FormUtilsClient.getRenderer(this.form)).tick(this.entity);
     }
@@ -270,6 +245,7 @@ final class UIModelSettingsPreview extends UIFormRenderer
             if (current != null)
             {
                 this.preview = new ModelInstance(current.id, current.model, current.animations, current.texture);
+                this.preview.animationController = current.animationController;
                 this.preview.materialTextures = current.materialTextures;
                 this.preview.materialOwners = current.materialOwners;
                 this.preview.applyConfig(this.settings.toData().asMap());

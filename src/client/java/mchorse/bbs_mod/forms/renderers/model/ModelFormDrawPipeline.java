@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -69,9 +70,12 @@ public final class ModelFormDrawPipeline
     private final HeadSlotRenderer headSlot;
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private PlayerAnimationEntity itemEntity;
+    private final ControllerItemRuntime controllerItems = new ControllerItemRuntime();
+    private final Supplier<IAnimator> animator;
 
-    public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose)
+    public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose, Supplier<IAnimator> animator)
     {
+        this.animator = animator;
         this.form = form;
         this.bones = bones;
         this.pose = pose;
@@ -161,8 +165,8 @@ public final class ModelFormDrawPipeline
         {
             boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
 
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.NO_OVERLAY, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.NO_OVERLAY, light);
+            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.NO_OVERLAY, light, transition);
+            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.NO_OVERLAY, light, transition);
 
             if (SoftArmorDebug.ON)
             {
@@ -354,7 +358,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light)
+    private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light, float partial)
     {
         ItemStack itemStack = target.getEquipmentStack(slot);
 
@@ -391,6 +395,7 @@ public final class ModelFormDrawPipeline
                 stack.rotate(Axis.XP.rotationDegrees(90F));
                 stack.rotate(Axis.YP.rotationDegrees(180F));
                 stack.translate(0F, 0.125F, 0F);
+                this.controllerItems.apply(stack, model, this.animator.get(), target, slot, itemStack, ui || target.isRenderingInUI(), partial);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
                 SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->

@@ -12,9 +12,10 @@ import java.util.regex.Pattern;
 /** Immutable Bedrock control-flow AST; numeric functions reuse the existing MoLang engine. */
 public final class ControllerScript
 {
-    private static final Pattern TOKEN = Pattern.compile("\\s*(?:([0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?|\\.[0-9]+)|([a-zA-Z_][a-zA-Z_0-9.]*)|('(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\")|(\\?\\?|&&|\\|\\||==|!=|<=|>=|[{}(),;?:=+*/%!<>-]))");
+    private static final Pattern TOKEN = Pattern.compile("\\s*(?:([0-9]+(?:\\.[0-9]*)?(?:[eE][+-]?[0-9]+)?|\\.[0-9]+)|([a-zA-Z_][a-zA-Z_0-9.]*)|('(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\")|(->|\\?\\?|&&|\\|\\||==|!=|<=|>=|[{}(),;?:=+*/%!<>-]))");
     private final List<String> tokens = new ArrayList<>();
     private final Node root;
+    private final boolean complex;
     private int cursor;
 
     @FunctionalInterface
@@ -39,6 +40,7 @@ public final class ControllerScript
     {
         return switch (operator)
         {
+            case "->" -> 9;
             case "=" -> 0;
             case "?" -> 1;
             case "??" -> 2;
@@ -55,6 +57,7 @@ public final class ControllerScript
     private static Object binary(String operator, Node a, Node b, ControllerContext context)
     {
         Object left = a.eval(context);
+        if (operator.equals("->")) return left instanceof ControllerContext ? b.eval((ControllerContext) left) : 0D;
         if (operator.equals("??")) return left == null ? b.eval(context) : left;
         if (operator.equals("&&")) return ControllerContext.truth(left) && ControllerContext.truth(b.eval(context)) ? 1D : 0D;
         if (operator.equals("||")) return ControllerContext.truth(left) || ControllerContext.truth(b.eval(context)) ? 1D : 0D;
@@ -92,6 +95,7 @@ public final class ControllerScript
             end = matcher.end();
         }
         if (!source.substring(end).isBlank()) throw new IllegalArgumentException("Invalid script suffix: " + source.substring(end));
+        this.complex = this.tokens.contains(";") || this.tokens.contains("{");
         this.root = this.sequence(false);
         if (this.cursor != this.tokens.size()) throw new IllegalArgumentException("Unexpected script token: " + this.peek());
     }
@@ -99,7 +103,7 @@ public final class ControllerScript
     public Object evaluate(ControllerContext context)
     {
         Object result = this.root.eval(context);
-        return result instanceof Flow ? ((Flow) result).value() : result;
+        return result instanceof Flow ? ((Flow) result).value() : this.complex ? 0D : result;
     }
 
     public double number(ControllerContext context)

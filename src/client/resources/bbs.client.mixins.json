@@ -33,7 +33,7 @@
         "MouseMixin",
         "MouseAccessor",
         "PlayerEntityRendererMixin",
-        "AbstractClientPlayerEntityMixin",
+            "AbstractClientPlayerEntityMixin",
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
         "WindowMixin",
