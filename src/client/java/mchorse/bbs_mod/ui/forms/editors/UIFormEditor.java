@@ -783,7 +783,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void preFormRender(UIContext context, Form form)
     {
-        int tick = (int) context.getTick();
+        int tick = (int) this.renderer.getPreviewTick(context);
 
         if (this.statesEditor.isVisible())
         {
@@ -805,7 +805,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                     }
                 }
 
-                state.properties.applyProperties(form, this.cursor + (this.playing ? context.getTransition() : 0));
+                state.properties.applyProperties(form, this.cursor + (this.playing ? this.renderer.getPreviewTransition(context) : 0));
             }
         }
 
@@ -816,10 +816,10 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         if (this.statesEditor.isVisible() && this.statesKeyframes.getState() != null)
         {
-            return this.getCursor(context.getTransition());
+            return this.getCursor(this.renderer.getPreviewTransition(context));
         }
 
-        return context.getTick() + context.getTransition();
+        return this.renderer.getPreviewTick(context);
     }
 
     @Override

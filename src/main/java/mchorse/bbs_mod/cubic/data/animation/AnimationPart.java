@@ -31,6 +31,7 @@ public class AnimationPart implements IMapSerializable
     public final List<KeyframeChannel<MolangExpression>> channels = List.of(this.x, this.y, this.z, this.sx, this.sy, this.sz, this.rx, this.ry, this.rz);
 
     private MolangParser parser;
+    public boolean entityRotation;
 
     public AnimationPart(MolangParser parser)
     {
@@ -40,6 +41,7 @@ public class AnimationPart implements IMapSerializable
     @Override
     public void fromData(MapType data)
     {
+        this.entityRotation = data.getMap("relative_to").getString("rotation").equals("entity");
         if (data.has("translate")) parseChannel(this.x, this.y, this.z, data.get("translate"), MolangParser.ZERO);
         if (data.has("scale")) parseChannel(this.sx, this.sy, this.sz, data.get("scale"), MolangParser.ONE);
         if (data.has("rotate")) parseChannel(this.rx, this.ry, this.rz, data.get("rotate"), MolangParser.ZERO);
@@ -99,6 +101,12 @@ public class AnimationPart implements IMapSerializable
     @Override
     public void toData(MapType data)
     {
+        if (this.entityRotation)
+        {
+            MapType relative = new MapType();
+            relative.putString("rotation", "entity");
+            data.put("relative_to", relative);
+        }
         data.put("translate", this.serializeChannel(this.x, this.y, this.z));
         data.put("scale", this.serializeChannel(this.sx, this.sy, this.sz));
         data.put("rotate", this.serializeChannel(this.rx, this.ry, this.rz));

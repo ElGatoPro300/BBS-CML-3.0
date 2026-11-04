@@ -78,6 +78,7 @@ public class CubicModelLoader implements IModelLoader
 
                 if (info.animations != null)
                 {
+                    newModel.animations.aliases.putAll(info.animations.aliases);
                     for (Animation animation : info.animations.getAll())
                     {
                         newModel.animations.add(animation);
