@@ -21,6 +21,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
@@ -43,9 +44,13 @@ public class BBSSettings {
 	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
+	public static ValueBoolean uiAnimations;
 	public static ValueString recentProjects;
+    public static ValueStringKeys readNews;
+    public static ValueStringKeys shownPriorityAnnouncements;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
+    public static TextureBrowserPreferences textureBrowser;
 	public static ValueInt settingsWindowWidth;
 	public static ValueInt settingsWindowHeight;
 	public static ValueOverlayLayouts overlayLayouts;
@@ -184,6 +189,7 @@ public class BBSSettings {
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
 	public static ValueInt editorTrackWidth;
+    public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
@@ -451,6 +457,7 @@ public class BBSSettings {
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
+		uiAnimations = builder.getBoolean("ui_animations", true);
 
 		/* Legacy Settings dimensions remain the fallback until shared geometry is saved. */
 		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);
@@ -464,6 +471,12 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+        readNews = new ValueStringKeys("read_news");
+        readNews.invisible();
+        builder.register(readNews);
+        shownPriorityAnnouncements = new ValueStringKeys("shown_priority_announcements");
+        shownPriorityAnnouncements.invisible();
+        builder.register(shownPriorityAnnouncements);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
@@ -476,6 +489,9 @@ public class BBSSettings {
         builder.register(texturePins);
         texturePinsMigrated = builder.getBoolean("texture_pins_migrated", false);
         texturePinsMigrated.invisible();
+        textureBrowser = new TextureBrowserPreferences();
+        textureBrowser.invisible();
+        builder.register(textureBrowser);
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
@@ -497,6 +513,7 @@ public class BBSSettings {
 		editorTrackLines = builder.getBoolean("track_lines", true);
         editorBodyPartsCollapsed = builder.getBoolean("body_parts_collapsed", false);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
+        editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
@@ -603,7 +620,7 @@ public class BBSSettings {
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
-		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
+		editorDisplayTime = builder.getInt("display_time", 1, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);

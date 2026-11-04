@@ -59,6 +59,11 @@ public class UIBreadcrumbs extends UIElement
         }
     }
 
+    public Link hoveredFolder()
+    {
+        return this.hovered >= 0 && this.hovered < this.crumbs.size() ? this.crumbs.get(this.hovered).link() : this.browser.getPath();
+    }
+
     @Override
     public boolean subMouseClicked(UIContext context)
     {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 
 /**
  * The dark fade along the edges of a scrolling surface, saying there is more content
@@ -32,7 +33,7 @@ public class ScrollFade
         int size = Math.min(SIZE, area.h / 3);
         long now = System.currentTimeMillis();
         /* First frame has no elapsed time to go on, so it just picks up the targets */
-        float step = this.lastTime == 0L ? 1F : (now - this.lastTime) / FADE_MS;
+        float step = this.lastTime == 0L || !UIAnimations.isEnabled() ? 1F : (now - this.lastTime) / FADE_MS;
         boolean scrollable = size > 0 && scroll.hasScrollbar();
         double at = scroll.getScroll();
 

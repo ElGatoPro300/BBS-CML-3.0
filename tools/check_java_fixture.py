@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 
 
-def run_fixture(name, client=False):
+def run_fixture(name, client=False, game_dir=None):
     root = Path(__file__).resolve().parents[1]
     source = root / "tools/checks" / (name + ".java")
     if not client:
@@ -42,8 +42,13 @@ def run_fixture(name, client=False):
         jar.writestr("fabric.mod.json", json.dumps(manifest))
     env = dict(os.environ)
     env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "") + " -Dfabric.addMods=" + jar_path.as_posix()).strip()
-    subprocess.run([str(root / ("gradlew.bat" if os.name == "nt" else "gradlew")),
-                    "runClient", "--console=plain"], cwd=root, env=env, check=True)
+    command = [str(root / ("gradlew.bat" if os.name == "nt" else "gradlew")),
+               "runClient", "--console=plain"]
+    if game_dir is not None:
+        game_dir = Path(game_dir).resolve()
+        game_dir.mkdir(parents=True, exist_ok=True)
+        command.append("--args=--gameDir '" + game_dir.as_posix() + "'")
+    subprocess.run(command, cwd=root, env=env, check=True)
 
 
 if __name__ == "__main__":

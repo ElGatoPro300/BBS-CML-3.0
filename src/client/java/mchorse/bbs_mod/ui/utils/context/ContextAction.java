@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -20,6 +23,7 @@ public class ContextAction
     public boolean ellipsize;
     public IKey tooltip;
     public int tooltipColor = Colors.WHITE;
+    private final UIAnimation highlight = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
 
     public ContextAction(Icon icon, IKey label, Runnable runnable)
     {
@@ -113,10 +117,12 @@ public class ContextAction
 
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
     {
-        if (hover)
+        this.highlight.setForward(hover);
+        float factor = this.highlight.update();
+        if (factor > 0F)
         {
-            int c1 = Colors.A50 | BBSSettings.primaryColor.get();
-            int c2 = Colors.A50 | BBSSettings.secondaryColor.get();
+            int c1 = Colors.setA(BBSSettings.primaryColor.get(), Colors.getA(Colors.A50) * factor);
+            int c2 = Colors.setA(BBSSettings.secondaryColor.get(), Colors.getA(Colors.A50) * factor);
 
             context.batcher.gradientHBox(x, y, x + w, y + h, c1, c2);
         }

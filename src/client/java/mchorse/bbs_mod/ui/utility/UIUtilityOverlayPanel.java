@@ -91,8 +91,12 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         sounds.w(0).tooltip(UIKeys.UTILITY_RELOAD_SOUNDS);
         UIIcon terrain = new UIIcon(Icons.TREE, (b) ->
         {
-            this.print("Forcing chunk loader");
-            // TODO: this.getContext().menu.bridge.get(IBridgeWorld.class).getWorld().chunks.buildChunks(BBS.getRender(), true);
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client.world != null)
+            {
+                client.worldRenderer.reload();
+            }
             BBSShaders.setup();
             this.close();
         });
@@ -237,7 +241,9 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
         for (UIDashboardPanels child : context.menu.getRoot().getChildren(UIDashboardPanels.class))
         {
-            child.setPanel(child.getPanel(UIAudioEditorPanel.class));
+            UIAudioEditorPanel panel = child.getPanel(UIAudioEditorPanel.class);
+            child.setPanel(panel);
+            panel.openDataManager();
         }
     }
 

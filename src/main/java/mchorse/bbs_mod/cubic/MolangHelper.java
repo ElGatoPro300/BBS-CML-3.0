@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.cubic;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.animation.PlayerMolangQueries;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -111,5 +114,25 @@ public class MolangHelper
         parser.setValue("query.limb_swing", limbSwing);
         parser.setValue("query.limb_swing_amount", limbSwingAmount);
         parser.setValue("query.age", age);
+        PlayerMolangQueries inputs = target == null ? PlayerMolangQueries.DEFAULT
+            : new PlayerMolangQueries(animationState(target),
+                Lerps.lerp(target.getPrevX(), target.getX(), transition),
+                Lerps.lerp(target.getPrevY(), target.getY(), transition),
+                Lerps.lerp(target.getPrevZ(), target.getZ(), transition),
+                target.lerpVelocity(transition).y, groundSpeed, Lerps.lerp(target.getPrevBodyYaw(), target.getBodyYaw(), transition),
+                target.getLeaningPitch(transition), transition, target.isOnGround(), target.isSneaking(), target.isSprinting());
+        inputs.apply(parser);
     }
+    private static PlayerAnimationState animationState(IEntity target)
+    {
+        PlayerAnimationState state = target.getPlayerAnimationState();
+        if (!state.has(PlayerAnimationState.USING_ITEM) || !state.useAction().isEmpty())
+        {
+            return state;
+        }
+        return new PlayerAnimationState(state.pose(), state.flags(), state.useTicks(), state.flightTicks(),
+            state.deathTicks(), state.leaningPitch(), state.swingProgress(), state.sleepYaw(),
+            PlayerAnimationAdapter.getUseAction(target).name());
+    }
+
 }

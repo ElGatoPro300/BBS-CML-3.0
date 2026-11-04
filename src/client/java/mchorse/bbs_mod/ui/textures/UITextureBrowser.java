@@ -1,19 +1,21 @@
 package mchorse.bbs_mod.ui.textures;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSResources;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
+import mchorse.bbs_mod.textures.browser.TextureBrowserState;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
@@ -30,7 +32,7 @@ import java.util.Locale;
  */
 public class UITextureBrowser extends UIElement implements IFolderTreeHost
 {
-    public static final int TOP_BAR_H = 24;
+    public static final int TOP_BAR_H = 48;
     public static final int STATUS_BAR_H = 18;
 
     public final UITexturePicker picker;
@@ -40,12 +42,23 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     private final List<TextureTab> tabList = new ArrayList<>();
     private int currentTabIndex = 0;
     private final TextureBrowserActions actions = new TextureBrowserActions(this);
+    public final TextureBrowserListing listing = new TextureBrowserListing();
+    public final TextureBrowserImages images = new TextureBrowserImages();
+    public final TextureBrowserNavigation navigation = new TextureBrowserNavigation(this);
+    public final TextureBrowserDrag drag = new TextureBrowserDrag(this);
+    public final TextureBrowserTransfers transfers = new TextureBrowserTransfers(this);
+    private List<Link> pendingSelection = List.of();
+    private double pendingScroll;
     private final TextureBrowserDocuments documents = new TextureBrowserDocuments(this);
 
     /* Top navigation toolbar */
     public final UIElement topBar;
     public final UIIcon back;
     public final UIIcon up;
+    public final UIIcon forward;
+    public final UIIcon history;
+    public final UIIcon refresh;
+    public final UIIcon view;
     public final UIBreadcrumbs crumbs;
     public final UITextbox manualPath;
     public final UITextbox search;
@@ -60,6 +73,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public final UITextureInfoPanel info;
 
     private final TextureBrowserLayout layout;
+    private TextureBrowserToolbar toolbar;
 
     /* Editor view components */
     public final UIElement editorContainer;
@@ -92,9 +106,17 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.topBar.relative(this).x(0).y(UITextureBrowserTabs.TABS_HEIGHT).w(1F).h(TOP_BAR_H);
 
         this.back = new UIIcon(Icons.ARROW_LEFT, (b) -> this.goBack());
-        this.back.tooltip(UIKeys.GENERAL_CANCEL, Direction.BOTTOM);
+        this.back.tooltip(UIKeys.TEXTURES_BROWSER_BACK, Direction.BOTTOM);
         this.back.wh(TOP_BAR_H, TOP_BAR_H);
 
+        this.forward = new UIIcon(Icons.ARROW_RIGHT, b -> this.navigation.move(1));
+        this.forward.tooltip(UIKeys.TEXTURES_BROWSER_FORWARD, Direction.BOTTOM);
+        this.history = new UIIcon(Icons.ARROW_DOWN, b -> this.navigation.openHistory());
+        this.history.tooltip(UIKeys.TEXTURES_BROWSER_HISTORY, Direction.BOTTOM);
+        this.refresh = new UIIcon(Icons.REFRESH, b -> this.reload());
+        this.refresh.tooltip(UIKeys.TEXTURES_BROWSER_REFRESH, Direction.BOTTOM);
+        this.view = new UIIcon(Icons.GALLERY, b -> this.navigation.openViewMenu());
+        this.view.tooltip(UIKeys.TEXTURES_BROWSER_VIEW, Direction.BOTTOM);
         this.up = new UIIcon(Icons.ARROW_UP, (b) -> this.goUp());
         this.up.tooltip(UIKeys.TEXTURES_BROWSER_UP, Direction.BOTTOM);
         this.up.wh(TOP_BAR_H, TOP_BAR_H);
@@ -122,6 +144,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         this.search = new UITextbox(this::onSearch);
         this.search.placeholder(UIKeys.GENERAL_SEARCH);
+        this.search.tooltip(UIKeys.TEXTURES_BROWSER_SEARCH_HELP);
 
         this.sortBtn = new UIIcon(Icons.FILTER, (b) -> this.openSortMenu());
         this.sortBtn.tooltip(UIKeys.TEXTURES_BROWSER_SORT, Direction.BOTTOM);
@@ -131,10 +154,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.newBtn.tooltip(UIKeys.SELECTION_NEW, Direction.BOTTOM);
         this.newBtn.wh(TOP_BAR_H, TOP_BAR_H);
 
-        UIElement navButtons = UI.row(2, this.back, this.up);
-        navButtons.relative(this.topBar).x(4).y(0).w(TOP_BAR_H * 2 + 4).h(TOP_BAR_H);
-
-        this.topBar.add(navButtons, this.crumbs, this.manualPath, this.search, this.sortBtn, this.newBtn);
+        this.topBar.add(this.crumbs, this.manualPath, this.search);
         this.layoutTopBar();
 
         /* 3. Center Grid */
@@ -172,43 +192,12 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     public void layoutTopBar()
     {
-        if (this.picker != null && this.picker.isCanBeClosed())
+        if (this.toolbar == null)
         {
-            this.picker.close.wh(UITextureBrowserTabs.TABS_HEIGHT - 2, UITextureBrowserTabs.TABS_HEIGHT - 2).relative(this.tabs).x(1F, -(UITextureBrowserTabs.TABS_HEIGHT + 2)).y(1);
-
-            if (!this.picker.close.hasParent())
-            {
-                this.tabs.add(this.picker.close);
-            }
+            this.toolbar = new TextureBrowserToolbar(this);
         }
 
-        int navW = TOP_BAR_H * 2 + 4;
-        int rightOffset = 4;
-
-        this.newBtn.wh(TOP_BAR_H - 2, TOP_BAR_H - 2).relative(this.topBar).x(1F, -(rightOffset + TOP_BAR_H - 2)).y(1);
-        rightOffset += TOP_BAR_H + 2;
-
-        this.sortBtn.wh(TOP_BAR_H - 2, TOP_BAR_H - 2).relative(this.topBar).x(1F, -(rightOffset + TOP_BAR_H - 2)).y(1);
-        rightOffset += TOP_BAR_H + 4;
-
-        if (this.picker != null && this.picker.multi != null && this.picker.multi.hasParent())
-        {
-            int multiW = 86;
-            this.picker.multi.relative(this.topBar).x(1F, -(rightOffset + multiW)).y(2).w(multiW).h(TOP_BAR_H - 4);
-            rightOffset += multiW + 4;
-        }
-
-        int searchW = 140;
-        this.search.relative(this.topBar).x(1F, -(rightOffset + searchW)).y(2).w(searchW).h(TOP_BAR_H - 4).anchorX(0F);
-        rightOffset += searchW + 6;
-
-        int leftOffset = navW + 6;
-        int centerW = -(leftOffset + rightOffset);
-
-        this.crumbs.relative(this.topBar).x(leftOffset).y(2).w(1F, centerW).h(TOP_BAR_H - 4);
-        this.manualPath.relative(this.topBar).x(leftOffset).y(2).w(1F, centerW).h(TOP_BAR_H - 4);
-
-        this.resize();
+        this.toolbar.layout();
     }
 
     public void updateLayout()
@@ -274,6 +263,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     @Override
     public void openTab(Link path)
     {
+        this.saveView();
         TextureTab tab = new TextureTab(path == null ? new Link("", "") : path);
 
         this.tabList.add(tab);
@@ -284,10 +274,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     {
         if (index >= 0 && index < this.tabList.size())
         {
+            this.saveView();
             TextureTab copy = this.tabList.get(index).copy();
 
             this.tabList.add(index + 1, copy);
-            this.switchTab(index + 1);
+            this.activateTab(index + 1);
         }
     }
 
@@ -304,26 +295,22 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         if (isEditor)
         {
+            this.listing.cancel();
             this.tools.showEditor(active.getEditor());
         }
         else if (active != null)
         {
             this.currentPath = active.getPath();
             this.crumbs.setPath(this.currentPath);
-            this.search.setText("");
-            this.query = "";
-            this.refreshEntries();
+            TextureBrowserState.Visit visit = active.getState().current();
+            this.query = visit.query;
+            this.search.setText(this.query);
+            this.grid.setCellSize(this.preferences().cellSize.get());
+            this.sort = TextureSort.byId(this.preferences().sort.get());
+            this.requestEntries(visit.selected, visit.scroll);
             this.tree.reveal(this.currentPath);
 
-            if (active.getSelected() != null)
-            {
-                this.selectByLink(active.getSelected());
-            }
-            else
-            {
-                this.grid.clearSelection();
-                this.info.set(null);
-            }
+
         }
 
         this.tabs.sync();
@@ -341,14 +328,17 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
                 oldTab.getEditor().finishStroke();
             }
 
-            if (oldTab != null && !oldTab.isEditor() && !this.grid.getSelected().isEmpty())
-            {
-                oldTab.setSelected(this.grid.getSelected().get(0).link());
-            }
+            this.saveView();
+            this.drag.cancel();
 
-            this.currentTabIndex = index;
-            this.refreshView();
+            this.activateTab(index);
         }
+    }
+
+    public void activateTab(int index)
+    {
+        this.currentTabIndex = index;
+        this.refreshView();
     }
 
     public void closeTab(int index)
@@ -405,13 +395,29 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.documents.closeAffected(links, onComplete);
     }
 
+    public void closeAffectedDocuments(List<Link> links, Runnable onComplete, Runnable onCancel)
+    {
+        this.documents.closeAffected(links, onComplete, onCancel);
+    }
+
     public void relocateDocuments(Link from, Link to)
     {
         this.documents.relocate(from, to);
     }
 
+    public void selectWhenReady(Link link)
+    {
+        this.pendingSelection = link == null ? List.of() : List.of(link);
+    }
+
     public void selectByLink(Link link)
     {
+        if (this.listing.isLoading())
+        {
+            this.selectWhenReady(link);
+            return;
+        }
+
         if (link == null)
         {
             this.grid.clearSelection();
@@ -446,21 +452,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     public void setPath(Link path)
     {
-        this.currentPath = path == null ? new Link("", "") : path;
-
-        TextureTab tab = this.getCurrentTab();
-
-        if (tab != null)
-        {
-            tab.setPath(this.currentPath);
-        }
-
-        this.grid.clearSelection();
-        this.info.set(null);
-        this.crumbs.setPath(this.currentPath);
-        this.refreshEntries();
-        this.tree.reveal(this.currentPath);
-        this.tabs.sync();
+        this.navigate(path);
     }
 
     @Override
@@ -482,29 +474,20 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     @Override
     public void navigate(Link link)
     {
-        if (link == null)
-        {
-            link = new Link("", "");
-        }
-
-        this.currentPath = link;
-
+        this.saveView();
+        this.drag.cancel();
+        this.currentPath = TextureEntry.folderLink(link);
         TextureTab tab = this.getCurrentTab();
 
         if (tab != null)
         {
-            tab.setPath(link);
+            tab.setPath(this.currentPath);
         }
 
-        this.grid.clearSelection();
-        this.info.set(null);
-        this.crumbs.setPath(link);
+        BBSSettings.textureBrowser.touch(this.currentPath);
         this.manualPath.setVisible(false);
         this.crumbs.setVisible(true);
-
-        this.tree.reveal(link);
-        this.refreshEntries();
-        this.tabs.sync();
+        this.refreshView();
     }
 
     public void pick(Link link)
@@ -517,18 +500,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     public void goBack()
     {
-        TextureTab tab = this.getCurrentTab();
-
-        if (tab != null && tab.getHistoryIndex() > 0)
-        {
-            tab.setHistoryIndex(tab.getHistoryIndex() - 1);
-            Link target = tab.getPath();
-
-            this.currentPath = target;
-            this.crumbs.setPath(target);
-            this.refreshEntries();
-            this.tabs.sync();
-        }
+        this.navigation.move(-1);
     }
 
     public void goUp()
@@ -576,7 +548,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
             if (!trimmed.equals(this.currentPath.toString()))
             {
-                this.navigate(Link.create(trimmed));
+                this.navigation.submitPath(trimmed);
             }
         }
     }
@@ -584,85 +556,98 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     private void onSearch(String text)
     {
         this.query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-        this.refreshEntries();
+        this.refreshEntries(false);
     }
 
     private void openSortMenu()
     {
-        ContextMenuManager menu = new ContextMenuManager();
-        for (TextureSort order : TextureSort.values())
-        {
-            menu.action(order.icon, order.label, () ->
-            {
-                this.sort = order;
-                this.sortBtn.tooltip(order.label, Direction.BOTTOM);
-                this.refreshEntries();
-            });
-        }
-        this.getContext().replaceContextMenu(menu.create());
+        this.navigation.openSortMenu();
+    }
+
+    public void setSort(TextureSort sort)
+    {
+        this.sort = sort;
+        this.preferences().sort.set(sort.id);
+        this.refreshEntries(true);
     }
 
     public void toggleSort()
     {
-        int next = (this.sort.ordinal() + 1) % TextureSort.values().length;
+        this.setSort(TextureSort.values()[(this.sort.ordinal() + 1) % TextureSort.values().length]);
+    }
 
-        this.sort = TextureSort.values()[next];
-        this.sortBtn.tooltip(this.sort.label, Direction.BOTTOM);
-        this.refreshEntries();
+    public TextureBrowserPreferences.Folder preferences()
+    {
+        return BBSSettings.textureBrowser.folder(this.currentPath);
+    }
+
+    public TextureBrowserActions actions()
+    {
+        return this.actions;
+    }
+
+    public void saveView()
+    {
+        TextureTab tab = this.getCurrentTab();
+
+        if (tab == null || tab.isEditor() || !tab.getPath().equals(this.currentPath))
+        {
+            return;
+        }
+
+        TextureBrowserState.Visit visit = tab.getState().current();
+        visit.query = this.query;
+        visit.selected = this.listing.isLoading() ? this.pendingSelection : this.grid.getSelected().stream().map(TextureEntry::link).toList();
+        visit.scroll = this.listing.isLoading() ? this.pendingScroll : this.grid.scroll.getScroll();
     }
 
     public void refreshEntries()
     {
-        this.refreshEntries(false);
+        this.refreshEntries(true);
     }
 
     private void refreshEntries(boolean preserveView)
     {
-        List<Link> selected = this.grid.getSelected().stream().map(TextureEntry::link).toList();
-        double scroll = this.grid.scroll.getScroll();
+        List<Link> selected = preserveView ? (this.listing.isLoading() ? this.pendingSelection : this.grid.getSelected().stream().map(TextureEntry::link).toList()) : List.of();
+        this.requestEntries(selected, preserveView ? (this.listing.isLoading() ? this.pendingScroll : this.grid.scroll.getScroll()) : 0D);
+    }
 
+    private void requestEntries(List<Link> selected, double scroll)
+    {
+        this.pendingSelection = List.copyOf(selected);
+        this.pendingScroll = scroll;
+        this.grid.clearSelection();
+        this.info.set(null);
         this.entries.clear();
+        TextureBrowserPreferences.Folder preferences = this.preferences();
+        this.listing.request(this.currentPath, this.query, !this.query.isBlank() && preferences.recursive.get(), this.sort, preferences.descending.get());
+    }
 
-        if (this.currentPath.source.isEmpty())
+    public void reload()
+    {
+        this.images.clear();
+        this.refreshEntries();
+        this.tree.refresh();
+    }
+
+    private void pollListing()
+    {
+        try
         {
-            for (String source : BBSMod.getProvider().getSourceKeys())
+            TextureBrowserListing.Result result = this.listing.poll();
+
+            if (result != null)
             {
-                if (this.query.isEmpty() || source.toLowerCase(Locale.ROOT).contains(this.query))
-                {
-                    this.entries.add(TextureEntry.source(source));
-                }
+                this.entries.addAll(result.entries());
+                this.grid.restoreSelection(this.pendingSelection);
+                this.grid.scroll.setScroll(this.pendingScroll);
+                this.pendingSelection = List.of();
             }
         }
-        else
+        catch (Exception exception)
         {
-            for (Link link : BBSMod.getProvider().getLinksFromPath(this.currentPath, false))
-            {
-                if (link.path.endsWith("/") || TextureFiles.isTexture(link))
-                {
-                    TextureEntry entry = TextureEntry.of(link);
-
-                    if (this.query.isEmpty() || entry.name().toLowerCase(Locale.ROOT).contains(this.query))
-                    {
-                        this.entries.add(entry);
-                    }
-                }
-            }
+            this.getContext().notifyError(UIKeys.GENERAL_ERROR);
         }
-
-        this.entries.sort(this.sort::compare);
-        if (preserveView)
-        {
-            this.grid.clearSelection();
-            this.info.set(null);
-            for (TextureEntry entry : this.entries)
-            {
-                if (selected.contains(entry.link()))
-                {
-                    this.grid.select(entry, true);
-                }
-            }
-        }
-        this.grid.scroll.setScroll(preserveView ? scroll : 0D);
     }
 
     public void refreshResources()
@@ -702,7 +687,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     public void renameSelected()
     {
-        this.actions.renameSelected();
+        this.grid.beginRename();
     }
 
     public void duplicateSelected()
@@ -739,8 +724,48 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public void render(UIContext context)
     {
         this.refreshResources();
+        this.pollListing();
+        this.images.beginFrame();
+        this.transfers.poll();
+        this.navigation.updateButtons();
+        this.toolbar.update();
         TextureBrowserRenderer.renderBackground(this, context);
         super.render(context);
+        this.drag.render(context);
+    }
+
+    @Override
+    protected IUIElement childrenMouseReleased(UIContext context)
+    {
+        return this.drag.release(context) ? this : super.childrenMouseReleased(context);
+    }
+
+    @Override
+    protected boolean subMouseClicked(UIContext context)
+    {
+        if (!this.isCurrentTabEditor() && this.area.isInside(context) && (context.mouseButton == 3 || context.mouseButton == 4))
+        {
+            this.navigation.move(context.mouseButton == 3 ? -1 : 1);
+            return true;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    protected IUIElement childrenKeyPressed(UIContext context)
+    {
+        return this.navigation.keyPressed(context) ? this : super.childrenKeyPressed(context);
+    }
+
+    @Override
+    protected void onRemove(UIElement parent)
+    {
+        this.saveView();
+        this.listing.cancel();
+        this.images.clear();
+        this.drag.cancel();
+        super.onRemove(parent);
     }
 
     public UIHomeBackground getHomeBackground()

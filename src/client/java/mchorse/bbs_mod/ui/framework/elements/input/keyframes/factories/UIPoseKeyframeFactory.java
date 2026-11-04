@@ -99,6 +99,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
     {
         List<UIElement> controls = new ArrayList<>();
 
+        controls.add(this.poseEditor.transform);
         controls.add(UI.label(UIKeys.POSE_CONTEXT_FIX));
         controls.add(this.poseEditor.fix);
         controls.add(this.poseColorRow());
@@ -115,7 +116,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         }
 
         controls.add(this.poseEditor.armorOpacity.marginTop(4));
-        controls.add(this.poseEditor.transform.marginTop(4));
 
         return controls.toArray(new UIElement[0]);
     }

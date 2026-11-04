@@ -22,7 +22,9 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
+import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -341,6 +343,10 @@ public class UIMenuBar extends UIElement
 
         for (ContentType type : film.selectionPanel.getTypes())
         {
+            if (!type.canCreate())
+            {
+                continue;
+            }
             this.row(menu, film.selectionPanel.getTypeIcon(type), film.selectionPanel.getTypeLabel(type),
                 () -> film.selectionPanel.addTyped(type, context));
         }
@@ -376,6 +382,11 @@ public class UIMenuBar extends UIElement
 
     private void undoActive()
     {
+        if (this.dashboard.getPanels().panel instanceof UIModelSettingsPanel models)
+        {
+            models.history(false);
+            return;
+        }
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
         {
             film.undo();
@@ -384,10 +395,19 @@ public class UIMenuBar extends UIElement
         {
             modelBlocks.undo();
         }
+        else if (this.dashboard.getPanels().panel instanceof UIParticleSchemePanel particles)
+        {
+            particles.undo();
+        }
     }
 
     private void redoActive()
     {
+        if (this.dashboard.getPanels().panel instanceof UIModelSettingsPanel models)
+        {
+            models.history(true);
+            return;
+        }
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
         {
             film.redo();
@@ -396,17 +416,25 @@ public class UIMenuBar extends UIElement
         {
             modelBlocks.redo();
         }
+        else if (this.dashboard.getPanels().panel instanceof UIParticleSchemePanel particles)
+        {
+            particles.redo();
+        }
     }
 
     private void toolsMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
             UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel
+            && panel.getData() != null && panel instanceof DashboardWindowActions actions)
+        {
+            this.appendActions(menu, actions::fillToolsMenu);
+        }
         this.film((film) ->
         {
             if (film.getData() != null)
             {
-                this.appendActions(menu, film::fillToolsMenu);
                 this.row(menu, Icons.TIME, UIKeys.FILM_WORK_LOG, () ->
                     UIOverlay.addOverlay(this.getContext(), new UIFilmWorkLogOverlay(film.getData()), 360, 0.6F));
                 this.checkRow(menu, BBSSettings.editorLoop.get(),
@@ -429,19 +457,25 @@ public class UIMenuBar extends UIElement
 
     private void windowMenu(ContextMenuManager menu)
     {
-        this.film((film) ->
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel
+            && panel.getData() != null && panel instanceof DashboardWindowActions actions)
         {
-            if (film.getData() != null)
-            {
-                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_PANELS,
-                    (submenu) -> this.appendActions(submenu, film::fillPanelsMenu)));
-                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_LAYOUT,
-                    (submenu) -> this.appendActions(submenu, film::fillLayoutMenu)));
-            }
-        });
+            this.windowSubmenu(menu, UIKeys.FILM_WORKSPACE_PANELS, actions::fillPanelsMenu);
+            this.windowSubmenu(menu, UIKeys.FILM_WORKSPACE_LAYOUT, actions::fillLayoutMenu);
+        }
 
         this.row(menu, Icons.VISIBLE, UIKeys.DASHBOARD_CONTEXT_TOGGLE_VISIBILITY, this.dashboard::toggleInterface);
         this.row(menu, Icons.WRENCH, UIKeys.UTILITY_TITLE, this.dashboard::openUtilityPanel);
+    }
+
+    private void windowSubmenu(ContextMenuManager menu, IKey label, Consumer<ContextMenuManager> builder)
+    {
+        ContextMenuManager actions = new ContextMenuManager();
+        builder.accept(actions);
+        if (!actions.actions.isEmpty())
+        {
+            menu.action(new UISubmenu(Icons.LAYOUT, label, submenu -> this.appendActions(submenu, builder)));
+        }
     }
 
     private void worldMenu(ContextMenuManager menu)
@@ -508,7 +542,7 @@ public class UIMenuBar extends UIElement
 
     /* Entries */
 
-    /** Film-only helpers (tools / window menus). Undo/redo use {@link #undoActive}. */
+    /** Film-only tools. Undo/redo use {@link #undoActive}. */
     private void film(Consumer<UIFilmPanel> action)
     {
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)

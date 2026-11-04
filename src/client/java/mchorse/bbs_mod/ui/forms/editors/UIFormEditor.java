@@ -805,7 +805,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void preFormRender(UIContext context, Form form)
     {
-        int tick = (int) context.getTick();
+        int tick = (int) this.renderer.getPreviewTick(context);
         long now = System.nanoTime();
 
         if (this.statesEditor.isVisible())
@@ -831,7 +831,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                     }
                 }
 
-                float stateTick = this.cursor + (this.playing ? context.getTransition() : 0);
+                float stateTick = this.cursor + (this.playing ? this.renderer.getPreviewTransition(context) : 0);
 
                 StepProperties.apply(state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, stateTick, 1F);
                 form.modifierPlayback.set(
@@ -915,10 +915,10 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         if (this.statesEditor.isVisible() && this.statesKeyframes.getState() != null)
         {
-            return this.getCursor(context.getTransition());
+            return this.getCursor(this.renderer.getPreviewTransition(context));
         }
 
-        return context.getTick() + context.getTransition();
+        return this.renderer.getPreviewTick(context);
     }
 
     @Override

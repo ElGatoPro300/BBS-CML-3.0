@@ -430,13 +430,6 @@ public class BBSRendering
     {
         ModelGlowRenderer.get().finishWorld();
         ModelOutlineRenderer.get().finishWorld();
-
-        VideoRecorder recorder = BBSModClient.getVideoRecorder();
-
-        if (recorder.isRecording() && canRender)
-        {
-            recorder.recordFrame();
-        }
     }
 
     public static void onRenderBeforeScreen()
@@ -447,6 +440,14 @@ public class BBSRendering
         texture.setSize(framebuffer.textureWidth, framebuffer.textureHeight);
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
         texture.unbind();
+
+        /* Read only after the current scene has replaced the previous preview image. */
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+
+        if (recorder.isRecording() && canRender)
+        {
+            recorder.recordFrame();
+        }
 
         toggleFramebuffer(false);
 
@@ -660,13 +661,14 @@ public class BBSRendering
     }
 
     /**
-     * Prefer vanilla entity translucent shader for Iris world draws (or when VAO is unavailable).
+     * Prefer vanilla entity translucent shaders for world draws that need Iris or CPU geometry.
+     * UI studios use the BBS shader on both paths so their lighting stays consistent.
      *
      * @param vaoRendered whether the model has a usable VAO path
      */
     public static boolean useIrisWorldEntityShader(boolean vaoRendered)
     {
-        return (isIrisShadersEnabled() && isRenderingWorld()) || !vaoRendered;
+        return isRenderingWorld() && (isIrisShadersEnabled() || !vaoRendered);
     }
 
     public static void trackTexture(Texture texture)

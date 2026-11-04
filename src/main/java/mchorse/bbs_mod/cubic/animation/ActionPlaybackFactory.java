@@ -19,11 +19,14 @@ public final class ActionPlaybackFactory
         {
             return null;
         }
+        config = config.copy();
+        config.name = animation.id;
         if (previous != null && previous.action == animation)
         {
             previous.configure(config);
+            previous.priority = config.priority < 0 ? priority : config.priority;
             return previous;
         }
-        return new ActionPlayback(animation, config.copy(), looping, priority);
+        return new ActionPlayback(animation, config, looping, config.priority < 0 ? priority : config.priority);
     }
 }

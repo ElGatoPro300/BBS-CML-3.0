@@ -8,13 +8,44 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
+import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 
 public class UIFormRenderer extends UIModelRenderer
 {
+    protected final PreviewTickClock clock = new PreviewTickClock();
     public Form form;
+
+    @Override
+    protected void updateLogic(UIContext context)
+    {
+        int ticks = this.clock.advance(System.nanoTime());
+        for (int i = 0; i < ticks; i++) this.update();
+    }
+
+    @Override
+    protected void update()
+    {
+        this.entity.update();
+        super.update();
+    }
+
+    protected int getPreviewLight()
+    {
+        return BBSRendering.resolveEntityBlockLight(this.entity, LightmapTextureManager.pack(15, 15));
+    }
+
+    public float getPreviewTransition(UIContext context)
+    {
+        return this.clock.getTransition();
+    }
+
+    public float getPreviewTick(UIContext context)
+    {
+        return this.timer + this.getPreviewTransition(context);
+    }
 
     @Override
     protected void renderUserModel(UIContext context)
@@ -24,13 +55,12 @@ public class UIFormRenderer extends UIModelRenderer
             return;
         }
 
-        int previewLight = BBSRendering.resolveEntityBlockLight(
-            this.entity, LightmapTextureManager.pack(15, 15));
+        int previewLight = this.getPreviewLight();
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
             .camera(this.camera)
-            .previewTick(context.getTick() + context.getTransition())
+            .previewTick(this.getPreviewTick(context))
             .modelRenderer();
 
         CopyPreviewRenderer.renderCopies(this.form, formContext);

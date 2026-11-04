@@ -108,6 +108,18 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         this.target = target;
     }
 
+    @Override
+    public float getPreviewTransition(UIContext context)
+    {
+        return this.target == null ? super.getPreviewTransition(context) : context.getTransition();
+    }
+
+    @Override
+    public float getPreviewTick(UIContext context)
+    {
+        return this.target == null ? super.getPreviewTick(context) : this.target.getAge() + this.getPreviewTransition(context);
+    }
+
     /** Optional live lighting source for previews whose target has no world position. */
     public void setPreviewLight(IntSupplier previewLight)
     {
@@ -212,7 +224,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         FormRenderType previewType = worldAlignedGizmos ? FormRenderType.ENTITY : FormRenderType.PREVIEW;
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(previewType, previewEntity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(previewType, previewEntity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.formEditor.getPreviewTick(context))
             .modelRenderer();
@@ -327,7 +339,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
 
-        if (this.update && this.form != null && (gesture == null || !gesture.isEditing()))
+        /* Live model blocks already update this same form through ModelProperties. */
+        if (this.target == null && this.update && this.form != null && (gesture == null || !gesture.isEditing()))
         {
             this.form.update(this.entity);
         }

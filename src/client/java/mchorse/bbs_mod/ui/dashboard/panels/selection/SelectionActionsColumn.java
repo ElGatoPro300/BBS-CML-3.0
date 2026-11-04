@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -39,21 +40,26 @@ public final class SelectionActionsColumn
         {
             for (ContentType type : host.getTypes())
             {
+                if (!type.canCreate())
+                {
+                    continue;
+                }
                 actions.add(new SelectionActionRow(host.getTypeIcon(type), host.getTypeLabel(type),
-                    () -> host.addTyped(type), () -> true));
+                    () -> host.addTyped(type), host::canCreate));
 
-                /* The model editor keeps no project list of its own, so it has no content
-                 * type to come from and is placed by hand where the home lists it */
+                /* Settings edit imported models; creation and geometry remain outside this action. */
                 if (type == ContentType.FILMS)
                 {
                     actions.add(new SelectionActionRow(Icons.BLOCK, UIKeys.SELECTION_MODEL_EDITOR,
+                        () -> UIModelSettingsPanel.openPicker(host.getDashboard()), () -> true));
+                    actions.add(new SelectionActionRow(Icons.BLOCK, UIKeys.MODEL_BLOCKS_TITLE,
                         () -> host.openPanel(UIModelBlockPanel.class), () -> true));
                 }
             }
         }
         else
         {
-            actions.add(new SelectionActionRow(host.getFileIcon(), host.getHeaderTitle(), host::addData, () -> true));
+            actions.add(new SelectionActionRow(host.getFileIcon(), host.getHeaderTitle(), host::addData, host::canCreate));
         }
     }
 
@@ -69,6 +75,8 @@ public final class SelectionActionsColumn
         boolean canRename();
 
         boolean canRemove();
+
+        boolean canCreate();
 
         void dupeSelected();
 

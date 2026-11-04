@@ -171,7 +171,7 @@ public final class ModelFormWorldDraw
                 : BBSShaders::getModel;
             Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, context.ui, context.stencilMap, context.getTransition());
         }
     }
 

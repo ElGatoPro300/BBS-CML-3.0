@@ -37,23 +37,39 @@ public class CubicModelAnimator
             return defaultValue;
         }
 
-        double start = segment.a.getValue().get();
-        double destination = segment.b.getValue().get();
+        double start = finite(segment.a.getValue().get(), defaultValue);
+        if (segment.a == segment.b) return start;
+        double destination = finite(segment.b.getValue().get(), defaultValue);
+
+        if (segment.b.getInterpolation().getInterp() == Interpolations.LINEAR)
+        {
+            return finite(Lerps.lerp(start, destination, segment.x), defaultValue);
+        }
 
         if (segment.b.getInterpolation().getInterp() == Interpolations.BEZIER)
         {
-            return BezierUtils.get(start, destination,
+            return finite(BezierUtils.get(start, destination,
                 segment.a.getTick(), segment.b.getTick(),
                 segment.a.rx, segment.a.ry,
                 segment.b.lx, segment.b.ly,
                 segment.x
-            );
+            ), defaultValue);
         }
 
-        double pre = segment.preA.getValue().get();
-        double post = segment.postB.getValue().get();
+        double pre = finite(segment.preA.getValue().get(), defaultValue);
+        double post = finite(segment.postB.getValue().get(), defaultValue);
 
-        return segment.b.getInterpolation().interpolate(IInterp.context.set(pre, start, destination, post, segment.x));
+        return finite(segment.b.getInterpolation().interpolate(IInterp.context.set(pre, start, destination, post, segment.x)), defaultValue);
+    }
+
+    public static double sampleChannel(KeyframeChannel<MolangExpression> channel, float frame, double defaultValue)
+    {
+        return interpolateSegment(channel.findSegment(frame), defaultValue);
+    }
+
+    private static double finite(double value, double defaultValue)
+    {
+        return Double.isFinite(value) && Math.abs(value) <= Float.MAX_VALUE ? value : defaultValue;
     }
 
     public static void animate(Model model, Animation animation, float frame, float blend, boolean skipInitial)
@@ -98,9 +114,10 @@ public class CubicModelAnimator
 
     private static void applyGroupAnimation(ModelGroup group, AnimationPart animation, float frame, float blend)
     {
-        Vector3d position = interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
-        Vector3d scale = interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
-        Vector3d rotation = interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+        sampleVectors(animation, frame);
+        Vector3d position = p;
+        Vector3d scale = s;
+        Vector3d rotation = r;
 
         scale.sub(1, 1, 1);
 
@@ -131,6 +148,22 @@ public class CubicModelAnimator
         }
     }
 
+    /** Samples only this bone's channels; controller layers do not need a full model traversal. */
+    public static void sample(AnimationPart animation, float frame, Transform output)
+    {
+        sampleVectors(animation, frame);
+        output.translate.set((float) p.x, (float) p.y, (float) p.z);
+        output.scale.set((float) s.x, (float) s.y, (float) s.z);
+        output.rotate.set((float) -r.x, (float) -r.y, (float) r.z);
+    }
+
+    private static void sampleVectors(AnimationPart animation, float frame)
+    {
+        interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
+        interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
+        interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+    }
+
     private static void animateGroupPost(ModelGroup group, Animation animation, float frame)
     {
         AnimationPart part = animation.parts.get(group.id);
@@ -148,9 +181,10 @@ public class CubicModelAnimator
 
     private static void applyGroupAnimationPost(ModelGroup group, AnimationPart animation, float frame)
     {
-        Vector3d position = interpolateList(p, animation.x, animation.y, animation.z, frame, 0D);
-        Vector3d scale = interpolateList(s, animation.sx, animation.sy, animation.sz, frame, 1D);
-        Vector3d rotation = interpolateList(r, animation.rx, animation.ry, animation.rz, frame, 0D);
+        sampleVectors(animation, frame);
+        Vector3d position = p;
+        Vector3d scale = s;
+        Vector3d rotation = r;
 
         scale.sub(1, 1, 1);
 

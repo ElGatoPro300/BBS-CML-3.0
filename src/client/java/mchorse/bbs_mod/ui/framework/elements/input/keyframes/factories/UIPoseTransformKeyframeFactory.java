@@ -111,7 +111,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
 
-        this.scroll.add(UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix);
+        this.scroll.add(this.transform.marginTop(4), UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix);
 
         if (!mob)
         {
@@ -119,8 +119,6 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
             this.scroll.add(this.noShading.marginTop(4));
             this.scroll.add(this.armorOpacity.marginTop(4));
         }
-
-        this.scroll.add(this.transform.marginTop(4));
     }
 
     private void toggleFix()

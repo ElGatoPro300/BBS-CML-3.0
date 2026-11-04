@@ -17,10 +17,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,7 +36,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     public enum Kind
     {
-        HEADER, PIN, FOLDER
+        HEADER, RECENT_HEADER, PIN, RECENT, FOLDER
     }
 
     public record Node(Link link, String title, int depth, boolean branch, boolean expanded, Kind kind)
@@ -65,7 +63,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
         public boolean header()
         {
-            return this.kind == Kind.HEADER;
+            return this.kind == Kind.HEADER || this.kind == Kind.RECENT_HEADER;
         }
 
         public boolean folder()
@@ -76,7 +74,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     private final IFolderTreeHost browser;
     private final Set<Link> expandedFolds = new HashSet<>();
-    private final Map<Link, Boolean> branches = new HashMap<>();
+    private final TextureFolderListing folders = new TextureFolderListing();
+    private boolean recentExpanded = true;
     private boolean pinsExpanded = true;
     private Node contextNode;
 
@@ -96,7 +95,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     public void refresh()
     {
-        this.branches.clear();
+        this.folders.clear();
         this.rebuild();
     }
 
@@ -132,6 +131,16 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             for (Link pin : pinned)
             {
                 this.add(Node.pin(pin));
+            }
+        }
+
+        this.add(new Node(new Link("", ""), UIKeys.TEXTURES_BROWSER_RECENT.get(), 0, true, this.recentExpanded, Kind.RECENT_HEADER));
+
+        if (this.recentExpanded)
+        {
+            for (Link recent : BBSSettings.textureBrowser.recent())
+            {
+                this.add(new Node(recent, null, 1, false, false, Kind.RECENT));
             }
         }
 
@@ -180,17 +189,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             return;
         }
 
-        List<Link> children = new ArrayList<>();
-
-        for (Link link : BBSMod.getProvider().getLinksFromPath(folder, false))
-        {
-            if (link.path.endsWith("/"))
-            {
-                children.add(link);
-            }
-        }
-
-        children.sort((a, b) -> NaturalOrderComparator.compare(true, a.path, b.path));
+        List<Link> children = this.folders.children(folder);
 
         for (Link child : children)
         {
@@ -200,18 +199,18 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     private boolean isBranch(Link folder)
     {
-        return this.branches.computeIfAbsent(folder, (f) ->
-        {
-            for (Link link : BBSMod.getProvider().getLinksFromPath(f, false))
-            {
-                if (link.path.endsWith("/"))
-                {
-                    return true;
-                }
-            }
+        return this.folders.hasChildren(folder);
+    }
 
-            return false;
-        });
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.folders.poll())
+        {
+            this.rebuild();
+        }
+
+        super.render(context);
     }
 
     @Override
@@ -231,7 +230,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
                 {
                     if (node.header())
                     {
-                        this.pinsExpanded = !this.pinsExpanded;
+                        if (node.kind() == Kind.RECENT_HEADER) this.recentExpanded = !this.recentExpanded;
+                        else this.pinsExpanded = !this.pinsExpanded;
                     }
                     else
                     {
@@ -251,7 +251,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
                 if (node.header())
                 {
-                    this.pinsExpanded = !this.pinsExpanded;
+                    if (node.kind() == Kind.RECENT_HEADER) this.recentExpanded = !this.recentExpanded;
+                        else this.pinsExpanded = !this.pinsExpanded;
                     this.rebuild();
                     return true;
                 }
@@ -265,6 +266,19 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         }
 
         return super.subMouseClicked(context);
+    }
+
+    public Link hoveredFolder(UIContext context)
+    {
+        int index = this.getHoveredIndex(context);
+
+        if (this.area.isInside(context) && index >= 0 && index < this.list.size())
+        {
+            Node node = this.list.get(index);
+            return node.header() ? null : node.link();
+        }
+
+        return null;
     }
 
     private void buildContextMenu(ContextMenuManager menu)

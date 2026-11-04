@@ -162,7 +162,7 @@ public class UIIcon extends UIClickable<UIIcon>
             }
             else
             {
-                color = this.hover ? this.hoverColor : this.iconColor;
+                color = Colors.interpolate(this.iconColor, this.hoverColor, this.getHoverFactor());
             }
         }
         else
