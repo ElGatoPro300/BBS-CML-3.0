@@ -188,6 +188,11 @@ public class ActionPlayer
         ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, this.world);
 
         actor.setForm(FormUtils.copy(replay.form.get()));
+        if (actor.getForm() != null)
+        {
+            actor.getForm().attachFilmVariables(() -> this.film.globalVariables);
+        }
+
         actor.setDamageListener(lost ->
         {
             if (!this.runningClips)
