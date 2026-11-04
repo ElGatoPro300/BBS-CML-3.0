@@ -27,6 +27,7 @@ public final class ControllerRuntime
     private boolean initialized;
     private long ticks;
     private long blendCounter;
+    private final Map<String, Float> previousWeights = new HashMap<>();
 
     public record Fade(long id, double elapsed, float duration, boolean incoming, boolean shortest, boolean frozen)
     {
@@ -35,7 +36,7 @@ public final class ControllerRuntime
             return this.duration <= 0F ? 1F : (float) Math.max(0D, Math.min(1D, (this.elapsed + (this.frozen ? 0D : partialTick / 20D)) / this.duration));
         }
     }
-    public record Sample(String animation, double time, double step, float weight, double stateTime, Clip clip, List<Fade> fades)
+    public record Sample(String animation, double time, double step, float weight, double stateTime, Clip clip, List<Fade> fades, String path, float previousWeight)
     {
     }
     private static final class Clock
@@ -88,7 +89,20 @@ public final class ControllerRuntime
         this.layers(this.profile.roots, "root", 1F, 0D, output, new HashSet<>());
         this.clocks.keySet().retainAll(this.activeClips);
         this.machines.entrySet().removeIf(entry -> !this.visited.contains(entry.getKey()));
-        this.samples = List.copyOf(output);
+        List<Sample> interpolated = new ArrayList<>(output.size());
+        Map<String, Float> nextWeights = new HashMap<>();
+        for (Sample sample : output)
+        {
+            StringBuilder key = new StringBuilder(sample.path());
+            for (Fade fade : sample.fades()) key.append('/').append(fade.id()).append(fade.incoming() ? 'i' : 'o');
+            String id = key.toString();
+            float previous = this.previousWeights.getOrDefault(id, sample.weight());
+            interpolated.add(new Sample(sample.animation(), sample.time(), sample.step(), sample.weight(), sample.stateTime(), sample.clip(), sample.fades(), sample.path(), previous));
+            nextWeights.put(id, sample.weight());
+        }
+        this.previousWeights.clear();
+        this.previousWeights.putAll(nextWeights);
+        this.samples = List.copyOf(interpolated);
         this.ticks++;
     }
 
@@ -97,7 +111,7 @@ public final class ControllerRuntime
         List<Sample> result = new ArrayList<>();
         for (Sample sample : this.layers(partialTick))
         {
-            result.add(new Sample(sample.animation(), sample.time(), sample.step(), this.visibleWeight(sample, partialTick), sample.stateTime(), sample.clip(), List.of()));
+            result.add(new Sample(sample.animation(), sample.time(), sample.step(), this.visibleWeight(sample, partialTick), sample.stateTime(), sample.clip(), List.of(), sample.path(), sample.previousWeight()));
         }
         return result;
     }
@@ -112,7 +126,8 @@ public final class ControllerRuntime
             double duration = Math.max(0.0001D, clip.duration());
             if (clip.loop()) time = ((time % duration) + duration) % duration;
             else time = Math.min(duration, Math.max(0D, time));
-            result.add(new Sample(sample.animation(), time, sample.step(), sample.weight(), sample.stateTime() + partialTick / 20D, clip, sample.fades()));
+            float weight = sample.previousWeight() + (sample.weight() - sample.previousWeight()) * partialTick;
+            result.add(new Sample(sample.animation(), time, sample.step(), weight, sample.stateTime() + partialTick / 20D, clip, sample.fades(), sample.path(), weight));
         }
         return result;
     }
@@ -130,12 +145,12 @@ public final class ControllerRuntime
         {
             Layer layer = layers.get(i);
             float amount = (float) layer.weight().number(this.context) * weight;
-            if (!Float.isFinite(amount) || amount == 0F) continue;
+            if (!Float.isFinite(amount) || amount <= 0F) continue;
             String identifier = this.profile.aliases.getOrDefault(layer.name(), layer.name());
             if (this.profile.controllers.containsKey(identifier))
             {
                 if (!stack.add(identifier)) throw new IllegalStateException("Cyclic controller: " + identifier);
-                for (Sample sample : this.controller(identifier, stack)) output.add(this.weight(sample, amount));
+                for (Sample sample : this.controller(identifier, stack)) output.add(this.weight(sample, amount, path + "/" + i));
                 stack.remove(identifier);
             }
             else
@@ -163,9 +178,9 @@ public final class ControllerRuntime
                 else if (!starting) clock.time += clock.step;
                 float blend = clip.weight() == null ? 1F : (float) clip.weight().number(this.context);
                 this.events(clip, before, clock.time);
-                if (Float.isFinite(blend) && blend != 0F && (clip.loop() || clip.hold() || clock.time <= clip.duration()))
+                if (Float.isFinite(blend) && blend > 0F && (clip.loop() || clip.hold() || clock.time <= clip.duration()))
                 {
-                    output.add(new Sample(clip.name(), clock.time, clock.step, amount * blend, stateTime, clip, List.of()));
+                    output.add(new Sample(clip.name(), clock.time, clock.step, amount * blend, stateTime, clip, List.of(), key, amount * blend));
                 }
             }
             this.context.stateTime = stateTime;
@@ -204,7 +219,7 @@ public final class ControllerRuntime
                 if (Math.abs(this.visibleWeight(sample, 1F)) < 0.000001F) continue;
                 List<Fade> frozen = new ArrayList<>();
                 for (Fade fade : sample.fades()) frozen.add(new Fade(fade.id(), fade.elapsed() + (fade.frozen() ? 0D : 0.05D), fade.duration(), fade.incoming(), fade.shortest(), true));
-                previous.add(new Sample(sample.animation(), sample.time() + sample.step(), sample.step(), sample.weight(), sample.stateTime() + 0.05D, sample.clip(), List.copyOf(frozen)));
+                previous.add(new Sample(sample.animation(), sample.time() + sample.step(), sample.step(), sample.weight(), sample.stateTime() + 0.05D, sample.clip(), List.copyOf(frozen), sample.path(), sample.weight()));
             }
             machine.previous = List.copyOf(previous);
             machine.blendDuration = state.blend();
@@ -228,7 +243,7 @@ public final class ControllerRuntime
             for (Sample sample : machine.previous)
             {
                 double time = sample.time() + sample.step() * machine.blendElapsed * 20D;
-                Sample advancing = new Sample(sample.animation(), time, sample.step(), sample.weight(), sample.stateTime() + machine.blendElapsed, sample.clip(), sample.fades());
+                Sample advancing = new Sample(sample.animation(), time, sample.step(), sample.weight(), sample.stateTime() + machine.blendElapsed, sample.clip(), sample.fades(), sample.path(), sample.weight());
                 blended.add(this.fade(advancing, new Fade(machine.blendId, machine.blendElapsed, machine.blendDuration, false, machine.shortest, false)));
             }
             for (Sample sample : output) blended.add(this.fade(sample, new Fade(machine.blendId, machine.blendElapsed, machine.blendDuration, true, machine.shortest, false)));
@@ -239,16 +254,16 @@ public final class ControllerRuntime
         return machine.output;
     }
 
-    private Sample weight(Sample sample, float amount)
+    private Sample weight(Sample sample, float amount, String path)
     {
-        return new Sample(sample.animation(), sample.time(), sample.step(), sample.weight() * amount, sample.stateTime(), sample.clip(), sample.fades());
+        return new Sample(sample.animation(), sample.time(), sample.step(), sample.weight() * amount, sample.stateTime(), sample.clip(), sample.fades(), path + "/" + sample.path(), sample.weight() * amount);
     }
 
     private Sample fade(Sample sample, Fade fade)
     {
         List<Fade> fades = new ArrayList<>(sample.fades());
         fades.add(fade);
-        return new Sample(sample.animation(), sample.time(), sample.step(), sample.weight(), sample.stateTime(), sample.clip(), List.copyOf(fades));
+        return new Sample(sample.animation(), sample.time(), sample.step(), sample.weight(), sample.stateTime(), sample.clip(), List.copyOf(fades), sample.path(), sample.weight());
     }
 
     private float visibleWeight(Sample sample, float partialTick)
