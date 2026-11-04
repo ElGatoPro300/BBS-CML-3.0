@@ -37,23 +37,28 @@ public class CubicModelAnimator
             return defaultValue;
         }
 
-        double start = segment.a.getValue().get();
-        double destination = segment.b.getValue().get();
+        double start = finite(segment.a.getValue().get(), defaultValue);
+        double destination = finite(segment.b.getValue().get(), defaultValue);
 
         if (segment.b.getInterpolation().getInterp() == Interpolations.BEZIER)
         {
-            return BezierUtils.get(start, destination,
+            return finite(BezierUtils.get(start, destination,
                 segment.a.getTick(), segment.b.getTick(),
                 segment.a.rx, segment.a.ry,
                 segment.b.lx, segment.b.ly,
                 segment.x
-            );
+            ), defaultValue);
         }
 
-        double pre = segment.preA.getValue().get();
-        double post = segment.postB.getValue().get();
+        double pre = finite(segment.preA.getValue().get(), defaultValue);
+        double post = finite(segment.postB.getValue().get(), defaultValue);
 
-        return segment.b.getInterpolation().interpolate(IInterp.context.set(pre, start, destination, post, segment.x));
+        return finite(segment.b.getInterpolation().interpolate(IInterp.context.set(pre, start, destination, post, segment.x)), defaultValue);
+    }
+
+    private static double finite(double value, double defaultValue)
+    {
+        return Double.isFinite(value) && Math.abs(value) <= Float.MAX_VALUE ? value : defaultValue;
     }
 
     public static void animate(Model model, Animation animation, float frame, float blend, boolean skipInitial)
