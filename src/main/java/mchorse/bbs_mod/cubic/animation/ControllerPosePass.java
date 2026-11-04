@@ -53,7 +53,7 @@ public final class ControllerPosePass
     public boolean usesDefaults(String role, ActionPlayback action)
     {
         ActionConfig defaults = this.profile.roleDefaults.actions.get(role);
-        return action == null || defaults == null || defaults.equals(action.config);
+        return action == null || !this.profile.directRoles.contains(role) && (defaults == null || defaults.equals(action.config));
     }
 
     public Scope scope(IEntity entity, IModel model, float partial)

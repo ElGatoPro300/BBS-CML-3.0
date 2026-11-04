@@ -23,6 +23,7 @@ public final class ControllerProfile
     public final List<ControllerScript> initialize;
     public final List<ControllerScript> preAnimation;
     public final Set<String> nativeEvents;
+    public final Set<String> directRoles;
     public final Map<String, String> aliases = new LinkedHashMap<>();
     public final MapType settings;
     public final ActionsConfig roleDefaults = new ActionsConfig();
@@ -60,6 +61,9 @@ public final class ControllerProfile
         Set<String> handledEvents = new LinkedHashSet<>();
         for (BaseType event : data.getList("native_events")) handledEvents.add(event.asString());
         this.nativeEvents = Set.copyOf(handledEvents);
+        Set<String> direct = new LinkedHashSet<>();
+        for (BaseType role : data.getList("direct_roles")) direct.add(role.asString());
+        this.directRoles = Set.copyOf(direct);
         MapType clips = data.getMap("clips");
         for (String key : clips.keys())
         {
