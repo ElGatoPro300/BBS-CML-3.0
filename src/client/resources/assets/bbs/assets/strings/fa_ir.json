@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "ویژگی‌های حالت پایه",
     "bbs.ui.forms.editor.states.category.modifiers": "اصلاح‌گرها",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "کانال‌های اصلاح‌گر حالت",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "متغیرهای حالت (bbs.local.name در داخل حالت)",
     "bbs.ui.forms.editor.states.manager-title": "حالت‌های انیمیشن",
     "bbs.ui.forms.editor.states.manager.context.add": "افزودن یک حالت انیمیشن",
     "bbs.ui.forms.editor.states.manager.context.copy": "کپی حالت انیمیشن",

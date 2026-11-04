@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "기본 상태 속성",
     "bbs.ui.forms.editor.states.category.modifiers": "수정자",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "상태 수정자 채널",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "상태 변수 (상태 안에서 bbs.local.name)",
     "bbs.ui.forms.editor.states.manager-title": "Animation states",
     "bbs.ui.forms.editor.states.manager.context.add": "Add an animation state",
     "bbs.ui.forms.editor.states.manager.context.copy": "Copy animation state",

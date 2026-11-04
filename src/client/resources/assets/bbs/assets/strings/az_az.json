@@ -1292,6 +1292,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Baza vəziyyət xüsusiyyətləri",
     "bbs.ui.forms.editor.states.category.modifiers": "Modifikatorlar",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Vəziyyət modifikator kanalları",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Vəziyyət dəyişənləri (vəziyyətin daxilində bbs.local.name)",
     "bbs.ui.forms.editor.states.manager-title": "Animasiya mərhələləri",
     "bbs.ui.forms.editor.states.manager.context.add": "Animasiya mərhələsi əlavə et",
     "bbs.ui.forms.editor.states.manager.context.copy": "Animasiya mərhələsini kopyala",

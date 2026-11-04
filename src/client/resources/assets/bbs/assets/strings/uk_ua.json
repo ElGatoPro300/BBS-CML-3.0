@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Властивості базового стану",
     "bbs.ui.forms.editor.states.category.modifiers": "Модифікатори",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Канали модифікаторів стану",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Змінні стану (bbs.local.name всередині стану)",
     "bbs.ui.forms.editor.states.manager-title": "Стани анімацій",
     "bbs.ui.forms.editor.states.manager.context.add": "Додати стан анімації",
     "bbs.ui.forms.editor.states.manager.context.copy": "Скопіювати стан анімації",

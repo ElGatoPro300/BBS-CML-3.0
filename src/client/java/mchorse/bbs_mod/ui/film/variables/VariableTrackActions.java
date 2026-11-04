@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.film.variables;
 
-import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableScope;
@@ -17,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -30,12 +30,12 @@ final class VariableTrackActions
     private static final int PICKER_HEIGHT = 85;
 
     private final Supplier<UIContext> context;
-    private final Supplier<Film> film;
+    private final Supplier<List<String>> texts;
 
-    VariableTrackActions(Supplier<UIContext> context, Supplier<Film> film)
+    VariableTrackActions(Supplier<UIContext> context, Supplier<List<String>> texts)
     {
         this.context = context;
-        this.film = film;
+        this.texts = texts;
     }
 
     /** Asks for a name and adds a track of that kind with a first key at tick 0, so there is something to see and drag. */
@@ -151,7 +151,7 @@ final class VariableTrackActions
 
     private int references(VariableScope scope, VariableTrack track)
     {
-        return VariableReferences.count(scope.formulaName(track.getName()), VariableReferences.texts(this.film.get()));
+        return VariableReferences.count(scope.formulaName(track.getName()), this.texts.get());
     }
 
     /** The first free {@code variable}, {@code variable_2}, {@code variable_3}... */

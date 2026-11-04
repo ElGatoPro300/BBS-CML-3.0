@@ -220,7 +220,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     {
         return this.modifier != null
             && this.maps != null
-            && (this.context == ModifierKeyframeContext.FILM_REPLAY || this.context == ModifierKeyframeContext.FILM_CLIP);
+            && (this.context == ModifierKeyframeContext.FILM_REPLAY || this.context == ModifierKeyframeContext.FILM_CLIP
+                || this.context == ModifierKeyframeContext.ANIMATION_STATE);
     }
 
     @Override

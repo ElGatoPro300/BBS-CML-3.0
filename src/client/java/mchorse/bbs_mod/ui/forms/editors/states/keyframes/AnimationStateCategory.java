@@ -19,6 +19,11 @@ public enum AnimationStateCategory
         Icons.WRENCH,
         UIKeys.FORMS_EDITOR_STATES_CATEGORY_MODIFIERS,
         UIKeys.FORMS_EDITOR_STATES_CATEGORY_MODIFIERS_TOOLTIP
+    ),
+    VARIABLES(
+        Icons.CURVES,
+        UIKeys.FILM_WORKSPACE_VARIABLES,
+        UIKeys.FORMS_EDITOR_STATES_CATEGORY_VARIABLES_TOOLTIP
     );
 
     public final Icon icon;

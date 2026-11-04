@@ -1,6 +1,6 @@
 # How to use the Variables timeline
 
-> **Status:** Landed for films (blueprint phases VT0–VT5). Animation states (VT6–VT7) are not done yet. Design and decisions: [variables-timeline-blueprint.md](variables-timeline-blueprint.md). `var.*` (Trail, Array, Variables modifier) is a different feature: see [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md).
+> **Status:** Landed for films (blueprint phases VT0–VT5). Animation states (VT6–VT7) are included. Design and decisions: [variables-timeline-blueprint.md](variables-timeline-blueprint.md). `var.*` (Trail, Array, Variables modifier) is a different feature: see [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md).
 
 A **variable** is a named number that changes along the film, drawn as keyframes. Anything that can read a formula can read it, so one curve can drive many things.
 
@@ -29,6 +29,10 @@ The panel needs the Modifiers feature on. Open it from the **Panels** menu of th
 - Rename and Remove show how many places still use the name. **Formulas are never rewritten**: after renaming, fix them by hand or they read 0.
 - Click a key to edit tick, value and interpolation in the side inspector. The track color is only a label.
 - Before the first key a track holds its first value, after the last key its last value, and a track with no keys is 0.
+
+### 2.1 Variables of an animation state
+
+In the animation state editor, the **Variables** category (next to Base and Modifiers) edits the **local** variables of the open state. Inside a state `bbs.local.<name>` is always the state's own tracks, sampled at the **state time**; a replay that plays the state does not add its own locals. `bbs.global.<name>` is readable only when the state plays inside a film (read-only); in the form editor or the live world it reads 0. Field expressions work in the state's Modifiers category too.
 
 ## 3. Field expressions: variables in trackpads and sliders
 

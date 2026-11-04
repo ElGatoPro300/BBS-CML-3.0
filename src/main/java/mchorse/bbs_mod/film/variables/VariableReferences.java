@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -126,6 +127,22 @@ public final class VariableReferences
             collect(replay.contextModifiers, texts);
             collect(replay.form.get(), texts);
         }
+
+        return texts;
+    }
+
+    /** The formula texts of an animation state and of the form it animates (the modifiers of the state and of the form). */
+    public static List<String> texts(AnimationState state, Form form)
+    {
+        List<String> texts = new ArrayList<>();
+
+        if (state != null)
+        {
+            collect(state.modifierKeyframes, texts);
+            collect(state.contextModifiers, texts);
+        }
+
+        collect(form, texts);
 
         return texts;
     }

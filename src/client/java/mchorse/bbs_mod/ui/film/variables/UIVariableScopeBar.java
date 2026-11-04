@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -23,16 +24,16 @@ import java.util.function.Supplier;
  */
 final class UIVariableScopeBar extends UITabStrip
 {
-    UIVariableScopeBar(Supplier<VariableScope> active, Consumer<VariableScope> select)
+    UIVariableScopeBar(List<VariableScope> scopes, Supplier<VariableScope> active, Consumer<VariableScope> select)
     {
         super(ScrollDirection.HORIZONTAL);
 
-        this.active(() -> active.get().ordinal());
+        this.active(() -> scopes.indexOf(active.get()));
         this.background(() -> 0xff10151e);
         this.fixed();
         this.row(0);
 
-        for (VariableScope scope : VariableScope.values())
+        for (VariableScope scope : scopes)
         {
             Icon icon = icon(scope);
             UIIcon button = new UIIcon(icon, (b) -> select.accept(scope))

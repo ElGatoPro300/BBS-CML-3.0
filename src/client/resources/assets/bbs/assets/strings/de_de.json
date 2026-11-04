@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Eigenschaften des Basiszustands",
     "bbs.ui.forms.editor.states.category.modifiers": "Modifikatoren",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Modifikatorkanäle des Zustands",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Zustandsvariablen (bbs.local.name innerhalb des Zustands)",
     "bbs.ui.forms.editor.states.manager-title": "Animation Zustände",
     "bbs.ui.forms.editor.states.manager.context.add": "Animations Zustand hinzufügen",
     "bbs.ui.forms.editor.states.manager.context.copy": "Animations Zustand kopieren",

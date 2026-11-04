@@ -1310,6 +1310,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Propiedades del estado base",
     "bbs.ui.forms.editor.states.category.modifiers": "Modificadores",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Canales de modificadores del estado",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Variables del estado (bbs.local.name dentro del estado)",
     "bbs.ui.forms.editor.states.manager-title": "Estados de animación",
     "bbs.ui.forms.editor.states.manager.context.add": "Agregar un estado de animación",
     "bbs.ui.forms.editor.states.manager.context.copy": "Copiar estado de animación",

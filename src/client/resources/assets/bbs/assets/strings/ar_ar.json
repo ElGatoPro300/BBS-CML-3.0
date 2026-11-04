@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "خصائص الحالة الأساسية",
     "bbs.ui.forms.editor.states.category.modifiers": "المعدّلات",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "قنوات معدّلات الحالة",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "متغيرات الحالة (bbs.local.name داخل الحالة)",
     "bbs.ui.forms.editor.states.manager-title": "Animation states",
     "bbs.ui.forms.editor.states.manager.context.add": "Add an animation state",
     "bbs.ui.forms.editor.states.manager.context.copy": "Copy animation state",

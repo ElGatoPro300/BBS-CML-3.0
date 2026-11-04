@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "คุณสมบัติสถานะฐาน",
     "bbs.ui.forms.editor.states.category.modifiers": "ตัวปรับแต่ง",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "ช่องสัญญาณตัวปรับแต่งของสถานะ",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "ตัวแปรของสถานะ (bbs.local.name ภายในสถานะ)",
     "bbs.ui.forms.editor.states.manager-title": "สถานะของแอนิเมชัน",
     "bbs.ui.forms.editor.states.manager.context.add": "เพิ่มสถานะแอนิเมชัน",
     "bbs.ui.forms.editor.states.manager.context.copy": "คัดลอกสถานะแอนิเมชัน",

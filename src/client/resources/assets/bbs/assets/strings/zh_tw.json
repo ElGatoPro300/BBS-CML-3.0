@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "基礎狀態屬性",
     "bbs.ui.forms.editor.states.category.modifiers": "修改器",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "狀態修改器通道",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "狀態變數（狀態內的 bbs.local.name）",
     "bbs.ui.forms.editor.states.manager-title": "動畫狀態",
     "bbs.ui.forms.editor.states.manager.context.add": "添加動畫狀態",
     "bbs.ui.forms.editor.states.manager.context.copy": "拷貝動畫狀態",

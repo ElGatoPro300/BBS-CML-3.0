@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.film.variables.FilmVariablesHost;
 import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -94,7 +95,7 @@ final class FilmWorkspace extends UIElement
 
         if (want && existing == null)
         {
-            UIVariablesTimelinePanel variables = new UIVariablesTimelinePanel(this.film);
+            UIVariablesTimelinePanel variables = new UIVariablesTimelinePanel(new FilmVariablesHost(this.film));
 
             this.film.panelById.put(id, variables);
             this.add(variables);

@@ -1292,6 +1292,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "מאפייני מצב בסיס",
     "bbs.ui.forms.editor.states.category.modifiers": "משנים",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "ערוצי משנים של המצב",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "משתני המצב (bbs.local.name בתוך המצב)",
     "bbs.ui.forms.editor.states.manager-title": "מצבי אנימציה",
     "bbs.ui.forms.editor.states.manager.context.add": "הוסף מצב אנימציה",
     "bbs.ui.forms.editor.states.manager.context.copy": "העתק מצב אנימציה",

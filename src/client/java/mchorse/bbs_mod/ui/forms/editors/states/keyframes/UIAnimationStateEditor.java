@@ -3,6 +3,9 @@ package mchorse.bbs_mod.ui.forms.editors.states.keyframes;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.film.replays.PerLimbService;
+import mchorse.bbs_mod.film.variables.VariableReferences;
+import mchorse.bbs_mod.film.variables.VariableScope;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -26,6 +29,8 @@ import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
+import mchorse.bbs_mod.ui.film.variables.VariablesHost;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -76,6 +81,7 @@ public class UIAnimationStateEditor extends UIElement
     private AnimationStateCategory category = AnimationStateCategory.BASE;
     private UIAnimationStateCategoryBar categoryBar;
     private UIModifiersTimelineView modifiersTimeline;
+    private UIVariablesTimelinePanel variablesPanel;
 
     public UIAnimationStateEditor(UIFormEditor editor)
     {
@@ -339,6 +345,11 @@ public class UIAnimationStateEditor extends UIElement
         {
             this.modifiersTimeline.setPropertiesVisible(visible && modifiersMode);
         }
+
+        if (this.variablesPanel != null)
+        {
+            this.variablesPanel.setPropertiesVisible(visible && this.category == AnimationStateCategory.VARIABLES);
+        }
     }
 
     private void ensureModifiersUi()
@@ -355,7 +366,12 @@ public class UIAnimationStateEditor extends UIElement
         this.modifiersTimeline.relative(this).full(this);
         this.modifiersTimeline.setVisible(false);
 
+        this.variablesPanel = new UIVariablesTimelinePanel(new StateVariablesHost());
+        this.variablesPanel.relative(this).full(this);
+        this.variablesPanel.setVisible(false);
+
         this.add(this.modifiersTimeline);
+        this.add(this.variablesPanel);
         this.add(this.categoryBar);
     }
 
@@ -394,16 +410,92 @@ public class UIAnimationStateEditor extends UIElement
         {
             this.modifiersTimeline.setVisible(hasState && modifiersMode);
         }
+
+        if (this.variablesPanel != null)
+        {
+            this.variablesPanel.setVisible(hasState && modifiersEnabled && this.category == AnimationStateCategory.VARIABLES);
+        }
     }
 
     private int getActiveLabelWidth()
     {
+        if (this.category == AnimationStateCategory.VARIABLES)
+        {
+            return UIKeyframes.LABEL_WIDTH_DEFAULT;
+        }
+
         if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
         {
             return this.modifiersTimeline.getLabelWidth();
         }
 
         return this.keyframeEditor != null ? this.keyframeEditor.view.getLabelWidth() : UIKeyframes.LABEL_WIDTH_DEFAULT;
+    }
+
+    /** The Variables panel in the state editor: the local variables of the state, edited next to its modifiers. */
+    private class StateVariablesHost implements VariablesHost
+    {
+        @Override
+        public List<VariableScope> getScopes()
+        {
+            return List.of(VariableScope.LOCAL);
+        }
+
+        @Override
+        public VariableScope getDefaultScope()
+        {
+            return VariableScope.LOCAL;
+        }
+
+        @Override
+        public VariableTracks getStore(VariableScope scope)
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.localVariables;
+        }
+
+        @Override
+        public UIKeyframes createView(Consumer<Keyframe> picked)
+        {
+            return new UIAnimationStateKeyframes(UIAnimationStateEditor.this.editor, picked);
+        }
+
+        @Override
+        public int getDuration()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? 0 : current.duration.get();
+        }
+
+        @Override
+        public void renderBackground(UIContext context, UIKeyframes view)
+        {}
+
+        @Override
+        public String getUndoId()
+        {
+            return "form_animation_state_variables_editor";
+        }
+
+        @Override
+        public List<String> getReferenceTexts()
+        {
+            return VariableReferences.texts(UIAnimationStateEditor.this.state, UIAnimationStateEditor.this.editor.form);
+        }
+
+        @Override
+        public UIElement getEditTarget()
+        {
+            return UIAnimationStateEditor.this.editor.keyframeEditorContainer;
+        }
+
+        @Override
+        public void onKeyPicked()
+        {
+            UIAnimationStateEditor.this.editor.setInspectorMode(UIFormEditor.InspectorMode.KEYFRAME);
+        }
     }
 
     private class StateModifierTimelineHost implements ModifierTimelineHost

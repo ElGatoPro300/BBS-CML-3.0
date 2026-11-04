@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.ui.film.variables;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
@@ -10,9 +8,6 @@ import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
-import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
-import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -45,7 +40,7 @@ public class UIVariablesTimelinePanel extends UIElement
     private static final int HINT_ICON_GAP = 6;
     private static final int HINT_MAX_LINES = 4;
 
-    private final UIFilmPanel film;
+    private final VariablesHost host;
     private final UIKeyframeEditor editor;
     private final UIElement inspector;
     private final UIVariableScopeBar scopeBar;
@@ -55,14 +50,17 @@ public class UIVariablesTimelinePanel extends UIElement
     private final List<VariableTrack> tracks = new ArrayList<>();
     private final List<UIKeyframeSheet> sheets = new ArrayList<>();
 
-    private VariableScope scope = VariableScope.GLOBAL;
+    private VariableScope scope;
     private VariableTracks lastStore;
     private boolean inspectorShown;
+    /** The picked key is edited in the inspector of the host instead of one of the panel. */
+    private final boolean external;
 
-    public UIVariablesTimelinePanel(UIFilmPanel film)
+    public UIVariablesTimelinePanel(VariablesHost host)
     {
-        this.film = film;
-        this.actions = new VariableTrackActions(this::getContext, film::getData);
+        this.host = host;
+        this.scope = host.getDefaultScope();
+        this.actions = new VariableTrackActions(this::getContext, host::getReferenceTexts);
 
         this.inspector = new UIElement()
         {
@@ -77,22 +75,29 @@ public class UIVariablesTimelinePanel extends UIElement
         this.inspector.relative(this).x(1F, -INSPECTOR_WIDTH).y(0).w(INSPECTOR_WIDTH).h(1F);
         this.inspector.setVisible(false);
 
-        this.editor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(film.cameraEditor, consumer).absolute())
-            .target(this.inspector)
-            .editPanelTopOffset(() -> 0);
-        this.editor.setUndoId("variables_keyframe_editor");
-        this.editor.view.duration(this::getDuration);
-        this.editor.view.backgroundRenderer(this::renderBackground);
+        this.external = host.getEditTarget() != null;
+        this.editor = new UIKeyframeEditor(host::createView)
+            .target(this.external ? host.getEditTarget() : this.inspector)
+            .editPanelTopOffset(() -> 0)
+            .pickListener(host::onKeyPicked);
+        this.editor.setUndoId(host.getUndoId());
+        this.editor.view.duration(host::getDuration);
+        this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
         this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::moveTrack));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
-        this.scopeBar = new UIVariableScopeBar(() -> this.scope, this::setScope);
+        this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
         this.addButton = new UIIcon(Icons.ADD, (b) -> this.openAddMenu());
         this.addButton.tooltip(UIKeys.FILM_VARIABLES_ADD, Direction.BOTTOM);
 
         this.layoutChrome();
-        this.add(this.editor, this.inspector, this.scopeBar, this.addButton);
+        this.add(this.editor, this.scopeBar, this.addButton);
+
+        if (!this.external)
+        {
+            this.add(this.inspector);
+        }
     }
 
     public VariableScope getScope()
@@ -120,6 +125,12 @@ public class UIVariablesTimelinePanel extends UIElement
         this.inspector.setVisible(visible && this.inspectorShown);
     }
 
+    /** Shows or hides the inspector of the picked key when the host owns it. */
+    public void setPropertiesVisible(boolean visible)
+    {
+        this.editor.setPropertiesVisible(visible);
+    }
+
     @Override
     public void resize()
     {
@@ -141,38 +152,7 @@ public class UIVariablesTimelinePanel extends UIElement
 
     private VariableTracks currentStore()
     {
-        Film data = this.film.getData();
-
-        if (data == null)
-        {
-            return null;
-        }
-
-        if (this.scope == VariableScope.GLOBAL)
-        {
-            return data.globalVariables;
-        }
-
-        Replay replay = this.film.replayEditor.getReplay();
-
-        return replay == null ? null : replay.localVariables;
-    }
-
-    private int getDuration()
-    {
-        Film data = this.film.getData();
-
-        return data == null ? 0 : data.camera.calculateDuration();
-    }
-
-    private void renderBackground(UIContext context)
-    {
-        Film data = this.film.getData();
-
-        if (data != null)
-        {
-            UIReplaysEditor.renderBackground(context, this.editor.view, data.camera, 0);
-        }
+        return this.host.getStore(this.scope);
     }
 
     /* Keeping the sheets in step with the tracks */
@@ -343,7 +323,7 @@ public class UIVariablesTimelinePanel extends UIElement
     /** The side inspector takes room from the timeline only while a key is picked. */
     private void syncInspector()
     {
-        boolean shown = this.editor.getEditPanel() != null;
+        boolean shown = !this.external && this.editor.getEditPanel() != null;
 
         if (shown == this.inspectorShown)
         {

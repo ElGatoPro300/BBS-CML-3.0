@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Thuộc tính trạng thái cơ sở",
     "bbs.ui.forms.editor.states.category.modifiers": "Modifier",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Kênh modifier của trạng thái",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Biến của trạng thái (bbs.local.name bên trong trạng thái)",
     "bbs.ui.forms.editor.states.manager-title": "Trạng thái hoạt ảnh",
     "bbs.ui.forms.editor.states.manager.context.add": "Thêm trạng thái hoạt ảnh",
     "bbs.ui.forms.editor.states.manager.context.copy": "Sao chép trạng thái hoạt ảnh",

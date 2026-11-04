@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "Taban durum özellikleri",
     "bbs.ui.forms.editor.states.category.modifiers": "Değiştiriciler",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "Durum değiştirici kanalları",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "Durum değişkenleri (durumun içinde bbs.local.name)",
     "bbs.ui.forms.editor.states.manager-title": "Animasyon evreleri",
     "bbs.ui.forms.editor.states.manager.context.add": "Animasyon evresi ekle",
     "bbs.ui.forms.editor.states.manager.context.copy": "Animasyon evresini kopyala",

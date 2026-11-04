@@ -1298,6 +1298,7 @@
     "bbs.ui.forms.editor.states.category.base_tooltip": "基础状态属性",
     "bbs.ui.forms.editor.states.category.modifiers": "修饰器",
     "bbs.ui.forms.editor.states.category.modifiers_tooltip": "状态修饰器通道",
+    "bbs.ui.forms.editor.states.category.variables_tooltip": "状态变量（状态内的 bbs.local.name）",
     "bbs.ui.forms.editor.states.manager-title": "动画状态",
     "bbs.ui.forms.editor.states.manager.context.add": "添加动画状态",
     "bbs.ui.forms.editor.states.manager.context.copy": "拷贝动画状态",

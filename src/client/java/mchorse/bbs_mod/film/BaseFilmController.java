@@ -394,6 +394,12 @@ public abstract class BaseFilmController
                 IEntity entity = new StubEntity(world);
 
                 entity.setForm(FormUtils.copy(replay.form.get()));
+
+                if (entity.getForm() != null)
+                {
+                    entity.getForm().attachFilmVariables(() -> this.film.globalVariables);
+                }
+
                 replay.keyframes.apply(0, entity);
                 entity.setPrevX(entity.getX());
                 entity.setPrevY(entity.getY());
