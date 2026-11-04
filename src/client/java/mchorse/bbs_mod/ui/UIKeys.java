@@ -12,6 +12,13 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey ACTIONS_FADE_OUT = L10n.lang("bbs.ui.forms.editors.actions.fade_out");
+    public static final IKey ACTIONS_SMOOTH = L10n.lang("bbs.ui.forms.editors.actions.smooth");
+    public static final IKey ACTIONS_INTERRUPTIBLE = L10n.lang("bbs.ui.forms.editors.actions.interruptible");
+    public static final IKey ACTIONS_PRIORITY = L10n.lang("bbs.ui.forms.editors.actions.priority");
+    public static final IKey ACTIONS_SYNC_GROUP = L10n.lang("bbs.ui.forms.editors.actions.sync_group");
+    public static final IKey ACTIONS_BONES = L10n.lang("bbs.ui.forms.editors.actions.bones");
+    public static final IKey ACTIONS_PREVIEW = L10n.lang("bbs.ui.forms.editors.actions.preview");
     public static final IKey MODELS_GEOMETRY_HIERARCHY = L10n.lang("bbs.ui.models.geometry.hierarchy");
     public static final IKey MODELS_GEOMETRY_BONE = L10n.lang("bbs.ui.models.geometry.bone");
     public static final IKey MODELS_GEOMETRY_CUBE = L10n.lang("bbs.ui.models.geometry.cube");

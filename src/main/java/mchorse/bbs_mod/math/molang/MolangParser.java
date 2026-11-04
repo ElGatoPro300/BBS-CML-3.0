@@ -14,6 +14,8 @@ import mchorse.bbs_mod.math.molang.functions.AsinDegrees;
 import mchorse.bbs_mod.math.molang.functions.Atan2Degrees;
 import mchorse.bbs_mod.math.molang.functions.AtanDegrees;
 import mchorse.bbs_mod.math.molang.functions.CosDegrees;
+import mchorse.bbs_mod.math.molang.functions.MolangEasing;
+import mchorse.bbs_mod.math.molang.functions.MolangInRange;
 import mchorse.bbs_mod.math.molang.functions.SinDegrees;
 
 import java.util.ArrayList;
@@ -76,6 +78,13 @@ public class MolangParser extends MathBuilder
         this.remap("roll", "math.die_roll");
         this.remap("rolli", "math.die_roll_integer");
         this.remap("hermite", "math.hermite_blend");
+
+        this.functions.put("math.ease_out_cubic", MolangEasing.class);
+        this.functions.put("math.ease_in_out_sine", MolangEasing.class);
+        this.functions.put("math.ease_in_out_back", MolangEasing.class);
+        this.functions.put("math.ease_in_expo", MolangEasing.class);
+        this.functions.put("query.in_range", MolangInRange.class);
+        this.functions.put("q.in_range", MolangInRange.class);
 
         /* Remap variables as well */
         this.remapVar("PI", "math.pi");
