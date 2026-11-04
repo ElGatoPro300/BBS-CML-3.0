@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Formuły nie mogły odczytać %s elementów. Kliknij, aby je wyświetlić.",
     "bbs.ui.film.variables.issues_clear": "Wyczyść ostrzeżenia",
     "bbs.ui.film.variables.key_ignored": "Ten parametr podąża za wyrażeniem: jego klatki są ignorowane, dopóki wyrażenie nie zostanie usunięte.",
+    "bbs.ui.film.variables.kind_bool": "Wartość logiczna (włączona lub wyłączona)",
     "bbs.ui.film.variables.kind_float": "Zmiennoprzecinkowa (float)",
     "bbs.ui.film.variables.kind_int": "Całkowita (integer)",
     "bbs.ui.film.variables.local_tooltip": "Zmienne lokalne: ścieżki wybranej powtórki (bbs.local.name)",

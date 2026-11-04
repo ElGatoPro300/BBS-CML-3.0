@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Công thức không đọc được %s mục. Nhấp để xem danh sách.",
     "bbs.ui.film.variables.issues_clear": "Xóa cảnh báo",
     "bbs.ui.film.variables.key_ignored": "Tham số này đi theo một biểu thức: các keyframe của nó bị bỏ qua cho đến khi xóa biểu thức.",
+    "bbs.ui.film.variables.kind_bool": "Boolean (bật hoặc tắt)",
     "bbs.ui.film.variables.kind_float": "Số thực (float)",
     "bbs.ui.film.variables.kind_int": "Số nguyên (integer)",
     "bbs.ui.film.variables.local_tooltip": "Biến cục bộ: các track của replay đã chọn (bbs.local.name)",

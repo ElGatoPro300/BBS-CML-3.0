@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Формулы не смогли прочитать элементов: %s. Нажмите, чтобы показать список.",
     "bbs.ui.film.variables.issues_clear": "Очистить предупреждения",
     "bbs.ui.film.variables.key_ignored": "Этот параметр следует выражению: его ключевые кадры игнорируются, пока выражение не очищено.",
+    "bbs.ui.film.variables.kind_bool": "Логическое (вкл. или выкл.)",
     "bbs.ui.film.variables.kind_float": "Вещественное (float)",
     "bbs.ui.film.variables.kind_int": "Целое (integer)",
     "bbs.ui.film.variables.local_tooltip": "Локальные переменные: дорожки выбранной записи (bbs.local.name)",

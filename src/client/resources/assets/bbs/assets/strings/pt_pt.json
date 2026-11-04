@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "As fórmulas não conseguiram ler %s item(ns). Clique para os listar.",
     "bbs.ui.film.variables.issues_clear": "Limpar avisos",
     "bbs.ui.film.variables.key_ignored": "Este parâmetro segue uma expressão: os seus quadros-chave são ignorados até a expressão ser apagada.",
+    "bbs.ui.film.variables.kind_bool": "Booleano (ligado ou desligado)",
     "bbs.ui.film.variables.kind_float": "Decimal (float)",
     "bbs.ui.film.variables.kind_int": "Inteiro (integer)",
     "bbs.ui.film.variables.local_tooltip": "Variáveis locais: as faixas da reprodução selecionada (bbs.local.name)",

@@ -458,3 +458,8 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - Languages: `kind_bool` is only in `en_us` and `es_es`; the other 20 fall back to English until B4.
 - Not checked in game: toggle in the key inspector, adding a key by double click on a bool track, dragging keys, converting float to bool and back.
 - Next: B4 languages.
+
+### Bool tracks (B4: languages) ✅
+
+- `bbs.ui.film.variables.kind_bool` is in the 22 languages (the 20 of B3 completed, each translated, not copied). `organize_lang.py --parity` no longer lists it; the JSON files parse.
+- Series closed: B1 model, B2 formulas, B3 UI, B4 languages. Still to check in game (see B3).

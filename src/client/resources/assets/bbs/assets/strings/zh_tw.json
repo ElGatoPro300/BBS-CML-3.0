@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "公式無法讀取 %s 項。點擊查看清單。",
     "bbs.ui.film.variables.issues_clear": "清除警告",
     "bbs.ui.film.variables.key_ignored": "此參數遵循運算式：在清除運算式之前，其關鍵幀將被忽略。",
+    "bbs.ui.film.variables.kind_bool": "布林值（開或關）",
     "bbs.ui.film.variables.kind_float": "浮點（float）",
     "bbs.ui.film.variables.kind_int": "整數（integer）",
     "bbs.ui.film.variables.local_tooltip": "區域變數：所選回放的軌道（bbs.local.name）",

@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "فرمول‌ها نتوانستند %s مورد را بخوانند. برای دیدن فهرست کلیک کنید.",
     "bbs.ui.film.variables.issues_clear": "پاک کردن هشدارها",
     "bbs.ui.film.variables.key_ignored": "این پارامتر از یک عبارت پیروی می‌کند: تا زمانی که عبارت پاک نشود، کی‌فریم‌های آن نادیده گرفته می‌شوند.",
+    "bbs.ui.film.variables.kind_bool": "بولی (روشن یا خاموش)",
     "bbs.ui.film.variables.kind_float": "اعشاری (float)",
     "bbs.ui.film.variables.kind_int": "صحیح (عدد صحیح)",
     "bbs.ui.film.variables.local_tooltip": "متغیرهای محلی: مسیرهای عنصر انتخاب‌شده (bbs.local.name)",

@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Formeln konnten %s Element(e) nicht lesen. Zum Anzeigen klicken.",
     "bbs.ui.film.variables.issues_clear": "Warnungen löschen",
     "bbs.ui.film.variables.key_ignored": "Dieser Parameter folgt einem Ausdruck: Seine Keyframes werden ignoriert, bis der Ausdruck gelöscht wird.",
+    "bbs.ui.film.variables.kind_bool": "Boolesch (an oder aus)",
     "bbs.ui.film.variables.kind_float": "Gleitkomma (float)",
     "bbs.ui.film.variables.kind_int": "Ganzzahl (integer)",
     "bbs.ui.film.variables.local_tooltip": "Lokale Variablen: die Spuren der gewählten Aufnahme (bbs.local.name)",

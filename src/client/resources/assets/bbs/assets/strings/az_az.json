@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Düsturlar %s elementi oxuya bilmədi. Siyahıya baxmaq üçün klikləyin.",
     "bbs.ui.film.variables.issues_clear": "Xəbərdarlıqları təmizlə",
     "bbs.ui.film.variables.key_ignored": "Bu parametr ifadəyə tabedir: ifadə silinənə qədər açarları nəzərə alınmır.",
+    "bbs.ui.film.variables.kind_bool": "Məntiqi (aktiv və ya qeyri-aktiv)",
     "bbs.ui.film.variables.kind_float": "Həqiqi ədəd (float)",
     "bbs.ui.film.variables.kind_int": "Tam ədəd (integer)",
     "bbs.ui.film.variables.local_tooltip": "Lokal dəyişənlər: seçilmiş qeydin izləri (bbs.local.name)",

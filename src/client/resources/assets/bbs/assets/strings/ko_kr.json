@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "수식이 %s개 항목을 읽지 못했습니다. 클릭하면 목록을 봅니다.",
     "bbs.ui.film.variables.issues_clear": "경고 지우기",
     "bbs.ui.film.variables.key_ignored": "이 매개변수는 표현식을 따릅니다. 표현식을 지우기 전까지 키프레임은 무시됩니다.",
+    "bbs.ui.film.variables.kind_bool": "불리언 (켜짐 또는 꺼짐)",
     "bbs.ui.film.variables.kind_float": "실수 (float)",
     "bbs.ui.film.variables.kind_int": "정수 (integer)",
     "bbs.ui.film.variables.local_tooltip": "로컬 변수: 선택한 리플레이의 트랙 (bbs.local.name)",

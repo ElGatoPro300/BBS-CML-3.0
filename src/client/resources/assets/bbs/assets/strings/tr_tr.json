@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Formüller %s öğeyi okuyamadı. Listelemek için tıklayın.",
     "bbs.ui.film.variables.issues_clear": "Uyarıları temizle",
     "bbs.ui.film.variables.key_ignored": "Bu parametre bir ifadeyi izliyor: ifade silinene kadar anahtar kareleri yok sayılır.",
+    "bbs.ui.film.variables.kind_bool": "Mantıksal (açık veya kapalı)",
     "bbs.ui.film.variables.kind_float": "Ondalıklı (float)",
     "bbs.ui.film.variables.kind_int": "Tam sayı (integer)",
     "bbs.ui.film.variables.local_tooltip": "Yerel değişkenler: seçili kaydın yolları (bbs.local.name)",

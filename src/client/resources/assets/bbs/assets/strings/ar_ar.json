@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "تعذّر على الصيغ قراءة %s عنصر. انقر لعرضها.",
     "bbs.ui.film.variables.issues_clear": "مسح التحذيرات",
     "bbs.ui.film.variables.key_ignored": "هذا المعامل يتبع تعبيراً: يتم تجاهل مفاتيحه حتى يتم مسح التعبير.",
+    "bbs.ui.film.variables.kind_bool": "منطقي (تشغيل أو إيقاف)",
     "bbs.ui.film.variables.kind_float": "عشري (float)",
     "bbs.ui.film.variables.kind_int": "صحيح (عدد صحيح)",
     "bbs.ui.film.variables.local_tooltip": "المتغيرات المحلية: مسارات إعادة التشغيل المحددة (bbs.local.name)",

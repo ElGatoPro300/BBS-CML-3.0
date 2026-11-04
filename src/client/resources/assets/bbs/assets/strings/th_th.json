@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "สูตรอ่านไม่ได้ %s รายการ คลิกเพื่อดูรายการ",
     "bbs.ui.film.variables.issues_clear": "ล้างคำเตือน",
     "bbs.ui.film.variables.key_ignored": "พารามิเตอร์นี้ทำงานตามนิพจน์ คีย์เฟรมจะถูกละเว้นจนกว่าจะล้างนิพจน์",
+    "bbs.ui.film.variables.kind_bool": "บูลีน (เปิดหรือปิด)",
     "bbs.ui.film.variables.kind_float": "ทศนิยม (float)",
     "bbs.ui.film.variables.kind_int": "จำนวนเต็ม (integer)",
     "bbs.ui.film.variables.local_tooltip": "ตัวแปรเฉพาะที่: แทร็กของการเล่นซ้ำที่เลือก (bbs.local.name)",

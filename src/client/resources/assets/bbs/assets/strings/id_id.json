@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "Rumus tidak dapat membaca %s item. Klik untuk melihat daftarnya.",
     "bbs.ui.film.variables.issues_clear": "Hapus peringatan",
     "bbs.ui.film.variables.key_ignored": "Parameter ini mengikuti sebuah ekspresi: keyframe-nya diabaikan sampai ekspresi dihapus.",
+    "bbs.ui.film.variables.kind_bool": "Boolean (hidup atau mati)",
     "bbs.ui.film.variables.kind_float": "Desimal (float)",
     "bbs.ui.film.variables.kind_int": "Bilangan bulat (integer)",
     "bbs.ui.film.variables.local_tooltip": "Variabel lokal: trek dari replay yang dipilih (bbs.local.name)",

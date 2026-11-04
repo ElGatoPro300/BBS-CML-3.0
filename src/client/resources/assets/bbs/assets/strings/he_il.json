@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "נוסחאות לא הצליחו לקרוא %s פריטים. לחץ כדי להציג אותם.",
     "bbs.ui.film.variables.issues_clear": "נקה אזהרות",
     "bbs.ui.film.variables.key_ignored": "הפרמטר הזה עוקב אחר ביטוי: מסגרות המפתח שלו מתעלמות עד שהביטוי יימחק.",
+    "bbs.ui.film.variables.kind_bool": "בוליאני (מופעל או כבוי)",
     "bbs.ui.film.variables.kind_float": "עשרוני (float)",
     "bbs.ui.film.variables.kind_int": "שלם (integer)",
     "bbs.ui.film.variables.local_tooltip": "משתנים מקומיים: מסלולי השידור החוזר שנבחר (bbs.local.name)",

@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "公式无法读取 %s 项。点击查看列表。",
     "bbs.ui.film.variables.issues_clear": "清除警告",
     "bbs.ui.film.variables.key_ignored": "此参数遵循表达式：在清除表达式之前，其关键帧将被忽略。",
+    "bbs.ui.film.variables.kind_bool": "布尔值（开或关）",
     "bbs.ui.film.variables.kind_float": "浮点（float）",
     "bbs.ui.film.variables.kind_int": "整数（integer）",
     "bbs.ui.film.variables.local_tooltip": "局部变量：所选回放的轨道（bbs.local.name）",

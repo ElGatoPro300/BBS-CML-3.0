@@ -1216,6 +1216,7 @@
     "bbs.ui.film.variables.issues": "A képletek %s elemet nem tudtak beolvasni. Kattints a listához.",
     "bbs.ui.film.variables.issues_clear": "Figyelmeztetések törlése",
     "bbs.ui.film.variables.key_ignored": "Ez a paraméter egy kifejezést követ: a kulcsai figyelmen kívül maradnak, amíg a kifejezést nem törlöd.",
+    "bbs.ui.film.variables.kind_bool": "Logikai (be vagy ki)",
     "bbs.ui.film.variables.kind_float": "Lebegőpontos (float)",
     "bbs.ui.film.variables.kind_int": "Egész (integer)",
     "bbs.ui.film.variables.local_tooltip": "Helyi változók: a kijelölt visszajátszás sávjai (bbs.local.name)",
