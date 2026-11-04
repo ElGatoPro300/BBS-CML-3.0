@@ -1192,6 +1192,7 @@
     "bbs.ui.film.variables.copy_name": "Düstur adını kopyala",
     "bbs.ui.film.variables.empty": "Hələ dəyişən yoxdur. Əlavə etmək üçün + düyməsindən istifadə edin və ya burada sağ klikləyin.",
     "bbs.ui.film.variables.global_tooltip": "Qlobal dəyişənlər: bütün filmin izləri (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "Bu parametr ifadəyə tabedir: ifadə silinənə qədər açarları nəzərə alınmır.",
     "bbs.ui.film.variables.local_tooltip": "Lokal dəyişənlər: seçilmiş qeydin izləri (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Bu, etibarlı dəyişən adı deyil.",
     "bbs.ui.film.variables.name_message": "Yalnız hərflər, rəqəmlər və alt xətt; rəqəmlə başlaya bilməz.",

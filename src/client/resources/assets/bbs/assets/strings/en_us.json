@@ -1210,6 +1210,7 @@
     "bbs.ui.film.variables.copy_name": "Copy formula name",
     "bbs.ui.film.variables.empty": "No variables yet. Use the + button or right-click here to add one.",
     "bbs.ui.film.variables.global_tooltip": "Global variables: the tracks of the whole film (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "This parameter follows an expression: its keys are ignored until the expression is cleared.",
     "bbs.ui.film.variables.local_tooltip": "Local variables: the tracks of the selected replay (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "That is not a valid variable name.",
     "bbs.ui.film.variables.name_message": "Letters, digits and underscores only; it cannot start with a digit.",

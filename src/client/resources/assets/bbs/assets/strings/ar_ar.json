@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "نسخ اسم الصيغة",
     "bbs.ui.film.variables.empty": "لا توجد متغيرات بعد. استخدم الزر + أو انقر بزر الماوس الأيمن هنا للإضافة.",
     "bbs.ui.film.variables.global_tooltip": "المتغيرات العامة: مسارات الفيلم كاملاً (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "هذا المعامل يتبع تعبيراً: يتم تجاهل مفاتيحه حتى يتم مسح التعبير.",
     "bbs.ui.film.variables.local_tooltip": "المتغيرات المحلية: مسارات إعادة التشغيل المحددة (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "هذا ليس اسم متغير صالحاً.",
     "bbs.ui.film.variables.name_message": "أحرف وأرقام وشرطات سفلية فقط، ولا يمكن أن يبدأ برقم.",

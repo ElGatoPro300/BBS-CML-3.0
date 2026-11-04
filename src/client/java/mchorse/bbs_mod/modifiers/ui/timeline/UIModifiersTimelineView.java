@@ -2281,6 +2281,12 @@ public class UIModifiersTimelineView extends UIElement
         float tick = destTick;
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        /* The key is kept, but the expression drives the parameter and ignores it: say so (D-V21) */
+        if (maps != null && maps.hasExpression(sheet.id))
+        {
+            this.getContext().notifyInfo(UIKeys.FILM_VARIABLES_KEY_IGNORED);
+        }
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
         if (ModifierKeyframePaths.isReplayPath(sheet.id))

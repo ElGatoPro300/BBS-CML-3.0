@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "拷貝公式名稱",
     "bbs.ui.film.variables.empty": "尚無變數。使用 + 按鈕或在此處按右鍵新增。",
     "bbs.ui.film.variables.global_tooltip": "全域變數：整部影片的軌道（bbs.global.name）",
+    "bbs.ui.film.variables.key_ignored": "此參數遵循運算式：在清除運算式之前，其關鍵幀將被忽略。",
     "bbs.ui.film.variables.local_tooltip": "區域變數：所選回放的軌道（bbs.local.name）",
     "bbs.ui.film.variables.name_invalid": "這不是有效的變數名稱。",
     "bbs.ui.film.variables.name_message": "只能使用字母、數字和底線，且不能以數字開頭。",

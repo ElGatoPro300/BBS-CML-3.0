@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "کپی نام فرمول",
     "bbs.ui.film.variables.empty": "هنوز متغیری وجود ندارد. با دکمه + یا راست‌کلیک در اینجا یکی اضافه کنید.",
     "bbs.ui.film.variables.global_tooltip": "متغیرهای سراسری: مسیرهای کل فیلم (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "این پارامتر از یک عبارت پیروی می‌کند: تا زمانی که عبارت پاک نشود، کی‌فریم‌های آن نادیده گرفته می‌شوند.",
     "bbs.ui.film.variables.local_tooltip": "متغیرهای محلی: مسیرهای عنصر انتخاب‌شده (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "این نام متغیر معتبر نیست.",
     "bbs.ui.film.variables.name_message": "فقط حروف، ارقام و زیرخط؛ نمی‌تواند با رقم شروع شود.",

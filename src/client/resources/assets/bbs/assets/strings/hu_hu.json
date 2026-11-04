@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "Képletnév másolása",
     "bbs.ui.film.variables.empty": "Még nincsenek változók. A + gombbal vagy jobb kattintással adhatsz hozzá egyet.",
     "bbs.ui.film.variables.global_tooltip": "Globális változók: az egész film sávjai (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "Ez a paraméter egy kifejezést követ: a kulcsai figyelmen kívül maradnak, amíg a kifejezést nem törlöd.",
     "bbs.ui.film.variables.local_tooltip": "Helyi változók: a kijelölt visszajátszás sávjai (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Ez nem érvényes változónév.",
     "bbs.ui.film.variables.name_message": "Csak betűk, számjegyek és aláhúzásjelek; számjeggyel nem kezdődhet.",

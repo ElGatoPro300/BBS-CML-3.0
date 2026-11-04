@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "수식 이름 복사",
     "bbs.ui.film.variables.empty": "아직 변수가 없습니다. + 버튼을 쓰거나 여기를 우클릭해 추가하세요.",
     "bbs.ui.film.variables.global_tooltip": "글로벌 변수: 필름 전체의 트랙 (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "이 매개변수는 표현식을 따릅니다. 표현식을 지우기 전까지 키프레임은 무시됩니다.",
     "bbs.ui.film.variables.local_tooltip": "로컬 변수: 선택한 리플레이의 트랙 (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "올바른 변수 이름이 아닙니다.",
     "bbs.ui.film.variables.name_message": "문자, 숫자, 밑줄만 사용할 수 있으며 숫자로 시작할 수 없습니다.",

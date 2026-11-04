@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "Sao chép tên công thức",
     "bbs.ui.film.variables.empty": "Chưa có biến nào. Dùng nút + hoặc nhấp chuột phải tại đây để thêm.",
     "bbs.ui.film.variables.global_tooltip": "Biến toàn cục: các track của toàn bộ phim (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "Tham số này đi theo một biểu thức: các keyframe của nó bị bỏ qua cho đến khi xóa biểu thức.",
     "bbs.ui.film.variables.local_tooltip": "Biến cục bộ: các track của replay đã chọn (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Đây không phải là tên biến hợp lệ.",
     "bbs.ui.film.variables.name_message": "Chỉ gồm chữ cái, chữ số và dấu gạch dưới; không được bắt đầu bằng chữ số.",

@@ -1198,6 +1198,7 @@
     "bbs.ui.film.variables.copy_name": "拷贝公式名称",
     "bbs.ui.film.variables.empty": "还没有变量。使用 + 按钮或在此处右键添加。",
     "bbs.ui.film.variables.global_tooltip": "全局变量：整个影片的轨道（bbs.global.name）",
+    "bbs.ui.film.variables.key_ignored": "此参数遵循表达式：在清除表达式之前，其关键帧将被忽略。",
     "bbs.ui.film.variables.local_tooltip": "局部变量：所选回放的轨道（bbs.local.name）",
     "bbs.ui.film.variables.name_invalid": "这不是有效的变量名称。",
     "bbs.ui.film.variables.name_message": "只能使用字母、数字和下划线，且不能以数字开头。",

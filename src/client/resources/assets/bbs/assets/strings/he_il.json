@@ -1192,6 +1192,7 @@
     "bbs.ui.film.variables.copy_name": "העתק שם נוסחה",
     "bbs.ui.film.variables.empty": "עדיין אין משתנים. השתמש בכפתור + או לחץ לחיצה ימנית כאן כדי להוסיף.",
     "bbs.ui.film.variables.global_tooltip": "משתנים גלובליים: מסלולי הסרט כולו (bbs.global.name)",
+    "bbs.ui.film.variables.key_ignored": "הפרמטר הזה עוקב אחר ביטוי: מסגרות המפתח שלו מתעלמות עד שהביטוי יימחק.",
     "bbs.ui.film.variables.local_tooltip": "משתנים מקומיים: מסלולי השידור החוזר שנבחר (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "זה אינו שם משתנה תקין.",
     "bbs.ui.film.variables.name_message": "אותיות, ספרות וקווים תחתונים בלבד; אי אפשר להתחיל בספרה.",
