@@ -8,26 +8,42 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
+import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 public class UIFormRenderer extends UIModelRenderer
 {
+    protected final PreviewTickClock clock = new PreviewTickClock();
     public Form form;
+
+    @Override
+    protected void updateLogic(UIContext context)
+    {
+        int ticks = this.clock.advance(System.nanoTime());
+        for (int i = 0; i < ticks; i++) this.update();
+    }
+
+    @Override
+    protected void update()
+    {
+        this.entity.update();
+        super.update();
+    }
 
     protected int getPreviewLight()
     {
         return BBSRendering.resolveEntityBlockLight(this.entity, LightTexture.pack(15, 15));
     }
 
-    protected float getPreviewTransition(UIContext context)
+    public float getPreviewTransition(UIContext context)
     {
-        return context.getTransition();
+        return this.clock.getTransition();
     }
 
-    protected float getPreviewTick(UIContext context)
+    public float getPreviewTick(UIContext context)
     {
-        return context.getTickTransition();
+        return this.timer + this.getPreviewTransition(context);
     }
 
     @Override
