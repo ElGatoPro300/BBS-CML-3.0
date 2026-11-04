@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
-import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.utils.pose.UIActionsConfigEditor;
@@ -38,6 +37,6 @@ public class UIActionsFormPanel extends UIFormPanel<ModelForm>
     {
         super.finishEdit();
 
-        ActionsConfig.removeDefaultActions(this.form.actions.get().actions);
+        /* Explicit defaults can override a different model-level mapping. */
     }
 }
