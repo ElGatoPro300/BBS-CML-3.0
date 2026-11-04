@@ -52,6 +52,36 @@ public final class ModifierRuleEvaluator
         return false;
     }
 
+    /**
+     * Whether any rule of the Variables modifiers of the list has this modifier as its target. A generator that no rule targets reads
+     * every value of a copy from its own settings, so its planner can skip the rules altogether (they may still change other modifiers).
+     */
+    public static boolean targets(List<Modifier> ordered, String instanceId)
+    {
+        if (ordered == null || instanceId == null)
+        {
+            return false;
+        }
+
+        for (Modifier modifier : ordered)
+        {
+            if (!(modifier instanceof VariablesModifier variables))
+            {
+                continue;
+            }
+
+            for (VariableRule rule : variables.rules.getAllTyped())
+            {
+                if (rule.hasTarget() && instanceId.equals(rule.targetModifier.get()))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** What happened to a rule in a trace. */
     public enum Status
     {

@@ -17,6 +17,9 @@ import java.util.List;
  */
 public final class CopyNesting
 {
+    /** Opacity at or under which the renderers skip a copy. */
+    private static final double HIDDEN_ALPHA = 0.001D;
+
     private CopyNesting()
     {
     }
@@ -58,16 +61,37 @@ public final class CopyNesting
 
             for (CopyInstance outer : instances)
             {
+                /* The copies of a copy that is not drawn are not drawn either (the visibility and the opacity multiply) */
+                if (!outer.visible() || outer.alpha() <= HIDDEN_ALPHA)
+                {
+                    continue;
+                }
+
                 for (CopyInstance inner : level.planner().plan(outer.time(), outer.context()))
                 {
-                    next.add(compose(outer, inner));
+                    CopyInstance composed = compose(outer, inner);
+
+                    if (isDrawable(composed))
+                    {
+                        next.add(composed);
+                    }
                 }
             }
 
             instances = next;
         }
 
-        return order(fade(instances), tick);
+        List<CopyInstance> drawable = new ArrayList<>(instances.size());
+
+        for (CopyInstance instance : instances)
+        {
+            if (isDrawable(instance))
+            {
+                drawable.add(instance);
+            }
+        }
+
+        return order(fade(drawable), tick);
     }
 
     /** Sum of the history windows of every Trail: how far back the composition can reach. */
@@ -207,6 +231,15 @@ public final class CopyNesting
         }
 
         return indexed;
+    }
+
+    /**
+     * The original, or a copy the renderers would draw: the hidden ones and those at or under the opacity they skip are left out of the
+     * plan, so they cost nothing in the composition, the fade and the order (most copies of a nested generator).
+     */
+    private static boolean isDrawable(CopyInstance instance)
+    {
+        return isOriginal(instance) || (instance.visible() && instance.alpha() > HIDDEN_ALPHA);
     }
 
     /** Every Trail of the nesting is at its own index 0. */

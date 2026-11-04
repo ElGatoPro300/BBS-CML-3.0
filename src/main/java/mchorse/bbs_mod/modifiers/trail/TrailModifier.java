@@ -221,8 +221,28 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         TrailAxis pathAxis
     )
     {
+        return this.host(firstTick, keyContext, maps, overrides, axis, pathAxis, overrides != null);
+    }
+
+    /** @param hasRules whether the Variables modifiers of the host have rules (see {@link CopyHost#hasRules()}) */
+    public TrailHost host(
+        double firstTick,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        BiFunction<InstanceContext, Double, ModifierOverrides> overrides,
+        TrailAxis axis,
+        TrailAxis pathAxis,
+        boolean hasRules
+    )
+    {
         return new TrailHost()
         {
+            @Override
+            public boolean hasRules()
+            {
+                return hasRules;
+            }
+
             @Override
             public TrailAxis axis()
             {
@@ -328,7 +348,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
                 firstTick, context, maps,
                 (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
                 axis == null ? TrailAxis.IDENTITY : axis,
-                path
+                path,
+                ModifierRuleEvaluator.targets(ordered, this.instanceId.get())
             )
         );
     }

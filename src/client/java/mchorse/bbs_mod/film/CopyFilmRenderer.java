@@ -41,11 +41,6 @@ import net.minecraft.world.LightType;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -68,75 +63,8 @@ public final class CopyFilmRenderer
 {
     private static final String[] MOVEMENT_CHANNELS = {"x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw"};
 
-    /*
-     * Diagnostic for "the game lags with many copies": with the JVM property bbs.debug.copies (or BBS_DEBUG_COPIES=true) the time spent
-     * making the plan and drawing the copies of the film is added up and printed once a second, with the number of copies.
-     */
-    private static final boolean DEBUG = Boolean.getBoolean("bbs.debug.copies") || "true".equalsIgnoreCase(System.getenv("BBS_DEBUG_COPIES"));
-    private static long debugPlan;
-    private static long debugDraw;
-    private static int debugCopies;
-    private static int debugCalls;
-    private static long debugSince = System.nanoTime();
-    /* Inside drawCopy: state and ticks, properties and modifiers, light and matrices, limb filter and setup, the draw of the form */
-    private static final String[] LAPS = {"state", "properties", "apply(mods)", "overlays", "light+matrix", "limbs+setup", "render"};
-    private static final long[] debugLaps = new long[LAPS.length];
-    private static long debugLast;
-
-    private static void lap(int slot)
-    {
-        if (DEBUG)
-        {
-            long now = System.nanoTime();
-
-            debugLaps[slot] += now - debugLast;
-            debugLast = now;
-        }
-    }
-
     private CopyFilmRenderer()
     {
-    }
-
-    private static void debugReport()
-    {
-        long now = System.nanoTime();
-
-        if (now - debugSince < 1_000_000_000L)
-        {
-            return;
-        }
-
-        StringBuilder laps = new StringBuilder();
-
-        for (int i = 0; i < LAPS.length; i++)
-        {
-            laps.append(String.format(" %s %.1f", LAPS[i], debugLaps[i] / 1.0E6D));
-            debugLaps[i] = 0L;
-        }
-
-        String line = String.format("[copies] %d calls/s, %d copies drawn, plan %.1f ms, draw %.1f ms | in drawCopy (ms):%s",
-            debugCalls, debugCopies, debugPlan / 1.0E6D, debugDraw / 1.0E6D, laps);
-
-        System.out.println(line);
-
-        /* TEMPORARY: also to a file, so the numbers can be read without the console */
-        try
-        {
-            Files.writeString(
-                Path.of("logs", "copies-debug.log"),
-                LocalTime.now().withNano(0) + " " + line + System.lineSeparator(),
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND
-            );
-        }
-        catch (IOException e)
-        {}
-
-        debugPlan = 0L;
-        debugDraw = 0L;
-        debugCopies = 0;
-        debugCalls = 0;
-        debugSince = now;
     }
 
     /**
@@ -182,15 +110,7 @@ public final class CopyFilmRenderer
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
         float lead = StepTimeline.leadTime(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now);
-        long planStart = DEBUG ? System.nanoTime() : 0L;
         List<CopyInstance> plan = CopyNesting.plan(levels, lead);
-
-        if (DEBUG)
-        {
-            debugPlan += System.nanoTime() - planStart;
-            debugCalls += 1;
-        }
-
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
         ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
         boolean held = false;
@@ -211,8 +131,6 @@ public final class CopyFilmRenderer
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
 
-        long drawStart = DEBUG ? System.nanoTime() : 0L;
-
         try
         {
             /* Oldest first: the newest copies and the original end up on top. */
@@ -222,19 +140,12 @@ public final class CopyFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    debugCopies += DEBUG ? 1 : 0;
                     drawCopy(context, form, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
         finally
         {
-            if (DEBUG)
-            {
-                debugDraw += System.nanoTime() - drawStart;
-                debugReport();
-            }
-
             saved.restore(entity);
             FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
@@ -295,8 +206,6 @@ public final class CopyFilmRenderer
         float transformShift
     )
     {
-        debugLast = DEBUG ? System.nanoTime() : 0L;
-
         InstanceDrawState state = CopyRenderer.stateOf(
             generator, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
@@ -307,13 +216,9 @@ public final class CopyFilmRenderer
 
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
-        lap(0);
-
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
         replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
-        lap(1);
         FilmModifierPlayback.apply(form, replay, poseT, ticks, instance.context());
-        lap(2);
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);
         CopyAdapters.setModifierTicks(form, ticks, instance.context());
@@ -336,8 +241,6 @@ public final class CopyFilmRenderer
             /* Frozen pose, but it travels with the form (and turns with it for follow rotation). */
             present.follow(entity, instance.getAnchor().followsRotation(), context.transition);
         }
-
-        lap(3);
 
         double x = entity.getX() + state.translateX();
         double y = entity.getY() + state.translateY();
@@ -369,8 +272,6 @@ public final class CopyFilmRenderer
                 target = anchored.a;
             }
         }
-        lap(4);
-
         MatrixStack stack = context.stack;
         CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now);
 
@@ -396,8 +297,6 @@ public final class CopyFilmRenderer
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
 
-        lap(5);
-
         try
         {
             FormUtilsClient.render(form, formContext);
@@ -405,7 +304,6 @@ public final class CopyFilmRenderer
         finally
         {
             limbs.restore();
-            lap(6);
         }
 
         stack.pop();

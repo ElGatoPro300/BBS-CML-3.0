@@ -153,6 +153,43 @@ public final class TrailPlanner
         double found = axis.timeAt(target, notBefore, tick);
         boolean exists = !Double.isNaN(found);
         double offset = tick - (exists ? found : axis.fallbackTime(target, tick));
+
+        /*
+         * No rule targets this Trail, so the values of a copy are its settings. When the copy is not drawn (no past, or an opacity at or
+         * under the one the renderers skip) it is returned as a light hidden copy and the rest of its values is not worked out: most copies
+         * of a Trail nested in other generators.
+         */
+        if (!host.hasRules())
+        {
+            double plainTime = tick - offset;
+            double plain = 0D;
+
+            if (exists && plainTime >= first)
+            {
+                TrailThreshold limit = settings.threshold();
+                TrailThreshold plainThreshold = new TrailThreshold(Math.max(0D, limit.minDistance()), Math.max(0D, limit.fade()), limit.hideWhenStill(), limit.separation());
+                double ramp = settings.distanceSpacing() || settings.fadeIn() <= 0D
+                    ? 1D
+                    : TrailTransition.shape(settings.entryCurve(), (plainTime - first) / settings.fadeIn());
+                double fadeOut = frozen
+                    ? TrailTransition.factor(now - target, copies * settings.stampSpacing(), settings.transition(), settings.entryCurve(), settings.exitCurve())
+                    : 1D;
+                double travel = plainThreshold.separation() && plainThreshold.isOn()
+                    ? 1D
+                    : plainThreshold.factor(host.pathAxis(), first, tick, plainTime, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+
+                plain = clamp(opacity(settings, u)) * ramp * fadeOut * settings.master() * travel * lifeFactor(settings, offset);
+            }
+
+            if (plain <= 0.001D)
+            {
+                return new CopyInstance(
+                    k, frozen, plainTime, false, 0D, false, 0, 0D, 0D, 0D, 1D, 1D, 1D,
+                    InstanceContext.builder(parent, k, count).timeOffset(offset).life(life(frozen, tick, parent, offset, first)).alpha(0D).build()
+                );
+            }
+        }
+
         double alpha = opacity(settings, u);
         InstanceContext base = InstanceContext.builder(parent, k, count)
             .timeOffset(offset)
@@ -167,7 +204,7 @@ public final class TrailPlanner
             .set(TrailVariables.FADE_DISTANCE.id(), settings.threshold().fade())
             .set(TrailVariables.HIDE_WHEN_STILL.id(), settings.threshold().hideWhenStill() ? 1D : 0D)
             .build();
-        ModifierOverrides overrides = host.overrides(base, tick);
+        ModifierOverrides overrides = host.hasRules() ? host.overrides(base, tick) : null;
         String generator = host.generatorId();
         double opacity = clamp(value(base, overrides, generator, TrailVariables.OPACITY));
         double finalDelay = value(base, overrides, generator, TrailVariables.DELAY);

@@ -24,4 +24,14 @@ public interface CopyHost
     {
         return null;
     }
+
+    /**
+     * Whether any Variables rule targets this generator, so can change its copies. When it is {@code false} the planner does not
+     * evaluate the rules for the copies, and a copy that has no past (its time is before the form existed) is hidden whatever the
+     * keys say, so the rest of its values are not worked out. Conservative by default.
+     */
+    default boolean hasRules()
+    {
+        return true;
+    }
 }
