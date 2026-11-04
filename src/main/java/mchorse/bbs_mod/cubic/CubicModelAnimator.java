@@ -62,6 +62,11 @@ public class CubicModelAnimator
         return finite(segment.b.getInterpolation().interpolate(IInterp.context.set(pre, start, destination, post, segment.x)), defaultValue);
     }
 
+    public static double sampleChannel(KeyframeChannel<MolangExpression> channel, float frame, double defaultValue)
+    {
+        return interpolateSegment(channel.findSegment(frame), defaultValue);
+    }
+
     private static double finite(double value, double defaultValue)
     {
         return Double.isFinite(value) && Math.abs(value) <= Float.MAX_VALUE ? value : defaultValue;

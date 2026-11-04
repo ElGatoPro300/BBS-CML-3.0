@@ -55,7 +55,7 @@ public final class ControllerLayerMixer
         return result;
     }
 
-    private Map<String, float[]> blend(Map<String, float[]> a, Map<String, float[]> b, float factor, boolean shortest)
+    public Map<String, float[]> blend(Map<String, float[]> a, Map<String, float[]> b, float factor, boolean shortest)
     {
         Map<String, float[]> output = new LinkedHashMap<>();
         Set<String> bones = new LinkedHashSet<>(a.keySet());
