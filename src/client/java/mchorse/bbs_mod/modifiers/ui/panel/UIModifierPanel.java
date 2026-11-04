@@ -185,7 +185,7 @@ public abstract class UIModifierPanel extends UIElement
                 this.envelope.setValue(this.readEnvelope());
             }
         });
-        this.wireAnimatableTrackpad(this.envelope);
+        this.wireAnimatableTrackpad(this.envelope, "envelope");
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
         this.componentMask = new UIModifierComponentMaskSection();
@@ -247,7 +247,13 @@ public abstract class UIModifierPanel extends UIElement
 
         this.limbWeight = new UITrackpad((v) -> this.writeFocusedLimbWeight(v.floatValue()));
         this.limbWeight.limit(0D, 1D);
-        this.wireAnimatableTrackpad(this.limbWeight);
+        /* The weight of the focused bone; no focused or unticked bone has no track, so no expression either */
+        this.wireAnimatableTrackpad(this.limbWeight, () ->
+        {
+            String focus = this.bones.getFocusedId();
+
+            return focus.isEmpty() || !this.isLimbChecked(focus) ? "" : "targets/" + focus;
+        });
         this.limbWeightRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_WEIGHT, this.limbWeight);
 
         this.column(4).vertical().stretch();

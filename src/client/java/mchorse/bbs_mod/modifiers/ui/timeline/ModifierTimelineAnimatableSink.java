@@ -256,7 +256,15 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return;
         }
 
-        this.maps.setExpression(this.resolveWritePath(paramId), text);
+        String path = this.resolveWritePath(paramId);
+
+        /* Nothing changes, nothing to commit (a number written over a parameter that has no expression) */
+        if (this.maps.getExpression(path).equals(text == null ? "" : text.trim()))
+        {
+            return;
+        }
+
+        this.maps.setExpression(path, text);
 
         /* Inside a drag the commit waits for the end of the edit */
         if (!this.batching)

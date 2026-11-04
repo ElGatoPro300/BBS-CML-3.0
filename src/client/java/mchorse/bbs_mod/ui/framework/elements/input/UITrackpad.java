@@ -101,6 +101,8 @@ public class UITrackpad extends UIBaseTextbox
     private Consumer<String> expressionSetter;
     /** Whether the expression names something that does not exist; it is drawn in red. */
     private BooleanSupplier expressionIssue = () -> false;
+    /** When true, an edit writes a number through the callback even if the field holds an expression (a uniform scale). */
+    private BooleanSupplier expressionBypass = () -> false;
     /** The text of the field when it took focus, so only what the user edited is committed. */
     private String focusedText = "";
     private boolean laidOutSlider;
@@ -290,6 +292,13 @@ public class UITrackpad extends UIBaseTextbox
     {
         this.expressionGetter = getter;
         this.expressionSetter = setter;
+
+        return this;
+    }
+
+    public UITrackpad expressionBypass(BooleanSupplier bypass)
+    {
+        this.expressionBypass = bypass;
 
         return this;
     }
@@ -528,7 +537,7 @@ public class UITrackpad extends UIBaseTextbox
      */
     public void setValueAndNotify(double value)
     {
-        if (this.expressionActive())
+        if (this.expressionActive() && !this.expressionBypass.getAsBoolean())
         {
             this.rewriteLiteral(value);
 

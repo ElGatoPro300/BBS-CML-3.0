@@ -462,7 +462,7 @@ public class UIModifierReplayBindingRow extends UISection
         });
 
         trackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
-        this.wireSinkTrackpad(trackpad);
+        this.wireSinkTrackpad(trackpad, param);
         trackpad.setValue(this.sink.readFloat(param, 0F));
         this.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, trackpad));
     }
@@ -517,7 +517,7 @@ public class UIModifierReplayBindingRow extends UISection
         UITrackpad trackpad = new UITrackpad((v) -> this.writeCompactWeight(param, v.floatValue()));
 
         trackpad.limit(0D, 1D);
-        this.wireSinkTrackpad(trackpad);
+        this.wireSinkTrackpad(trackpad, param);
         this.suppressWeightSync = true;
 
         try
@@ -752,8 +752,20 @@ public class UIModifierReplayBindingRow extends UISection
         this.sink.writeFloat(param, value);
     }
 
-    private void wireSinkTrackpad(UITrackpad trackpad)
+    private void wireSinkTrackpad(UITrackpad trackpad, String param)
     {
+        trackpad.expression(
+            () -> this.sink != null && this.sink.supportsExpressions() ? this.sink.readExpression(param) : null,
+            (text) ->
+            {
+                if (this.sink != null)
+                {
+                    this.sink.writeExpression(param, text);
+                }
+            }
+        );
+        trackpad.expressionIssue(() -> this.sink != null && !this.sink.unknownVariables(this.sink.readExpression(param)).isEmpty());
+
         trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) ->
         {
             if (this.sink != null)
@@ -832,7 +844,7 @@ public class UIModifierReplayBindingRow extends UISection
             });
 
             trackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
-            this.wireSinkTrackpad(trackpad);
+            this.wireSinkTrackpad(trackpad, param);
             trackpad.setValue(this.sink.readFloat(param, 0F));
             this.fields.add(UI.labelRow(
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(

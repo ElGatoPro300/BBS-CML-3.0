@@ -121,11 +121,23 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
 
         this.transform = new UIColorMaskTransform(this::writeVolume);
 
-        for (UITrackpad pad : new UITrackpad[] {
+        UITrackpad[] pads = {
             this.transform.tx, this.transform.ty, this.transform.tz, this.transform.sx, this.transform.sy, this.transform.sz,
-            this.transform.rx, this.transform.ry, this.transform.rz, this.transform.px, this.transform.py, this.transform.pz})
+            this.transform.rx, this.transform.ry, this.transform.rz, this.transform.px, this.transform.py, this.transform.pz};
+        String[] kinds = {"position", "size", "rotation", "pivot"};
+        String[] axes = {"x", "y", "z"};
+
+        for (int i = 0; i < pads.length; i++)
         {
-            this.wireAnimatableTrackpad(pad);
+            UITrackpad pad = pads[i];
+
+            this.wireAnimatableTrackpad(pad, kinds[i / 3] + "_" + axes[i % 3]);
+
+            /* With the three sizes moving together a number overwrites the variables, as the other axes would be written too */
+            if (i / 3 == 1)
+            {
+                pad.expressionBypass(this.transform::isUniform);
+            }
         }
 
         this.softness = this.floatTrackpad("softness", (m, v) -> m.softness.set(v));
@@ -190,6 +202,8 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
 
         if (this.animatableSink != null)
         {
+            /* A number written to a parameter replaces the expression it had: the keys it was ignoring are back */
+            this.animatableSink.writeExpression(param, "");
             this.animatableSink.writeFloat(param, value);
 
             return;

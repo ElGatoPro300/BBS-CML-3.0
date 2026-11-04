@@ -31,6 +31,12 @@ public class UIColorMaskTransform extends UITransform
         }
     }
 
+    /** Whether the three size values move together (Space held, or the uniform drag): a number then overwrites the expressions. */
+    public boolean isUniform()
+    {
+        return this.isUniformScale();
+    }
+
     @Override
     public void setT(Axis axis, double x, double y, double z)
     {

@@ -109,7 +109,12 @@ public class UIShakeModifierPanel extends UIModifierPanel
 
         this.limbPhase = new UITrackpad((v) -> this.writeFocusedLimbPhase(v.floatValue()));
         this.limbPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
-        this.wireAnimatableTrackpad(this.limbPhase);
+        this.wireAnimatableTrackpad(this.limbPhase, () ->
+        {
+            String focus = this.bones.getFocusedId();
+
+            return focus.isEmpty() || !this.isLimbChecked(focus) ? "" : ModifierKeyframePaths.phaseLimbParam(focus);
+        });
         this.limbPhaseRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, this.limbPhase);
 
         this.mountLayout();
