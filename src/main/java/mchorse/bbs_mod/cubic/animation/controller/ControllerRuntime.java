@@ -43,6 +43,8 @@ public final class ControllerRuntime
     {
         double time;
         double step = 0.05D;
+        double delay;
+        boolean started;
     }
     private static final class Machine
     {
@@ -165,9 +167,17 @@ public final class ControllerRuntime
                 {
                     clock = new Clock();
                     this.clocks.put(key, clock);
+                    clock.delay = clip.startDelay() == null ? 0D : Math.max(0D, clip.startDelay().number(this.context));
                 }
                 this.context.animationTime = clock.time;
                 this.context.stateTime = stateTime;
+                if (clock.delay > 0D)
+                {
+                    clock.delay = Math.max(0D, clock.delay - 0.05D);
+                    continue;
+                }
+                starting = !clock.started;
+                clock.started = true;
                 double before = starting ? -0.000001D : clock.time;
                 if (clip.time() != null)
                 {

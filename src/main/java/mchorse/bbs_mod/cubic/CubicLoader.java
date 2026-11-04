@@ -57,6 +57,8 @@ public class CubicLoader
                 {
                     info.animations = new Animations(parser);
                     info.animations.fromData(root.getMap("animations"));
+                    MapType aliases = root.getMap("animation_aliases");
+                    for (String key : aliases.keys()) info.animations.aliases.put(key, aliases.getString(key));
                 }
             }
         }
@@ -80,6 +82,9 @@ public class CubicLoader
         if (model.getAnimations() != null)
         {
             data.put("animations", model.getAnimations().toData());
+            MapType aliases = new MapType();
+            model.getAnimations().aliases.forEach(aliases::putString);
+            if (!aliases.keys().isEmpty()) data.put("animation_aliases", aliases);
         }
 
         return data;

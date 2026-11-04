@@ -26,6 +26,7 @@ public final class ControllerProfile
     public final Set<String> directRoles;
     public final Map<String, String> aliases = new LinkedHashMap<>();
     public final MapType settings;
+    public final Map<String, MapType> attachments = new LinkedHashMap<>();
     public final ActionsConfig roleDefaults = new ActionsConfig();
 
     public record Layer(String name, ControllerScript weight)
@@ -44,13 +45,15 @@ public final class ControllerProfile
     public record Event(double time, List<ControllerScript> scripts)
     {
     }
-    public record Clip(String name, double duration, boolean loop, boolean hold, ControllerScript time, ControllerScript weight, List<Event> events)
+    public record Clip(String name, double duration, boolean loop, boolean hold, ControllerScript time, ControllerScript weight, ControllerScript startDelay, List<Event> events)
     {
     }
 
     public ControllerProfile(MapType data)
     {
         this.settings = data.getMap("pack_settings").copy().asMap();
+        MapType attachments = data.getMap("attachments");
+        for (String key : attachments.keys()) this.attachments.put(key, attachments.getMap(key).copy().asMap());
         this.roleDefaults.fromData(data.getMap("role_defaults"));
         MapType aliases = data.getMap("aliases");
         for (String key : aliases.keys()) this.aliases.put(key, aliases.getString(key));
@@ -77,7 +80,7 @@ public final class ControllerProfile
             }
             events.sort(Comparator.comparingDouble(Event::time));
             this.clips.put(key, new Clip(clip.getString("name"), clip.getDouble("duration", 1D),
-                clip.getBool("loop"), clip.getBool("hold"), this.optional(clip, "anim_time_update"), this.optional(clip, "blend_weight"), List.copyOf(events)));
+                clip.getBool("loop"), clip.getBool("hold"), this.optional(clip, "anim_time_update"), this.optional(clip, "blend_weight"), this.optional(clip, "start_delay"), List.copyOf(events)));
         }
         MapType controllers = data.getMap("controllers");
         for (String key : controllers.keys())
