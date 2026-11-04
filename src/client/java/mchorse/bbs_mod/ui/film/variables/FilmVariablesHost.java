@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.variables;
 
+import mchorse.bbs_mod.camera.clips.modifiers.MathClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.variables.VariableReferences;
@@ -10,9 +11,12 @@ import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** The Variables panel in the film dock: local variables of the selected replay, global variables of the film. */
@@ -79,6 +83,59 @@ public final class FilmVariablesHost implements VariablesHost
         if (data != null)
         {
             UIReplaysEditor.renderBackground(context, view, data.camera, 0);
+        }
+    }
+
+    @Override
+    public Set<String> collectIssues()
+    {
+        Set<String> issues = new LinkedHashSet<>();
+        Film data = this.film.getData();
+
+        if (data != null)
+        {
+            issues.addAll(data.clipModifierKeyframes.getExpressionIssues());
+
+            for (Replay replay : data.replays.getAllTyped())
+            {
+                issues.addAll(replay.modifierKeyframes.getExpressionIssues());
+            }
+
+            for (Clip clip : data.camera.get())
+            {
+                if (clip instanceof MathClip math)
+                {
+                    issues.addAll(math.getVariableIssues());
+                }
+            }
+        }
+
+        return issues;
+    }
+
+    @Override
+    public void clearIssues()
+    {
+        Film data = this.film.getData();
+
+        if (data == null)
+        {
+            return;
+        }
+
+        data.clipModifierKeyframes.clearExpressionIssues();
+
+        for (Replay replay : data.replays.getAllTyped())
+        {
+            replay.modifierKeyframes.clearExpressionIssues();
+        }
+
+        for (Clip clip : data.camera.get())
+        {
+            if (clip instanceof MathClip math)
+            {
+                math.clearVariableIssues();
+            }
         }
     }
 

@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Kopiuj nazwę formuły",
     "bbs.ui.film.variables.empty": "Brak zmiennych. Użyj przycisku + lub kliknij tu prawym przyciskiem myszy, aby dodać.",
     "bbs.ui.film.variables.global_tooltip": "Zmienne globalne: ścieżki całego filmu (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Formuły nie mogły odczytać %s elementów. Kliknij, aby je wyświetlić.",
+    "bbs.ui.film.variables.issues_clear": "Wyczyść ostrzeżenia",
     "bbs.ui.film.variables.key_ignored": "Ten parametr podąża za wyrażeniem: jego klatki są ignorowane, dopóki wyrażenie nie zostanie usunięte.",
     "bbs.ui.film.variables.local_tooltip": "Zmienne lokalne: ścieżki wybranej powtórki (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "To nie jest prawidłowa nazwa zmiennej.",

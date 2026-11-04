@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Formelnamen kopieren",
     "bbs.ui.film.variables.empty": "Noch keine Variablen. Mit der Schaltfläche + oder per Rechtsklick hier hinzufügen.",
     "bbs.ui.film.variables.global_tooltip": "Globale Variablen: die Spuren des ganzen Films (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Formeln konnten %s Element(e) nicht lesen. Zum Anzeigen klicken.",
+    "bbs.ui.film.variables.issues_clear": "Warnungen löschen",
     "bbs.ui.film.variables.key_ignored": "Dieser Parameter folgt einem Ausdruck: Seine Keyframes werden ignoriert, bis der Ausdruck gelöscht wird.",
     "bbs.ui.film.variables.local_tooltip": "Lokale Variablen: die Spuren der gewählten Aufnahme (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Das ist kein gültiger Variablenname.",

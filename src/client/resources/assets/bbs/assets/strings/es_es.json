@@ -1210,6 +1210,8 @@
     "bbs.ui.film.variables.copy_name": "Copiar nombre de fórmula",
     "bbs.ui.film.variables.empty": "Aún no hay variables. Usa el botón + o haz clic derecho aquí para añadir una.",
     "bbs.ui.film.variables.global_tooltip": "Variables globales: las pistas de toda la película (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Las fórmulas no pudieron leer %s elemento(s). Haz clic para verlos.",
+    "bbs.ui.film.variables.issues_clear": "Borrar avisos",
     "bbs.ui.film.variables.key_ignored": "Este parámetro sigue una expresión: sus claves se ignoran hasta que se borre la expresión.",
     "bbs.ui.film.variables.local_tooltip": "Variables locales: las pistas de la reproducción seleccionada (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Ese no es un nombre de variable válido.",

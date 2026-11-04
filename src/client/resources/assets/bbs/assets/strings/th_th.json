@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "คัดลอกชื่อสูตร",
     "bbs.ui.film.variables.empty": "ยังไม่มีตัวแปร ใช้ปุ่ม + หรือคลิกขวาที่นี่เพื่อเพิ่ม",
     "bbs.ui.film.variables.global_tooltip": "ตัวแปรส่วนกลาง: แทร็กของภาพยนตร์ทั้งเรื่อง (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "สูตรอ่านไม่ได้ %s รายการ คลิกเพื่อดูรายการ",
+    "bbs.ui.film.variables.issues_clear": "ล้างคำเตือน",
     "bbs.ui.film.variables.key_ignored": "พารามิเตอร์นี้ทำงานตามนิพจน์ คีย์เฟรมจะถูกละเว้นจนกว่าจะล้างนิพจน์",
     "bbs.ui.film.variables.local_tooltip": "ตัวแปรเฉพาะที่: แทร็กของการเล่นซ้ำที่เลือก (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "ชื่อตัวแปรไม่ถูกต้อง",

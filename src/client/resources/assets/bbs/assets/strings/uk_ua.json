@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Копіювати ім'я формули",
     "bbs.ui.film.variables.empty": "Змінних поки немає. Натисніть кнопку + або клацніть тут правою кнопкою миші, щоб додати.",
     "bbs.ui.film.variables.global_tooltip": "Глобальні змінні: доріжки всього фільму (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Формули не змогли прочитати елементів: %s. Натисніть, щоб побачити список.",
+    "bbs.ui.film.variables.issues_clear": "Очистити попередження",
     "bbs.ui.film.variables.key_ignored": "Цей параметр виконує вираз: його ключові кадри ігноруються, доки вираз не очищено.",
     "bbs.ui.film.variables.local_tooltip": "Локальні змінні: доріжки вибраного запису (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Недопустиме ім'я змінної.",

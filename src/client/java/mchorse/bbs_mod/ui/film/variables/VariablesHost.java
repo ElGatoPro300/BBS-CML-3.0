@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -35,6 +36,19 @@ public interface VariablesHost
 
     /** The texts of every formula of the host, to count the places that still use a name (rename and remove warnings). */
     List<String> getReferenceTexts();
+
+    /**
+     * What the formulas of the host could not read since the last {@link #clearIssues()}: invalid expressions and timeline
+     * variables that do not exist (or that the host cannot see). The panel lists them.
+     */
+    default Set<String> collectIssues()
+    {
+        return Set.of();
+    }
+
+    default void clearIssues()
+    {
+    }
 
     /** Where the picked key is edited; {@code null} gives the panel an inspector of its own. */
     default UIElement getEditTarget()

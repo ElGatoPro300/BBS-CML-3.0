@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Salin nama rumus",
     "bbs.ui.film.variables.empty": "Belum ada variabel. Gunakan tombol + atau klik kanan di sini untuk menambahkan.",
     "bbs.ui.film.variables.global_tooltip": "Variabel global: trek dari seluruh film (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Rumus tidak dapat membaca %s item. Klik untuk melihat daftarnya.",
+    "bbs.ui.film.variables.issues_clear": "Hapus peringatan",
     "bbs.ui.film.variables.key_ignored": "Parameter ini mengikuti sebuah ekspresi: keyframe-nya diabaikan sampai ekspresi dihapus.",
     "bbs.ui.film.variables.local_tooltip": "Variabel lokal: trek dari replay yang dipilih (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Itu bukan nama variabel yang valid.",

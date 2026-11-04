@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -23,7 +24,9 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Film dock Variables panel: the tracks of the variables timeline as a keyframe editor, with the local variables of the selected
@@ -39,12 +42,14 @@ public class UIVariablesTimelinePanel extends UIElement
     private static final int HINT_LINE_GAP = 2;
     private static final int HINT_ICON_GAP = 6;
     private static final int HINT_MAX_LINES = 4;
+    private static final long ISSUE_SWEEP_MS = 2000L;
 
     private final VariablesHost host;
     private final UIKeyframeEditor editor;
     private final UIElement inspector;
     private final UIVariableScopeBar scopeBar;
     private final UIIcon addButton;
+    private final UIIcon issuesButton;
     private final VariableTrackActions actions;
 
     private final List<VariableTrack> tracks = new ArrayList<>();
@@ -53,6 +58,9 @@ public class UIVariablesTimelinePanel extends UIElement
     private VariableScope scope;
     private VariableTracks lastStore;
     private boolean inspectorShown;
+    /** What the formulas could not read in the last sweep; the formulas add to the host's set again while they run. */
+    private Set<String> issues = Set.of();
+    private long lastSweep;
     /** The picked key is edited in the inspector of the host instead of one of the panel. */
     private final boolean external;
 
@@ -91,8 +99,11 @@ public class UIVariablesTimelinePanel extends UIElement
         this.addButton = new UIIcon(Icons.ADD, (b) -> this.openAddMenu());
         this.addButton.tooltip(UIKeys.FILM_VARIABLES_ADD, Direction.BOTTOM);
 
+        this.issuesButton = new UIIcon(Icons.WARNING, (b) -> this.openIssues());
+        this.issuesButton.setVisible(false);
+
         this.layoutChrome();
-        this.add(this.editor, this.scopeBar, this.addButton);
+        this.add(this.editor, this.scopeBar, this.addButton, this.issuesButton);
 
         if (!this.external)
         {
@@ -122,6 +133,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.setVisible(visible);
         this.scopeBar.setVisible(visible);
         this.addButton.setVisible(visible);
+        this.issuesButton.setVisible(visible && !this.issues.isEmpty());
         this.inspector.setVisible(visible && this.inspectorShown);
     }
 
@@ -144,7 +156,10 @@ public class UIVariablesTimelinePanel extends UIElement
     {
         int labelWidth = Math.max(this.editor.view.getLabelWidth(), ADD_WIDTH * 3);
 
-        this.scopeBar.relative(this).x(0).y(0).w(labelWidth - ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
+        int bar = labelWidth - ADD_WIDTH * (this.issues.isEmpty() ? 1 : 2);
+
+        this.scopeBar.relative(this).x(0).y(0).w(bar).h(TimelineChrome.HEADER_HEIGHT);
+        this.issuesButton.relative(this).x(bar).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
         this.addButton.relative(this).x(labelWidth - ADD_WIDTH).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
     }
 
@@ -260,6 +275,62 @@ public class UIVariablesTimelinePanel extends UIElement
         }
     }
 
+    /* Warnings */
+
+    /**
+     * Every couple of seconds takes what the formulas could not read and clears it, so the list heals by itself when a variable is
+     * created or a formula fixed (the formulas that still fail add their names again as they run).
+     */
+    private void sweepIssues()
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - this.lastSweep < ISSUE_SWEEP_MS)
+        {
+            return;
+        }
+
+        this.lastSweep = now;
+
+        Set<String> found = new LinkedHashSet<>(this.host.collectIssues());
+
+        this.host.clearIssues();
+
+        if (found.isEmpty() != this.issues.isEmpty())
+        {
+            this.issues = found;
+            this.issuesButton.setVisible(!found.isEmpty());
+            this.resize();
+        }
+        else
+        {
+            this.issues = found;
+        }
+
+        this.issuesButton.tooltip(UIKeys.FILM_VARIABLES_ISSUES.format(this.issues.size()), Direction.BOTTOM);
+    }
+
+    private void openIssues()
+    {
+        Set<String> list = this.issues;
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            for (String issue : list)
+            {
+                menu.action(Icons.COPY, IKey.constant(issue), () -> Window.setClipboard(issue));
+            }
+
+            menu.action(Icons.CLOSE, UIKeys.FILM_VARIABLES_ISSUES_CLEAR, () ->
+            {
+                this.host.clearIssues();
+                this.issues = Set.of();
+                this.issuesButton.setVisible(false);
+                this.resize();
+            });
+        });
+    }
+
     /* Menus */
 
     private void openAddMenu()
@@ -314,6 +385,7 @@ public class UIVariablesTimelinePanel extends UIElement
     {
         this.sync();
         this.syncInspector();
+        this.sweepIssues();
 
         super.render(context);
 

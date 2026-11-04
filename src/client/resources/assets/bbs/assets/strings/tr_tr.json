@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Formül adını kopyala",
     "bbs.ui.film.variables.empty": "Henüz değişken yok. Eklemek için + düğmesini kullanın veya burada sağ tıklayın.",
     "bbs.ui.film.variables.global_tooltip": "Genel değişkenler: tüm filmin yolları (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Formüller %s öğeyi okuyamadı. Listelemek için tıklayın.",
+    "bbs.ui.film.variables.issues_clear": "Uyarıları temizle",
     "bbs.ui.film.variables.key_ignored": "Bu parametre bir ifadeyi izliyor: ifade silinene kadar anahtar kareleri yok sayılır.",
     "bbs.ui.film.variables.local_tooltip": "Yerel değişkenler: seçili kaydın yolları (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Bu geçerli bir değişken adı değil.",

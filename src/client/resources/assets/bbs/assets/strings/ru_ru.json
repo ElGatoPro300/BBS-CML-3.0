@@ -1198,6 +1198,8 @@
     "bbs.ui.film.variables.copy_name": "Копировать имя формулы",
     "bbs.ui.film.variables.empty": "Переменных пока нет. Нажмите кнопку + или щёлкните здесь правой кнопкой мыши, чтобы добавить.",
     "bbs.ui.film.variables.global_tooltip": "Глобальные переменные: дорожки всего фильма (bbs.global.name)",
+    "bbs.ui.film.variables.issues": "Формулы не смогли прочитать элементов: %s. Нажмите, чтобы показать список.",
+    "bbs.ui.film.variables.issues_clear": "Очистить предупреждения",
     "bbs.ui.film.variables.key_ignored": "Этот параметр следует выражению: его ключевые кадры игнорируются, пока выражение не очищено.",
     "bbs.ui.film.variables.local_tooltip": "Локальные переменные: дорожки выбранной записи (bbs.local.name)",
     "bbs.ui.film.variables.name_invalid": "Недопустимое имя переменной.",

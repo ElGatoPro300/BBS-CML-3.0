@@ -474,6 +474,25 @@ public class UIAnimationStateEditor extends UIElement
         {}
 
         @Override
+        public Set<String> collectIssues()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? Set.of() : current.modifierKeyframes.getExpressionIssues();
+        }
+
+        @Override
+        public void clearIssues()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            if (current != null)
+            {
+                current.modifierKeyframes.clearExpressionIssues();
+            }
+        }
+
+        @Override
         public String getUndoId()
         {
             return "form_animation_state_variables_editor";
