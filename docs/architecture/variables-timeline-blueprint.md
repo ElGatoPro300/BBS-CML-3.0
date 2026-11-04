@@ -450,3 +450,11 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 - No change was needed in the evaluation: `FilmVariablesResolver` already reads every track through `VariableTrack.sample`, so `bbs.local.x` / `bbs.global.x` of a bool track read 1 or 0 (in steps), usable as a number or as a condition. `has` / `missing` and the catalog (`VariableCatalog.Entry` carries the kind) treat it as any variable.
 - Checks: `VariablesTimelineCheck` (`checkBools`: kind, channel, sparse save, round trip, conversion at the 0.5 threshold in all directions, foreign data; the "future kind" case now uses an unknown id instead of `bool`) and `VariablesResolverCheck` (bool track reads 1 / 0) pass, with the formulas, expressions and states checks.
 - Next: B3 UI (menu, toggle editor, label), B4 languages.
+
+### Bool tracks (B3: UI) ✅
+
+- The change-type menu lists Boolean (the skip of B1 is gone); `kindLabel` has the `kind_bool` key; the list names a bool track `name (bool)` like `(int)`. A new variable is still a float and gets its type from the button of its track; a bool track made by `create` starts with a `false` key at tick 0.
+- The key editor is the existing `UIBooleanKeyframeFactory` (registered for `KeyframeFactories.BOOLEAN`), so no new editor was written; the sheet takes `track.getChannel()`.
+- Languages: `kind_bool` is only in `en_us` and `es_es`; the other 20 fall back to English until B4.
+- Not checked in game: toggle in the key inspector, adding a key by double click on a bool track, dragging keys, converting float to bool and back.
+- Next: B4 languages.

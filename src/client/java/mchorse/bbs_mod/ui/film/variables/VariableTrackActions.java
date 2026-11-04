@@ -172,13 +172,16 @@ final class VariableTrackActions
             return;
         }
 
-        if (track.isInt())
+        switch (track.getKind())
         {
-            track.intKeyframes.insert(0F, 0);
-        }
-        else
-        {
-            track.keyframes.insert(0F, 0D);
+            case INT:
+                track.intKeyframes.insert(0F, 0);
+                break;
+            case BOOL:
+                track.boolKeyframes.insert(0F, false);
+                break;
+            default:
+                track.keyframes.insert(0F, 0D);
         }
     }
 

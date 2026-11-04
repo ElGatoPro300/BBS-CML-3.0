@@ -1220,6 +1220,7 @@
     "bbs.ui.film.variables.issues": "Formulas could not read %s item(s). Click to list them.",
     "bbs.ui.film.variables.issues_clear": "Clear warnings",
     "bbs.ui.film.variables.key_ignored": "This parameter follows an expression: its keys are ignored until the expression is cleared.",
+    "bbs.ui.film.variables.kind_bool": "Boolean (on or off)",
     "bbs.ui.film.variables.kind_float": "Float (decimal)",
     "bbs.ui.film.variables.kind_int": "Integer (whole number)",
     "bbs.ui.film.variables.local_tooltip": "Local variables: the tracks of the selected replay (bbs.local.name)",

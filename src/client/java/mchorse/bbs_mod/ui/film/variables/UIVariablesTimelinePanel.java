@@ -362,10 +362,18 @@ public class UIVariablesTimelinePanel extends UIElement
         return null;
     }
 
-    /** The name the track is listed by; an integer track says so (the kind is technical, not a sentence). */
+    /** The name the track is listed by; an integer or boolean track says so (the kind is technical, not a sentence). */
     private static String title(VariableTrack track)
     {
-        return track.isInt() ? track.getDisplayLabel() + " (int)" : track.getDisplayLabel();
+        switch (track.getKind())
+        {
+            case INT:
+                return track.getDisplayLabel() + " (int)";
+            case BOOL:
+                return track.getDisplayLabel() + " (bool)";
+            default:
+                return track.getDisplayLabel();
+        }
     }
 
     private VariableTrack trackOf(UIKeyframeSheet sheet)
@@ -513,12 +521,6 @@ public class UIVariablesTimelinePanel extends UIElement
         {
             for (VariableKind kind : VariableKind.values())
             {
-                /* The bool kind has no label or editor yet (the UI phase of the bool tracks) */
-                if (kind == VariableKind.BOOL)
-                {
-                    continue;
-                }
-
                 boolean current = track.getKind() == kind;
 
                 menu.action(current ? Icons.CHECKMARK : Icons.NONE, kindLabel(kind), () -> track.convertTo(kind));
@@ -528,7 +530,15 @@ public class UIVariablesTimelinePanel extends UIElement
 
     public static IKey kindLabel(VariableKind kind)
     {
-        return kind == VariableKind.INT ? UIKeys.FILM_VARIABLES_KIND_INT : UIKeys.FILM_VARIABLES_KIND_FLOAT;
+        switch (kind)
+        {
+            case INT:
+                return UIKeys.FILM_VARIABLES_KIND_INT;
+            case BOOL:
+                return UIKeys.FILM_VARIABLES_KIND_BOOL;
+            default:
+                return UIKeys.FILM_VARIABLES_KIND_FLOAT;
+        }
     }
 
     private void fillContextMenu(ContextMenuManager menu)

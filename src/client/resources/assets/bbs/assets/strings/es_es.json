@@ -1220,6 +1220,7 @@
     "bbs.ui.film.variables.issues": "Las fórmulas no pudieron leer %s elemento(s). Haz clic para verlos.",
     "bbs.ui.film.variables.issues_clear": "Borrar avisos",
     "bbs.ui.film.variables.key_ignored": "Este parámetro sigue una expresión: sus claves se ignoran hasta que se borre la expresión.",
+    "bbs.ui.film.variables.kind_bool": "Booleano (activado o desactivado)",
     "bbs.ui.film.variables.kind_float": "Decimal (float)",
     "bbs.ui.film.variables.kind_int": "Entero (número entero)",
     "bbs.ui.film.variables.local_tooltip": "Variables locales: las pistas de la reproducción seleccionada (bbs.local.name)",
