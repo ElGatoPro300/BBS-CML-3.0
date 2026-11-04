@@ -25,6 +25,7 @@ public final class ControllerContext
     private BiFunction<String, List<Object>, Object> queries = (name, args) -> 0D;
     public double stateTime;
     public double animationTime;
+    public double channelValue;
     public boolean anyFinished;
     public boolean allFinished;
     private int renderDepth;
@@ -49,6 +50,7 @@ public final class ControllerContext
         if (name.startsWith("v.")) return "variable." + name.substring(2);
         if (name.startsWith("t.")) return "temp." + name.substring(2);
         if (name.startsWith("q.")) return "query." + name.substring(2);
+        if (name.startsWith("c.")) return "context." + name.substring(2);
         return name;
     }
 
@@ -96,6 +98,7 @@ public final class ControllerContext
         private final boolean nested;
         private final double savedTime = ControllerContext.this.animationTime;
         private final double savedStateTime = ControllerContext.this.stateTime;
+        private final double savedChannel = ControllerContext.this.channelValue;
 
         private Scope(boolean nested)
         {
@@ -114,6 +117,7 @@ public final class ControllerContext
             }
             ControllerContext.this.animationTime = this.savedTime;
             ControllerContext.this.stateTime = this.savedStateTime;
+            ControllerContext.this.channelValue = this.savedChannel;
             ControllerContext.this.renderDepth--;
         }
     }
@@ -123,6 +127,7 @@ public final class ControllerContext
         name = normalize(name);
         if (name.startsWith("query.")) return this.call(name, List.of());
         if (name.equals("math.pi")) return Math.PI;
+        if (name.equals("this")) return this.channelValue;
         Object value = this.variables.get(name);
         if (this.structs.contains(name))
         {

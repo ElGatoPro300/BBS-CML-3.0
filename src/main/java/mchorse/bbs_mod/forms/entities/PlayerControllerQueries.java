@@ -2,11 +2,11 @@ package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.animation.ControllerBoneTransforms;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.Lerps;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -20,6 +20,10 @@ import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -35,6 +39,10 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     private static final Map<String, String> BONES = Map.of("root", "anchor_low", "waist", "low_body", "rightarm", "right_arm",
         "leftarm", "left_arm", "rightleg", "right_leg", "leftleg", "left_leg", "rightitem", "right_arm_item", "leftitem", "left_arm_item");
     private final MapType settings;
+    private final boolean ui;
+    private boolean attached;
+    private String attachmentHand = "main_hand";
+    private Map<String, float[]> pose = Map.of();
     private final Set<String> unsupported = new LinkedHashSet<>();
     private IEntity entity;
     private IModel model;
@@ -69,7 +77,24 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
 
     public PlayerControllerQueries(MapType settings)
     {
+        this(settings, false);
+    }
+
+    public PlayerControllerQueries(MapType settings, boolean ui)
+    {
         this.settings = settings;
+        this.ui = ui;
+    }
+
+    public void attached(String hand)
+    {
+        this.attached = true;
+        this.attachmentHand = hand;
+    }
+
+    public void pose(Map<String, float[]> pose)
+    {
+        this.pose = pose;
     }
 
     public Set<String> unsupported()
@@ -108,7 +133,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         context.set("v.player_x_rotation", (double) this.entity.getPitch());
         context.set("v.player_y_rotation", Lerps.normalizeYaw(this.entity.getBodyYaw(), this.entity.getHeadYaw()) - this.entity.getBodyYaw());
         context.set("v.is_first_person", 0D);
-        context.set("v.is_paperdoll", 0D);
+        context.set("v.is_paperdoll", this.ui ? 1D : 0D);
         context.set("v.is_holding_right", this.entity.getEquipmentStack(EquipmentSlot.MAINHAND).isEmpty() ? 0D : 1D);
         context.set("v.is_holding_left", this.entity.getEquipmentStack(EquipmentSlot.OFFHAND).isEmpty() ? 0D : 1D);
         boolean using = this.state.has(PlayerAnimationState.USING_ITEM);
@@ -126,6 +151,8 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     public Object apply(String name, List<Object> arguments)
     {
         IEntity entity = this.entity;
+        if (name.equals("bone_origin") || name.equals("bone_orientation_trs")) return this.bone(text(arguments, 0), name.endsWith("trs"));
+        if (name.equals("is_in_ui")) return this.ui ? 1D : 0D;
         if (entity == null) return switch (name)
         {
             case "is_alive", "is_on_ground" -> 1D;
@@ -155,7 +182,9 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "is_on_fire" -> bool(nativeEntity != null && nativeEntity.isOnFire());
             case "is_spectator" -> bool(nativeEntity != null && nativeEntity.isSpectator());
             case "is_local_player", "get_animation_frame" -> name.equals("is_local_player") ? 1D : 0D;
-            case "is_in_ui", "is_attached", "is_persona_or_premium_skin", "is_emoting", "has_cape" -> 0D;
+            case "is_in_ui" -> this.ui ? 1D : 0D;
+            case "is_attached" -> this.attached ? 1D : 0D;
+            case "is_persona_or_premium_skin", "is_emoting", "has_cape" -> 0D;
             case "life_time" -> (entity.getAge() + this.partial) / 20D;
             case "delta_time" -> 0.05D;
             case "time_stamp" -> (double) entity.getAge();
@@ -180,7 +209,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "movement_direction" -> component(entity.getVelocity().x, entity.getVelocity().y, entity.getVelocity().z, arguments);
             case "health" -> living == null ? (state.isDead() ? 0D : 20D) : (double) living.getHealth();
             case "max_health" -> living == null ? 20D : (double) living.getMaxHealth();
-            case "main_hand_item_use_duration" -> using && !state.has(PlayerAnimationState.USING_OFFHAND) ? state.useTicks() / 20D : 0D;
+            case "main_hand_item_use_duration" -> using && !state.has(PlayerAnimationState.USING_OFFHAND) ? (double) state.useTicks() : 0D;
             case "item_in_use_duration" -> using ? state.useTicks() / 20D : 0D;
             case "main_hand_item_max_duration" -> this.itemUseDuration();
             case "blocking" -> bool(using && PlayerAnimationAdapter.getUseAction(entity).name().equals("BLOCK"));
@@ -217,12 +246,12 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
 
     private ItemStack item(List<Object> arguments)
     {
-        Object first = arguments.isEmpty() ? 0D : arguments.get(0);
+        Object first = arguments.isEmpty() ? (this.attached && this.attachmentHand.equals("off_hand") ? 1D : 0D) : arguments.get(0);
         EquipmentSlot slot;
         if (first instanceof Number) slot = ControllerContext.number(first) == 1D ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
         else slot = switch (first.toString())
         {
-            case "slot.weapon.offhand" -> EquipmentSlot.OFFHAND;
+            case "slot.weapon.offhand", "off_hand" -> EquipmentSlot.OFFHAND;
             case "slot.armor.head" -> EquipmentSlot.HEAD;
             case "slot.armor.chest" -> EquipmentSlot.CHEST;
             case "slot.armor.legs" -> EquipmentSlot.LEGS;
@@ -235,7 +264,10 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     private double itemUseDuration()
     {
         ItemStack main = this.entity.getEquipmentStack(EquipmentSlot.MAINHAND);
-        return main.isEmpty() ? 36D : Math.max(1D, main.getMaxUseTime() / 20D);
+        if (main.isEmpty()) return 0D;
+        /* Legacy main-hand queries use ticks; item_in_use_duration uses seconds. */
+        if (main.getItem() instanceof CrossbowItem) return CrossbowItem.getPullTime(main);
+        return Math.max(1D, main.getMaxUseTime());
     }
 
     private String itemName(ItemStack item)
@@ -305,15 +337,23 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
 
     private Object bone(String name, boolean transform)
     {
+        if (name.startsWith("egjh9")) name = name.substring(5);
         RigBone bone = this.model == null ? null : this.model.getBone(BONES.getOrDefault(name, name));
         Map<String, Object> result = new LinkedHashMap<>();
-        if (bone == null) return result;
-        Transform pose = bone.getBoneTransform();
-        Map<String, Object> translation = Map.of("x", (double) pose.translate.x, "y", (double) pose.translate.y, "z", (double) pose.translate.z);
-        if (!transform) return translation;
-        result.put("t", translation);
-        result.put("r", Map.of("x", (double) -pose.rotate.x, "y", (double) -pose.rotate.y, "z", (double) pose.rotate.z));
-        result.put("s", Map.of("x", (double) pose.scale.x, "y", (double) pose.scale.y, "z", (double) pose.scale.z));
+        if (bone == null)
+        {
+            Map<String, Object> zero = Map.of("x", 0D, "y", 0D, "z", 0D);
+            return transform ? Map.of("t", zero, "r", zero, "s", Map.of("x", 1D, "y", 1D, "z", 1D)) : zero;
+        }
+        Vector3f origin = ControllerBoneTransforms.origin(bone);
+        if (!transform) return Map.of("x", (double) origin.x, "y", (double) origin.y, "z", (double) origin.z);
+        Matrix4f matrix = ControllerBoneTransforms.matrix(bone, this.pose);
+        Vector3f position = matrix.getTranslation(new Vector3f());
+        Vector3f rotation = matrix.getUnnormalizedRotation(new Quaternionf()).getEulerAnglesZYX(new Vector3f()).mul((float) (180D / Math.PI));
+        Vector3f scale = matrix.getScale(new Vector3f());
+        result.put("t", Map.of("x", (double) position.x, "y", (double) position.y, "z", (double) position.z));
+        result.put("r", Map.of("x", (double) -rotation.x, "y", (double) -rotation.y, "z", (double) rotation.z));
+        result.put("s", Map.of("x", (double) scale.x, "y", (double) scale.y, "z", (double) scale.z));
         return result;
     }
 }
