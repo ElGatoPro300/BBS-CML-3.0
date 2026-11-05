@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, **M3 ✅ (merged panel mounts at startup; compiled, in-game check pending)**, **M4 ✅ (live toggle; compiled, in-game check pending)**, M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, **M3 ✅ (merged panel mounts at startup; compiled, in-game check pending)**, **M4 ✅ (live toggle; compiled, in-game check pending)**, **M5 ✅ (docs and automated checks; the in-game smoke below is the developer's to run)**. All phases landed. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -120,10 +120,12 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Model: strongest; state machine + persistence.
 - Done when: the whole matrix above behaves; Ctrl+Alt+Z undoes the transition in one step; restarting the game keeps both the setting and the restored placement.
 
-### M5 — Verification and docs · 🟢
+### M5 — Verification and docs · 🟢 ✅
 
+- **Automated (re-run at closure, all pass):** `compileClientJava`; `organize_lang.py --check` and `--parity` (22 languages); `tools/checks/PanelPlacementCheck.java`; `tools/checks/FilmMergedLayoutCheck.java`.
+- **In-game smoke: not run by the agent** (no UI access). Record results here when done:
 - In-game smoke (record results here): toggle on/off with default layout; custom drag layouts; hidden combinations; preset save/load across modes; undo; restart; divider persistence; film opened/closed rapidly while merged.
-- Update `shared-dock.md` (merged mode note) and this file's status; add `.cursor/rules/PROJECT-STRUCTURE.mdc` entry **only if the developer asks** to document the landed subsystem.
+- `shared-dock.md` has the merged-mode note and smoke line (done); this file's status is updated; add `.cursor/rules/PROJECT-STRUCTURE.mdc` entry **only if the developer asks** to document the landed subsystem.
 - Model: small.
 
 ## 7. Risks
