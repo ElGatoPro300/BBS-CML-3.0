@@ -186,6 +186,7 @@ public class BBSSettings {
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
+	public static ValueBoolean editorMergeReplayProperties;
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
 	public static ValueInt editorTrackWidth;
@@ -634,6 +635,7 @@ public class BBSSettings {
 		editorRewind = builder.getBoolean("rewind", true);
 		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
+		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
 		editorPreviewSizeMode = builder.getInt("preview_size_mode", 0, 0, 2);
 		editorPreviewCustomWidth = builder.getInt("preview_custom_width", 1280, 2, 16384);
 		editorPreviewCustomHeight = builder.getInt("preview_custom_height", 720, 2, 16384);
@@ -669,7 +671,7 @@ public class BBSSettings {
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
 		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
-		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
+		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
 		replayStepSound = builder.getBoolean("replay_step_sound", false);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);

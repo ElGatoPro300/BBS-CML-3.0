@@ -47,6 +47,8 @@ public class ValueEditorLayout extends BaseValue
      * Key = instance id, or {@code instanceId/masks|limbs}. Absent → caller default.
      */
     private final Map<String, Boolean> modifierTrackFolds = new LinkedHashMap<>();
+    /** Where a panel sat before it was taken out of a layout, keyed by {@code layoutId/panelId}. */
+    private final Map<String, PanelPlacement> placements = new LinkedHashMap<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
@@ -311,6 +313,30 @@ public class ValueEditorLayout extends BaseValue
         BaseValue.edit(this, (v) -> this.keyframeLabelWidth = MathUtils.clamp(keyframeLabelWidth, 40, 400));
     }
 
+    /* Remembered placements */
+
+    /** Where {@code panelId} sat in layout {@code id} before it was removed, or {@code null}. */
+    public PanelPlacement getPlacement(String id, String panelId)
+    {
+        return this.placements.get(id + "/" + panelId);
+    }
+
+    /** Remembers (or, with {@code null}, forgets) where {@code panelId} sat in layout {@code id}. */
+    public void setPlacement(String id, String panelId, PanelPlacement placement)
+    {
+        BaseValue.edit(this, (v) ->
+        {
+            if (placement == null)
+            {
+                this.placements.remove(id + "/" + panelId);
+            }
+            else
+            {
+                this.placements.put(id + "/" + panelId, placement);
+            }
+        });
+    }
+
     /* Splitter sizes */
 
     public float getSplitSize(String key, float defaultValue)
@@ -434,6 +460,18 @@ public class ValueEditorLayout extends BaseValue
             data.put("modifier_track_folds", folds);
         }
 
+        MapType placements = new MapType();
+
+        for (Map.Entry<String, PanelPlacement> entry : this.placements.entrySet())
+        {
+            placements.put(entry.getKey(), entry.getValue().toData());
+        }
+
+        if (!placements.isEmpty())
+        {
+            data.put("placements", placements);
+        }
+
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
@@ -462,6 +500,7 @@ public class ValueEditorLayout extends BaseValue
         this.unlockedDocks.clear();
         this.expandedModifierTracks.clear();
         this.modifierTrackFolds.clear();
+        this.placements.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
 
@@ -549,6 +588,18 @@ public class ValueEditorLayout extends BaseValue
         for (String key : folds.keys())
         {
             this.modifierTrackFolds.put(key, folds.getBool(key));
+        }
+
+        MapType placementMap = map.getMap("placements");
+
+        for (String key : placementMap.keys())
+        {
+            PanelPlacement placement = PanelPlacement.fromData(placementMap.get(key));
+
+            if (placement != null)
+            {
+                this.placements.put(key, placement);
+            }
         }
 
         this.stateEditorSizeH = map.getFloat("state_editor_size_h", 0.7F);

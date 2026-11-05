@@ -1590,6 +1590,7 @@ public class UIKeys
     public static final IKey POSE_BONES_MARK_TOOLTIP = L10n.lang("bbs.ui.pose.bones.mark_tooltip");
     public static final IKey POSE_BONES_EMPTY = L10n.lang("bbs.ui.pose.bones.empty");
     public static final IKey POSE_CONTEXT_APPLY = L10n.lang("bbs.ui.pose.context.apply");
+    public static final IKey POSE_CONTEXT_APPLY_TOOLTIP = L10n.lang("bbs.ui.pose.context.apply-tooltip");
     public static final IKey POSE_CONTEXT_COPY = L10n.lang("bbs.ui.pose.context.copy");
     public static final IKey POSE_CONTEXT_FIX = L10n.lang("bbs.ui.pose.context.fix");
     public static final IKey POSE_CONTEXT_FIX_TOOLTIP = L10n.lang("bbs.ui.pose.context.fix-tooltip");

@@ -11,7 +11,7 @@
 
 **Related:** [`bbs-3.0-bootstrap-plan.md`](../architecture/bbs-3.0-bootstrap-plan.md), [`code-organization.md`](../architecture/code-organization.md), [`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md), [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md), [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md).
 
-**Audit snapshot:** 2026-10-06 (restored implementation progress against landed commits; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
+**Audit snapshot:** 2026-11-05 (rows re-checked against the code and commits since 2026-10-06; the 2026-10-06 reconstruction is kept in §10 and later progress is in §11; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
 
 ### Port decisions (product)
 
@@ -244,17 +244,17 @@ flowchart TB
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🔳 | `UIModelPanel` orchestrator | `ui/model/UIModelPanel` | Package absent |
-| 🔳 | Geometry / parts / general sections | `UIModelGeometryPanel`, … | Missing |
-| 🔳 | UV editor | `UIModelUVEditor` | Missing |
-| 🔳 | PhysBone runtime + panel | `cubic/physics/*`, `UIModelPhysBonePanel` | Missing |
-| 🔳 | IK solver / chains + panel | `cubic/ik/*`, `UIModelIKPanel` | Missing |
-| 🟨 | ModelForm IK / physics **form panels** (3.0 early peel) | — / `UIModelIKFormPanel`, `UIModelPhysicsFormPanel` | Classes kept on disk; **both Form Editor tabs gated off** until Block I (`MODEL_FORM_IK_UI` + `MODEL_FORM_PHYSICS_UI`) — see [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) |
+| 🟨 | `UIModelPanel` orchestrator | `ui/model/UIModelPanel` | Reimplemented as `UIModelSettingsPanel` + `ModelSettingsDock` (shared dock, menubar controls, recents) in `71cd678e`, `a2c41ebf`; parity vs 2.2 sections not audited |
+| 🟨 | Geometry / parts / general sections | `UIModelGeometryPanel`, … | Native geometry editor with bones, hierarchy tree (drag and drop), transform and viewport: `UIModelGeometryEditor`, `UIModelGeometryTree`, `UIModelGeometryTransform`, `UIModelSettingsGeneral` (`8da57800`, `13f7d62c`) |
+| 🟨 | UV editor | `UIModelUVEditor` | Native UV workspace `UIModelGeometryUV` with compact geometry toolbars (`8da57800`, `ee8c7fbc`); parity not audited |
+| 🟨 | PhysBone runtime + panel | `cubic/physics/*`, `UIModelPhysBonePanel` | Runtime (`cubic/physics/*`: `ChainSolver`, `ModelPhysicsCache`, …) and the form Physics tab are in (`d3e16a2a`); the standalone model-suite panel is not |
+| 🟨 | IK solver / chains + panel | `cubic/ik/*`, `UIModelIKPanel` | Runtime (`cubic/ik/*`: `IKRig`, `ClassicLimbSolver`, `ModelIKApplier`, …), form IK tab and IK controls for player models are in (`d3e16a2a`, `598f3234`); the standalone model-suite panel is not |
+| ✅ | ModelForm IK / physics **form panels** (3.0 early peel) | — / `UIModelIKFormPanel`, `UIModelPhysicsFormPanel` | Both Form Editor tabs are enabled (`BBSFeatures.MODEL_FORM_IK_UI` and `MODEL_FORM_PHYSICS_UI` are `true`; restored in `d3e16a2a`) — see [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) |
 | 🔳 | LookAt / eyes sections | `UIModelLookAtSection`, … | Missing |
 | 🔳 | Sneak / hands / armor / items / first-person transform editors | various `UIModel*Section` / `*TransformEditor` | Missing |
 | 🔳 | Gecko animations section | `UIModelGeckoAnimationsSection` | Missing |
 | 🔳 | Constraints panel | `UIModelConstraintsPanel` | Missing |
-| 🔳 | Procedural item-use poses | `ProceduralItemUsePoses` | Missing |
+| ✅ | Procedural item-use poses | `ProceduralItemUsePoses` | `ItemUsePoses` / `ItemUseArms` under `cubic/animation`; in-game verification pending — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
 | 🔳 | Morphing camera helpers (model package) | `ui/morphing/camera/*` | Confirm vs immersive morphing |
 
 ### 🔳 Block J — Modifiers & variables timelines (**priority foundation**)
@@ -327,13 +327,13 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Home / selection / project trail | home + selection panels | Present (3.0 redesign) |
 | ✅ | Open Asset / Add Asset / Select Folder overlays | dashboard overlays | Present |
 | ✅ | Shared dock layout | 3.0 `FilmDockLayout` | Present |
-| 🔳 | Document tabs bar (multi-document chrome across film / model / particles / audio / graphs) | `UIDocumentTabsBar` | **Missing** — major 2.2 home UX |
-| 🔳 | News panel + unread list + priority announcement | `UINewsPanel`, `UIUnreadNewsList`, `UIPriorityAnnouncementOverlayPanel` | Missing |
+| ✅ | Document tabs bar (multi-document chrome across film / model / particles / audio / graphs) | `UIDocumentTabsBar` | 3.0 `UIDataTabs` / `DataTab` / `UIDataTabElement`, shared by every data panel (`UIDataDashboardPanel`); transient document tabs and native addon menus in `2e0b4640` |
+| ✅ | News panel + unread list + priority announcement | `UINewsPanel`, `UIUnreadNewsList`, `UIPriorityAnnouncementOverlayPanel` | On-demand home news with unread indicator and one-time priority announcements: `NewsService`, `UINewsArchive`, `UINewsReader`, `UIPriorityNotice`, `PriorityAnnouncement` (`f78df066`, `1669e532`, `0f8f9aaf`) |
 | 🔳 | Supporters panel + banner | `UISupportersPanel`, `UISupporterBanner` | Missing |
 | 🔳 | Title films menu | `UIBBSTitleFilmsMenu` | Missing |
-| 🔳 | Addons overlay | `UIAddonsOverlayPanel` | Missing |
+| ✅ | Addons overlay | `UIAddonsOverlayPanel` | `UIAddonsOverlayPanel` under `ui/dashboard/addons`, opened from `UIMenuBar` (`2e0b4640`) |
 | 🟨 | Welcome cinematic / slides | `UIWelcome*` | Present in 3.0; compare 2.2 slides |
-| 🟨 | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Present as **hidden** panel; discoverability gap |
+| 🟨 | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Present as a **hidden** panel (reached through the unified workspace home, like models and audio); discoverability gap remains |
 | 🔳 | Particle status icons | `UIParticleStatusIcons` | Missing |
 | ✅ | UI Creator (3.0-only / evolved) | — / `ui/creator` | Track separately; not a 2.2 port |
 | 🟨 | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Present; favorite-category overlays missing (Block M) |
@@ -413,21 +413,21 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
 | 🔳 | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Missing |
 | 🔳 | Timeline toolbar enable flag | `editorTimelineToolbar` | Missing with Block K |
-| 🔳 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Missing |
-| 🔳 | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Missing |
+| 🟨 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide); there is no separate anchored-panel setting |
+| ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
 | 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |
 | 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
 | 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing |
 | 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |
 | 🔳 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Missing |
 | ✅ | Horizontal flight | `editorHorizontalFlight` | Present |
-| 🔳 | Free-look flight | `editorFlightFreeLook` | Missing |
+| ✅ | Free-look flight | `editorFlightFreeLook` | `editorFlightFreeLook` (`flight_free_look`) reimplemented (`711253408`) |
 | 🔳 | Camera preview player sync | `editorCameraPreviewPlayerSync` | Missing |
-| 🔳 | Replay sprint particles / step sound | `editorReplaySprintParticles`, `editorReplayStepSound` | Missing |
-| 🔳 | Actor pause UX (swipe loop / animations / run-in-place) | `editorActorPaused*` | Missing |
-| 🔳 | Actor damage flash / animation prefs | `actorDamageFlash`, `actorDamageAnimation` | Missing |
-| 🔳 | Eating arm animation pref | `eatingArmAnimation` | Missing |
-| 🔳 | Replay death timeline sync | `replayDeathTimelineSync` | Missing |
+| ✅ | Replay sprint particles / step sound | `editorReplaySprintParticles`, `editorReplayStepSound` | `replaySprintParticles` (now on by default, `ebe66f2d`) and `replayStepSound` |
+| ✅ | Actor pause UX (swipe loop / animations / run-in-place) | `editorActorPaused*` | `replayActorPauseAnimations`, `replayActorPausedRunInPlace`, `replayActorPausedSwipeLoop`; scrubbing the timeline in either direction swings the limbs again (stub scrub displacement, as in 2.2) |
+| ✅ | Actor damage flash / animation prefs | `actorDamageFlash`, `actorDamageAnimation` | `replayActorDamageFlash`, `replayActorDamageAnimation` |
+| ✅ | Eating arm animation pref | `eatingArmAnimation` | `eatingArmAnimation` |
+| ✅ | Replay death timeline sync | `replayDeathTimelineSync` | `replaySyncDeathTimeline` (`sync_death_timeline`) |
 | 🔳 | Mute render audio clips / simplify animations | `editorMuteRenderAudioClips`, `editorSimplifyAnimations` | Missing |
 | ✅ | Periodic save / minutes backup | `editorPeriodicSave`, `editorMinutesBackup` | Present |
 | 🔳 | Import mode / time mode | `editorImportMode`, `editorTimeMode` | Missing |
@@ -436,20 +436,20 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
 | 🟨 | Chroma sky global settings | `chromaSky*` | Core present; **clouds / modelBlocks** missing |
 | 🔳 | Favorite model forms + favorite form categories | `favoriteModelForms`, `favoriteFormCategoriesData` | Missing |
-| 🟨 | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | Partial (3.0 added recent) |
-| 🔳 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Missing |
+| ✅ | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | `favoriteColors` (`ValueColors`) present; 3.0 added recent colors |
+| 🟨 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Configurable model and gizmo highlight colors landed (`b86ce017`, `stencilHighlightColor`); the alt-hover multi-color set is not mapped |
 | 🔳 | Gizmo visual prefs unique to 2.2 (style, rings, guides, constant size, flip axes, trackball, hitbox, translate speed, default mode, …) | many `gizmo*` | 3.0 has a **different** gizmo settings set — map carefully, do not blind-port |
 | 🔳 | Preview equipment in editors | `previewEquipment` | Missing |
 | ✅ | Freeze models pref | `freezeModels` | Present |
 | 🔳 | Optimized morph menu | `optimizedMorphMenu` | Missing |
 | 🔳 | Morphing auto-morph | `morphingAutoMorph` | Missing |
 | 🔳 | Realtime / auto keyframes | `realtimeKeyframes`, `autoKeyframes` | Missing |
-| 🔳 | Auto spectator in editors | `autoSpectatorInEditors` | Missing |
+| ✅ | Auto spectator in editors | `autoSpectatorInEditors` | `autoSpectatorInEditors` + `EditorSpectatorHelper` |
 | 🔳 | Default interpolations (camera / path / model / keyframe shape) | `default*Interpolation`, `defaultKeyframeShape` | 3.0 has `keyframeDefaultShape`; others missing |
 | 🔳 | Keyframe preview color / opacity | `keyframePreviewColor`, `keyframePreviewOpacity` | Missing |
 | 🟨 | Replay FP bobbing prefs | `replayFpBobbing*` | Recorded first-person hand/item bobbing and camera bobbing outside Films landed (`d58b3fc`); legacy configurable preference set not ported |
 | 🔳 | Replay marked-bones-only | `replayMarkedBonesOnly` | Missing |
-| 🔳 | Pose bones filter marked | `poseBonesFilterMarked` | Missing |
+| ✅ | Pose bones filter marked | `poseBonesFilterMarked` | Persistent marked-bone filtering with `ValueBoneMarks` and `UIPoseBoneFilter` (`f359e4bf`) |
 | 🔳 | Disable pivot transform | `disablePivotTransform` | Missing |
 | 🔳 | Recording auto-capture (mobs / projectiles / conditions) | `recordingAutoCapture*`, `recordingMobCapture*` | Missing (see Block N) |
 | 🔳 | Recording camera preview future count | `recordingCameraPreviewFutureCount` | Missing |
@@ -583,3 +583,15 @@ This ledger restores the previously requested progress audit using commit eviden
 | ✅ | Authored BossBar/HUD clip, reusable HUD layout/content bindings and scoped renderer | Current implementation; [BossBar documentation](../BOSS_BAR_CLIP.md) | C |
 
 **BossBar delivered:** Block C now includes its model, renderer, editor, localization and client verification. See [BossBar clip plan](bossbar-clip-plan.md). Remaining unrelated Block C clips stay pending.
+
+## 11. Progress since the 2026-10-06 ledger (audited 2026-11-05)
+
+| Status | Landed capability | Evidence | Block / scope |
+|--------|-------------------|----------|---------------|
+| ✅ | Native model settings editor, geometry editor with bones, UV workspace and drag-and-drop hierarchy | `71cd678e`, `8da57800`, `ee8c7fbc`, `13f7d62c` | I |
+| ✅ | IK and physics tabs restored in the form editor; IK controls for player models | `d3e16a2a`, `598f3234` | I / M |
+| ✅ | On-demand home news, unread indicator and one-time priority announcements | `f78df066`, `1669e532`, `0f8f9aaf` | L |
+| ✅ | Transient document tabs and native addon menus | `2e0b4640` | L |
+| ✅ | Opt-in merged Actors + Properties panel with remembered placement, live toggle and persisted divider | M0–M5 in [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) | O / N |
+| ✅ | Atomic film saves and deferred (off-render-thread) writes with ordered, flushed writer | `CompressedDataStorage`, `DeferredWriter` | H / shell |
+| ✅ | Film editor fixes: no entrance fade on tab switches, dock drop onto a panel's own stack, scrub limb swing in both directions, timeline tick labels on a fixed grid, tab tooltips only when the name is cut | session fixes (2026-11) | K / N |

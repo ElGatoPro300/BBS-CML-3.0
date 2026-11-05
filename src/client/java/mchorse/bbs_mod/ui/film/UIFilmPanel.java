@@ -298,9 +298,21 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         BBSSettings.editorPreviewCustomWidth.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorPreviewCustomHeight.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorPreviewResolutionScale.postCallback(refreshPreviewOnVideoResolution);
+        BBSSettings.editorMergeReplayProperties.postCallback((v, f) -> this.replayPanelsModeChanged());
 
         this.selectionPanel.relative(this).y(UIDataTabs.TABS_HEIGHT_PX).w(1F).h(1F, -UIDataTabs.TABS_HEIGHT_PX);
         this.add(this.selectionPanel);
+    }
+
+    /** The setting outlives dashboards, so a callback left by a discarded panel must not act. */
+    private void replayPanelsModeChanged()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+
+        if (dashboard != null && dashboard.getPanel(UIFilmPanel.class) == this)
+        {
+            this.layoutController.applyReplayPanelsMode(this.workspace);
+        }
     }
 
     FilmShellActions ensureShellActions()
@@ -686,10 +698,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.workspace.syncModifiersFeature();
         }
 
-        Set<String> hidden = BBSSettings.editorLayoutSettings.getHiddenPanels(ValueEditorLayout.FILM);
         EditorLayoutNode root = BBSSettings.editorLayoutSettings.getFilmLayoutRoot();
 
-        BBSSettings.editorLayoutSettings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        BBSSettings.editorLayoutSettings.setFilmLayoutRoot(this.ensureRequiredPanels(root));
 
         if (this.dock != null)
         {

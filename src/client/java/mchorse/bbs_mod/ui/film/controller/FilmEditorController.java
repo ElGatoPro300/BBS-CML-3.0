@@ -32,6 +32,10 @@ public class FilmEditorController extends BaseFilmController
 
     private int lastTick;
 
+    /** Ticks the playhead moved this update while paused, in either direction; 0 when it did not move. */
+    private int pausedAnimationSteps;
+    private boolean wasRunnerRunning;
+
     public FilmEditorController(Film film, UIFilmController controller)
     {
         super(film);
@@ -54,7 +58,22 @@ public class FilmEditorController extends BaseFilmController
     @Override
     protected void updateEntities(int ticks)
     {
-        ticks = this.getTick() + (this.controller.panel.getRunner().isRunning() ? 1 : 0);
+        boolean running = this.controller.panel.getRunner().isRunning();
+
+        ticks = this.getTick() + (running ? 1 : 0);
+        this.pausedAnimationSteps = 0;
+
+        if (!this.controller.isPlaying())
+        {
+            this.pausedAnimationSteps = Math.abs(ticks - this.lastTick);
+
+            /* Play applies at cursor + 1 and pause drops that + 1. That single tick is not
+             * a scrub: treating it as one would swing the limbs of every actor on pause. */
+            if (this.wasRunnerRunning && !running && this.pausedAnimationSteps == 1)
+            {
+                this.pausedAnimationSteps = 0;
+            }
+        }
 
         super.updateEntities(ticks);
 
@@ -72,6 +91,7 @@ public class FilmEditorController extends BaseFilmController
         }
 
         this.lastTick = ticks;
+        this.wasRunnerRunning = running;
     }
 
     @Override
@@ -93,6 +113,12 @@ public class FilmEditorController extends BaseFilmController
         boolean isPlaying = this.controller.isPlaying();
         boolean isActor = !(entity instanceof MCEntity);
 
+        /* Where the stub stood before this tick moved it: scrubbing swings the limbs by the
+         * distance between that spot and the new one, forward or backward */
+        double scrubFromX = entity.getX();
+        double scrubFromY = entity.getY();
+        double scrubFromZ = entity.getZ();
+
         if (entity != this.controller.getControlled() || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && groups != null))
         {
             boolean controlled = entity == this.controller.getControlled();
@@ -112,19 +138,20 @@ public class FilmEditorController extends BaseFilmController
         /* Special pausing logic */
         if (!isPlaying && isActor)
         {
-            entity.setPrevX(entity.getX());
-            entity.setPrevY(entity.getY());
-            entity.setPrevZ(entity.getZ());
+            /* With "Pause actor animations with timeline" off, actor replays keep
+             * animating in real time while the timeline is parked: one step per tick */
+            boolean live = replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
+            boolean scrubbing = !live && this.pausedAnimationSteps > 0;
+
+            entity.setPrevX(scrubbing ? scrubFromX : entity.getX());
+            entity.setPrevY(scrubbing ? scrubFromY : entity.getY());
+            entity.setPrevZ(scrubbing ? scrubFromZ : entity.getZ());
             entity.setPrevYaw(entity.getYaw());
             entity.setPrevHeadYaw(entity.getHeadYaw());
             entity.setPrevBodyYaw(entity.getBodyYaw());
             entity.setPrevPitch(entity.getPitch());
 
-            int diff = Math.abs(this.lastTick - ticks);
-
-            /* With "Pause actor animations with timeline" off, actor replays keep
-             * animating in real time while the timeline is parked: one step per tick */
-            boolean live = replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
+            int diff = this.pausedAnimationSteps;
             boolean runInPlace = live && BBSSettings.replayActorPausedRunInPlace.get();
 
             if (live)
