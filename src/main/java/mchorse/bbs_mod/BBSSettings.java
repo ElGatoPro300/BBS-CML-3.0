@@ -637,7 +637,7 @@ public class BBSSettings {
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
 		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
-		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
+		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
 		replayStepSound = builder.getBoolean("replay_step_sound", false);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
