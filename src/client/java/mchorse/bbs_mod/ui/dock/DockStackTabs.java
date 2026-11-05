@@ -37,6 +37,10 @@ public class DockStackTabs extends UIElement
     private int pressY;
     private boolean draggingTab;
     private int scrollOffset;
+
+    /** Visible span of the hovered tab while its name is cut short; the tip sits under it. */
+    private int tipX;
+    private int tipWidth;
     private boolean revealActive = true;
 
     public DockStackTabs(FilmDockLayout dockLayout, BiConsumer<String, String> onActivateTab, Function<String, Icon> iconForPanel, Function<String, IKey> labelForPanel)
@@ -224,20 +228,27 @@ public class DockStackTabs extends UIElement
             IKey label = this.labelForPanel.apply(panelId);
 
             context.batcher.box(ex - 1, y + 5, ex, ey - 5, Colors.setA(Colors.WHITE, 0.1F));
-            if (hover && label != null)
-            {
-                this.tooltip(label);
-            }
-
             if (ex - x >= 20)
             {
                 context.batcher.icon(icon, iconColor, x + 10, (y + ey) / 2, 0.5F, 0.5F);
             }
 
-            if (label != null && ex - x >= 36)
+            boolean shown = label != null && ex - x >= 36;
+
+            if (shown)
             {
                 String text = font.limitToWidth(label.get(), ex - x - 26);
+
                 context.batcher.text(text, x + 21, y + (this.area.h - font.getHeight()) / 2, iconColor);
+                shown = text.equals(label.get());
+            }
+
+            /* The name is only worth repeating when the tab does not already show all of it */
+            if (hover && label != null && !shown)
+            {
+                this.tooltip(label);
+                this.tipX = Math.max(x, this.area.x);
+                this.tipWidth = Math.max(1, ex - this.tipX);
             }
 
             x += w;
@@ -251,6 +262,13 @@ public class DockStackTabs extends UIElement
         }
         context.batcher.unclip(context);
         super.render(context);
+
+        /* Tooltips anchor to the element; narrow the anchor to the hovered tab so it sits right under it */
+        if (this.tooltip != null && context.tooltip.element == this)
+        {
+            context.tooltip.area.x = context.globalX(this.tipX);
+            context.tooltip.area.w = this.tipWidth;
+        }
     }
 
     private void updateScroll()
