@@ -60,6 +60,11 @@ final class FilmWorkspace extends UIElement
         }
     }
 
+    boolean isReplayPanelsMerged()
+    {
+        return this.mergedReplays != null;
+    }
+
     /**
      * Mounts Actors and Properties as one panel under the {@code replaysList} id. Properties stops
      * being a dock panel of its own, so it leaves {@code panelById}; the caller rebuilds the dock.

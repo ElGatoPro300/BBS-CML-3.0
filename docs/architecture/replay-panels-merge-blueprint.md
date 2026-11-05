@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, **M3 ✅ (merged panel mounts at startup; compiled, in-game check pending)**, M4–M5 not started. **Until M4 lands the setting only takes effect after restarting the game** (the panels are mounted once, in `FilmWorkspace.mount()`). Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, **M3 ✅ (merged panel mounts at startup; compiled, in-game check pending)**, **M4 ✅ (live toggle; compiled, in-game check pending)**, M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -42,7 +42,7 @@ The film editor docks **Actors** (`replaysList`) and **Properties** (`replayProp
 | D-M5 | **Hidden state is preserved, not consumed.** `replayProps` stays in the persisted hidden set across merge/unmerge; the merged mode just ignores it. Hiding the merged panel hides `replaysList` (both at once). Un-merging restores the exact previous visibility of each. |
 | D-M6 | **Internal order** inside the merged panel is always list on top, properties below, regardless of the tree. |
 | D-M7 | **Scope:** film editor only. Particles / model settings docks are untouched. |
-| D-M8 | **Not in Settings UI only:** the toggle takes effect live (no restart), with one layout-undo step covering the whole transition. |
+| D-M8 | **Not in Settings UI only:** the toggle takes effect live (no restart). (No layout-undo step: see M4, deviation.) |
 
 ## 5. Architecture (3.0 rules)
 
@@ -101,7 +101,7 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Model: strongest; UI geometry + element lifecycle.
 - Done when: forced-merged build shows list over properties, divider drags and persists, no input leakage.
 
-### M4 — Live toggle transitions · 🔴
+### M4 — Live toggle transitions · 🔴 ✅
 
 - Setting listener → `FilmLayoutController` transition, as **one** layout-undo step:
   - **Merge:** compute placement of `replayProps` (`describePlacement`) and store it; remove the leaf; swap `panelById`; rebuild.
@@ -115,6 +115,8 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
   - editing the layout while merged (drag, split) then unmerge → placement relative to the anchor still valid; anchor gone → fallback.
   - layout locked/unlocked during the transition.
 - **Reasoning:** most bugs are ordering bugs: record the placement **before** removing the leaf, apply `ensure()` **after** the setting and hidden set are final, and call `dock.setup(false)` once.
+- **Landed as:** `UIFilmPanel` registers a `postCallback` on `BBSSettings.editorMergeReplayProperties` that calls `FilmLayoutController.applyReplayPanelsMode(workspace)` (guarded so a callback left by a discarded dashboard does nothing). It is a no-op when the mounted state already matches the setting, so toggle spam is harmless. **Merge:** `ensure()` records the placement from the current tree and strips the leaf, then `workspace.mergeReplayPanels()`, then the drag handle of `replayProps` is unregistered. **Unmerge:** `workspace.splitReplayPanels()` first (so the restored leaf has an element), the handle is registered again, then `ensure()` re-inserts the leaf from the stored placement (and forgets it). Both end in `refresh()` (`dock.setup(false)` + resize). Hidden ids are never touched.
+- **Deviation from D-M8:** no layout-undo step is pushed. The setting is not part of the layout, so an undo to a tree from the other mode would just be normalized back by `ensure()` and look like a dead step; the transition is reversed by flipping the setting, which restores the position.
 - Model: strongest; state machine + persistence.
 - Done when: the whole matrix above behaves; Ctrl+Alt+Z undoes the transition in one step; restarting the game keeps both the setting and the restored placement.
 

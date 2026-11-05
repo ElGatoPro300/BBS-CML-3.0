@@ -85,6 +85,44 @@ final class FilmLayoutController
         return out;
     }
 
+    /**
+     * Brings the mounted panels in line with the merge setting, live. Runs after the setting has
+     * changed and does nothing when they already match, so a burst of toggles is harmless.
+     *
+     * <p>Order matters: merging lets {@link #ensure} record where Properties sat <b>before</b> it
+     * strips the leaf, and unmerging mounts the element first so the leaf it restores has a panel.
+     * Hidden ids are never touched. No layout-undo step is pushed: the setting is not part of
+     * the layout, so undoing to a tree from the other mode would only be normalized straight back.
+     */
+    void applyReplayPanelsMode(FilmWorkspace workspace)
+    {
+        boolean merged = FilmLayoutController.isReplayPropertiesMerged();
+
+        if (workspace.isReplayPanelsMerged() == merged)
+        {
+            return;
+        }
+
+        Set<String> hidden = this.settings.getHiddenPanels(ValueEditorLayout.FILM);
+
+        this.panel.dock.clearPanelDragState();
+
+        if (merged)
+        {
+            this.settings.setFilmLayoutRoot(this.ensure(this.settings.getFilmLayoutRoot(), hidden));
+            workspace.mergeReplayPanels();
+            this.panel.dock.getDragController().unregisterPanel(FilmDockRequiredPanels.REPLAY_PROPS);
+        }
+        else
+        {
+            workspace.splitReplayPanels();
+            this.panel.dock.getDragController().registerPanel(FilmDockRequiredPanels.REPLAY_PROPS);
+            this.settings.setFilmLayoutRoot(this.ensure(this.settings.getFilmLayoutRoot(), hidden));
+        }
+
+        this.refresh();
+    }
+
     /** Panels the film dock can show: everything mounted, minus Properties while it lives inside Actors. */
     private Set<String> availablePanelIds()
     {
