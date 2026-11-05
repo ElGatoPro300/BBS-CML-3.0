@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, M1–M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, M2–M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -64,7 +64,7 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Model: small/fast is enough; the translations deserve a human glance.
 - Done when: setting visible in Settings → Editor, parity script clean, game starts.
 
-### M1 — Domain: placement memory · 🟡
+### M1 — Domain: placement memory · 🟡 ✅
 
 - In `EditorLayoutNode`, add pure helpers:
   - `describePlacement(root, panelId)` → `{anchorId, edge or STACK, ratio}` or `null`. Anchor = the first leaf of the sibling subtree (prefer `replaysList` when it is inside it). A stack mate gives `STACK`.
@@ -72,6 +72,8 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Persist the placement in `ValueEditorLayout` (`toData` / `fromData`, bump nothing if additive; unknown data must still load).
 - **Reasoning:** the tree is immutable and split by identity of subtrees; the helpers must not mutate `splitters` shared by `getFilmSplitters()` (it caches by identity, so every setter that changes the root must go through `setFilmLayoutRoot`).
 - **Hard parts:** the sibling can be a splitter (choose a stable leaf), a stack, or the whole remaining tree; the removed leaf's parent splitter disappears on removal, so `describePlacement` must run **before** removal. Edge/ratio math for "dropped first vs second" is easy to invert: reuse the conventions of `copyWithInsertSplitAt` (`EDGE_TOP`/`EDGE_LEFT` put the dropped panel first).
+- **Landed as:** `PanelPlacement` (new pure class in `settings.values.ui`, so `EditorLayoutNode` does not grow past its soft limit): `describe(root, id)`, `apply(root, id, placement, fallbackAnchorId)`, `leafIds(node)`, `toData` / `fromData`. The placement records the **whole former neighbour block** (`anchorIds`, its leaves in reading order), the edge, the splitter ratio and, for stack tabs, which side of the anchor tab it was on. Restore wraps the block that still has exactly those leaves; if the user rearranged it, it wraps the block of the first surviving neighbour; with none left it goes below the fallback anchor, then below the first panel. `ValueEditorLayout` persists placements under `placements` keyed `layoutId/panelId` (`getPlacement` / `setPlacement`; absent data loads as before).
+- Check: `tools/checks/PanelPlacementCheck.java` (run with the compiled `build/classes/java/main` on the classpath; prints `PASS`).
 - Model: mid-tier, careful. Add a small `tools/checks/...Check.java` style self-check (like `SelectionCatalogCheck`) since there is no test suite: round-trip placement for default layout, stack, missing anchor.
 - Done when: pure checks pass; no client files changed.
 
