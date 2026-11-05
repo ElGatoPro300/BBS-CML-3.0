@@ -44,6 +44,13 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
     return coverage;
 }
 
+/* Whether the row of this pixel holds a visible root within its horizontal reach (the first channel of the horizontal pass).
+   When it does not, none of the candidates of the row can contribute, so the row is skipped without reading them. */
+bool outlineRowOccupied(ivec2 samplePixel, ivec2 size)
+{
+    return outlineInside(samplePixel, size) && texelFetch(Sampler4, samplePixel, 0).r > 0.5;
+}
+
 void main()
 {
     ivec2 size = textureSize(Sampler1, 0);
@@ -88,6 +95,8 @@ void main()
 
     for (int y = -radius; y <= radius; y++)
     {
+        if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
+
         for (int x = -radius; x <= radius; x++)
         {
             ivec2 samplePixel = pixel + ivec2(x, y);
@@ -124,6 +133,8 @@ void main()
     {
         for (int y = -radius; y <= radius; y++)
         {
+            if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
+
             for (int x = -radius; x <= radius; x++)
             {
                 vec4 candidate;
