@@ -155,6 +155,9 @@ public class CubicModelLoader implements IModelLoader
 
     private ControllerProfile loadController(AssetProvider provider, Link folder, MapType config)
     {
+        /* Most models ship without a config.json, which the manager passes as null */
+        if (config == null) return null;
+
         String path = config.getString("controller");
         if (path.isEmpty()) return null;
         if (path.contains("..") || path.contains(":") || path.startsWith("/") || path.startsWith("\\"))
