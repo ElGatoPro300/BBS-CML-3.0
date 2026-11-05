@@ -28,11 +28,13 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
 
     style = texelFetch(Sampler1, samplePixel, 0);
     if (style.x == 0.0 || style.x == selfId) return 0.0;
-    vec4 support = texelFetch(Sampler4, samplePixel, 0);
-    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
+    /* The coverage costs no fetch, so it goes first: the corners of the square outside the circle read nothing else */
     float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
     if (coverage <= 0.0) return 0.0;
+
+    vec4 support = texelFetch(Sampler4, samplePixel, 0);
+    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
     depth = texelFetch(Sampler2, samplePixel, 0).r;
 
@@ -73,6 +75,9 @@ void main()
     float sceneDepth = texelFetch(Sampler3, pixel, 0).r;
     float bestDepth = 2.0;
     float coverage = 0.0;
+    float coverageAny = 0.0;
+    float firstRoot = 0.0;
+    bool severalRoots = false;
     vec4 selectedColor = vec4(0.0);
     vec4 selectedStyle = vec4(0.0);
 
@@ -86,6 +91,12 @@ void main()
             float edge = candidateCoverage(samplePixel, pixel, size, selfId, sceneDepth, candidate, depth);
             if (edge <= 0.0) continue;
 
+            /* The best coverage over all the roots, and whether there is more than one root to tell apart */
+            coverageAny = max(coverageAny, edge);
+
+            if (firstRoot == 0.0) firstRoot = candidate.x;
+            else if (candidate.x != firstRoot) severalRoots = true;
+
             /* Select the frontmost root independently of its edge's antialiasing coverage. */
             if (depth < bestDepth || (depth == bestDepth && candidate.x < selectedStyle.x))
             {
@@ -98,18 +109,26 @@ void main()
 
     if (selectedStyle.x == 0.0) discard;
 
-    /* Union all visible contributions from that root; a sloping surface must not punch holes. */
-    for (int y = -Radius; y <= Radius; y++)
+    /* Union all visible contributions from that root; a sloping surface must not punch holes. With one root in reach
+       every contribution is already its own, and the search is not repeated. */
+    if (!severalRoots)
     {
-        for (int x = -Radius; x <= Radius; x++)
+        coverage = coverageAny;
+    }
+    else
+    {
+        for (int y = -Radius; y <= Radius; y++)
         {
-            vec4 candidate;
-            float depth;
-            float edge = candidateCoverage(pixel + ivec2(x, y), pixel, size, selfId, sceneDepth, candidate, depth);
-
-            if (candidate.x == selectedStyle.x)
+            for (int x = -Radius; x <= Radius; x++)
             {
-                coverage = max(coverage, edge);
+                vec4 candidate;
+                float depth;
+                float edge = candidateCoverage(pixel + ivec2(x, y), pixel, size, selfId, sceneDepth, candidate, depth);
+
+                if (candidate.x == selectedStyle.x)
+                {
+                    coverage = max(coverage, edge);
+                }
             }
         }
     }

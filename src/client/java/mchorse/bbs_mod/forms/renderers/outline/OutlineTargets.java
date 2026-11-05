@@ -36,7 +36,7 @@ final class OutlineTargets implements AutoCloseable
         this.height = height;
         this.mask = new Framebuffer().deleteTextures();
         this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F32, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
         this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST), GL30.GL_DEPTH_ATTACHMENT);
         this.mask.attachments(2);
         OffscreenTextures.check();
