@@ -129,6 +129,25 @@ public final class PanelPlacement
         return this.before;
     }
 
+    @Override
+    public boolean equals(Object object)
+    {
+        if (!(object instanceof PanelPlacement))
+        {
+            return false;
+        }
+
+        PanelPlacement other = (PanelPlacement) object;
+
+        return this.edge == other.edge && this.ratio == other.ratio && this.before == other.before && this.anchorIds.equals(other.anchorIds);
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return this.anchorIds.hashCode() * 31 + this.edge;
+    }
+
     public MapType toData()
     {
         MapType map = new MapType();

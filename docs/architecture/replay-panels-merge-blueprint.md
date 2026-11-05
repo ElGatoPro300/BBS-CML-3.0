@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, M2–M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, M3–M5 not started. **Until M3 lands, turning the setting on hides Properties** (no merged panel exists yet to host it). Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -77,13 +77,15 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Model: mid-tier, careful. Add a small `tools/checks/...Check.java` style self-check (like `SelectionCatalogCheck`) since there is no test suite: round-trip placement for default layout, stack, missing anchor.
 - Done when: pure checks pass; no client files changed.
 
-### M2 — Normalization honors `merged` · 🔴
+### M2 — Normalization honors `merged` · 🔴 ✅
 
 - `FilmDockRequiredPanels.ensure(root, hidden, merged)`: when merged, **remove** `replayProps` from the tree and never re-add it; when not merged, behave exactly as today.
 - `FilmLayoutController`: pass the setting into every `ensure()` call (`ensurePanels`, `setVisible`, `applyPreset`, `reset`) and into layout-undo restore. `fillPanelsMenu` must skip `replayProps` while merged.
 - `UIFilmPanel.getDockPanels()` (or the map it exposes) must not expose `replayProps` while merged (see M3 for the element itself).
 - **Reasoning:** this is the single choke point for every layout source (stored tree, preset, undo snapshot, reset, drag/drop result). If any source bypasses `ensure()`, a stale `replayProps` leaf reappears and the dock draws an empty cell. Grep every call site of `setFilmLayoutRoot`, `ensureRequiredPanels` and `DockLayoutSnapshot` consumers before editing.
 - **Hard parts:** presets saved in the other mode (contain / lack `replayProps`); layout-undo across a mode change; `reset()` must still produce the default layout (which includes `replayProps`) in separate mode and its merged equivalent otherwise.
+- **Landed as:** every layout source already ends in `FilmDockLayout.setup()` → `host.ensureRequiredPanels()`, so `ensure()` is the single choke point (stored tree, preset, layout undo, reset, panel menu all verified by reading the call sites). `FilmDockRequiredPanels.ensure(root, hidden, merged, replayPropsPlacement)` (class and method now `public` so the pure check can reach them): while merged it strips `replayProps` (a lone-`replayProps` layout becomes `replaysList`) and never re-adds it; otherwise it behaves as before, except that a remembered placement is used to put `replayProps` back (`PanelPlacement.apply`, falling back below the list). `FilmLayoutController.ensure()` wraps it: it records the placement from the tree **before** stripping (only when it changed, to avoid writing on every setup) and forgets it once `replayProps` is back in the tree. `fillPanelsMenu` and the preset "all hidden" guard use `availablePanelIds()`, which omits `replayProps` while merged. `getDockPanels()` still returns the element (M3 owns its lifecycle).
+- Check: `tools/checks/FilmMergedLayoutCheck.java` (classpath: `build/classes/java/main` and `build/classes/java/client`).
 - Model: strongest available. Many call sites, easy to miss one.
 - Done when: switching the flag in code (temporary) and loading a layout either way never leaves a hole or a ghost tab.
 

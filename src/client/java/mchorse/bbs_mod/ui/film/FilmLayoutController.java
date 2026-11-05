@@ -8,6 +8,7 @@ import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /** Film window commands and persistence; the shared dock owns all geometry. */
@@ -41,16 +43,66 @@ final class FilmLayoutController
         return !this.settings.isDockUnlocked(ValueEditorLayout.FILM);
     }
 
+    /** Whether Actors and Properties share one panel, so Properties is not a dock panel of its own. */
+    boolean isReplayPropertiesMerged()
+    {
+        return BBSSettings.editorMergeReplayProperties != null && BBSSettings.editorMergeReplayProperties.get();
+    }
+
     EditorLayoutNode ensurePanels(EditorLayoutNode root)
     {
-        return FilmDockRequiredPanels.ensure(root, this.settings.getHiddenPanels(ValueEditorLayout.FILM));
+        return this.ensure(root, this.settings.getHiddenPanels(ValueEditorLayout.FILM));
+    }
+
+    /**
+     * Single entry for completing a film layout, whatever produced it (stored tree, preset, layout
+     * undo, reset, panel menu). While merged, the spot Properties held is remembered before it is
+     * stripped; once it is a dock panel again that spot is used and forgotten.
+     */
+    private EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden)
+    {
+        boolean merged = this.isReplayPropertiesMerged();
+        PanelPlacement stored = this.settings.getPlacement(ValueEditorLayout.FILM, FilmDockRequiredPanels.REPLAY_PROPS);
+
+        if (merged && root != null && DockStackCollector.panelIds(root).contains(FilmDockRequiredPanels.REPLAY_PROPS))
+        {
+            PanelPlacement current = PanelPlacement.describe(root, FilmDockRequiredPanels.REPLAY_PROPS);
+
+            if (current != null && !current.equals(stored))
+            {
+                stored = current;
+                this.settings.setPlacement(ValueEditorLayout.FILM, FilmDockRequiredPanels.REPLAY_PROPS, current);
+            }
+        }
+
+        EditorLayoutNode out = FilmDockRequiredPanels.ensure(root, hidden, merged, stored);
+
+        if (!merged && stored != null && DockStackCollector.panelIds(out).contains(FilmDockRequiredPanels.REPLAY_PROPS))
+        {
+            this.settings.setPlacement(ValueEditorLayout.FILM, FilmDockRequiredPanels.REPLAY_PROPS, null);
+        }
+
+        return out;
+    }
+
+    /** Panels the film dock can show: everything mounted, minus Properties while it lives inside Actors. */
+    private Set<String> availablePanelIds()
+    {
+        Set<String> ids = new LinkedHashSet<>(this.panel.getDockPanels().keySet());
+
+        if (this.isReplayPropertiesMerged())
+        {
+            ids.remove(FilmDockRequiredPanels.REPLAY_PROPS);
+        }
+
+        return ids;
     }
 
     void fillPanelsMenu(ContextMenuManager menu)
     {
         Set<String> present = DockStackCollector.panelIds(this.settings.getFilmLayoutRoot());
 
-        for (String id : this.panel.getDockPanels().keySet())
+        for (String id : this.availablePanelIds())
         {
             boolean visible = present.contains(id);
 
@@ -100,7 +152,7 @@ final class FilmLayoutController
         }
 
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
-        this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        this.settings.setFilmLayoutRoot(this.ensure(root, hidden));
         this.refresh();
 
         if (visible)
@@ -173,14 +225,14 @@ final class FilmLayoutController
             }
         }
 
-        if (hidden.containsAll(this.panel.getDockPanels().keySet()))
+        if (hidden.containsAll(this.availablePanelIds()))
         {
             hidden.remove("preview");
         }
 
         this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
-        this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        this.settings.setFilmLayoutRoot(this.ensure(root, hidden));
         Film film = this.panel.getData();
         if (film != null && data.has("resolution", BaseType.TYPE_MAP))
         {
