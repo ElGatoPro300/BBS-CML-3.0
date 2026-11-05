@@ -93,12 +93,13 @@ public class UIModifierLimbSelector extends UIElement
     }
 
     /**
-     * Whether the list holds bones. Without them (the list only has the base transform of each form) there are no hidden bones
-     * to show and no geometry to pick, so the eye and the two geometry icons go away.
+     * Whether the list holds bones. Without them (the list only has the base transform of each form) there is no geometry
+     * to pick, so the two geometry icons go away. The eye only stays for a form that hides some of its bones (a model form
+     * with disabled bones): a mob form or a model without hidden bones has nothing for it to show.
      */
-    public void setBonesListed(boolean listed)
+    public void setBonesListed(boolean listed, boolean hidesBones)
     {
-        this.hidden.setVisible(listed);
+        this.hidden.setVisible(listed && hidesBones);
 
         for (UIIcon button : this.geometryButtons)
         {

@@ -1713,9 +1713,11 @@ public abstract class UIModifierPanel extends UIElement
                 : this.modifier.targetFilter.targets.get();
 
             this.limbSelector.tree.setForm(this.form, this.limbNodePrefix);
-            this.limbSelector.setBonesListed(this.listsBones());
-
             UIFormTreeSelector.Node node = this.limbSelector.tree.getSelected();
+            ModelInstance shownModel = node == null ? null : ModifierLimbTreeFiller.modelOf(node.form());
+            boolean hidesBones = shownModel != null && !shownModel.getEffectiveDisabledBones().isEmpty();
+
+            this.limbSelector.setBonesListed(this.listsBones(), hidesBones);
 
             this.limbNodePrefix = node == null ? "" : node.prefix();
 
