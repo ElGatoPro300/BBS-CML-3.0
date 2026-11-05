@@ -103,12 +103,14 @@ final class OutlineView implements AutoCloseable
             RenderSystem.disableCull();
             RenderSystem.colorMask(true, true, true, true);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
+            OutlineProfiler.time(OutlineProfiler.Phase.TILES, this::buildTiles);
             this.targets.horizontal.apply();
 
             ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
             RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
+            RenderSystem.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
             horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
             OutlineProfiler.time(OutlineProfiler.Phase.HORIZONTAL, () -> FullscreenPass.draw(horizontal));
@@ -124,12 +126,32 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(2, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(3, this.targets.sceneDepth.id);
             RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
+            RenderSystem.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
             composite.getUniform("Seconds").set(seconds);
             OutlineProfiler.time(OutlineProfiler.Phase.COMPOSITE, () -> FullscreenPass.draw(composite));
         }
     }
 
+
+    /**
+     * Maps where the mask holds something: one pixel per tile, then dilated by a tile so that one fetch tells whether an
+     * outline (whose radius never exceeds a tile) can reach a pixel. The passes that follow skip every other pixel.
+     */
+    private void buildTiles()
+    {
+        ShaderProgram tiles = BBSShaders.getOutlineTiles();
+
+        this.targets.tiles.apply();
+        RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
+        tiles.getUniform("Pass").set(0);
+        FullscreenPass.draw(tiles);
+
+        this.targets.tilesNear.apply();
+        RenderSystem.setShaderTexture(0, this.targets.tiles.getMainTexture().id);
+        tiles.getUniform("Pass").set(1);
+        FullscreenPass.draw(tiles);
+    }
 
     @Override
     public void close()

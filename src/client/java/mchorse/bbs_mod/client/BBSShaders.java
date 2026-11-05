@@ -38,6 +38,7 @@ public class BBSShaders
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
     private static ShaderProgram outlineMask;
+    private static ShaderProgram outlineTiles;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
@@ -78,6 +79,7 @@ public class BBSShaders
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
         if (outlineMask != null) outlineMask.close();
+        if (outlineTiles != null) outlineTiles.close();
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
@@ -109,6 +111,7 @@ public class BBSShaders
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
             outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            outlineTiles = new ShaderProgram(factory, "outline_tiles", VertexFormats.POSITION_TEXTURE);
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -201,6 +204,11 @@ public class BBSShaders
     public static ShaderProgram getOutlineMask()
     {
         return outlineMask;
+    }
+
+    public static ShaderProgram getOutlineTiles()
+    {
+        return outlineTiles;
     }
 
     public static ShaderProgram getOutlineHorizontal()

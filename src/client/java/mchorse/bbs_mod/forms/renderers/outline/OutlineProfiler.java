@@ -20,7 +20,7 @@ final class OutlineProfiler
 {
     enum Phase
     {
-        CLEAR, MASK, DEPTH_COPY, HORIZONTAL, COMPOSITE
+        CLEAR, MASK, DEPTH_COPY, TILES, HORIZONTAL, COMPOSITE
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("BBS Outline");

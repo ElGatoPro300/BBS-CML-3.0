@@ -7,6 +7,7 @@ uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
+uniform sampler2D Sampler5;
 uniform int Radius;
 uniform float Seconds;
 in vec2 uv;
@@ -45,6 +46,10 @@ void main()
 {
     ivec2 size = textureSize(Sampler1, 0);
     ivec2 pixel = ivec2(uv * vec2(size));
+
+    /* Far from every root, nothing to draw: skip the searches below */
+    if (!outlineTileActive(Sampler5, pixel)) discard;
+
     float selfId = texelFetch(Sampler1, pixel, 0).x;
     bool nearSilhouette = false;
 

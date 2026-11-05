@@ -5,6 +5,7 @@
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
+uniform sampler2D Sampler3;
 uniform int Radius;
 uniform int SceneSampleRadius;
 in vec2 uv;
@@ -36,6 +37,15 @@ void main()
 {
     ivec2 size = textureSize(Sampler0, 0);
     ivec2 pixel = ivec2(uv * vec2(size));
+
+    /* Far from every root: the result is empty, and the target is not cleared between frames */
+    if (!outlineTileActive(Sampler3, pixel))
+    {
+        fragColor = vec4(0.0);
+
+        return;
+    }
+
     float occupied = 0.0;
     float different = 0.0;
     float selfId = texelFetch(Sampler0, pixel, 0).x;

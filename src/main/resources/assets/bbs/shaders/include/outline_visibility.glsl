@@ -1,3 +1,6 @@
+/* Side in pixels of a tile of the occupancy map; the same value as OutlineTargets.TILE. */
+const int OUTLINE_TILE = 16;
+
 bool outlineInside(ivec2 pixel, ivec2 size)
 {
     return all(greaterThanEqual(pixel, ivec2(0))) && all(lessThan(pixel, size));
@@ -36,4 +39,10 @@ float outlineSceneDepth(sampler2D scene, ivec2 pixel, ivec2 size, int sampleRadi
 bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
 {
     return modelDepth <= sceneDepthAtPixel + OUTLINE_DEPTH_EPSILON;
+}
+
+/* Whether an outline can touch this pixel: its tile of the dilated occupancy map is set. Pixels outside have nothing to do. */
+bool outlineTileActive(sampler2D tiles, ivec2 pixel)
+{
+    return texelFetch(tiles, pixel / OUTLINE_TILE, 0).x > 0.5;
 }
