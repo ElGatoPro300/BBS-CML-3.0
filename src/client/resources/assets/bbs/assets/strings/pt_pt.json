@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Por quantos ticks as teclas movem o cursor da timeline (teclas de seta, cima e baixo)",
     "bbs.config.editor.loop": "Reprodução em loop",
     "bbs.config.editor.loop-comment": "Reproduz em loop o clipe ou região em loop atualmente selecionados (você pode usar as teclas [ e ] para selecionar a região, ou Alt + click em arrastar na timeline)",
+    "bbs.config.editor.merge_replay_properties": "Unir atores e propriedades",
+    "bbs.config.editor.merge_replay_properties-comment": "Apresenta os atores e as propriedades num único painel, com a lista no topo. Desative para os manter em painéis separados.",
     "bbs.config.editor.minutes_backup": "Backup por Minutos",
     "bbs.config.editor.minutes_backup-comment": "Os dados serão salvos a cada 10 minutos em vez de cada hora",
     "bbs.config.editor.orbit_movement_requires_flight": "Movimento em câmera orbital apenas em voo",

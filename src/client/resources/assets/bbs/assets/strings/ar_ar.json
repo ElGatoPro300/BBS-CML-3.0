@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "ﻋﺪﺩ ﺍﻟﻘﺮﺍﺩﺍﺕ ﺍﻟﺘﻲ ﺗﻘﻔﺰ ﻓﻴﻬﺎ ﻣﻔﺎﺗﻴﺢ ﺍﻟﺘﺤﻜﻢ ﻣﺆﺷﺮ ﺍﻟﺠﺪﻭﻝ ﺍﻟﺰﻣﻨﻲ (ﻷﻋﻠﻰ ﻭﻷﺳﻔﻞ ﺃﺳﻬﻢ ﺍﻟﻤﻔﺎﺗﻴﺢ)",
     "bbs.config.editor.loop": "تغيير الحلقة",
     "bbs.config.editor.loop-comment": "ﺗﺸﻐﻴﻞ ﺍﻟﺤﻠﻘﺎﺕ ﻣﻦ ﺍﻟﻤﻘﻄﻊ ﺃﻭ ﻣﻨﻄﻘﺔ ﺍﻟﺤﻠﻘﺎﺕ ﺍﻟﻤﺤﺪﺩﺓ ﺣﺎﻟﻴﺎ (ﻳﻤﻜﻨﻚ ﺍﺳﺘﺨﺪﺍﻡ ﻣﻔﺎﺗﻴﺢ [ ﻭ ] ﻟﺘﺤﺪﻳﺪ ﺍﻟﻤﻨﻄﻘﺔ، ﺃﻭ ALT + ﺍﻟﻨﻘﺮ ﻭﺍﻟﺴﺤﺐ ﻋﻠﻰ ﺍﻟﺠﺪﻭﻝ ﺍﻟﺰﻣﻨﻲ)",
+    "bbs.config.editor.merge_replay_properties": "دمج الممثلين والخصائص",
+    "bbs.config.editor.merge_replay_properties-comment": "يعرض الممثلين والخصائص في لوحة واحدة، مع قائمة الممثلين في الأعلى. عطّله لإبقائهما في لوحتين منفصلتين.",
     "bbs.config.editor.minutes_backup": "نسخ احتياطي كل 10 دقائق",
     "bbs.config.editor.minutes_backup-comment": "حفظ البيانات تلقائياً كل 10 دقائق بدلاً من كل ساعة.",
     "bbs.config.editor.orbit_movement_requires_flight": "حركة الكاميرا المدارية تتطلب الطيران",

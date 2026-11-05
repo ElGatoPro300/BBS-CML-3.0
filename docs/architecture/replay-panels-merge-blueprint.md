@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** **Blueprint, signed off in conversation, nothing implemented.** Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, M1–M5 not started. Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -54,7 +54,7 @@ The film editor docks **Actors** (`replaysList`) and **Properties** (`replayProp
 
 Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested model power:** the lightest model that can do it safely.
 
-### M0 — Setting and localization · 🟢
+### M0 — Setting and localization · 🟢 ✅
 
 - Add `editorMergeReplayProperties` (default `false`) under the editor category with key `merge_replay_properties`.
 - Add `bbs.config.editor.merge_replay_properties` and `...-comment` in **all 22** language files, reviewed in the target language (native script, terminology). No English copies.

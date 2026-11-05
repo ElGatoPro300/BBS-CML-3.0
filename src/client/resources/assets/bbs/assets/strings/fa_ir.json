@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "کلیدهای میانبر پرش (کلیدهای جهت بالا و پایین) نشانگری تایم‌لاین را چند تیک جابجا می‌کنند",
     "bbs.config.editor.loop": "پخش حلقه‌ای",
     "bbs.config.editor.loop-comment": "پخش کلیپ انتخاب شده فعلی یا منطقه حلقه‌ای را تکرار می‌کند (می‌توانید از کلیدهای [ و ] برای انتخاب منطقه، یا Alt + کلیک و کشیدن روی تایم‌لاین استفاده کنید)",
+    "bbs.config.editor.merge_replay_properties": "ادغام بازیگران و خواص",
+    "bbs.config.editor.merge_replay_properties-comment": "بازیگران و خواص را در یک پنل نمایش می‌دهد و فهرست در بالا قرار می‌گیرد. برای نگه داشتن آن‌ها به‌صورت پنل‌های جداگانه، آن را خاموش کنید.",
     "bbs.config.editor.minutes_backup": "پشتیبان‌گیری دقیقه‌ای",
     "bbs.config.editor.minutes_backup-comment": "داده‌ها هر 10 دقیقه به جای هر ساعت ذخیره می‌شوند",
     "bbs.config.editor.orbit_movement_requires_flight": "حرکت در دوربین مدار فقط در هنگام پرواز",

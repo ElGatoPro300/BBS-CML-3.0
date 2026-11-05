@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "בכמה תקתוקים מזיזים חיבורי מקשים קופצים את הסמן של ציר הזמן (חיבורי חצים למעלה ולמטה)",
     "bbs.config.editor.loop": "השמעת לולאה",
     "bbs.config.editor.loop-comment": "השמעת לולאות של קליפ או אזור לולאה שנבחר כעת (תוכל להשתמש במקשי [ ו ] כדי לבחור את האזור, או Alt + לחץ על גרירה על ציר הזמן)",
+    "bbs.config.editor.merge_replay_properties": "מיזוג שחקנים ונכסים",
+    "bbs.config.editor.merge_replay_properties-comment": "מציג את השחקנים ואת הנכסים בחלונית אחת, כשהרשימה בחלק העליון. יש לכבות כדי להשאיר אותם בחלוניות נפרדות.",
     "bbs.config.editor.minutes_backup": "דקות גיבוי",
     "bbs.config.editor.minutes_backup-comment": "הנתונים יישמרו כל 10 דקות במקום כל שעה",
     "bbs.config.editor.orbit_movement_requires_flight": "תנועה במסלול מצלמה רק בטיסה",

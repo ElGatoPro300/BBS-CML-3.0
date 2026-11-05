@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Par combien de tick les touches du clavier vont sauter dans la ligne du temps (touches du clavier flèche du haut et bas)",
     "bbs.config.editor.loop": "Répéter la lecture",
     "bbs.config.editor.loop-comment": "Répéter la lecture du clip sélectionné ou répéter une sélection (Vous pouvez utiliser les touches [ et ] pour créer une sélection, ou Alt + cliquer-glisser sur la ligne du temps)",
+    "bbs.config.editor.merge_replay_properties": "Fusionner acteurs et propriétés",
+    "bbs.config.editor.merge_replay_properties-comment": "Affiche les acteurs et les propriétés dans un seul panneau, avec la liste en haut. Désactivez cette option pour les garder dans des panneaux séparés.",
     "bbs.config.editor.minutes_backup": "Minutes de sauvegarde (backup)",
     "bbs.config.editor.minutes_backup-comment": "Les données seront enregistrées toutes les 10 minutes au lieu de chaque heure.",
     "bbs.config.editor.orbit_movement_requires_flight": "Déplacement caméra orbite uniquement en vol",

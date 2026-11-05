@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Số tick mà phím tắt nhảy sẽ di chuyển con trỏ timeline (phím mũi tên lên/xuống)",
     "bbs.config.editor.loop": "Phát lặp lại",
     "bbs.config.editor.loop-comment": "Phát lặp đi lặp lại clip hoặc đoạn đã chọn (dùng [ ] để chọn đoạn)",
+    "bbs.config.editor.merge_replay_properties": "Gộp diễn viên và thuộc tính",
+    "bbs.config.editor.merge_replay_properties-comment": "Hiển thị diễn viên và thuộc tính trong một bảng duy nhất, danh sách nằm ở trên. Tắt để giữ chúng thành các bảng riêng.",
     "bbs.config.editor.minutes_backup": "Sao lưu 10 phút",
     "bbs.config.editor.minutes_backup-comment": "Tự động lưu mỗi 10 phút thay vì mỗi giờ",
     "bbs.config.editor.orbit_movement_requires_flight": "Di chuyển quỹ đạo cần chế độ bay",

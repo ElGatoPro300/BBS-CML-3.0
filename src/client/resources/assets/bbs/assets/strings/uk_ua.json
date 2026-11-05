@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "На скільки тіків пересувається курсор на шкалі на таймлайні при натисканні клавіші (клавіші зі стрілками вгору та вниз)",
     "bbs.config.editor.loop": "Зациклити відтворення",
     "bbs.config.editor.loop-comment": "Зациклює відтворення обраного кліпа або область (використовуйте клавіші [ та ] щоб обрати область, або Alt + ЛКМ на таймлайні)",
+    "bbs.config.editor.merge_replay_properties": "Об’єднати акторів і властивості",
+    "bbs.config.editor.merge_replay_properties-comment": "Показує акторів і властивості в одній панелі, список розташований зверху. Вимкніть, щоб залишити їх окремими панелями.",
     "bbs.config.editor.minutes_backup": "10 хв. бекап",
     "bbs.config.editor.minutes_backup-comment": "Дані будуть зберігатись кожні 10 хвилин замість кожної години",
     "bbs.config.editor.orbit_movement_requires_flight": "Рух орбітальної камери вимагає польоту",

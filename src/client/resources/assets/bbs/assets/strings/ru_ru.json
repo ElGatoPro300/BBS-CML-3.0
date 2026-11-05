@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Через сколько тиков перешагнуть курсору в таймлайне (стрелочки вверх и вниз)",
     "bbs.config.editor.loop": "Зациклить проигрывание",
     "bbs.config.editor.loop-comment": "Зацикливает проигрывание выбранного клипа или область (используйте клавиши [ и ] чтобы выбрать область, или Alt + ЛКМ на таймлайне)",
+    "bbs.config.editor.merge_replay_properties": "Объединить актёров и свойства",
+    "bbs.config.editor.merge_replay_properties-comment": "Показывает актёров и свойства в одной панели, список расположен сверху. Отключите, чтобы оставить их в отдельных панелях.",
     "bbs.config.editor.minutes_backup": "Минутный бэкап",
     "bbs.config.editor.minutes_backup-comment": "Данные будут сохранены каждые 10 минут вместо почасово",
     "bbs.config.editor.orbit_movement_requires_flight": "Перемещение в орбитальной камере только в полёте",

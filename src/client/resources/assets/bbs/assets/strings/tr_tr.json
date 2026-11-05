@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Atlama tuşlarının, zaman çizelgesinin imlecini kaç tik hareket ettireceğini belirler (yukarı ve aşağı ok tuşları)",
     "bbs.config.editor.loop": "Döngüsel oynatma",
     "bbs.config.editor.loop-comment": "Seçili klibin veya döngü bölgesinin oynatılmasını döngüye alır (bölgeyi seçmek için [ ve ] tuşlarını kullanabilir veya zaman çizelgesinde Alt + tıkla + sürükleyebilirsiniz)",
+    "bbs.config.editor.merge_replay_properties": "Aktörleri ve özellikleri birleştir",
+    "bbs.config.editor.merge_replay_properties-comment": "Aktörleri ve özellikleri tek bir panelde gösterir, liste üstte yer alır. Ayrı paneller olarak tutmak için kapatın.",
     "bbs.config.editor.minutes_backup": "10 dakikada bir yedekleme",
     "bbs.config.editor.minutes_backup-comment": "Veriler her saat yerine 10 dakikada bir kaydedilir.",
     "bbs.config.editor.orbit_movement_requires_flight": "Yörünge hareketi uçuş modu gerektirir",

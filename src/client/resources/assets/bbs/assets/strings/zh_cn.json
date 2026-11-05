@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "跳跃按键移动时间轴光标的刻数（上、下箭头按键）",
     "bbs.config.editor.loop": "循环播放",
     "bbs.config.editor.loop-comment": "循环播放当前选择的剪辑或循环区域（您可以使用 [ 和 ] 键或通过 Alt + 鼠标左键拖动时间轴选择区域）",
+    "bbs.config.editor.merge_replay_properties": "合并演员与属性",
+    "bbs.config.editor.merge_replay_properties-comment": "将演员和属性显示在同一个面板中，列表位于上方。关闭后保持为独立面板。",
     "bbs.config.editor.minutes_backup": "以分钟备份",
     "bbs.config.editor.minutes_backup-comment": "数据将每 10 分钟保存一次，而非每小时保存一次",
     "bbs.config.editor.orbit_movement_requires_flight": "环绕相机仅在飞行中移动",

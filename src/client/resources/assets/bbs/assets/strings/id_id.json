@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "Berapa banyak tick yang menggerakkan kursor timeline dengan tombol pintas lompatan (tombol panah atas dan bawah)",
     "bbs.config.editor.loop": "Putar ulang",
     "bbs.config.editor.loop-comment": "Memutar ulang klip yang dipilih saat ini atau wilayah yang diulang (Anda dapat menggunakan tombol [ dan ] untuk memilih wilayah, atau Alt + klik seret pada timeline)",
+    "bbs.config.editor.merge_replay_properties": "Gabungkan aktor dan properti",
+    "bbs.config.editor.merge_replay_properties-comment": "Menampilkan aktor dan properti dalam satu panel, dengan daftar di bagian atas. Nonaktifkan untuk tetap memisahkannya menjadi panel terpisah.",
     "bbs.config.editor.minutes_backup": "Cadangan 10 menit",
     "bbs.config.editor.minutes_backup-comment": "Data akan disimpan setiap 10 menit alih-alih setiap jam",
     "bbs.config.editor.orbit_movement_requires_flight": "Pergerakan orbit membutuhkan mode terbang",

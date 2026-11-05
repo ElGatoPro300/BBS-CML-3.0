@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "점프 키 바인딩이 타임라인 커서를 이동시키는 틱 수 (위쪽 및 아래쪽 화살표 키 바인딩)",
     "bbs.config.editor.loop": "재생 반복",
     "bbs.config.editor.loop-comment": "현재 선택된 클립 또는 반복 영역의 재생을 반복합니다 (영역 선택에는 [ 및 ] 키를 사용하거나 타임라인에서 Alt + 클릭 드래그를 사용할 수 있습니다)",
+    "bbs.config.editor.merge_replay_properties": "액터와 속성 합치기",
+    "bbs.config.editor.merge_replay_properties-comment": "액터와 속성을 하나의 패널에 표시하며, 목록이 위쪽에 놓입니다. 끄면 별도의 패널로 유지됩니다.",
     "bbs.config.editor.minutes_backup": "10분 자동 백업",
     "bbs.config.editor.minutes_backup-comment": "데이터를 1시간 대신 10분마다 저장합니다.",
     "bbs.config.editor.orbit_movement_requires_flight": "궤도 이동 시 비행 모드 필요",

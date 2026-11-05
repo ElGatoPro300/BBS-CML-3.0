@@ -136,6 +136,8 @@
     "bbs.config.editor.jump-comment": "ปุ่มลัดสำหรับการกระโดดเลื่อนตัวชี้เวลาในไทม์ไลน์ (ปุ่มลูกศรขึ้นและลง) จะเลื่อนตัวชี้เวลาไปกี่ ticks",
     "bbs.config.editor.loop": "การเล่นซ้ำแบบวนซ้ำ",
     "bbs.config.editor.loop-comment": "การเล่นซ้ำแบบวนซ้ำของคลิปที่เลือกในปัจจุบันหรือพื้นที่การวนซ้ำ (คุณสามารถใช้ปุ่ม [ และ ] เพื่อเลือกพื้นที่ หรือใช้ Alt + คลิกแล้วลากบนไทม์ไลน์)",
+    "bbs.config.editor.merge_replay_properties": "รวมนักแสดงและคุณสมบัติ",
+    "bbs.config.editor.merge_replay_properties-comment": "แสดงนักแสดงและคุณสมบัติในแผงเดียว โดยมีรายการอยู่ด้านบน ปิดเพื่อแยกเป็นแผงต่างหาก",
     "bbs.config.editor.minutes_backup": "การสำรองข้อมูลเป็นรายนาที",
     "bbs.config.editor.minutes_backup-comment": "ข้อมูลจะถูกบันทึกทุกๆ 10 นาที แทนที่จะเป็นทุกชั่วโมง",
     "bbs.config.editor.orbit_movement_requires_flight": "การหมุนกล้องรอบจุดต้องใช้โหมดบิน",
