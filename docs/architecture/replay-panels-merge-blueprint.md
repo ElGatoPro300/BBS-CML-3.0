@@ -1,6 +1,6 @@
 # Merged Actors + Properties panel — blueprint
 
-> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, M3–M5 not started. **Until M3 lands, turning the setting on hides Properties** (no merged panel exists yet to host it). Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
+> **Status:** Blueprint signed off in conversation. **M0 ✅ (setting + 22 languages, inert; in-game check pending)**, **M1 ✅ (domain placement memory; pure check passes)**, **M2 ✅ (normalization honors merged mode; pure check passes)**, **M3 ✅ (merged panel mounts at startup; compiled, in-game check pending)**, M4–M5 not started. **Until M4 lands the setting only takes effect after restarting the game** (the panels are mounted once, in `FilmWorkspace.mount()`). Phases **M0–M5**. Implement **one phase per request**, stop, wait for commit / in-game verification, and mark ✅ here before the next one.
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [film-replays-alignment-plan.md](film-replays-alignment-plan.md).
 > Functional spec (2.2, **spec only, never copy**): `UIFilmPanel` (`separate_replay_properties_panel`, `migrateReplaysPropertiesPanel`, `syncReplaysPropertiesLayoutMode`) and `UIReplaysOverlayPanel.setPropertiesExternal` in [BBS-CML-EDITION](https://github.com/ElGatoPro300/BBS-CML-EDITION).
 
@@ -89,13 +89,15 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - Model: strongest available. Many call sites, easy to miss one.
 - Done when: switching the flag in code (temporary) and loading a layout either way never leaves a hole or a ghost tab.
 
-### M3 — Composite panel UI · 🔴
+### M3 — Composite panel UI · 🔴 ✅
 
 - New client class (e.g. `ui.film.replays.UIReplayPanelsMerged`) hosting `replaysList` (top), a divider and `replayProperties` (bottom). Divider ratio persisted via `setSplitSize` (D-M3); clamp so neither section collapses below a minimum height.
 - `FilmWorkspace.mount()` / the merge toggle re-parent the two elements: always `removeFromParent()` before `add()` (2.2 lesson). Exactly one parent at any time.
 - Remove `replayProps` from `panelById` while merged and re-insert it when unmerged, so `FilmTabVisibilityCoordinator` (which overwrites visibility of everything in `panelById`) and `FilmWorkspace.childrenMouseClicked` never treat the embedded element as an independent panel. The composite (still registered as `replaysList`) is the thing the dock shows/hides.
 - Preserve `refreshEditPanelOffset()` behavior of both children.
 - **Hard parts:** input routing (clicks must reach the property widgets, not the list), focus (`editorModes.focusPanel("replaysList")`), tooltips/dropdown overlays opened from properties while the divider is dragged, and resize order (resize the composite, then children).
+- **Landed as:** `ui.film.replays.UIReplayPanelsMerged` hosts the existing `replaysList` (top), a `UIDraggable` divider and `replayProperties` (bottom). Section sizes come from the persisted ratio (`ValueEditorLayout.setSplitSize("film.replays.merged")`, default 0.55, saved when the drag ends) and are clamped to 80 px per section in `afterResizeApplied()`, once the real height is known. `release()` detaches both and clears their flex. `FilmWorkspace.mergeReplayPanels()` / `splitReplayPanels()` do the re-parenting (always `removeFromParent()` first) and rebuild `panelById` keeping the order of the other entries: merged registers the composite under `replaysList` and drops `replayProps`; split restores both. `mount()` merges when `FilmLayoutController.isReplayPropertiesMerged()` (now static) is true. The dock, `FilmTabVisibilityCoordinator` and click focus only see the composite, so the embedded Properties is never hidden or focused as a panel of its own.
+- Not done here (M4): flipping the setting live; until then it needs a game restart.
 - Model: strongest; UI geometry + element lifecycle.
 - Done when: forced-merged build shows list over properties, divider drags and persists, no input leakage.
 

@@ -44,7 +44,7 @@ final class FilmLayoutController
     }
 
     /** Whether Actors and Properties share one panel, so Properties is not a dock panel of its own. */
-    boolean isReplayPropertiesMerged()
+    static boolean isReplayPropertiesMerged()
     {
         return BBSSettings.editorMergeReplayProperties != null && BBSSettings.editorMergeReplayProperties.get();
     }
@@ -61,7 +61,7 @@ final class FilmLayoutController
      */
     private EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden)
     {
-        boolean merged = this.isReplayPropertiesMerged();
+        boolean merged = FilmLayoutController.isReplayPropertiesMerged();
         PanelPlacement stored = this.settings.getPlacement(ValueEditorLayout.FILM, FilmDockRequiredPanels.REPLAY_PROPS);
 
         if (merged && root != null && DockStackCollector.panelIds(root).contains(FilmDockRequiredPanels.REPLAY_PROPS))
@@ -90,7 +90,7 @@ final class FilmLayoutController
     {
         Set<String> ids = new LinkedHashSet<>(this.panel.getDockPanels().keySet());
 
-        if (this.isReplayPropertiesMerged())
+        if (FilmLayoutController.isReplayPropertiesMerged())
         {
             ids.remove(FilmDockRequiredPanels.REPLAY_PROPS);
         }
