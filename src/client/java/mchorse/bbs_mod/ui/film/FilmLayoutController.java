@@ -75,7 +75,7 @@ final class FilmLayoutController
             }
         }
 
-        EditorLayoutNode out = FilmDockRequiredPanels.ensure(root, hidden, merged, stored);
+        EditorLayoutNode out = FilmDockRequiredPanels.ensureForMode(root, hidden, merged, stored);
 
         if (!merged && stored != null && DockStackCollector.panelIds(out).contains(FilmDockRequiredPanels.REPLAY_PROPS))
         {

@@ -47,24 +47,15 @@ public final class FilmDockRequiredPanels
     /**
      * Completes {@code root} with every panel the film dock mounts.
      *
-     * @param merged Actors and Properties share one panel: {@code replayProps} is not a dock panel
-     *               and is taken out of the tree, whatever the stored layout says.
-     * @param replayPropsPlacement where {@code replayProps} sat before it was merged, used to put it
-     *               back when it is a dock panel again; {@code null} keeps the default spot.
+     * <p>Keep this name and signature, and keep it the only method called {@code ensure}: addons
+     * hook it with a Mixin injection, so changing it (or adding an overload) breaks them at class
+     * load. Anything that needs more input goes through {@link #ensureForMode}, which runs this pass.
      */
-    public static EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden, boolean merged, PanelPlacement replayPropsPlacement)
+    static EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden)
     {
         EditorLayoutNode out = root == null ? EditorLayoutNode.defaultFilmLayout() : root;
 
         out = migrateLegacyIds(out);
-
-        if (merged)
-        {
-            EditorLayoutNode stripped = EditorLayoutNode.copyWithRemovedPanel(out, REPLAY_PROPS);
-
-            /* Properties was the only panel: the merged one takes its place */
-            out = stripped == null ? new EditorLayoutNode.PanelNode(REPLAYS_LIST) : stripped;
-        }
 
         for (String id : hidden)
         {
@@ -77,26 +68,49 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, "preview", "main", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "editArea", "main", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "replaysList", "editArea", EditorLayoutNode.EDGE_BOTTOM);
-
-        if (!merged)
-        {
-            out = addReplayProps(out, hidden, replayPropsPlacement);
-        }
-
+        out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
 
         return out;
     }
 
-    private static EditorLayoutNode addReplayProps(EditorLayoutNode root, Set<String> hidden, PanelPlacement placement)
+    /**
+     * Same completion, aware of the merged Actors + Properties mode.
+     *
+     * @param merged Actors and Properties share one panel: {@code replayProps} is not a dock panel
+     *               and is taken out of the tree, whatever the stored layout says.
+     * @param replayPropsPlacement where {@code replayProps} sat before it was merged, used to put it
+     *               back when it is a dock panel again; {@code null} keeps the default spot.
+     */
+    public static EditorLayoutNode ensureForMode(EditorLayoutNode root, Set<String> hidden, boolean merged, PanelPlacement replayPropsPlacement)
     {
-        if (placement == null || hidden.contains(REPLAY_PROPS) || DockStackCollector.panelIds(root).contains(REPLAY_PROPS))
+        boolean present = root != null && DockStackCollector.panelIds(root).contains(REPLAY_PROPS);
+        boolean restore = !merged && replayPropsPlacement != null && !present && !hidden.contains(REPLAY_PROPS);
+
+        if (!merged && !restore)
         {
-            return add(root, hidden, REPLAY_PROPS, REPLAYS_LIST, EditorLayoutNode.EDGE_TOP);
+            return ensure(root, hidden);
         }
 
-        return PanelPlacement.apply(root, REPLAY_PROPS, placement, REPLAYS_LIST);
+        EditorLayoutNode start = root;
+
+        if (merged && root != null)
+        {
+            EditorLayoutNode stripped = EditorLayoutNode.copyWithRemovedPanel(root, REPLAY_PROPS);
+
+            /* Properties was the only panel: the merged one takes its place */
+            start = stripped == null ? new EditorLayoutNode.PanelNode(REPLAYS_LIST) : stripped;
+        }
+
+        /* The two-argument pass completes the layout; Properties is held out of it and handled here */
+        Set<String> held = new HashSet<>(hidden);
+
+        held.add(REPLAY_PROPS);
+
+        EditorLayoutNode out = ensure(start, held);
+
+        return restore ? PanelPlacement.apply(out, REPLAY_PROPS, replayPropsPlacement, REPLAYS_LIST) : out;
     }
 
     private static EditorLayoutNode migrateLegacyIds(EditorLayoutNode root)
