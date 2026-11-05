@@ -27,6 +27,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     private final Supplier<ModifierTrackListModel> model;
     private final Runnable onReorderCommitted;
+    private Runnable onToggleCommitted;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
@@ -173,12 +174,20 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             }
         });
 
-        if (this.onReorderCommitted != null)
+        Runnable committed = this.onToggleCommitted != null ? this.onToggleCommitted : this.onReorderCommitted;
+
+        if (committed != null)
         {
-            this.onReorderCommitted.run();
+            committed.run();
         }
 
         return true;
+    }
+
+    /** What runs after the eye or the lock of a track changed; it defaults to the callback of the reorder. */
+    public void setOnToggleCommitted(Runnable onToggleCommitted)
+    {
+        this.onToggleCommitted = onToggleCommitted;
     }
 
     private Modifier modifierOf(UIKeyframeElement element)

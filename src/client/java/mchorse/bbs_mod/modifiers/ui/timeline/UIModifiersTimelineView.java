@@ -134,6 +134,7 @@ public class UIModifiersTimelineView extends UIElement
      */
     private double stickyAnimatableTick = Double.NaN;
     private String stickyAnimatableInstanceId = "";
+    private boolean skipStickyReselect;
     /**
      * Session-only: sheet+tick preferred across modifier-group fold. Child sheets
      * are not interactive while collapsed, so collapse falls back to the package
@@ -150,6 +151,11 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange
         );
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
+        this.headerChrome.setOnToggleCommitted(() ->
+        {
+            this.resyncKeepingSelection();
+            this.host.onModified();
+        });
 
         this.tracks = new UIModifierList((selected) ->
         {
@@ -305,6 +311,24 @@ public class UIModifiersTimelineView extends UIElement
         }
     }
 
+    /**
+     * Rebuilds the sheets after a toggle of a track header (the eye of a pose track, the eye or the lock of a modifier). The
+     * toggle selects nothing: the keyframe the panel remembers from before is not picked again when none is selected now.
+     */
+    private void resyncKeepingSelection()
+    {
+        this.skipStickyReselect = true;
+
+        try
+        {
+            this.forceResync();
+        }
+        finally
+        {
+            this.skipStickyReselect = false;
+        }
+    }
+
     public void forceResync()
     {
         this.forceSheetRebuild = true;
@@ -347,7 +371,8 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         /* Package-parent inspector has editor == null; sticky survives wipe. */
-        boolean panelOpen = this.boundTimelineInspector != null
+        boolean panelOpen = !this.skipStickyReselect
+            && this.boundTimelineInspector != null
             && this.boundTimelineInspector.hasParent();
 
         if (panelOpen
@@ -877,7 +902,7 @@ public class UIModifiersTimelineView extends UIElement
             (sheet) ->
             {
                 ModifierPoseTrackSheets.toggleHidden(sheet.id);
-                this.forceResync();
+                this.resyncKeepingSelection();
             }
         );
     }
