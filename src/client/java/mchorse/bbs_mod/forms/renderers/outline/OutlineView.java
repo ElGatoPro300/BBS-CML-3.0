@@ -58,7 +58,7 @@ final class OutlineView implements AutoCloseable
 
                 if (!this.populated)
                 {
-                    this.targets.clear();
+                    OutlineProfiler.time(OutlineProfiler.Phase.CLEAR, this.targets::clear);
                     this.populated = true;
                 }
 
@@ -66,7 +66,7 @@ final class OutlineView implements AutoCloseable
                 state.prepareMask(this.targets.width, this.targets.height);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
-                geometry.run();
+                OutlineProfiler.time(OutlineProfiler.Phase.MASK, geometry);
             }
         });
     }
@@ -87,6 +87,7 @@ final class OutlineView implements AutoCloseable
         finally
         {
             this.reset();
+            OutlineProfiler.viewDone();
         }
     }
 
@@ -94,7 +95,7 @@ final class OutlineView implements AutoCloseable
     {
         try (RenderPassState state = new RenderPassState())
         {
-            this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
+            OutlineProfiler.time(OutlineProfiler.Phase.DEPTH_COPY, () -> this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]));
             RenderSystem.disableScissor();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -110,7 +111,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
             horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
-            FullscreenPass.draw(horizontal);
+            OutlineProfiler.time(OutlineProfiler.Phase.HORIZONTAL, () -> FullscreenPass.draw(horizontal));
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
@@ -125,7 +126,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
             composite.getUniform("Seconds").set(seconds);
-            FullscreenPass.draw(composite);
+            OutlineProfiler.time(OutlineProfiler.Phase.COMPOSITE, () -> FullscreenPass.draw(composite));
         }
     }
 
