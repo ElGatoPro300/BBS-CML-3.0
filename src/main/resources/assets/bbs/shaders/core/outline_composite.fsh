@@ -50,13 +50,18 @@ void main()
     ivec2 pixel = ivec2(uv * vec2(size));
 
     /* Far from every root, nothing to draw: skip the searches below */
-    if (!outlineTileActive(Sampler5, pixel)) discard;
+    float tile = outlineTile(Sampler5, pixel);
+
+    if (tile < 0.5) discard;
+
+    /* The reach of the widest style around this pixel, not of the widest one of the frame */
+    int radius = outlineTileRadius(tile, Radius);
 
     float selfId = texelFetch(Sampler1, pixel, 0).x;
     bool nearSilhouette = false;
 
     /* Cheap separable rejection keeps the exact circular search off empty screen regions. */
-    for (int y = -Radius; y <= Radius; y++)
+    for (int y = -radius; y <= radius; y++)
     {
         ivec2 samplePixel = pixel + ivec2(0, y);
 
@@ -81,9 +86,9 @@ void main()
     vec4 selectedColor = vec4(0.0);
     vec4 selectedStyle = vec4(0.0);
 
-    for (int y = -Radius; y <= Radius; y++)
+    for (int y = -radius; y <= radius; y++)
     {
-        for (int x = -Radius; x <= Radius; x++)
+        for (int x = -radius; x <= radius; x++)
         {
             ivec2 samplePixel = pixel + ivec2(x, y);
             vec4 candidate;
@@ -117,9 +122,9 @@ void main()
     }
     else
     {
-        for (int y = -Radius; y <= Radius; y++)
+        for (int y = -radius; y <= radius; y++)
         {
-            for (int x = -Radius; x <= Radius; x++)
+            for (int x = -radius; x <= radius; x++)
             {
                 vec4 candidate;
                 float depth;

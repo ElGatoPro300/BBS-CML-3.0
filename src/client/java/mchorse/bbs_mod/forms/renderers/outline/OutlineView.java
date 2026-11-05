@@ -135,8 +135,9 @@ final class OutlineView implements AutoCloseable
 
 
     /**
-     * Maps where the mask holds something: one pixel per tile, then dilated by a tile so that one fetch tells whether an
-     * outline (whose radius never exceeds a tile) can reach a pixel. The passes that follow skip every other pixel.
+     * Maps where the mask holds something and how wide its outlines are: one pixel per tile, then dilated by a tile so that
+     * one fetch tells whether an outline (whose radius never exceeds a tile) can reach a pixel, and how far. The passes that
+     * follow skip every other pixel and search no farther than that.
      */
     private void buildTiles()
     {

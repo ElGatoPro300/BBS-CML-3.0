@@ -49,10 +49,10 @@ final class OutlineTargets implements AutoCloseable
         int tilesHeight = (height + TILE - 1) / TILE;
 
         this.tiles = new Framebuffer().deleteTextures();
-        this.tiles.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        this.tiles.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
         OffscreenTextures.check();
         this.tilesNear = new Framebuffer().deleteTextures();
-        this.tilesNear.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        this.tilesNear.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
         OffscreenTextures.check();
     }
 

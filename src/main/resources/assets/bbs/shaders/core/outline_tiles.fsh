@@ -7,8 +7,9 @@ uniform int Pass;
 in vec2 uv;
 out vec4 fragColor;
 
-/* Pass 0: a tile is set when any pixel of the mask under it holds a root. Pass 1: a tile is set when it or a neighbor is,
-   so one fetch tells a pixel whether an outline can reach it (the radius never exceeds one tile). */
+/* Pass 0: a tile holds 1 plus the largest thickness of the roots in the mask under it (0 when it holds none). Pass 1: a tile
+   holds the largest value of itself and its neighbors, so one fetch tells a pixel whether an outline can reach it and how
+   far (the radius never exceeds one tile). */
 void main()
 {
     ivec2 tile = ivec2(gl_FragCoord.xy);
@@ -19,23 +20,27 @@ void main()
         ivec2 origin = tile * OUTLINE_TILE;
         ivec2 end = min(origin + OUTLINE_TILE, size);
 
+        float widest = 0.0;
+
         for (int y = origin.y; y < end.y; y++)
         {
             for (int x = origin.x; x < end.x; x++)
             {
-                if (texelFetch(Sampler0, ivec2(x, y), 0).x > 0.0)
-                {
-                    fragColor = vec4(1.0);
+                vec4 style = texelFetch(Sampler0, ivec2(x, y), 0);
 
-                    return;
+                if (style.x > 0.0)
+                {
+                    widest = max(widest, style.y + 1.0);
                 }
             }
         }
 
-        fragColor = vec4(0.0);
+        fragColor = vec4(widest);
 
         return;
     }
+
+    float widest = 0.0;
 
     for (int y = -1; y <= 1; y++)
     {
@@ -43,14 +48,12 @@ void main()
         {
             ivec2 neighbor = tile + ivec2(x, y);
 
-            if (outlineInside(neighbor, size) && texelFetch(Sampler0, neighbor, 0).x > 0.5)
+            if (outlineInside(neighbor, size))
             {
-                fragColor = vec4(1.0);
-
-                return;
+                widest = max(widest, texelFetch(Sampler0, neighbor, 0).x);
             }
         }
     }
 
-    fragColor = vec4(0.0);
+    fragColor = vec4(widest);
 }

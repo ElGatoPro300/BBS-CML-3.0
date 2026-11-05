@@ -39,18 +39,21 @@ void main()
     ivec2 pixel = ivec2(uv * vec2(size));
 
     /* Far from every root: the result is empty, and the target is not cleared between frames */
-    if (!outlineTileActive(Sampler3, pixel))
+    float tile = outlineTile(Sampler3, pixel);
+
+    if (tile < 0.5)
     {
         fragColor = vec4(0.0);
 
         return;
     }
 
+    int radius = outlineTileRadius(tile, Radius);
     float occupied = 0.0;
     float different = 0.0;
     float selfId = texelFetch(Sampler0, pixel, 0).x;
 
-    for (int x = -Radius; x <= Radius; x++)
+    for (int x = -radius; x <= radius; x++)
     {
         ivec2 samplePixel = pixel + ivec2(x, 0);
 
