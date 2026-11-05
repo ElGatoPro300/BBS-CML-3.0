@@ -30,7 +30,7 @@ public final class FilmMergedLayoutCheck
 
     private static EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden, boolean merged, PanelPlacement placement)
     {
-        return FilmDockRequiredPanels.ensure(root, hidden, merged, placement);
+        return FilmDockRequiredPanels.ensureForMode(root, hidden, merged, placement);
     }
 
     public static void main(String[] args)
