@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "แสดงเฉพาะกระดูกที่ทำเครื่องหมายไว้",
     "bbs.ui.pose.bones.mark_tooltip": "กด Shift ค้างไว้แล้วคลิกเครื่องหมายถูกเพื่อทำเครื่องหมายหรือยกเลิกเครื่องหมายของกระดูก",
     "bbs.ui.pose.context.apply": "ใช้กับวัตถุย่อยทั้งหมด",
+    "bbs.ui.pose.context.apply-tooltip": "วัตถุย่อยจะใช้พื้นผิวของกระดูกนี้ด้วย ปิดเพื่อให้ใช้พื้นผิวของตัวเอง",
     "bbs.ui.pose.context.copy": "คัดลอกท่าทาง",
     "bbs.ui.pose.context.fix": "แก้ไข",
     "bbs.ui.pose.context.fix-tooltip": "เมื่อเปิดใช้งานจะปิดใช้งานอิทธิพลของแอนิเมชั่นของโมเดล",

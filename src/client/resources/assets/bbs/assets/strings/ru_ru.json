@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Показывать только отмеченные кости",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + щелчок по галочке, чтобы отметить кость или снять отметку.",
     "bbs.ui.pose.context.apply": "Применить к дочерним элементам",
+    "bbs.ui.pose.context.apply-tooltip": "Дочерние элементы тоже используют текстуру этой кости. Отключите, чтобы они сохраняли собственную.",
     "bbs.ui.pose.context.copy": "Скопировать позу",
     "bbs.ui.pose.context.fix": "Зафиксировать",
     "bbs.ui.pose.context.fix-tooltip": "0 - без фиксации, 1 - с полной фиксацией",

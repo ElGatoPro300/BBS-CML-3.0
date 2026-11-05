@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Afficher uniquement les os marqués",
     "bbs.ui.pose.bones.mark_tooltip": "Maj + clic sur la coche pour marquer un os ou retirer sa marque.",
     "bbs.ui.pose.context.apply": "Appliquer aux enfants",
+    "bbs.ui.pose.context.apply-tooltip": "Les enfants utilisent aussi la texture de cet os. Désactivez cette option pour qu’ils gardent la leur.",
     "bbs.ui.pose.context.copy": "Copier la pose",
     "bbs.ui.pose.context.fix": "Fixer",
     "bbs.ui.pose.context.fix-tooltip": "Quand elle est activée, cela désactive l'influence de l'animation au modèle",

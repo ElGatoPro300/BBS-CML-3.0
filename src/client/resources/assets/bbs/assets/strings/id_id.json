@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Tampilkan hanya tulang bertanda",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + klik tanda centang untuk menandai tulang atau menghapus tandanya.",
     "bbs.ui.pose.context.apply": "Apply to children",
+    "bbs.ui.pose.context.apply-tooltip": "Tulang turunan juga memakai tekstur tulang ini. Nonaktifkan agar masing-masing tetap memakai tekstur sendiri.",
     "bbs.ui.pose.context.copy": "Salin pose",
     "bbs.ui.pose.context.fix": "Perbaiki",
     "bbs.ui.pose.context.fix-tooltip": "Jika diaktifkan, menonaktifkan pengaruh animasi model",

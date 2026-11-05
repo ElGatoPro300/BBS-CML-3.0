@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "صرف نشان زدہ ہڈیاں دکھائیں",
     "bbs.ui.pose.bones.mark_tooltip": "ہڈی کو نشان زد کرنے یا نشان ہٹانے کے لیے Shift دبا کر درست کے نشان پر کلک کریں۔",
     "bbs.ui.pose.context.apply": "بال بچوں پر لاگو کریں",
+    "bbs.ui.pose.context.apply-tooltip": "بچے بھی اس ہڈی کی ٹیکسچر استعمال کرتے ہیں۔ اپنی ٹیکسچر برقرار رکھنے کے لیے اسے بند کریں۔",
     "bbs.ui.pose.context.copy": "پوز نقل کریں",
     "bbs.ui.pose.context.fix": "درست کریں",
     "bbs.ui.pose.context.fix-tooltip": "فعال ہونے پر ماڈل کی اینیمیشن کا اثر ختم کر دیتا ہے",

@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Csak a megjelölt csontok megjelenítése",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + kattintás a pipára a csont megjelöléséhez vagy a jelölés eltávolításához.",
     "bbs.ui.pose.context.apply": "Alkalmazás az alárendelt elemekre",
+    "bbs.ui.pose.context.apply-tooltip": "Az alárendelt elemek is ennek a csontnak a textúráját használják. Kapcsolja ki, hogy megtarthassák a sajátjukat.",
     "bbs.ui.pose.context.copy": "Póz másolása",
     "bbs.ui.pose.context.fix": "Fix",
     "bbs.ui.pose.context.fix-tooltip": "Ha engedélyezve van, kikapcsolja a modell animációjának hatását.",

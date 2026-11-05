@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Показувати лише позначені кістки",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + клацання на галочці, щоб позначити кістку або зняти позначку.",
     "bbs.ui.pose.context.apply": "Застосувати до під-елементів",
+    "bbs.ui.pose.context.apply-tooltip": "Під-елементи також використовують текстуру цієї кістки. Вимкніть, щоб вони зберігали власну.",
     "bbs.ui.pose.context.copy": "Скопіювати позу",
     "bbs.ui.pose.context.fix": "Зафіксувати",
     "bbs.ui.pose.context.fix-tooltip": "Коли 1, то вимикає анімації моделі",

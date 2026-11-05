@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "הצגת עצמות מסומנות בלבד",
     "bbs.ui.pose.bones.mark_tooltip": "יש להחזיק Shift וללחוץ על סימן האישור כדי לסמן עצם או להסיר את הסימון.",
     "bbs.ui.pose.context.apply": "החל על ילדים",
+    "bbs.ui.pose.context.apply-tooltip": "הילדים משתמשים גם במרקם של עצם זו. יש לכבות כדי שישמרו על המרקם שלהם.",
     "bbs.ui.pose.context.copy": "העתק את הפוזה",
     "bbs.ui.pose.context.fix": "תקן",
     "bbs.ui.pose.context.fix-tooltip": "כאשר מופעל משבית את השפעת האנימציה של המודל",

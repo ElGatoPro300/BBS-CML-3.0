@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Yalnızca işaretli kemikleri göster",
     "bbs.ui.pose.bones.mark_tooltip": "Bir kemiği işaretlemek veya işaretini kaldırmak için Shift tuşuna basılı tutarak onay işaretine tıklayın.",
     "bbs.ui.pose.context.apply": "Alt eklemlere uygula",
+    "bbs.ui.pose.context.apply-tooltip": "Alt eklemler de bu kemiğin dokusunu kullanır. Kendi dokularını korumaları için kapatın.",
     "bbs.ui.pose.context.copy": "Pozu kopyala",
     "bbs.ui.pose.context.fix": "Sabitle",
     "bbs.ui.pose.context.fix-tooltip": "Etkinleştirildiğinde modelin animasyonunun etkisini devre dışı bırakır",

@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "僅顯示已標記的骨骼",
     "bbs.ui.pose.bones.mark_tooltip": "按住 Shift 並點擊勾選圖示以標記或取消標記骨骼。",
     "bbs.ui.pose.context.apply": "應用至子集",
+    "bbs.ui.pose.context.apply-tooltip": "子集也會使用此骨骼的紋理。關閉後它們將保留各自的紋理。",
     "bbs.ui.pose.context.copy": "拷貝姿勢",
     "bbs.ui.pose.context.fix": "固定",
     "bbs.ui.pose.context.fix-tooltip": "啟用後，禁用模型動畫的影響",

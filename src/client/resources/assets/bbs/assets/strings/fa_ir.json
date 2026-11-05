@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "فقط استخوان‌های علامت‌خورده را نشان بده",
     "bbs.ui.pose.bones.mark_tooltip": "برای علامت‌گذاری استخوان یا برداشتن علامت، Shift را نگه دارید و روی علامت تیک کلیک کنید.",
     "bbs.ui.pose.context.apply": "اعمال به فرزندان",
+    "bbs.ui.pose.context.apply-tooltip": "فرزندان نیز از پوسته‌ی این استخوان استفاده می‌کنند. برای حفظ پوسته‌ی خودشان آن را خاموش کنید.",
     "bbs.ui.pose.context.copy": "کپی حالت",
     "bbs.ui.pose.context.fix": "ثابت کردن",
     "bbs.ui.pose.context.fix-tooltip": "وقتی فعال باشد، تأثیر انیمیشن مدل را غیرفعال می‌کند",

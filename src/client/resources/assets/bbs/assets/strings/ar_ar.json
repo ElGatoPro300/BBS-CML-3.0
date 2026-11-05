@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "إظهار العظام المحددة بعلامة فقط",
     "bbs.ui.pose.bones.mark_tooltip": "اضغط على Shift وانقر على علامة الصح لإضافة علامة إلى العظم أو إزالتها.",
     "bbs.ui.pose.context.apply": "تطبيق على الأطفال",
+    "bbs.ui.pose.context.apply-tooltip": "يستخدم الأطفال نسيج هذا العظم أيضًا. عطّله ليحتفظ كلٌّ منهم بنسيجه الخاص.",
     "bbs.ui.pose.context.copy": "نسخ الوضع",
     "bbs.ui.pose.context.fix": "إصلاح",
     "bbs.ui.pose.context.fix-tooltip": "عند التمكين، يعطل تأثير رسم المتحرك للنموذج",

@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Pokaż tylko oznaczone kości",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + kliknięcie znacznika, aby oznaczyć kość lub usunąć oznaczenie.",
     "bbs.ui.pose.context.apply": "Zastosuj do potomka",
+    "bbs.ui.pose.context.apply-tooltip": "Potomne kości również używają tekstury tej kości. Wyłącz, aby zachowały własne.",
     "bbs.ui.pose.context.copy": "Kopiuj pozę",
     "bbs.ui.pose.context.fix": "Ustal",
     "bbs.ui.pose.context.fix-tooltip": "Gdy aktywne to wyłącza wpływ animacji modelu",

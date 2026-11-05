@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Yalnız işarələnmiş sümükləri göstər",
     "bbs.ui.pose.bones.mark_tooltip": "Sümüyü işarələmək və ya işarəni silmək üçün Shift düyməsini basıb təsdiq işarəsinə klikləyin.",
     "bbs.ui.pose.context.apply": "Alt oynaqlara tətbiq et",
+    "bbs.ui.pose.context.apply-tooltip": "Alt oynaqlar da bu oynağın teksturasını istifadə edir. Öz teksturalarını saxlamaları üçün söndürün.",
     "bbs.ui.pose.context.copy": "Pozanı kopyala",
     "bbs.ui.pose.context.fix": "Sabitlə",
     "bbs.ui.pose.context.fix-tooltip": "Aktiv edildikdə modelin animasiyasının təsirini deaktiv edir",

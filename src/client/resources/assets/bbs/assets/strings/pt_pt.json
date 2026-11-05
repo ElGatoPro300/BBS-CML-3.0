@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Mostrar apenas ossos marcados",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + clique na marca de seleção para marcar ou desmarcar um osso.",
     "bbs.ui.pose.context.apply": "Aplicar para os sucessores",
+    "bbs.ui.pose.context.apply-tooltip": "Os sucessores também usam a textura deste osso. Desative para que mantenham a sua.",
     "bbs.ui.pose.context.copy": "Copiar pose",
     "bbs.ui.pose.context.fix": "Fixar",
     "bbs.ui.pose.context.fix-tooltip": "Quando habilitado desabilita a influência da animação do modelo",

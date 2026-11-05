@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Mostrar solo huesos marcados",
     "bbs.ui.pose.bones.mark_tooltip": "Mayús + clic en la marca para marcar o desmarcar un hueso.",
     "bbs.ui.pose.context.apply": "Aplicar a los hijos",
+    "bbs.ui.pose.context.apply-tooltip": "Los hijos también usan la textura de este limb. Desactívalo para que cada uno conserve la suya.",
     "bbs.ui.pose.context.copy": "Copiar pose",
     "bbs.ui.pose.context.fix": "Fijación",
     "bbs.ui.pose.context.fix-tooltip": "Cuando está habilitado, deshabilita la influencia de la animación del modelo",

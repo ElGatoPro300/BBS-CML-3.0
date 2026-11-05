@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Chỉ hiển thị xương đã đánh dấu",
     "bbs.ui.pose.bones.mark_tooltip": "Giữ Shift và nhấp vào dấu tích để đánh dấu hoặc bỏ đánh dấu xương.",
     "bbs.ui.pose.context.apply": "Áp dụng cho children",
+    "bbs.ui.pose.context.apply-tooltip": "Các children cũng dùng texture của bone này. Tắt để chúng giữ texture riêng.",
     "bbs.ui.pose.context.copy": "Sao chép tư thế",
     "bbs.ui.pose.context.fix": "Sửa chữa",
     "bbs.ui.pose.context.fix-tooltip": "Khi được bật, sẽ vô hiệu hóa ảnh hưởng của hoạt ảnh mô hình",

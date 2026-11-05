@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Show only marked bones",
     "bbs.ui.pose.bones.mark_tooltip": "Shift + click the checkmark to mark or unmark a bone.",
     "bbs.ui.pose.context.apply": "Apply to children",
+    "bbs.ui.pose.context.apply-tooltip": "Child bones also use the texture of this bone. Turn off to let each keep its own.",
     "bbs.ui.pose.context.copy": "Copy pose",
     "bbs.ui.pose.context.fix": "Fix",
     "bbs.ui.pose.context.fix-tooltip": "When enabled disables the influence of the model's animation",

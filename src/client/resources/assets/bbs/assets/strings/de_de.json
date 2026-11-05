@@ -1864,6 +1864,7 @@
     "bbs.ui.pose.bones.filter_marked_tooltip": "Nur markierte Knochen anzeigen",
     "bbs.ui.pose.bones.mark_tooltip": "Umschalt + Klick auf das Häkchen, um einen Knochen zu markieren oder die Markierung zu entfernen.",
     "bbs.ui.pose.context.apply": "Auf Unter-Objekte anwenden",
+    "bbs.ui.pose.context.apply-tooltip": "Die Unter-Objekte verwenden ebenfalls die Textur dieses Knochens. Deaktivieren, damit sie ihre eigene behalten.",
     "bbs.ui.pose.context.copy": "Pose kopieren",
     "bbs.ui.pose.context.fix": "Fixierung",
     "bbs.ui.pose.context.fix-tooltip": "Gleitkomma Skala die Einfuss der Modell-Animation deaktiviert (0 voller Einfluss, 1 kein Einfluss bzw. voll fixiert)",
