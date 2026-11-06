@@ -659,7 +659,7 @@ public class BBSSettings {
 		irisImprovements = builder.getBoolean("enabled", true);
 		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
-		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", false);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 
 		builder.category("audio");
