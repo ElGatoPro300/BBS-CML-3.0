@@ -184,20 +184,62 @@ public class DockPanelDragController
 
         for (Map.Entry<String, UIElement> e : this.host.getDockPanels().entrySet())
         {
-            if (!e.getValue().isVisible() || e.getKey().equals(this.draggingPanelId))
+            if (!e.getValue().isVisible())
             {
                 continue;
             }
 
-            if (e.getValue().area.isInside(mouseX, mouseY))
+            String targetId = this.resolveDropTarget(e.getKey());
+
+            if (targetId != null && e.getValue().area.isInside(mouseX, mouseY))
             {
-                this.dropTargetPanelId = e.getKey();
-                this.dropTargetZone = this.computeDropZone(e.getValue().area, mouseX, mouseY);
+                int zone = this.computeDropZone(e.getValue().area, mouseX, mouseY);
+
+                /* Stacking a tab onto its own stack changes nothing */
+                if (zone == DROP_ZONE_CENTER && !targetId.equals(e.getKey()))
+                {
+                    continue;
+                }
+
+                this.dropTargetPanelId = targetId;
+                this.dropTargetZone = zone;
                 this.prepareDrop();
 
                 return;
             }
         }
+    }
+
+    /**
+     * The dragged panel itself cannot be a split anchor, since it is removed from the tree first.
+     * When it shares a stack with other tabs, one of them stands in so the stack can be split.
+     */
+    private String resolveDropTarget(String hoveredId)
+    {
+        if (!hoveredId.equals(this.draggingPanelId))
+        {
+            DockStackInfo own = this.layout.getDockStackByPanelId().get(this.draggingPanelId);
+            DockStackInfo hovered = this.layout.getDockStackByPanelId().get(hoveredId);
+
+            return own != null && own == hovered ? this.findStackMate(own) : hoveredId;
+        }
+
+        DockStackInfo stack = this.layout.getDockStackByPanelId().get(hoveredId);
+
+        return stack == null ? null : this.findStackMate(stack);
+    }
+
+    private String findStackMate(DockStackInfo stack)
+    {
+        for (String id : stack.panelIds)
+        {
+            if (!id.equals(this.draggingPanelId))
+            {
+                return id;
+            }
+        }
+
+        return null;
     }
 
     public void endPanelDrag()

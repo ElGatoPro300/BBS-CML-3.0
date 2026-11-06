@@ -11,6 +11,7 @@ public final class TimelineChrome
 {
     public static final int HEADER_HEIGHT = 20;
     public static final int FOOTER_HEIGHT = 16;
+    private static final int LABEL_GAP = 12;
 
     private TimelineChrome()
     {}
@@ -21,6 +22,29 @@ public final class TimelineChrome
         int footer = Math.min(FOOTER_HEIGHT, bounds.h - header);
 
         target.set(bounds.x, bounds.y + header, bounds.w, Math.max(0, bounds.h - header - footer));
+    }
+
+    /** Smallest 1/2/5 multiple of the tick interval whose spacing fits the widest visible label. */
+    private static int labelInterval(Batcher2D batcher, Scale scale, int interval, long end)
+    {
+        int needed = batcher.getFont().getWidth(TimeUtils.formatTime((int) end)) + LABEL_GAP;
+        double zoom = Math.abs(scale.getZoom());
+        long decade = 1L;
+        long factor = 1L;
+        int step = 0;
+
+        while (interval * factor * zoom < needed && interval * factor < Integer.MAX_VALUE / 10L)
+        {
+            step = (step + 1) % 3;
+            factor = decade * (step == 1 ? 2L : step == 2 ? 5L : 10L);
+
+            if (step == 0)
+            {
+                decade *= 10L;
+            }
+        }
+
+        return (int) (interval * factor);
     }
 
     public static void render(UIContext context, Area bounds, Area graph, Scale scale, int step)
@@ -39,7 +63,7 @@ public final class TimelineChrome
         int interval = Math.max(1, step);
         long start = Math.max(0L, (long) Math.floor(scale.getMinValue() / interval) * interval);
         long end = Math.min(Integer.MAX_VALUE, (long) Math.ceil(scale.getMaxValue()));
-        int lastLabelEnd = Integer.MIN_VALUE;
+        int labelInterval = labelInterval(batcher, scale, interval, end);
 
         for (long tick = start; tick <= end; tick += interval)
         {
@@ -48,10 +72,10 @@ public final class TimelineChrome
 
             batcher.box(x, top - 4, x + 1, top, Colors.setA(Colors.WHITE, 0.5F));
 
-            if (x + 4 >= lastLabelEnd)
+            /* Labels sit on a fixed grid so the same ticks stay labelled while panning */
+            if (tick % labelInterval == 0L)
             {
                 batcher.textShadow(label, x + 4, bounds.y + 5, Colors.WHITE);
-                lastLabelEnd = x + 4 + batcher.getFont().getWidth(label) + 8;
             }
         }
 

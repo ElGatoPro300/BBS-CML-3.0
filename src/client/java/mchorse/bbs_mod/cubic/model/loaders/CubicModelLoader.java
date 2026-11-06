@@ -153,13 +153,23 @@ public class CubicModelLoader implements IModelLoader
         return newModel;
     }
 
+    /**
+     * The optional animation controller named by the model config. A controller that cannot be used
+     * is reported and skipped: the model still loads, with its regular animations, instead of
+     * disappearing because of an extra file.
+     */
     private ControllerProfile loadController(AssetProvider provider, Link folder, MapType config)
     {
+        /* Most models ship without a config.json, which the manager passes as null */
+        if (config == null) return null;
+
         String path = config.getString("controller");
         if (path.isEmpty()) return null;
         if (path.contains("..") || path.contains(":") || path.startsWith("/") || path.startsWith("\\"))
         {
-            throw new IllegalArgumentException("Controller path must be relative to its model");
+            System.err.println("Model \"" + folder + "\" ignores its animation controller \"" + path + "\": the path must be relative to the model");
+
+            return null;
         }
         try (InputStream stream = provider.getAsset(folder.combine(path)))
         {
@@ -167,7 +177,9 @@ public class CubicModelLoader implements IModelLoader
         }
         catch (Exception error)
         {
-            throw new IllegalArgumentException("Failed to load animation controller: " + path, error);
+            System.err.println("Model \"" + folder + "\" ignores its animation controller \"" + path + "\": " + error);
+
+            return null;
         }
     }
 

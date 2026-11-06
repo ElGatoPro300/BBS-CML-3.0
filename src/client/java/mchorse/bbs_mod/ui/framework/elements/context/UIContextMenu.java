@@ -34,6 +34,7 @@ public abstract class UIContextMenu extends UIElement
         this.removalQueued = false;
         this.setEnabled(true);
         super.onAdd(parent);
+        this.restartAppearance();
     }
 
     @Override

@@ -138,7 +138,7 @@ public class UIPoseEditor extends UIElement
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.texture, this.noShading, this.armorOpacity, this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
