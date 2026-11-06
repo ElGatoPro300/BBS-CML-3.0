@@ -29,6 +29,10 @@ public class UIColorAlphaModifierPanel extends UIColorModifierPanel<ColorAlphaMo
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_MULTIPLY);
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
 
+        /* A tip on every option */
+        this.alpha.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.alpha"));
+        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.mode"));
+
         this.mountLayout();
     }
 

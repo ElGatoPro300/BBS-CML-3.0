@@ -79,6 +79,14 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             }
         });
 
+        /* A tip on every option */
+        this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("color"));
+        this.thickness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("thickness"));
+        this.rainbow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("rainbow"));
+        this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("rainbow_speed"));
+        this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("rainbow_scale"));
+        this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("deterministic"));
+
         this.mountLayout();
     }
 

@@ -10,7 +10,6 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
@@ -38,7 +37,6 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad rainbowPhase;
     public final UIToggle deterministic;
     public final Map<OutlineFace, UIColor> faces = new EnumMap<>(OutlineFace.class);
-    public final UIButton facesFromMain;
     public final UITrackpad minBlock;
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
@@ -75,7 +73,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
 
         /* Keyed like the other rainbow values: held between keys */
-        this.rainbowGradient = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT, false, (b) ->
+        this.rainbowGradient = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT_LABEL, false, (b) ->
         {
             if (this.outline == null || this.suppressSync)
             {
@@ -120,23 +118,6 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.faces.put(face, picker);
         }
 
-        this.facesFromMain = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_FROM_MAIN, (b) ->
-        {
-            if (this.outline == null)
-            {
-                return;
-            }
-
-            int main = this.readMain();
-
-            for (OutlineFace face : OutlineFace.values())
-            {
-                this.writeFace(face, main);
-            }
-
-            this.fillTypeFields();
-        });
-
         /* The filters are stored values */
         this.minBlock = new UITrackpad((v) ->
         {
@@ -162,6 +143,24 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
                 this.outline.alphaMask.set(b.getValue());
             }
         });
+
+        /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
+        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
+        this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
+        this.width.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("width"));
+        this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_speed"));
+        this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_scale"));
+        this.rainbowGradient.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_gradient"));
+        this.rainbowPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_phase"));
+        this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("deterministic"));
+        this.minBlock.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("min_block"));
+        this.omitInner.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("omit_inner"));
+        this.alphaMask.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("alpha_mask"));
+
+        for (UIColor picker : this.faces.values())
+        {
+            picker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("face"));
+        }
 
         this.mountLayout();
     }
@@ -205,14 +204,13 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.deterministic
         ));
 
-        UIElement[] rows = new UIElement[OutlineFace.values().length + 1];
+        UIElement[] rows = new UIElement[OutlineFace.values().length];
 
         for (OutlineFace face : OutlineFace.values())
         {
             rows[face.ordinal()] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id), this.faces.get(face));
         }
 
-        rows[rows.length - 1] = this.facesFromMain;
 
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows

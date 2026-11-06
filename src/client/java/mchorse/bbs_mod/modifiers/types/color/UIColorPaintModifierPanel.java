@@ -24,6 +24,11 @@ public class UIColorPaintModifierPanel extends UIColorModifierPanel<ColorPaintMo
         this.intensity.limit(-1D, 1D);
         this.luminous = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_LUMINOUS, "luminous", (m, v) -> m.luminous.set(v));
 
+        /* A tip on every option */
+        this.paint.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.paint"));
+        this.intensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.paint_intensity"));
+        this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.luminous"));
+
         this.mountLayout();
     }
 

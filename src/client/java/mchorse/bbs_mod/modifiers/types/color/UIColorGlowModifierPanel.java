@@ -24,6 +24,11 @@ public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModi
         this.radius = this.floatTrackpad("radius", (m, v) -> m.radius.set(v));
         this.radius.limit(0D, 128D);
 
+        /* A tip on every option */
+        this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow"));
+        this.intensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow_intensity"));
+        this.radius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow_radius"));
+
         this.mountLayout();
     }
 

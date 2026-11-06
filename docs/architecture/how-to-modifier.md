@@ -380,6 +380,15 @@ UI-only work does not change domain `evaluate()` semantics.
 
 ---
 
+## A tip on every option (found with the Outline series)
+
+Every option of a modifier panel (toggle, trackpad, color, circulate, button that changes a value) gets a **tooltip** (`.tooltip(IKey)`) that says what it does in one or two sentences, in the same change that adds the option. The only exceptions are the very obvious ones (a "Remove" button, a plain "Color" picker with nothing special about it).
+
+- Keep the tips in a `KeyCollection` of `UIKeys` (`new KeyCollection("bbs.ui.forms.editors.modifiers.<type>.tip.^")`, used as `UIKeys.X_TIP.get("id")`), one entry per option id, so the option and its tip are found together.
+- An option that **depends on the shader pack** (or on anything else that changes its result) has a leading `* ` in its label and the tip says what changes. This is the convention of the Enchant Glint.
+- The tips are translated like any other string (see the localization rule of `AGENTS.md`).
+- Review: `grep -L "\.tooltip(" UI*ModifierPanel.java` is not enough (a panel can have some tips and not all); compare the controls of the panel with its tips.
+
 ## Reference difficulty notes (catalog sketch)
 
 Use as **starting labels**; revise when implementation proves otherwise.
@@ -656,3 +665,4 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 ## An effect on the wall clock and the Step Interpolation
 
 An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`GlintPlayback#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
+| 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |

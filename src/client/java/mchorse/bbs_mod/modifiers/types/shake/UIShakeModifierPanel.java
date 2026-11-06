@@ -117,6 +117,10 @@ public class UIShakeModifierPanel extends UIModifierPanel
         });
         this.limbPhaseRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, this.limbPhase);
 
+        /* A tip on every option */
+        this.amount.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("shake.amount"));
+        this.speed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("shake.speed"));
+
         this.mountLayout();
     }
 

@@ -24,6 +24,12 @@ public class UIColorGradeModifierPanel extends UIColorModifierPanel<ColorGradeMo
         this.hue.limit(-3600D, 3600D);
         this.saturation = this.floatTrackpad("saturation", (m, v) -> m.saturation.set(v));
 
+        /* A tip on every option */
+        this.brightness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.brightness"));
+        this.contrast.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.contrast"));
+        this.hue.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.hue"));
+        this.saturation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.saturation"));
+
         this.mountLayout();
     }
 

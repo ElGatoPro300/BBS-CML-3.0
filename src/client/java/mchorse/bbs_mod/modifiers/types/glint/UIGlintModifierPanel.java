@@ -207,6 +207,19 @@ public class UIGlintModifierPanel extends UIModifierPanel
         });
         this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
 
+        /* A tip on every option */
+        this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.color"));
+        this.hue.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.hue"));
+        this.rainbow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.rainbow"));
+        this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.rainbow_speed"));
+        this.intensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.intensity"));
+        this.speed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.speed"));
+        this.scale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.scale"));
+        this.angle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.angle"));
+        this.phase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.phase"));
+        this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.deterministic"));
+        this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.texture"));
+
         this.mountLayout();
     }
 

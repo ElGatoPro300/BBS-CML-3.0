@@ -171,6 +171,19 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
         this.textureRow.add(this.pickTexture, clearTexture);
 
+        /* A tip on every option */
+        this.shape.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.shape"));
+        this.space.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.space"));
+        this.op.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.op"));
+        this.softness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.softness"));
+        this.strength.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.strength"));
+        this.invert.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.invert"));
+        this.anchorBottom.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.anchor_bottom"));
+        this.replayRotation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.replay_rotation"));
+        this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.texture"));
+        this.replayButton.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.replay"));
+        this.pickButton.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.pick"));
+
         this.mountLayout();
     }
 

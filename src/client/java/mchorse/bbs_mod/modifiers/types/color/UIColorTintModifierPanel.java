@@ -34,6 +34,11 @@ public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModi
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_ADD);
         this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
 
+        /* A tip on every option */
+        this.tint.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.tint"));
+        this.strength.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.tint_strength"));
+        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.mode"));
+
         this.mountLayout();
     }
 

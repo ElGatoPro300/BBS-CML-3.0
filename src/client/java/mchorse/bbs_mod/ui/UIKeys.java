@@ -860,7 +860,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.deterministic");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_DETERMINISTIC = L10n.lang("bbs.ui.forms.editors.modifiers.outline.deterministic");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_section");
-    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_FROM_MAIN = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_from_main");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT_LABEL = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.rainbow_gradient_label");
+    /** The tips of the options of the modifiers that are not the Outlines, by "type.option" id. */
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.tip.^");
+    /** The tips of the options of the Outline (Geometry), by option id. */
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.tip.^");
+    /** The tips of the options of the Outline (Visual), by option id. */
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline.tip.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.omit_inner");

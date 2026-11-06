@@ -55,6 +55,8 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.ruleRows = new UIElement();
         this.ruleRows.column(8).vertical().stretch();
         this.addRule = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_ADD, (b) -> this.addRule());
+        this.addVariable.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("variables.add"));
+        this.addRule.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("variables.add_rule"));
         this.live = new UIVariablesLiveView(new UIVariablesLiveView.Source()
         {
             @Override
@@ -296,6 +298,8 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.remove(variable));
 
         remove.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_REMOVE);
+        type.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("variables.type"));
+        value.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("variables.value"));
         published.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_PUBLISH_TOOLTIP);
         name.callback = (text) ->
         {
