@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -11,14 +10,11 @@ import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -66,11 +62,7 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        OutlineGlState saved = OutlineGlState.capture();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -85,7 +77,7 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            restore(cull, blend, depthTest, depthFunc, depthMask);
+            saved.restore();
         }
     }
 
@@ -97,11 +89,7 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        OutlineGlState saved = OutlineGlState.capture();
 
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
@@ -117,7 +105,7 @@ public final class OutlineGeometryRenderer
         finally
         {
             RenderSystem.colorMask(true, true, true, true);
-            restore(cull, blend, depthTest, depthFunc, depthMask);
+            saved.restore();
         }
     }
 
@@ -126,39 +114,6 @@ public final class OutlineGeometryRenderer
         Model model = (Model) instance.model;
 
         CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color, stack, texture), null, stack, model);
-    }
-
-    private static void restore(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask)
-    {
-        if (cull)
-        {
-            RenderSystem.enableCull();
-        }
-        else
-        {
-            RenderSystem.disableCull();
-        }
-
-        if (blend)
-        {
-            RenderSystem.enableBlend();
-        }
-        else
-        {
-            RenderSystem.disableBlend();
-        }
-
-        if (depthTest)
-        {
-            RenderSystem.enableDepthTest();
-        }
-        else
-        {
-            RenderSystem.disableDepthTest();
-        }
-
-        RenderSystem.depthFunc(depthFunc);
-        RenderSystem.depthMask(depthMask);
     }
 
     /**
@@ -230,121 +185,23 @@ public final class OutlineGeometryRenderer
 
         private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style)
         {
-            float r = 1F;
-            float g = 1F;
-            float b = 1F;
-            float a = 1F;
+            float[] color = {1F, 1F, 1F, 1F};
 
             if (this.color)
             {
-                boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
-                boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
+                color = OutlineGeometryPaint.apply(this.program, style, this.opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
 
-                this.setInt("Mode", faces ? 1 : rainbow ? 2 : 0);
-
-                if (rainbow)
+                if (color == null)
                 {
-                    /* The rainbow has the color of the shader; the alpha of the main color and the opacity of the form are the draw's */
-                    a = (style.color() >>> 24) / 255F * this.opacity;
-
-                    if (a <= 0F)
-                    {
-                        return;
-                    }
-
-                    /* The frame of the modifier (it stops when the timeline does and an export is the same every time), or the wall clock */
-                    this.setFloat("Seconds", style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F);
-                    this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
-
-                    /* The position in the model only matters with the gradient */
-                    if (style.rainbowGradient())
-                    {
-                        this.setMatrix("GroupToModel", new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
-                    }
-                }
-                else if (faces)
-                {
-                    /* The sides carry their own colors; the opacity of the form is the alpha of the draw */
-                    for (OutlineFace face : OutlineFace.values())
-                    {
-                        int argb = style.faces().get(face);
-
-                        this.setColor("FaceColor" + face.ordinal(), (argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
-                    }
-
-                    a = this.opacity;
-                }
-                else
-                {
-                    int argb = style.color();
-
-                    r = (argb >> 16 & 255) / 255F;
-                    g = (argb >> 8 & 255) / 255F;
-                    b = (argb & 255) / 255F;
-                    a = (argb >>> 24) / 255F * this.opacity;
-
-                    if (a <= 0F)
-                    {
-                        return;
-                    }
+                    return;
                 }
             }
             else
             {
-                this.setInt("Mode", 0);
+                OutlineGeometryPaint.plain(this.program);
             }
 
-            ModelVAORenderer.render(this.program, shell, stack, r, g, b, a, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
-        }
-
-        private void setInt(String name, int value)
-        {
-            GlUniform uniform = this.program.getUniform(name);
-
-            if (uniform != null)
-            {
-                uniform.set(value);
-            }
-        }
-
-        private void setFloat(String name, float value)
-        {
-            GlUniform uniform = this.program.getUniform(name);
-
-            if (uniform != null)
-            {
-                uniform.set(value);
-            }
-        }
-
-        private void setQuad(String name, float x, float y, float z, float w)
-        {
-            GlUniform uniform = this.program.getUniform(name);
-
-            if (uniform != null)
-            {
-                uniform.set(x, y, z, w);
-            }
-        }
-
-        private void setMatrix(String name, Matrix4f matrix)
-        {
-            GlUniform uniform = this.program.getUniform(name);
-
-            if (uniform != null)
-            {
-                uniform.set(matrix);
-            }
-        }
-
-        private void setColor(String name, float r, float g, float b, float a)
-        {
-            GlUniform uniform = this.program.getUniform(name);
-
-            if (uniform != null)
-            {
-                uniform.set(r, g, b, a);
-            }
+            ModelVAORenderer.render(this.program, shell, stack, color[0], color[1], color[2], color[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
         }
     }
 }

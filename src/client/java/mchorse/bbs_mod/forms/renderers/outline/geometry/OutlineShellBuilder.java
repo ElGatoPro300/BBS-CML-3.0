@@ -32,7 +32,7 @@ public final class OutlineShellBuilder
      * and 1 the maximum of the box. The same order as the quads of {@code ModelCube#generateQuads}, whose triangles are
      * counterclockwise seen from outside.
      */
-    private static final int[][][] CORNERS = {
+    static final int[][][] CORNERS = {
         {{1, 0, 0}, {0, 0, 0}, {0, 1, 0}, {1, 1, 0}},
         {{1, 0, 1}, {1, 0, 0}, {1, 1, 0}, {1, 1, 1}},
         {{0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}},
@@ -42,12 +42,12 @@ public final class OutlineShellBuilder
     };
 
     /** The outward normal of each face. */
-    private static final float[][] NORMALS = {
+    static final float[][] NORMALS = {
         {0F, 0F, -1F}, {1F, 0F, 0F}, {0F, 0F, 1F}, {-1F, 0F, 0F}, {0F, 1F, 0F}, {0F, -1F, 0F}
     };
 
     /** The two triangles of a quad turned the other way: the winding of the shell is clockwise seen from outside. */
-    private static final int[] TRIANGLES = {0, 2, 1, 0, 3, 2};
+    static final int[] TRIANGLES = {0, 2, 1, 0, 3, 2};
 
     private static final int VERTICES_PER_FACE = TRIANGLES.length;
 

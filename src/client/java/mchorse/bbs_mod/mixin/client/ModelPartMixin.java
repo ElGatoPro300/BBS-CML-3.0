@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumer;
@@ -108,6 +109,9 @@ public class ModelPartMixin implements MobModelPart
     )
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
+        /* The Outline (Geometry) of the mob keeps the cuboid, with the matrix it is drawn with, to draw its shell when the mob is done */
+        OutlineMobShells.collect(cuboid, entry);
+
         MobCapture.cuboidStart((ModelPart) (Object) this);
 
         try

@@ -41,6 +41,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
@@ -350,6 +351,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     @Override
     protected void render3D(FormRenderingContext context)
+    {
+        /* The Outline (Geometry): the cuboids drawn while the mob is drawn are collected, and their shells are drawn when it is done */
+        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), (context.color >>> 24) / 255F))
+        {
+            this.renderMob(context);
+        }
+    }
+
+    private void renderMob(FormRenderingContext context)
     {
         this.ensureEntity();
 
