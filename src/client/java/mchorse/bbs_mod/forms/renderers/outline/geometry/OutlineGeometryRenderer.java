@@ -90,6 +90,15 @@ public final class OutlineGeometryRenderer
      */
     public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
     {
+        drawColor(instance, stack, table, opacity, light, texture, null, 0);
+    }
+
+    /**
+     * The same limited to the layers the predicate accepts ({@code null} for all), and hidden where a mask of the silhouette of the body is
+     * set ({@code mask} is the texture, 0 for none; only the own program reads it).
+     */
+    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -106,7 +115,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, light, true, texture, null);
+            draw(instance, stack, table, opacity, light, true, texture, only, mask);
         }
         finally
         {
@@ -133,7 +142,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null);
+            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null, 0);
         }
         finally
         {
@@ -268,7 +277,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only), instance, stack);
+            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, 0), instance, stack);
         }
         finally
         {
@@ -277,7 +286,7 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture, Predicate<OutlineGeometryStyle> only)
+    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
     {
         Model model = instance.model instanceof Model cubic ? cubic : null;
 
@@ -295,7 +304,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            walk(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, only), instance, stack);
+            walk(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, only, mask), instance, stack);
         }
         finally
         {
@@ -331,6 +340,8 @@ public final class OutlineGeometryRenderer
         /** The color an effect that redraws the form draws with, or {@code null} for the own passes of the outline. */
         private final Color tint;
         private final Redraw redraw;
+        /** The texture of the mask of the silhouette of the body the outline is hidden by, or 0. */
+        private final int mask;
         /** The layers a redraw is limited to, or {@code null} for all. */
         private final Predicate<OutlineGeometryStyle> only;
         private final boolean color;
@@ -338,8 +349,9 @@ public final class OutlineGeometryRenderer
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
+            this.mask = mask;
             this.only = only;
             this.tint = tint;
             this.redraw = redraw;
@@ -559,6 +571,12 @@ public final class OutlineGeometryRenderer
                 OutlineGeometryPaint.texture(this.program, style, image, !this.color);
                 /* The depth pass never needs the light */
                 OutlineGeometryPaint.lit(this.program, this.color && !style.luminous());
+                OutlineGeometryPaint.mask(this.program, this.mask != 0);
+
+                if (this.mask != 0)
+                {
+                    RenderSystem.setShaderTexture(3, this.mask);
+                }
             }
 
             int light = this.color && !style.luminous() ? this.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;

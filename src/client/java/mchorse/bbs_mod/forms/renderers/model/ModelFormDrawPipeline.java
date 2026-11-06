@@ -34,6 +34,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -42,6 +43,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -57,6 +59,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
@@ -73,6 +76,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -170,7 +174,7 @@ public final class ModelFormDrawPipeline
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
-            shelled && colorPlan.shaderSteps().isEmpty() ? () -> OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture) : null);
+            shelled && colorPlan.shaderSteps().isEmpty() ? () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials) : null);
 
         boolean queued = this.softDraw.submit(request);
 
@@ -285,7 +289,7 @@ public final class ModelFormDrawPipeline
              * has the outline drawn after the depth stamp instead (see ModelFormSoftDraw). */
             if (shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
             {
-                Runnable pass = () -> OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
+                Runnable pass = () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials);
 
                 if (SoftReplay.isPostComposite())
                 {
@@ -432,6 +436,53 @@ public final class ModelFormDrawPipeline
     private static boolean canDrawAfterPack()
     {
         return BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
+    }
+
+    /**
+     * The color pass of the outline (Geometry). With a shader pack its luminous layers are drawn after the pack composed the frame, with the
+     * own program (flat, every mode of color and texture), and the rest of the layers go through the pack now. After the pack the body
+     * cannot paint over the outline, as it does in the normal order, so the outline is discarded where a mask of the silhouette of the
+     * body is set (the faces in front of another part, under the head, are hidden). Only cubic models: the hull of a BOBJ mesh is made
+     * from the pose it has at the moment of the draw.
+     */
+    private void shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        Predicate<OutlineGeometryStyle> now = null;
+
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && shells.hasLuminous() && canDrawAfterPack())
+        {
+            MatrixStack copy = SoftFlatDraw.copyOf(stack);
+            ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+            ShapeKeys frozen = keys.copy();
+
+            if (SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.during(() -> VanillaFormColorPass.forcingNativePrograms(() ->
+            {
+                GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+                gameRenderer.getLightmapTextureManager().enable();
+                gameRenderer.getOverlayTexture().setupOverlayColor();
+
+                try
+                {
+                    /* The silhouette of the body, drawn flat with the matrices of this entry: the alpha of the texture cuts out its holes */
+                    int mask = OutlineBodyMask.render(() ->
+                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials));
+
+                    OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, OutlineGeometryStyle::luminous, mask);
+                }
+                finally
+                {
+                    RenderSystem.setShaderTexture(3, 0);
+                    gameRenderer.getOverlayTexture().teardownOverlayColor();
+                    gameRenderer.getLightmapTextureManager().disable();
+                }
+            }))))
+            {
+                now = (style) -> !style.luminous();
+            }
+        }
+
+        OutlineGeometryRenderer.drawColor(model, stack, shells, opacity, light, texture, now, 0);
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */

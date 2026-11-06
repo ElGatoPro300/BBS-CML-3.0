@@ -21,6 +21,10 @@ uniform vec4 FaceColor4;
 uniform vec4 FaceColor5;
 
 uniform sampler2D Sampler0;
+/* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline is drawn after the
+   shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
+uniform sampler2D Sampler3;
+uniform int UseMask;
 /* How the texture and the color combine: 0 the color only, 1 multiply, 2 the texture only, 3 add, 4 screen, 5 mix */
 uniform int TextureMode;
 /* The share of the texture in the mix */
@@ -57,6 +61,11 @@ vec3 rainbow(float hue)
 
 void main()
 {
+    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.5)
+    {
+        discard;
+    }
+
     vec4 base = vec4(1.0);
 
     if (Mode == 1)

@@ -135,9 +135,16 @@ final class OutlineGeometryPaint
         setInt(program, "Lit", lit ? 1 : 0);
     }
 
+    /** Tells the own program whether to discard what the mask of the silhouette of the body covers. */
+    static void mask(ShaderProgram program, boolean on)
+    {
+        setInt(program, "UseMask", on ? 1 : 0);
+    }
+
     /** The program reads no texture at all (a mob, whose shell is not textured yet). */
     static void noTexture(ShaderProgram program)
     {
+        mask(program, false);
         setInt(program, "TextureMode", 0);
         setInt(program, "TextureAlpha", 0);
     }

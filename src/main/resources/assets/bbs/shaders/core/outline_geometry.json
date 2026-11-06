@@ -16,6 +16,7 @@
     ],
     "samplers": [
         { "name": "Sampler0" },
+        { "name": "Sampler3" },
         { "name": "Sampler2" }
     ],
     "uniforms": [
@@ -32,6 +33,7 @@
         { "name": "Light0_Direction", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
         { "name": "Light1_Direction", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
         { "name": "Mode", "type": "int", "count": 1, "values": [ 0 ] },
+        { "name": "UseMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "TextureMode", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "TextureMix", "type": "float", "count": 1, "values": [ 0.5 ] },
         { "name": "TextureAlpha", "type": "int", "count": 1, "values": [ 0 ] },
