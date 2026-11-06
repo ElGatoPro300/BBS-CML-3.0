@@ -171,7 +171,7 @@ public final class ModelFormDrawPipeline
 
         if (shelled)
         {
-            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, shellTexture);
+            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
         }
 
         boolean queued = this.softDraw.submit(request);

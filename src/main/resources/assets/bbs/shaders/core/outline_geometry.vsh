@@ -1,5 +1,6 @@
 #version 150
 
+#moj_import <light.glsl>
 #moj_import <bbs:bbs_model_fog.glsl>
 
 in vec3 Position;
@@ -9,16 +10,24 @@ in ivec2 UV1;
 in ivec2 UV2;
 in vec3 Normal;
 
+uniform sampler2D Sampler2;
+
 uniform mat4 ModelViewMat;
+uniform mat3 NormalMat;
 uniform mat4 ProjMat;
 uniform int FogShape;
 /* The matrix that takes a position of the group to the space of the form: the rainbow is measured there */
 uniform mat4 GroupToModel;
+/* 1: the outline is lit like the model (the light of the world and the shade of the side); 0: luminous */
+uniform int Lit;
+uniform vec3 Light0_Direction;
+uniform vec3 Light1_Direction;
 
 out float vertexDistance;
 out vec4 vertexColor;
 flat out float faceIndex;
 out vec2 texUv;
+out vec3 lightColor;
 out vec3 modelPosition;
 
 /* The shell of an outline: the geometry already carries its inflate, and the color is the one of the draw, not lit. The x of
@@ -35,4 +44,14 @@ void main()
     faceIndex = side;
     texUv = vec2(UV0.x - 2.0 * side, UV0.y);
     modelPosition = (GroupToModel * vec4(Position, 1.0)).xyz;
+
+    /* The normal of the shell points into the box: it is the one of the face of the body that the shell covers */
+    lightColor = vec3(1.0);
+
+    if (Lit != 0)
+    {
+        vec4 shade = minecraft_mix_light(Light0_Direction, Light1_Direction, normalize(NormalMat * Normal), vec4(1.0));
+
+        lightColor = shade.rgb * texelFetch(Sampler2, UV2 / 16, 0).rgb;
+    }
 }

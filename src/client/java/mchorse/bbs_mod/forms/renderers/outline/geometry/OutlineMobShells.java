@@ -166,6 +166,7 @@ public final class OutlineMobShells
                 {
                     /* The shell of a mob is not textured yet */
                     OutlineGeometryPaint.noTexture(program);
+                    OutlineGeometryPaint.lit(program, false);
                 }
 
                 for (OutlineGeometryLayer layer : this.layers)

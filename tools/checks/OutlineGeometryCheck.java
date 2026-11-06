@@ -157,6 +157,7 @@ public class OutlineGeometryCheck
         modifier.omitInner.set(false);
         modifier.alphaMask.set(false);
         modifier.textureMode.set(OutlineTextureMode.MIX.id);
+        modifier.luminous.set(false);
         modifier.textureMix.set(0.75F);
         modifier.texture.set(Link.assets("textures/outline.png"));
 
@@ -169,6 +170,7 @@ public class OutlineGeometryCheck
 
         check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
         check(style.textureMode() == OutlineTextureMode.MIX && near(style.textureMix(), 0.75F) && Link.assets("textures/outline.png").equals(style.texture()), "the texture mode, the mix amount and the image survive saving and loading");
+        check(!style.luminous() && OutlineGeometryStyle.DEFAULT.luminous() && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).luminous() && !type.getAnimatableParams().contains("luminous"), "luminous is stored and survives saving and loading; a new outline is luminous and the option is not keyed");
         check(OutlineGeometryStyle.DEFAULT.textureMode() == OutlineTextureMode.REPLACE && OutlineGeometryStyle.DEFAULT.texture() == null && OutlineTextureMode.byId("nonsense") == OutlineTextureMode.REPLACE && OutlineTextureMode.byId(null) == OutlineTextureMode.REPLACE, "a new outline is not textured, and an unknown mode is Replace");
         check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 9F, null).textureMix(), 1F) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, Float.NaN, null).textureMode() == OutlineTextureMode.REPLACE, "the mix amount is clamped to 0..1 and a missing mode is Replace");
         check(!OutlineTextureMode.REPLACE.packSupported == false && OutlineTextureMode.MULTIPLY.packSupported && OutlineTextureMode.TEXTURE.packSupported && !OutlineTextureMode.ADD.packSupported && !OutlineTextureMode.SCREEN.packSupported && !OutlineTextureMode.MIX.packSupported, "a shader pack can do Replace, Multiply and Texture only");

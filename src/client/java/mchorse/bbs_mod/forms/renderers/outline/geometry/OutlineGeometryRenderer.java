@@ -10,6 +10,11 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.effects.color.render.ColorShaders;
+import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -56,9 +61,10 @@ public final class OutlineGeometryRenderer
      *
      * @param stack   the stack the body is drawn with
      * @param opacity the opacity of the form, which the alpha of every style is multiplied by
+     * @param light   the light coordinates the form is drawn with, which an outline that is lit takes
      * @param texture the texture of the form, whose transparency the shells follow when the style asks for it; may be {@code null}
      */
-    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture)
+    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -76,7 +82,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, true, texture);
+            draw(instance, stack, table, opacity, light, true, texture);
         }
         finally
         {
@@ -103,7 +109,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, false, texture);
+            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture);
         }
         finally
         {
@@ -112,7 +118,7 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, boolean color, Link texture)
+    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture)
     {
         Model model = (Model) instance.model;
 
@@ -130,7 +136,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, color, stack, texture), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture), null, stack, model);
         }
         finally
         {
@@ -152,13 +158,15 @@ public final class OutlineGeometryRenderer
         private final Model model;
         private final OutlineGeometryTable table;
         private final float opacity;
+        private final int light;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack, Link texture)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture)
         {
+            this.light = light;
             this.pack = pack;
             this.texture = texture;
             this.base = new Matrix4f(stack.peek().getPositionMatrix());
@@ -260,9 +268,28 @@ public final class OutlineGeometryRenderer
             if (!this.pack)
             {
                 OutlineGeometryPaint.texture(this.program, style, image, !this.color);
+                /* The depth pass never needs the light */
+                OutlineGeometryPaint.lit(this.program, this.color && !style.luminous());
             }
 
-            ModelVAORenderer.render(this.program, shell, stack, color[0], color[1], color[2], color[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+            int light = this.color && !style.luminous() ? this.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+            /* Luminous under a shader pack: the redraw of the luminous paint of the color modifiers, if the program of the pack takes it;
+             * a textured outline keeps the texture instead, since that redraw is one flat color */
+            if (this.pack && this.color && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
+            {
+                SurfaceColor paint = new SurfaceColor(color[0], color[1], color[2], 1F, SpatialColorMask.DISABLED);
+                MatrixStack root = new MatrixStack();
+                float alpha = color[3];
+
+                root.peek().getPositionMatrix().set(this.base);
+                MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.EMPTY, null, root, () -> this.program, ColorShaders.ENTITY, (selected) ->
+                    ModelVAORenderer.render(selected.get(), shell, stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV));
+
+                return;
+            }
+
+            ModelVAORenderer.render(this.program, shell, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV);
         }
     }
 }

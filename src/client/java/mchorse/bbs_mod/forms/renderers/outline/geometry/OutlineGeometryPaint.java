@@ -101,6 +101,12 @@ final class OutlineGeometryPaint
         setInt(program, "Mode", 0);
     }
 
+    /** Tells the own program whether the outline is lit like the model. */
+    static void lit(ShaderProgram program, boolean lit)
+    {
+        setInt(program, "Lit", lit ? 1 : 0);
+    }
+
     /** The program reads no texture at all (a mob, whose shell is not textured yet). */
     static void noTexture(ShaderProgram program)
     {

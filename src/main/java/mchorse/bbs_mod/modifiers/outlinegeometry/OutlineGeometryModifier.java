@@ -55,6 +55,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueString textureMode = new ValueString("texture_mode", OutlineTextureMode.REPLACE.id);
     /** The share of the texture in the Mix mode. Animatable. */
     public final ValueFloat textureMix = new ValueFloat("texture_mix", OutlineGeometryStyle.DEFAULT_MIX, 0F, 1F);
+    /** Whether the outline is luminous (not lit) or lit like the model. Stored, not keyed. */
+    public final ValueBoolean luminous = new ValueBoolean("luminous", true);
     /** The image of the outline, keyed like the texture tracks of the forms; {@code null} is the texture of the form. */
     public final ValueLink texture = new ValueLink(TEXTURE, null);
 
@@ -92,6 +94,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.textureMode);
         this.add(this.textureMix);
         this.add(this.texture);
+        this.add(this.luminous);
     }
 
     @Override
@@ -229,7 +232,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
             this.getTextureMode(),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "texture_mix", tick, this.textureMix.get()),
-            ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get())
+            ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get()),
+            this.luminous.get()
         );
     }
 

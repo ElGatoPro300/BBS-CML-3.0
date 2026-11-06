@@ -53,6 +53,12 @@ public final class MaskedModelColorPass
         render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, shaders, geometry);
     }
 
+    /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
+    public static boolean supportsRedraw(ShaderProgram shader)
+    {
+        return ColorMaskUniformScope.supports(shader.getGlRef()) && GL20.glGetUniformLocation(shader.getGlRef(), "bbsSurfaceMode") >= 0;
+    }
+
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
         MatrixStack root, Supplier<ShaderProgram> program, ColorShaders shaders, Consumer<Supplier<ShaderProgram>> geometry)
     {

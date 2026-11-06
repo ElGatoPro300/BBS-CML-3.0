@@ -46,6 +46,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad minBlock;
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
+    public final UIToggle luminous;
     public final UICirculate textureMode;
     public final UITrackpad textureMix;
     public final UIButton pickTexture;
@@ -239,6 +240,16 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.textureMix.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mix"));
         this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture"));
 
+        /* Not keyed: stored on the modifier in a film too */
+        this.luminous = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_LUMINOUS, true, (b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.luminous.set(b.getValue());
+            }
+        });
+        this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
+
         this.mountLayout();
     }
 
@@ -274,6 +285,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
+            this.luminous,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
             this.rainbowGradient,
@@ -338,6 +350,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.minBlock.setValue(this.outline.minBlock.get());
             this.omitInner.setValue(this.outline.omitInner.get());
             this.alphaMask.setValue(this.outline.alphaMask.get());
+            this.luminous.setValue(this.outline.luminous.get());
             this.textureMode.setValue(this.outline.getTextureMode().ordinal());
         }
         finally

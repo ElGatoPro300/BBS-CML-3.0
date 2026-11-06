@@ -32,6 +32,7 @@ in float vertexDistance;
 in vec4 vertexColor;
 flat in float faceIndex;
 in vec2 texUv;
+in vec3 lightColor;
 in vec3 modelPosition;
 
 out vec4 fragColor;
@@ -110,6 +111,8 @@ void main()
             color.a *= texel.a;
         }
     }
+
+    color.rgb *= lightColor;
 
     if (color.a <= 0.0)
     {
