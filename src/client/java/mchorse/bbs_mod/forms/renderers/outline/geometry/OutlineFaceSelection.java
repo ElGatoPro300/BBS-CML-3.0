@@ -17,7 +17,8 @@ import java.util.List;
  *   <li><b>Minimum block size:</b> a cube whose largest side is below the size, and that lies inside a larger cube of the same
  *   group, has no shell: the small block buried in a larger one (the inner layer of a cube with a second layer around it).</li>
  *   <li><b>Omit inner faces:</b> a shell face whose center lies inside another cube of the same group is a joint between
- *   cubes and is left out. Joints between cubes of different groups are not found (the groups move apart when animated).</li>
+ *   cubes and is left out. Joints between cubes of different groups are not found (the groups move apart when animated). A cube
+ *   with nothing opaque on any face hides nothing, so it never buries another one.</li>
  *   <li><b>Transparency:</b> the visible side of a shell face is the one that looks at the cube from the other side, so it is
  *   hidden behind the opposite face of the cube. When the part of the texture of that opposite face has nothing opaque, the
  *   shell face would show through a hole of the model and is left out. Only a face that is entirely transparent is found: a
@@ -78,12 +79,25 @@ public final class OutlineFaceSelection
         }
 
         boolean useMask = alpha != null && textureWidth > 0 && textureHeight > 0;
+        boolean[] empty = new boolean[count];
+
+        /* A cube with nothing opaque on any face is not drawn by the body (the second layer of a skin that has no sleeves, say), so it
+         * hides nothing: it must not bury the faces of the cubes it encloses */
+        for (int i = 0; useMask && i < count; i++)
+        {
+            empty[i] = true;
+
+            for (int face = 0; face < 6 && empty[i]; face++)
+            {
+                empty[i] = !hasOpaque(cubes.get(i), face, alpha, textureWidth, textureHeight);
+            }
+        }
 
         for (int i = 0; i < count; i++)
         {
             ModelCube cube = cubes.get(i);
 
-            if (minBlock > 0F && largest[i] < minBlock && enclosedByLarger(cubes, matrices, inverses, largest, i))
+            if (minBlock > 0F && largest[i] < minBlock && enclosedByLarger(cubes, matrices, inverses, largest, empty, i))
             {
                 Arrays.fill(keep[i], false);
 
@@ -92,7 +106,7 @@ public final class OutlineFaceSelection
 
             for (int face = 0; face < 6; face++)
             {
-                if (omitInner && buried(cubes, matrices, inverses, i, face, inflate))
+                if (omitInner && buried(cubes, matrices, inverses, empty, i, face, inflate))
                 {
                     keep[i][face] = false;
                 }
@@ -116,14 +130,14 @@ public final class OutlineFaceSelection
     }
 
     /** Whether all the corners of a cube are inside (or on the boundary of) one larger cube of the group. */
-    private static boolean enclosedByLarger(List<ModelCube> cubes, Matrix4f[] matrices, Matrix4f[] inverses, float[] largest, int index)
+    private static boolean enclosedByLarger(List<ModelCube> cubes, Matrix4f[] matrices, Matrix4f[] inverses, float[] largest, boolean[] empty, int index)
     {
         float[][] box = body(cubes.get(index));
         Vector3f corner = new Vector3f();
 
         for (int other = 0; other < cubes.size(); other++)
         {
-            if (other == index || largest[other] <= largest[index])
+            if (other == index || empty[other] || largest[other] <= largest[index])
             {
                 continue;
             }
@@ -150,7 +164,7 @@ public final class OutlineFaceSelection
     }
 
     /** Whether the center of a face of the shell of a cube is strictly inside another cube of the group. */
-    private static boolean buried(List<ModelCube> cubes, Matrix4f[] matrices, Matrix4f[] inverses, int index, int face, float inflate)
+    private static boolean buried(List<ModelCube> cubes, Matrix4f[] matrices, Matrix4f[] inverses, boolean[] empty, int index, int face, float inflate)
     {
         ModelCube cube = cubes.get(index);
         float grow = cube.inflate + inflate;
@@ -181,7 +195,7 @@ public final class OutlineFaceSelection
 
         for (int other = 0; other < cubes.size(); other++)
         {
-            if (other != index && within(inverses[other].transformPosition(local.set(point)), body(cubes.get(other)), EPSILON))
+            if (other != index && !empty[other] && within(inverses[other].transformPosition(local.set(point)), body(cubes.get(other)), EPSILON))
             {
                 return true;
             }

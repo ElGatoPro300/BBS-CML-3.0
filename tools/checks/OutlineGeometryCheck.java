@@ -303,12 +303,12 @@ public class OutlineGeometryCheck
         OutlineGeometryStyle moving = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 40F);
 
         check(moving.tick() == 40F && moving.withOpacity(0.5F).tick() == 40F && !moving.equals(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 0F)), "a style in the Rainbow mode carries the tick of the modifier, and keeps it when it fades");
-        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, true, true, 40F).equals(OutlineGeometryStyle.DEFAULT) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, Float.NaN).tick() == 0F, "outside the Rainbow mode the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
+        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, false, true, 40F).equals(OutlineGeometryStyle.DEFAULT) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, Float.NaN).tick() == 0F, "outside the Rainbow mode the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
 
         OutlineGeometryStyle wall = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 40F, false);
 
         check(!wall.deterministic() && wall.tick() == 0F && OutlineGeometryStyle.DEFAULT.deterministic() && moving.deterministic() && wall.withOpacity(0.5F).deterministic() == false, "a rainbow on the wall clock carries no tick, the clock of the frame is the default, and fading keeps the choice");
-        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, true, true, 40F, false).equals(OutlineGeometryStyle.DEFAULT), "outside the Rainbow mode the choice of clock does not count, so two styles that look the same are equal");
+        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, false, true, 40F, false).equals(OutlineGeometryStyle.DEFAULT), "outside the Rainbow mode the choice of clock does not count, so two styles that look the same are equal");
 
         OutlineGeometryModifier timed = new OutlineGeometryModifier();
 

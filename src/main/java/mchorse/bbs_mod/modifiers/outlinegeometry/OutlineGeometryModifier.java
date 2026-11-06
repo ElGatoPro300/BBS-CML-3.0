@@ -49,7 +49,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** The id of an {@link OutlineGeometryColorMode}. Stored, not keyed. */
     public final ValueString colorMode = new ValueString("color_mode", OutlineGeometryColorMode.SOLID.id);
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
-    public final ValueBoolean omitInner = new ValueBoolean("omit_inner", true);
+    public final ValueBoolean omitInner = new ValueBoolean("omit_inner", false);
     public final ValueBoolean alphaMask = new ValueBoolean("alpha_mask", true);
     /** The id of an {@link OutlineTextureMode}. Stored, not keyed. */
     public final ValueString textureMode = new ValueString("texture_mode", OutlineTextureMode.REPLACE.id);

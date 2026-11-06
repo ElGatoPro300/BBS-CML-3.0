@@ -73,7 +73,7 @@ public record OutlineGeometryStyle(
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */

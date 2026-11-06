@@ -309,6 +309,22 @@ public class OutlineShellCheck
             check(kept(faces) == 1 && faces[2], "scale " + scale + ": only the back face of the shell is kept, the one that is behind the opaque front face");
         }
 
+        /* A player-like limb: the base cube, and a second layer around it that is empty in the texture */
+        ModelCube base = cube(0F, 0F, 0F, 4F, 4F, 4F);
+        ModelCube layer = cube(-0.25F, -0.25F, -0.25F, 4.5F, 4.5F, 4.5F);
+
+        base.setupBoxUV(new Vector2f(0F, 0F), false);
+        layer.setupBoxUV(new Vector2f(16F, 0F), false);
+
+        Texels skin = new Texels(32, 16);
+
+        skin.fill(0, 0, 16, 16);
+
+        boolean[][] wrapped = OutlineFaceSelection.select(List.of(base, layer), 0.2F, 1F, true, skin, 32, 16);
+
+        check(kept(wrapped[0]) == 6 && kept(wrapped[1]) == 0, "an empty second layer does not bury the base cube, whether by the joints or by the small-block filter, and has no shell itself");
+        check(kept(OutlineFaceSelection.select(List.of(base, layer), 0.2F, 0F, true, null, 32, 16)[0]) < 6, "with no texture to look at a layer around a cube still buries it");
+
         ModelCube bare = cube(0F, 0F, 0F, 4F, 4F, 4F);
         Texels opaque = new Texels(16, 16);
 

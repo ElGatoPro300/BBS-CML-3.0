@@ -141,7 +141,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         });
         this.minBlock.limit(0D, OutlineGeometryStyle.MAX_MIN_BLOCK);
 
-        this.omitInner = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER, true, (b) ->
+        this.omitInner = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER, false, (b) ->
         {
             if (this.outline != null && !this.suppressSync)
             {
