@@ -45,66 +45,69 @@ public class OutlineCheck
 
         check(((OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 128 || (OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 127) && !OutlineStyle.DEFAULT.withOpacity(0F).isVisible() && OutlineStyle.DEFAULT.withOpacity(1F).equals(OutlineStyle.DEFAULT) && (OutlineStyle.DEFAULT.withOpacity(0.5F).color() & 0xFFFFFF) == 0xFFFFFF, "an opacity scales only the alpha of the outline, and a hidden one draws nothing");
 
-        /* Table: masks add, the last style per limb wins, a form modifier touches every limb */
+        /* Table: every contribution draws; those that reach the same limb go into layers, each over the previous */
         OutlineStyle red = style(0xFFFF0000, 2F);
         OutlineStyle blue = style(0xFF0000FF, 4F);
         OutlineStyle green = style(0xFF00FF00, 1F);
         OutlineTable table = new OutlineTable();
 
-        check(table.isEmpty() && !table.coversForm() && table.styleOf("limb/head") == null, "an empty table outlines nothing");
+        check(table.isEmpty() && !table.coversForm() && table.styleOf("limb/head") == null && table.layerCount() == 0 && table.layers(1F).isEmpty(), "an empty table outlines nothing");
 
         table.contribute(red, List.of("limb/head", "limb/arm"), false);
         table.contribute(blue, List.of("limb/leg"), false);
 
-        check(table.limbs().equals(java.util.Set.of("limb/head", "limb/arm", "limb/leg")) && !table.coversForm(), "the masks of two limb modifiers add");
-        check(table.styleOf("limb/head") == red && table.styleOf("limb/leg") == blue && table.styleOf("limb/torso") == null, "each limb keeps its style, the others are not outlined");
+        check(table.limbs().equals(java.util.Set.of("limb/head", "limb/arm", "limb/leg")) && !table.coversForm() && table.layerCount() == 1, "modifiers that reach different limbs add and share one layer, one pass");
+        check(table.styleOf("limb/head") == red && table.styleOf("limb/leg") == blue && table.styleOf("limb/torso") == null, "each limb has its style, the others are not outlined");
 
         table.contribute(green, List.of("limb/arm"), false);
 
-        check(table.styleOf("limb/arm") == green && table.styleOf("limb/head") == red, "the last modifier that touches a limb decides its style");
+        check(table.layerCount() == 2 && table.styleOf("limb/arm") == green && table.styleOf("limb/head") == red, "a modifier that reaches a limb that another one already has goes into a layer over it, and the one lower in the stack is the one on top");
+
+        List<List<mchorse.bbs_mod.modifiers.outline.OutlinePart>> layered = table.layers(1F);
+
+        check(layered.size() == 2 && layered.get(0).size() == 2 && layered.get(1).size() == 1, "the layers have their parts: the two styles of the first, the one over it");
+        check(layered.get(0).get(0).style().equals(red) && layered.get(0).get(0).only().equals(java.util.Set.of("limb/head", "limb/arm")) && layered.get(0).get(1).only().equals(java.util.Set.of("limb/leg")) && layered.get(1).get(0).style().equals(green) && layered.get(1).get(0).only().equals(java.util.Set.of("limb/arm")) && !layered.get(1).get(0).covers(), "a limb part draws only its limbs, and the old style is still drawn under the new one");
 
         table.contribute(blue, List.of(), true);
 
-        check(table.coversForm() && table.limbs().isEmpty() && table.styleOf("limb/head") == blue && table.formStyle() == blue, "a form modifier touches every limb and replaces what came before");
+        check(table.coversForm() && table.formStyle() == blue && table.layerCount() == 3 && table.styleOf("limb/head") == blue && table.styleOf("limb/torso") == blue, "a modifier with Form scope reaches every limb: it goes over everything before it and draws on top");
+        check(table.layers(1F).get(2).size() == 1 && table.layers(1F).get(2).get(0).covers() && table.layers(1F).get(2).get(0).except() == null && table.layers(1F).get(2).get(0).reaches("limb/anything"), "the part of the form covers it, and the vanilla layers drawn inside it");
 
-        table.contribute(red, List.of("limb/head"), false);
+        /* The order of the stack is the order of the layers */
+        OutlineTable swapped = new OutlineTable();
 
-        check(table.styleOf("limb/head") == red && table.styleOf("limb/arm") == blue, "a later limb modifier overrides one limb of the form style");
+        swapped.contribute(blue, List.of(), true);
+        swapped.contribute(red, List.of("limb/head"), false);
 
-        table.contribute(style(0x00FFFFFF, 2F), List.of("limb/arm"), false);
-        table.contribute(style(0xFFFFFFFF, 0F), List.of(), true);
+        check(swapped.layerCount() == 2 && swapped.layers(1F).get(0).get(0).covers() && swapped.layers(1F).get(1).get(0).style().equals(red) && swapped.styleOf("limb/head") == red && swapped.styleOf("limb/arm") == blue, "the form first and a limb after it: the limb is drawn over the form");
 
-        check(table.styleOf("limb/arm") == blue && table.formStyle() == blue, "a style that draws nothing does not change the table");
-
-        check(table.distinctStyles().equals(List.of(blue, red)) && table.targetsOf(blue).equals(List.of(OutlineTable.FORM)), "one group per distinct style, with the targets of each");
-
-        /* The parts the renderer draws */
-        OutlineTable layered = new OutlineTable();
-
-        layered.contribute(red, List.of(), true);
-        layered.contribute(blue, List.of("limb/arm"), false);
-
-        List<mchorse.bbs_mod.modifiers.outline.OutlinePart> parts = layered.parts(1F);
-
-        check(parts.size() == 2 && parts.get(0).covers() && parts.get(0).except().equals(java.util.Set.of("limb/arm")) && !parts.get(0).reaches("limb/arm") && parts.get(0).reaches("limb/head"), "the style of the form draws everything except the limbs that have their own");
-        check(!parts.get(1).covers() && parts.get(1).only().equals(java.util.Set.of("limb/arm")) && parts.get(1).reaches("limb/arm") && !parts.get(1).reaches("limb/head"), "a limb style draws only its limbs");
-
+        /* Two modifiers with the same style on different limbs are one part */
         OutlineTable same = new OutlineTable();
 
-        same.contribute(red, List.of(), true);
+        same.contribute(red, List.of("limb/head"), false);
         same.contribute(red, List.of("limb/arm"), false);
 
-        check(same.parts(1F).size() == 1 && same.parts(1F).get(0).except() == null, "a limb with the same style as the form is not left out");
+        check(same.layerCount() == 1 && same.layers(1F).get(0).size() == 1 && same.layers(1F).get(0).get(0).only().equals(java.util.Set.of("limb/head", "limb/arm")), "the same style on different limbs is one part of one layer");
 
-        OutlineTable onlyLimbs = new OutlineTable();
+        /* What contributes nothing, and what hides */
+        OutlineTable hidden = new OutlineTable();
 
-        onlyLimbs.contribute(red, List.of("limb/head"), false);
+        hidden.contribute(style(0x00FFFFFF, 2F), List.of("limb/arm"), false);
+        hidden.contribute(style(0xFFFFFFFF, 0F), List.of(), true);
+        hidden.contribute(red, List.of(), false);
+        hidden.contribute(null, List.of("limb/arm"), false);
 
-        check(onlyLimbs.parts(1F).size() == 1 && !onlyLimbs.parts(1F).get(0).covers() && onlyLimbs.parts(0F).isEmpty(), "limbs without the form are not drawn with the layers, and a hidden opacity draws nothing");
+        check(hidden.isEmpty(), "a style that draws nothing, or a limb scope that names no limb, does not change the table");
+
+        hidden.contribute(red, List.of("limb/head"), false);
+
+        check(hidden.layers(0F).isEmpty() && hidden.layers(1F).size() == 1, "a hidden opacity draws nothing, and a layer that shows nothing is left out");
+
+        check(table.distinctStyles().equals(List.of(red, blue, green)) && table.targetsOf(blue).equals(List.of("limb/leg", OutlineTable.FORM)), "the different styles in the order they appear, with their targets");
 
         table.clear();
 
-        check(table.isEmpty(), "clear empties the table for the next frame");
+        check(table.isEmpty() && table.layerCount() == 0, "clear empties the table for the next frame");
 
         /* The modifier */
         OutlineModifierType type = new OutlineModifierType();

@@ -9,19 +9,20 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What the Outline modifiers of a form say for one frame: which limbs are outlined and with which style. The
- * contributions are merged in stack order with two rules: the masks add (a limb is outlined if any modifier reaches
- * it) and, for each limb, the style is the one of the last modifier that touches it. A modifier with Form scope
- * touches every limb, so it replaces what the ones before it said; a later modifier with Limb scope replaces the style
- * of its limbs. A style that draws nothing (transparent, zero thickness) contributes nothing. Reusable: {@link #clear}
- * empties it without allocating. Zero-UI.
+ * What the Outline modifiers of a form say for one frame: which limbs are outlined and with which style. Every contribution
+ * draws: when two modifiers reach the same limb, both outlines start at the edge of the silhouette and extend outwards, and where
+ * they overlap the one that is lower in the stack is drawn on top. To get that, a contribution goes into a <b>layer</b>: the layer
+ * after the last one that holds a contribution that reaches any of the same limbs (a modifier with Form scope reaches every
+ * limb), and layer 0 when none does. The contributions of one layer reach different limbs, so a layer is drawn in one pass; the
+ * layers are drawn in order, each over the previous. A style that draws nothing (transparent, zero thickness) contributes nothing.
+ * Reusable: {@link #clear} empties it without allocating. Zero-UI.
  */
 public final class OutlineTable
 {
     /** The key of the whole form (every limb and what is attached to it). */
     public static final String FORM = "form";
 
-    private final Map<String, OutlineStyle> styles = new LinkedHashMap<>();
+    private final List<Contribution> contributions = new ArrayList<>();
 
     /**
      * Adds the contribution of one modifier.
@@ -36,144 +37,213 @@ public final class OutlineTable
             return;
         }
 
-        if (form)
-        {
-            this.styles.clear();
-            this.styles.put(FORM, style);
+        Set<String> reached = form || limbs == null ? Set.of() : new LinkedHashSet<>(limbs);
 
+        if (!form && reached.isEmpty())
+        {
             return;
         }
 
-        for (String limb : limbs)
+        int layer = 0;
+
+        for (Contribution other : this.contributions)
         {
-            this.styles.put(limb, style);
+            if (other.conflictsWith(form, reached))
+            {
+                layer = Math.max(layer, other.layer + 1);
+            }
         }
+
+        this.contributions.add(new Contribution(style, reached, form, layer));
     }
 
     public boolean isEmpty()
     {
-        return this.styles.isEmpty();
+        return this.contributions.isEmpty();
     }
 
     public void clear()
     {
-        this.styles.clear();
+        this.contributions.clear();
     }
 
-    /** @return whether the whole form is outlined (a Form scope modifier is the last word) */
+    /** @return how many layers the contributions make: how many passes the outline takes */
+    public int layerCount()
+    {
+        int count = 0;
+
+        for (Contribution contribution : this.contributions)
+        {
+            count = Math.max(count, contribution.layer + 1);
+        }
+
+        return count;
+    }
+
+    /** @return whether some modifier has Form scope */
     public boolean coversForm()
     {
-        return this.styles.containsKey(FORM);
+        return this.formStyle() != null;
     }
 
-    /** @return the style of the whole form, or {@code null} */
+    /** @return the style of the last modifier with Form scope, or {@code null} */
     public OutlineStyle formStyle()
     {
-        return this.styles.get(FORM);
+        for (int i = this.contributions.size() - 1; i >= 0; i--)
+        {
+            if (this.contributions.get(i).form)
+            {
+                return this.contributions.get(i).style;
+            }
+        }
+
+        return null;
     }
 
-    /** @return the style a limb is outlined with: its own, else the one of the whole form, else {@code null} */
+    /** @return the style of the last modifier that reaches a limb (its own or one with Form scope), or {@code null}: the one drawn on top */
     public OutlineStyle styleOf(String limb)
     {
-        OutlineStyle own = this.styles.get(limb);
+        for (int i = this.contributions.size() - 1; i >= 0; i--)
+        {
+            Contribution contribution = this.contributions.get(i);
 
-        return own != null ? own : this.styles.get(FORM);
+            if (contribution.form || contribution.limbs.contains(limb))
+            {
+                return contribution.style;
+            }
+        }
+
+        return null;
     }
 
-    /** @return the limbs that have a style of their own, in the order they were first added */
+    /** @return the limbs that some modifier with Limb scope names, in the order they were first added */
     public Set<String> limbs()
     {
-        Set<String> limbs = new LinkedHashSet<>(this.styles.keySet());
+        Set<String> limbs = new LinkedHashSet<>();
 
-        limbs.remove(FORM);
+        for (Contribution contribution : this.contributions)
+        {
+            limbs.addAll(contribution.limbs);
+        }
 
         return limbs;
     }
 
-    /** @return the different styles, in the order they first appear: what the renderer opens one group for */
+    /** @return the different styles, in the order they first appear */
     public List<OutlineStyle> distinctStyles()
     {
         List<OutlineStyle> distinct = new ArrayList<>();
 
-        for (OutlineStyle style : this.styles.values())
+        for (Contribution contribution : this.contributions)
         {
-            if (!distinct.contains(style))
+            if (!distinct.contains(contribution.style))
             {
-                distinct.add(style);
+                distinct.add(contribution.style);
             }
         }
 
         return distinct;
     }
 
-    /**
-     * The parts the renderer draws, one per distinct style that still shows after {@code opacity}. The style that covers the
-     * form draws everything except the limbs that have a different style of their own; the others draw only their limbs.
-     */
-    public List<OutlinePart> parts(float opacity)
-    {
-        List<OutlinePart> parts = new ArrayList<>();
-
-        for (OutlineStyle style : this.distinctStyles())
-        {
-            OutlineStyle faded = style.withOpacity(opacity);
-
-            if (!faded.isVisible())
-            {
-                continue;
-            }
-
-            Set<String> only = new LinkedHashSet<>();
-            boolean form = false;
-
-            for (String target : this.targetsOf(style))
-            {
-                if (target.equals(FORM))
-                {
-                    form = true;
-                }
-                else
-                {
-                    only.add(target);
-                }
-            }
-
-            if (!form)
-            {
-                parts.add(new OutlinePart(faded, only, null, false));
-
-                continue;
-            }
-
-            Set<String> except = new LinkedHashSet<>();
-
-            for (String limb : this.limbs())
-            {
-                if (!style.equals(this.styleOf(limb)))
-                {
-                    except.add(limb);
-                }
-            }
-
-            parts.add(new OutlinePart(faded, null, except.isEmpty() ? null : except, true));
-        }
-
-        return parts;
-    }
-
-    /** @return the limbs (and the form, as {@link #FORM}) outlined with exactly {@code style} */
+    /** @return the limbs (and the form, as {@link #FORM}) outlined with exactly {@code style}, by any layer */
     public List<String> targetsOf(OutlineStyle style)
     {
         List<String> targets = new ArrayList<>();
 
-        for (Map.Entry<String, OutlineStyle> entry : this.styles.entrySet())
+        for (Contribution contribution : this.contributions)
         {
-            if (entry.getValue().equals(style))
+            if (!contribution.style.equals(style))
             {
-                targets.add(entry.getKey());
+                continue;
+            }
+
+            if (contribution.form)
+            {
+                targets.add(FORM);
+            }
+            else
+            {
+                targets.addAll(contribution.limbs);
             }
         }
 
         return targets;
+    }
+
+    /**
+     * The parts the renderer draws, layer by layer: for each layer, one part per distinct style that still shows after
+     * {@code opacity}. A layer with Form scope has one part that covers the form, and the vanilla layers drawn inside it (armor,
+     * held items, mobs), which have no limbs and can only be outlined with the form; the other layers draw only their limbs.
+     * A layer that shows nothing is left out.
+     */
+    public List<List<OutlinePart>> layers(float opacity)
+    {
+        int count = this.layerCount();
+        List<List<OutlinePart>> layers = new ArrayList<>();
+
+        for (int layer = 0; layer < count; layer++)
+        {
+            Map<OutlineStyle, Set<String>> limbs = new LinkedHashMap<>();
+            List<OutlinePart> parts = new ArrayList<>();
+
+            for (Contribution contribution : this.contributions)
+            {
+                if (contribution.layer != layer)
+                {
+                    continue;
+                }
+
+                OutlineStyle faded = contribution.style.withOpacity(opacity);
+
+                if (!faded.isVisible())
+                {
+                    continue;
+                }
+
+                if (contribution.form)
+                {
+                    parts.add(new OutlinePart(faded, null, null, true));
+                }
+                else
+                {
+                    limbs.computeIfAbsent(faded, (style) -> new LinkedHashSet<>()).addAll(contribution.limbs);
+                }
+            }
+
+            for (Map.Entry<OutlineStyle, Set<String>> entry : limbs.entrySet())
+            {
+                parts.add(new OutlinePart(entry.getKey(), entry.getValue(), null, false));
+            }
+
+            if (!parts.isEmpty())
+            {
+                layers.add(parts);
+            }
+        }
+
+        return layers;
+    }
+
+    /** One modifier's style with what it reaches and the layer it went into. */
+    private record Contribution(OutlineStyle style, Set<String> limbs, boolean form, int layer)
+    {
+        /** Whether this contribution reaches a limb that a new one reaches: any pair with a Form scope does. */
+        private boolean conflictsWith(boolean otherForm, Set<String> otherLimbs)
+        {
+            if (this.form || otherForm)
+            {
+                return true;
+            }
+
+            for (String limb : otherLimbs)
+            {
+                if (this.limbs.contains(limb))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

@@ -44,7 +44,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
         ModelOutlineRenderer bbs$getModelOutlines();
     }
 
-    private final OutlineView world = new OutlineView();
+    /** The mask views of the world, one per layer of outlines (see {@code OutlineTable}); they are kept from frame to frame. */
+    private final List<OutlineView> worldViews = new ArrayList<>();
     private final Deque<OutlineView> previews = new ArrayDeque<>();
     private final OutlineLayerCapture layers = new OutlineLayerCapture();
     private final long epoch = System.nanoTime();
@@ -65,7 +66,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void beginWorld()
     {
-        this.world.reset();
+        for (OutlineView view : this.worldViews)
+        {
+            view.reset();
+        }
+
         this.active = null;
         this.worldFrame = true;
     }
@@ -73,7 +78,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public void finishWorld()
     {
         this.worldFrame = false;
-        this.world.finish(this.seconds());
+
+        /* In the order of the layers: each is composited over the previous one */
+        for (OutlineView view : this.worldViews)
+        {
+            view.finish(this.seconds());
+        }
     }
 
     public Scope begin(Form form, boolean ui, boolean picking)
@@ -113,39 +123,49 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
 
         boolean inWorld = this.worldFrame && !ui && !offscreen && this.targetDepth == 0;
-        OutlineView view;
-        OutlineView local = null;
 
-        if (nested)
+        /* The views of the layers: a form inside an outlined root adds its layers to the views of the root */
+        List<OutlineView> views = nested ? previous.views : inWorld ? this.worldViews : new ArrayList<>();
+
+        for (Entry entry : entries)
         {
-            view = previous.view;
-        }
-        else
-        {
-            view = inWorld ? this.world : this.previews.pollFirst();
-
-            if (view == null)
-            {
-                view = new OutlineView();
-            }
-
-            local = inWorld ? null : view;
+            entry.view = this.viewAt(views, entry.layer);
         }
 
         ModelInstance owner = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
 
-        this.active = new Group(view, owner, offscreen, inWorld, entries);
+        this.active = new Group(views, owner, offscreen, inWorld, entries);
 
-        return new Scope(previous, local);
+        /* The scope that made the views of a preview composites and returns them; the world finishes its own */
+        return new Scope(previous, nested || inWorld ? null : views);
+    }
+
+    /** The view of a layer, made (or taken from the pool of the previews) when the layers reach that far for the first time. */
+    private OutlineView viewAt(List<OutlineView> views, int layer)
+    {
+        while (views.size() <= layer)
+        {
+            OutlineView view = views == this.worldViews ? null : this.previews.pollFirst();
+
+            views.add(view != null ? view : new OutlineView());
+        }
+
+        return views.get(layer);
     }
 
     private static List<Entry> entriesOf(OutlineTable table, float opacity)
     {
         List<Entry> entries = new ArrayList<>();
+        int layer = 0;
 
-        for (OutlinePart part : table.parts(opacity))
+        for (List<OutlinePart> parts : table.layers(opacity))
         {
-            entries.add(new Entry(part.style(), part.only(), part.except(), part.covers()));
+            for (OutlinePart part : parts)
+            {
+                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers()));
+            }
+
+            layer += 1;
         }
 
         return entries;
@@ -408,7 +428,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         try
         {
-            group.view.capture(() ->
+            entry.view.capture(() ->
             {
                 entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity);
                 draw.run();
@@ -428,7 +448,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
     @Override
     public void close()
     {
-        this.world.close();
+        this.worldViews.forEach(OutlineView::close);
+        this.worldViews.clear();
         this.previews.forEach(OutlineView::close);
         this.previews.clear();
         this.layers.close();
@@ -437,12 +458,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public final class Scope implements AutoCloseable
     {
         private final Group previous;
-        private final OutlineView local;
+        /** The views this scope made, in the order of the layers, or {@code null} when it made none. */
+        private final List<OutlineView> locals;
 
-        private Scope(Group previous, OutlineView local)
+        private Scope(Group previous, List<OutlineView> locals)
         {
             this.previous = previous;
-            this.local = local;
+            this.locals = locals;
         }
 
         @Override
@@ -450,15 +472,18 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             ModelOutlineRenderer.this.active = this.previous;
 
-            if (this.local != null)
+            if (this.locals != null)
             {
-                try
+                for (OutlineView local : this.locals)
                 {
-                    this.local.finish(ModelOutlineRenderer.this.seconds());
-                }
-                finally
-                {
-                    ModelOutlineRenderer.this.previews.addFirst(this.local);
+                    try
+                    {
+                        local.finish(ModelOutlineRenderer.this.seconds());
+                    }
+                    finally
+                    {
+                        ModelOutlineRenderer.this.previews.addFirst(local);
+                    }
                 }
             }
         }
@@ -477,10 +502,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final Set<String> only;
         private final Set<String> except;
         private final boolean layers;
+        /** The layer of the outline it belongs to: the pass whose mask view it is captured in. */
+        private final int layer;
+        private OutlineView view;
         private int id;
 
-        private Entry(OutlineStyle style, Set<String> only, Set<String> except, boolean layers)
+        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers)
         {
+            this.layer = layer;
             this.color = new Color().set(style.color());
             this.thickness = style.thickness();
             this.speed = style.rainbow() ? style.rainbowSpeed() : -1F;
@@ -514,15 +543,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     private static final class Group
     {
-        private final OutlineView view;
+        /** The mask view of each layer, shared with the forms nested in this one. */
+        private final List<OutlineView> views;
         private final ModelInstance owner;
         private final boolean offscreen;
         private final List<Entry> entries;
         private final float depthSampleRadius;
 
-        private Group(OutlineView view, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries)
+        private Group(List<OutlineView> views, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries)
         {
-            this.view = view;
+            this.views = views;
             this.owner = owner;
             this.offscreen = offscreen;
             this.entries = entries;
@@ -530,11 +560,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             for (Entry entry : entries)
             {
-                entry.id = view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+                entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
 
                 if (!Float.isNaN(entry.seconds))
                 {
-                    view.useRainbowTime(entry.seconds, entry.deterministic);
+                    entry.view.useRainbowTime(entry.seconds, entry.deterministic);
                 }
             }
         }
