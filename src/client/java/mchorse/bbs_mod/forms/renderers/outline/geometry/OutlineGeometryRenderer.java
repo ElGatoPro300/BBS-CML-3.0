@@ -44,7 +44,7 @@ import java.util.function.Supplier;
  * Draws the Outline (Geometry) of a cubic model: around the body, the shell of the cubes of every group, with the layers the
  * table gives that group (the ones of the Form scope and the ones that name its limb), nested from the outermost to the
  * innermost. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the
- * body covers what is not the rim; and the depth of the outermost shell of each group after it, so a shader pack that reads the
+ * body covers what is not the rim; and the depth of every layer of each group after it (the nearest wins), so a shader pack that reads the
  * depth buffer does not take the rim for the sky. Both are skipped while the shadow map of a shader pack is drawn.
  */
 public final class OutlineGeometryRenderer
@@ -92,7 +92,7 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    /** Writes the depth of the outermost shell of each group where the body is not in front of it, and no color. */
+    /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
     public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture)
     {
         if (table == null || table.isEmpty() || !supports(instance))
@@ -126,10 +126,12 @@ public final class OutlineGeometryRenderer
      * {@link OutlineGeometryPaint#flat}) times the tint of the effect, on the white image or the texture the style asks for. Whatever
      * the effect does to the body it does here through that program.
      *
-     * @param tint  the color the effect draws with: its alpha is the opacity, the rest multiplies the color of each layer
-     * @param light the light coordinates the effect draws with
+     * @param tint    the color the effect draws with: its alpha is the opacity, the rest multiplies the color of each layer
+     * @param light   the light coordinates the effect draws with
+     * @param colored whether the shell brings its own color to the effect (a paint, a glow); off, only its opacity (the glint: its
+     *                color comes from the program, and the textures bound are the ones of the glint, so none is bound here)
      */
-    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture)
+    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, boolean colored)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -151,7 +153,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, colored), null, stack, model);
         }
         finally
         {
@@ -178,7 +180,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, true), null, stack, model);
         }
         finally
         {
@@ -203,14 +205,17 @@ public final class OutlineGeometryRenderer
         private final int light;
         /** The color an effect that redraws the form draws with, or {@code null} for the own passes of the outline. */
         private final Color tint;
+        /** Whether the shell brings its own color to the effect that redraws it; off, only its opacity. */
+        private final boolean colored;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, boolean colored)
         {
             this.tint = tint;
+            this.colored = colored;
             this.light = light;
             this.pack = pack;
             this.texture = texture;
@@ -240,7 +245,8 @@ public final class OutlineGeometryRenderer
             }
 
             String limb = LimbTarget.boneId(group.id);
-            List<OutlineGeometryLayer> layers = this.color ? this.table.drawOrder(limb) : this.outermost(limb);
+            /* The depth too is written by every layer, the nearest winning per pixel: an effect that tests against it reaches each ring */
+            List<OutlineGeometryLayer> layers = this.table.drawOrder(limb);
 
             for (OutlineGeometryLayer layer : layers)
             {
@@ -260,14 +266,6 @@ public final class OutlineGeometryRenderer
         private OutlineShellFilters filtersOf(OutlineGeometryStyle style)
         {
             return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack);
-        }
-
-        /** The depth pass only needs the shell that reaches farthest. */
-        private List<OutlineGeometryLayer> outermost(String limb)
-        {
-            List<OutlineGeometryLayer> layers = this.table.layersOf(limb);
-
-            return layers.isEmpty() ? layers : List.of(layers.get(layers.size() - 1));
         }
 
         /** The image the outline of a style reads: the one it names, or else the texture of the form; {@code null} when there is none. */
@@ -299,6 +297,19 @@ public final class OutlineGeometryRenderer
         {
             float[] color = {1F, 1F, 1F, 1F};
             boolean image = this.imageOf(style) != null;
+
+            /* An effect that brings its own textures (the glint) keeps them: the shell gives it the opacity of the layer and nothing else */
+            if (this.tint != null && !this.colored)
+            {
+                float[] faded = OutlineGeometryPaint.flat(style, opacity, false);
+
+                if (faded != null)
+                {
+                    ModelVAORenderer.render(this.program, shell, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV);
+                }
+
+                return;
+            }
 
             this.bindImage(style);
 

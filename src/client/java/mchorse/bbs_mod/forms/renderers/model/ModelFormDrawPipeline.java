@@ -270,7 +270,7 @@ public final class ModelFormDrawPipeline
                 geometry.apply(() ->
                 {
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture);
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, true);
                 }).run();
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
@@ -285,7 +285,16 @@ public final class ModelFormDrawPipeline
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
             Runnable glint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+                geometry.apply(() ->
+                {
+                    model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false);
+
+                    /* Every glint covers the outline (Geometry) too, as part of the form; a replay of the soft queue does not */
+                    if (shells != null && !SoftReplay.isReplaying())
+                    {
+                        OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, false);
+                    }
+                }).run());
 
             /* A BOBJ mesh (an emoticon) can give the Form mapping to the glint of a shader pack as the UV of its rest pose */
             if (model.model instanceof BOBJModel)
