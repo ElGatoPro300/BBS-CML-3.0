@@ -85,6 +85,17 @@ public interface IModifierType
     }
 
     /**
+     * Sets of dope tracks that the timeline shows as one collapsible subgroup each (the four channels of a color, for
+     * instance), folded by default, so the user can fold away a family of tracks. The tracks of a group are members of
+     * {@link #getDopeTrackParams()}, no track is in two groups, and the tracks that belong to none stay plain children of the
+     * modifier. Default: none.
+     */
+    public default List<DopeParamGroup> getDopeParamGroups()
+    {
+        return Collections.emptyList();
+    }
+
+    /**
      * Whether the type reads keyed values of its own (tracks or parameters) at a tick the walk chooses, so a Variables rule can
      * decide that tick through the universal {@code time} variable. It is listed in the catalog and among the rule targets of
      * every such type. Default: true; false for a type that reads no keys (Variables) or sets the time itself (the Trail).

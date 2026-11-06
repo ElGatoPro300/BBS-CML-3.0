@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.resources.Link;
 
@@ -23,6 +24,11 @@ public class OutlineGeometryModifierType implements IModifierType
     /** The keyed rows of the modifier, without the package row: the main color, the width, the rainbow and the six side colors. */
     private static final List<String> DOPE_PARAMS = dopeParams();
 
+    /** The ids of the groups of tracks: the main color, the rainbow, and the six sides ({@code face_<side>}). */
+    public static final String GROUP_COLOR = "color";
+    public static final String GROUP_RAINBOW = "rainbow";
+    private static final List<DopeParamGroup> GROUPS = dopeGroups();
+
     private static List<String> dopeParams()
     {
         List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", "rainbow_speed", "rainbow_scale"));
@@ -36,6 +42,34 @@ public class OutlineGeometryModifierType implements IModifierType
         }
 
         return List.copyOf(params);
+    }
+
+    private static List<DopeParamGroup> dopeGroups()
+    {
+        List<DopeParamGroup> groups = new ArrayList<>();
+
+        groups.add(new DopeParamGroup(GROUP_COLOR, List.of("color_r", "color_g", "color_b", "color_a")));
+        groups.add(new DopeParamGroup(GROUP_RAINBOW, List.of("rainbow_speed", "rainbow_scale")));
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            List<String> channels = new ArrayList<>();
+
+            for (String channel : OutlineFace.CHANNELS)
+            {
+                channels.add(face.paramId(channel));
+            }
+
+            groups.add(new DopeParamGroup(faceGroupId(face), List.copyOf(channels)));
+        }
+
+        return List.copyOf(groups);
+    }
+
+    /** The id of the group of tracks of the color of one side. */
+    public static String faceGroupId(OutlineFace face)
+    {
+        return "face_" + face.id;
     }
 
     @Override
@@ -71,6 +105,12 @@ public class OutlineGeometryModifierType implements IModifierType
     {
         /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
         return DOPE_PARAMS;
+    }
+
+    @Override
+    public List<DopeParamGroup> getDopeParamGroups()
+    {
+        return GROUPS;
     }
 
     @Override

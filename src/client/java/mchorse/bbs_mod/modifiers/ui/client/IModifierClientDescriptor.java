@@ -50,4 +50,14 @@ public interface IModifierClientDescriptor
     {
         return L10n.lang("bbs.ui.forms.editors.modifiers." + paramId);
     }
+
+    /**
+     * Title of a subgroup of tracks declared by
+     * {@link mchorse.bbs_mod.modifiers.registry.IModifierType#getDopeParamGroups()}.
+     * Default: {@code bbs.ui.forms.editors.modifiers.group.<groupId>}.
+     */
+    public default IKey getDopeParamGroupLabel(String groupId)
+    {
+        return L10n.lang("bbs.ui.forms.editors.modifiers.group." + groupId);
+    }
 }

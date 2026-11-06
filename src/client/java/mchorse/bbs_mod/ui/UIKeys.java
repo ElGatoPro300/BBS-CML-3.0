@@ -848,6 +848,19 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_speed");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_scale");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.mode");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.mode.^");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.width");
+    /** The label of the width track: the name of the variable, which every language already has. */
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH_TRACK = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.width");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.face.^");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GROUP_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.group_rainbow");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_section");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_FROM_MAIN = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_from_main");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.omit_inner");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_ALPHA_MASK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.alpha_mask");
     public static final IKey FORMS_EDITORS_MODEL_IK = L10n.lang("bbs.ui.forms.editors.model.ik");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES = L10n.lang("bbs.ui.forms.editors.model.ik.bones");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.bones_tooltip");

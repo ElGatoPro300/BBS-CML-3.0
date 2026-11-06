@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
@@ -224,10 +225,12 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
+        Set<String> grouped = groupedParams(type);
+
         for (String paramId : dopeParams)
         {
             /* With per-target tracks the general track nests under that param's subgroup. */
-            if (perTarget.containsKey(paramId))
+            if (perTarget.containsKey(paramId) || grouped.contains(paramId))
             {
                 continue;
             }
@@ -241,6 +244,8 @@ public final class ModifierKeyframeSheetBuilder
                 group.add(child);
             }
         }
+
+        appendParamGroups(group, modInstance, maps, type, descriptor, color, layout);
 
         if (type != null && type.hasPoseTracks())
         {
@@ -269,6 +274,67 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         return group.packageSheet != null || !group.children.isEmpty() ? group : null;
+    }
+
+    /** The tracks that the type shows inside a subgroup (see {@link IModifierType#getDopeParamGroups()}). */
+    private static Set<String> groupedParams(IModifierType type)
+    {
+        Set<String> grouped = new HashSet<>();
+
+        if (type != null)
+        {
+            for (DopeParamGroup paramGroup : type.getDopeParamGroups())
+            {
+                grouped.addAll(paramGroup.params());
+            }
+        }
+
+        return grouped;
+    }
+
+    /**
+     * One collapsible subgroup per group the type declares, after the plain tracks, in the order of the type. Folded by default;
+     * the fold state is remembered per modifier instance and group, like the other subgroups.
+     */
+    private static void appendParamGroups(
+        ModifierTrackGroup group,
+        Modifier modInstance,
+        ModifierKeyframeMaps maps,
+        IModifierType type,
+        IModifierClientDescriptor descriptor,
+        int color,
+        ValueEditorLayout layout
+    )
+    {
+        if (type == null)
+        {
+            return;
+        }
+
+        String instanceId = modInstance.instanceId.get();
+
+        for (DopeParamGroup paramGroup : type.getDopeParamGroups())
+        {
+            IKey label = descriptor != null ? descriptor.getDopeParamGroupLabel(paramGroup.id()) : IKey.constant(paramGroup.id());
+            ModifierCompanionTrackGroup subgroup = ModifierCompanionTrackGroup.perTarget(instanceId, "group." + paramGroup.id(), label, color);
+
+            subgroup.collapsed = layout == null || layout.isModifierTrackFolded(subgroup.foldKey(), true);
+
+            for (String paramId : paramGroup.params())
+            {
+                UIKeyframeSheet child = createParamSheet(modInstance, maps, paramId, descriptor, color, true, null);
+
+                if (child != null)
+                {
+                    subgroup.add(child);
+                }
+            }
+
+            if (!subgroup.children.isEmpty())
+            {
+                group.add(subgroup);
+            }
+        }
     }
 
     /**

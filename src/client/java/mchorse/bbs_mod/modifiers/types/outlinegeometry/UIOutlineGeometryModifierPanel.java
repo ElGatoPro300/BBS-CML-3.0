@@ -1,0 +1,300 @@
+package mchorse.bbs_mod.modifiers.types.outlinegeometry;
+
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.Direction;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
+/**
+ * Inspector for {@link OutlineGeometryModifier}: the color mode, the main color, the width, the rainbow, the colors of the
+ * six sides and the filters. In a film or an animation state the colors, the width and the rainbow are keyed through the
+ * animatable sink; the mode and the filters are stored on the modifier either way (they are not keyed).
+ */
+public class UIOutlineGeometryModifierPanel extends UIModifierPanel
+{
+    public final UICirculate mode;
+    public final UIColor color;
+    public final UITrackpad width;
+    public final UITrackpad rainbowSpeed;
+    public final UITrackpad rainbowScale;
+    public final Map<OutlineFace, UIColor> faces = new EnumMap<>(OutlineFace.class);
+    public final UIButton facesFromMain;
+    public final UITrackpad minBlock;
+    public final UIToggle omitInner;
+    public final UIToggle alphaMask;
+
+    private OutlineGeometryModifier outline;
+    private boolean suppressSync;
+
+    public UIOutlineGeometryModifierPanel()
+    {
+        /* Not keyed: stored on the modifier in a film too */
+        this.mode = new UICirculate((b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.colorMode.set(OutlineGeometryColorMode.values()[b.getValue()].id);
+            }
+        });
+
+        for (OutlineGeometryColorMode colorMode : OutlineGeometryColorMode.values())
+        {
+            this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
+        }
+
+        this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
+        this.color.direction(Direction.LEFT);
+
+        this.width = this.floatTrackpad("width", (m, v) -> m.width.set(v));
+        this.width.limit(0D, OutlineGeometryStyle.MAX_WIDTH);
+
+        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
+        this.rainbowSpeed.limit(0D, OutlineGeometryStyle.MAX_SPEED);
+
+        this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
+        this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            UIColor picker = new UIColor((c) -> this.writeFace(face, c)).withAlpha();
+
+            picker.direction(Direction.LEFT);
+            this.faces.put(face, picker);
+        }
+
+        this.facesFromMain = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_FROM_MAIN, (b) ->
+        {
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            int main = this.readMain();
+
+            for (OutlineFace face : OutlineFace.values())
+            {
+                this.writeFace(face, main);
+            }
+
+            this.fillTypeFields();
+        });
+
+        /* The filters are stored values */
+        this.minBlock = new UITrackpad((v) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.minBlock.set(v.floatValue());
+            }
+        });
+        this.minBlock.limit(0D, OutlineGeometryStyle.MAX_MIN_BLOCK);
+
+        this.omitInner = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER, true, (b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.omitInner.set(b.getValue());
+            }
+        });
+
+        this.alphaMask = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_ALPHA_MASK, true, (b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.alphaMask.set(b.getValue());
+            }
+        });
+
+        this.mountLayout();
+    }
+
+    private UITrackpad floatTrackpad(String param, BiConsumer<OutlineGeometryModifier, Float> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat(param, v.floatValue());
+            }
+            else
+            {
+                write.accept(this.outline, v.floatValue());
+            }
+        });
+
+        this.wireAnimatableTrackpad(trackpad, param);
+
+        return trackpad;
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
+        this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale)
+        ));
+
+        UIElement[] rows = new UIElement[OutlineFace.values().length + 1];
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            rows[face.ordinal()] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id), this.faces.get(face));
+        }
+
+        rows[rows.length - 1] = this.facesFromMain;
+
+        this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.filters", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK, this.minBlock),
+            this.omitInner,
+            this.alphaMask
+        ));
+    }
+
+    @Override
+    public void fill(Modifier modifier)
+    {
+        this.outline = modifier instanceof OutlineGeometryModifier ? (OutlineGeometryModifier) modifier : null;
+        super.fill(modifier);
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        if (this.outline == null)
+        {
+            return;
+        }
+
+        this.suppressSync = true;
+
+        try
+        {
+            this.mode.setValue(this.outline.getColorMode().ordinal());
+            this.color.setColor(this.readMain());
+
+            for (OutlineFace face : OutlineFace.values())
+            {
+                this.faces.get(face).setColor(this.readFace(face));
+            }
+
+            this.minBlock.setValue(this.outline.minBlock.get());
+            this.omitInner.setValue(this.outline.omitInner.get());
+            this.alphaMask.setValue(this.outline.alphaMask.get());
+        }
+        finally
+        {
+            this.suppressSync = false;
+        }
+
+        this.width.setValue(this.read("width", this.outline.width.get()));
+        this.rainbowSpeed.setValue(this.read("rainbow_speed", this.outline.rainbowSpeed.get()));
+        this.rainbowScale.setValue(this.read("rainbow_scale", this.outline.rainbowScale.get()));
+    }
+
+    private float read(String param, float stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readFloat(param, stored) : stored;
+    }
+
+    private int readMain()
+    {
+        return pack(
+            this.read("color_r", this.outline.colorR.get()), this.read("color_g", this.outline.colorG.get()),
+            this.read("color_b", this.outline.colorB.get()), this.read("color_a", this.outline.colorA.get())
+        );
+    }
+
+    private int readFace(OutlineFace face)
+    {
+        return pack(
+            this.read(face.paramId("r"), this.outline.faceChannel(face, 0).get()),
+            this.read(face.paramId("g"), this.outline.faceChannel(face, 1).get()),
+            this.read(face.paramId("b"), this.outline.faceChannel(face, 2).get()),
+            this.read(face.paramId("a"), this.outline.faceChannel(face, 3).get())
+        );
+    }
+
+    private static int pack(float r, float g, float b, float a)
+    {
+        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
+    }
+
+    private static int channel(float value)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
+    private void writeMain(int argb)
+    {
+        if (this.suppressSync || this.outline == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.writeChannels("color_", argb);
+        }
+        else
+        {
+            this.outline.setColor(argb);
+        }
+    }
+
+    private void writeFace(OutlineFace face, int argb)
+    {
+        if (this.suppressSync || this.outline == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.writeChannels("face_" + face.id + "_", argb);
+        }
+        else
+        {
+            this.outline.setFaceColor(face, argb);
+        }
+    }
+
+    /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
+    private void writeChannels(String prefix, int argb)
+    {
+        this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
+        this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);
+        this.animatableSink.writeFloat(prefix + "b", (argb & 255) / 255F);
+        this.animatableSink.writeFloat(prefix + "a", (argb >>> 24 & 255) / 255F);
+    }
+}

@@ -59,6 +59,20 @@ public class ModifierTypeContractCheck
             check(dope.containsAll(type.getPerTargetParams()), name + ": every per-target param is a child row");
             check(new HashSet<>(animatable).size() == animatable.size() && new HashSet<>(dope).size() == dope.size(), name + ": no id is listed twice");
 
+            Set<String> grouped = new HashSet<>();
+            Set<String> groupIds = new HashSet<>();
+
+            for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : type.getDopeParamGroups())
+            {
+                check(groupIds.add(group.id()) && !group.params().isEmpty(), name + ": the group '" + group.id() + "' has a unique id and at least one track");
+
+                for (String param : group.params())
+                {
+                    check(dope.contains(param), name + ": the track '" + param + "' of the group '" + group.id() + "' is a child row");
+                    check(grouped.add(param), name + ": the track '" + param + "' is in one group only");
+                }
+            }
+
             for (String id : animatable)
             {
                 check(modifier.get(id) instanceof BaseKeyframeFactoryValue<?>, name + ": animatable '" + id + "' is a keyable value of the instance");

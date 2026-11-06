@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.types.color.UIColorPaintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.glint.GlintModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outline.OutlineModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.outlinegeometry.OutlineGeometryModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayPoseModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTransformModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
@@ -51,6 +52,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new VariablesModifierClientDescriptor());
         INSTANCE.register(new TrailModifierClientDescriptor());
         INSTANCE.register(new ArrayModifierClientDescriptor());
+        INSTANCE.register(new OutlineGeometryModifierClientDescriptor());
         INSTANCE.register(new OutlineModifierClientDescriptor());
         INSTANCE.register(new GlintModifierClientDescriptor());
         INSTANCE.register(new StepModifierClientDescriptor());

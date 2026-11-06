@@ -177,6 +177,20 @@ public class OutlineGeometryCheck
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
         check(type.getExposedVariables().size() == 9 + 24, "every keyed channel is a declared variable");
 
+        /* The groups of tracks: one subgroup per color, and the width stays a plain track */
+        List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
+        Set<String> grouped = new java.util.HashSet<>();
+
+        for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : groups)
+        {
+            grouped.addAll(group.params());
+        }
+
+        check(groups.size() == 8 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
+        check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale")), "the rainbow is a group of its own");
+        check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
+        check(grouped.size() == 4 + 2 + 24 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+
         /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
         ModifierOverrides rules = new ModifierOverrides();

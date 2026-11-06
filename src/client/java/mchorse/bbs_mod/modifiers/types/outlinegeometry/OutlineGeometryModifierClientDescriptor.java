@@ -1,0 +1,138 @@
+package mchorse.bbs_mod.modifiers.types.outlinegeometry;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+/** Picker presentation and inspector of {@link OutlineGeometryModifierType}. */
+public class OutlineGeometryModifierClientDescriptor implements IModifierClientDescriptor
+{
+    public static final int MENU_COLOR = 0xe39b2f;
+
+    @Override
+    public Link getTypeId()
+    {
+        return OutlineGeometryModifierType.ID;
+    }
+
+    @Override
+    public IKey getDisplayName()
+    {
+        return UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID);
+    }
+
+    @Override
+    public Icon getIcon()
+    {
+        return Icons.BLOCK;
+    }
+
+    @Override
+    public int getMenuAccentColor()
+    {
+        return MENU_COLOR;
+    }
+
+    @Override
+    public IKey getIncompatibilityTooltip(ModifierCompatibility compatibility)
+    {
+        return null;
+    }
+
+    /** The label of the track of a color channel, inside the subgroup of its color: the channel, whichever color it is of. */
+    private static IKey channelLabel(String channel)
+    {
+        switch (channel)
+        {
+            case "r":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_R;
+            case "g":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_G;
+            case "b":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_B;
+            default:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A;
+        }
+    }
+
+    @Override
+    public IKey getAnimatableParamLabel(String paramId)
+    {
+        switch (paramId)
+        {
+            case "color_r":
+                return channelLabel("r");
+            case "color_g":
+                return channelLabel("g");
+            case "color_b":
+                return channelLabel("b");
+            case "color_a":
+                return channelLabel("a");
+            case "width":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH_TRACK;
+            case "rainbow_speed":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED;
+            case "rainbow_scale":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE;
+            default:
+                break;
+        }
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            for (String channel : OutlineFace.CHANNELS)
+            {
+                if (face.paramId(channel).equals(paramId))
+                {
+                    return channelLabel(channel);
+                }
+            }
+        }
+
+        return IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
+    }
+
+    @Override
+    public IKey getDopeParamGroupLabel(String groupId)
+    {
+        if (OutlineGeometryModifierType.GROUP_COLOR.equals(groupId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR;
+        }
+
+        if (OutlineGeometryModifierType.GROUP_RAINBOW.equals(groupId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GROUP_RAINBOW;
+        }
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            if (OutlineGeometryModifierType.faceGroupId(face).equals(groupId))
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id);
+            }
+        }
+
+        return IModifierClientDescriptor.super.getDopeParamGroupLabel(groupId);
+    }
+
+    @Override
+    public UIModifierPanel createEditorPanel(Modifier modifier)
+    {
+        if (!(modifier instanceof OutlineGeometryModifier))
+        {
+            return null;
+        }
+
+        return new UIOutlineGeometryModifierPanel();
+    }
+}
