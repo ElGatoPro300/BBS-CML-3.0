@@ -47,6 +47,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
     public final UIToggle luminous;
+    public final UITrackpad glow;
+    public final UITrackpad glowRadius;
     public final UICirculate textureMode;
     public final UITrackpad textureMix;
     public final UIButton pickTexture;
@@ -248,6 +250,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
                 this.outline.luminous.set(b.getValue());
             }
         });
+        this.glow = this.floatTrackpad("glow", (m, v) -> m.glow.set(v));
+        this.glow.limit(0D, OutlineGeometryStyle.MAX_GLOW);
+        this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow"));
+        this.glowRadius = this.floatTrackpad("glow_radius", (m, v) -> m.glowRadius.set(v));
+        this.glowRadius.limit(0D, OutlineGeometryStyle.MAX_GLOW_RADIUS);
+        this.glowRadius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_radius"));
         this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
 
         this.mountLayout();
@@ -311,6 +319,11 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.textureRow
         ));
         this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.glow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW, this.glow),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_RADIUS, this.glowRadius)
+        ));
+        this.addTypeControl(UIModifierSections.section(
             "outline_geometry.filters", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK, this.minBlock),
             this.omitInner,
@@ -363,6 +376,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.rainbowScale.setValue(this.read("rainbow_scale", this.outline.rainbowScale.get()));
         this.rainbowPhase.setValue(this.read("rainbow_phase", this.outline.rainbowPhase.get()));
         this.textureMix.setValue(this.read("texture_mix", this.outline.textureMix.get()));
+        this.glow.setValue(this.read("glow", this.outline.glow.get()));
+        this.glowRadius.setValue(this.read("glow_radius", this.outline.glowRadius.get()));
     }
 
     private float read(String param, float stored)

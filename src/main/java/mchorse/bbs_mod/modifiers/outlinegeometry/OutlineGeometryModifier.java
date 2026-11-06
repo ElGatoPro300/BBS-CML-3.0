@@ -57,6 +57,10 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueFloat textureMix = new ValueFloat("texture_mix", OutlineGeometryStyle.DEFAULT_MIX, 0F, 1F);
     /** Whether the outline is luminous (not lit) or lit like the model. Stored, not keyed. */
     public final ValueBoolean luminous = new ValueBoolean("luminous", true);
+    /** The intensity of the halo around the outline; 0 is off. Animatable. */
+    public final ValueFloat glow = new ValueFloat("glow", OutlineGeometryStyle.DEFAULT_GLOW, 0F, OutlineGeometryStyle.MAX_GLOW);
+    /** How far the halo spreads. Animatable. */
+    public final ValueFloat glowRadius = new ValueFloat("glow_radius", OutlineGeometryStyle.DEFAULT_GLOW_RADIUS, 0F, OutlineGeometryStyle.MAX_GLOW_RADIUS);
     /** The image of the outline, keyed like the texture tracks of the forms; {@code null} is the texture of the form. */
     public final ValueLink texture = new ValueLink(TEXTURE, null);
 
@@ -95,6 +99,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.textureMix);
         this.add(this.texture);
         this.add(this.luminous);
+        this.add(this.glow);
+        this.add(this.glowRadius);
     }
 
     @Override
@@ -233,7 +239,9 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             this.getTextureMode(),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "texture_mix", tick, this.textureMix.get()),
             ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get()),
-            this.luminous.get()
+            this.luminous.get(),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow", tick, this.glow.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_radius", tick, this.glowRadius.get())
         );
     }
 

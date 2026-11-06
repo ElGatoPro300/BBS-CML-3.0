@@ -28,6 +28,8 @@ import mchorse.bbs_mod.resources.Link;
  * @param textureMix   the share of the texture in the Mix mode (0 the color, 1 the texture)
  * @param texture      the image of the outline, or {@code null} for the texture of the form
  * @param luminous     whether the outline is luminous (not lit, as an emissive paint) or lit like the model
+ * @param glow         the intensity of the halo around the outline; 0 is off
+ * @param glowRadius   how far the halo spreads
  */
 public record OutlineGeometryStyle(
     int color,
@@ -46,7 +48,9 @@ public record OutlineGeometryStyle(
     OutlineTextureMode textureMode,
     float textureMix,
     Link texture,
-    boolean luminous
+    boolean luminous,
+    float glow,
+    float glowRadius
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -61,11 +65,15 @@ public record OutlineGeometryStyle(
     public static final float DEFAULT_MIN_BLOCK = 0F;
     public static final float MAX_MIN_BLOCK = 16F;
     public static final float DEFAULT_MIX = 0.5F;
+    public static final float DEFAULT_GLOW = 0F;
+    public static final float MAX_GLOW = 16F;
+    public static final float DEFAULT_GLOW_RADIUS = 8F;
+    public static final float MAX_GLOW_RADIUS = 128F;
 
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -164,7 +172,7 @@ public record OutlineGeometryStyle(
         return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, true);
     }
 
-    /** The same with the outline luminous (not lit) or lit. */
+    /** The same with the outline luminous (not lit) or lit, and without a halo. */
     public static OutlineGeometryStyle of(
         int color,
         float width,
@@ -185,6 +193,32 @@ public record OutlineGeometryStyle(
         boolean luminous
     )
     {
+        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, luminous, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS);
+    }
+
+    /** The same with the halo: its intensity and how far it spreads. */
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        boolean rainbowGradient,
+        float rainbowPhase,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask,
+        float tick,
+        boolean deterministic,
+        OutlineTextureMode textureMode,
+        float textureMix,
+        Link texture,
+        boolean luminous,
+        float glow,
+        float glowRadius
+    )
+    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -202,7 +236,9 @@ public record OutlineGeometryStyle(
             textureMode == null ? OutlineTextureMode.REPLACE : textureMode,
             finite(textureMix, DEFAULT_MIX, 0F, 1F),
             texture,
-            luminous
+            luminous,
+            finite(glow, DEFAULT_GLOW, 0F, MAX_GLOW),
+            finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS)
         );
     }
 
@@ -217,7 +253,8 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
             this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
-            this.textureMode, this.textureMix, this.texture, this.luminous
+            this.textureMode, this.textureMix, this.texture, this.luminous,
+            this.glow, this.glowRadius
         );
     }
 

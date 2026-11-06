@@ -871,6 +871,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mode_label");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MIX = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mix");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_section");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.glow");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_RADIUS = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.glow_radius");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.glow_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_LUMINOUS = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.luminous");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");

@@ -30,6 +30,8 @@ public final class OutlineGeometryVariables
     public static final ExposedVariable RAINBOW_PHASE = instance("rainbow_phase", ValueType.FLOAT, 0D);
     public static final ExposedVariable DETERMINISTIC = instance("deterministic", ValueType.BOOL, 1D);
     public static final ExposedVariable TEXTURE_MIX = instance("texture_mix", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_MIX);
+    public static final ExposedVariable GLOW = instance("glow", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_GLOW);
+    public static final ExposedVariable GLOW_RADIUS = instance("glow_radius", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_GLOW_RADIUS);
     public static final ExposedVariable ENABLED = instance("enabled", ValueType.BOOL, 1D);
 
     /** The four channels of the color of each side, side by side in the order of {@link OutlineFace}. */
@@ -66,7 +68,7 @@ public final class OutlineGeometryVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, GLOW, GLOW_RADIUS, ENABLED
         ));
 
         variables.addAll(FACES);

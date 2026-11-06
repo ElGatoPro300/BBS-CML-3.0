@@ -303,6 +303,7 @@ public final class ModelFormDrawPipeline
             if (shells != null && !SoftReplay.isReplaying())
             {
                 OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture);
             }
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */

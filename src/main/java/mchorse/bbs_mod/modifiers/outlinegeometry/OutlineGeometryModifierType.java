@@ -28,11 +28,12 @@ public class OutlineGeometryModifierType implements IModifierType
     public static final String GROUP_COLOR = "color";
     public static final String GROUP_RAINBOW = "rainbow";
     public static final String GROUP_TEXTURE = "texture";
+    public static final String GROUP_GLOW = "glow";
     private static final List<DopeParamGroup> GROUPS = dopeGroups();
 
     private static List<String> dopeParams()
     {
-        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE));
+        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
 
         for (OutlineFace face : OutlineFace.values())
         {
@@ -65,6 +66,7 @@ public class OutlineGeometryModifierType implements IModifierType
         }
 
         groups.add(new DopeParamGroup(GROUP_TEXTURE, List.of("texture_mix", OutlineGeometryModifier.TEXTURE)));
+        groups.add(new DopeParamGroup(GROUP_GLOW, List.of("glow", "glow_radius")));
 
         return List.copyOf(groups);
     }

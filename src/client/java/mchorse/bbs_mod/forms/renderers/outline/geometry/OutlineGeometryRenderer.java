@@ -14,6 +14,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -37,8 +38,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -144,6 +148,46 @@ public final class OutlineGeometryRenderer
      */
     public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw)
     {
+        redraw(instance, stack, table, program, tint, light, texture, redraw, null);
+    }
+
+    /**
+     * Draws the halo of the outline: every distinct pair of intensity and radius that some layer asks for is one capture of the glow of
+     * the mod (a halo target, filtered by the depth of the scene, blurred and added after the shader pack), with only the layers that
+     * ask for it, each in its own color. Not the emission of the body: the outline is as bright as its own options say.
+     */
+    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture)
+    {
+        if (table == null || table.isEmpty() || !supports(instance))
+        {
+            return;
+        }
+
+        Set<List<Float>> keys = new LinkedHashSet<>();
+
+        for (ModelGroup group : ((Model) instance.model).getAllGroups())
+        {
+            for (OutlineGeometryLayer layer : table.layersOf(LimbTarget.boneId(group.id)))
+            {
+                if (layer.style().glow() > 0F && layer.style().glowRadius() > 0F)
+                {
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius()));
+                }
+            }
+        }
+
+        for (List<Float> key : keys)
+        {
+            SurfaceColor surface = new SurfaceColor(1F, 1F, 1F, key.get(0), SpatialColorMask.DISABLED, key.get(1));
+            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == key.get(0) && style.glowRadius() == key.get(1);
+
+            ModelGlowRenderer.get().capture(surface, ColorPassPlan.EMPTY, null, stack, ColorShaders.ENTITY, new Color().set(1F, 1F, 1F, opacity), (program, tint, light) ->
+                redraw(instance, stack, table, program, tint, light, texture, Redraw.PAINT, only));
+        }
+    }
+
+    private static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -172,7 +216,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only), null, stack, model);
         }
         finally
         {
@@ -199,7 +243,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, null), null, stack, model);
         }
         finally
         {
@@ -225,13 +269,16 @@ public final class OutlineGeometryRenderer
         /** The color an effect that redraws the form draws with, or {@code null} for the own passes of the outline. */
         private final Color tint;
         private final Redraw redraw;
+        /** The layers a redraw is limited to, or {@code null} for all. */
+        private final Predicate<OutlineGeometryStyle> only;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only)
         {
+            this.only = only;
             this.tint = tint;
             this.redraw = redraw;
             this.light = light;
@@ -268,6 +315,11 @@ public final class OutlineGeometryRenderer
 
             for (OutlineGeometryLayer layer : layers)
             {
+                if (this.only != null && !this.only.test(layer.style()))
+                {
+                    continue;
+                }
+
                 Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
                 ModelVAO shell = shells.get(group);
 
