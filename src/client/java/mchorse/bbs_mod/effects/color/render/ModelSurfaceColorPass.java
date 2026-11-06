@@ -34,9 +34,25 @@ public final class ModelSurfaceColorPass
         render(plan, bounds, picking, root, program, ColorShaders.ENTITY, color, light, draw);
     }
 
+    /**
+     * With a different draw for the passes added over the form (the glows and the luminous paints), which can draw more than the
+     * first draw does.
+     */
+    public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> program, Color color, int light, Draw draw, Draw added)
+    {
+        render(plan, bounds, picking, root, program, ColorShaders.ENTITY, color, light, draw, added);
+    }
+
     /** With the shaders of a vertex format, for geometry that has not the entity one (the text of a label). */
     public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, ColorShaders shaders, Color color, int light, Draw draw)
+    {
+        render(plan, bounds, picking, root, program, shaders, color, light, draw, draw);
+    }
+
+    private static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> program, ColorShaders shaders, Color color, int light, Draw draw, Draw added)
     {
         if (picking || BBSRendering.isIrisShadowPass())
         {
@@ -54,7 +70,7 @@ public final class ModelSurfaceColorPass
             MaskedModelColorPass.render(plan.shaderSteps(), bounds, root, program, graded -> draw.render(graded, color, light));
         }
 
-        renderAddedPasses(plan, bounds, root, program, shaders, color, draw);
+        renderAddedPasses(plan, bounds, root, program, shaders, color, added);
     }
 
     /** Only the passes drawn over the form (the glows and the luminous paints), with no draw of the form itself. */

@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -37,6 +38,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Draws the Outline (Geometry) of a cubic model: around the body, the shell of the cubes of every group, with the layers the
@@ -118,6 +120,46 @@ public final class OutlineGeometryRenderer
         }
     }
 
+    /**
+     * Draws the shell again for an effect that redraws the form (a luminous paint, a glow): every layer, outermost first, with the
+     * program the effect gives, which is a vanilla-format one like the program of a shader pack, so each layer is one color (see
+     * {@link OutlineGeometryPaint#flat}) times the tint of the effect, on the white image or the texture the style asks for. Whatever
+     * the effect does to the body it does here through that program.
+     *
+     * @param tint  the color the effect draws with: its alpha is the opacity, the rest multiplies the color of each layer
+     * @param light the light coordinates the effect draws with
+     */
+    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture)
+    {
+        if (table == null || table.isEmpty() || !supports(instance))
+        {
+            return;
+        }
+
+        ShaderProgram shader = program.get();
+
+        if (shader == null)
+        {
+            return;
+        }
+
+        Model model = (Model) instance.model;
+        OutlineGlState saved = OutlineGlState.capture();
+        int bound = RenderSystem.getShaderTexture(0);
+
+        RenderSystem.enableCull();
+
+        try
+        {
+            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint), null, stack, model);
+        }
+        finally
+        {
+            RenderSystem.setShaderTexture(0, bound);
+            saved.restore();
+        }
+    }
+
     private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture)
     {
         Model model = (Model) instance.model;
@@ -136,7 +178,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null), null, stack, model);
         }
         finally
         {
@@ -159,13 +201,16 @@ public final class OutlineGeometryRenderer
         private final OutlineGeometryTable table;
         private final float opacity;
         private final int light;
+        /** The color an effect that redraws the form draws with, or {@code null} for the own passes of the outline. */
+        private final Color tint;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint)
         {
+            this.tint = tint;
             this.light = light;
             this.pack = pack;
             this.texture = texture;
@@ -271,6 +316,14 @@ public final class OutlineGeometryRenderer
             else
             {
                 OutlineGeometryPaint.plain(this.program);
+            }
+
+            /* An effect that redraws the form: the color of the layer times its tint, through the program of the effect */
+            if (this.tint != null)
+            {
+                ModelVAORenderer.render(this.program, shell, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], this.light, OverlayTexture.DEFAULT_UV);
+
+                return;
             }
 
             if (!this.pack)

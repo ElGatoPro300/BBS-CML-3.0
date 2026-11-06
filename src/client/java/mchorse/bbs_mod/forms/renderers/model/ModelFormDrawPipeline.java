@@ -264,8 +264,17 @@ public final class ModelFormDrawPipeline
                 return;
             }
 
+            /* The luminous paints and the glows redraw the outline (Geometry) too, as part of the form. A replay of the soft queue does not
+             * (the outline of a soft form is drawn at once, not sorted). */
+            ModelSurfaceColorPass.Draw added = shells == null || SoftReplay.isReplaying() ? draw : (selected, tint, illumination) ->
+                geometry.apply(() ->
+                {
+                    model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture);
+                }).run();
+
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
-                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
+                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, added));
 
             /* The depth of the outline (Geometry) goes right after the body and before the redraws, which test against it. A replay of
              * the soft queue writes none: the depth of a soft form waits for the order of the queue. */
