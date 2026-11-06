@@ -23,6 +23,8 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -39,6 +41,9 @@ import java.util.Map;
  */
 public final class OutlineGeometryRenderer
 {
+    /** The moment the time of the rainbow counts from; only the difference matters. */
+    private static final long EPOCH = System.nanoTime();
+
     private OutlineGeometryRenderer()
     {}
 
@@ -120,7 +125,7 @@ public final class OutlineGeometryRenderer
     {
         Model model = (Model) instance.model;
 
-        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color), null, stack, model);
+        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color, stack), null, stack, model);
     }
 
     private static void restore(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask)
@@ -168,9 +173,13 @@ public final class OutlineGeometryRenderer
         private final OutlineGeometryTable table;
         private final float opacity;
         private final boolean color;
+        /** The matrix of the form: what the stack holds before the transform of any group. */
+        private final Matrix4f base;
+        private final float seconds = (float) ((System.nanoTime() - EPOCH) / 1_000_000_000D);
 
-        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color)
+        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack)
         {
+            this.base = new Matrix4f(stack.peek().getPositionMatrix());
             this.program = program;
             this.instance = instance;
             this.model = model;
@@ -222,10 +231,30 @@ public final class OutlineGeometryRenderer
             if (this.color)
             {
                 boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+                boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
 
-                this.setInt("Mode", faces ? 1 : 0);
+                this.setInt("Mode", faces ? 1 : rainbow ? 2 : 0);
 
-                if (faces)
+                if (rainbow)
+                {
+                    /* The rainbow has the color of the shader; the alpha of the main color and the opacity of the form are the draw's */
+                    a = (style.color() >>> 24) / 255F * this.opacity;
+
+                    if (a <= 0F)
+                    {
+                        return;
+                    }
+
+                    this.setFloat("Seconds", this.seconds);
+                    this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, style.rainbowPhase());
+
+                    /* The position in the model only matters with the gradient */
+                    if (style.rainbowGradient())
+                    {
+                        this.setMatrix("GroupToModel", new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
+                    }
+                }
+                else if (faces)
                 {
                     /* The sides carry their own colors; the opacity of the form is the alpha of the draw */
                     for (OutlineFace face : OutlineFace.values())
@@ -267,6 +296,36 @@ public final class OutlineGeometryRenderer
             if (uniform != null)
             {
                 uniform.set(value);
+            }
+        }
+
+        private void setFloat(String name, float value)
+        {
+            GlUniform uniform = this.program.getUniform(name);
+
+            if (uniform != null)
+            {
+                uniform.set(value);
+            }
+        }
+
+        private void setQuad(String name, float x, float y, float z, float w)
+        {
+            GlUniform uniform = this.program.getUniform(name);
+
+            if (uniform != null)
+            {
+                uniform.set(x, y, z, w);
+            }
+        }
+
+        private void setMatrix(String name, Matrix4f matrix)
+        {
+            GlUniform uniform = this.program.getUniform(name);
+
+            if (uniform != null)
+            {
+                uniform.set(matrix);
             }
         }
 

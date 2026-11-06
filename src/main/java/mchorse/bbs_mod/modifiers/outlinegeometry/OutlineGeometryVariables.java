@@ -26,6 +26,8 @@ public final class OutlineGeometryVariables
     public static final ExposedVariable WIDTH = instance("width", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_WIDTH);
     public static final ExposedVariable RAINBOW_SPEED = instance("rainbow_speed", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SPEED);
     public static final ExposedVariable RAINBOW_SCALE = instance("rainbow_scale", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SCALE);
+    public static final ExposedVariable RAINBOW_GRADIENT = instance("rainbow_gradient", ValueType.BOOL, 0D);
+    public static final ExposedVariable RAINBOW_PHASE = instance("rainbow_phase", ValueType.FLOAT, 0D);
     public static final ExposedVariable ENABLED = instance("enabled", ValueType.BOOL, 1D);
 
     /** The four channels of the color of each side, side by side in the order of {@link OutlineFace}. */
@@ -62,7 +64,7 @@ public final class OutlineGeometryVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, RAINBOW_SPEED, RAINBOW_SCALE, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, ENABLED
         ));
 
         variables.addAll(FACES);

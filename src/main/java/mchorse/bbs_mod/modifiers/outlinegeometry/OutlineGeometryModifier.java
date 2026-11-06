@@ -37,6 +37,10 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueFloat width = new ValueFloat("width", OutlineGeometryStyle.DEFAULT_WIDTH, 0F, OutlineGeometryStyle.MAX_WIDTH);
     public final ValueFloat rainbowSpeed = new ValueFloat("rainbow_speed", OutlineGeometryStyle.DEFAULT_SPEED, 0F, OutlineGeometryStyle.MAX_SPEED);
     public final ValueFloat rainbowScale = new ValueFloat("rainbow_scale", OutlineGeometryStyle.DEFAULT_SCALE, OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
+    /** Whether the rainbow changes over the model; off, the whole outline has one color that changes with the time. Animatable (held between keys). */
+    public final ValueBoolean rainbowGradient = new ValueBoolean("rainbow_gradient", false);
+    /** Where the cycle of the rainbow starts, in cycles. Animatable. */
+    public final ValueFloat rainbowPhase = new ValueFloat("rainbow_phase", 0F, -OutlineGeometryStyle.MAX_PHASE, OutlineGeometryStyle.MAX_PHASE);
     /** The id of an {@link OutlineGeometryColorMode}. Stored, not keyed. */
     public final ValueString colorMode = new ValueString("color_mode", OutlineGeometryColorMode.SOLID.id);
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
@@ -55,6 +59,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.width);
         this.add(this.rainbowSpeed);
         this.add(this.rainbowScale);
+        this.add(this.rainbowGradient);
+        this.add(this.rainbowPhase);
         this.add(this.colorMode);
 
         for (OutlineFace face : OutlineFace.values())
@@ -194,6 +200,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             faces,
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow_gradient", tick, this.rainbowGradient.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_phase", tick, this.rainbowPhase.get()),
             this.minBlock.get(),
             this.omitInner.get(),
             this.alphaMask.get()

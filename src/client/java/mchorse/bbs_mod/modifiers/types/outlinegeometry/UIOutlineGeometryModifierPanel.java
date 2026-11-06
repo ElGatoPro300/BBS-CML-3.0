@@ -34,6 +34,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad width;
     public final UITrackpad rainbowSpeed;
     public final UITrackpad rainbowScale;
+    public final UIToggle rainbowGradient;
+    public final UITrackpad rainbowPhase;
     public final Map<OutlineFace, UIColor> faces = new EnumMap<>(OutlineFace.class);
     public final UIButton facesFromMain;
     public final UITrackpad minBlock;
@@ -70,6 +72,27 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
         this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
+
+        /* Keyed like the other rainbow values: held between keys */
+        this.rainbowGradient = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT, false, (b) ->
+        {
+            if (this.outline == null || this.suppressSync)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("rainbow_gradient", b.getValue());
+            }
+            else
+            {
+                this.outline.rainbowGradient.set(b.getValue());
+            }
+        });
+
+        this.rainbowPhase = this.floatTrackpad("rainbow_phase", (m, v) -> m.rainbowPhase.set(v));
+        this.rainbowPhase.limit(-OutlineGeometryStyle.MAX_PHASE, OutlineGeometryStyle.MAX_PHASE);
 
         for (OutlineFace face : OutlineFace.values())
         {
@@ -158,7 +181,9 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale)
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
+            this.rainbowGradient,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase)
         ));
 
         UIElement[] rows = new UIElement[OutlineFace.values().length + 1];
@@ -208,6 +233,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
                 this.faces.get(face).setColor(this.readFace(face));
             }
 
+            this.rainbowGradient.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow_gradient", this.outline.rainbowGradient.get()) : this.outline.rainbowGradient.get());
             this.minBlock.setValue(this.outline.minBlock.get());
             this.omitInner.setValue(this.outline.omitInner.get());
             this.alphaMask.setValue(this.outline.alphaMask.get());
@@ -220,6 +246,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.width.setValue(this.read("width", this.outline.width.get()));
         this.rainbowSpeed.setValue(this.read("rainbow_speed", this.outline.rainbowSpeed.get()));
         this.rainbowScale.setValue(this.read("rainbow_scale", this.outline.rainbowScale.get()));
+        this.rainbowPhase.setValue(this.read("rainbow_phase", this.outline.rainbowPhase.get()));
     }
 
     private float read(String param, float stored)
