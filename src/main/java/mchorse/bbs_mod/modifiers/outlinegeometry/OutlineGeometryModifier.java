@@ -1,0 +1,198 @@
+package mchorse.bbs_mod.modifiers.outlinegeometry;
+
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+/**
+ * An outline built as geometry in the world: a shell around the cubes of a form or of some of its limbs. The color is
+ * one for the whole outline, as in the Visual outline: the main color, the six colors of the Faces mode, or the animated
+ * rainbow, chosen by {@code color_mode}. The stack composes several of them through {@link OutlineGeometryTable}; drawing
+ * is the renderer's business.
+ *
+ * <p>Every color is four float channels (0 to 1) because the modifier system keys floats: the main color and the color of
+ * each of the six sides are animatable, and the panel edits each one through a color picker. The mode and the filters are
+ * stored values.</p>
+ */
+public class OutlineGeometryModifier extends Modifier
+{
+    private static final int SIDES = OutlineFace.values().length;
+    private static final int CHANNELS = OutlineFace.CHANNELS.length;
+
+    public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
+    public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
+    public final ValueFloat colorB = new ValueFloat("color_b", 1F, 0F, 1F);
+    public final ValueFloat colorA = new ValueFloat("color_a", 1F, 0F, 1F);
+    /** Width of the shell in model pixels. Animatable. */
+    public final ValueFloat width = new ValueFloat("width", OutlineGeometryStyle.DEFAULT_WIDTH, 0F, OutlineGeometryStyle.MAX_WIDTH);
+    public final ValueFloat rainbowSpeed = new ValueFloat("rainbow_speed", OutlineGeometryStyle.DEFAULT_SPEED, 0F, OutlineGeometryStyle.MAX_SPEED);
+    public final ValueFloat rainbowScale = new ValueFloat("rainbow_scale", OutlineGeometryStyle.DEFAULT_SCALE, OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
+    /** The id of an {@link OutlineGeometryColorMode}. Stored, not keyed. */
+    public final ValueString colorMode = new ValueString("color_mode", OutlineGeometryColorMode.SOLID.id);
+    public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
+    public final ValueBoolean omitInner = new ValueBoolean("omit_inner", true);
+    public final ValueBoolean alphaMask = new ValueBoolean("alpha_mask", true);
+
+    /** The channels of the color of each side, {@link #CHANNELS} per side in the order of {@link OutlineFace}. Animatable. */
+    private final ValueFloat[] faceChannels = new ValueFloat[SIDES * CHANNELS];
+
+    public OutlineGeometryModifier()
+    {
+        this.add(this.colorR);
+        this.add(this.colorG);
+        this.add(this.colorB);
+        this.add(this.colorA);
+        this.add(this.width);
+        this.add(this.rainbowSpeed);
+        this.add(this.rainbowScale);
+        this.add(this.colorMode);
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            for (int channel = 0; channel < CHANNELS; channel++)
+            {
+                ValueFloat value = new ValueFloat(face.paramId(OutlineFace.CHANNELS[channel]), 1F, 0F, 1F);
+
+                this.faceChannels[face.ordinal() * CHANNELS + channel] = value;
+                this.add(value);
+            }
+        }
+
+        this.add(this.minBlock);
+        this.add(this.omitInner);
+        this.add(this.alphaMask);
+    }
+
+    @Override
+    public Link getType()
+    {
+        return OutlineGeometryModifierType.ID;
+    }
+
+    /** One stored channel (0 red, 1 green, 2 blue, 3 alpha) of the color of a side. */
+    public ValueFloat faceChannel(OutlineFace face, int channel)
+    {
+        return this.faceChannels[face.ordinal() * CHANNELS + channel];
+    }
+
+    /** The stored main color, packed ARGB. */
+    public int getColor()
+    {
+        return pack(this.colorR.get(), this.colorG.get(), this.colorB.get(), this.colorA.get());
+    }
+
+    public void setColor(int argb)
+    {
+        this.colorA.set((argb >>> 24 & 255) / 255F);
+        this.colorR.set((argb >> 16 & 255) / 255F);
+        this.colorG.set((argb >> 8 & 255) / 255F);
+        this.colorB.set((argb & 255) / 255F);
+    }
+
+    /** The stored color of one side, packed ARGB. */
+    public int getFaceColor(OutlineFace face)
+    {
+        return pack(
+            this.faceChannel(face, 0).get(), this.faceChannel(face, 1).get(),
+            this.faceChannel(face, 2).get(), this.faceChannel(face, 3).get()
+        );
+    }
+
+    public void setFaceColor(OutlineFace face, int argb)
+    {
+        this.faceChannel(face, 3).set((argb >>> 24 & 255) / 255F);
+        this.faceChannel(face, 0).set((argb >> 16 & 255) / 255F);
+        this.faceChannel(face, 1).set((argb >> 8 & 255) / 255F);
+        this.faceChannel(face, 2).set((argb & 255) / 255F);
+    }
+
+    /** The stored colors of the six sides. */
+    public OutlineFaceColors getFaceColors()
+    {
+        return new OutlineFaceColors(
+            this.getFaceColor(OutlineFace.FRONT), this.getFaceColor(OutlineFace.RIGHT), this.getFaceColor(OutlineFace.BACK),
+            this.getFaceColor(OutlineFace.LEFT), this.getFaceColor(OutlineFace.TOP), this.getFaceColor(OutlineFace.BOTTOM)
+        );
+    }
+
+    public void setFaceColors(OutlineFaceColors faces)
+    {
+        for (OutlineFace face : OutlineFace.values())
+        {
+            this.setFaceColor(face, faces.get(face));
+        }
+    }
+
+    public OutlineGeometryColorMode getColorMode()
+    {
+        return OutlineGeometryColorMode.byId(this.colorMode.get());
+    }
+
+    private static int pack(float r, float g, float b, float a)
+    {
+        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
+    }
+
+    private static int channel(float value)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
+    /** The color of one side at a tick: its four channels, keyed or driven by a rule, packed. */
+    private int resolveFace(OutlineFace face, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        float[] channels = new float[CHANNELS];
+
+        for (int channel = 0; channel < CHANNELS; channel++)
+        {
+            channels[channel] = ModifierParamResolver.resolveFloatHost(
+                keyContext, maps, id, face.paramId(OutlineFace.CHANNELS[channel]), tick, this.faceChannel(face, channel).get()
+            );
+        }
+
+        return pack(channels[0], channels[1], channels[2], channels[3]);
+    }
+
+    /**
+     * The style at a tick: the keyed values (with the Variables rules in force on the host) for the animatable
+     * parameters, the stored value for the rest. A rule may still override the packed main color as a whole.
+     */
+    public OutlineGeometryStyle style(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+        int keyed = pack(
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_r", tick, this.colorR.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_g", tick, this.colorG.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_b", tick, this.colorB.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_a", tick, this.colorA.get())
+        );
+        OutlineFaceColors faces = new OutlineFaceColors(
+            this.resolveFace(OutlineFace.FRONT, keyContext, maps, tick),
+            this.resolveFace(OutlineFace.RIGHT, keyContext, maps, tick),
+            this.resolveFace(OutlineFace.BACK, keyContext, maps, tick),
+            this.resolveFace(OutlineFace.LEFT, keyContext, maps, tick),
+            this.resolveFace(OutlineFace.TOP, keyContext, maps, tick),
+            this.resolveFace(OutlineFace.BOTTOM, keyContext, maps, tick)
+        );
+
+        return OutlineGeometryStyle.of(
+            ModifierParamResolver.resolveColor(overrides, id, "color", keyed),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "width", tick, this.width.get()),
+            this.getColorMode(),
+            faces,
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
+            this.minBlock.get(),
+            this.omitInner.get(),
+            this.alphaMask.get()
+        );
+    }
+}

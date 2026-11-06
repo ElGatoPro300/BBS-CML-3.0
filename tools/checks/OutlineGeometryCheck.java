@@ -1,0 +1,210 @@
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFaceColors;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+
+import java.util.List;
+import java.util.Set;
+
+/** Checks the data of the Outline (Geometry) modifier: styles, the nesting table, and the modifier itself. */
+public class OutlineGeometryCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static OutlineGeometryStyle solid(int color, float width)
+    {
+        return OutlineGeometryStyle.of(color, width, OutlineGeometryColorMode.SOLID, null, 1F, 1F, 0F, true, true);
+    }
+
+    private static boolean near(float a, float b)
+    {
+        return Math.abs(a - b) < 0.0001F;
+    }
+
+    public static void main(String[] args)
+    {
+        /* Modes and faces */
+        check(OutlineGeometryColorMode.byId("faces") == OutlineGeometryColorMode.FACES && OutlineGeometryColorMode.byId("rainbow") == OutlineGeometryColorMode.RAINBOW, "a mode is found by its id");
+        check(OutlineGeometryColorMode.byId(null) == OutlineGeometryColorMode.SOLID && OutlineGeometryColorMode.byId("nope") == OutlineGeometryColorMode.SOLID, "a missing or unknown mode is the solid one");
+
+        OutlineFaceColors faces = new OutlineFaceColors(1, 2, 3, 4, 5, 6);
+
+        check(faces.get(OutlineFace.FRONT) == 1 && faces.get(OutlineFace.RIGHT) == 2 && faces.get(OutlineFace.BACK) == 3 && faces.get(OutlineFace.LEFT) == 4 && faces.get(OutlineFace.TOP) == 5 && faces.get(OutlineFace.BOTTOM) == 6, "each side reads its own color");
+        check(OutlineFace.FRONT.paramId("r").equals("face_front_r") && OutlineFace.BOTTOM.paramId("a").equals("face_bottom_a") && OutlineFace.values().length == 6 && OutlineFace.CHANNELS.length == 4, "each channel of the six sides has the id of its parameter");
+        check(OutlineFaceColors.uniform(0xFF123456).get(OutlineFace.TOP) == 0xFF123456 && OutlineFaceColors.DEFAULT.isVisible() && !OutlineFaceColors.uniform(0x00FFFFFF).isVisible(), "a uniform set has one color and only a fully transparent one is invisible");
+        check(new OutlineFaceColors(0, 0, 0, 0, 0, 0x01000000).isVisible(), "one visible side is enough for the set to draw");
+
+        /* Styles */
+        OutlineGeometryStyle clamped = OutlineGeometryStyle.of(0xFFFF0000, 99F, null, null, -3F, 100F, 99F, false, false);
+
+        check(near(clamped.width(), OutlineGeometryStyle.MAX_WIDTH) && clamped.rainbowSpeed() == 0F && near(clamped.rainbowScale(), OutlineGeometryStyle.MAX_SCALE) && near(clamped.minBlock(), OutlineGeometryStyle.MAX_MIN_BLOCK), "numbers are clamped to the range of the renderer");
+        check(clamped.mode() == OutlineGeometryColorMode.SOLID && clamped.faces().equals(OutlineFaceColors.DEFAULT) && !clamped.omitInner() && !clamped.alphaMask(), "a missing mode and set take their defaults, and the filters are kept");
+        check(near(OutlineGeometryStyle.of(0xFFFFFFFF, Float.NaN, null, null, Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, true, true).width(), OutlineGeometryStyle.DEFAULT_WIDTH), "a non-finite number falls back to its default");
+        check(OutlineGeometryStyle.DEFAULT.isVisible() && !solid(0x00FFFFFF, 1F).isVisible() && !solid(0xFFFFFFFF, 0F).isVisible(), "a transparent or zero-width style draws nothing");
+
+        OutlineGeometryStyle facesOnly = OutlineGeometryStyle.of(0x00FFFFFF, 1F, OutlineGeometryColorMode.FACES, OutlineFaceColors.uniform(0xFF00FF00), 1F, 1F, 0F, true, true);
+        OutlineGeometryStyle facesHidden = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.FACES, OutlineFaceColors.uniform(0x0000FF00), 1F, 1F, 0F, true, true);
+        OutlineGeometryStyle rainbow = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, OutlineFaceColors.uniform(0x00000000), 1F, 1F, 0F, true, true);
+
+        check(facesOnly.isVisible() && !facesHidden.isVisible() && rainbow.isVisible(), "the Faces mode looks at the colors of the sides, the others at the main color");
+
+        OutlineGeometryStyle faded = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.FACES, OutlineFaceColors.uniform(0xFFFFFFFF), 1F, 1F, 0F, true, true).withOpacity(0.5F);
+        int alpha = faded.color() >>> 24;
+
+        check((alpha == 127 || alpha == 128) && (faded.faces().get(OutlineFace.LEFT) >>> 24) == alpha && (faded.color() & 0xFFFFFF) == 0xFFFFFF && near(faded.width(), 1F) && !solid(0xFFFFFFFF, 1F).withOpacity(0F).isVisible(), "an opacity scales every alpha and nothing else, and a hidden one draws nothing");
+        check(solid(0xFFFFFFFF, 1F).withOpacity(Float.NaN).equals(solid(0xFFFFFFFF, 1F)), "a non-finite opacity leaves the style as it was");
+
+        /* Table: the layers of a limb nest in stack order */
+        OutlineGeometryStyle red = solid(0xFFFF0000, 1F);
+        OutlineGeometryStyle blue = solid(0xFF0000FF, 2F);
+        OutlineGeometryStyle green = solid(0xFF00FF00, 0.5F);
+        OutlineGeometryTable table = new OutlineGeometryTable();
+
+        check(table.isEmpty() && !table.hasForm() && table.limbs().isEmpty() && table.layersOf("limb/head").isEmpty() && table.formLayers().isEmpty(), "an empty table outlines nothing");
+
+        table.contribute(red, List.of(), true);
+        table.contribute(blue, List.of("limb/arm"), false);
+        table.contribute(green, List.of("limb/arm", "limb/leg"), false);
+
+        List<OutlineGeometryLayer> arm = table.layersOf("limb/arm");
+
+        check(arm.size() == 3 && arm.get(0).style() == red && arm.get(1).style() == blue && arm.get(2).style() == green, "the layers of a limb are the ones of the form and the ones that name it, in stack order");
+        check(near(arm.get(0).inflate(), 1F) && near(arm.get(1).inflate(), 3F) && near(arm.get(2).inflate(), 3.5F), "each layer wraps the previous: the inflate is the sum of the widths so far");
+        check(near(arm.get(0).inner(), 0F) && near(arm.get(1).inner(), 1F) && near(arm.get(2).inner(), 3F), "the inside of a layer is where the one before ends, and the first one starts at the cube");
+
+        List<OutlineGeometryLayer> head = table.layersOf("limb/head");
+
+        check(head.size() == 1 && head.get(0).style() == red && near(head.get(0).inflate(), 1F), "a limb that nothing names only has the layers of the form");
+        check(table.layersOf("limb/leg").size() == 2 && table.layersOf("limb/leg").get(1).style() == green && near(table.layersOf("limb/leg").get(1).inflate(), 1.5F), "a limb named by one modifier nests it over the form, without the width of modifiers that do not reach it");
+        check(table.hasForm() && table.limbs().equals(Set.of("limb/arm", "limb/leg")) && table.formLayers().size() == 1, "the table knows the form scope and the named limbs");
+
+        List<OutlineGeometryLayer> order = table.drawOrder("limb/arm");
+
+        check(order.size() == 3 && order.get(0).style() == green && order.get(2).style() == red, "the shells are drawn from the outermost to the innermost");
+        check(table.layersOf("limb/arm").get(0).style() == red, "reading the draw order does not reorder the layers");
+
+        /* A different order of the stack nests differently */
+        OutlineGeometryTable swapped = new OutlineGeometryTable();
+
+        swapped.contribute(blue, List.of("limb/arm"), false);
+        swapped.contribute(red, List.of(), true);
+
+        List<OutlineGeometryLayer> swappedArm = swapped.layersOf("limb/arm");
+
+        check(swappedArm.get(0).style() == blue && swappedArm.get(1).style() == red && near(swappedArm.get(0).inflate(), 2F) && near(swappedArm.get(1).inflate(), 3F), "changing the order of the modifiers changes the nesting");
+
+        /* What contributes nothing */
+        OutlineGeometryTable skipped = new OutlineGeometryTable();
+
+        skipped.contribute(null, List.of(), true);
+        skipped.contribute(solid(0x00FFFFFF, 1F), List.of(), true);
+        skipped.contribute(solid(0xFFFFFFFF, 0F), List.of("limb/arm"), false);
+        skipped.contribute(red, List.of(), false);
+        skipped.contribute(red, null, false);
+
+        check(skipped.isEmpty(), "a style that draws nothing, or a limb scope that names no limb, does not change the table");
+
+        skipped.contribute(solid(0x00FFFFFF, 3F), List.of(), true);
+        skipped.contribute(blue, List.of("limb/arm"), false);
+
+        check(skipped.layersOf("limb/arm").size() == 1 && near(skipped.layersOf("limb/arm").get(0).inflate(), 2F), "a layer that draws nothing does not add its width to the nesting");
+
+        table.clear();
+
+        check(table.isEmpty() && table.layersOf("limb/arm").isEmpty(), "clear empties the table for the next frame");
+
+        /* The modifier */
+        OutlineGeometryModifierType type = new OutlineGeometryModifierType();
+        OutlineGeometryModifier modifier = (OutlineGeometryModifier) type.create();
+
+        check(type.getId().equals(modifier.getType()) && type.supportsScope(ModifierScope.FORM) && type.supportsScope(ModifierScope.LIMB) && !type.supportsScope(ModifierScope.REPLAY), "the type creates the modifier and supports form and limb scope");
+        check(modifier.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).equals(OutlineGeometryStyle.DEFAULT), "a new modifier has the default style");
+
+        modifier.setColor(0x80FF0000);
+        modifier.width.set(3F);
+        modifier.colorMode.set(OutlineGeometryColorMode.FACES.id);
+        modifier.setFaceColors(new OutlineFaceColors(0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF));
+        modifier.rainbowSpeed.set(3F);
+        modifier.rainbowScale.set(2F);
+        modifier.minBlock.set(4F);
+        modifier.omitInner.set(false);
+        modifier.alphaMask.set(false);
+
+        BaseType data = modifier.toData();
+        OutlineGeometryModifier loaded = new OutlineGeometryModifier();
+
+        loaded.fromData(data);
+
+        OutlineGeometryStyle style = loaded.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
+
+        check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
+        check(Math.abs((style.color() >>> 24) - 128) <= 1 && ((style.color() >> 16) & 255) == 255, "the main color survives saving and loading");
+        check(style.faces().get(OutlineFace.FRONT) == 0xFFFF0000 && style.faces().get(OutlineFace.RIGHT) == 0xFF00FF00 && style.faces().get(OutlineFace.BACK) == 0xFF0000FF && style.faces().get(OutlineFace.LEFT) == 0xFFFFFF00 && style.faces().get(OutlineFace.TOP) == 0xFFFF00FF && style.faces().get(OutlineFace.BOTTOM) == 0xFF00FFFF, "the six colors survive saving and loading, each on its own side");
+
+        check(type.getAnimatableParams().contains("width") && type.getAnimatableParams().contains("color_a") && type.getAnimatableParams().contains("rainbow_speed") && type.getAnimatableParams().contains("enabled"), "the main color, the width and the rainbow can be keyed");
+        check(!type.getAnimatableParams().contains("color_mode") && !type.getAnimatableParams().contains("min_block") && !type.getAnimatableParams().contains("omit_inner") && !type.getAnimatableParams().contains("alpha_mask"), "the mode and the filters are stored values, not keyed");
+
+        int keyedFaces = 0;
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            for (String channel : OutlineFace.CHANNELS)
+            {
+                keyedFaces += type.getAnimatableParams().contains(face.paramId(channel)) && type.getDopeTrackParams().contains(face.paramId(channel)) ? 1 : 0;
+            }
+        }
+
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 7 + 24 + 1 && type.getDopeTrackParams().size() == 7 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
+        check(type.getExposedVariables().size() == 9 + 24, "every keyed channel is a declared variable");
+
+        /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        ModifierOverrides rules = new ModifierOverrides();
+        OutlineGeometryModifier ruled = new OutlineGeometryModifier();
+        OutlineGeometryModifier other = new OutlineGeometryModifier();
+
+        maps.setEvaluationOverrides(rules);
+
+        String ruledId = ruled.instanceId.get();
+
+        rules.add(ruledId, "width", OverrideOp.SET, 6D);
+        rules.add(ruledId, "color_r", OverrideOp.SET, 0D);
+
+        OutlineGeometryStyle driven = ruled.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
+
+        rules.add(ruledId, "face_back_b", OverrideOp.SET, 0D);
+
+        OutlineGeometryStyle drivenFaces = ruled.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
+
+        check(near(driven.width(), 6F) && ((driven.color() >> 16) & 255) == 0, "a rule drives the width and a color channel of the modifier");
+        check((drivenFaces.faces().get(OutlineFace.BACK) & 255) == 0 && (drivenFaces.faces().get(OutlineFace.FRONT) & 255) == 255 && (drivenFaces.faces().get(OutlineFace.BACK) >>> 24) == 255, "a rule drives one channel of one side and no other");
+        check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineGeometryStyle.DEFAULT), "a rule on one modifier does not touch another");
+
+        if (failures > 0)
+        {
+            System.exit(1);
+        }
+
+        System.out.println("OutlineGeometryCheck OK");
+    }
+}

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayPoseModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifierType;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
@@ -32,6 +33,8 @@ public final class BuiltInModifierTypes
         registry.register(new VariablesModifierType());
         registry.register(new TrailModifierType());
         registry.register(new ArrayModifierType());
+        /* Registered before the Visual outline so the picker lists it first */
+        registry.register(new OutlineGeometryModifierType());
         registry.register(new OutlineModifierType());
         registry.register(new ColorGradeModifierType());
         registry.register(new ColorTintModifierType());

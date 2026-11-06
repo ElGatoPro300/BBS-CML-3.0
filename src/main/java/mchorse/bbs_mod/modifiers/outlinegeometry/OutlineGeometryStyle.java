@@ -1,0 +1,99 @@
+package mchorse.bbs_mod.modifiers.outlinegeometry;
+
+/**
+ * How one Outline (Geometry) looks: the width of the shell, the color mode with its colors, and the filters that choose
+ * which cubes get a shell. The numbers are clamped to what the renderer accepts, so an out of range or non-finite value
+ * from a keyframe or a rule cannot reach it. Zero-UI.
+ *
+ * @param color        packed ARGB of the Solid mode, and the alpha of the Rainbow mode
+ * @param width        width of the shell in model pixels, measured in the model (it thins with the distance)
+ * @param mode         how the outline is colored
+ * @param faces        the colors of the six sides, used by the Faces mode
+ * @param rainbowSpeed speed of the rainbow, only used by the Rainbow mode
+ * @param rainbowScale how stretched the rainbow is over the form
+ * @param minBlock     a cube fully enclosed by larger ones gets no shell when its largest side is below this size in
+ *                     model pixels; 0 turns the filter off
+ * @param omitInner    leave out the faces of the shell that lie inside another shell (the joints between cubes)
+ * @param alphaMask    leave out the parts of the shell over the transparent areas of the texture
+ */
+public record OutlineGeometryStyle(
+    int color,
+    float width,
+    OutlineGeometryColorMode mode,
+    OutlineFaceColors faces,
+    float rainbowSpeed,
+    float rainbowScale,
+    float minBlock,
+    boolean omitInner,
+    boolean alphaMask
+)
+{
+    public static final int DEFAULT_COLOR = 0xFFFFFFFF;
+    /** Half a model pixel: a clear line on a 16 pixel cube that does not swallow the detail of the texture. */
+    public static final float DEFAULT_WIDTH = 0.5F;
+    public static final float MAX_WIDTH = 8F;
+    public static final float DEFAULT_SPEED = 1F;
+    public static final float MAX_SPEED = 10F;
+    public static final float DEFAULT_SCALE = 1F;
+    public static final float MIN_SCALE = 0.1F;
+    public static final float MAX_SCALE = 10F;
+    public static final float DEFAULT_MIN_BLOCK = 0F;
+    public static final float MAX_MIN_BLOCK = 16F;
+
+    /** The style of a new modifier. */
+    public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
+        DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
+        DEFAULT_SPEED, DEFAULT_SCALE, DEFAULT_MIN_BLOCK, true, true
+    );
+
+    /** A style with every number brought into its range (a non-finite one falls back to its default). */
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask
+    )
+    {
+        return new OutlineGeometryStyle(
+            color,
+            finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
+            mode == null ? OutlineGeometryColorMode.SOLID : mode,
+            faces == null ? OutlineFaceColors.DEFAULT : faces,
+            finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
+            finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE),
+            finite(minBlock, DEFAULT_MIN_BLOCK, 0F, MAX_MIN_BLOCK),
+            omitInner,
+            alphaMask
+        );
+    }
+
+    private static float finite(float value, float fallback, float min, float max)
+    {
+        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+    }
+
+    /** The same style with every alpha multiplied by an opacity (0 to 1): the outline of a copy that is fading. */
+    public OutlineGeometryStyle withOpacity(float opacity)
+    {
+        return new OutlineGeometryStyle(
+            OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
+            this.rainbowSpeed, this.rainbowScale, this.minBlock, this.omitInner, this.alphaMask
+        );
+    }
+
+    /** Whether it draws anything: some visible color in its mode, and not zero wide. */
+    public boolean isVisible()
+    {
+        if (this.width <= 0F)
+        {
+            return false;
+        }
+
+        return this.mode == OutlineGeometryColorMode.FACES ? this.faces.isVisible() : (this.color >>> 24) > 0;
+    }
+}
