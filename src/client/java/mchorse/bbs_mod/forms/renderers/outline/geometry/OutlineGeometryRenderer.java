@@ -17,6 +17,7 @@ import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -113,7 +114,35 @@ public final class OutlineGeometryRenderer
     {
         Model model = (Model) instance.model;
 
-        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color, stack, texture), null, stack, model);
+        /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
+         * with a white texture for its color; the own program would draw outside of it, and nothing would show */
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return;
+        }
+
+        int bound = RenderSystem.getShaderTexture(0);
+
+        if (pack)
+        {
+            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        }
+
+        try
+        {
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, color, stack, texture), null, stack, model);
+        }
+        finally
+        {
+            if (pack)
+            {
+                /* The body is drawn with the texture it had bound before */
+                RenderSystem.setShaderTexture(0, bound);
+            }
+        }
     }
 
     /**
@@ -123,6 +152,8 @@ public final class OutlineGeometryRenderer
     private static final class ShellRenderer implements ICubicRenderer
     {
         private final ShaderProgram program;
+        /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
+        private final boolean pack;
         private final ModelInstance instance;
         private final Model model;
         private final OutlineGeometryTable table;
@@ -132,8 +163,9 @@ public final class OutlineGeometryRenderer
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack, Link texture)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack, Link texture)
         {
+            this.pack = pack;
             this.texture = texture;
             this.base = new Matrix4f(stack.peek().getPositionMatrix());
             this.program = program;
@@ -189,7 +221,9 @@ public final class OutlineGeometryRenderer
 
             if (this.color)
             {
-                color = OutlineGeometryPaint.apply(this.program, style, this.opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
+                color = this.pack
+                    ? OutlineGeometryPaint.flat(style, this.opacity)
+                    : OutlineGeometryPaint.apply(this.program, style, this.opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
 
                 if (color == null)
                 {

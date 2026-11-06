@@ -13,6 +13,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
@@ -125,12 +126,16 @@ public final class OutlineMobShells
 
         private void draw()
         {
-            ShaderProgram program = BBSShaders.getOutlineGeometry();
+            /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
             if (program == null)
             {
                 return;
             }
+
+            int bound = RenderSystem.getShaderTexture(0);
 
             OutlineGlState saved = OutlineGlState.capture();
             ShaderProgram previousShader = RenderSystem.getShader();
@@ -143,18 +148,23 @@ public final class OutlineMobShells
             RenderSystem.depthMask(true);
             RenderSystem.enableCull();
 
+            if (pack)
+            {
+                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            }
+
             try
             {
                 GlUniform view = program.getUniform("ViewRotationMat");
 
-                if (view != null)
+                if (!pack && view != null)
                 {
                     view.set(InverseView.get());
                 }
 
                 for (OutlineGeometryLayer layer : this.layers)
                 {
-                    float[] color = OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null);
+                    float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), this.opacity) : OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null);
 
                     if (color != null)
                     {
@@ -164,6 +174,11 @@ public final class OutlineMobShells
             }
             finally
             {
+                if (pack)
+                {
+                    RenderSystem.setShaderTexture(0, bound);
+                }
+
                 saved.restore();
 
                 if (previousShader != null)
