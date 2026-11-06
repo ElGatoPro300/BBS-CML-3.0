@@ -42,6 +42,15 @@ public abstract class Clip extends ValueGroup
     {}
 
     public void shiftLeft(int tick)
+    {
+        this.shiftLeft(tick, false);
+    }
+
+    /**
+     * @param direct change dependent values without notifying (no undo step); used while a drag is
+     *               in progress, which reports the whole move as one step when it ends
+     */
+    public void shiftLeft(int tick, boolean direct)
     {}
 
     public Clip copy()
