@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
@@ -31,10 +32,11 @@ public final class UIBoneTexture extends UIElement
         this.reset = new UIIcon(Icons.REMOVE, button -> this.choose(null));
         this.reset.tooltip(UIKeys.GENERAL_REMOVE);
         this.children = new UIToggle(UIKeys.POSE_CONTEXT_APPLY, button -> this.callback.accept(this.texture, button.getValue()));
+        this.children.tooltip(UIKeys.POSE_CONTEXT_APPLY_TOOLTIP);
         this.pick.relative(this).w(1F, -24).h(20);
         this.reset.relative(this).x(1F, -20).w(20).h(20);
-        this.children.relative(this).y(24).w(1F).h(20);
-        this.h(44);
+        this.children.relative(this).y(22).w(1F).h(UIConstants.CONTROL_HEIGHT);
+        this.h(22 + UIConstants.CONTROL_HEIGHT);
         this.add(this.pick, this.reset, this.children);
         this.setValue(null);
     }

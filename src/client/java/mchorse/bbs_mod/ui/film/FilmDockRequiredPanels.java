@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
 
 import java.util.HashSet;
@@ -9,8 +10,11 @@ import java.util.Map;
 import java.util.Set;
 
 /** Migrates incomplete film layouts while respecting intentionally hidden panels. */
-final class FilmDockRequiredPanels
+public final class FilmDockRequiredPanels
 {
+    public static final String REPLAYS_LIST = "replaysList";
+    public static final String REPLAY_PROPS = "replayProps";
+
     /** Panels the film dock mounts today ({@code UIFilmPanel#panelById} + workspace timelines). */
     private static final Set<String> KNOWN_PANELS = Set.of(
         "main",
@@ -40,6 +44,13 @@ final class FilmDockRequiredPanels
     private FilmDockRequiredPanels()
     {}
 
+    /**
+     * Completes {@code root} with every panel the film dock mounts.
+     *
+     * <p>Keep this name and signature, and keep it the only method called {@code ensure}: addons
+     * hook it with a Mixin injection, so changing it (or adding an overload) breaks them at class
+     * load. Anything that needs more input goes through {@link #ensureForMode}, which runs this pass.
+     */
     static EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden)
     {
         EditorLayoutNode out = root == null ? EditorLayoutNode.defaultFilmLayout() : root;
@@ -62,6 +73,44 @@ final class FilmDockRequiredPanels
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
 
         return out;
+    }
+
+    /**
+     * Same completion, aware of the merged Actors + Properties mode.
+     *
+     * @param merged Actors and Properties share one panel: {@code replayProps} is not a dock panel
+     *               and is taken out of the tree, whatever the stored layout says.
+     * @param replayPropsPlacement where {@code replayProps} sat before it was merged, used to put it
+     *               back when it is a dock panel again; {@code null} keeps the default spot.
+     */
+    public static EditorLayoutNode ensureForMode(EditorLayoutNode root, Set<String> hidden, boolean merged, PanelPlacement replayPropsPlacement)
+    {
+        boolean present = root != null && DockStackCollector.panelIds(root).contains(REPLAY_PROPS);
+        boolean restore = !merged && replayPropsPlacement != null && !present && !hidden.contains(REPLAY_PROPS);
+
+        if (!merged && !restore)
+        {
+            return ensure(root, hidden);
+        }
+
+        EditorLayoutNode start = root;
+
+        if (merged && root != null)
+        {
+            EditorLayoutNode stripped = EditorLayoutNode.copyWithRemovedPanel(root, REPLAY_PROPS);
+
+            /* Properties was the only panel: the merged one takes its place */
+            start = stripped == null ? new EditorLayoutNode.PanelNode(REPLAYS_LIST) : stripped;
+        }
+
+        /* The two-argument pass completes the layout; Properties is held out of it and handled here */
+        Set<String> held = new HashSet<>(hidden);
+
+        held.add(REPLAY_PROPS);
+
+        EditorLayoutNode out = ensure(start, held);
+
+        return restore ? PanelPlacement.apply(out, REPLAY_PROPS, replayPropsPlacement, REPLAYS_LIST) : out;
     }
 
     private static EditorLayoutNode migrateLegacyIds(EditorLayoutNode root)

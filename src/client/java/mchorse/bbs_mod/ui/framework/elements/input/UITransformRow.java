@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -24,7 +25,10 @@ public final class UITransformRow extends UIElement
             throw new IllegalArgumentException("A transform row supports up to three labelled axes");
         }
 
-        this.row(UIConstants.MARGIN).height(UIConstants.CONTROL_HEIGHT + 14);
+        /* The title is exactly as tall as its text and sits the usual gap above the field, like any other labelled control */
+        int labelHeight = Batcher2D.getDefaultTextRenderer().getHeight();
+
+        this.row(UIConstants.MARGIN).height(labelHeight + UIConstants.MARGIN + UIConstants.CONTROL_HEIGHT);
 
         for (int i = 0; i < fields.length; i++)
         {
@@ -34,7 +38,7 @@ public final class UITransformRow extends UIElement
             {
                 fields[i].tooltip(labels[i]);
             }
-            this.add(UI.column(2, UI.label(labels[i], 12, colors[i]).labelAnchor(0.5F, 0F).tooltip(labels[i]), fields[i]));
+            this.add(UI.column(UIConstants.MARGIN, UI.label(labels[i], labelHeight, colors[i]).labelAnchor(0.5F, 0F).tooltip(labels[i]), fields[i]));
         }
     }
 }

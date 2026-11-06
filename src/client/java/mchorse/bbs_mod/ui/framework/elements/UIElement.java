@@ -391,7 +391,6 @@ public class UIElement implements IUIElement, IUndoElement
 
     protected void onAdd(UIElement parent)
     {
-        this.restartAppearance();
         this.events.emit(new UIAddedEvent(this));
 
         for (IUITreeEventListener listener : this.getChildren(IUITreeEventListener.class))
@@ -1014,11 +1013,6 @@ public class UIElement implements IUIElement, IUndoElement
 
     public void setVisible(boolean visible)
     {
-        if (visible && !this.visible)
-        {
-            this.restartAppearance();
-        }
-
         this.visible = visible;
     }
 
