@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.modifiers.effects.IOutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -20,7 +24,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  * each of the six sides are animatable, and the panel edits each one through a color picker. The mode and the filters are
  * stored values.</p>
  */
-public class OutlineGeometryModifier extends Modifier
+public class OutlineGeometryModifier extends Modifier implements IOutlineGeometryModifier
 {
     private static final int SIDES = OutlineFace.values().length;
     private static final int CHANNELS = OutlineFace.CHANNELS.length;
@@ -194,5 +198,27 @@ public class OutlineGeometryModifier extends Modifier
             this.omitInner.get(),
             this.alphaMask.get()
         );
+    }
+
+    @Override
+    public void contributeOutlineGeometry(OutlineGeometryTarget target, ModifierEnv env)
+    {
+        boolean enabled = !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
+        );
+
+        if (!enabled)
+        {
+            return;
+        }
+
+        LimbReach reach = LimbReach.of(this, env, target.prefix());
+
+        if (reach.isNone())
+        {
+            return;
+        }
+
+        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole());
     }
 }

@@ -25,6 +25,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
@@ -92,6 +93,8 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
+    private final OutlineShellSet outlineShells = new OutlineShellSet();
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -125,6 +128,11 @@ public class ModelInstance implements IModelInstance
     public ControllerProfile getAnimationController()
     {
         return this.animationController;
+    }
+
+    public OutlineShellSet getOutlineShells()
+    {
+        return this.outlineShells;
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
@@ -327,6 +335,7 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
+        this.outlineShells.delete();
     }
 
     /* Rendering */

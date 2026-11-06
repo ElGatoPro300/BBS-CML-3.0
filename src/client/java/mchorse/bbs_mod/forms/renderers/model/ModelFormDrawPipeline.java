@@ -31,12 +31,15 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -160,9 +163,26 @@ public final class ModelFormDrawPipeline
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
 
-        if (!this.softDraw.submit(request))
+        /* The Outline (Geometry): the color of the shell goes before the body, which covers what is not the rim, and its depth
+         * after it. Not while picking. A soft form draws its body later, so its depth waits for that draw (not done yet). */
+        OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
+        boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
+
+        if (shelled)
+        {
+            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a);
+        }
+
+        boolean queued = this.softDraw.submit(request);
+
+        if (!queued)
         {
             this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+        }
+
+        if (shelled && !queued)
+        {
+            OutlineGeometryRenderer.drawDepth(model, newStack, shells);
         }
 
         if (stencilMap == null)
