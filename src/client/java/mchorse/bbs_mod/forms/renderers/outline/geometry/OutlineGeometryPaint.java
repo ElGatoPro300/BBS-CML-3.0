@@ -86,6 +86,34 @@ final class OutlineGeometryPaint
         return color;
     }
 
+    /**
+     * The colors of the six sides for a program that reads the color of the vertices (a shader pack, an effect, the hull of a mesh): the
+     * color of each side with the opacity multiplied into its alpha, and white where the image alone is shown.
+     *
+     * @return four floats a side, or {@code null} when no side is visible
+     */
+    static float[] sides(OutlineGeometryStyle style, float opacity, boolean textured)
+    {
+        float[] faces = new float[OutlineFace.values().length * 4];
+        boolean visible = false;
+        boolean imageOnly = textured && style.textureMode() == OutlineTextureMode.TEXTURE;
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            int argb = style.faces().get(face);
+            float alpha = (argb >>> 24) / 255F * opacity;
+            int at = face.ordinal() * 4;
+
+            faces[at] = imageOnly ? 1F : (argb >> 16 & 255) / 255F;
+            faces[at + 1] = imageOnly ? 1F : (argb >> 8 & 255) / 255F;
+            faces[at + 2] = imageOnly ? 1F : (argb & 255) / 255F;
+            faces[at + 3] = alpha;
+            visible |= alpha > 0F;
+        }
+
+        return visible ? faces : null;
+    }
+
     /** One channel of the rainbow: the same function as the shader. */
     private static float rainbow(float hue, float shift)
     {

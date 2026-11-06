@@ -355,6 +355,15 @@ public class OutlineShellCheck
         turned.inflate = 0.25F;
         checkCube(emit, turned, "a cube with pivot, rotation and its own inflate");
 
+        /* The sides of a mesh: the axis its normal points along most, in the order of the sides of a cube */
+        Method sides = OutlineFaceSelection.class.getDeclaredMethod("sidesOf", float[].class);
+
+        sides.setAccessible(true);
+
+        byte[] mesh = (byte[]) sides.invoke(null, (Object) new float[] {0F, 0F, -1F, 1F, 0F, 0F, 0F, 0F, 1F, -1F, 0F, 0F, 0F, 1F, 0F, 0F, -1F, 0F, 0.6F, 0.7F, 0.1F});
+
+        check(mesh[0] == 0 && mesh[1] == 1 && mesh[2] == 2 && mesh[3] == 3 && mesh[4] == 4 && mesh[5] == 5 && mesh[6] == 4, "the side of a mesh vertex is the dominant axis of its normal, front, right, back, left, top, bottom");
+
         checkFilters();
 
         if (failures > 0)

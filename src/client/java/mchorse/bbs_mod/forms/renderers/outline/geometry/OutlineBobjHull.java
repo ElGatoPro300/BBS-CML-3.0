@@ -41,6 +41,8 @@ public final class OutlineBobjHull
     private final float[] positions;
     private final float[] normals;
     private final float[] inward;
+    /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
+    private final byte[] sides;
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
     private int pose;
     private boolean posed;
@@ -66,6 +68,7 @@ public final class OutlineBobjHull
         this.positions = new float[this.data.posData.length];
         this.normals = new float[this.data.normData.length];
         this.inward = new float[this.data.normData.length];
+        this.sides = OutlineFaceSelection.sidesOf(this.data.normData);
     }
 
     /**
@@ -122,14 +125,20 @@ public final class OutlineBobjHull
      *
      * @param width the distance from the mesh, in model pixels
      * @param bones the bones that are drawn, indexed by bone; {@code null} draws all of them
+     * @param faces the color of each side (four floats a side) to give the vertices, or {@code null} for the one color of the draw
      */
-    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay)
+    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces)
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
         GL11.glCullFace(GL11.GL_FRONT);
+
+        if (faces != null)
+        {
+            shell.vao.useFaceColors(faces);
+        }
 
         try
         {
@@ -152,6 +161,11 @@ public final class OutlineBobjHull
         }
         finally
         {
+            if (faces != null)
+            {
+                shell.vao.clearFaceColors();
+            }
+
             GL11.glCullFace(cull);
         }
     }
@@ -201,6 +215,7 @@ public final class OutlineBobjHull
         }
 
         vao.setPieces(first, size, new float[first.length * 3]);
+        vao.setSides(this.sides);
 
         return vao;
     }

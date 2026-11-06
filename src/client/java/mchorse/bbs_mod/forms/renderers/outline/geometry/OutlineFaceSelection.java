@@ -120,6 +120,34 @@ public final class OutlineFaceSelection
         return keep;
     }
 
+    /** The side of every vertex: the axis its normal points along most, with the sign choosing between the two faces of the axis. */
+    public static byte[] sidesOf(float[] normals)
+    {
+        byte[] sides = new byte[normals.length / 3];
+
+        for (int i = 0; i < sides.length; i++)
+        {
+            float x = normals[i * 3];
+            float y = normals[i * 3 + 1];
+            float z = normals[i * 3 + 2];
+
+            if (Math.abs(x) >= Math.abs(y) && Math.abs(x) >= Math.abs(z))
+            {
+                sides[i] = (byte) (x > 0F ? 1 : 3);
+            }
+            else if (Math.abs(y) >= Math.abs(z))
+            {
+                sides[i] = (byte) (y > 0F ? 4 : 5);
+            }
+            else
+            {
+                sides[i] = (byte) (z > 0F ? 2 : 0);
+            }
+        }
+
+        return sides;
+    }
+
     /** The body box of a cube in the space of the cube: from the origin to the origin plus the size, with its own inflate. */
     private static float[][] body(ModelCube cube)
     {

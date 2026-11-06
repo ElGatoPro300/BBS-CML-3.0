@@ -175,8 +175,23 @@ public final class OutlineShellBuilder
                     at = emit(group.cubes.get(i), inflate, keep[i], filters.plainUv(), vertices, normals, texCoords, at);
                 }
 
+                /* The side of every vertex, in the order they were made: the cubes in order, and the faces that are kept in the order of the sides */
+                byte[] sides = new byte[count];
+                int side = 0;
+
+                for (boolean[] cube : keep)
+                {
+                    for (int face = 0; face < cube.length; face++)
+                    {
+                        for (int vertex = 0; cube[face] && vertex < VERTICES_PER_FACE; vertex++)
+                        {
+                            sides[side++] = (byte) face;
+                        }
+                    }
+                }
+
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
-                shells.put(group, new ModelVAO(new ModelVAOData(vertices, normals, new float[count * 4], texCoords)));
+                shells.put(group, new ModelVAO(new ModelVAOData(vertices, normals, new float[count * 4], texCoords)).setSides(sides));
             }
         }
         finally

@@ -10,6 +10,10 @@ import org.joml.Vector3f;
 
 import org.lwjgl.opengl.GL30;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.Arrays;
+
 public class ModelVAO implements IModelVAO
 {
     private int vao;
@@ -23,6 +27,11 @@ public class ModelVAO implements IModelVAO
     /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
     private ModelVAOData formUvSource;
     private ModelVAO formUv;
+    /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
+    private byte[] sides;
+    private int colorBuffer;
+    private ByteBuffer colorBytes;
+    private float[] colorFaces;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -57,6 +66,13 @@ public class ModelVAO implements IModelVAO
         }
 
         this.count = 0;
+
+        if (this.colorBuffer != 0)
+        {
+            GL30.glDeleteBuffers(this.colorBuffer);
+            this.colorBuffer = 0;
+            this.colorFaces = null;
+        }
 
         if (this.formUv != null)
         {
@@ -124,6 +140,78 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(3);
 
         this.count = data.vertices().length / 3;
+    }
+
+    /** Tells which side (0 to 5, the order of the faces of a cube) every vertex belongs to, one entry per vertex. */
+    public ModelVAO setSides(byte[] sides)
+    {
+        this.sides = sides;
+
+        return this;
+    }
+
+    /**
+     * Gives every vertex the color of its side (four floats a side, red to alpha, 0 to 1) in place of the one color a draw sets, which
+     * is what a program that only reads the color of the vertices (the vanilla ones of a shader pack) needs for a shell colored by
+     * side. Stays on until {@link #clearFaceColors()}. Does nothing for a VAO without sides.
+     */
+    public void useFaceColors(float[] faces)
+    {
+        if (this.sides == null || this.sides.length != this.count || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.colorBuffer == 0)
+        {
+            this.colorBuffer = GL30.glGenBuffers();
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+            this.colorFaces = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
+
+        if (!Arrays.equals(faces, this.colorFaces))
+        {
+            for (int i = 0; i < this.count; i++)
+            {
+                int side = this.sides[i] * 4;
+
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    this.colorBytes.put(i * 4 + channel, (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F));
+                }
+            }
+
+            this.colorBytes.rewind();
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
+            this.colorFaces = faces.clone();
+        }
+
+        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+        GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Goes back to the one color a draw sets. */
+    public void clearFaceColors()
+    {
+        if (this.colorBuffer == 0 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+        GL30.glDisableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindVertexArray(previousVao);
     }
 
     /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */

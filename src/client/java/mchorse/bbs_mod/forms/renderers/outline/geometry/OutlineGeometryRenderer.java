@@ -20,6 +20,7 @@ import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -303,11 +304,14 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    /** Draws one piece of geometry of a shell with a program: the VAO of a group of cubes, or the hull of a BOBJ mesh. */
+    /**
+     * Draws one piece of geometry of a shell with a program: the VAO of a group of cubes, or the hull of a BOBJ mesh. {@code faces} is
+     * the color of each side (four floats a side) to give the vertices instead of the one color, or {@code null}.
+     */
     @FunctionalInterface
     private interface ShellDraw
     {
-        void draw(ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay);
+        void draw(ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
     }
 
     /**
@@ -383,7 +387,25 @@ public final class OutlineGeometryRenderer
 
                 if (shell != null)
                 {
-                    this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay) -> ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay), layer.style(), opacity);
+                    this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
+                    {
+                        if (faces != null)
+                        {
+                            shell.useFaceColors(faces);
+                        }
+
+                        try
+                        {
+                            ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
+                        }
+                        finally
+                        {
+                            if (faces != null)
+                            {
+                                shell.clearFaceColors();
+                            }
+                        }
+                    }, false, layer.style(), opacity);
                 }
             }
 
@@ -423,7 +445,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay), layer.style(), this.opacity);
+                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces), true, layer.style(), this.opacity);
             }
         }
 
@@ -458,9 +480,14 @@ public final class OutlineGeometryRenderer
             }
         }
 
-        private void drawLayer(MatrixStack stack, ShellDraw shell, OutlineGeometryStyle style, float opacity)
+        /**
+         * @param meshed whether the geometry is a mesh, whose sides are in its vertices: the Faces mode then gives the vertices their
+         *               colors with the own program too (the shader of the shells of cubes reads the side from the UV)
+         */
+        private void drawLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float opacity)
         {
             float[] color = {1F, 1F, 1F, 1F};
+            float[] faces = null;
             boolean image = this.imageOf(style) != null;
 
             /* An effect that brings its own textures (the glint) keeps them: the shell gives it the opacity of the layer and nothing else */
@@ -470,7 +497,7 @@ public final class OutlineGeometryRenderer
 
                 if (faded != null)
                 {
-                    shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV);
+                    shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV, null);
                 }
 
                 return;
@@ -478,7 +505,19 @@ public final class OutlineGeometryRenderer
 
             this.bindImage(style);
 
-            if (this.color)
+            /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
+            if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))
+            {
+                faces = OutlineGeometryPaint.sides(style, opacity, image);
+
+                if (faces == null)
+                {
+                    return;
+                }
+
+                OutlineGeometryPaint.plain(this.program);
+            }
+            else if (this.color)
             {
                 color = this.pack
                     ? OutlineGeometryPaint.flat(style, opacity, image)
@@ -500,7 +539,17 @@ public final class OutlineGeometryRenderer
                 /* In the first draw a luminous layer ignores the light of the form, as its own pass does */
                 int lit = this.redraw == Redraw.FIRST && style.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : this.light;
 
-                shell.draw(this.program, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV);
+                if (faces != null)
+                {
+                    for (int side = 0; side < faces.length; side += 4)
+                    {
+                        faces[side] *= this.tint.r;
+                        faces[side + 1] *= this.tint.g;
+                        faces[side + 2] *= this.tint.b;
+                    }
+                }
+
+                shell.draw(this.program, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV, faces);
 
                 return;
             }
@@ -516,7 +565,7 @@ public final class OutlineGeometryRenderer
 
             /* Luminous under a shader pack: the redraw of the luminous paint of the color modifiers, if the program of the pack takes it;
              * a textured outline keeps the texture instead, since that redraw is one flat color */
-            if (this.pack && this.color && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
+            if (this.pack && this.color && faces == null && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
             {
                 SurfaceColor paint = new SurfaceColor(color[0], color[1], color[2], 1F, SpatialColorMask.DISABLED);
                 MatrixStack root = new MatrixStack();
@@ -524,12 +573,12 @@ public final class OutlineGeometryRenderer
 
                 root.peek().getPositionMatrix().set(this.base);
                 MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.EMPTY, null, root, () -> this.program, ColorShaders.ENTITY, (selected) ->
-                    shell.draw(selected.get(), stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV));
+                    shell.draw(selected.get(), stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV, null));
 
                 return;
             }
 
-            shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV);
+            shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV, faces);
         }
     }
 }
