@@ -90,6 +90,12 @@ public final class OutlineGeometryRenderer
      */
     public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
     {
+        drawColor(instance, stack, table, opacity, light, texture, null);
+    }
+
+    /** The same limited to the layers the predicate accepts ({@code null} for all). */
+    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, Predicate<OutlineGeometryStyle> only)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -106,7 +112,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, light, true, texture);
+            draw(instance, stack, table, opacity, light, true, texture, only);
         }
         finally
         {
@@ -133,7 +139,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture);
+            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null);
         }
         finally
         {
@@ -277,7 +283,7 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture)
+    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture, Predicate<OutlineGeometryStyle> only)
     {
         Model model = instance.model instanceof Model cubic ? cubic : null;
 
@@ -295,7 +301,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            walk(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, null), instance, stack);
+            walk(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, only), instance, stack);
         }
         finally
         {

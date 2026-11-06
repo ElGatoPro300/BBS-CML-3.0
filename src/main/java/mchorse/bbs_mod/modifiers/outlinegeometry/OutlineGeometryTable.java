@@ -43,6 +43,20 @@ public final class OutlineGeometryTable
         this.contributions.add(new Contribution(style, reached, form));
     }
 
+    /** @return whether some layer is luminous */
+    public boolean hasLuminous()
+    {
+        for (Contribution contribution : this.contributions)
+        {
+            if (contribution.style.luminous())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public boolean isEmpty()
     {
         return this.contributions.isEmpty();

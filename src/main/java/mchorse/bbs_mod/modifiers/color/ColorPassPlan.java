@@ -141,6 +141,38 @@ public record ColorPassPlan(List<Step> steps)
         return this.steps.isEmpty();
     }
 
+    /** @return the plan with only its luminous paints, which a shader pack draws after the frame is composed */
+    public ColorPassPlan luminousOnly()
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() == Kind.LUMINOUS)
+            {
+                out.add(step);
+            }
+        }
+
+        return out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
+    /** @return the plan without its luminous paints */
+    public ColorPassPlan withoutLuminous()
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() != Kind.LUMINOUS)
+            {
+                out.add(step);
+            }
+        }
+
+        return out.size() == this.steps.size() ? this : out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
     /** The plan of the effects the shader runs before lighting. */
     public ColorPassPlan shaderSteps()
     {
