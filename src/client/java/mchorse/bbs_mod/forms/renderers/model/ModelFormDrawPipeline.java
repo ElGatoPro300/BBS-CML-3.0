@@ -328,12 +328,23 @@ public final class ModelFormDrawPipeline
                 ModelSurfaceColorPass.render(deferred ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, first, added);
             });
 
-            /* The depth of the outline (Geometry) goes right after the body and before the redraws, which test against it. A replay of
-             * the soft queue writes none: the depth of a soft form waits for the order of the queue. */
-            if (shells != null && !SoftReplay.isReplaying())
+            /* The depth of the outline (Geometry) goes right after the body, before the glint when the glint of the outline is drawn after
+             * the body and tests against it. When the glint of the outline was drawn before the body, the depth goes after the glint of the
+             * body: the faces of the outline that sit in front of another part (under the head) are painted over by the body, but their depth
+             * would hide the glint of the part behind them. A replay of the soft queue writes none: the depth of a soft form waits for the
+             * order of the queue. */
+            Runnable shellDepth = () ->
             {
-                OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
-                OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture);
+                if (shells != null && !SoftReplay.isReplaying())
+                {
+                    OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                    OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture);
+                }
+            };
+
+            if (!shellGlint)
+            {
+                shellDepth.run();
             }
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
@@ -358,6 +369,11 @@ public final class ModelFormDrawPipeline
             else
             {
                 GlintModelPass.mirroringFormUv(glint);
+            }
+
+            if (shellGlint)
+            {
+                shellDepth.run();
             }
         };
     }
