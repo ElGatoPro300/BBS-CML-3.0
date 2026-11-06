@@ -42,7 +42,6 @@ public record OutlineGeometryStyle(
     public static final float DEFAULT_SCALE = 1F;
     public static final float MIN_SCALE = 0.1F;
     public static final float MAX_SCALE = 10F;
-    public static final float MAX_PHASE = 10F;
     public static final float DEFAULT_MIN_BLOCK = 0F;
     public static final float MAX_MIN_BLOCK = 16F;
 
@@ -91,7 +90,7 @@ public record OutlineGeometryStyle(
             finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
             finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE),
             rainbowGradient,
-            finite(rainbowPhase, 0F, -MAX_PHASE, MAX_PHASE),
+            Float.isFinite(rainbowPhase) ? rainbowPhase : 0F,
             finite(minBlock, DEFAULT_MIN_BLOCK, 0F, MAX_MIN_BLOCK),
             omitInner,
             alphaMask

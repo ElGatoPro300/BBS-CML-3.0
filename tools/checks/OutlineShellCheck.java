@@ -1,6 +1,7 @@
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFaceSelection;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellBuilder;
 
 import org.joml.Matrix4f;
@@ -9,6 +10,7 @@ import org.joml.Vector3f;
 
 import java.lang.reflect.Method;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -49,7 +51,7 @@ public class OutlineShellCheck
         float[] vertices = new float[108];
         float[] normals = new float[108];
         float[] texCoords = new float[72];
-        Object next = emit.invoke(null, cube, inflate, vertices, normals, texCoords, 0);
+        Object next = emit.invoke(null, cube, inflate, new boolean[] {true, true, true, true, true, true}, vertices, normals, texCoords, 0);
 
         check(((Integer) next) == 36, "a cube makes 36 vertices (6 faces, 2 triangles each)");
 
@@ -144,9 +146,124 @@ public class OutlineShellCheck
         check(sides, label + ": the six vertices of each face carry the index of that side");
     }
 
+    /** A texture held in an array, so the check needs no native library. */
+    private static final class Texels implements OutlineFaceSelection.Alpha
+    {
+        private final int width;
+        private final int height;
+        private final float[] alpha;
+
+        private Texels(int width, int height)
+        {
+            this.width = width;
+            this.height = height;
+            this.alpha = new float[width * height];
+        }
+
+        private void fill(int x0, int y0, int x1, int y1)
+        {
+            for (int y = y0; y < y1; y++)
+            {
+                for (int x = x0; x < x1; x++)
+                {
+                    this.alpha[x + y * this.width] = 1F;
+                }
+            }
+        }
+
+        @Override
+        public int width()
+        {
+            return this.width;
+        }
+
+        @Override
+        public int height()
+        {
+            return this.height;
+        }
+
+        @Override
+        public float at(int x, int y)
+        {
+            return this.alpha[x + y * this.width];
+        }
+    }
+
+    private static ModelCube cube(float x, float y, float z, float w, float h, float d)
+    {
+        ModelCube cube = new ModelCube();
+
+        cube.origin.set(x, y, z);
+        cube.size.set(w, h, d);
+
+        return cube;
+    }
+
+    private static int kept(boolean[] faces)
+    {
+        int count = 0;
+
+        for (boolean face : faces)
+        {
+            count += face ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private static void checkFilters()
+    {
+        /* Minimum block size: a small cube buried in a larger one of the group has no shell, one that is not buried keeps it */
+        ModelCube big = cube(-4F, 0F, -4F, 8F, 8F, 8F);
+        ModelCube inside = cube(-1F, 2F, -1F, 2F, 2F, 2F);
+        ModelCube outside = cube(6F, 0F, 6F, 2F, 2F, 2F);
+        ModelCube twin = cube(-4F, 0F, -4F, 8F, 8F, 8F);
+
+        boolean[][] buried = OutlineFaceSelection.select(List.of(big, inside, outside), 0.5F, 4F, false, null, 0, 0);
+
+        check(kept(buried[0]) == 6 && kept(buried[1]) == 0 && kept(buried[2]) == 6, "a small cube enclosed by a larger one gets no shell, the larger one and a small one that is not enclosed keep it");
+        check(kept(OutlineFaceSelection.select(List.of(big, inside), 0.5F, 0F, false, null, 0, 0)[1]) == 6 && kept(OutlineFaceSelection.select(List.of(big, inside), 0.5F, 2F, false, null, 0, 0)[1]) == 6, "with the filter off, or with a size that the cube reaches, the small cube keeps its shell");
+        check(kept(OutlineFaceSelection.select(List.of(big, twin), 0.5F, 100F, false, null, 0, 0)[1]) == 6, "a cube is never enclosed by one that is not larger");
+
+        /* Omit inner faces: the faces of the shell that lie inside a neighbor are the joints */
+        ModelCube left = cube(0F, 0F, 0F, 4F, 4F, 4F);
+        ModelCube right = cube(4F, 0F, 0F, 4F, 4F, 4F);
+        boolean[][] joined = OutlineFaceSelection.select(List.of(left, right), 0.5F, 0F, true, null, 0, 0);
+
+        check(kept(joined[0]) == 5 && !joined[0][1] && kept(joined[1]) == 5 && !joined[1][3], "the faces that meet at the joint of two cubes are left out, every other face is kept");
+        check(kept(OutlineFaceSelection.select(List.of(left, right), 0.5F, 0F, false, null, 0, 0)[0]) == 6, "with the option off every face is kept");
+        check(kept(OutlineFaceSelection.select(List.of(left), 0.5F, 0F, true, null, 0, 0)[0]) == 6, "a lone cube keeps every face");
+
+        /* Transparency: a face of the shell is looked at from the other side, so it follows the opposite face of the cube */
+        ModelCube textured = cube(0F, 0F, 0F, 4F, 4F, 4F);
+
+        textured.setupBoxUV(new Vector2f(0F, 0F), false);
+
+        for (int scale = 1; scale <= 2; scale++)
+        {
+            Texels pixels = new Texels(16 * scale, 16 * scale);
+
+            /* Opaque only where the front of the cube is: x 4 to 8, y 4 to 8 of a 16 by 16 pattern */
+            pixels.fill(4 * scale, 4 * scale, 8 * scale, 8 * scale);
+
+            boolean[] faces = OutlineFaceSelection.select(List.of(textured), 0.5F, 0F, false, pixels, 16, 16)[0];
+
+            check(kept(faces) == 1 && faces[2], "scale " + scale + ": only the back face of the shell is kept, the one that is behind the opaque front face");
+        }
+
+        ModelCube bare = cube(0F, 0F, 0F, 4F, 4F, 4F);
+        Texels opaque = new Texels(16, 16);
+
+        opaque.fill(0, 0, 16, 16);
+
+        check(kept(OutlineFaceSelection.select(List.of(textured), 0.5F, 0F, false, opaque, 16, 16)[0]) == 6 && kept(OutlineFaceSelection.select(List.of(bare), 0.5F, 0F, false, opaque, 16, 16)[0]) == 0, "an opaque texture keeps every face of a cube that has UV, and a cube without UV (nothing drawn) has none");
+        check(kept(OutlineFaceSelection.select(List.of(bare), 0.5F, 0F, false, null, 16, 16)[0]) == 6, "without a texture the transparency is not looked at");
+    }
+
     public static void main(String[] args) throws Exception
     {
-        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, float[].class, float[].class, float[].class, int.class);
+        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, float[].class, float[].class, float[].class, int.class);
 
         emit.setAccessible(true);
 
@@ -164,6 +281,8 @@ public class OutlineShellCheck
         turned.rotate.set(15F, 30F, -20F);
         turned.inflate = 0.25F;
         checkCube(emit, turned, "a cube with pivot, rotation and its own inflate");
+
+        checkFilters();
 
         if (failures > 0)
         {

@@ -167,10 +167,11 @@ public final class ModelFormDrawPipeline
          * after it. Not while picking. A soft form draws its body later, so its depth waits for that draw (not done yet). */
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
         boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
+        Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
 
         if (shelled)
         {
-            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a);
+            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, shellTexture);
         }
 
         boolean queued = this.softDraw.submit(request);
@@ -182,7 +183,7 @@ public final class ModelFormDrawPipeline
 
         if (shelled && !queued)
         {
-            OutlineGeometryRenderer.drawDepth(model, newStack, shells);
+            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
         }
 
         if (stencilMap == null)

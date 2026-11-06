@@ -92,7 +92,6 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         });
 
         this.rainbowPhase = this.floatTrackpad("rainbow_phase", (m, v) -> m.rainbowPhase.set(v));
-        this.rainbowPhase.limit(-OutlineGeometryStyle.MAX_PHASE, OutlineGeometryStyle.MAX_PHASE);
 
         for (OutlineFace face : OutlineFace.values())
         {

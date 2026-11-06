@@ -40,7 +40,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** Whether the rainbow changes over the model; off, the whole outline has one color that changes with the time. Animatable (held between keys). */
     public final ValueBoolean rainbowGradient = new ValueBoolean("rainbow_gradient", false);
     /** Where the cycle of the rainbow starts, in cycles. Animatable. */
-    public final ValueFloat rainbowPhase = new ValueFloat("rainbow_phase", 0F, -OutlineGeometryStyle.MAX_PHASE, OutlineGeometryStyle.MAX_PHASE);
+    public final ValueFloat rainbowPhase = new ValueFloat("rainbow_phase", 0F);
     /** The id of an {@link OutlineGeometryColorMode}. Stored, not keyed. */
     public final ValueString colorMode = new ValueString("color_mode", OutlineGeometryColorMode.SOLID.id);
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);

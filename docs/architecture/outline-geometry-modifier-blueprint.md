@@ -1,6 +1,6 @@
 # Outline (Geometry) modifier — blueprint
 
-> **Status:** **Blueprint, decisions D-OG1 to D-OG17 signed off in conversation. OG0 ✅ (read-only and two spikes, section 10; the face-color mapping and the CPU question settled there), OG1 ✅ (domain and type, section 11), OG2 ✅ (panel, descriptor, track subgroups, rename, section 12), OG3 ✅ (cubic model shell, section 13), OG4 ✅ (limb scope, nesting, side colors, section 14); OG4c ✅ (Rainbow mode, section 15); nothing verified in game yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, decisions D-OG1 to D-OG17 signed off in conversation. OG0 ✅ (read-only and two spikes, section 10; the face-color mapping and the CPU question settled there), OG1 ✅ (domain and type, section 11), OG2 ✅ (panel, descriptor, track subgroups, rename, section 12), OG3 ✅ (cubic model shell, section 13), OG4 ✅ (limb scope, nesting, side colors, section 14); OG4c ✅ (Rainbow mode, section 15), OG5 ✅ (filters, section 16); nothing verified in game yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the modifier that exists today: table, composition, renderer), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) and [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (redraw precedents), [mob-limb-scope-blueprint.md](mob-limb-scope-blueprint.md), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md) (bone filter over BOBJ draws).
 
 ## 1. Problem
@@ -50,7 +50,7 @@ The idea (not the code) comes from the outline of an external BBS fork (branch `
 | `face_<side>_r/g/b/a`, side = `front`, `right`, `back`, `left`, `top`, `bottom` | float, keyed | white | Faces mode (D-OG8): four channels per side, 24 in all, each side in its own subgroup (D-OG17). The panel has a button that puts the main color on all six sides (OG2). |
 | `rainbow_speed`, `rainbow_scale` | float, keyed | 1, 1 | As in Visual (0 to 10, 0.1 to 10). The scale only matters with the gradient. |
 | `rainbow_gradient` | bool, keyed (held) | off | Whether the hue changes over the model; off, the whole outline has one color that changes with the time. |
-| `rainbow_phase` | float, keyed | 0 | Where the cycle starts, in cycles (-10 to 10). |
+| `rainbow_phase` | float, keyed | 0 | Where the cycle starts, in cycles. No limit: only its fractional part matters. |
 | `min_block` | float, not keyed | 0 | Small-block filter in model pixels, 0 to 16; 0 is off. |
 | `omit_inner` | bool, not keyed | on | Omit inner faces between cubes. |
 | `alpha_mask` | bool, not keyed | on | Respect transparent texture areas. |
@@ -83,7 +83,7 @@ One phase per request. *Level* is the reasoning level advised for the phase.
 | **OG3** ✅ | **High** | Cubic model, FORM scope: shell builder, cache, the two passes, color, width, fog, skips. No nesting, no filters. | A Geometry outline on a cubic model next to a Visual one; with and without Complementary r5.8.1. |
 | **OG4** ✅ | **High** | LIMB scope on cubic models; nesting in stack order (D-OG10); the six face colors (hard). **OG4b** (decided after seeing it): smooth blending by view angle. | Nested outlines change with the stack order; face colors follow the model when it rotates. |
 | **OG4c** ✅ | **Medium** | The **Rainbow** mode (D-OG8): the hue comes from the position in the model (a matrix per group to bring the position to the space of the form) and the time, with the speed and scale of the style; the alpha of the main color. Until then a style in Rainbow mode draws with its main color. | A rainbow outline that follows the model when it moves. |
-| **OG5** | **Medium** | The filters of D-OG13: small-block filter, inner faces, alpha mask, decal cubes. | Filters visible and toggleable; no change when off. |
+| **OG5** ✅ | **Medium** | The filters of D-OG13: small-block filter, inner faces, alpha mask, decal cubes. | Filters visible and toggleable; no change when off. |
 | **OG6** | **High** | Visual combination (D-OG11): ordered table per limb, composite pick by stack order, check and profile. | Two Visual outlines on one limb both draw; the lower one on top; cost not worse than before. |
 | **OG7** | **High** | Mob forms (FORM scope; limb scope as the research of OG0 allows): shell from the vanilla model cuboids, drawn bone by bone like the Visual route. | A Geometry outline on a mob. |
 | **OG8** | **High** | Glow of the shell through `GlowView`. | A glowing Geometry outline with and without a shader pack. |
@@ -236,7 +236,24 @@ In perspective the far face margin hides behind the body, so each silhouette edg
 
 The first version of the Rainbow mode always varied the hue over the model. It was changed at the request of the author: the rainbow now **changes only with the time by default**, so the whole outline has one color that cycles even if nothing moves; the variation over the model is an option.
 
-- **Parameters.** `rainbow_gradient` (bool, keyed, held between keys, **off** by default) and `rainbow_phase` (float, keyed, 0, -10 to 10 cycles). Both are rows of the Rainbow track subgroup, declared variables and shown in the panel (a toggle *Gradient across the model* and a *Rainbow phase* row); the style carries them (`rainbowGradient`, `rainbowPhase`, clamped, a non-finite phase is 0).
+- **Parameters.** `rainbow_gradient` (bool, keyed, held between keys, **off** by default) and `rainbow_phase` (float, keyed, 0, **no limit** since the author asked for none; only the fractional part reaches the shader). Both are rows of the Rainbow track subgroup, declared variables and shown in the panel (a toggle *Gradient across the model* and a *Rainbow phase* row); the style carries them (`rainbowGradient`, `rainbowPhase`, clamped, a non-finite phase is 0).
 - **Shader.** `Rainbow` is now (speed, scale, gradient, phase): hue = (gradient ? position in the model times the scale : 0) + phase - time times the speed times a quarter. `GroupToModel` is only computed and sent when the gradient is on. The scale has no effect without the gradient.
 - **Strings.** The panel labels and the two variables (names and descriptions) are in English and Spanish only, like the rest of the series.
 - **Checks.** The data check covers the new parameters (save and load, default, clamping, a rule driving both) and the counts of tracks, variables and group members; all checks pass. Not compiled by the game, not seen.
+
+## 16. OG5 implementation notes ✅ (filters, November 2026)
+
+**Not verified in game**, and the shaders were not compiled by the game. Compiles; `check_outline_shell.py` (now with the filters), `check_outline_geometry.py`, `check_outline.py` and the contract check pass.
+
+**Where.** `OutlineFaceSelection` (pure, no graphics) chooses, for every cube of a group and each of its six faces, whether the shell face is made; `OutlineShellBuilder` makes only those faces. `OutlineShellFilters(minBlock, omitInner, texture)` is part of the key of a set of shells (`OutlineShellSet`, now up to 12 sets, keyed by the distance and the filters), so two layers with different filters have their own geometry. The filters are read from the style of each layer; the renderer passes the texture of the form (`form.texture`, else the texture of the model).
+
+**The three filters, as approximations (each limit is by design):**
+- *Minimum block size* (`min_block`, model pixels, 0 is off): a cube whose largest side is below the size **and** whose eight corners lie inside a larger cube **of the same group** gets no shell. A larger cube is one with a larger largest side, so equal cubes never remove each other.
+- *Omit inner faces* (`omit_inner`, on by default): a shell face is left out when its center, at the distance of the shell, lies strictly inside another cube **of the same group**: the joints between cubes. **Joints between cubes of different groups are not found** (the groups move apart when the model is animated, and the shell is built once), so the shoulder, for instance, keeps its rim where the arm meets the torso.
+- *Follow texture transparency* (`alpha_mask`, on by default): the visible side of a shell face is the one that looks at the cube from the other side, so each shell face follows the **opposite face** of the cube: when the texels of that face (its UV rectangle, scaled to the real size of the texture) are all transparent (alpha below 0.1, as the body shader discards them), or the face has no UV (nothing drawn), the shell face is left out. **Only a face that is entirely transparent is found:** a face that is partly transparent keeps its whole shell face, which can show as a flat color behind the holes. Cutting the shell face into the opaque rectangles (what the fork does) is a possible follow-up. The texture is read from the asset (a `MultiLink` or an unreadable texture means no filter); bone textures and material overrides are not looked at.
+
+**Decal cubes are not special-cased.** A flat cube (one zero side) is outlined like any other; the fork skips its decals by a rule that was not read here.
+
+**Cost.** The selection is quadratic in the number of cubes of a group and runs once per set of shells; the texture is decoded once per set that uses the transparency (and freed). A new combination of distance and filters builds a new set.
+
+**Check.** The selection is tested with the data of cubes and an array-backed texture (no native library): the buried small cube, the one that is not buried, the equal twin, the filter off; the two cubes that meet at a joint (the two meeting faces out, the other ten kept; off keeps all; a lone cube keeps all); the transparency with a texture at the pattern size and at twice that (only the back face of the shell survives when only the front face of the cube is opaque), an opaque texture, a cube without UV, and no texture.

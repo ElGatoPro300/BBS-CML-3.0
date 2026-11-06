@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
@@ -58,8 +59,9 @@ public final class OutlineGeometryRenderer
      *
      * @param stack   the stack the body is drawn with
      * @param opacity the opacity of the form, which the alpha of every style is multiplied by
+     * @param texture the texture of the form, whose transparency the shells follow when the style asks for it; may be {@code null}
      */
-    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity)
+    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -81,7 +83,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, true);
+            draw(instance, stack, table, opacity, true, texture);
         }
         finally
         {
@@ -90,7 +92,7 @@ public final class OutlineGeometryRenderer
     }
 
     /** Writes the depth of the outermost shell of each group where the body is not in front of it, and no color. */
-    public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table)
+    public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -112,7 +114,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, false);
+            draw(instance, stack, table, 1F, false, texture);
         }
         finally
         {
@@ -121,11 +123,11 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, boolean color)
+    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, boolean color, Link texture)
     {
         Model model = (Model) instance.model;
 
-        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color, stack), null, stack, model);
+        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color, stack, texture), null, stack, model);
     }
 
     private static void restore(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask)
@@ -173,12 +175,14 @@ public final class OutlineGeometryRenderer
         private final OutlineGeometryTable table;
         private final float opacity;
         private final boolean color;
+        private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
         private final float seconds = (float) ((System.nanoTime() - EPOCH) / 1_000_000_000D);
 
-        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack)
+        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack, Link texture)
         {
+            this.texture = texture;
             this.base = new Matrix4f(stack.peek().getPositionMatrix());
             this.program = program;
             this.instance = instance;
@@ -201,7 +205,7 @@ public final class OutlineGeometryRenderer
 
             for (OutlineGeometryLayer layer : layers)
             {
-                Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate());
+                Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
                 ModelVAO shell = shells.get(group);
 
                 if (shell != null)
@@ -211,6 +215,12 @@ public final class OutlineGeometryRenderer
             }
 
             return false;
+        }
+
+        /** The faces that the style asks to leave out, with the texture the form is drawn with for its transparency. */
+        private OutlineShellFilters filtersOf(OutlineGeometryStyle style)
+        {
+            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null);
         }
 
         /** The depth pass only needs the shell that reaches farthest. */
@@ -246,7 +256,7 @@ public final class OutlineGeometryRenderer
                     }
 
                     this.setFloat("Seconds", this.seconds);
-                    this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, style.rainbowPhase());
+                    this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
 
                     /* The position in the model only matters with the gradient */
                     if (style.rainbowGradient())
