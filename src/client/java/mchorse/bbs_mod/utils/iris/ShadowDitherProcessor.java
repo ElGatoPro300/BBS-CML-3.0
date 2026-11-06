@@ -9,9 +9,14 @@ public final class ShadowDitherProcessor
     private ShadowDitherProcessor()
     {}
 
+    public static boolean isEnabled()
+    {
+        return BBSSettings.shaderShadowDither != null && BBSSettings.shaderShadowDither.get();
+    }
+
     public static String process(String source)
     {
-        if (BBSSettings.shaderShadowDither == null || !BBSSettings.shaderShadowDither.get())
+        if (!isEnabled())
         {
             return source;
         }

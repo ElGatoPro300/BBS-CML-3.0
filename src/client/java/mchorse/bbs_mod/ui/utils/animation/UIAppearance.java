@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 /** Scoped 2D entrance effect. Layout, input coordinates and 3D render state stay intact. */
 public final class UIAppearance
 {
-    private boolean pending = true;
+    private boolean pending;
     private long started;
 
     public void restart()

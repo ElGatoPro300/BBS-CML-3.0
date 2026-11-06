@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.film.FilmDocumentOwner;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.manager.BaseManager;
+import mchorse.bbs_mod.utils.manager.DeferredWriter;
 import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
 
 import java.io.File;
@@ -30,6 +31,9 @@ public class FilmManager extends BaseManager<Film>
 
     public FilmDocumentOwner claimDocument(String id, Supplier<MapType> snapshot)
     {
+        /* A claimed film checkpoints to the same file; a save still queued must not land after it */
+        DeferredWriter.get().await(this.getFile(id));
+
         return this.documents.claim(id, snapshot);
     }
 
@@ -39,6 +43,15 @@ public class FilmManager extends BaseManager<Film>
         synchronized (this.documents)
         {
             return this.documents.canWrite(id) && super.save(id, data);
+        }
+    }
+
+    @Override
+    public boolean saveDeferred(String id, MapType data)
+    {
+        synchronized (this.documents)
+        {
+            return this.documents.canWrite(id) && super.saveDeferred(id, data);
         }
     }
 
@@ -112,6 +125,8 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public Film load(String id)
     {
+        DeferredWriter.get().await(this.getFile(id));
+
         try
         {
             MapType live = this.documents.snapshot(id);
