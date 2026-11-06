@@ -155,20 +155,21 @@ public final class ModelFormDrawPipeline
         GlintTable glintTable = GlintModifierPlans.tableOf(this.form);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
+        /* The Outline (Geometry): what it draws, with the texture of the form for its transparency */
+        OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
+        boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
+        Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
+
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials),
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
 
-        /* The Outline (Geometry): the color of the shell goes before the body, which covers what is not the rim, and its depth
-         * after it. Not while picking. A soft form draws its body later, so its depth waits for that draw (not done yet). */
-        OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
-        boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
-        Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
-
+        /* The color of the shell goes before the body, which covers what is not the rim; its depth goes inside the mesh draw, right after
+         * the body and before the redraws. Not while picking. A soft form draws its body later, so its depth waits for that draw. */
         if (shelled)
         {
             OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
@@ -178,12 +179,7 @@ public final class ModelFormDrawPipeline
 
         if (!queued)
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
-        }
-
-        if (shelled && !queued)
-        {
-            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, shelled ? shells : null, shellTexture).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
@@ -243,7 +239,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable shells, Link shellTexture)
     {
         return (geometry) -> () ->
         {
@@ -270,6 +266,13 @@ public final class ModelFormDrawPipeline
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw));
+
+            /* The depth of the outline (Geometry) goes right after the body and before the redraws, which test against it. A replay of
+             * the soft queue writes none: the depth of a soft form waits for the order of the queue. */
+            if (shells != null && !SoftReplay.isReplaying())
+            {
+                OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+            }
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
             Runnable glint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->

@@ -186,6 +186,14 @@ public final class OutlineGeometryRenderer
                 return false;
             }
 
+            /* The opacity of this limb alone (a Color Alpha modifier on a limb, a pose) fades its outline too; an invisible limb has none */
+            float opacity = this.opacity * group.color.a;
+
+            if (opacity <= 0F)
+            {
+                return false;
+            }
+
             String limb = LimbTarget.boneId(group.id);
             List<OutlineGeometryLayer> layers = this.color ? this.table.drawOrder(limb) : this.outermost(limb);
 
@@ -196,7 +204,7 @@ public final class OutlineGeometryRenderer
 
                 if (shell != null)
                 {
-                    this.drawLayer(stack, shell, layer.style());
+                    this.drawLayer(stack, shell, layer.style(), opacity);
                 }
             }
 
@@ -242,7 +250,7 @@ public final class OutlineGeometryRenderer
             }
         }
 
-        private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style)
+        private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style, float opacity)
         {
             float[] color = {1F, 1F, 1F, 1F};
             boolean image = this.imageOf(style) != null;
@@ -252,8 +260,8 @@ public final class OutlineGeometryRenderer
             if (this.color)
             {
                 color = this.pack
-                    ? OutlineGeometryPaint.flat(style, this.opacity, image)
-                    : OutlineGeometryPaint.apply(this.program, style, this.opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
+                    ? OutlineGeometryPaint.flat(style, opacity, image)
+                    : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
 
                 if (color == null)
                 {

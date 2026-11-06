@@ -20,6 +20,14 @@ import java.util.function.UnaryOperator;
  */
 record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling)
 {
+    /** Whether a mesh draw is being replayed from a queue (later than the draw of the form, in the order of the queue). */
+    private static boolean replaying;
+
+    static boolean isReplaying()
+    {
+        return replaying;
+    }
+
     /**
      * @param soft whether the faces follow the soft policy (back faces first when the setting asks for it);
      *             otherwise the draw keeps the culling of the model, as the live path does
@@ -49,6 +57,22 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
      *                   back faces only when the draw is one-sided; {@code null} for none
      */
     void run(ModelFormSoftDraw.MeshDraw mesh, UnaryOperator<Runnable> insidePass)
+    {
+        boolean previous = replaying;
+
+        replaying = true;
+
+        try
+        {
+            this.replay(mesh, insidePass);
+        }
+        finally
+        {
+            replaying = previous;
+        }
+    }
+
+    private void replay(ModelFormSoftDraw.MeshDraw mesh, UnaryOperator<Runnable> insidePass)
     {
         this.prepare();
 
