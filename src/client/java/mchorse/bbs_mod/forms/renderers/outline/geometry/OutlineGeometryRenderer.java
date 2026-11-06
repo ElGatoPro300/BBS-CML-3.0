@@ -49,6 +49,17 @@ import java.util.function.Supplier;
  */
 public final class OutlineGeometryRenderer
 {
+    /** What a draw that is not one of the own passes asks of the shell. */
+    public enum Redraw
+    {
+        /** Part of the first draw of the form, in the program of the color effects: the color and the light of each layer, times the tint. */
+        FIRST,
+        /** A paint or a glow: the color of each layer times the tint, with the light the effect gives. */
+        PAINT,
+        /** The glint: only the opacity of each layer; the color and the textures are the ones of the effect. */
+        PLAIN
+    }
+
     private OutlineGeometryRenderer()
     {}
 
@@ -128,10 +139,9 @@ public final class OutlineGeometryRenderer
      *
      * @param tint    the color the effect draws with: its alpha is the opacity, the rest multiplies the color of each layer
      * @param light   the light coordinates the effect draws with
-     * @param colored whether the shell brings its own color to the effect (a paint, a glow); off, only its opacity (the glint: its
-     *                color comes from the program, and the textures bound are the ones of the glint, so none is bound here)
+     * @param redraw  what the effect asks of the shell: see {@link Redraw}
      */
-    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, boolean colored)
+    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -151,9 +161,17 @@ public final class OutlineGeometryRenderer
 
         RenderSystem.enableCull();
 
+        if (redraw == Redraw.FIRST)
+        {
+            /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(false);
+        }
+
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, colored), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw), null, stack, model);
         }
         finally
         {
@@ -180,7 +198,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, true), null, stack, model);
+            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null), null, stack, model);
         }
         finally
         {
@@ -205,17 +223,16 @@ public final class OutlineGeometryRenderer
         private final int light;
         /** The color an effect that redraws the form draws with, or {@code null} for the own passes of the outline. */
         private final Color tint;
-        /** Whether the shell brings its own color to the effect that redraws it; off, only its opacity. */
-        private final boolean colored;
+        private final Redraw redraw;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, boolean colored)
+        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw)
         {
             this.tint = tint;
-            this.colored = colored;
+            this.redraw = redraw;
             this.light = light;
             this.pack = pack;
             this.texture = texture;
@@ -299,7 +316,7 @@ public final class OutlineGeometryRenderer
             boolean image = this.imageOf(style) != null;
 
             /* An effect that brings its own textures (the glint) keeps them: the shell gives it the opacity of the layer and nothing else */
-            if (this.tint != null && !this.colored)
+            if (this.redraw == Redraw.PLAIN)
             {
                 float[] faded = OutlineGeometryPaint.flat(style, opacity, false);
 
@@ -332,7 +349,10 @@ public final class OutlineGeometryRenderer
             /* An effect that redraws the form: the color of the layer times its tint, through the program of the effect */
             if (this.tint != null)
             {
-                ModelVAORenderer.render(this.program, shell, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], this.light, OverlayTexture.DEFAULT_UV);
+                /* In the first draw a luminous layer ignores the light of the form, as its own pass does */
+                int lit = this.redraw == Redraw.FIRST && style.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : this.light;
+
+                ModelVAORenderer.render(this.program, shell, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV);
 
                 return;
             }

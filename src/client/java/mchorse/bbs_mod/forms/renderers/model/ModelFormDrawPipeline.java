@@ -170,7 +170,7 @@ public final class ModelFormDrawPipeline
 
         /* The color of the shell goes before the body, which covers what is not the rim; its depth goes inside the mesh draw, right after
          * the body and before the redraws. Not while picking. A soft form draws its body later, so its depth waits for that draw. */
-        if (shelled)
+        if (shelled && colorPlan.shaderSteps().isEmpty())
         {
             OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
         }
@@ -270,11 +270,21 @@ public final class ModelFormDrawPipeline
                 geometry.apply(() ->
                 {
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, true);
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT);
+                }).run();
+
+            /* The color effects that run in the first draw (tint, paint, grade, with their masks) work in the program of the model, which the
+             * own program of the outline does not have: while one is on, the outline is part of that draw instead of having its own pass.
+             * It is the route of a shader pack: one color per layer, the image or a white one. */
+            ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() ? draw : (selected, tint, illumination) ->
+                geometry.apply(() ->
+                {
+                    model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST);
                 }).run();
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
-                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, added));
+                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, first, added));
 
             /* The depth of the outline (Geometry) goes right after the body and before the redraws, which test against it. A replay of
              * the soft queue writes none: the depth of a soft form waits for the order of the queue. */
@@ -292,7 +302,7 @@ public final class ModelFormDrawPipeline
                     /* Every glint covers the outline (Geometry) too, as part of the form; a replay of the soft queue does not */
                     if (shells != null && !SoftReplay.isReplaying())
                     {
-                        OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, false);
+                        OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN);
                     }
                 }).run());
 
