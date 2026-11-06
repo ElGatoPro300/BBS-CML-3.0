@@ -1,6 +1,6 @@
 # Outline (Geometry) modifier — blueprint
 
-> **Status:** **Blueprint, decisions D-OG1 to D-OG14 signed off in conversation. No phase implemented yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, decisions D-OG1 to D-OG14 signed off in conversation. OG0 ✅ (read-only and two spikes, section 10; D-OG8 mapping and the CPU question settled there). No code phase implemented yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the modifier that exists today: table, composition, renderer), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) and [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (redraw precedents), [mob-limb-scope-blueprint.md](mob-limb-scope-blueprint.md), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md) (bone filter over BOBJ draws).
 
 ## 1. Problem
@@ -28,7 +28,7 @@ The idea (not the code) comes from the outline of an external BBS fork (branch `
 | D-OG5 | **Initial scope: cubic model forms and mob forms.** Billboard, label, BOBJ and emoticons wait for the final phases and only if the prototypes convince (section 8). For forms with geometry but no cubes: alpha mask (flat forms) and normal-extrusion hull in a vertex shader (BOBJ) are investigated, not promised. |
 | D-OG6 | **Scopes** FORM and LIMB, the same selector as Visual. No Replay. Propagation as in Visual (D-O6): a Form-scope Geometry covers the subtree, nearest owner wins. |
 | D-OG7 | **Colors are per modifier, not per limb or bone.** One main color (with alpha) for every limb of the scope, as in Visual. Different colors on different limbs come from stacking modifiers with Limb scope. |
-| D-OG8 | **Per-face colors (orientation).** Six optional colors per modifier — front, right, back, left, top, bottom, in the local space of each cube — each one **follows the main color** until it is set, plus one "all follow main color" button. Hard color per face in v1. Smooth blending between faces by view angle is a sub-phase (OG4b) decided after seeing the hard version. Which shell face takes which color is settled in OG0 (the visible rim comes from the far faces of the inverted box; see risks). |
+| D-OG8 | **Per-face colors (orientation).** Six optional colors per modifier — front, right, back, left, top, bottom, in the local space of each cube — each one **follows the main color** until it is set, plus one "all follow main color" button. Hard color per face in v1. **Mapping settled in OG0 (section 10): by the physical side** — the shell face whose outward normal is the left of the cube takes the "left" color, and so on; the visible rim then shows the color of the side it lies on (left silhouette edge: left color), which is the look of the fork screenshot. Smooth blending (OG4b) is a vertex-color blend at the corners where two faces meet, decided after seeing the hard version. |
 | D-OG9 | **Width in model space.** Geometry thickness is measured in the model (it gets thinner with distance). Visual keeps constant pixels. Different on purpose. |
 | D-OG10 | **Nesting, Geometry.** Several Geometry modifiers on a form nest: one shell each, inflate accumulated in **stack order**; the first is **next to the form** and every following one wraps the previous. Reordering the stack changes the nesting. Drawn from the outermost to the innermost. |
 | D-OG11 | **Nesting, Visual (change of the current behavior).** Several Visual outlines on the same limb start **both at the silhouette edge** and extend outwards; where they overlap, the one **lower in the stack is drawn on top**. No concentric bands. This replaces "last modifier wins per limb" (D-O3 of the Outline blueprint) with "all of them draw, stack order decides overlaps". The shader choice per pixel changes from "frontmost by depth, lowest id" to stack order among same-limb styles. |
@@ -57,7 +57,7 @@ The shared Limb-scope selector and the "?" catalog entry follow `how-to-modifier
 
 **Adapters (client).**
 - `OutlineShellBuilder`: per cube, the inflated inverted box in model-root space with the cube/group transforms of the base pass (the same group matrices as `applyGroupTransformations`), per-face quads with the six colors, alpha-mask rectangles and the filters of D-OG13.
-- `OutlineShellCache`: the buffers keyed by model, pose/geometry hash and style; rebuilt only on change, with a generation counter so the two passes stay paired. Cost on animated models is measured in OG0.
+- `OutlineShellCache`: **one static shell VAO per group, in group space, built once per model** (cubes are rigid inside their group, so animation is only the group matrix, exactly like the body VAOs); keyed by the model, the style (width, filters) and, for the alpha mask, the texture. Nothing is rebuilt per pose (section 10).
 - `OutlineShellPass`: two passes per layer — color (blend on, depth write off, depth test and back-face culling on, fog-aware program) and a depth-only pass afterwards so shader packs do not classify the rim as sky. Skipped in the Iris shadow pass and in picking.
 - Executors per form family: cubic model (OG3), mob (OG7), others as decided (OG9). The draw goes before the base model of the form, like the Visual capture hooks (`captureModel` in `ModelFormDrawPipeline`, `captureLayer` in `RenderLayerMixin` and `FramebufferFormRenderer`).
 - Panel (`UIOutlineGeometryModifierPanel`), client descriptor, notice for unsupported forms.
@@ -70,7 +70,7 @@ One phase per request. *Level* is the reasoning level advised for the phase.
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **OG0** | **Medium** | Read-only plus two spikes. Read: the structure of `Model` (cubes, groups, pivots, rotations, inflate), how cubic and mob forms are drawn, the hooks above, how the Iris shadow pass, picking and offscreen paths are skipped, which vanilla core program takes fog. Spikes (throwaway, not committed): (1) CPU cost of rebuilding the shell of an animated cubic model each frame; (2) the shell-face-to-color mapping on a rotated cube. Results written here. | Open questions of sections 7 and 8 answered and D-OG8 mapping settled. |
+| **OG0** ✅ | **Medium** | Read-only plus two spikes (results in section 10). Read: the structure of `Model` (cubes, groups, pivots, rotations, inflate), how cubic and mob forms are drawn, the hooks above, how the Iris shadow pass, picking and offscreen paths are skipped, which vanilla core program takes fog. Spikes (throwaway, not committed): (1) CPU cost of rebuilding the shell of an animated cubic model each frame; (2) the shell-face-to-color mapping on a rotated cube. Results written here. | Open questions of sections 7 and 8 answered and D-OG8 mapping settled. |
 | **OG1** | **Medium** | Domain only: style, ordered table, cumulative inflate, the modifier and type (registered, serializable, no UI, no render), parameter ids and variables, pure check. | The check passes; a modifier can be created and saved. |
 | **OG2** | **Medium** | The rename of the existing one in the UI ("Outline (Visual)"), the new type's descriptor and panel skeleton (color, width, six face colors), the menu order, and the strings in **22 languages** (reviewed per language). | Both modifiers appear and the old ones open unchanged. |
 | **OG3** | **High** | Cubic model, FORM scope: shell builder, cache, the two passes, color, width, fog, skips. No nesting, no filters. | A Geometry outline on a cubic model next to a Visual one; with and without Complementary r5.8.1. |
@@ -96,8 +96,8 @@ One phase per request. *Level* is the reasoning level advised for the phase.
 
 ## 8. Risks and open points
 
-- **CPU of the shell** on animated models: the shell depends on the pose, so it is rebuilt when the pose changes. If it is too slow, a per-bone transform of cached per-cube shells is the alternative. Measured in OG0.
-- **Face-color mapping.** With the inverted box the visible rim comes from the **far** faces, so "left" can mean the face of the cube or the face of the shell that is seen. Decided in OG0 on a rotated cube.
+- **CPU of the shell:** settled by design in OG0 (section 10): a static shell per group, built once per model, drawn with the group matrices. What remains is the number of draw calls (two passes × groups × layers).
+- **Face-color mapping:** settled in OG0 (by physical side). Note that in an orthographic or very distant view the whole rim comes from the far face (the back color shows all around); in a perspective view each edge shows its own side.
 - **Cube-only.** Billboard, label, image, item, block, structure, BOBJ and emoticons have no cube shell. The alpha mask and the normal-extrusion hull are research (OG9), with the risk of gaps on hard normals.
 - **Change of semantics in Visual (D-OG11):** old films with two Outline modifiers on the same limb currently show the last one only; they would show both. Accepted by decision; mention in the closure notes.
 - **Stack order and independence (D-OG12):** a user may expect Visual and Geometry to nest; the panels say they do not.
@@ -112,3 +112,36 @@ Read through the GitHub pages (README, `OutlineGeometry`, `OutlineRenderer120`),
 - Alpha mask per face (rectangles), decal filter, welds by face name, small-block filter.
 - Glow through the vanilla entity program with a 1×1 generated texture and LabPBR emission, only with Iris; otherwise a solid color. Not used here (D-OG14).
 - Per-face colors: not in the README nor in `OutlineGeometry` of that branch. A screenshot supplied by the user shows an Outline section with enable, color, width (1), glow (254), a vanilla-glow toggle, face culling, a non-outlined block size (4), an overlay toggle and an advanced section with six color pickers (front, right, back, left, top, bottom) and an "all follow main color" button; in the scene the left rim is blue and the right one red. The labels were read from Chinese in the image and are the author's reading. The meaning of the "overlay outline" toggle is unknown and is not part of this series. The feature may not be pushed to the public repository yet.
+
+## 10. OG0 findings ✅ (read-only and two spikes, November 2026)
+
+Method: read of the cubic model data and renderers, `ModelFormDrawPipeline`, the Visual outline hooks, the mob renderer and its `ModelPart` mixin, the BBS shaders; plus a throwaway ray simulation (not committed) of which face of an inverted inflated box is visible at the rim. Nothing was run in game.
+
+**Cubic model data.** A `ModelGroup` holds `cubes` (`ModelCube`: `origin`, `size`, `pivot`, `rotate` Euler applied Z then Y then X, `inflate`, six `ModelUV` faces) and `meshes` (`ModelMesh`, free-form). Group transforms are `ICubicRenderer#applyGroupTransformations` (offset, translate, pivot, rotate, scale), applied by `CubicRenderer#processRenderModel`. Groups carry `visible`, `color`, `lighting` and `piece`. A cubic model may also hold meshes and a third model type exists (`SceneModel`); **the shell covers cubes only**, a group with meshes only gets none, and `SceneModel` and BOBJ are unsupported (D-OG4).
+
+**How a cubic model is drawn.** `ModelInstance#render` takes a shader supplier. When the model has no shape keys (and is not on the CPU path) every group has **its own static `ModelVAO`** (`getVaos()`), built once in `CubicVAOBuilderRenderer`, and `CubicVAORenderer#renderGroup` draws it with the group matrix. Otherwise a CPU `BufferBuilder` path draws the cubes. The existing Visual outline simply calls `model.render(..., BBSShaders::getOutlineMask, ...)` again (`ModelFormDrawPipeline`), restricting limbs with `ModelPoseSnapshot#restrictVisible`.
+
+**Spike 1 — CPU cost: settled by design.** The fork rebuilds its shell when the pose changes. Here that is unnecessary: cubes are rigid inside a group, so the shell of a group is static in group space. Build **one shell VAO per group once per model** (36 vertices per cube) and draw it with the same group matrix through a second `ICubicRenderer`, independent of shape keys. Per frame the cost is the draw calls: two passes per layer and group, about twice the body draws of the model. If that proves too many for forms with many groups, batching the shells with per-vertex group matrices (the idea of `BOBJGpuSkinning`) is the later alternative; not needed to start. **To measure in OG3**, not here.
+
+**Spike 2 — face-color mapping: settled.** Ray simulation of the inverted inflated box (offset 0.1) against the body cube, counting which shell face is visible at the rim:
+
+| View | Faces at the rim |
+|---|---|
+| front, orthographic | back 100% |
+| front, perspective (distance 8 or 3) | left, right, top, bottom 25% each; back 0% |
+| turned 35°, orthographic | back 54%, left 46% |
+| turned 35°, perspective | back 22%, left 27%, top 25%, bottom 25% |
+| turned 35°, pitch 25°, perspective | back 35%, left 35%, bottom 30% |
+| side 90° / back 180°, orthographic | left 100% / front 100% |
+
+In perspective the far face margin hides behind the body, so each silhouette edge takes the color of the **side it lies on**; in an orthographic view the rim comes from the far face. Mapping by the physical side (the shell face with outward normal −x is "left", etc.) reproduces the fork screenshot (left edge in the left color, right edge in the right color). Hard colors per face already give a view-dependent look; the corners where two faces meet change color abruptly, which is what the optional vertex-color blend of OG4b would soften.
+
+**Where the draw hooks in (cubic).** `FormRenderer#render` opens the outline scope for each form (`ModelOutlineRenderer#begin`, skipped for picking and for the Iris shadow pass); `ModelFormDrawPipeline#renderGeometry` draws the body (`meshDraw`, possibly through the soft queue) and then the Visual capture (`captureModel`, only when `stencilMap == null`). The Geometry color pass goes **before** the body and the depth-only pass **after** it, with the same skips (`stencilMap != null`, `isIrisShadowPass`). **Open:** a soft form or a No-shading form defers its body to a back-to-front queue (`softDraw.submit`); the shell must be queued the same way or skipped. OG3 starts with the plain path and records what the queues need.
+
+**Mob forms.** The mob is drawn by the vanilla renderer; `ModelPartMixin` already links the `ModelPart` hierarchy (`MobModelPart`) and `MobSkeleton` finds the roots, and `MobFormRenderer` routes layers and limbs for the Visual outline (`route`, `captureLayer`, `MobLimbFilter`). The vanilla `ModelPart` holds `Cuboid`s with public bounds (to confirm in OG7) in a private list that needs an accessor. A mob shell is therefore emitted **per frame, immediately**, from the cuboids with the current matrix (a vanilla mob has few cuboids, so the cost is small), not cached. Layers that vanilla draws outside `ModelPart` (armor, held items) stay out of v1.
+
+**Fog and shader packs.** BBS already has the fog include `bbs_model_fog.glsl` (`ViewRotationMat`, `FogShape`) used by `model.vsh`, so an own program with a position-color vertex and the fog of the include is straightforward without a pack. **Not verifiable by reading:** what a pack does with a custom BBS program and with the depth-only pass; the Enchant Glint audit (G5) chose vanilla programs under a pack for that reason. OG3 decides by testing with Complementary r5.8.1, and may use a vanilla position-color program under a pack.
+
+**Alpha mask.** `ModelCube` has per-face `ModelUV`, and textures resolve per material (`ModelInstance` material textures, `BoneTextures#resolve`), so the mask is keyed by texture; deferred to OG5 as planned.
+
+**Consequences for the plan.** D-OG8 mapping and the CPU question are closed. OG3 gains two explicit open items (soft/No-shading queues; behavior under a pack) and OG7 one (cuboid access). No decision of section 3 changes.
