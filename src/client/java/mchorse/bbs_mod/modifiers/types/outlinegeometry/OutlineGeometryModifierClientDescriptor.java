@@ -89,12 +89,6 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE;
             case "deterministic":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC;
-            case "glow_r":
-                return channelLabel("r");
-            case "glow_g":
-                return channelLabel("g");
-            case "glow_b":
-                return channelLabel("b");
             case "glow":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW;
             case "glow_radius":

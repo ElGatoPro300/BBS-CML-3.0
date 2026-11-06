@@ -189,7 +189,7 @@ public final class OutlineGeometryRenderer
             {
                 if (layer.style().glow() != 0F)
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowColor()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius()));
                 }
             }
         }
@@ -198,9 +198,8 @@ public final class OutlineGeometryRenderer
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
-            int argb = (Integer) key.get(2);
-            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowColor() == argb;
-            ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, (argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
+            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius;
+            ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
              * with the geometry of the shell alone instead of the form */
@@ -529,16 +528,27 @@ public final class OutlineGeometryRenderer
                 return;
             }
 
-            /* The glow: white geometry, so the color of the glow is the one of the tint, with the alpha of the layer */
+            /* The glow: the color of the layer (the sides, in the Faces mode) times the tint, which carries the brightness, at full light, on the
+             * white image: the glow of the outline is of the color of the outline */
             if (this.redraw == Redraw.GLOW)
             {
                 float[] visible = OutlineGeometryPaint.flat(style, opacity, false);
-                float alpha = visible != null ? visible[3] : style.mode() == OutlineGeometryColorMode.FACES ? opacity : 0F;
+                float[] sides = style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, opacity, false) : null;
 
-                if (alpha > 0F)
+                if (visible != null || sides != null)
                 {
+                    if (sides != null)
+                    {
+                        for (int side = 0; side < sides.length; side += 4)
+                        {
+                            sides[side] *= this.tint.r;
+                            sides[side + 1] *= this.tint.g;
+                            sides[side + 2] *= this.tint.b;
+                        }
+                    }
+
                     RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-                    shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, alpha, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
+                    shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * this.tint.r, (sides != null ? 1F : visible[1]) * this.tint.g, (sides != null ? 1F : visible[2]) * this.tint.b, sides != null ? opacity : visible[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, sides);
                 }
 
                 return;

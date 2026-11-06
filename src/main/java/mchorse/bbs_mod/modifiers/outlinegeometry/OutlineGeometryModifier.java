@@ -59,10 +59,6 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueBoolean luminous = new ValueBoolean("luminous", true);
     /** The intensity of the halo around the outline; 0 is off. Animatable. */
     public final ValueFloat glow = new ValueFloat("glow", OutlineGeometryStyle.DEFAULT_GLOW, OutlineGeometryStyle.MIN_GLOW, OutlineGeometryStyle.MAX_GLOW);
-    /** The color of the glow. Animatable. */
-    public final ValueFloat glowR = new ValueFloat("glow_r", 1F, 0F, 1F);
-    public final ValueFloat glowG = new ValueFloat("glow_g", 1F, 0F, 1F);
-    public final ValueFloat glowB = new ValueFloat("glow_b", 1F, 0F, 1F);
     /** How far the halo spreads. Animatable. */
     public final ValueFloat glowRadius = new ValueFloat("glow_radius", OutlineGeometryStyle.DEFAULT_GLOW_RADIUS, 0F, OutlineGeometryStyle.MAX_GLOW_RADIUS);
     /** The image of the outline, keyed like the texture tracks of the forms; {@code null} is the texture of the form. */
@@ -103,9 +99,6 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.textureMix);
         this.add(this.texture);
         this.add(this.luminous);
-        this.add(this.glowR);
-        this.add(this.glowG);
-        this.add(this.glowB);
         this.add(this.glow);
         this.add(this.glowRadius);
     }
@@ -248,13 +241,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get()),
             this.luminous.get(),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow", tick, this.glow.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_radius", tick, this.glowRadius.get()),
-            pack(
-                ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_r", tick, this.glowR.get()),
-                ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_g", tick, this.glowG.get()),
-                ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_b", tick, this.glowB.get()),
-                1F
-            )
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_radius", tick, this.glowRadius.get())
         );
     }
 

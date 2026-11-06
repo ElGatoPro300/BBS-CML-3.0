@@ -30,7 +30,6 @@ import mchorse.bbs_mod.resources.Link;
  * @param luminous     whether the outline is luminous (not lit, as an emissive paint) or lit like the model
  * @param glow         the intensity of the halo around the outline; 0 is off
  * @param glowRadius   how far the halo spreads
- * @param glowColor    the color of the glow (the alpha is not used)
  */
 public record OutlineGeometryStyle(
     int color,
@@ -51,8 +50,7 @@ public record OutlineGeometryStyle(
     Link texture,
     boolean luminous,
     float glow,
-    float glowRadius,
-    int glowColor
+    float glowRadius
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -70,14 +68,13 @@ public record OutlineGeometryStyle(
     public static final float DEFAULT_GLOW = 0F;
     public static final float MIN_GLOW = -1F;
     public static final float MAX_GLOW = 65504F;
-    public static final int DEFAULT_GLOW_COLOR = 0xFFFFFFFF;
     public static final float DEFAULT_GLOW_RADIUS = 8F;
     public static final float MAX_GLOW_RADIUS = 128F;
 
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, DEFAULT_GLOW_COLOR
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -223,33 +220,6 @@ public record OutlineGeometryStyle(
         float glowRadius
     )
     {
-        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, luminous, glow, glowRadius, DEFAULT_GLOW_COLOR);
-    }
-
-    /** The same with the color of the glow. */
-    public static OutlineGeometryStyle of(
-        int color,
-        float width,
-        OutlineGeometryColorMode mode,
-        OutlineFaceColors faces,
-        float rainbowSpeed,
-        float rainbowScale,
-        boolean rainbowGradient,
-        float rainbowPhase,
-        float minBlock,
-        boolean omitInner,
-        boolean alphaMask,
-        float tick,
-        boolean deterministic,
-        OutlineTextureMode textureMode,
-        float textureMix,
-        Link texture,
-        boolean luminous,
-        float glow,
-        float glowRadius,
-        int glowColor
-    )
-    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -269,8 +239,7 @@ public record OutlineGeometryStyle(
             texture,
             luminous,
             finite(glow, DEFAULT_GLOW, MIN_GLOW, MAX_GLOW),
-            finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS),
-            glowColor | 0xFF000000
+            finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS)
         );
     }
 
@@ -286,7 +255,7 @@ public record OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
             this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
             this.textureMode, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius, this.glowColor
+            this.glow, this.glowRadius
         );
     }
 
