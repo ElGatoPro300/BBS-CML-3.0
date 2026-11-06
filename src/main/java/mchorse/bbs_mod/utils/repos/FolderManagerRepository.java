@@ -37,7 +37,8 @@ public class FolderManagerRepository <T extends ValueGroup> implements IReposito
     @Override
     public void save(String id, MapType data)
     {
-        this.manager.save(id, data);
+        /* The UI thread asks for this; compression and disk are the writer's business */
+        this.manager.saveDeferred(id, data);
     }
 
     @Override

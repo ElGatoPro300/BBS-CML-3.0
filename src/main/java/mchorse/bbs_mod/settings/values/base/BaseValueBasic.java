@@ -67,6 +67,15 @@ public abstract class BaseValueBasic <T> extends BaseValue
         this.postNotify(flag);
     }
 
+    /**
+     * Changes the value without notifying anyone, so no undo step is recorded. Whoever calls it
+     * owns telling listeners afterwards (see {@code preNotify} / {@code postNotify}).
+     */
+    public void setDirect(T value)
+    {
+        this.value = value;
+    }
+
     public void setRuntimeValue(T value)
     {
         this.runtimeValue = value;

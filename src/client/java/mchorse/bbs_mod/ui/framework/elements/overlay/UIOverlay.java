@@ -121,6 +121,13 @@ public class UIOverlay extends UIElement
         this.eventPropagataion(EventPropagation.BLOCK).markContainer();
     }
 
+    @Override
+    protected void onAdd(UIElement parent)
+    {
+        super.onAdd(parent);
+        this.restartAppearance();
+    }
+
     public UIOverlay background(int background)
     {
         this.background = background;

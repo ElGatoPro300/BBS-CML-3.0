@@ -460,19 +460,28 @@ public class BBSRendering
         try (RenderPassState state = new RenderPassState())
         {
             Framebuffer source = toggleFramebuffer ? framebuffer : MinecraftClient.getInstance().getFramebuffer();
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(source);
             Texture texture = getTexture();
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            texture.bind();
-            if (texture.width != source.textureWidth || texture.height != source.textureHeight)
+            VideoRecorder recorder = BBSModClient.getVideoRecorder();
+            boolean resize = texture.width != source.textureWidth || texture.height != source.textureHeight;
+            /* Only BBS menus, custom size rendering and video recording read the frame texture. */
+            boolean copy = customSize || UIScreen.getCurrentMenu() != null || recorder.isRecording();
+
+            if (resize || copy)
             {
-                texture.setSize(source.textureWidth, source.textureHeight);
+                mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(source);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                texture.bind();
+                if (resize)
+                {
+                    texture.setSize(source.textureWidth, source.textureHeight);
+                }
+                if (copy)
+                {
+                    GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.textureWidth, source.textureHeight);
+                }
             }
-            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.textureWidth, source.textureHeight);
 
             /* Read the completed scene while the native framebuffer is bound. */
-            VideoRecorder recorder = BBSModClient.getVideoRecorder();
-
             if (recorder.isRecording() && canRender)
             {
                 recorder.recordFrame();

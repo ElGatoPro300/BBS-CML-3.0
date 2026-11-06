@@ -1,7 +1,11 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -33,6 +37,7 @@ public class ClipTimelineDragController
     private List<Clip> otherClips = Collections.emptyList();
     private Set<Integer> snappingPoints = new HashSet<>();
     private List<Vector3i> grabbedData = new ArrayList<>();
+    private List<Integer> grabbedOffsets = new ArrayList<>();
 
     public ClipTimelineDragController(ClipTimelineDragHost host)
     {
@@ -56,6 +61,8 @@ public class ClipTimelineDragController
 
     public void endGrab()
     {
+        this.submitGrabUndo();
+
         this.grabMode = 0;
         this.grabbing = false;
         this.canGrab = false;
@@ -63,6 +70,7 @@ public class ClipTimelineDragController
         this.otherClips = Collections.emptyList();
         this.snappingPoints.clear();
         this.grabbedData.clear();
+        this.grabbedOffsets.clear();
     }
 
     public void beginGrab(Clip clip, UIContext context, int mouseX, int mouseY)
@@ -108,10 +116,12 @@ public class ClipTimelineDragController
 
         this.initialX = mouseX;
         this.grabbedData.clear();
+        this.grabbedOffsets.clear();
 
         for (Clip selectedClip : this.host.getClipsFromSelection())
         {
             this.grabbedData.add(new Vector3i(selectedClip.tick.get(), selectedClip.layer.get(), selectedClip.duration.get()));
+            this.grabbedOffsets.add(this.getClipOffset(selectedClip));
         }
     }
 
@@ -331,14 +341,151 @@ public class ClipTimelineDragController
 
     private void setClipData(Clip clip, int newTick, int newLayer, int newDuration)
     {
+        /* A drag changes the clip on every mouse move. Each notified change is an undo step, so
+         * while dragging the values are set silently and the whole move is reported once, when
+         * the mouse is released */
         if (clip.tick.get() != newTick && clip.duration.get() != newDuration)
         {
-            clip.shiftLeft(newTick);
+            clip.shiftLeft(newTick, this.canGrab);
         }
 
-        clip.tick.set(newTick);
-        clip.duration.set(newDuration);
-        clip.layer.set(newLayer);
+        if (this.canGrab)
+        {
+            clip.tick.setDirect(newTick);
+            clip.duration.setDirect(newDuration);
+            clip.layer.setDirect(newLayer);
+        }
+        else
+        {
+            clip.tick.set(newTick);
+            clip.duration.set(newDuration);
+            clip.layer.set(newLayer);
+        }
+    }
+
+    private int getClipOffset(Clip clip)
+    {
+        ValueInt offset = this.getClipOffsetValue(clip);
+
+        return offset == null ? 0 : offset.get();
+    }
+
+    private ValueInt getClipOffsetValue(Clip clip)
+    {
+        return clip instanceof AudioClip audio ? audio.offset : null;
+    }
+
+    /**
+     * Reports a finished drag as a single undoable change. The clips are put back to where the drag
+     * started and then moved to where it ended with the listeners told in between, so undo returns
+     * to the start instead of replaying every row the clip travelled through.
+     */
+    private void submitGrabUndo()
+    {
+        if (!this.canGrab || this.grabbedClips.isEmpty())
+        {
+            return;
+        }
+
+        List<Clip> changed = new ArrayList<>();
+        List<Vector3i> initialData = new ArrayList<>();
+        List<Vector3i> finalData = new ArrayList<>();
+        List<Integer> initialOffsets = new ArrayList<>();
+        List<Integer> finalOffsets = new ArrayList<>();
+
+        for (int i = 0; i < this.grabbedClips.size() && i < this.grabbedData.size(); i++)
+        {
+            Clip clip = this.grabbedClips.get(i);
+            Vector3i initial = this.grabbedData.get(i);
+            int initialOffset = i < this.grabbedOffsets.size() ? this.grabbedOffsets.get(i) : this.getClipOffset(clip);
+            int currentOffset = this.getClipOffset(clip);
+
+            if (initial.x() != clip.tick.get() || initial.y() != clip.layer.get() || initial.z() != clip.duration.get() || initialOffset != currentOffset)
+            {
+                changed.add(clip);
+                initialData.add(initial);
+                finalData.add(new Vector3i(clip.tick.get(), clip.layer.get(), clip.duration.get()));
+                initialOffsets.add(initialOffset);
+                finalOffsets.add(currentOffset);
+            }
+        }
+
+        if (changed.isEmpty())
+        {
+            return;
+        }
+
+        for (int i = 0; i < changed.size(); i++)
+        {
+            this.applyDirect(changed.get(i), initialData.get(i), initialOffsets.get(i));
+        }
+
+        for (int i = 0; i < changed.size(); i++)
+        {
+            this.notifyChanges(changed.get(i), initialData.get(i), finalData.get(i), initialOffsets.get(i), finalOffsets.get(i), true);
+        }
+
+        for (int i = 0; i < changed.size(); i++)
+        {
+            this.applyDirect(changed.get(i), finalData.get(i), finalOffsets.get(i));
+        }
+
+        for (int i = 0; i < changed.size(); i++)
+        {
+            this.notifyChanges(changed.get(i), initialData.get(i), finalData.get(i), initialOffsets.get(i), finalOffsets.get(i), false);
+        }
+    }
+
+    private void applyDirect(Clip clip, Vector3i data, int offset)
+    {
+        clip.tick.setDirect(data.x());
+        clip.layer.setDirect(data.y());
+        clip.duration.setDirect(data.z());
+
+        ValueInt offsetValue = this.getClipOffsetValue(clip);
+
+        if (offsetValue != null)
+        {
+            offsetValue.setDirect(offset);
+        }
+    }
+
+    /** Tells the listeners of every value that really changed, before or after the final values are set. */
+    private void notifyChanges(Clip clip, Vector3i initial, Vector3i end, int initialOffset, int finalOffset, boolean before)
+    {
+        if (initial.x() != end.x())
+        {
+            this.notifyValue(clip.tick, before);
+        }
+
+        if (initial.y() != end.y())
+        {
+            this.notifyValue(clip.layer, before);
+        }
+
+        if (initial.z() != end.z())
+        {
+            this.notifyValue(clip.duration, before);
+        }
+
+        ValueInt offsetValue = this.getClipOffsetValue(clip);
+
+        if (offsetValue != null && initialOffset != finalOffset)
+        {
+            this.notifyValue(offsetValue, before);
+        }
+    }
+
+    private void notifyValue(BaseValue value, boolean before)
+    {
+        if (before)
+        {
+            value.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        }
+        else
+        {
+            value.postNotify(IValueListener.FLAG_UNMERGEABLE);
+        }
     }
 
     private int snap(int tick)
