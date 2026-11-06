@@ -1193,6 +1193,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      */
     private boolean deferLuminous(MobDraw draw, ColorPassPlan paint)
     {
+        if (BBSSettings.postCompositeDepth != null && !BBSSettings.postCompositeDepth.get())
+        {
+            /* Without the depth of the scene the queue draws with no depth test: the paint would show through everything */
+            return false;
+        }
+
         MobDraw overlay = new MobDraw(SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(), draw.tint(), false, draw.ui(),
             draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(), draw.dragon(), null, paint, draw.bounds(), draw.capture(), draw.piece(), draw.limbs(), draw.motion());
 

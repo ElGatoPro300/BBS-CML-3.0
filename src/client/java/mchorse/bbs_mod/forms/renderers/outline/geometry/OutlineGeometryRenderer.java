@@ -90,12 +90,6 @@ public final class OutlineGeometryRenderer
      */
     public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
     {
-        drawColor(instance, stack, table, opacity, light, texture, null);
-    }
-
-    /** The same limited to the layers the predicate accepts ({@code null} for all). */
-    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, Predicate<OutlineGeometryStyle> only)
-    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -112,7 +106,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, light, true, texture, only);
+            draw(instance, stack, table, opacity, light, true, texture, null);
         }
         finally
         {
@@ -262,7 +256,18 @@ public final class OutlineGeometryRenderer
         OutlineGlState saved = OutlineGlState.capture();
         int bound = RenderSystem.getShaderTexture(0);
 
+        if (redraw == Redraw.PLAIN)
+        {
+            OutlineDebug.begin("glint redraw of the outline (" + (VanillaFormColorPass.usesPack() ? "pack" : "no pack") + ")");
+            OutlineDebug.point("redraw, before enableCull", shader);
+        }
+
         RenderSystem.enableCull();
+
+        if (redraw == Redraw.PLAIN)
+        {
+            OutlineDebug.point("redraw, after enableCull", shader);
+        }
 
         if (redraw == Redraw.FIRST)
         {
@@ -278,6 +283,7 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            OutlineDebug.end();
             RenderSystem.setShaderTexture(0, bound);
             saved.restore();
         }
@@ -497,9 +503,39 @@ public final class OutlineGeometryRenderer
             boolean image = this.imageOf(style) != null;
 
             /* An effect that brings its own textures (the glint) keeps them: the shell gives it the opacity of the layer and nothing else */
+            if (this.redraw == Redraw.PLAIN && OutlineDebug.faces())
+            {
+                /* Diagnostic: the sides of the shell in flat colors where the glint would be drawn, with the same state */
+                boolean pack = VanillaFormColorPass.usesPack();
+                ShaderProgram debug = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+
+                if (debug != null)
+                {
+                    RenderSystem.defaultBlendFunc();
+
+                    if (pack)
+                    {
+                        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                    }
+                    else
+                    {
+                        /* The shells of a redraw have no side in their UV: the colors go in the vertices, which the program draws as they are */
+                        OutlineGeometryPaint.plain(debug);
+                        OutlineGeometryPaint.noTexture(debug);
+                        OutlineGeometryPaint.lit(debug, false);
+                    }
+
+                    shell.draw(debug, stack, 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, OutlineDebug.SIDE_COLORS);
+                }
+
+                return;
+            }
+
             if (this.redraw == Redraw.PLAIN)
             {
                 float[] faded = OutlineGeometryPaint.flat(style, opacity, false);
+
+                OutlineDebug.point("PLAIN layer draw (alpha " + (faded == null ? "none" : faded[3]) + ")", this.program);
 
                 if (faded != null)
                 {

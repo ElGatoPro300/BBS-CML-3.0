@@ -64,9 +64,30 @@ public final class GlintModelPass
     private static boolean layerOfGame;
     private static boolean ownForced;
     private static boolean ownExplicitUv;
+    /* A glint drawn before the body of the form (the one over the outline): no depth of the shell to be equal to yet, so it tests less or equal */
+    private static boolean beforeBody;
 
     private GlintModelPass()
     {}
+
+    /**
+     * Runs a glint that is drawn before the body of the form, over the outline (Geometry), which the body then paints over as it does
+     * over the color of the outline: the glint only stays where the outline is not covered by any part of the body. The test of depth is
+     * less or equal in the program of a shader pack, which has no depth of the outline to be equal to yet.
+     */
+    public static void beforeBody(Runnable draw)
+    {
+        beforeBody = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            beforeBody = false;
+        }
+    }
 
     /**
      * Marks the draw that follows as one of a form that writes the position of its vertices as UV when {@link #isFormUv()} asks (the
@@ -315,7 +336,7 @@ public final class GlintModelPass
         {
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            RenderSystem.depthFunc(SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
+            RenderSystem.depthFunc(beforeBody || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form;
