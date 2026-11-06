@@ -238,6 +238,10 @@ public class UIFilmRecorder extends UIElement
         this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
+        /* The cursor reaching the end means the world already shows the time after the film: a frame
+         * captured then would be an extra one, with the film's effects and shaders switched off */
+        recorder.setEndCondition(() -> this.editor.getCursor() >= this.end);
+
         if (!this.isRunning())
         {
             this.editor.togglePlayback();

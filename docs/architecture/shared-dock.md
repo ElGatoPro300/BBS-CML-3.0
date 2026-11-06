@@ -34,9 +34,15 @@ FilmDockLayout.cycleDockStackTab(offset)
 - Dashboard home/open-asset must **not** grow film-like docking privately.
 - `UIFilmPanel` may still exceed ~800 LOC until a later film wave — do not treat remaining size as unfinished dock work.
 
+## Merged Actors + Properties (film)
+
+Opt-in setting `editor.merge_replay_properties` (default off). When on, `replayProps` is not a dock panel: `FilmDockRequiredPanels.ensure(..., merged, placement)` strips it from every layout (stored tree, preset, layout undo, reset) and `UIReplayPanelsMerged` hosts it under the `replaysList` panel (list on top, persisted divider). `PanelPlacement` remembers where Properties sat so turning the setting off puts it back. Details and phases: [`replay-panels-merge-blueprint.md`](replay-panels-merge-blueprint.md).
+
 ## Smoke
 
 Film editor: unlock layout → drag splitters → drag panel to edge/center (split/stack) → cycle stack tabs → lock layout → preset reset.
+
+Film editor, merged mode: toggle the setting live → list over properties with a draggable divider → toggle off → Properties returns to its previous spot (also with hidden panels, stacks, presets saved in the other mode).
 
 Particle editor: same gestures against `ValueEditorLayout.PARTICLE` panels (general / emitter / particle / appearance / molang / preview). Layout undo (Ctrl+Alt+Z) and maximize (Ctrl+Space) use `FilmDockLayout` on film and particles.
 

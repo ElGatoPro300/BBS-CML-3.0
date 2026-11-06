@@ -95,7 +95,8 @@ public abstract class UIBaseMenu
 
     public void onOpen(UIBaseMenu oldMenu)
     {
-        this.main.restartAppearance();
+        /* No entrance fade here: the editor viewport is a texture of the live world, so fading the
+         * menu would dim the scene and make replays look late or missing on every re-entry */
     }
 
     public void onClose(UIBaseMenu nextMenu)

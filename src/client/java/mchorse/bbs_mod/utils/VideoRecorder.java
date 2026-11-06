@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import sun.misc.Unsafe;
 
@@ -52,6 +53,9 @@ public class VideoRecorder implements AutoCloseable
     private int textureWidth;
     private int textureHeight;
     private int counter;
+
+    /** Tells that the content being exported is over; checked before every frame is captured. */
+    private BooleanSupplier endCondition;
 
     public int serverTicks;
     public int lastServerTicks;
@@ -271,6 +275,11 @@ public class VideoRecorder implements AutoCloseable
     /**
      * Stop recording
      */
+    public void setEndCondition(BooleanSupplier endCondition)
+    {
+        this.endCondition = endCondition;
+    }
+
     public void stopRecording()
     {
         if (!this.recording)
@@ -279,6 +288,7 @@ public class VideoRecorder implements AutoCloseable
         }
 
         this.recording = false;
+        this.endCondition = null;
         GameAudioExport export = this.gameExport;
         this.gameExport = null;
         boolean success = true;
@@ -514,6 +524,15 @@ public class VideoRecorder implements AutoCloseable
     {
         if (!this.recording)
         {
+            return;
+        }
+
+        /* The frame about to be captured already belongs to the time after the content ended, so it
+         * must not reach the video: stop here instead of one frame later */
+        if (this.endCondition != null && this.endCondition.getAsBoolean())
+        {
+            this.stopRecording();
+
             return;
         }
 
