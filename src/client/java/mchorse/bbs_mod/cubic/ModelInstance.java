@@ -25,6 +25,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
@@ -95,6 +96,7 @@ public class ModelInstance implements IModelInstance
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
+    private OutlineBobjHull bobjHull;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -128,6 +130,17 @@ public class ModelInstance implements IModelInstance
     public ControllerProfile getAnimationController()
     {
         return this.animationController;
+    }
+
+    /** @return the hull of the outline (Geometry) of a BOBJ model, made on the first request; render thread only */
+    public OutlineBobjHull getBobjHull(BOBJModel bobj)
+    {
+        if (this.bobjHull == null)
+        {
+            this.bobjHull = new OutlineBobjHull(bobj);
+        }
+
+        return this.bobjHull;
     }
 
     public OutlineShellSet getOutlineShells()
@@ -336,6 +349,12 @@ public class ModelInstance implements IModelInstance
 
         this.vaos.clear();
         this.outlineShells.delete();
+
+        if (this.bobjHull != null)
+        {
+            this.bobjHull.delete();
+            this.bobjHull = null;
+        }
     }
 
     /* Rendering */

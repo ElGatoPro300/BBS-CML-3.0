@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -31,6 +33,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 
@@ -38,6 +41,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -68,10 +73,10 @@ public final class OutlineGeometryRenderer
     private OutlineGeometryRenderer()
     {}
 
-    /** @return whether the model has a shell: only the cubes of a cubic model get one */
+    /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {
-        return instance != null && instance.model instanceof Model && !BBSRendering.isIrisShadowPass() && BBSShaders.getOutlineGeometry() != null;
+        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && BBSShaders.getOutlineGeometry() != null;
     }
 
     /**
@@ -165,9 +170,9 @@ public final class OutlineGeometryRenderer
 
         Set<List<Float>> keys = new LinkedHashSet<>();
 
-        for (ModelGroup group : ((Model) instance.model).getAllGroups())
+        for (String limb : limbsOf(instance))
         {
-            for (OutlineGeometryLayer layer : table.layersOf(LimbTarget.boneId(group.id)))
+            for (OutlineGeometryLayer layer : table.layersOf(limb))
             {
                 if (layer.style().glow() > 0F && layer.style().glowRadius() > 0F)
                 {
@@ -186,6 +191,52 @@ public final class OutlineGeometryRenderer
         }
     }
 
+    /** The ids of the limbs of a model: the groups of a cubic one, the bones of a BOBJ one. */
+    private static List<String> limbsOf(ModelInstance instance)
+    {
+        List<String> limbs = new ArrayList<>();
+
+        if (instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                limbs.add(LimbTarget.boneId(group.id));
+            }
+        }
+        else if (instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getArmature().orderedBones)
+            {
+                limbs.add(LimbTarget.boneId(bone.name));
+            }
+        }
+
+        return limbs;
+    }
+
+    /** Walks the model with the renderer: the groups of a cubic model, or the mesh of a BOBJ one, turned half a turn as its body is. */
+    private static void walk(ShellRenderer renderer, ModelInstance instance, MatrixStack stack)
+    {
+        if (instance.model instanceof Model cubic)
+        {
+            CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+        }
+        else if (instance.model instanceof BOBJModel bobj)
+        {
+            stack.push();
+            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+
+            try
+            {
+                renderer.renderBobj(stack, bobj);
+            }
+            finally
+            {
+                stack.pop();
+            }
+        }
+    }
+
     private static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
         if (table == null || table.isEmpty() || !supports(instance))
@@ -200,7 +251,7 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        Model model = (Model) instance.model;
+        Model model = instance.model instanceof Model cubic ? cubic : null;
         OutlineGlState saved = OutlineGlState.capture();
         int bound = RenderSystem.getShaderTexture(0);
 
@@ -216,7 +267,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only), null, stack, model);
+            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only), instance, stack);
         }
         finally
         {
@@ -227,7 +278,7 @@ public final class OutlineGeometryRenderer
 
     private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture)
     {
-        Model model = (Model) instance.model;
+        Model model = instance.model instanceof Model cubic ? cubic : null;
 
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
@@ -243,13 +294,20 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, null), null, stack, model);
+            walk(new ShellRenderer(program, pack, instance, model, table, opacity, light, color, stack, texture, null, null, null), instance, stack);
         }
         finally
         {
             /* The body is drawn with the texture it had bound before */
             RenderSystem.setShaderTexture(0, bound);
         }
+    }
+
+    /** Draws one piece of geometry of a shell with a program: the VAO of a group of cubes, or the hull of a BOBJ mesh. */
+    @FunctionalInterface
+    private interface ShellDraw
+    {
+        void draw(ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay);
     }
 
     /**
@@ -325,11 +383,48 @@ public final class OutlineGeometryRenderer
 
                 if (shell != null)
                 {
-                    this.drawLayer(stack, shell, layer.style(), opacity);
+                    this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay) -> ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay), layer.style(), opacity);
                 }
             }
 
             return false;
+        }
+
+        /**
+         * Draws the hull of a BOBJ mesh: every layer, outermost first, for the bones that the layer reaches (the Form scope reaches all
+         * of them), each at its distance.
+         */
+        private void renderBobj(MatrixStack stack, BOBJModel bobj)
+        {
+            OutlineBobjHull hull = this.instance.getBobjHull(bobj);
+            List<BOBJBone> bones = bobj.getArmature().orderedBones;
+            Map<OutlineGeometryLayer, boolean[]> reached = new LinkedHashMap<>();
+
+            for (int i = 0; i < bones.size(); i++)
+            {
+                for (OutlineGeometryLayer layer : this.table.layersOf(LimbTarget.boneId(bones.get(i).name)))
+                {
+                    reached.computeIfAbsent(layer, (key) -> new boolean[bones.size()])[i] = true;
+                }
+            }
+
+            List<Map.Entry<OutlineGeometryLayer, boolean[]>> order = new ArrayList<>(reached.entrySet());
+
+            order.sort((a, b) -> Float.compare(b.getKey().inflate(), a.getKey().inflate()));
+
+            for (Map.Entry<OutlineGeometryLayer, boolean[]> entry : order)
+            {
+                OutlineGeometryLayer layer = entry.getKey();
+
+                if (this.only != null && !this.only.test(layer.style()))
+                {
+                    continue;
+                }
+
+                boolean[] filter = entry.getValue();
+
+                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay), layer.style(), this.opacity);
+            }
         }
 
         /** The faces that the style asks to leave out, with the texture the form is drawn with for its transparency. */
@@ -363,7 +458,7 @@ public final class OutlineGeometryRenderer
             }
         }
 
-        private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style, float opacity)
+        private void drawLayer(MatrixStack stack, ShellDraw shell, OutlineGeometryStyle style, float opacity)
         {
             float[] color = {1F, 1F, 1F, 1F};
             boolean image = this.imageOf(style) != null;
@@ -375,7 +470,7 @@ public final class OutlineGeometryRenderer
 
                 if (faded != null)
                 {
-                    ModelVAORenderer.render(this.program, shell, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV);
+                    shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV);
                 }
 
                 return;
@@ -405,7 +500,7 @@ public final class OutlineGeometryRenderer
                 /* In the first draw a luminous layer ignores the light of the form, as its own pass does */
                 int lit = this.redraw == Redraw.FIRST && style.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : this.light;
 
-                ModelVAORenderer.render(this.program, shell, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV);
+                shell.draw(this.program, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV);
 
                 return;
             }
@@ -429,12 +524,12 @@ public final class OutlineGeometryRenderer
 
                 root.peek().getPositionMatrix().set(this.base);
                 MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.EMPTY, null, root, () -> this.program, ColorShaders.ENTITY, (selected) ->
-                    ModelVAORenderer.render(selected.get(), shell, stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV));
+                    shell.draw(selected.get(), stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV));
 
                 return;
             }
 
-            ModelVAORenderer.render(this.program, shell, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV);
+            shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV);
         }
     }
 }

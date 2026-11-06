@@ -126,6 +126,18 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
+    /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
+    public void updateGeometry(float[] vertices, float[] normals)
+    {
+        int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[0]);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, vertices, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[1]);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, normals, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+    }
+
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {
