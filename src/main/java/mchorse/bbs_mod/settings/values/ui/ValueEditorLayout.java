@@ -40,6 +40,8 @@ public class ValueEditorLayout extends BaseValue
     private final Map<String, Set<String>> hiddenByLayout = new LinkedHashMap<>();
     /** Docks left in layout-editing mode, so unlock survives a restart. */
     private final Set<String> unlockedDocks = new HashSet<>();
+    /** Where a panel sat before it was taken out of a layout, keyed by {@code layoutId/panelId}. */
+    private final Map<String, PanelPlacement> placements = new LinkedHashMap<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
@@ -238,6 +240,30 @@ public class ValueEditorLayout extends BaseValue
         BaseValue.edit(this, (v) -> this.keyframeLabelWidth = MathUtils.clamp(keyframeLabelWidth, 40, 400));
     }
 
+    /* Remembered placements */
+
+    /** Where {@code panelId} sat in layout {@code id} before it was removed, or {@code null}. */
+    public PanelPlacement getPlacement(String id, String panelId)
+    {
+        return this.placements.get(id + "/" + panelId);
+    }
+
+    /** Remembers (or, with {@code null}, forgets) where {@code panelId} sat in layout {@code id}. */
+    public void setPlacement(String id, String panelId, PanelPlacement placement)
+    {
+        BaseValue.edit(this, (v) ->
+        {
+            if (placement == null)
+            {
+                this.placements.remove(id + "/" + panelId);
+            }
+            else
+            {
+                this.placements.put(id + "/" + panelId, placement);
+            }
+        });
+    }
+
     /* Splitter sizes */
 
     public float getSplitSize(String key, float defaultValue)
@@ -334,6 +360,18 @@ public class ValueEditorLayout extends BaseValue
             data.put("unlocked_docks", unlocked);
         }
 
+        MapType placements = new MapType();
+
+        for (Map.Entry<String, PanelPlacement> entry : this.placements.entrySet())
+        {
+            placements.put(entry.getKey(), entry.getValue().toData());
+        }
+
+        if (!placements.isEmpty())
+        {
+            data.put("placements", placements);
+        }
+
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
@@ -360,6 +398,7 @@ public class ValueEditorLayout extends BaseValue
         this.bound.clear();
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
+        this.placements.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
 
@@ -431,6 +470,18 @@ public class ValueEditorLayout extends BaseValue
             if (id != null && id.isString())
             {
                 this.unlockedDocks.add(id.asString());
+            }
+        }
+
+        MapType placementMap = map.getMap("placements");
+
+        for (String key : placementMap.keys())
+        {
+            PanelPlacement placement = PanelPlacement.fromData(placementMap.get(key));
+
+            if (placement != null)
+            {
+                this.placements.put(key, placement);
             }
         }
 

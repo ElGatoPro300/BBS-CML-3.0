@@ -11,6 +11,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
+import java.util.Collection;
 import java.util.Date;
 import java.util.function.Supplier;
 
@@ -43,6 +44,9 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
     @Override
     public T load(String id)
     {
+        /* A save still waiting for the writer must be on disk before it is read back */
+        DeferredWriter.get().await(this.getFile(id));
+
         try
         {
             MapType mapType = this.storage.load(this.getFile(id));
@@ -61,8 +65,71 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
     @Override
     public boolean save(String id, MapType data)
     {
-        File file = this.getFile(id);
+        DeferredWriter.get().await(this.getFile(id));
 
+        return this.write(id, this.getFile(id), data);
+    }
+
+    @Override
+    public boolean saveDeferred(String id, MapType data)
+    {
+        DeferredWriter.get().submit(this.getFile(id), data, (file, map) -> this.write(id, file, map));
+
+        return true;
+    }
+
+    @Override
+    public boolean exists(String name)
+    {
+        DeferredWriter.get().await(this.getFile(name));
+
+        return super.exists(name);
+    }
+
+    @Override
+    public boolean rename(String from, String to)
+    {
+        DeferredWriter.get().await(this.getFile(from));
+        DeferredWriter.get().await(this.getFile(to));
+
+        return super.rename(from, to);
+    }
+
+    @Override
+    public boolean delete(String name)
+    {
+        DeferredWriter.get().await(this.getFile(name));
+
+        return super.delete(name);
+    }
+
+    @Override
+    public boolean renameFolder(String from, String to)
+    {
+        DeferredWriter.get().awaitAll();
+
+        return super.renameFolder(from, to);
+    }
+
+    @Override
+    public boolean deleteFolder(String path)
+    {
+        DeferredWriter.get().awaitAll();
+
+        return super.deleteFolder(path);
+    }
+
+    @Override
+    public Collection<String> getKeys()
+    {
+        DeferredWriter.get().awaitAll();
+
+        return super.getKeys();
+    }
+
+    /** The write itself: backup of what is on disk, then the storage's own (atomic) save. */
+    private boolean write(String id, File file, MapType data)
+    {
         try
         {
             if (this.backUps)

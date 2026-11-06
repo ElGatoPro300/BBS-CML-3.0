@@ -445,17 +445,33 @@ public class BBSRendering
         int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         int lastTexture = RenderSystem.getShaderTexture(0);
         Texture texture = getTexture();
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+        int textureWidth = framebuffer.textureWidth;
+        int textureHeight = framebuffer.textureHeight;
+        boolean resize = texture.width != textureWidth || texture.height != textureHeight;
+        /* Only BBS menus, custom size rendering and video recording read the frame texture. */
+        boolean copy = customSize || UIScreen.getCurrentMenu() != null || recorder.isRecording();
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture.id);
-        texture.setSize(framebuffer.textureWidth, framebuffer.textureHeight);
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
-        GlStateManager._bindTexture(lastTexture);
-        GlStateManager._activeTexture(activeTexture);
+        if (resize || copy)
+        {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(texture.id);
+
+            if (resize)
+            {
+                texture.setSize(textureWidth, textureHeight);
+            }
+
+            if (copy)
+            {
+                GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
+            }
+
+            GlStateManager._bindTexture(lastTexture);
+            GlStateManager._activeTexture(activeTexture);
+        }
 
         /* Read only after the current scene has replaced the previous preview image. */
-        VideoRecorder recorder = BBSModClient.getVideoRecorder();
-
         if (recorder.isRecording() && canRender)
         {
             recorder.recordFrame();
