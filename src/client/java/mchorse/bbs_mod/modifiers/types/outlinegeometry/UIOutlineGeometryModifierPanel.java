@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -53,6 +54,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad textureMix;
     public final UIButton pickTexture;
     private final UIElement textureRow = new UIElement().h(20);
+    private final UIOutlineGradientEditor gradient;
 
     private OutlineGeometryModifier outline;
     private boolean suppressSync;
@@ -257,11 +259,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.glowRadius.limit(0D, OutlineGeometryStyle.MAX_GLOW_RADIUS);
         this.glowRadius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_radius"));
         this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
+        this.gradient = new UIOutlineGradientEditor(this);
 
         this.mountLayout();
     }
 
-    private UITrackpad floatTrackpad(String param, BiConsumer<OutlineGeometryModifier, Float> write)
+    UITrackpad floatTrackpad(String param, BiConsumer<OutlineGeometryModifier, Float> write)
     {
         UITrackpad trackpad = new UITrackpad((v) ->
         {
@@ -312,6 +315,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows
         ));
+        this.addTypeControl(this.gradient.section());
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.texture", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE, this.textureMode),
@@ -335,6 +339,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public void fill(Modifier modifier)
     {
         this.outline = modifier instanceof OutlineGeometryModifier ? (OutlineGeometryModifier) modifier : null;
+        this.gradient.bind(this.outline);
         super.fill(modifier);
     }
 
@@ -378,9 +383,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.textureMix.setValue(this.read("texture_mix", this.outline.textureMix.get()));
         this.glow.setValue(this.read("glow", this.outline.glow.get()));
         this.glowRadius.setValue(this.read("glow_radius", this.outline.glowRadius.get()));
+        this.gradient.fillFields();
     }
 
-    private float read(String param, float stored)
+    float read(String param, float stored)
     {
         return this.animatableSink != null ? this.animatableSink.readFloat(param, stored) : stored;
     }
@@ -403,7 +409,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         );
     }
 
-    private static int pack(float r, float g, float b, float a)
+    static int pack(float r, float g, float b, float a)
     {
         return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
     }
@@ -411,6 +417,18 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private static int channel(float value)
     {
         return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
+    /** The sink of the timeline that keys the values; {@code null} in the form editor, where they are stored. */
+    ModifierAnimatableSink sink()
+    {
+        return this.animatableSink;
+    }
+
+    /** Lays the inspector out again after a part of it was rebuilt, keeping the scroll. */
+    void relayout()
+    {
+        this.relayoutInspectorKeepingScroll();
     }
 
     private void writeMain(int argb)
@@ -448,7 +466,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     }
 
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
-    private void writeChannels(String prefix, int argb)
+    void writeChannels(String prefix, int argb)
     {
         this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
         this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);

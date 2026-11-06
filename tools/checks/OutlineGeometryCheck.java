@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
@@ -197,9 +198,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 1 && type.getDopeTrackParams().size() == 14 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 49 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 49 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 15 + 24, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 15 + 24 + 49, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -210,12 +211,87 @@ public class OutlineGeometryCheck
             grouped.addAll(group.params());
         }
 
-        check(groups.size() == 10 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
+        check(groups.size() == 10 + 8 + 1 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
         check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
         check(groups.get(8).id().equals(OutlineGeometryModifierType.GROUP_TEXTURE) && groups.get(8).params().equals(List.of("texture_mix", "texture")) && type.getAnimatableParams().contains("texture") && !type.getAnimatableParams().contains("texture_mode"), "the mix amount and the image are keyed, in a group of their own; the mode is a stored value");
         check(groups.get(9).id().equals(OutlineGeometryModifierType.GROUP_GLOW) && groups.get(9).params().equals(List.of("glow", "glow_radius")) && type.getAnimatableParams().contains("glow") && type.getAnimatableParams().contains("glow_radius"), "the glow and its radius are keyed, in a group of their own");
-        check(grouped.size() == 4 + 5 + 24 + 2 + 2 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(grouped.size() == 4 + 5 + 24 + 2 + 2 + 40 + 9 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+
+        /* The gradient: up to eight colors with four channels and a position each, and a transform; one group of tracks per color */
+        check(groups.get(10).id().equals("gradient_1") && groups.get(10).params().equals(List.of("gradient_1_r", "gradient_1_g", "gradient_1_b", "gradient_1_a", "gradient_1_pos")) && groups.get(17).id().equals("gradient_8") && groups.get(18).id().equals(OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM) && groups.get(18).params().equals(List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM)), "each color of the gradient is a group of five tracks, followed by the group of the transform");
+        check(type.getAnimatableParams().containsAll(grouped) && !type.getAnimatableParams().contains("gradient_count") && modifier.get("gradient_3_pos") == modifier.gradientPart(2, 4) && modifier.get("gradient_ry") == modifier.gradientTransform(4), "the tracks of the gradient are keyed and the count is a stored value");
+
+        OutlineGeometryModifier gm = new OutlineGeometryModifier();
+
+        gm.colorMode.set(OutlineGeometryColorMode.GRADIENT.id);
+
+        OutlineGradient two = gm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient();
+
+        check(gm.gradientCount.get() == 2 && two.stops().size() == 2 && two.stops().get(0).argb() == OutlineGradient.DEFAULT_COLORS[0] && two.stops().get(1).argb() == OutlineGradient.DEFAULT_COLORS[1] && near(two.stops().get(1).position(), 0.5F) && two.equals(OutlineGradient.DEFAULT), "a new gradient has two colors, spread over the cycle");
+
+        gm.gradientCount.set(4);
+
+        OutlineGradient four = gm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient();
+
+        check(four.stops().size() == 4 && near(four.stops().get(1).position(), 0.25F) && four.stops().get(1).argb() == OutlineGradient.DEFAULT_COLORS[2] && near(four.stops().get(3).position(), 0.75F), "the colors are sorted by position, so the third color lies between the first two");
+
+        gm.gradientCount.set(99);
+
+        check(gm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient().stops().size() == OutlineGradient.MAX_STOPS, "a count above the limit still gives eight colors");
+
+        gm.gradientCount.set(3);
+        gm.setGradientColor(2, 0xFF123456);
+        gm.gradientPart(2, 4).set(0.9F);
+        gm.gradientTransform(4).set(45F);
+        gm.gradientTransform(6).set(-3F);
+
+        OutlineGeometryModifier gl = new OutlineGeometryModifier();
+
+        gl.fromData(gm.toData());
+
+        OutlineGradient loadedGradient = gl.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient();
+
+        check(gl.colorMode.get().equals("gradient") && gl.gradientCount.get() == 3 && loadedGradient.stops().size() == 3 && loadedGradient.stops().get(2).argb() == 0xFF123456 && near(loadedGradient.stops().get(2).position(), 0.9F) && near(loadedGradient.ry(), 45F) && near(loadedGradient.px(), -3F), "the count, the colors, the positions and the transform survive saving and loading");
+        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, false, true, 0F, true, null, 0.5F, null, true, 0F, 8F, loadedGradient).equals(OutlineGeometryStyle.DEFAULT) && !OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.GRADIENT, null, 1F, 1F, false, 0F, 0F, false, true, 0F, true, null, 0.5F, null, true, 0F, 8F, loadedGradient).equals(OutlineGeometryStyle.DEFAULT), "outside the Gradient mode the colors do not count, so two styles that look the same are equal");
+        check(gl.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).baseColor() == 0xFF00E5FF && OutlineGeometryStyle.DEFAULT.baseColor() == 0xFFFFFFFF, "the layers that show one color take the first color of the gradient, or the main color");
+
+        /* What the timeline shows: only the tracks of the colors the gradient has */
+        gm.gradientCount.set(2);
+
+        check(type.showsDopeParam(gm, "gradient_2_pos") && !type.showsDopeParam(gm, "gradient_3_r") && type.showsDopeParam(gm, "gradient_ty") && type.showsDopeParam(gm, "color_r") && type.showsDopeParam(gm, "width"), "the tracks of a color the gradient does not have are hidden");
+
+        String layoutTwo = type.dopeLayoutKey(gm);
+
+        gm.gradientCount.set(3);
+
+        check(type.showsDopeParam(gm, "gradient_3_r") && !type.dopeLayoutKey(gm).equals(layoutTwo) && type.dopeLayoutKey(gm).equals(type.dopeLayoutKey(gm)), "adding a color shows its tracks, and the key that makes the timeline rebuild changes");
+        check(OutlineGeometryModifier.gradientStopOf("gradient_8_pos") == 7 && OutlineGeometryModifier.gradientStopOf("gradient_1_r") == 0 && OutlineGeometryModifier.gradientStopOf("gradient_tx") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_9_r") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_1_x") == -1 && OutlineGeometryModifier.gradientStopOf("face_front_r") == -1 && OutlineGeometryModifier.gradientStopOf(null) == -1, "a track names the color it belongs to, and no other id does");
+
+        /* The domain: numbers in range, the loop, the fade */
+        OutlineGradient odd = OutlineGradient.of(List.of(
+            new OutlineGradient.Stop(0xFF0000FF, 0.8F), new OutlineGradient.Stop(0xFFFF0000, Float.NaN), new OutlineGradient.Stop(0xFF00FF00, 5F)
+        ), Float.NaN, 1F, 2F, 3F, 4F, 5F, 6F, 7F, 8F);
+
+        check(odd.stops().size() == 3 && near(odd.stops().get(0).position(), 0F) && odd.stops().get(0).argb() == 0xFFFF0000 && near(odd.stops().get(1).position(), 0.8F) && near(odd.stops().get(2).position(), 1F) && near(odd.tx(), 0F) && near(odd.pz(), 8F), "the positions are brought to 0..1 and sorted, and a non-finite number of the transform is 0");
+        check(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).equals(OutlineGradient.DEFAULT) && OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFFFFFF, 0F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == 2, "a gradient with fewer than two colors is the default one");
+
+        List<OutlineGradient.Stop> many = new java.util.ArrayList<>();
+
+        for (int i = 0; i < 12; i++)
+        {
+            many.add(new OutlineGradient.Stop(0xFFFFFFFF, i / 12F));
+        }
+
+        check(OutlineGradient.of(many, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == OutlineGradient.MAX_STOPS, "a gradient has at most eight colors");
+
+        OutlineGradient loop = OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFF0000, 0F), new OutlineGradient.Stop(0xFF0000FF, 0.5F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F);
+        int middle = loop.colorAt(0.25F);
+        int closing = loop.colorAt(0.75F);
+
+        check(loop.colorAt(0F) == 0xFFFF0000 && loop.colorAt(0.5F) == 0xFF0000FF && loop.colorAt(1F) == 0xFFFF0000 && Math.abs(((middle >> 16) & 255) - 127) <= 1 && Math.abs((middle & 255) - 128) <= 1, "the color at a position blends its two neighbours");
+        check(Math.abs(((closing >> 16) & 255) - 127) <= 1 && Math.abs((closing & 255) - 128) <= 1 && loop.colorAt(1.25F) == middle && loop.colorAt(-0.75F) == middle && loop.colorAt(2.5F) == loop.colorAt(0.5F), "the last color blends into the first, and the colors repeat in both directions");
+        check(loop.withOpacity(0.5F).stops().get(0).argb() >>> 24 >= 127 && loop.withOpacity(0F).isVisible() == false && loop.isVisible() && OutlineGeometryStyle.of(0x00FFFFFF, 1F, OutlineGeometryColorMode.GRADIENT, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 0F, 8F, loop).isVisible() && !OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.GRADIENT, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 0F, 8F, loop.withOpacity(0F)).isVisible(), "a gradient fades with the form and is visible while some color is, whatever the main color");
 
         /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
@@ -241,6 +317,13 @@ public class OutlineGeometryCheck
         check(near(driven.width(), 6F) && ((driven.color() >> 16) & 255) == 0, "a rule drives the width and a color channel of the modifier");
         check(near(drivenFaces.rainbowPhase(), 0.5F) && drivenFaces.rainbowGradient(), "a rule drives the phase and the gradient of the rainbow");
         check((drivenFaces.faces().get(OutlineFace.BACK) & 255) == 0 && (drivenFaces.faces().get(OutlineFace.FRONT) & 255) == 255 && (drivenFaces.faces().get(OutlineFace.BACK) >>> 24) == 255, "a rule drives one channel of one side and no other");
+        ruled.colorMode.set(OutlineGeometryColorMode.GRADIENT.id);
+        rules.add(ruledId, "gradient_2_pos", OverrideOp.SET, 0.25D);
+        rules.add(ruledId, "gradient_2_r", OverrideOp.SET, 0D);
+
+        OutlineGradient ruledGradient = ruled.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).gradient();
+
+        check(near(ruledGradient.stops().get(1).position(), 0.25F) && ((ruledGradient.stops().get(1).argb() >> 16) & 255) == 0 && ((ruledGradient.stops().get(0).argb() >> 16) & 255) == 0 && ((OutlineGradient.DEFAULT_COLORS[1] >> 16) & 255) == 255, "a rule drives one channel and the position of one color of the gradient");
         check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineGeometryStyle.DEFAULT), "a rule on one modifier does not touch another");
 
         /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */

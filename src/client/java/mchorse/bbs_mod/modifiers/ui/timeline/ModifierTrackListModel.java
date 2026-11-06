@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLockRules;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 
 import java.util.ArrayList;
@@ -451,8 +453,16 @@ public class ModifierTrackListModel
         }
     }
 
+    /** The text of the type that changes with the tracks it shows (see {@link IModifierType#dopeLayoutKey}). */
+    private static String layoutKey(Modifier modifier)
+    {
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        return type == null ? "" : type.dopeLayoutKey(modifier);
+    }
+
     /**
-     * Order fingerprint for cheap change detection (ownership + instance ids).
+     * Order fingerprint for cheap change detection (ownership + instance ids + the tracks a type shows).
      */
     public String orderFingerprint()
     {
@@ -461,7 +471,7 @@ public class ModifierTrackListModel
         for (Entry entry : this.getEntries())
         {
             builder.append(entry.ownership().name()).append(':')
-                .append(entry.modifier().instanceId.get()).append('\n');
+                .append(entry.modifier().instanceId.get()).append(':').append(layoutKey(entry.modifier())).append('\n');
         }
 
         for (ModifierTrackRegion region : this.regions)
@@ -470,7 +480,7 @@ public class ModifierTrackListModel
 
             for (Modifier modifier : region.stack().getAllTyped())
             {
-                builder.append(modifier.instanceId.get()).append(',');
+                builder.append(modifier.instanceId.get()).append(':').append(layoutKey(modifier)).append(',');
             }
 
             builder.append('\n');

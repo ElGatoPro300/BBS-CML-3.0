@@ -96,6 +96,25 @@ public interface IModifierType
     }
 
     /**
+     * Whether the timeline shows the track of a parameter for a modifier: a type whose number of tracks depends on a setting (the colors
+     * of a gradient) hides the ones that do not apply. The hidden track keeps its keys. Default: every track of
+     * {@link #getDopeTrackParams()} is shown.
+     */
+    public default boolean showsDopeParam(Modifier modifier, String paramId)
+    {
+        return true;
+    }
+
+    /**
+     * A text that changes whenever the set of tracks that {@link #showsDopeParam} lets through changes, so the timeline rebuilds its
+     * sheets. Default: empty, for a type whose tracks never change.
+     */
+    public default String dopeLayoutKey(Modifier modifier)
+    {
+        return "";
+    }
+
+    /**
      * Whether the type reads keyed values of its own (tracks or parameters) at a tick the walk chooses, so a Variables rule can
      * decide that tick through the universal {@code time} variable. It is listed in the catalog and among the rule targets of
      * every such type. Default: true; false for a type that reads no keys (Variables) or sets the time itself (the Trail).

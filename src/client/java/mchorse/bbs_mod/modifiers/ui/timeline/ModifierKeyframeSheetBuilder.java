@@ -230,7 +230,7 @@ public final class ModifierKeyframeSheetBuilder
         for (String paramId : dopeParams)
         {
             /* With per-target tracks the general track nests under that param's subgroup. */
-            if (perTarget.containsKey(paramId) || grouped.contains(paramId))
+            if (perTarget.containsKey(paramId) || grouped.contains(paramId) || !shows(type, modInstance, paramId))
             {
                 continue;
             }
@@ -274,6 +274,12 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         return group.packageSheet != null || !group.children.isEmpty() ? group : null;
+    }
+
+    /** Whether the type shows the track of a parameter for this modifier (see {@link IModifierType#showsDopeParam}). */
+    private static boolean shows(IModifierType type, Modifier modifier, String paramId)
+    {
+        return type == null || type.showsDopeParam(modifier, paramId);
     }
 
     /** The tracks that the type shows inside a subgroup (see {@link IModifierType#getDopeParamGroups()}). */
@@ -322,6 +328,11 @@ public final class ModifierKeyframeSheetBuilder
 
             for (String paramId : paramGroup.params())
             {
+                if (!shows(type, modInstance, paramId))
+                {
+                    continue;
+                }
+
                 UIKeyframeSheet child = createParamSheet(modInstance, maps, paramId, descriptor, color, true, null);
 
                 if (child != null)

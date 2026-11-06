@@ -37,6 +37,9 @@ public final class OutlineGeometryVariables
     /** The four channels of the color of each side, side by side in the order of {@link OutlineFace}. */
     public static final List<ExposedVariable> FACES = faceChannels();
 
+    /** The parts of every color of the gradient (colors from 1) and the nine numbers of its transform. */
+    public static final List<ExposedVariable> GRADIENT = gradient();
+
     public static final List<ExposedVariable> ALL = all();
 
     private OutlineGeometryVariables()
@@ -65,6 +68,31 @@ public final class OutlineGeometryVariables
         return List.copyOf(variables);
     }
 
+    private static List<ExposedVariable> gradient()
+    {
+        List<ExposedVariable> variables = new ArrayList<>();
+
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            int argb = OutlineGradient.DEFAULT_COLORS[stop];
+            double[] defaults = {(argb >> 16 & 255) / 255D, (argb >> 8 & 255) / 255D, (argb & 255) / 255D, 1D, OutlineGradient.DEFAULT_POSITIONS[stop]};
+
+            for (int part = 0; part < OutlineGeometryModifier.GRADIENT_PARTS.length; part++)
+            {
+                String id = OutlineGeometryModifier.gradientParamId(stop, part);
+
+                variables.add(ExposedVariable.instance(id, ValueType.FLOAT, defaults[part], PREFIX + id, PREFIX + "gradient_color_" + OutlineGeometryModifier.GRADIENT_PARTS[part] + ".description"));
+            }
+        }
+
+        for (String id : OutlineGeometryModifier.GRADIENT_TRANSFORM)
+        {
+            variables.add(ExposedVariable.instance(id, ValueType.FLOAT, 0D, PREFIX + id, PREFIX + id + ".description"));
+        }
+
+        return List.copyOf(variables);
+    }
+
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
@@ -72,6 +100,7 @@ public final class OutlineGeometryVariables
         ));
 
         variables.addAll(FACES);
+        variables.addAll(GRADIENT);
 
         return List.copyOf(variables);
     }

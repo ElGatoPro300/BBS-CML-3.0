@@ -32,7 +32,7 @@ final class OutlineGeometryPaint
      */
     static float[] flat(OutlineGeometryStyle style, float opacity)
     {
-        int argb = style.color();
+        int argb = style.baseColor();
 
         if (style.mode() == OutlineGeometryColorMode.FACES)
         {
@@ -215,7 +215,7 @@ final class OutlineGeometryPaint
             return new float[] {1F, 1F, 1F, opacity};
         }
 
-        int argb = style.color();
+        int argb = style.baseColor();
         float alpha = (argb >>> 24) / 255F * opacity;
 
         return alpha <= 0F ? null : new float[] {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, alpha};

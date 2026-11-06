@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
@@ -112,6 +113,23 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
             }
         }
 
+        int stop = OutlineGeometryModifier.gradientStopOf(paramId);
+
+        if (stop >= 0)
+        {
+            String part = paramId.substring(paramId.lastIndexOf('_') + 1);
+
+            return part.equals("pos") ? UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_POSITION : channelLabel(part);
+        }
+
+        for (String id : OutlineGeometryModifier.GRADIENT_TRANSFORM)
+        {
+            if (id.equals(paramId))
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_TRANSFORM.get(id.substring("gradient_".length()));
+            }
+        }
+
         return IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
     }
 
@@ -143,6 +161,19 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
             if (OutlineGeometryModifierType.faceGroupId(face).equals(groupId))
             {
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id);
+            }
+        }
+
+        if (OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM.equals(groupId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_TRANSFORM_GROUP;
+        }
+
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            if (OutlineGeometryModifierType.gradientGroupId(stop).equals(groupId))
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1);
             }
         }
 

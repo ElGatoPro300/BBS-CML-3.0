@@ -10,7 +10,9 @@ public enum OutlineGeometryColorMode
     /** One color for each of the six sides of the cubes. */
     FACES("faces"),
     /** An animated rainbow, with the alpha of the main color. */
-    RAINBOW("rainbow");
+    RAINBOW("rainbow"),
+    /** Up to eight colors laid along a direction of the form, chosen by the transform of the gradient. */
+    GRADIENT("gradient");
 
     public final String id;
 

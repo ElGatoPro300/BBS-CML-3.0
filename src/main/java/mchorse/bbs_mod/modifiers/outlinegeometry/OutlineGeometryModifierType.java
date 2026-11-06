@@ -29,6 +29,7 @@ public class OutlineGeometryModifierType implements IModifierType
     public static final String GROUP_RAINBOW = "rainbow";
     public static final String GROUP_TEXTURE = "texture";
     public static final String GROUP_GLOW = "glow";
+    public static final String GROUP_GRADIENT_TRANSFORM = "gradient_transform";
     private static final List<DopeParamGroup> GROUPS = dopeGroups();
 
     private static List<String> dopeParams()
@@ -43,7 +44,27 @@ public class OutlineGeometryModifierType implements IModifierType
             }
         }
 
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            params.addAll(gradientStopParams(stop));
+        }
+
+        params.addAll(List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM));
+
         return List.copyOf(params);
+    }
+
+    /** The tracks of one color of the gradient: its four channels and its position. */
+    private static List<String> gradientStopParams(int stop)
+    {
+        List<String> params = new ArrayList<>();
+
+        for (int part = 0; part < OutlineGeometryModifier.GRADIENT_PARTS.length; part++)
+        {
+            params.add(OutlineGeometryModifier.gradientParamId(stop, part));
+        }
+
+        return params;
     }
 
     private static List<DopeParamGroup> dopeGroups()
@@ -68,7 +89,20 @@ public class OutlineGeometryModifierType implements IModifierType
         groups.add(new DopeParamGroup(GROUP_TEXTURE, List.of("texture_mix", OutlineGeometryModifier.TEXTURE)));
         groups.add(new DopeParamGroup(GROUP_GLOW, List.of("glow", "glow_radius")));
 
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            groups.add(new DopeParamGroup(gradientGroupId(stop), gradientStopParams(stop)));
+        }
+
+        groups.add(new DopeParamGroup(GROUP_GRADIENT_TRANSFORM, List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM)));
+
         return List.copyOf(groups);
+    }
+
+    /** The id of the group of tracks of one color of the gradient, counting the colors from 0. */
+    public static String gradientGroupId(int stop)
+    {
+        return "gradient_" + (stop + 1);
     }
 
     /** The id of the group of tracks of the color of one side. */
@@ -116,6 +150,21 @@ public class OutlineGeometryModifierType implements IModifierType
     public List<DopeParamGroup> getDopeParamGroups()
     {
         return GROUPS;
+    }
+
+    /** The tracks of a color of the gradient are shown only for the colors it has. */
+    @Override
+    public boolean showsDopeParam(Modifier modifier, String paramId)
+    {
+        int stop = OutlineGeometryModifier.gradientStopOf(paramId);
+
+        return stop < 0 || !(modifier instanceof OutlineGeometryModifier outline) || stop < outline.gradientCount.get();
+    }
+
+    @Override
+    public String dopeLayoutKey(Modifier modifier)
+    {
+        return modifier instanceof OutlineGeometryModifier outline ? Integer.toString(outline.gradientCount.get()) : "";
     }
 
     @Override

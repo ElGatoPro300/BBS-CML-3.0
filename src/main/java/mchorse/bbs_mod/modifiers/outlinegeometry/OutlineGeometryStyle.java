@@ -30,6 +30,8 @@ import mchorse.bbs_mod.resources.Link;
  * @param luminous     whether the outline is luminous (not lit, as an emissive paint) or lit like the model
  * @param glow         the intensity of the halo around the outline; 0 is off
  * @param glowRadius   how far the halo spreads
+ * @param gradient     the colors and the transform of the Gradient mode; the default one in the other modes, so two styles that look the
+ *                     same are equal
  */
 public record OutlineGeometryStyle(
     int color,
@@ -50,7 +52,8 @@ public record OutlineGeometryStyle(
     Link texture,
     boolean luminous,
     float glow,
-    float glowRadius
+    float glowRadius,
+    OutlineGradient gradient
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -74,7 +77,7 @@ public record OutlineGeometryStyle(
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, OutlineGradient.DEFAULT
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -197,7 +200,7 @@ public record OutlineGeometryStyle(
         return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, luminous, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS);
     }
 
-    /** The same with the halo: its intensity and how far it spreads. */
+    /** The same with the halo: its intensity and how far it spreads, and the default gradient. */
     public static OutlineGeometryStyle of(
         int color,
         float width,
@@ -220,6 +223,33 @@ public record OutlineGeometryStyle(
         float glowRadius
     )
     {
+        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, luminous, glow, glowRadius, OutlineGradient.DEFAULT);
+    }
+
+    /** The same with the colors and the transform of the Gradient mode. */
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        boolean rainbowGradient,
+        float rainbowPhase,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask,
+        float tick,
+        boolean deterministic,
+        OutlineTextureMode textureMode,
+        float textureMix,
+        Link texture,
+        boolean luminous,
+        float glow,
+        float glowRadius,
+        OutlineGradient gradient
+    )
+    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -239,7 +269,8 @@ public record OutlineGeometryStyle(
             texture,
             luminous,
             finite(glow, DEFAULT_GLOW, MIN_GLOW, MAX_GLOW),
-            finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS)
+            finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS),
+            mode == OutlineGeometryColorMode.GRADIENT && gradient != null ? gradient : OutlineGradient.DEFAULT
         );
     }
 
@@ -255,8 +286,14 @@ public record OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
             this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
             this.textureMode, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius
+            this.glow, this.glowRadius, this.gradient.withOpacity(opacity)
         );
+    }
+
+    /** The color of the layers that show one color: the main one, or the first of the gradient in that mode. */
+    public int baseColor()
+    {
+        return this.mode == OutlineGeometryColorMode.GRADIENT ? this.gradient.firstColor() : this.color;
     }
 
     /** Whether it draws anything: some visible color in its mode, and not zero wide. */
@@ -265,6 +302,11 @@ public record OutlineGeometryStyle(
         if (this.width <= 0F)
         {
             return false;
+        }
+
+        if (this.mode == OutlineGeometryColorMode.GRADIENT)
+        {
+            return this.gradient.isVisible();
         }
 
         return this.mode == OutlineGeometryColorMode.FACES ? this.faces.isVisible() : (this.color >>> 24) > 0;
