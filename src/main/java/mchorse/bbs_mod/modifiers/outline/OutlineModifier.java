@@ -96,7 +96,8 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "thickness", tick, this.thickness.get()),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow", tick, this.rainbow.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get())
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
+            tick
         );
     }
 

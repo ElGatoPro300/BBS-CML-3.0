@@ -14,6 +14,8 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
  * @param rainbowGradient whether the hue changes over the model (otherwise the whole outline has one color that changes with
  *                     the time)
  * @param rainbowPhase where the cycle of the rainbow starts, in cycles
+ * @param tick         the clock of the modifier, in ticks, that moves the rainbow (the frame, not the wall clock); 0 outside the
+ *                     Rainbow mode, so two styles that look the same are equal whatever the time
  * @param minBlock     a cube fully enclosed by larger ones gets no shell when its largest side is below this size in
  *                     model pixels; 0 turns the filter off
  * @param omitInner    leave out the faces of the shell that lie inside another shell (the joints between cubes)
@@ -30,7 +32,8 @@ public record OutlineGeometryStyle(
     float rainbowPhase,
     float minBlock,
     boolean omitInner,
-    boolean alphaMask
+    boolean alphaMask,
+    float tick
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -48,7 +51,7 @@ public record OutlineGeometryStyle(
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -67,7 +70,7 @@ public record OutlineGeometryStyle(
         return of(color, width, mode, faces, rainbowSpeed, rainbowScale, false, 0F, minBlock, omitInner, alphaMask);
     }
 
-    /** A style with every number brought into its range (a non-finite one falls back to its default). */
+    /** The same at tick 0. */
     public static OutlineGeometryStyle of(
         int color,
         float width,
@@ -82,6 +85,25 @@ public record OutlineGeometryStyle(
         boolean alphaMask
     )
     {
+        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, 0F);
+    }
+
+    /** A style with every number brought into its range (a non-finite one falls back to its default). */
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        boolean rainbowGradient,
+        float rainbowPhase,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask,
+        float tick
+    )
+    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -93,7 +115,8 @@ public record OutlineGeometryStyle(
             Float.isFinite(rainbowPhase) ? rainbowPhase : 0F,
             finite(minBlock, DEFAULT_MIN_BLOCK, 0F, MAX_MIN_BLOCK),
             omitInner,
-            alphaMask
+            alphaMask,
+            mode == OutlineGeometryColorMode.RAINBOW && Float.isFinite(tick) ? tick : 0F
         );
     }
 
@@ -107,7 +130,7 @@ public record OutlineGeometryStyle(
     {
         return new OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
-            this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask
+            this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick
         );
     }
 

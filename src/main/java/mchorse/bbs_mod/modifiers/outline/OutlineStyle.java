@@ -8,8 +8,9 @@ package mchorse.bbs_mod.modifiers.outline;
  * @param color        packed ARGB
  * @param rainbowSpeed speed of the rainbow, only used when {@code rainbow} is on
  * @param rainbowScale how stretched the rainbow is over the form
+ * @param tick         the clock of the modifier, in ticks, that moves the rainbow (the frame, not the wall clock); 0 when there is no rainbow
  */
-public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
+public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick)
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final float DEFAULT_THICKNESS = 2F;
@@ -21,17 +22,27 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
     public static final float MAX_SCALE = 10F;
 
     /** The style the old form properties defaulted to. */
-    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE);
+    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F);
 
-    /** A style with every number brought into its range (a non-finite one falls back to its default). */
+    /** The same at tick 0, for a style without a rainbow. */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
+    {
+        return of(color, thickness, rainbow, rainbowSpeed, rainbowScale, 0F);
+    }
+
+    /**
+     * A style with every number brought into its range (a non-finite one falls back to its default). The tick only counts when the
+     * style has a rainbow: without one it is 0, so two styles that look the same are equal whatever the time.
+     */
+    public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick)
     {
         return new OutlineStyle(
             color,
             finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS),
             rainbow,
             finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
-            finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE)
+            finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE),
+            rainbow && Float.isFinite(tick) ? tick : 0F
         );
     }
 
@@ -46,7 +57,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
         float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
         int alpha = Math.round((this.color >>> 24) * factor);
 
-        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale);
+        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick);
     }
 
     /** Whether it draws anything: not fully transparent and not zero pixels thick. */

@@ -282,6 +282,18 @@ public class OutlineGeometryCheck
 
         check(muted.isEmpty(), "a muted modifier contributes nothing");
 
+        /* The clock of the rainbow is the one of the modifier, in ticks, and only the Rainbow mode carries it */
+        OutlineGeometryStyle moving = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 40F);
+
+        check(moving.tick() == 40F && moving.withOpacity(0.5F).tick() == 40F && !moving.equals(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 0F)), "a style in the Rainbow mode carries the tick of the modifier, and keeps it when it fades");
+        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, true, true, 40F).equals(OutlineGeometryStyle.DEFAULT) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, Float.NaN).tick() == 0F, "outside the Rainbow mode the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
+
+        OutlineGeometryModifier timed = new OutlineGeometryModifier();
+
+        timed.colorMode.set(OutlineGeometryColorMode.RAINBOW.id);
+
+        check(timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 40F && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "the style of a modifier takes the tick it is asked for, only in the Rainbow mode");
+
         if (failures > 0)
         {
             System.exit(1);

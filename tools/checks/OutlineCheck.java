@@ -221,6 +221,18 @@ public class OutlineCheck
 
         check(unruled.limbs().equals(java.util.Set.of("limb/head")), "the stored limbs are used when no rule touches them");
 
+        /* The clock of the rainbow is the one of the modifier, in ticks, and only a style with a rainbow carries it */
+        OutlineStyle moving = OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, 40F);
+
+        check(moving.tick() == 40F && !moving.equals(OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, 0F)) && moving.withOpacity(0.5F).tick() == 40F, "a style with a rainbow carries the tick of the modifier, and keeps it when it fades");
+        check(OutlineStyle.of(0xFFFFFFFF, 2F, false, 1F, 1F, 40F).equals(OutlineStyle.DEFAULT) && OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, Float.NaN).tick() == 0F, "without a rainbow the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
+
+        OutlineModifier timed = new OutlineModifier();
+
+        timed.rainbow.set(true);
+
+        check(timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 40F && new OutlineModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "the style of a modifier takes the tick it is asked for, only with a rainbow");
+
         if (failures > 0)
         {
             System.exit(1);

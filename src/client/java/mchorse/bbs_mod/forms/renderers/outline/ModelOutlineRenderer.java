@@ -470,6 +470,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final float thickness;
         private final float speed;
         private final float scale;
+        /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
+        private final float seconds;
         private final Set<String> only;
         private final Set<String> except;
         private final boolean layers;
@@ -481,6 +483,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.thickness = style.thickness();
             this.speed = style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
+            this.seconds = style.rainbow() ? style.tick() / 20F : Float.NaN;
             this.only = only;
             this.except = except;
             this.layers = layers;
@@ -524,6 +527,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
             for (Entry entry : entries)
             {
                 entry.id = view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+
+                if (!Float.isNaN(entry.seconds))
+                {
+                    view.useRainbowTime(entry.seconds);
+                }
             }
         }
     }

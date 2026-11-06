@@ -42,9 +42,6 @@ import java.util.Map;
  */
 public final class OutlineGeometryRenderer
 {
-    /** The moment the time of the rainbow counts from; only the difference matters. */
-    private static final long EPOCH = System.nanoTime();
-
     private OutlineGeometryRenderer()
     {}
 
@@ -178,7 +175,6 @@ public final class OutlineGeometryRenderer
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
-        private final float seconds = (float) ((System.nanoTime() - EPOCH) / 1_000_000_000D);
 
         private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color, MatrixStack stack, Link texture)
         {
@@ -255,7 +251,8 @@ public final class OutlineGeometryRenderer
                         return;
                     }
 
-                    this.setFloat("Seconds", this.seconds);
+                    /* The frame of the modifier, not the wall clock: it stops when the timeline does and an export is the same every time */
+                    this.setFloat("Seconds", style.tick() / 20F);
                     this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
 
                     /* The position in the model only matters with the gradient */

@@ -204,7 +204,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_phase", tick, this.rainbowPhase.get()),
             this.minBlock.get(),
             this.omitInner.get(),
-            this.alphaMask.get()
+            this.alphaMask.get(),
+            tick
         );
     }
 

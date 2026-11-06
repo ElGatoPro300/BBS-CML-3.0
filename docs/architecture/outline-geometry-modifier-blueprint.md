@@ -1,6 +1,6 @@
 # Outline (Geometry) modifier — blueprint
 
-> **Status:** **Blueprint, decisions D-OG1 to D-OG17 signed off in conversation. OG0 ✅ (read-only and two spikes, section 10; the face-color mapping and the CPU question settled there), OG1 ✅ (domain and type, section 11), OG2 ✅ (panel, descriptor, track subgroups, rename, section 12), OG3 ✅ (cubic model shell, section 13), OG4 ✅ (limb scope, nesting, side colors, section 14); OG4c ✅ (Rainbow mode, section 15), OG5 ✅ (filters, section 16); nothing verified in game yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
+> **Status:** **Blueprint, decisions D-OG1 to D-OG17 signed off in conversation. OG0 ✅ (read-only and two spikes, section 10; the face-color mapping and the CPU question settled there), OG1 ✅ (domain and type, section 11), OG2 ✅ (panel, descriptor, track subgroups, rename, section 12), OG3 ✅ (cubic model shell, section 13), OG4 ✅ (limb scope, nesting, side colors, section 14); OG4c ✅ (Rainbow mode, section 15), OG5 ✅ (filters, section 16), OG5c ✅ (rainbow clock, section 17); nothing verified in game yet.** Phases **OG0–OG10**. One phase per request; every phase ends with a check and a verification list for the user. Mark each finished phase with ✅ here.
 > Related: [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the modifier that exists today: table, composition, renderer), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) and [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md) (redraw precedents), [mob-limb-scope-blueprint.md](mob-limb-scope-blueprint.md), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md) (bone filter over BOBJ draws).
 
 ## 1. Problem
@@ -84,6 +84,7 @@ One phase per request. *Level* is the reasoning level advised for the phase.
 | **OG4** ✅ | **High** | LIMB scope on cubic models; nesting in stack order (D-OG10); the six face colors (hard). **OG4b** (decided after seeing it): smooth blending by view angle. | Nested outlines change with the stack order; face colors follow the model when it rotates. |
 | **OG4c** ✅ | **Medium** | The **Rainbow** mode (D-OG8): the hue comes from the position in the model (a matrix per group to bring the position to the space of the form) and the time, with the speed and scale of the style; the alpha of the main color. Until then a style in Rainbow mode draws with its main color. | A rainbow outline that follows the model when it moves. |
 | **OG5** ✅ | **Medium** | The filters of D-OG13: small-block filter, inner faces, alpha mask, decal cubes. | Filters visible and toggleable; no change when off. |
+| **OG5c** ✅ | **Medium** | The clock of the rainbow of **both** outlines is the frame, not the wall clock: the tick of the modifier (the tick of the timeline in a film, the clock of the game in a live form), carried by the style, over 20. | A rainbow that stops with the timeline and is the same in every export. |
 | **OG6** | **High** | Visual combination (D-OG11): ordered table per limb, composite pick by stack order, check and profile. | Two Visual outlines on one limb both draw; the lower one on top; cost not worse than before. |
 | **OG7** | **High** | Mob forms (FORM scope; limb scope as the research of OG0 allows): shell from the vanilla model cuboids, drawn bone by bone like the Visual route. | A Geometry outline on a mob. |
 | **OG8** | **High** | Glow of the shell through `GlowView`. | A glowing Geometry outline with and without a shader pack. |
@@ -257,3 +258,19 @@ The first version of the Rainbow mode always varied the hue over the model. It w
 **Cost.** The selection is quadratic in the number of cubes of a group and runs once per set of shells; the texture is decoded once per set that uses the transparency (and freed). A new combination of distance and filters builds a new set.
 
 **Check.** The selection is tested with the data of cubes and an array-backed texture (no native library): the buried small cube, the one that is not buried, the equal twin, the filter off; the two cubes that meet at a joint (the two meeting faces out, the other ten kept; off keeps all; a lone cube keeps all); the transparency with a texture at the pattern size and at twice that (only the back face of the shell survives when only the front face of the cube is opaque), an opaque texture, a cube without UV, and no texture.
+
+## 17. OG5c implementation notes ✅ (rainbow clock, both outlines, November 2026)
+
+**Not verified in game**, and the shaders were not compiled by the game. Compiles; all the outline checks and the contract check pass.
+
+**Why.** The first versions of both rainbows moved with the wall clock: with the timeline paused, or in an export, they kept moving as real time passed, which looks like a bug. The author asked for the clock of the frame.
+
+**What changed.**
+- *The clock.* The modifier already evaluates its keys at a tick: the tick of the film when a film plays, the clock of the game (`LiveModifierClock`, the age of the player or of the entity that wears the form plus the partial tick) otherwise. That tick now travels in the style: `OutlineGeometryStyle#tick` and `OutlineStyle#tick`, set by `style(keyContext, maps, tick)` of each modifier. The shaders get it over 20 as seconds, so a speed of 1 is still a quarter of a cycle per second **of game time**.
+- *Normalization.* The tick is only kept when the style has a rainbow (the Rainbow mode of the Geometry outline, the `rainbow` flag of the Visual one) and is 0 otherwise, so two styles that look the same stay equal (the Visual table groups by distinct style) and a static outline is untouched.
+- *Geometry renderer.* `Seconds` is `style.tick() / 20`; the epoch of the wall clock is gone.
+- *Visual renderer.* The composite shader has one `Seconds` per view, so the view takes the clock of the rainbow of its styles (`OutlineView#useRainbowTime`, the last style with a rainbow sets it) and falls back to the wall clock only when no style has one (the value is then unused). Two outlines of one view with rainbows at **different** ticks (two live forms of different ages in the same world frame) share the clock of the last one.
+
+**Consequences.** A paused film freezes the rainbow; scrubbing the timeline moves it; an export is reproducible. In the form editor, with no film playing, the clock of the player moves it with the game ticks; with no player (the main menu) it does not move. There is **no switch** to go back to the wall clock; adding one later would be a new parameter on each modifier.
+
+**Checks.** Both data checks: the tick is carried only with a rainbow and kept by the opacity, it is 0 otherwise and for a non-finite value, and the style of a modifier takes the tick it is asked for only with a rainbow.

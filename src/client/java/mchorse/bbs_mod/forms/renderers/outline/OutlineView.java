@@ -21,6 +21,8 @@ final class OutlineView implements AutoCloseable
     private int groups;
     private float radius;
     private int sceneSampleRadius;
+    /** The clock of the rainbow of the styles of this frame, in seconds, or NaN when no style has one. */
+    private float rainbowSeconds = Float.NaN;
 
     int addGroup(float thickness, boolean jitteredScene)
     {
@@ -30,8 +32,15 @@ final class OutlineView implements AutoCloseable
         return ++this.groups;
     }
 
+    /** The rainbow moves with the clock of the modifier that has it; the last style that has one sets it for the view. */
+    void useRainbowTime(float seconds)
+    {
+        this.rainbowSeconds = seconds;
+    }
+
     void reset()
     {
+        this.rainbowSeconds = Float.NaN;
         this.populated = false;
         this.groups = 0;
         this.radius = 0F;
@@ -127,7 +136,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
             RenderSystem.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
-            composite.getUniform("Seconds").set(seconds);
+            composite.getUniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);
         }
     }
