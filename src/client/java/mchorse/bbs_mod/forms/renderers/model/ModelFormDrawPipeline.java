@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -76,6 +77,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -174,7 +176,7 @@ public final class ModelFormDrawPipeline
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
-            shelled && colorPlan.shaderSteps().isEmpty() ? () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials) : null);
+            shelled && colorPlan.shaderSteps().isEmpty() ? () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials, glintTable) : null);
 
         boolean queued = this.softDraw.submit(request);
 
@@ -287,9 +289,11 @@ public final class ModelFormDrawPipeline
             /* The color of the outline goes before the body, which covers what is not the rim (its depth goes after the body, before the
              * redraws). A queue that is drawn after the shader pack composed the frame has no pack to follow. A body that leaves depth alone
              * has the outline drawn after the depth stamp instead (see ModelFormSoftDraw). */
+            AtomicReference<Predicate<OutlineGeometryStyle>> liveLayers = new AtomicReference<>();
+
             if (shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
             {
-                Runnable pass = () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials);
+                Runnable pass = () -> liveLayers.set(this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable));
 
                 if (SoftReplay.isPostComposite())
                 {
@@ -312,7 +316,7 @@ public final class ModelFormDrawPipeline
             if (shellGlint)
             {
                 Runnable glintShell = () -> GlintModelPass.beforeBody(() -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN)));
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, liveLayers.get())));
 
                 if (model.model instanceof BOBJModel)
                 {
@@ -445,7 +449,7 @@ public final class ModelFormDrawPipeline
      * body is set (the faces in front of another part, under the head, are hidden). Only cubic models: the hull of a BOBJ mesh is made
      * from the pose it has at the moment of the draw.
      */
-    private void shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
         Predicate<OutlineGeometryStyle> now = null;
 
@@ -469,6 +473,17 @@ public final class ModelFormDrawPipeline
                         model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials));
 
                     OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, OutlineGeometryStyle::luminous, mask);
+
+                    /* The glint over those layers goes after them (the pack cannot light it now): with the own program of the glint, which
+                     * discards where the mask of the body is set, as the color of the outline does */
+                    if (glint != null && texture != null)
+                    {
+                        int modelTexture = BBSModClient.getTextures().getTexture(texture).id;
+                        Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> GlintModelPass.forcingOwnProgram(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, OutlineGeometryStyle::luminous))));
+
+                        GlintModelPass.mirroringFormUv(glintShell);
+                    }
                 }
                 finally
                 {
@@ -483,6 +498,8 @@ public final class ModelFormDrawPipeline
         }
 
         OutlineGeometryRenderer.drawColor(model, stack, shells, opacity, light, texture, now, 0);
+
+        return now;
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */

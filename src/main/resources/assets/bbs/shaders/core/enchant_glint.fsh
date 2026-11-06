@@ -5,6 +5,9 @@
 /* The enchantment glint, drawn only where the texture of the model is not transparent. */
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
+/* The silhouette of the body, when the glint over the outline is drawn after the shader pack: the fragments it covers are discarded */
+uniform sampler2D Sampler3;
+uniform int UseBodyMask;
 uniform vec4 ColorModulator;
 uniform float GlintAlpha;
 uniform float Darkness;
@@ -34,6 +37,11 @@ vec4 sampleGlint(vec2 plane)
 
 void main()
 {
+    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.5)
+    {
+        discard;
+    }
+
     /* The UV of the model, in the size of the form: how many units of the form one unit of the UV covers is read from the
      * derivatives of both, so the pattern has the same size per block as in the form space whatever the UV of the surface
      * is (a sliver of an atlas, the whole image of a billboard, a face of a skin), and still restarts on each face. It is read before

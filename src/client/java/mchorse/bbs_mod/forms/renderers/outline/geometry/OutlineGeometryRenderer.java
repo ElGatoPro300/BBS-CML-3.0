@@ -247,7 +247,8 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+    /** The same limited to the layers the predicate accepts ({@code null} for all). */
+    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {

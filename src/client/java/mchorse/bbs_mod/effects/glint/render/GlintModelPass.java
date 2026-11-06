@@ -66,9 +66,31 @@ public final class GlintModelPass
     private static boolean ownExplicitUv;
     /* A glint drawn before the body of the form (the one over the outline): no depth of the shell to be equal to yet, so it tests less or equal */
     private static boolean beforeBody;
+    /* The texture of the silhouette of the body that the own program discards by, or 0: the glint of an outline drawn after the pack */
+    private static int bodyMask;
 
     private GlintModelPass()
     {}
+
+    /**
+     * Runs a glint whose own program discards the fragments that a mask of the silhouette of the body covers (the glint over the outline
+     * (Geometry) of a luminous layer, drawn after the shader pack, where the body cannot paint over it).
+     */
+    public static void withBodyMask(int mask, Runnable draw)
+    {
+        int previous = bodyMask;
+
+        bodyMask = mask;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            bodyMask = previous;
+        }
+    }
 
     /**
      * Runs a glint that is drawn before the body of the form, over the outline (Geometry), which the body then paints over as it does
@@ -381,6 +403,12 @@ public final class GlintModelPass
             boolean explicit = explicitUv && style.mapping() != GlintMapping.FORM;
 
             set(program, "ExplicitUv", explicit ? 1 : 0);
+            set(program, "UseBodyMask", bodyMask != 0 ? 1 : 0);
+
+            if (bodyMask != 0)
+            {
+                RenderSystem.setShaderTexture(3, bodyMask);
+            }
 
             ownExplicitUv = explicit;
 

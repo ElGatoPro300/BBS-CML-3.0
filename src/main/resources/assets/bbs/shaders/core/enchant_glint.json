@@ -12,7 +12,8 @@
     "samplers": [
         { "name": "Sampler0" },
         { "name": "Sampler1" },
-        { "name": "Sampler2" }
+        { "name": "Sampler2" },
+        { "name": "Sampler3" }
     ],
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -26,6 +27,7 @@
         { "name": "GlintAlpha", "type": "float", "count": 1, "values": [ 1.0 ] },
         { "name": "Darkness", "type": "float", "count": 1, "values": [ 1.0 ] },
         { "name": "Mapping", "type": "int", "count": 1, "values": [ 1 ] },
+        { "name": "UseBodyMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "ExplicitUv", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "FogStart", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "FogEnd", "type": "float", "count": 1, "values": [ 1.0 ] },
