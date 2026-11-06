@@ -33,6 +33,8 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     public final ValueBoolean rainbow = new ValueBoolean("rainbow", false);
     public final ValueFloat rainbowSpeed = new ValueFloat("rainbow_speed", OutlineStyle.DEFAULT_SPEED, 0F, OutlineStyle.MAX_SPEED);
     public final ValueFloat rainbowScale = new ValueFloat("rainbow_scale", OutlineStyle.DEFAULT_SCALE, OutlineStyle.MIN_SCALE, OutlineStyle.MAX_SCALE);
+    /** Whether the rainbow runs on the clock of the frame (the tick of the modifier) instead of the wall clock. Animatable (held between keys). */
+    public final ValueBoolean deterministic = new ValueBoolean("deterministic", true);
 
     public OutlineModifier()
     {
@@ -44,6 +46,7 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
         this.add(this.rainbow);
         this.add(this.rainbowSpeed);
         this.add(this.rainbowScale);
+        this.add(this.deterministic);
     }
 
     @Override
@@ -97,7 +100,8 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow", tick, this.rainbow.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
-            tick
+            tick,
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get())
         );
     }
 

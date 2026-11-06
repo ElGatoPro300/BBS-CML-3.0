@@ -227,9 +227,22 @@ public class OutlineCheck
         check(moving.tick() == 40F && !moving.equals(OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, 0F)) && moving.withOpacity(0.5F).tick() == 40F, "a style with a rainbow carries the tick of the modifier, and keeps it when it fades");
         check(OutlineStyle.of(0xFFFFFFFF, 2F, false, 1F, 1F, 40F).equals(OutlineStyle.DEFAULT) && OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, Float.NaN).tick() == 0F, "without a rainbow the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
 
+        OutlineStyle wall = OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, 40F, false);
+
+        check(!wall.deterministic() && wall.tick() == 0F && OutlineStyle.DEFAULT.deterministic() && moving.deterministic() && !wall.withOpacity(0.5F).deterministic(), "a rainbow on the wall clock carries no tick, the clock of the frame is the default, and fading keeps the choice");
+        check(OutlineStyle.of(0xFFFFFFFF, 2F, false, 1F, 1F, 40F, false).equals(OutlineStyle.DEFAULT), "without a rainbow the choice of clock does not count, so two styles that look the same are equal");
+
         OutlineModifier timed = new OutlineModifier();
 
         timed.rainbow.set(true);
+
+        check(timed.deterministic.get() && timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).deterministic(), "a new modifier runs its rainbow on the clock of the frame");
+
+        timed.deterministic.set(false);
+
+        check(!timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).deterministic() && timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "with the option off the style is on the wall clock and carries no tick");
+
+        timed.deterministic.set(true);
 
         check(timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 40F && new OutlineModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "the style of a modifier takes the tick it is asked for, only with a rainbow");
 

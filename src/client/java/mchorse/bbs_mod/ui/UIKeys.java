@@ -857,6 +857,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GROUP_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.group_rainbow");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.rainbow_gradient");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.rainbow_phase");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.deterministic");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_DETERMINISTIC = L10n.lang("bbs.ui.forms.editors.modifiers.outline.deterministic");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_FROM_MAIN = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.faces_from_main");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");

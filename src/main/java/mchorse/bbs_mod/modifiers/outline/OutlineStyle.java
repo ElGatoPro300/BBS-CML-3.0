@@ -8,9 +8,11 @@ package mchorse.bbs_mod.modifiers.outline;
  * @param color        packed ARGB
  * @param rainbowSpeed speed of the rainbow, only used when {@code rainbow} is on
  * @param rainbowScale how stretched the rainbow is over the form
- * @param tick         the clock of the modifier, in ticks, that moves the rainbow (the frame, not the wall clock); 0 when there is no rainbow
+ * @param tick         the clock of the modifier, in ticks, that moves the rainbow when it runs on the frame clock; 0 otherwise
+ * @param deterministic whether the rainbow runs on the clock of the frame (the tick of the modifier: it stops when the timeline does and
+ *                     an export is the same every time) instead of the wall clock; true when there is no rainbow
  */
-public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick)
+public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic)
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final float DEFAULT_THICKNESS = 2F;
@@ -22,7 +24,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
     public static final float MAX_SCALE = 10F;
 
     /** The style the old form properties defaulted to. */
-    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F);
+    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true);
 
     /** The same at tick 0, for a style without a rainbow. */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
@@ -36,13 +38,20 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
      */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick)
     {
+        return of(color, thickness, rainbow, rainbowSpeed, rainbowScale, tick, true);
+    }
+
+    /** The same with the clock chosen: the frame (the tick) or the wall clock. */
+    public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic)
+    {
         return new OutlineStyle(
             color,
             finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS),
             rainbow,
             finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
             finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE),
-            rainbow && Float.isFinite(tick) ? tick : 0F
+            rainbow && deterministic && Float.isFinite(tick) ? tick : 0F,
+            !rainbow || deterministic
         );
     }
 
@@ -57,7 +66,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
         float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
         int alpha = Math.round((this.color >>> 24) * factor);
 
-        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick);
+        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic);
     }
 
     /** Whether it draws anything: not fully transparent and not zero pixels thick. */

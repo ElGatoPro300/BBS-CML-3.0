@@ -182,9 +182,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 9 + 24 + 1 && type.getDopeTrackParams().size() == 9 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 10 + 24 + 1 && type.getDopeTrackParams().size() == 10 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 11 + 24, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 12 + 24, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -196,9 +196,9 @@ public class OutlineGeometryCheck
         }
 
         check(groups.size() == 8 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
-        check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase")), "the rainbow is a group of its own");
+        check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
-        check(grouped.size() == 4 + 4 + 24 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(grouped.size() == 4 + 5 + 24 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
 
         /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
@@ -288,9 +288,22 @@ public class OutlineGeometryCheck
         check(moving.tick() == 40F && moving.withOpacity(0.5F).tick() == 40F && !moving.equals(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 0F)), "a style in the Rainbow mode carries the tick of the modifier, and keeps it when it fades");
         check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, true, true, 40F).equals(OutlineGeometryStyle.DEFAULT) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, Float.NaN).tick() == 0F, "outside the Rainbow mode the tick is 0, so two styles that look the same are equal, and a non-finite tick is 0");
 
+        OutlineGeometryStyle wall = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 40F, false);
+
+        check(!wall.deterministic() && wall.tick() == 0F && OutlineGeometryStyle.DEFAULT.deterministic() && moving.deterministic() && wall.withOpacity(0.5F).deterministic() == false, "a rainbow on the wall clock carries no tick, the clock of the frame is the default, and fading keeps the choice");
+        check(OutlineGeometryStyle.of(0xFFFFFFFF, 0.5F, OutlineGeometryColorMode.SOLID, null, 1F, 1F, false, 0F, 0F, true, true, 40F, false).equals(OutlineGeometryStyle.DEFAULT), "outside the Rainbow mode the choice of clock does not count, so two styles that look the same are equal");
+
         OutlineGeometryModifier timed = new OutlineGeometryModifier();
 
         timed.colorMode.set(OutlineGeometryColorMode.RAINBOW.id);
+
+        check(timed.deterministic.get() && timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).deterministic(), "a new modifier runs its rainbow on the clock of the frame");
+
+        timed.deterministic.set(false);
+
+        check(!timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).deterministic() && timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "with the option off the style is on the wall clock and carries no tick");
+
+        timed.deterministic.set(true);
 
         check(timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 40F && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "the style of a modifier takes the tick it is asked for, only in the Rainbow mode");
 

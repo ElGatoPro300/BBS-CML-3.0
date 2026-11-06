@@ -40,14 +40,14 @@ public class OutlineModifierType implements IModifierType
     @Override
     public List<String> getAnimatableParams()
     {
-        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "enabled");
+        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "deterministic", "enabled");
     }
 
     @Override
     public List<String> getDopeTrackParams()
     {
         /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
-        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale");
+        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "deterministic");
     }
 
     @Override

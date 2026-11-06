@@ -25,10 +25,11 @@ public final class OutlineVariables
     public static final ExposedVariable RAINBOW = instance("rainbow", ValueType.BOOL, 0D);
     public static final ExposedVariable RAINBOW_SPEED = instance("rainbow_speed", ValueType.FLOAT, OutlineStyle.DEFAULT_SPEED);
     public static final ExposedVariable RAINBOW_SCALE = instance("rainbow_scale", ValueType.FLOAT, OutlineStyle.DEFAULT_SCALE);
+    public static final ExposedVariable DETERMINISTIC = instance("deterministic", ValueType.BOOL, 1D);
     public static final ExposedVariable ENABLED = instance("enabled", ValueType.BOOL, 1D);
 
     public static final List<ExposedVariable> ALL = List.of(
-        COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, ENABLED
+        COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, DETERMINISTIC, ENABLED
     );
 
     private OutlineVariables()

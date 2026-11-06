@@ -36,6 +36,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad rainbowScale;
     public final UIToggle rainbowGradient;
     public final UITrackpad rainbowPhase;
+    public final UIToggle deterministic;
     public final Map<OutlineFace, UIColor> faces = new EnumMap<>(OutlineFace.class);
     public final UIButton facesFromMain;
     public final UITrackpad minBlock;
@@ -92,6 +93,24 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         });
 
         this.rainbowPhase = this.floatTrackpad("rainbow_phase", (m, v) -> m.rainbowPhase.set(v));
+
+        /* Keyed like the other rainbow values: held between keys */
+        this.deterministic = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC, true, (b) ->
+        {
+            if (this.outline == null || this.suppressSync)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("deterministic", b.getValue());
+            }
+            else
+            {
+                this.outline.deterministic.set(b.getValue());
+            }
+        });
 
         for (OutlineFace face : OutlineFace.values())
         {
@@ -182,7 +201,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
             this.rainbowGradient,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase)
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase),
+            this.deterministic
         ));
 
         UIElement[] rows = new UIElement[OutlineFace.values().length + 1];
@@ -233,6 +253,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             }
 
             this.rainbowGradient.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow_gradient", this.outline.rainbowGradient.get()) : this.outline.rainbowGradient.get());
+            this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.outline.deterministic.get()) : this.outline.deterministic.get());
             this.minBlock.setValue(this.outline.minBlock.get());
             this.omitInner.setValue(this.outline.omitInner.get());
             this.alphaMask.setValue(this.outline.alphaMask.get());

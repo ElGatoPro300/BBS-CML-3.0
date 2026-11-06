@@ -87,6 +87,8 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT;
             case "rainbow_phase":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE;
+            case "deterministic":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC;
             default:
                 break;
         }

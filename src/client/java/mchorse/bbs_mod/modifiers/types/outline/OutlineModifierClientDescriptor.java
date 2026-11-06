@@ -68,6 +68,8 @@ public class OutlineModifierClientDescriptor implements IModifierClientDescripto
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED;
             case "rainbow_scale":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE;
+            case "deterministic":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_DETERMINISTIC;
             default:
                 return IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
         }

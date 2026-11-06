@@ -23,6 +23,7 @@ final class OutlineView implements AutoCloseable
     private int sceneSampleRadius;
     /** The clock of the rainbow of the styles of this frame, in seconds, or NaN when no style has one. */
     private float rainbowSeconds = Float.NaN;
+    private boolean rainbowDeterministic;
 
     int addGroup(float thickness, boolean jitteredScene)
     {
@@ -33,14 +34,22 @@ final class OutlineView implements AutoCloseable
     }
 
     /** The rainbow moves with the clock of the modifier that has it; the last style that has one sets it for the view. */
-    void useRainbowTime(float seconds)
+    void useRainbowTime(float seconds, boolean deterministic)
     {
+        /* A style on the clock of the frame wins over one on the wall clock: the view has one clock */
+        if (this.rainbowDeterministic && !deterministic)
+        {
+            return;
+        }
+
         this.rainbowSeconds = seconds;
+        this.rainbowDeterministic = deterministic;
     }
 
     void reset()
     {
         this.rainbowSeconds = Float.NaN;
+        this.rainbowDeterministic = false;
         this.populated = false;
         this.groups = 0;
         this.radius = 0F;

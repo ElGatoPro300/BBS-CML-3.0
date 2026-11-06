@@ -41,6 +41,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueBoolean rainbowGradient = new ValueBoolean("rainbow_gradient", false);
     /** Where the cycle of the rainbow starts, in cycles. Animatable. */
     public final ValueFloat rainbowPhase = new ValueFloat("rainbow_phase", 0F);
+    /** Whether the rainbow runs on the clock of the frame (the tick of the modifier) instead of the wall clock. Animatable (held between keys). */
+    public final ValueBoolean deterministic = new ValueBoolean("deterministic", true);
     /** The id of an {@link OutlineGeometryColorMode}. Stored, not keyed. */
     public final ValueString colorMode = new ValueString("color_mode", OutlineGeometryColorMode.SOLID.id);
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
@@ -61,6 +63,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.rainbowScale);
         this.add(this.rainbowGradient);
         this.add(this.rainbowPhase);
+        this.add(this.deterministic);
         this.add(this.colorMode);
 
         for (OutlineFace face : OutlineFace.values())
@@ -205,7 +208,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             this.minBlock.get(),
             this.omitInner.get(),
             this.alphaMask.get(),
-            tick
+            tick,
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get())
         );
     }
 

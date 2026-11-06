@@ -25,6 +25,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public final UIToggle rainbow;
     public final UITrackpad rainbowSpeed;
     public final UITrackpad rainbowScale;
+    public final UIToggle deterministic;
 
     private OutlineModifier outline;
     private boolean suppressColorSync;
@@ -59,6 +60,24 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
         this.rainbowScale.limit(OutlineStyle.MIN_SCALE, OutlineStyle.MAX_SCALE);
+
+        /* Keyed like the rainbow: held between keys */
+        this.deterministic = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_DETERMINISTIC, true, (b) ->
+        {
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("deterministic", b.getValue());
+            }
+            else
+            {
+                this.outline.deterministic.set(b.getValue());
+            }
+        });
 
         this.mountLayout();
     }
@@ -96,7 +115,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
             this.rainbow,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale)
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
+            this.deterministic
         ));
     }
 
@@ -130,6 +150,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.rainbow.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow", this.outline.rainbow.get()) : this.outline.rainbow.get());
         this.rainbowSpeed.setValue(this.read("rainbow_speed", this.outline.rainbowSpeed.get()));
         this.rainbowScale.setValue(this.read("rainbow_scale", this.outline.rainbowScale.get()));
+        this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.outline.deterministic.get()) : this.outline.deterministic.get());
     }
 
     private float read(String param, float stored)

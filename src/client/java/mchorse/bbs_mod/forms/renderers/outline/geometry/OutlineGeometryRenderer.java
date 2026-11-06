@@ -23,6 +23,7 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Util;
 
 import org.joml.Matrix4f;
 
@@ -251,8 +252,8 @@ public final class OutlineGeometryRenderer
                         return;
                     }
 
-                    /* The frame of the modifier, not the wall clock: it stops when the timeline does and an export is the same every time */
-                    this.setFloat("Seconds", style.tick() / 20F);
+                    /* The frame of the modifier (it stops when the timeline does and an export is the same every time), or the wall clock */
+                    this.setFloat("Seconds", style.deterministic() ? style.tick() / 20F : Util.getMeasuringTimeMs() / 1000F);
                     this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
 
                     /* The position in the model only matters with the gradient */
