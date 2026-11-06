@@ -465,7 +465,7 @@ public final class ModelFormDrawPipeline
     {
         Predicate<OutlineGeometryStyle> now = null;
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && shells.hasLuminous() && canDrawAfterPack())
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && shells.hasLuminous() && canDrawAfterPack() && !OutlineGeometryRenderer.packEmission())
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
             ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());

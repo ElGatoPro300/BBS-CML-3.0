@@ -18,6 +18,7 @@ import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -74,8 +75,26 @@ public final class OutlineGeometryRenderer
         PLAIN
     }
 
+    /** The emission a luminous layer gives the pack, in the units of its lighting; the glow adds its intensity to it. To be tuned in game. */
+    private static final float LUMINOUS_EMISSION = 1F;
+
     private OutlineGeometryRenderer()
     {}
+
+    /**
+     * @return whether the entity program of the shader pack in use takes the emission boost: then a luminous outline (and its glow) is
+     *         drawn in the pass of the pack and the pack makes its own bloom, in the color of the outline
+     */
+    public static boolean packEmission()
+    {
+        return VanillaFormColorPass.usesPack() && PackEmission.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
+    }
+
+    /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
+    static float emissionOf(OutlineGeometryStyle style)
+    {
+        return (style.luminous() ? LUMINOUS_EMISSION : 0F) + Math.max(0F, style.glow());
+    }
 
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
@@ -182,12 +201,14 @@ public final class OutlineGeometryRenderer
         }
 
         Set<List<Object>> keys = new LinkedHashSet<>();
+        boolean packEmission = packEmission();
 
         for (String limb : limbsOf(instance))
         {
             for (OutlineGeometryLayer layer : table.layersOf(limb))
             {
-                if (layer.style().glow() != 0F)
+                /* With the bloom of the pack the positive glow is the boost of the layer: only the darkening is the glow of the mod */
+                if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F))
                 {
                     keys.add(List.of(layer.style().glow(), layer.style().glowRadius()));
                 }
@@ -622,7 +643,11 @@ public final class OutlineGeometryRenderer
 
             /* Luminous under a shader pack: the redraw of the luminous paint of the color modifiers, if the program of the pack takes it;
              * a textured outline keeps the texture instead, since that redraw is one flat color */
-            if (this.pack && this.color && faces == null && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
+            /* The emission boost: the pack blooms the layer in its color (the program takes the uniform only if an adapter patched it) */
+            float emission = this.pack && this.color ? emissionOf(style) : 0F;
+            boolean boosted = emission > 0F && PackEmission.supports(this.program);
+
+            if (this.pack && this.color && faces == null && !boosted && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
             {
                 SurfaceColor paint = new SurfaceColor(color[0], color[1], color[2], 1F, SpatialColorMask.DISABLED);
                 MatrixStack root = new MatrixStack();
@@ -635,7 +660,10 @@ public final class OutlineGeometryRenderer
                 return;
             }
 
-            shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV, faces);
+            try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
+            {
+                shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV, faces);
+            }
         }
     }
 }

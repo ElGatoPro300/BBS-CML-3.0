@@ -2,6 +2,8 @@ package mchorse.bbs_mod.effects.color.render.iris;
 
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -80,8 +82,23 @@ public final class ColorMaskShaderTransformer
             {
                 root.replaceExpressions(fragmentParser, Stream.of(sample), "bbsApplyColorMask(" + ASTPrinter.printSimple(sample) + ")");
             }
+
+            /* The emission of the lighting is raised by a uniform of ours, which the draw of the outline sets: the pack blooms it */
+            String emission = "";
+
+            for (PackEmissionAdapter adapter : PackEmissionAdapter.ALL)
+            {
+                if (adapter.apply(fragmentParser, root))
+                {
+                    emission = "\nuniform float bbsEmission;\n";
+                    LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to an entity program ({})", adapter.name());
+
+                    break;
+                }
+            }
+
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
-                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers).getChildren()));
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission).getChildren()));
         });
 
         String patchedFragment = fragmentParser.transform(fragment);
