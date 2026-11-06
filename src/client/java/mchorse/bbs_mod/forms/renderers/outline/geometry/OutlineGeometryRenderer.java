@@ -9,9 +9,14 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -22,15 +27,15 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Draws the Outline (Geometry) of a cubic model: the shell of its cubes, from the outermost layer to the innermost, around the
- * body. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the body
- * covers what is not the rim; and the depth of the outermost shell after it, so a shader pack that reads the depth buffer does
- * not take the rim for the sky. Both are skipped while the shadow map of a shader pack is drawn.
+ * Draws the Outline (Geometry) of a cubic model: around the body, the shell of the cubes of every group, with the layers the
+ * table gives that group (the ones of the Form scope and the ones that name its limb), nested from the outermost to the
+ * innermost. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the
+ * body covers what is not the rim; and the depth of the outermost shell of each group after it, so a shader pack that reads the
+ * depth buffer does not take the rim for the sky. Both are skipped while the shadow map of a shader pack is drawn.
  */
 public final class OutlineGeometryRenderer
 {
@@ -51,14 +56,10 @@ public final class OutlineGeometryRenderer
      */
     public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity)
     {
-        List<OutlineGeometryLayer> layers = table.formLayers();
-
-        if (layers.isEmpty() || !supports(instance))
+        if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
-
-        Collections.reverse(layers);
 
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -75,16 +76,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            for (OutlineGeometryLayer layer : layers)
-            {
-                int color = layer.style().color();
-                float alpha = (color >>> 24) / 255F * opacity;
-
-                if (alpha > 0F)
-                {
-                    draw(instance, stack, layer.inflate(), (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, alpha);
-                }
-            }
+            draw(instance, stack, table, opacity, true);
         }
         finally
         {
@@ -92,17 +84,14 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    /** Writes the depth of the outermost shell where the body is not in front of it, and no color. */
+    /** Writes the depth of the outermost shell of each group where the body is not in front of it, and no color. */
     public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table)
     {
-        List<OutlineGeometryLayer> layers = table.formLayers();
-
-        if (layers.isEmpty() || !supports(instance))
+        if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
 
-        OutlineGeometryLayer outermost = layers.get(layers.size() - 1);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
@@ -118,7 +107,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, outermost.inflate(), 1F, 1F, 1F, 1F);
+            draw(instance, stack, table, 1F, false);
         }
         finally
         {
@@ -127,12 +116,11 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, float inflate, float r, float g, float b, float a)
+    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, boolean color)
     {
         Model model = (Model) instance.model;
-        Map<ModelGroup, ModelVAO> shells = instance.getOutlineShells().get(model, inflate);
 
-        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), shells, r, g, b, a), null, stack, model);
+        CubicRenderer.processRenderModel(new ShellRenderer(BBSShaders.getOutlineGeometry(), instance, model, table, opacity, color), null, stack, model);
     }
 
     private static void restore(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask)
@@ -168,37 +156,128 @@ public final class OutlineGeometryRenderer
         RenderSystem.depthMask(depthMask);
     }
 
-    /** Draws the shell of each group with the matrix of the group, the same way the body draws its VAO. */
+    /**
+     * Draws the shell of each group with the matrix of the group, the same way the body draws its VAO: for a group, one draw per
+     * layer of its limb, each at the distance of the layer.
+     */
     private static final class ShellRenderer implements ICubicRenderer
     {
         private final ShaderProgram program;
-        private final Map<ModelGroup, ModelVAO> shells;
-        private final float r;
-        private final float g;
-        private final float b;
-        private final float a;
+        private final ModelInstance instance;
+        private final Model model;
+        private final OutlineGeometryTable table;
+        private final float opacity;
+        private final boolean color;
 
-        private ShellRenderer(ShaderProgram program, Map<ModelGroup, ModelVAO> shells, float r, float g, float b, float a)
+        private ShellRenderer(ShaderProgram program, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, boolean color)
         {
             this.program = program;
-            this.shells = shells;
-            this.r = r;
-            this.g = g;
-            this.b = b;
-            this.a = a;
+            this.instance = instance;
+            this.model = model;
+            this.table = table;
+            this.opacity = opacity;
+            this.color = color;
         }
 
         @Override
         public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
         {
-            ModelVAO shell = this.shells.get(group);
-
-            if (shell != null)
+            if (group.cubes.isEmpty())
             {
-                ModelVAORenderer.render(this.program, shell, stack, this.r, this.g, this.b, this.a, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+                return false;
+            }
+
+            String limb = LimbTarget.boneId(group.id);
+            List<OutlineGeometryLayer> layers = this.color ? this.table.drawOrder(limb) : this.outermost(limb);
+
+            for (OutlineGeometryLayer layer : layers)
+            {
+                Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate());
+                ModelVAO shell = shells.get(group);
+
+                if (shell != null)
+                {
+                    this.drawLayer(stack, shell, layer.style());
+                }
             }
 
             return false;
+        }
+
+        /** The depth pass only needs the shell that reaches farthest. */
+        private List<OutlineGeometryLayer> outermost(String limb)
+        {
+            List<OutlineGeometryLayer> layers = this.table.layersOf(limb);
+
+            return layers.isEmpty() ? layers : List.of(layers.get(layers.size() - 1));
+        }
+
+        private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style)
+        {
+            float r = 1F;
+            float g = 1F;
+            float b = 1F;
+            float a = 1F;
+
+            if (this.color)
+            {
+                boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+
+                this.setInt("Mode", faces ? 1 : 0);
+
+                if (faces)
+                {
+                    /* The sides carry their own colors; the opacity of the form is the alpha of the draw */
+                    for (OutlineFace face : OutlineFace.values())
+                    {
+                        int argb = style.faces().get(face);
+
+                        this.setColor("FaceColor" + face.ordinal(), (argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
+                    }
+
+                    a = this.opacity;
+                }
+                else
+                {
+                    int argb = style.color();
+
+                    r = (argb >> 16 & 255) / 255F;
+                    g = (argb >> 8 & 255) / 255F;
+                    b = (argb & 255) / 255F;
+                    a = (argb >>> 24) / 255F * this.opacity;
+
+                    if (a <= 0F)
+                    {
+                        return;
+                    }
+                }
+            }
+            else
+            {
+                this.setInt("Mode", 0);
+            }
+
+            ModelVAORenderer.render(this.program, shell, stack, r, g, b, a, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+        }
+
+        private void setInt(String name, int value)
+        {
+            GlUniform uniform = this.program.getUniform(name);
+
+            if (uniform != null)
+            {
+                uniform.set(value);
+            }
+        }
+
+        private void setColor(String name, float r, float g, float b, float a)
+        {
+            GlUniform uniform = this.program.getUniform(name);
+
+            if (uniform != null)
+            {
+                uniform.set(r, g, b, a);
+            }
         }
     }
 }

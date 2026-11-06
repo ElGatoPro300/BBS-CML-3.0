@@ -15,8 +15,10 @@ uniform int FogShape;
 
 out float vertexDistance;
 out vec4 vertexColor;
+flat out float faceIndex;
 
-/* The shell of an outline: the geometry already carries its inflate, and the color is the one of the draw, not lit. */
+/* The shell of an outline: the geometry already carries its inflate, and the color is the one of the draw, not lit. The x of
+   the UV is the side of the cube the face belongs to (the order of the sides: front, right, back, left, top, bottom). */
 void main()
 {
     vec3 viewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
@@ -24,4 +26,5 @@ void main()
     gl_Position = ProjMat * vec4(viewPosition, 1.0);
     vertexDistance = bbsModelFogDistance(viewPosition, FogShape);
     vertexColor = Color;
+    faceIndex = UV0.x;
 }

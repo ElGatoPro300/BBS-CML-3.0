@@ -1,4 +1,8 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -213,6 +217,62 @@ public class OutlineGeometryCheck
         check(near(driven.width(), 6F) && ((driven.color() >> 16) & 255) == 0, "a rule drives the width and a color channel of the modifier");
         check((drivenFaces.faces().get(OutlineFace.BACK) & 255) == 0 && (drivenFaces.faces().get(OutlineFace.FRONT) & 255) == 255 && (drivenFaces.faces().get(OutlineFace.BACK) >>> 24) == 255, "a rule drives one channel of one side and no other");
         check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineGeometryStyle.DEFAULT), "a rule on one modifier does not touch another");
+
+        /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */
+        ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
+        OutlineGeometryModifier byForm = new OutlineGeometryModifier();
+        OutlineGeometryTable owned = new OutlineGeometryTable();
+        OutlineGeometryTable nested = new OutlineGeometryTable();
+
+        byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, owned, ""), env);
+        byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, nested, "bp/3/"), env);
+
+        check(owned.hasForm() && owned.layersOf("limb/head").size() == 1 && nested.isEmpty(), "a form scope modifier outlines its own form, and what hangs from it follows the group of the owner");
+
+        OutlineGeometryModifier byLimb = new OutlineGeometryModifier();
+        OutlineGeometryTable limbs = new OutlineGeometryTable();
+        OutlineGeometryTable inside = new OutlineGeometryTable();
+
+        byLimb.targetFilter.scope.set(ModifierScope.LIMB.id);
+        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
+        byLimb.contributeOutlineGeometry(new OutlineGeometryTarget(null, limbs, ""), env);
+        byLimb.contributeOutlineGeometry(new OutlineGeometryTarget(null, inside, "bp/3/"), env);
+
+        check(limbs.limbs().equals(Set.of("limb/head")) && !limbs.hasForm(), "a limb scope modifier reaches the limbs of the form it is asked for");
+        check(inside.limbs().equals(Set.of("limb/arm")), "in a nested form only its own limbs count, relative to the form, not the ones of the forms below it");
+        check(limbs.layersOf(LimbTarget.boneId("head")).size() == 1 && limbs.layersOf(LimbTarget.boneId("torso")).isEmpty(), "the id of a group of the model finds the layers of its limb, and a limb that nothing names has none");
+
+        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("self")));
+
+        OutlineGeometryTable whole = new OutlineGeometryTable();
+
+        byLimb.contributeOutlineGeometry(new OutlineGeometryTarget(null, whole, ""), env);
+
+        check(whole.hasForm(), "the base transform of a form (self) outlines the whole form");
+
+        /* Several modifiers: a form one under a limb one nests the limb over the form, and the order of the stack is the order of the nesting */
+        OutlineGeometryModifier first = new OutlineGeometryModifier();
+        OutlineGeometryModifier second = new OutlineGeometryModifier();
+        OutlineGeometryTable stacked = new OutlineGeometryTable();
+
+        first.width.set(1F);
+        second.width.set(2F);
+        second.targetFilter.scope.set(ModifierScope.LIMB.id);
+        second.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/arm")));
+        first.contributeOutlineGeometry(new OutlineGeometryTarget(null, stacked, ""), env);
+        second.contributeOutlineGeometry(new OutlineGeometryTarget(null, stacked, ""), env);
+
+        List<OutlineGeometryLayer> armLayers = stacked.layersOf(LimbTarget.boneId("arm"));
+
+        check(armLayers.size() == 2 && near(armLayers.get(0).inflate(), 1F) && near(armLayers.get(1).inflate(), 3F) && stacked.layersOf(LimbTarget.boneId("leg")).size() == 1, "the layers of a limb nest in the order of the stack, and the other limbs only have the one of the form");
+
+        byForm.muted.set(true);
+
+        OutlineGeometryTable muted = new OutlineGeometryTable();
+
+        byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, muted, ""), env);
+
+        check(muted.isEmpty(), "a muted modifier contributes nothing");
 
         if (failures > 0)
         {
