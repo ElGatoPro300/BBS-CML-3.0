@@ -36,6 +36,8 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
 
 import java.util.Set;
 import java.util.function.Supplier;
@@ -338,7 +340,7 @@ public final class GlintModelPass
         {
             bindGlintTexture(style, family);
             RenderSystem.setShaderTexture(1, modelTexture);
-            blend(style.blend());
+            blend(style.blend(), true);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
 
@@ -374,10 +376,51 @@ public final class GlintModelPass
         }
     }
 
-    static void blend(GlintBlend blend)
+    /** Puts the blend equation back to the addition, which the rest of the game expects. */
+    static void resetBlendEquation()
     {
+        GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+    }
+
+    /**
+     * Sets the blend of a glint drawn by the own program.
+     *
+     * @param equations whether the blend may change the equation (subtract, maximum, minimum), which the caller then has to put back with
+     *                  {@link #resetBlendEquation()}; off, those modes take the nearest blend without it
+     */
+    static void blend(GlintBlend blend, boolean equations)
+    {
+        if (!equations)
+        {
+            blend = switch (blend)
+            {
+                case SUBTRACT, MINIMUM -> GlintBlend.MULTIPLY;
+                case MAXIMUM -> GlintBlend.SCREEN;
+                default -> blend;
+            };
+        }
+
+        resetBlendEquation();
+
         switch (blend)
         {
+            case ALPHA -> RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            case MULTIPLY -> RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            case SUBTRACT ->
+            {
+                GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
+                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            case MAXIMUM ->
+            {
+                GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            case MINIMUM ->
+            {
+                GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            }
             case ADDITIVE -> RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             case SCREEN -> RenderSystem.blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             default -> RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
@@ -470,6 +513,7 @@ public final class GlintModelPass
         @Override
         public void close()
         {
+            resetBlendEquation();
             RenderSystem.resetTextureMatrix();
             RenderSystem.setShaderGlintAlpha(this.previousAlpha);
             RenderSystem.setShaderColor(this.previousColor[0], this.previousColor[1], this.previousColor[2], this.previousColor[3]);

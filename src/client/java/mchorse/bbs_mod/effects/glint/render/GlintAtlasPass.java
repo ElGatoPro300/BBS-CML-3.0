@@ -201,7 +201,7 @@ public final class GlintAtlasPass
     {
         /* The layer set its own state when it started (no blend, depth written): the glint is added over the blocks, not drawn over them */
         RenderSystem.enableBlend();
-        GlintModelPass.blend(style.blend());
+        GlintModelPass.blend(style.blend(), false);
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         /* Back faces are culled as in the first draw, so the glint does not show on the hidden side of a block seen through the holes of its texture */

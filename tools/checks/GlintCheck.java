@@ -87,6 +87,7 @@ public class GlintCheck
 
         /* The enum and the families */
         check(GlintBlend.fromId("screen") == GlintBlend.SCREEN && GlintBlend.fromId("additive") == GlintBlend.ADDITIVE && GlintBlend.fromId("nonsense") == GlintBlend.VANILLA && GlintBlend.fromId(null) == GlintBlend.VANILLA, "blends are read by id and an unknown one is the vanilla blend");
+        check(GlintBlend.fromId("alpha") == GlintBlend.ALPHA && GlintBlend.fromId("multiply") == GlintBlend.MULTIPLY && GlintBlend.fromId("subtract") == GlintBlend.SUBTRACT && GlintBlend.fromId("maximum") == GlintBlend.MAXIMUM && GlintBlend.fromId("minimum") == GlintBlend.MINIMUM && GlintBlend.values()[0] == GlintBlend.VANILLA && GlintBlend.values()[2] == GlintBlend.SCREEN, "the new blends are read by id and the first three keep their place (the panel uses the order)");
         check(GlintMapping.fromId("uv") == GlintMapping.UV && GlintMapping.fromId("form") == GlintMapping.FORM && GlintMapping.fromId(null) == GlintMapping.FORM && GlintStyle.DEFAULT.mapping() == GlintMapping.FORM && new GlintModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).mapping() == GlintMapping.FORM, "the glint reads the space of the whole form unless the modifier says the UV");
         check(GlintFamily.ITEM.scale(1F) == 8F && GlintFamily.ENTITY.scale(1F) == 0.16F && GlintFamily.ENTITY.scale(2F) == 0.32F, "the family gives the base scale of vanilla and the parameter multiplies it");
 

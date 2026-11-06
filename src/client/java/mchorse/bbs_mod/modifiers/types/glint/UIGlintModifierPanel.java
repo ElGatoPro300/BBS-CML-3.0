@@ -121,7 +121,12 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
         this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
         this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
-        this.blend.tooltip(SHADER_NOTE);
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.alpha"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.multiply"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.subtract"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.maximum"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
+        this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
 
         this.mapping = new UICirculate((b) ->
         {
