@@ -47,6 +47,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
     public final UIToggle luminous;
+    public final UIColor glowColor;
     public final UITrackpad glow;
     public final UITrackpad glowRadius;
     public final UICirculate textureMode;
@@ -250,8 +251,11 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
                 this.outline.luminous.set(b.getValue());
             }
         });
+        this.glowColor = new UIColor((c) -> this.writeGlowColor(c));
+        this.glowColor.direction(Direction.LEFT);
+        this.glowColor.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_color"));
         this.glow = this.floatTrackpad("glow", (m, v) -> m.glow.set(v));
-        this.glow.limit(0D, OutlineGeometryStyle.MAX_GLOW);
+        this.glow.limit((double) OutlineGeometryStyle.MIN_GLOW, (double) OutlineGeometryStyle.MAX_GLOW);
         this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow"));
         this.glowRadius = this.floatTrackpad("glow_radius", (m, v) -> m.glowRadius.set(v));
         this.glowRadius.limit(0D, OutlineGeometryStyle.MAX_GLOW_RADIUS);
@@ -320,6 +324,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.glow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_COLOR, this.glowColor),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW, this.glow),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GLOW_RADIUS, this.glowRadius)
         ));
@@ -352,6 +357,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
             this.color.setColor(this.readMain());
+            this.glowColor.setColor(pack(this.read("glow_r", this.outline.glowR.get()), this.read("glow_g", this.outline.glowG.get()), this.read("glow_b", this.outline.glowB.get()), 1F));
 
             for (OutlineFace face : OutlineFace.values())
             {
@@ -427,6 +433,27 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         else
         {
             this.outline.setColor(argb);
+        }
+    }
+
+    private void writeGlowColor(int argb)
+    {
+        if (this.suppressSync || this.outline == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat("glow_r", (argb >> 16 & 255) / 255F);
+            this.animatableSink.writeFloat("glow_g", (argb >> 8 & 255) / 255F);
+            this.animatableSink.writeFloat("glow_b", (argb & 255) / 255F);
+        }
+        else
+        {
+            this.outline.glowR.set((argb >> 16 & 255) / 255F);
+            this.outline.glowG.set((argb >> 8 & 255) / 255F);
+            this.outline.glowB.set((argb & 255) / 255F);
         }
     }
 

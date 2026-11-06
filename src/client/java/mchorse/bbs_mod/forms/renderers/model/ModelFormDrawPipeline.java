@@ -311,6 +311,15 @@ public final class ModelFormDrawPipeline
 
             /* The glint over the outline is drawn here too, before the body, which paints over what it covers as it does over the color of the
              * outline: drawn after the body, tested by depth, it showed the faces of the outline that sit in front of another part (under the head) */
+            /* The glow of the outline goes here too, before the body, which paints over what it covers: after the body it showed the faces of the
+             * outline that sit in front of another part (under the head), as the glint did */
+            boolean shellFirst = shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
+
+            if (shellFirst)
+            {
+                OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
+            }
+
             boolean shellGlint = shells != null && glintTable != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell();
 
             if (shellGlint)
@@ -346,7 +355,10 @@ public final class ModelFormDrawPipeline
                 if (shells != null && !SoftReplay.isReplaying())
                 {
                     OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
-                    OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture);
+                    if (!shellFirst)
+                    {
+                        OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
+                    }
                 }
             };
 

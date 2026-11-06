@@ -16,7 +16,8 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
-import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -67,6 +68,8 @@ public final class OutlineGeometryRenderer
         FIRST,
         /** A paint or a glow: the color of each layer times the tint, with the light the effect gives. */
         PAINT,
+        /** The glow of the outline: white geometry with the alpha of each layer, times the tint (the color of the glow), at full light. */
+        GLOW,
         /** The glint: only the opacity of each layer; the color and the textures are the ones of the effect. */
         PLAIN
     }
@@ -171,33 +174,38 @@ public final class OutlineGeometryRenderer
      * the mod (a halo target, filtered by the depth of the scene, blurred and added after the shader pack), with only the layers that
      * ask for it, each in its own color. Not the emission of the body: the outline is as bright as its own options say.
      */
-    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture)
+    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderProgram> program)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
 
-        Set<List<Float>> keys = new LinkedHashSet<>();
+        Set<List<Object>> keys = new LinkedHashSet<>();
 
         for (String limb : limbsOf(instance))
         {
             for (OutlineGeometryLayer layer : table.layersOf(limb))
             {
-                if (layer.style().glow() > 0F && layer.style().glowRadius() > 0F)
+                if (layer.style().glow() != 0F)
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowColor()));
                 }
             }
         }
 
-        for (List<Float> key : keys)
+        for (List<Object> key : keys)
         {
-            SurfaceColor surface = new SurfaceColor(1F, 1F, 1F, key.get(0), SpatialColorMask.DISABLED, key.get(1));
-            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == key.get(0) && style.glowRadius() == key.get(1);
+            float intensity = (Float) key.get(0);
+            float radius = (Float) key.get(1);
+            int argb = (Integer) key.get(2);
+            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowColor() == argb;
+            ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, (argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
-            ModelGlowRenderer.get().capture(surface, ColorPassPlan.EMPTY, null, stack, ColorShaders.ENTITY, new Color().set(1F, 1F, 1F, opacity), (program, tint, light) ->
-                redraw(instance, stack, table, program, tint, light, texture, Redraw.PAINT, only));
+            /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
+             * with the geometry of the shell alone instead of the form */
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
+                redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only));
         }
     }
 
@@ -250,6 +258,11 @@ public final class OutlineGeometryRenderer
     /** The same limited to the layers the predicate accepts ({@code null} for all). */
     public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
+        redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
+    }
+
+    private static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -278,7 +291,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, 0), instance, stack);
+            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask), instance, stack);
         }
         finally
         {
@@ -511,6 +524,21 @@ public final class OutlineGeometryRenderer
                 if (faded != null)
                 {
                     shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV, null);
+                }
+
+                return;
+            }
+
+            /* The glow: white geometry, so the color of the glow is the one of the tint, with the alpha of the layer */
+            if (this.redraw == Redraw.GLOW)
+            {
+                float[] visible = OutlineGeometryPaint.flat(style, opacity, false);
+                float alpha = visible != null ? visible[3] : style.mode() == OutlineGeometryColorMode.FACES ? opacity : 0F;
+
+                if (alpha > 0F)
+                {
+                    RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                    shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, alpha, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
                 }
 
                 return;

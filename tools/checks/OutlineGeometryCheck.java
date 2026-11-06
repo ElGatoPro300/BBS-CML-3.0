@@ -173,7 +173,7 @@ public class OutlineGeometryCheck
         check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
         check(style.textureMode() == OutlineTextureMode.MIX && near(style.textureMix(), 0.75F) && Link.assets("textures/outline.png").equals(style.texture()), "the texture mode, the mix amount and the image survive saving and loading");
         check(near(style.glow(), 2.5F) && near(style.glowRadius(), 12F) && OutlineGeometryStyle.DEFAULT.glow() == 0F, "the glow and its radius survive saving and loading, and a new outline has no halo");
-        check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 99F, 999F).glow(), OutlineGeometryStyle.MAX_GLOW) && near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, -1F, Float.NaN).glowRadius(), OutlineGeometryStyle.DEFAULT_GLOW_RADIUS), "the glow is clamped to its range and a non-finite radius falls back to its default");
+        check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 1.0E9F, 999F).glow(), OutlineGeometryStyle.MAX_GLOW) && near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, -1F, Float.NaN).glowRadius(), OutlineGeometryStyle.DEFAULT_GLOW_RADIUS), "the glow is clamped to its range and a non-finite radius falls back to its default");
         check(!style.luminous() && OutlineGeometryStyle.DEFAULT.luminous() && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).luminous() && !type.getAnimatableParams().contains("luminous"), "luminous is stored and survives saving and loading; a new outline is luminous and the option is not keyed");
         check(OutlineGeometryStyle.DEFAULT.textureMode() == OutlineTextureMode.REPLACE && OutlineGeometryStyle.DEFAULT.texture() == null && OutlineTextureMode.byId("nonsense") == OutlineTextureMode.REPLACE && OutlineTextureMode.byId(null) == OutlineTextureMode.REPLACE, "a new outline is not textured, and an unknown mode is Replace");
         check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 9F, null).textureMix(), 1F) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, Float.NaN, null).textureMode() == OutlineTextureMode.REPLACE, "the mix amount is clamped to 0..1 and a missing mode is Replace");
@@ -197,9 +197,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 1 && type.getDopeTrackParams().size() == 14 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 17 + 24 + 1 && type.getDopeTrackParams().size() == 17 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 15 + 24, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 18 + 24, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -214,8 +214,8 @@ public class OutlineGeometryCheck
         check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
         check(groups.get(8).id().equals(OutlineGeometryModifierType.GROUP_TEXTURE) && groups.get(8).params().equals(List.of("texture_mix", "texture")) && type.getAnimatableParams().contains("texture") && !type.getAnimatableParams().contains("texture_mode"), "the mix amount and the image are keyed, in a group of their own; the mode is a stored value");
-        check(groups.get(9).id().equals(OutlineGeometryModifierType.GROUP_GLOW) && groups.get(9).params().equals(List.of("glow", "glow_radius")) && type.getAnimatableParams().contains("glow") && type.getAnimatableParams().contains("glow_radius"), "the glow and its radius are keyed, in a group of their own");
-        check(grouped.size() == 4 + 5 + 24 + 2 + 2 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(groups.get(9).id().equals(OutlineGeometryModifierType.GROUP_GLOW) && groups.get(9).params().equals(List.of("glow_r", "glow_g", "glow_b", "glow", "glow_radius")) && type.getAnimatableParams().contains("glow") && type.getAnimatableParams().contains("glow_radius"), "the glow and its radius are keyed, in a group of their own");
+        check(grouped.size() == 4 + 5 + 24 + 2 + 5 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
 
         /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
