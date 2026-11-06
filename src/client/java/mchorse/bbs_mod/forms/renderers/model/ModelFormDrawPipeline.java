@@ -22,6 +22,7 @@ import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -166,14 +167,8 @@ public final class ModelFormDrawPipeline
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
-            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
-
-        /* The color of the shell goes before the body, which covers what is not the rim; its depth goes inside the mesh draw, right after
-         * the body and before the redraws. Not while picking. A soft form draws its body later, so its depth waits for that draw. */
-        if (shelled && colorPlan.shaderSteps().isEmpty())
-        {
-            OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
-        }
+            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
+            shelled && colorPlan.shaderSteps().isEmpty() ? () -> OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture) : null);
 
         boolean queued = this.softDraw.submit(request);
 
@@ -276,12 +271,29 @@ public final class ModelFormDrawPipeline
             /* The color effects that run in the first draw (tint, paint, grade, with their masks) work in the program of the model, which the
              * own program of the outline does not have: while one is on, the outline is part of that draw instead of having its own pass.
              * It is the route of a shader pack: one color per layer, the image or a white one. */
-            ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() ? draw : (selected, tint, illumination) ->
+            ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() || !SoftReplay.drawsShell() ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST);
                 }).run();
+
+            /* The color of the outline goes before the body, which covers what is not the rim (its depth goes after the body, before the
+             * redraws). A queue that is drawn after the shader pack composed the frame has no pack to follow. A body that leaves depth alone
+             * has the outline drawn after the depth stamp instead (see ModelFormSoftDraw). */
+            if (shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
+            {
+                Runnable pass = () -> OutlineGeometryRenderer.drawColor(model, newStack, shells, color.a, light, shellTexture);
+
+                if (SoftReplay.isPostComposite())
+                {
+                    VanillaFormColorPass.forcingNativePrograms(pass);
+                }
+                else
+                {
+                    pass.run();
+                }
+            }
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
                 ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, first, added));

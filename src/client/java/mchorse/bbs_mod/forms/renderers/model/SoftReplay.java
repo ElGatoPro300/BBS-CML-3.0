@@ -18,14 +18,42 @@ import java.util.function.UnaryOperator;
  * What the live path had set when it would have drawn a model: textures, faces, lightmap and overlay. A deferred
  * mesh draw replays it, so the cubic and the BOBJ soft draws share one way of putting the state back.
  */
-record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling)
+record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling, boolean writesDepth, boolean postComposite)
 {
-    /** Whether a mesh draw is being replayed from a queue (later than the draw of the form, in the order of the queue). */
-    private static boolean replaying;
+    /** The replay that is running, or {@code null} while a mesh is drawn live. */
+    private static SoftReplay current;
 
+    /** Whether a mesh draw is being replayed from a queue (later than the draw of the form, in the order of the queue). */
     static boolean isReplaying()
     {
-        return replaying;
+        return current != null;
+    }
+
+    /**
+     * Whether the outline (Geometry) is drawn inside this mesh draw, before its body: always live, and in a replay whose body writes
+     * depth, which hides the inside of the shell. A replay that leaves depth alone has the shell drawn once after the depth stamp.
+     */
+    static boolean drawsShell()
+    {
+        return current == null || current.writesDepth;
+    }
+
+    /** Whether the replay that is running is of the queue that is drawn after the shader pack composed the frame (No shading). */
+    static boolean isPostComposite()
+    {
+        return current != null && current.postComposite;
+    }
+
+    /** The same replay, for a body that writes depth or leaves it alone. */
+    SoftReplay depth(boolean writes)
+    {
+        return new SoftReplay(this.textures, this.faces, this.flipWinding, this.modelCulling, writes, this.postComposite);
+    }
+
+    /** The same replay, for the queue drawn after the shader pack composed the frame. */
+    SoftReplay post(boolean post)
+    {
+        return new SoftReplay(this.textures, this.faces, this.flipWinding, this.modelCulling, this.writesDepth, post);
     }
 
     /**
@@ -44,7 +72,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling, cameraInside) : null;
         boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
 
-        return new SoftReplay(SoftTextureState.capture(), faces, flip, model.culling);
+        return new SoftReplay(SoftTextureState.capture(), faces, flip, model.culling, true, false);
     }
 
     void run(ModelFormSoftDraw.MeshDraw mesh)
@@ -58,9 +86,9 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
      */
     void run(ModelFormSoftDraw.MeshDraw mesh, UnaryOperator<Runnable> insidePass)
     {
-        boolean previous = replaying;
+        SoftReplay previous = current;
 
-        replaying = true;
+        current = this;
 
         try
         {
@@ -68,7 +96,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         }
         finally
         {
-            replaying = previous;
+            current = previous;
         }
     }
 
@@ -93,6 +121,13 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         {
             mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
         }
+    }
+
+    /** A draw that is not a mesh of the form (the outline of a form sorted in pieces), with the state of the queue put as for a mesh. */
+    void runPlain(Runnable draw)
+    {
+        this.prepare();
+        draw.run();
     }
 
     /** The depth-only stamp: no colour, one-sided. */

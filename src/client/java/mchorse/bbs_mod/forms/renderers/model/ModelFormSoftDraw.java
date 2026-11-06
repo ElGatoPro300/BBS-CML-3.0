@@ -15,6 +15,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -90,6 +91,8 @@ public final class ModelFormSoftDraw
      * @param bbsProgram    the BBS model shader, used by the no shading draws
      * @param mesh          builds the mesh draw (with the colour effects) for a program
      * @param stamp         builds a draw of the whole mesh without effects, the depth-only stamp
+     * @param shell         draws the outline (Geometry) of the visible limbs, or {@code null} when the form has none or draws it with its
+     *                      color effects; it runs once, right after the depth stamp, when the colour of the limbs leaves depth alone
      */
     public record Request(
         ModelInstance model,
@@ -102,7 +105,8 @@ public final class ModelFormSoftDraw
         Supplier<ShaderProgram> program,
         Supplier<ShaderProgram> bbsProgram,
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
-        Function<Supplier<ShaderProgram>, Runnable> stamp
+        Function<Supplier<ShaderProgram>, Runnable> stamp,
+        Runnable shell
     )
     {}
 
@@ -147,14 +151,14 @@ public final class ModelFormSoftDraw
         {
             if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
             {
-                this.deferForm(soft.getPostComposite(), request, cubic, request.bbsProgram(), true);
+                this.deferForm(soft.getPostComposite(), request, cubic, request.bbsProgram(), true, true);
 
                 return true;
             }
 
             if (softPossible)
             {
-                this.deferForm(soft.getQueue(), request, cubic, request.program(), true);
+                this.deferForm(soft.getQueue(), request, cubic, request.program(), true, false);
 
                 return true;
             }
@@ -165,10 +169,10 @@ public final class ModelFormSoftDraw
         return this.deferBones(soft, request, cubic, softPossible, noshadingPossible);
     }
 
-    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft)
+    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft, boolean postComposite)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft).post(postComposite);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
 
@@ -234,7 +238,7 @@ public final class ModelFormSoftDraw
         {
             Set<ModelGroup> only = new HashSet<>(noshadingOpaque);
             ModelPoseSnapshot snapshot = pose.restrictVisible(only::contains);
-            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false).post(true);
             MeshDraw draw = request.mesh().apply(request.bbsProgram());
 
             /* Opaque no shading limbs first (lower render depth), so the soft ones are drawn over them. */
@@ -313,7 +317,8 @@ public final class ModelFormSoftDraw
 
             ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
-            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true, unit.inside());
+            boolean writes = writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true, unit.inside()).depth(writes).post(!trackRanges);
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
             {
@@ -321,7 +326,7 @@ public final class ModelFormSoftDraw
             }
 
             queue.submit(
-                new SoftDrawSpec(key, writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha)),
+                new SoftDrawSpec(key, writes),
                 () -> only.during(() -> SoftTransparencyBrightness.without(() -> replay.run(draw)))
             );
         }
@@ -341,12 +346,22 @@ public final class ModelFormSoftDraw
         /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
         queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 1), true), () -> all.during(() -> stampReplay.runStamp(draw)));
 
+        /* Several units leave depth alone, so the outline of the soft limbs waits for the stamp: with the front surfaces of the form in the
+         * depth buffer only the rim of the shell shows, and what the translucent limbs show of the inside stays untouched */
+        if (request.shell() != null && SoftOpacityPolicy.needsDepthStamp(units.size()))
+        {
+            SoftReplay outline = SoftReplay.of(request.model(), request.stack(), true).post(!trackRanges);
+            Runnable shell = trackRanges ? request.shell() : () -> VanillaFormColorPass.forcingNativePrograms(request.shell());
+
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false), () -> all.during(() -> outline.runPlain(shell)));
+        }
+
         if (brighten)
         {
             SoftReplay lit = SoftReplay.of(request.model(), request.stack(), true);
             MeshDraw brightDraw = request.mesh().apply(program);
 
-            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false),
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 3), false),
                 () -> all.during(() -> SoftTransparencyBrightness.only(() -> lit.run(brightDraw))));
         }
     }
