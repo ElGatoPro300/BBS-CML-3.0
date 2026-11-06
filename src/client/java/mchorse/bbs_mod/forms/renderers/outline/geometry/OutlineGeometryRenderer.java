@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -126,22 +128,14 @@ public final class OutlineGeometryRenderer
 
         int bound = RenderSystem.getShaderTexture(0);
 
-        if (pack)
-        {
-            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-        }
-
         try
         {
             CubicRenderer.processRenderModel(new ShellRenderer(program, pack, instance, model, table, opacity, color, stack, texture), null, stack, model);
         }
         finally
         {
-            if (pack)
-            {
-                /* The body is drawn with the texture it had bound before */
-                RenderSystem.setShaderTexture(0, bound);
-            }
+            /* The body is drawn with the texture it had bound before */
+            RenderSystem.setShaderTexture(0, bound);
         }
     }
 
@@ -204,7 +198,7 @@ public final class OutlineGeometryRenderer
         /** The faces that the style asks to leave out, with the texture the form is drawn with for its transparency. */
         private OutlineShellFilters filtersOf(OutlineGeometryStyle style)
         {
-            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null);
+            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack);
         }
 
         /** The depth pass only needs the shell that reaches farthest. */
@@ -215,14 +209,42 @@ public final class OutlineGeometryRenderer
             return layers.isEmpty() ? layers : List.of(layers.get(layers.size() - 1));
         }
 
+        /** The image the outline of a style reads: the one it names, or else the texture of the form; {@code null} when there is none. */
+        private Link imageOf(OutlineGeometryStyle style)
+        {
+            return style.texture() != null ? style.texture() : this.texture;
+        }
+
+        /**
+         * Binds the image of the outline in the first slot. A shader pack only does what its vanilla program does, which
+         * multiplies the image by the color of the vertices: the Replace mode (and a form with no image) gets the white one.
+         */
+        private void bindImage(OutlineGeometryStyle style)
+        {
+            Link image = this.imageOf(style);
+            boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
+
+            if (image != null && (textured || (!this.pack && style.alphaMask())))
+            {
+                BBSModClient.getTextures().bindTexture(image);
+            }
+            else if (this.pack)
+            {
+                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            }
+        }
+
         private void drawLayer(MatrixStack stack, ModelVAO shell, OutlineGeometryStyle style)
         {
             float[] color = {1F, 1F, 1F, 1F};
+            boolean image = this.imageOf(style) != null;
+
+            this.bindImage(style);
 
             if (this.color)
             {
                 color = this.pack
-                    ? OutlineGeometryPaint.flat(style, this.opacity)
+                    ? OutlineGeometryPaint.flat(style, this.opacity, image)
                     : OutlineGeometryPaint.apply(this.program, style, this.opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
 
                 if (color == null)
@@ -233,6 +255,11 @@ public final class OutlineGeometryRenderer
             else
             {
                 OutlineGeometryPaint.plain(this.program);
+            }
+
+            if (!this.pack)
+            {
+                OutlineGeometryPaint.texture(this.program, style, image, !this.color);
             }
 
             ModelVAORenderer.render(this.program, shell, stack, color[0], color[1], color[2], color[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);

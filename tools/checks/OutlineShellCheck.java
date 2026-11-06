@@ -48,10 +48,15 @@ public class OutlineShellCheck
 
     private static float[][] emit(Method emit, ModelCube cube, float inflate) throws Exception
     {
+        return emit(emit, cube, inflate, false);
+    }
+
+    private static float[][] emit(Method emit, ModelCube cube, float inflate, boolean plainUv) throws Exception
+    {
         float[] vertices = new float[108];
         float[] normals = new float[108];
         float[] texCoords = new float[72];
-        Object next = emit.invoke(null, cube, inflate, new boolean[] {true, true, true, true, true, true}, vertices, normals, texCoords, 0);
+        Object next = emit.invoke(null, cube, inflate, new boolean[] {true, true, true, true, true, true}, plainUv, vertices, normals, texCoords, 0);
 
         check(((Integer) next) == 36, "a cube makes 36 vertices (6 faces, 2 triangles each)");
 
@@ -139,11 +144,63 @@ public class OutlineShellCheck
         {
             for (int v = 0; v < 6; v++)
             {
-                sides &= shell[2][(face * 6 + v) * 2] == face;
+                /* The own program decodes it: the u carries twice the side, and the rest is the u of the texture */
+                float u = shell[2][(face * 6 + v) * 2];
+
+                sides &= (int) Math.floor((u + 0.5F) * 0.5F) == face;
             }
         }
 
         check(sides, label + ": the six vertices of each face carry the index of that side");
+
+        /* The UV of a face are the ones of the opposite face of the cube, corner by corner (the same place seen along the normal) */
+        float[][] plainShell = emit(emit, cube, 0F, true);
+        boolean opposite = true;
+        int[] opposites = {2, 3, 0, 1, 5, 4};
+        float[][] normals = {{0F, 0F, -1F}, {1F, 0F, 0F}, {0F, 0F, 1F}, {-1F, 0F, 0F}, {0F, 1F, 0F}, {0F, -1F, 0F}};
+        Matrix4f back = new Matrix4f(matrix).invert();
+
+        for (int face = 0; face < 6; face++)
+        {
+            ModelQuad quad = null;
+
+            for (ModelQuad candidate : cube.quads)
+            {
+                if (candidate.normal.x == normals[opposites[face]][0] && candidate.normal.y == normals[opposites[face]][1] && candidate.normal.z == normals[opposites[face]][2])
+                {
+                    quad = candidate;
+                }
+            }
+
+            int axis = normals[face][0] != 0F ? 0 : normals[face][1] != 0F ? 1 : 2;
+
+            for (int v = 0; v < 6; v++)
+            {
+                int at = face * 6 + v;
+                Vector3f local = back.transformPosition(new Vector3f(plainShell[0][at * 3], plainShell[0][at * 3 + 1], plainShell[0][at * 3 + 2]));
+                boolean found = false;
+
+                for (ModelVertex vertex : quad.vertices)
+                {
+                    boolean same = true;
+
+                    for (int a = 0; a < 3; a++)
+                    {
+                        same &= a == axis || Math.abs(local.get(a) - vertex.vertex.get(a)) < 0.00001F;
+                    }
+
+                    if (same)
+                    {
+                        found = true;
+                        opposite &= Math.abs(plainShell[2][at * 2] - vertex.uv.x) < 0.00001F && Math.abs(plainShell[2][at * 2 + 1] - vertex.uv.y) < 0.00001F;
+                    }
+                }
+
+                opposite &= found;
+            }
+        }
+
+        check(opposite, label + ": every vertex of the shell has the UV of the opposite face of the cube at the same place");
     }
 
     /** A texture held in an array, so the check needs no native library. */
@@ -263,7 +320,7 @@ public class OutlineShellCheck
 
     public static void main(String[] args) throws Exception
     {
-        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, float[].class, float[].class, float[].class, int.class);
+        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, float[].class, float[].class, float[].class, int.class);
 
         emit.setAccessible(true);
 

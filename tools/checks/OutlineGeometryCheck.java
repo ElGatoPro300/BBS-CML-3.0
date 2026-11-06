@@ -14,8 +14,10 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.resources.Link;
 
 import java.util.List;
 import java.util.Set;
@@ -154,6 +156,9 @@ public class OutlineGeometryCheck
         modifier.minBlock.set(4F);
         modifier.omitInner.set(false);
         modifier.alphaMask.set(false);
+        modifier.textureMode.set(OutlineTextureMode.MIX.id);
+        modifier.textureMix.set(0.75F);
+        modifier.texture.set(Link.assets("textures/outline.png"));
 
         BaseType data = modifier.toData();
         OutlineGeometryModifier loaded = new OutlineGeometryModifier();
@@ -163,6 +168,10 @@ public class OutlineGeometryCheck
         OutlineGeometryStyle style = loaded.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
 
         check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
+        check(style.textureMode() == OutlineTextureMode.MIX && near(style.textureMix(), 0.75F) && Link.assets("textures/outline.png").equals(style.texture()), "the texture mode, the mix amount and the image survive saving and loading");
+        check(OutlineGeometryStyle.DEFAULT.textureMode() == OutlineTextureMode.REPLACE && OutlineGeometryStyle.DEFAULT.texture() == null && OutlineTextureMode.byId("nonsense") == OutlineTextureMode.REPLACE && OutlineTextureMode.byId(null) == OutlineTextureMode.REPLACE, "a new outline is not textured, and an unknown mode is Replace");
+        check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 9F, null).textureMix(), 1F) && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, Float.NaN, null).textureMode() == OutlineTextureMode.REPLACE, "the mix amount is clamped to 0..1 and a missing mode is Replace");
+        check(!OutlineTextureMode.REPLACE.packSupported == false && OutlineTextureMode.MULTIPLY.packSupported && OutlineTextureMode.TEXTURE.packSupported && !OutlineTextureMode.ADD.packSupported && !OutlineTextureMode.SCREEN.packSupported && !OutlineTextureMode.MIX.packSupported, "a shader pack can do Replace, Multiply and Texture only");
         check(Math.abs((style.color() >>> 24) - 128) <= 1 && ((style.color() >> 16) & 255) == 255, "the main color survives saving and loading");
         check(style.rainbowGradient() && near(style.rainbowPhase(), 0.25F) && !OutlineGeometryStyle.DEFAULT.rainbowGradient() && near(OutlineGeometryStyle.DEFAULT.rainbowPhase(), 0F), "the gradient and the phase of the rainbow survive saving and loading, and a new modifier has one color changing with the time"
         );
@@ -182,9 +191,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 10 + 24 + 1 && type.getDopeTrackParams().size() == 10 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 12 + 24 + 1 && type.getDopeTrackParams().size() == 12 + 24 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 12 + 24, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 13 + 24, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -195,10 +204,11 @@ public class OutlineGeometryCheck
             grouped.addAll(group.params());
         }
 
-        check(groups.size() == 8 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
+        check(groups.size() == 9 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
         check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
-        check(grouped.size() == 4 + 5 + 24 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(groups.get(8).id().equals(OutlineGeometryModifierType.GROUP_TEXTURE) && groups.get(8).params().equals(List.of("texture_mix", "texture")) && type.getAnimatableParams().contains("texture") && !type.getAnimatableParams().contains("texture_mode"), "the mix amount and the image are keyed, in a group of their own; the mode is a stored value");
+        check(grouped.size() == 4 + 5 + 24 + 2 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
 
         /* Variables rules reach the main color and the width of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");

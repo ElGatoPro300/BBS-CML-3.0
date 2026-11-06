@@ -6,15 +6,21 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.EnumMap;
@@ -40,6 +46,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad minBlock;
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
+    public final UICirculate textureMode;
+    public final UITrackpad textureMix;
+    public final UIButton pickTexture;
+    private final UIElement textureRow = new UIElement().h(20);
 
     private OutlineGeometryModifier outline;
     private boolean suppressSync;
@@ -162,6 +172,73 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             picker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("face"));
         }
 
+        /* Not keyed: the mode is stored on the modifier in a film too */
+        this.textureMode = new UICirculate((b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.textureMode.set(OutlineTextureMode.values()[b.getValue()].id);
+            }
+        });
+
+        for (OutlineTextureMode texture : OutlineTextureMode.values())
+        {
+            this.textureMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE_VALUE.get(texture.id));
+        }
+
+        this.textureMix = this.floatTrackpad("texture_mix", (m, v) -> m.textureMix.set(v));
+        this.textureMix.limit(0D, 1D);
+
+        /* The image is keyed like the texture tracks of the forms; in the form editor it is the stored one */
+        this.pickTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
+        {
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            Link current = this.animatableSink != null ? this.animatableSink.readLink(OutlineGeometryModifier.TEXTURE, this.outline.texture.get()) : this.outline.texture.get();
+
+            UITexturePicker.open(b.getContext(), current, (link) ->
+            {
+                if (this.animatableSink != null)
+                {
+                    this.animatableSink.writeLink(OutlineGeometryModifier.TEXTURE, link);
+                }
+                else
+                {
+                    this.outline.texture.set(link);
+                }
+            });
+        });
+
+        /* The X goes back to the texture of the form: the stored image is cleared, a keyed one gets a key with no image */
+        UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
+        {
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.clearLink(OutlineGeometryModifier.TEXTURE);
+            }
+            else
+            {
+                this.outline.texture.set(null);
+            }
+        });
+
+        clearTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+        this.pickTexture.relative(this.textureRow).xy(0, 0).w(1F, -22).h(20);
+        clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
+        this.textureRow.add(this.pickTexture, clearTexture);
+
+        this.textureMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mode"));
+        this.textureMix.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mix"));
+        this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture"));
+
         this.mountLayout();
     }
 
@@ -216,6 +293,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows
         ));
         this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.texture", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE, this.textureMode),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MIX, this.textureMix),
+            this.textureRow
+        ));
+        this.addTypeControl(UIModifierSections.section(
             "outline_geometry.filters", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK, this.minBlock),
             this.omitInner,
@@ -255,6 +338,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.minBlock.setValue(this.outline.minBlock.get());
             this.omitInner.setValue(this.outline.omitInner.get());
             this.alphaMask.setValue(this.outline.alphaMask.get());
+            this.textureMode.setValue(this.outline.getTextureMode().ordinal());
         }
         finally
         {
@@ -265,6 +349,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.rainbowSpeed.setValue(this.read("rainbow_speed", this.outline.rainbowSpeed.get()));
         this.rainbowScale.setValue(this.read("rainbow_scale", this.outline.rainbowScale.get()));
         this.rainbowPhase.setValue(this.read("rainbow_phase", this.outline.rainbowPhase.get()));
+        this.textureMix.setValue(this.read("texture_mix", this.outline.textureMix.get()));
     }
 
     private float read(String param, float stored)

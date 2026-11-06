@@ -162,6 +162,12 @@ public final class OutlineMobShells
                     view.set(InverseView.get());
                 }
 
+                if (!pack)
+                {
+                    /* The shell of a mob is not textured yet */
+                    OutlineGeometryPaint.noTexture(program);
+                }
+
                 for (OutlineGeometryLayer layer : this.layers)
                 {
                     float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), this.opacity) : OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null);
@@ -214,7 +220,7 @@ public final class OutlineMobShells
 
                         builder.vertex(position.x, position.y, position.z)
                             .color(color[0], color[1], color[2], color[3])
-                            .texture(face, 0F)
+                            .texture(2F * face, 0F)
                             .overlay(OverlayTexture.DEFAULT_UV)
                             .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
                             .normal(0F, 1F, 0F);

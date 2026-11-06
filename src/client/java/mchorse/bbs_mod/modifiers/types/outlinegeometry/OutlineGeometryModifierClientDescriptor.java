@@ -89,6 +89,10 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE;
             case "deterministic":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC;
+            case "texture_mix":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MIX;
+            case OutlineGeometryModifier.TEXTURE:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE;
             default:
                 break;
         }
@@ -118,6 +122,11 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
         if (OutlineGeometryModifierType.GROUP_RAINBOW.equals(groupId))
         {
             return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GROUP_RAINBOW;
+        }
+
+        if (OutlineGeometryModifierType.GROUP_TEXTURE.equals(groupId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION;
         }
 
         for (OutlineFace face : OutlineFace.values())

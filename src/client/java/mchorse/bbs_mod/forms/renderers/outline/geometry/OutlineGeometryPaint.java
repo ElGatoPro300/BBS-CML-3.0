@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
@@ -66,6 +67,25 @@ final class OutlineGeometryPaint
         return new float[] {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, alpha};
     }
 
+    /**
+     * The same for the vanilla program of a shader pack with the outline textured: the program multiplies the texture by the color
+     * of the vertices, so the Texture mode asks for a white color (the texture only) and the modes the program cannot do are
+     * the Multiply one.
+     */
+    static float[] flat(OutlineGeometryStyle style, float opacity, boolean textured)
+    {
+        float[] color = flat(style, opacity);
+
+        if (color != null && textured && style.textureMode() == OutlineTextureMode.TEXTURE)
+        {
+            color[0] = 1F;
+            color[1] = 1F;
+            color[2] = 1F;
+        }
+
+        return color;
+    }
+
     /** One channel of the rainbow: the same function as the shader. */
     private static float rainbow(float hue, float shift)
     {
@@ -79,6 +99,28 @@ final class OutlineGeometryPaint
     static void plain(ShaderProgram program)
     {
         setInt(program, "Mode", 0);
+    }
+
+    /** The program reads no texture at all (a mob, whose shell is not textured yet). */
+    static void noTexture(ShaderProgram program)
+    {
+        setInt(program, "TextureMode", 0);
+        setInt(program, "TextureAlpha", 0);
+    }
+
+    /**
+     * Tells the own program how to read the texture that is bound.
+     *
+     * @param available whether a texture is bound (the style names one, or the form has one)
+     * @param depth     the depth pass only needs to leave out the transparent texels, it never combines colors
+     */
+    static void texture(ShaderProgram program, OutlineGeometryStyle style, boolean available, boolean depth)
+    {
+        boolean combine = available && !depth && style.textureMode() != OutlineTextureMode.REPLACE;
+
+        setInt(program, "TextureMode", combine ? style.textureMode().ordinal() : 0);
+        setFloat(program, "TextureMix", style.textureMix());
+        setInt(program, "TextureAlpha", available && style.alphaMask() ? 1 : 0);
     }
 
     /**

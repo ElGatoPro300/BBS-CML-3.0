@@ -867,6 +867,10 @@ public class UIKeys
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.tip.^");
     /** The tips of the options of the Outline (Visual), by option id. */
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline.tip.^");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mode.^");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mode_label");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MIX = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mix");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.omit_inner");

@@ -11,9 +11,17 @@ import mchorse.bbs_mod.resources.Link;
  * @param omitInner leave out the shell faces that lie inside another cube of the same group
  * @param texture   the texture whose transparency leaves out the shell faces that nothing opaque is in front of; {@code null}
  *                  is off (a style without the option, or a form without a texture)
+ * @param plainUv   whether the UV of the shell are the plain ones, as a vanilla program (a shader pack) reads them; off, the side
+ *                  of the cube is carried in the UV too (twice the side added to the u), which only the own program decodes
  */
-public record OutlineShellFilters(float minBlock, boolean omitInner, Link texture)
+public record OutlineShellFilters(float minBlock, boolean omitInner, Link texture, boolean plainUv)
 {
     /** No filter: every face of every cube. */
-    public static final OutlineShellFilters NONE = new OutlineShellFilters(0F, false, null);
+    public static final OutlineShellFilters NONE = new OutlineShellFilters(0F, false, null, false);
+
+    /** The filters for the own program, which decodes the side from the UV. */
+    public OutlineShellFilters(float minBlock, boolean omitInner, Link texture)
+    {
+        this(minBlock, omitInner, texture, false);
+    }
 }

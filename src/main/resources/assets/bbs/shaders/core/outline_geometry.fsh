@@ -20,9 +20,18 @@ uniform vec4 FaceColor3;
 uniform vec4 FaceColor4;
 uniform vec4 FaceColor5;
 
+uniform sampler2D Sampler0;
+/* How the texture and the color combine: 0 the color only, 1 multiply, 2 the texture only, 3 add, 4 screen, 5 mix */
+uniform int TextureMode;
+/* The share of the texture in the mix */
+uniform float TextureMix;
+/* 1: leave out the texels that are (almost) transparent */
+uniform int TextureAlpha;
+
 in float vertexDistance;
 in vec4 vertexColor;
 flat in float faceIndex;
+in vec2 texUv;
 in vec3 modelPosition;
 
 out vec4 fragColor;
@@ -63,8 +72,44 @@ void main()
         base = vec4(rainbow(hue), 1.0);
     }
 
-
     vec4 color = base * vertexColor * ColorModulator;
+
+    if (TextureMode > 0 || TextureAlpha != 0)
+    {
+        vec4 texel = texture(Sampler0, texUv);
+
+        if (TextureAlpha != 0 && texel.a < 0.1)
+        {
+            discard;
+        }
+
+        if (TextureMode == 1)
+        {
+            color.rgb *= texel.rgb;
+        }
+        else if (TextureMode == 2)
+        {
+            color.rgb = texel.rgb;
+        }
+        else if (TextureMode == 3)
+        {
+            color.rgb = min(color.rgb + texel.rgb, vec3(1.0));
+        }
+        else if (TextureMode == 4)
+        {
+            color.rgb = vec3(1.0) - (vec3(1.0) - color.rgb) * (vec3(1.0) - texel.rgb);
+        }
+        else if (TextureMode == 5)
+        {
+            color.rgb = mix(color.rgb, texel.rgb, TextureMix);
+        }
+
+        /* A textured outline follows the transparency of the texture */
+        if (TextureMode > 0)
+        {
+            color.a *= texel.a;
+        }
+    }
 
     if (color.a <= 0.0)
     {

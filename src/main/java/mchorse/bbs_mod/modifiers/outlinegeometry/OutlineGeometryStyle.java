@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.resources.Link;
+
 /**
  * How one Outline (Geometry) looks: the width of the shell, the color mode with its colors, and the filters that choose
  * which cubes get a shell. The numbers are clamped to what the renderer accepts, so an out of range or non-finite value
@@ -22,6 +24,9 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
  *                     model pixels; 0 turns the filter off
  * @param omitInner    leave out the faces of the shell that lie inside another shell (the joints between cubes)
  * @param alphaMask    leave out the parts of the shell over the transparent areas of the texture
+ * @param textureMode  how the texture and the color combine
+ * @param textureMix   the share of the texture in the Mix mode (0 the color, 1 the texture)
+ * @param texture      the image of the outline, or {@code null} for the texture of the form
  */
 public record OutlineGeometryStyle(
     int color,
@@ -36,7 +41,10 @@ public record OutlineGeometryStyle(
     boolean omitInner,
     boolean alphaMask,
     float tick,
-    boolean deterministic
+    boolean deterministic,
+    OutlineTextureMode textureMode,
+    float textureMix,
+    Link texture
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -50,11 +58,12 @@ public record OutlineGeometryStyle(
     public static final float MAX_SCALE = 10F;
     public static final float DEFAULT_MIN_BLOCK = 0F;
     public static final float MAX_MIN_BLOCK = 16F;
+    public static final float DEFAULT_MIX = 0.5F;
 
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F, true
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, true, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -110,7 +119,7 @@ public record OutlineGeometryStyle(
         return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, true);
     }
 
-    /** The same with the clock of the rainbow chosen: the frame (the tick) or the wall clock. */
+    /** The same with the clock of the rainbow chosen, and the outline not textured. */
     public static OutlineGeometryStyle of(
         int color,
         float width,
@@ -127,6 +136,29 @@ public record OutlineGeometryStyle(
         boolean deterministic
     )
     {
+        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, OutlineTextureMode.REPLACE, DEFAULT_MIX, null);
+    }
+
+    /** The same with the texture of the outline: how it combines with the color, the mix amount and the image. */
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        boolean rainbowGradient,
+        float rainbowPhase,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask,
+        float tick,
+        boolean deterministic,
+        OutlineTextureMode textureMode,
+        float textureMix,
+        Link texture
+    )
+    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -140,7 +172,10 @@ public record OutlineGeometryStyle(
             omitInner,
             alphaMask,
             mode == OutlineGeometryColorMode.RAINBOW && deterministic && Float.isFinite(tick) ? tick : 0F,
-            mode != OutlineGeometryColorMode.RAINBOW || deterministic
+            mode != OutlineGeometryColorMode.RAINBOW || deterministic,
+            textureMode == null ? OutlineTextureMode.REPLACE : textureMode,
+            finite(textureMix, DEFAULT_MIX, 0F, 1F),
+            texture
         );
     }
 
@@ -154,7 +189,8 @@ public record OutlineGeometryStyle(
     {
         return new OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
-            this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic
+            this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
+            this.textureMode, this.textureMix, this.texture
         );
     }
 

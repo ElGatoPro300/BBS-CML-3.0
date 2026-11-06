@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -26,6 +27,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  */
 public class OutlineGeometryModifier extends Modifier implements IOutlineGeometryModifier
 {
+    public static final String TEXTURE = "texture";
+
     private static final int SIDES = OutlineFace.values().length;
     private static final int CHANNELS = OutlineFace.CHANNELS.length;
 
@@ -48,6 +51,12 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
     public final ValueBoolean omitInner = new ValueBoolean("omit_inner", true);
     public final ValueBoolean alphaMask = new ValueBoolean("alpha_mask", true);
+    /** The id of an {@link OutlineTextureMode}. Stored, not keyed. */
+    public final ValueString textureMode = new ValueString("texture_mode", OutlineTextureMode.REPLACE.id);
+    /** The share of the texture in the Mix mode. Animatable. */
+    public final ValueFloat textureMix = new ValueFloat("texture_mix", OutlineGeometryStyle.DEFAULT_MIX, 0F, 1F);
+    /** The image of the outline, keyed like the texture tracks of the forms; {@code null} is the texture of the form. */
+    public final ValueLink texture = new ValueLink(TEXTURE, null);
 
     /** The channels of the color of each side, {@link #CHANNELS} per side in the order of {@link OutlineFace}. Animatable. */
     private final ValueFloat[] faceChannels = new ValueFloat[SIDES * CHANNELS];
@@ -80,6 +89,9 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.minBlock);
         this.add(this.omitInner);
         this.add(this.alphaMask);
+        this.add(this.textureMode);
+        this.add(this.textureMix);
+        this.add(this.texture);
     }
 
     @Override
@@ -147,6 +159,11 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         return OutlineGeometryColorMode.byId(this.colorMode.get());
     }
 
+    public OutlineTextureMode getTextureMode()
+    {
+        return OutlineTextureMode.byId(this.textureMode.get());
+    }
+
     private static int pack(float r, float g, float b, float a)
     {
         return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
@@ -209,7 +226,10 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             this.omitInner.get(),
             this.alphaMask.get(),
             tick,
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get())
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
+            this.getTextureMode(),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "texture_mix", tick, this.textureMix.get()),
+            ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get())
         );
     }
 

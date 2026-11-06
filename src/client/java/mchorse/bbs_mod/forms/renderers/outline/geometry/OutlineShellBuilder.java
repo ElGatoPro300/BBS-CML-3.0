@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.resources.Link;
@@ -49,10 +50,68 @@ public final class OutlineShellBuilder
     /** The two triangles of a quad turned the other way: the winding of the shell is clockwise seen from outside. */
     static final int[] TRIANGLES = {0, 2, 1, 0, 3, 2};
 
+    /** The face on the other side of the cube: the shell face that is seen shows the texture of this one. */
+    private static final int[] OPPOSITE = {2, 3, 0, 1, 5, 4};
+
+    /**
+     * For every corner of every face, the index of the corner of the opposite face that stands at the same place seen along the
+     * normal (the same two coordinates), so the shell copies the UV of the face behind it corner by corner.
+     */
+    private static final int[][] MATCH = match();
+
     private static final int VERTICES_PER_FACE = TRIANGLES.length;
 
     private OutlineShellBuilder()
     {}
+
+    private static int[][] match()
+    {
+        int[][] match = new int[NORMALS.length][4];
+
+        for (int face = 0; face < NORMALS.length; face++)
+        {
+            int axis = NORMALS[face][0] != 0F ? 0 : NORMALS[face][1] != 0F ? 1 : 2;
+
+            for (int corner = 0; corner < 4; corner++)
+            {
+                int[] pick = CORNERS[face][corner];
+
+                for (int other = 0; other < 4; other++)
+                {
+                    int[] candidate = CORNERS[OPPOSITE[face]][other];
+                    boolean same = true;
+
+                    for (int a = 0; a < 3; a++)
+                    {
+                        same &= a == axis || candidate[a] == pick[a];
+                    }
+
+                    if (same)
+                    {
+                        match[face][corner] = other;
+                    }
+                }
+            }
+        }
+
+        return match;
+    }
+
+    /** The quad the cube draws for a face (the faces without a UV have none), or {@code null}. */
+    private static ModelQuad quadOf(ModelCube cube, int face)
+    {
+        float[] normal = NORMALS[face];
+
+        for (ModelQuad quad : cube.quads)
+        {
+            if (quad.normal.x == normal[0] && quad.normal.y == normal[1] && quad.normal.z == normal[2])
+            {
+                return quad;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * What the body does with a cube: the pivot, the rotation (Z, then Y, then X) and back from the pivot.
@@ -113,7 +172,7 @@ public final class OutlineShellBuilder
 
                 for (int i = 0; i < group.cubes.size(); i++)
                 {
-                    at = emit(group.cubes.get(i), inflate, keep[i], vertices, normals, texCoords, at);
+                    at = emit(group.cubes.get(i), inflate, keep[i], filters.plainUv(), vertices, normals, texCoords, at);
                 }
 
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
@@ -174,8 +233,12 @@ public final class OutlineShellBuilder
         }
     }
 
-    /** Writes the vertices of the faces of the shell of one cube that are kept; returns the next free vertex. */
-    private static int emit(ModelCube cube, float inflate, boolean[] keep, float[] vertices, float[] normals, float[] texCoords, int at)
+    /**
+     * Writes the vertices of the faces of the shell of one cube that are kept; returns the next free vertex. The UV of a face are the
+     * ones of the opposite face of the cube, corner by corner, because the side of the shell that is seen looks at the cube from the
+     * other side; with {@code plainUv} off, twice the side is added to the u (the own program decodes it).
+     */
+    private static int emit(ModelCube cube, float inflate, boolean[] keep, boolean plainUv, float[] vertices, float[] normals, float[] texCoords, int at)
     {
         float grow = cube.inflate + inflate;
         float[][] bounds = {
@@ -198,9 +261,25 @@ public final class OutlineShellBuilder
             normal.set(-NORMALS[face][0], -NORMALS[face][1], -NORMALS[face][2]);
             matrix.transformDirection(normal);
 
+            ModelQuad behind = quadOf(cube, OPPOSITE[face]);
+            ModelQuad own = behind == null ? quadOf(cube, face) : null;
+
             for (int corner : TRIANGLES)
             {
                 int[] pick = CORNERS[face][corner];
+                float u = 0F;
+                float v = 0F;
+
+                if (behind != null && behind.vertices.size() == 4)
+                {
+                    u = behind.vertices.get(MATCH[face][corner]).uv.x;
+                    v = behind.vertices.get(MATCH[face][corner]).uv.y;
+                }
+                else if (own != null && own.vertices.size() == 4)
+                {
+                    u = own.vertices.get(corner).uv.x;
+                    v = own.vertices.get(corner).uv.y;
+                }
 
                 position.set(bounds[pick[0]][0], bounds[pick[1]][1], bounds[pick[2]][2]);
                 matrix.transformPosition(position);
@@ -211,9 +290,9 @@ public final class OutlineShellBuilder
                 normals[at * 3] = normal.x;
                 normals[at * 3 + 1] = normal.y;
                 normals[at * 3 + 2] = normal.z;
-                /* The side of the cube this face belongs to, for the colors by side */
-                texCoords[at * 2] = face;
-                texCoords[at * 2 + 1] = 0F;
+                /* The side of the cube this face belongs to rides in the u for the colors by side */
+                texCoords[at * 2] = plainUv ? u : u + 2F * face;
+                texCoords[at * 2 + 1] = v;
                 at += 1;
             }
         }
