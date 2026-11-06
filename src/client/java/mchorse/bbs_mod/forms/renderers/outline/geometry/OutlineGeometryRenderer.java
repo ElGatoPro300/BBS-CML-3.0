@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -23,7 +24,6 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Util;
 
 import org.joml.Matrix4f;
 
@@ -253,7 +253,7 @@ public final class OutlineGeometryRenderer
                     }
 
                     /* The frame of the modifier (it stops when the timeline does and an export is the same every time), or the wall clock */
-                    this.setFloat("Seconds", style.deterministic() ? style.tick() / 20F : Util.getMeasuringTimeMs() / 1000F);
+                    this.setFloat("Seconds", style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F);
                     this.setQuad("Rainbow", style.rainbowSpeed(), style.rainbowScale(), style.rainbowGradient() ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
 
                     /* The position in the model only matters with the gradient */

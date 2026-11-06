@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -23,7 +24,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -487,7 +487,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.scale = style.rainbowScale();
             this.deterministic = style.deterministic();
             /* The clock of the frame, or the wall clock the way the glint reads it */
-            this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : Util.getMeasuringTimeMs() / 1000F;
+            this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
             this.only = only;
             this.except = except;
             this.layers = layers;
