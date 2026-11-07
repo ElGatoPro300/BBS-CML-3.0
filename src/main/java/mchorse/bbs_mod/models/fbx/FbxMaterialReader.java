@@ -84,7 +84,7 @@ final class FbxMaterialReader
             FbxDocument.Node video = this.graph.object(edge.child());
             if (video == null || !video.name().equals("Video")) continue;
             List<Object> content = video.child("Content").properties();
-            if (!content.isEmpty() && content.getFirst() instanceof byte[] bytes && bytes.length > 0) return bytes;
+            if (!content.isEmpty() && content.get(0) instanceof byte[] bytes && bytes.length > 0) return bytes;
             if (filename.isEmpty()) filename = path(video);
         }
 

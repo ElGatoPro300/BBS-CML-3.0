@@ -24,7 +24,7 @@ public final class MixamoRetargeter
     public static Animation convert(String name, ModelScene scene, MolangParser parser)
     {
         if (scene.clips().isEmpty()) return null;
-        ModelScene.Clip clip = scene.clips().getFirst();
+        ModelScene.Clip clip = scene.clips().get(0);
         if (!Float.isFinite(clip.duration()) || clip.duration() * 20F > 1000000F) throw new IllegalArgumentException("Mixamo animation exceeds sampling budget");
         Map<String, Integer> nodes = new HashMap<>();
         for (int index = 0; index < scene.nodes().size(); index++) nodes.put(normalize(scene.nodes().get(index).name()), index);

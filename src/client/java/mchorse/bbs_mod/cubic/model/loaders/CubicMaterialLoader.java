@@ -140,7 +140,7 @@ final class CubicMaterialLoader
     private static Link solid(String name, byte[] bytes, float[] color) throws Exception
     {
         ModelScene.Material material = new ModelScene.Material(name, bytes, null, null, color, true, "BLEND", 0.5F, 0F, 1F);
-        return SceneTextureCache.prepare(new ModelScene(List.of(), List.of(), List.of(), List.of(material), List.of())).getFirst();
+        return SceneTextureCache.prepare(new ModelScene(List.of(), List.of(), List.of(), List.of(material), List.of())).get(0);
     }
 
     private CubicMaterialLoader()

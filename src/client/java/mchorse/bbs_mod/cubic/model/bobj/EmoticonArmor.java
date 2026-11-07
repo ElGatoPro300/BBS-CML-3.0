@@ -14,11 +14,9 @@ import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArmorMaterial;
+import net.minecraft.item.DyeableArmorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.trim.ArmorTrim;
 import net.minecraft.util.math.RotationAxis;
@@ -139,14 +137,21 @@ public final class EmoticonArmor
                 vao.updateMesh(null);
                 try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
                 {
-                    for (ArmorMaterial.Layer layer : item.getMaterial().value().layers())
+                    if (item instanceof DyeableArmorItem dyeable)
                     {
-                        int tint = layer.isDyeable() ? DyedColorComponent.getColor(equipped, -6265536) : -1;
-                        RenderSystem.setShaderTexture(0, layer.getTexture(piece.slot() == EquipmentSlot.LEGS));
+                        int tint = dyeable.getColor(equipped);
+                        RenderSystem.setShaderTexture(0, ActorEntityRenderer.armorRenderer.getArmorTexture(item, piece.slot() == EquipmentSlot.LEGS, null));
                         vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
                             color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
+                        RenderSystem.setShaderTexture(0, ActorEntityRenderer.armorRenderer.getArmorTexture(item, piece.slot() == EquipmentSlot.LEGS, "overlay"));
+                        vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
                     }
-                    ArmorTrim trim = equipped.get(DataComponentTypes.TRIM);
+                    else
+                    {
+                        RenderSystem.setShaderTexture(0, ActorEntityRenderer.armorRenderer.getArmorTexture(item, piece.slot() == EquipmentSlot.LEGS, null));
+                        vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
+                    }
+                    ArmorTrim trim = ArmorTrim.getTrim(target.getWorld().getRegistryManager(), equipped, true).orElse(null);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
                     {
                         Sprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(item, trim, piece.slot() == EquipmentSlot.LEGS);

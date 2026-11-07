@@ -246,11 +246,16 @@ public class ArmorRenderer
         return slot == EquipmentSlot.LEGS;
     }
 
-    private Identifier getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
+    public Identifier getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
     {
         String materialName = item.getMaterial().getName();
         String id = "textures/models/armor/" + materialName + "_layer_" + (secondLayer ? 2 : 1) + (overlay == null ? "" : "_" + overlay) + ".png";
 
         return ARMOR_TEXTURE_CACHE.computeIfAbsent(id, Identifier::new);
+    }
+
+    public Sprite getTrimSprite(ArmorItem item, ArmorTrim trim, boolean leggings)
+    {
+        return this.armorTrimsAtlas.getSprite(leggings ? trim.getLeggingsModelId(item.getMaterial()) : trim.getGenericModelId(item.getMaterial()));
     }
 }
