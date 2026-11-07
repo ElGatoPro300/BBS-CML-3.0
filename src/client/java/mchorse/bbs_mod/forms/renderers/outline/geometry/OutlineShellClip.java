@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 
 import java.util.ArrayList;
@@ -16,8 +17,8 @@ final class OutlineShellClip
     /** A texel with less alpha than this is not drawn by the body (its shader discards it). */
     private static final float ALPHA_THRESHOLD = 0.1F;
     private static final float EPSILON = 1.0E-5F;
-    /** More rectangles than this and the face is not cut (it keeps its whole face). */
-    private static final int MAX_RECTS = 256;
+    /** The setting that is used when it is not loaded. */
+    private static final int DEFAULT_MAX_RECTS = 1024;
 
     private OutlineShellClip()
     {}
@@ -131,9 +132,22 @@ final class OutlineShellClip
             return null;
         }
 
-        if (done.size() > MAX_RECTS)
+        /* More rectangles than the setting allows and the face is cut to the box that holds them all instead (one rectangle), which is cheaper and still
+         * leaves out the empty borders */
+        if (done.size() > (BBSSettings.outlineClipRects == null ? DEFAULT_MAX_RECTS : BBSSettings.outlineClipRects.get()))
         {
-            return null;
+            int[] box = {Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE};
+
+            for (int[] run : done)
+            {
+                box[0] = Math.min(box[0], run[0]);
+                box[1] = Math.max(box[1], run[1]);
+                box[2] = Math.min(box[2], run[2]);
+                box[3] = Math.max(box[3], run[3]);
+            }
+
+            done.clear();
+            done.add(box);
         }
 
         float[][] rects = new float[done.size()][];

@@ -300,6 +300,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Si está activado, la velocidad y la intensidad del modificador Brillo de encantamiento son multiplicadores sobre las opciones de velocidad e intensidad del brillo de cada jugador, de modo que un brillo por defecto se ve como un objeto encantado para cada uno. Si no, son multiplicadores sobre los valores por defecto de vanilla.",
     "bbs.config.modifiers.inspector_title_on_top": "Título del modificador arriba",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Muestra la fila con el icono, el nombre y el id del modificador (y la ayuda de variables) arriba del inspector en lugar de abajo del todo.",
+    "bbs.config.modifiers.outline_clip_rects": "Contorno (Geometría): rectángulos por cara",
+    "bbs.config.modifiers.outline_clip_rects-comment": "El máximo de rectángulos en los que se corta una cara del contorno para dejar fuera las partes transparentes de la textura. Una cara que necesite más se corta a la caja que rodea su parte opaca, lo que puede mostrar el contorno sobre algunos texels transparentes. Un valor más alto sigue mejor la textura y usa más vértices. Se aplica a los contornos que se construyan después del cambio.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks compañeros",
     "bbs.config.modifiers.show_companion_tracks-comment": "En el modo de múltiples tracks, muestra también en la timeline los canales compañeros secundarios (scope, máscara y objetivos de limbs). Desactivado por defecto.",
     "bbs.config.modifiers.show_form_tree_thumbnails": "Mostrar miniatura de las formas en el árbol del scope «Miembros»",

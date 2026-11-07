@@ -67,6 +67,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersShowCompanionTracks;
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
+	public static ValueInt outlineClipRects;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -663,6 +664,7 @@ public class BBSSettings {
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
+		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

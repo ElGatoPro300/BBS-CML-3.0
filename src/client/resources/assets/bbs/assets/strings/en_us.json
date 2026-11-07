@@ -300,6 +300,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "When on, the speed and intensity of the Enchant Glint modifier are multipliers over the Glint Speed and Glint Strength options of the player, so a default glint looks like an enchanted item for each player. When off, they are multipliers over the vanilla default values.",
     "bbs.config.modifiers.inspector_title_on_top": "Modifier title on top",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Shows the row with the icon, name and id of the modifier (and the variables help) at the top of the inspector instead of at the bottom.",
+    "bbs.config.modifiers.outline_clip_rects": "Outline (Geometry): rectangles per face",
+    "bbs.config.modifiers.outline_clip_rects-comment": "The most rectangles into which a face of the outline is cut to leave out the transparent parts of the texture. A face that needs more is cut to the box around its opaque part instead, which can show the outline over some transparent texels. Higher values follow the texture more closely and use more vertices. It applies to the outlines that are built after the change.",
     "bbs.config.modifiers.show_companion_tracks": "Show companion tracks",
     "bbs.config.modifiers.show_companion_tracks-comment": "In multiple-tracks mode, also show secondary companion channels (scope, mask, and limb targets) on the timeline. Off by default.",
     "bbs.config.modifiers.show_form_tree_thumbnails": "Show form thumbnails in the Limbs scope tree",
