@@ -21,7 +21,20 @@ public record ModelScene(List<Node> nodes, List<Primitive> primitives, List<Skin
 
     public record Material(String name, byte[] baseColorImage, byte[] normalImage,
                            byte[] metallicRoughnessImage, float[] color, boolean doubleSided,
-                           String alphaMode, float alphaCutoff, float metallicFactor, float roughnessFactor) {}
+                           String alphaMode, float alphaCutoff, float metallicFactor, float roughnessFactor,
+                           Surface surface)
+    {
+        public Material(String name, byte[] baseColorImage, byte[] normalImage, byte[] metallicRoughnessImage,
+                        float[] color, boolean doubleSided, String alphaMode, float alphaCutoff, float metallicFactor, float roughnessFactor)
+        {
+            this(name, baseColorImage, normalImage, metallicRoughnessImage, color, doubleSided, alphaMode, alphaCutoff,
+                metallicFactor, roughnessFactor, new Surface(null, false, null, null, null, new float[] {0F, 0F, 0F}, 1F));
+        }
+    }
+
+    /** Source maps retain their channel convention until the texture adapter encodes LabPBR. */
+    public record Surface(byte[] specularImage, boolean packedSpecular, byte[] roughnessImage, byte[] metalnessImage,
+                          byte[] emissiveImage, float[] emission, float normalScale) {}
 
     public record Clip(String name, List<Track> tracks, float duration) {}
 

@@ -35,7 +35,7 @@ public class UIWelcomeLinksSlide extends UIElement
 
         this.title = UI.label(UIKeys.WELCOME_TITLE).labelAnchor(0.5F, 0.5F);
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_COMMUNITY).labelAnchor(0.5F, 0.5F);
-        this.subtitle.color(0xaaaaaa, true);
+        this.subtitle.color(Colors.LIGHTER_GRAY, true);
 
         this.linksList = new UIElement();
         this.linksList.column(3).vertical().stretch();
@@ -75,7 +75,7 @@ public class UIWelcomeLinksSlide extends UIElement
         int cx = this.area.mx();
         int hintY = this.area.y + 134;
 
-        context.batcher.text(hint, cx - font.getWidth(hint) / 2, hintY, 0x888899, true);
+        context.batcher.text(hint, cx - font.getWidth(hint) / 2, hintY, 0xff888899, true);
 
         super.render(context);
     }
@@ -113,8 +113,8 @@ public class UIWelcomeLinksSlide extends UIElement
         protected void renderSkin(UIContext context)
         {
             FontRenderer font = context.batcher.getFont();
-            int iconColor = this.hover ? Colors.WHITE : 0xcccccc;
-            int textColor = this.hover ? Colors.WHITE : 0xaaaaaa;
+            int iconColor = this.hover ? Colors.WHITE : Colors.LIGHTEST_GRAY;
+            int textColor = this.hover ? Colors.WHITE : Colors.LIGHTER_GRAY;
 
             if (this.hover)
             {

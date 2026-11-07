@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -24,7 +25,13 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public UIKeyframeSheet(int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)
     {
-        this(channel.getId(), IKey.constant(property != null ? FormUtils.getForm(property).getTrackName(channel.getId()) : channel.getId()), color, separator, channel, property, false);
+        this(channel.getId(), title(channel, property), color, separator, channel, property, false);
+    }
+
+    private static IKey title(KeyframeChannel channel, BaseValueBasic property)
+    {
+        IKey material = property == null ? null : ModelMaterialTracks.title(property);
+        return material != null ? material : IKey.constant(property != null ? FormUtils.getForm(property).getTrackName(channel.getId()) : channel.getId());
     }
 
     public UIKeyframeSheet(String id, IKey title, int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)

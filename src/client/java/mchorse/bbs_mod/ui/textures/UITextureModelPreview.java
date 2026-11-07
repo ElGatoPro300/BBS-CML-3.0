@@ -83,7 +83,8 @@ public final class UITextureModelPreview extends UIElement
         }
         ModelForm model = editor.getPreviewModel();
 
-        model.texture.set(this.alias);
+        if (editor.getPreviewMaterial().isEmpty()) model.texture.set(this.alias);
+        else model.materials.ensure(editor.getPreviewMaterial()).texture.set(this.alias);
         this.renderer.form = model;
         editor.session().pixels();
         Texture texture = editor.session().surface.texture();

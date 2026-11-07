@@ -31,6 +31,7 @@ public class BOBJModel implements IModel
     private BOBJModelVAO vao;
     private boolean simple;
     private Set<Integer> deformingBones;
+    private EmoticonArmor armor;
 
     public BOBJModel(BOBJArmature armature, BOBJLoader.CompiledData meshData, boolean simple)
     {
@@ -42,6 +43,16 @@ public class BOBJModel implements IModel
     public BOBJArmature getArmature()
     {
         return this.armature;
+    }
+
+    public EmoticonArmor getArmor()
+    {
+        return this.armor;
+    }
+
+    public void setArmor(EmoticonArmor armor)
+    {
+        this.armor = armor;
     }
 
     public boolean boneDeformsMesh(int boneIndex)
@@ -78,8 +89,14 @@ public class BOBJModel implements IModel
         return this.vao;
     }
 
+    public List<BOBJModelVAO> getVaos()
+    {
+        return this.vao == null ? List.of() : List.of(this.vao);
+    }
+
     public void delete()
     {
+        if (this.armor != null) this.armor.delete();
         if (this.vao != null)
         {
             this.vao.delete();
@@ -90,6 +107,7 @@ public class BOBJModel implements IModel
 
     public void setup()
     {
+        if (this.armor != null) this.armor.setup();
         this.vao = this.simple
             ? new BOBJModelSimpleVAO(this.meshData)
             : new BOBJModelVAO(this.meshData);

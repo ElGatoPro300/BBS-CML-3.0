@@ -4,7 +4,6 @@ import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneResources;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -119,26 +118,8 @@ public final class FbxSceneReader
     private List<ModelScene.Material> materials() throws IOException
     {
         List<ModelScene.Material> materials = new ArrayList<>();
-
-        for (long id : this.materialIndices.keySet())
-        {
-            FbxDocument.Node material = this.graph.object(id);
-            Vector3f color = FbxTransforms.vector(material, "DiffuseColor", 1F);
-            float opacity = (float) FbxTransforms.scalar(material, "Opacity", 1D - FbxTransforms.scalar(material, "TransparencyFactor", 0D));
-            byte[] base = null;
-            byte[] normal = null;
-
-            for (FbxConnections.Edge edge : this.graph.children(id))
-            {
-                FbxDocument.Node texture = this.graph.object(edge.child());
-                if (texture == null || !texture.name().equals("Texture")) continue;
-                if (edge.property().contains("Diffuse") || edge.property().contains("BaseColor")) base = this.texture(texture);
-                if (edge.property().contains("Normal") || edge.property().contains("Bump")) normal = this.texture(texture);
-            }
-
-            materials.add(new ModelScene.Material(FbxTransforms.name(material), base, normal, null, new float[] {color.x, color.y, color.z, opacity}, true, "BLEND", 0.5F, 0F, 1F));
-        }
-
+        FbxMaterialReader reader = new FbxMaterialReader(this.graph, this.resources);
+        for (long id : this.materialIndices.keySet()) materials.add(reader.read(id));
         return materials;
     }
 

@@ -3,8 +3,11 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
@@ -16,6 +19,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** One material per group on both CPU and VAO paths; transforms and draw order stay shared. */
 public final class CubicTextureRenderer extends CubicCubeRenderer
@@ -25,8 +29,11 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final Map<String, Link> defaults;
     private final int original;
     private final boolean vao;
+    private final Supplier<ShaderProgram> shader;
+    private final MaterialDrawSettings materials;
+    private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, Supplier<ShaderProgram> shader, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;
@@ -34,6 +41,9 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         this.defaults = defaults;
         this.original = RenderSystem.getShaderTexture(0);
         this.vao = vao;
+        this.shader = shader;
+        this.materials = materials;
+        this.names = names;
     }
 
     @Override
@@ -43,7 +53,8 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         if (texture == null) RenderSystem.setShaderTexture(0, this.original);
         else BBSModClient.getTextures().bindTexture(texture);
 
-        try
+        MaterialDrawSettings.Entry material = this.materials.get(this.names.getOrDefault(group.id, ""));
+        try (MaterialUniformScope scope = new MaterialUniformScope(this.shader.get(), material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
             BufferBuilder builder = Tessellator.getInstance().getBuffer();

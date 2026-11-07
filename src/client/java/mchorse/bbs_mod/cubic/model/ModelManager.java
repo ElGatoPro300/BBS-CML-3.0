@@ -50,6 +50,7 @@ public class ModelManager implements IWatchDogListener
 
     private ModelLoader loader = new ModelLoader(this);
     private final Map<Link, Set<String>> dependencies = new ConcurrentHashMap<>();
+    private final MixamoAnimationLibrary mixamo = new MixamoAnimationLibrary();
 
     public static void registerLoader(Supplier<IModelLoader> factory)
     {
@@ -183,6 +184,7 @@ public class ModelManager implements IWatchDogListener
         }
         else
         {
+            this.mixamo.inject(this, id, model);
             System.out.println("Model \"" + id + "\" was loaded!");
 
             model.setup();
@@ -228,6 +230,7 @@ public class ModelManager implements IWatchDogListener
 
         this.models.clear();
         this.dependencies.clear();
+        this.mixamo.clear();
         PoseManager.INSTANCE.clear();
         ShapeKeysManager.INSTANCE.clear();
         this.setupLoaders();
@@ -240,7 +243,7 @@ public class ModelManager implements IWatchDogListener
             return false;
         }
 
-        if (link.path.contains("/animations/") || link.path.contains("/shapes/"))
+        if (link.path.startsWith(MixamoAnimationLibrary.PREFIX) || link.path.contains("/animations/") || link.path.contains("/shapes/"))
         {
             return false;
         }
@@ -255,7 +258,7 @@ public class ModelManager implements IWatchDogListener
 
     public boolean isRelodable(Link link)
     {
-        return this.dependencies.containsKey(link) || this.isModel(link)
+        return link.path.startsWith(MixamoAnimationLibrary.PREFIX) || this.dependencies.containsKey(link) || this.isModel(link)
             || (link.path.startsWith(MODELS_PREFIX) && (link.path.endsWith(".animation.json") || link.path.endsWith("/config.json")));
     }
 
@@ -276,6 +279,11 @@ public class ModelManager implements IWatchDogListener
         if (this.isRelodable(link))
         {
             Set<String> affected = new HashSet<>(this.dependencies.getOrDefault(link, Set.of()));
+            if (link.path.startsWith(MixamoAnimationLibrary.PREFIX))
+            {
+                this.mixamo.clear();
+                for (String id : this.models.keySet()) if (id.startsWith("emoticons/")) affected.add(id);
+            }
             if (link.path.startsWith(MODELS_PREFIX))
             {
                 String key = StringUtils.parentPath(link.path.substring(MODELS_PREFIX.length()));

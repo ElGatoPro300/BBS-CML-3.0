@@ -2,11 +2,13 @@ package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -59,6 +61,8 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
 
     private boolean canBeClosed = true;
     private String previewModel = "";
+    private ModelForm previewForm;
+    private String previewMaterial = "";
 
     public static UITexturePicker open(UIContext context, Link current, Consumer<Link> callback)
     {
@@ -222,6 +226,22 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         this.previewModel = model;
 
         return this;
+    }
+
+    public UITexturePicker previewMaterial(ModelForm form, String material)
+    {
+        this.previewModel = form.model.get();
+        this.previewForm = new ModelForm();
+        this.previewForm.copy(form);
+        this.previewMaterial = material;
+        return this;
+    }
+
+    public void configurePreview(UITextureEditor editor)
+    {
+        if (this.previewForm != null) editor.getPreviewModel().copy(this.previewForm);
+        else editor.getPreviewModel().model.set(this.previewModel);
+        editor.setPreviewMaterial(this.previewMaterial);
     }
 
     public String getPreviewModel()
