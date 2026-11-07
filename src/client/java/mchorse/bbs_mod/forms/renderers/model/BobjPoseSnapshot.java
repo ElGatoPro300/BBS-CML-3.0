@@ -4,6 +4,7 @@ import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -71,6 +72,7 @@ final class BobjPoseSnapshot
         private final Transform transform;
         private final Quaternionf orient;
         private final Vector3f offset;
+        private final Matrix4f local;
 
         private BoneState(BOBJBone bone)
         {
@@ -82,6 +84,7 @@ final class BobjPoseSnapshot
             this.transform = bone.transform.copy();
             this.orient = bone.orient == null ? null : new Quaternionf(bone.orient);
             this.offset = bone.offset == null ? null : new Vector3f(bone.offset);
+            this.local = new Matrix4f(bone.relBoneMat);
         }
 
         private void apply()
@@ -93,6 +96,7 @@ final class BobjPoseSnapshot
             this.bone.transform.copy(this.transform);
             this.bone.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.bone.offset = this.offset == null ? null : new Vector3f(this.offset);
+            this.bone.relBoneMat.set(this.local);
         }
     }
 }

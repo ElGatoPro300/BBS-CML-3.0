@@ -26,6 +26,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -33,6 +34,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -132,6 +134,7 @@ public final class ModelFormDrawPipeline
         }
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
+        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ColorEffects effects = this.form.colorEffects.get();
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
@@ -141,17 +144,17 @@ public final class ModelFormDrawPipeline
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
             this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy(), textures, originalMaterials),
-            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials));
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy(), textures, originalMaterials, materials),
+            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials));
 
         if (!this.softDraw.submit(request))
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys, textures, originalMaterials).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys, textures, originalMaterials, materials).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
         {
-            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials);
+            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials, materials);
         }
 
         if (stencilMap == null && this.form != null && model.model != null)
@@ -180,25 +183,38 @@ public final class ModelFormDrawPipeline
                 this.logAnchors(model);
             }
 
-            for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+            if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
             {
-                this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
+            }
+            else
+            {
+                for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                {
+                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                }
             }
 
             this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run());
+            (selected, tint, illumination) ->
+            {
+                try (MaterialUniformScope scope = new MaterialUniformScope(selected.get(), materials.normal(), materials.specular()))
+                {
+                    geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials)).run();
+                }
+            });
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
-    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
-        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials);
+        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
 
     public void captureMatrices(ModelInstance model)

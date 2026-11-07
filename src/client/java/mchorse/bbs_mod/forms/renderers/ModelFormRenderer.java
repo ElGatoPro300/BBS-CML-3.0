@@ -123,7 +123,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public static ModelInstance getModel(ModelForm form)
     {
-        return BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        if (instance != null)
+        {
+            for (String name : instance.getMaterialNames()) form.materials.ensure(name);
+        }
+        return instance;
     }
 
     public IAnimator getAnimator()

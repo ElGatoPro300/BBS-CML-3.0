@@ -13,6 +13,7 @@ import java.util.Map;
 
 public class ModelMesh implements IMapSerializable
 {
+    public String material = "";
     public Vector3f origin = new Vector3f();
     public Vector3f rotate = new Vector3f();
     public ModelData baseData = new ModelData();
@@ -22,6 +23,7 @@ public class ModelMesh implements IMapSerializable
     public void fromData(MapType data)
     {
         this.baseData.clear();
+        this.material = data.getString("material");
         this.data.clear();
 
         this.origin.set(DataStorageUtils.vector3fFromData(data.getList("origin"), this.origin));
@@ -83,6 +85,7 @@ public class ModelMesh implements IMapSerializable
         }
 
         data.put("origin", DataStorageUtils.vector3fToData(this.origin));
+        if (!this.material.isEmpty()) data.putString("material", this.material);
         data.put("rotate", DataStorageUtils.vector3fToData(this.rotate));
         data.put("vertices", vertices);
         data.put("uvs", uvs);

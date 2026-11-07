@@ -12,6 +12,10 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey MODEL_MATERIALS = L10n.lang("bbs.ui.model.materials.title");
+    public static final IKey MODEL_MATERIAL_NORMAL = L10n.lang("bbs.ui.model.materials.normal");
+    public static final IKey MODEL_MATERIAL_SPECULAR = L10n.lang("bbs.ui.model.materials.specular");
+    public static final IKey MODEL_MATERIAL_TRACK = L10n.lang("bbs.ui.model.materials.track");
     public static final IKey ACTIONS_FADE_OUT = L10n.lang("bbs.ui.forms.editors.actions.fade_out");
     public static final IKey ACTIONS_SMOOTH = L10n.lang("bbs.ui.forms.editors.actions.smooth");
     public static final IKey ACTIONS_INTERRUPTIBLE = L10n.lang("bbs.ui.forms.editors.actions.interruptible");

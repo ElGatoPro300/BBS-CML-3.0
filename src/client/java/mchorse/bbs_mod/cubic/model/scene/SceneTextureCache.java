@@ -28,14 +28,17 @@ public final class SceneTextureCache
         {
             byte[] base = SceneMaterialImages.baseColor(material);
             byte[] specular = SceneMaterialImages.specular(material);
+            byte[] normal = SceneMaterialImages.normal(material, 1F);
+            byte[] emission = SceneMaterialImages.emission(material);
             String hash;
 
             try
             {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 digest.update(base);
-                if (material.normalImage() != null) digest.update(material.normalImage());
+                if (normal != null) digest.update(normal);
                 if (specular != null) digest.update(specular);
+                if (emission != null) digest.update(emission);
                 hash = HexFormat.of().formatHex(digest.digest());
             }
             catch (NoSuchAlgorithmException exception)
@@ -45,8 +48,9 @@ public final class SceneTextureCache
 
             String path = "textures/model_cache/" + hash + "/material";
             write(path + ".png", base);
-            if (material.normalImage() != null) write(path + "_n.png", material.normalImage());
+            if (normal != null) write(path + "_n.png", normal);
             if (specular != null) write(path + "_s.png", specular);
+            if (emission != null) write(path + "_e.png", emission);
             textures.add(Link.assets(path + ".png"));
         }
 

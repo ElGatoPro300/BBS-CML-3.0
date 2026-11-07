@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
@@ -165,7 +166,11 @@ public class FormUtilsClient
 
         if (renderer != null)
         {
-            renderer.renderUI(context, x1, y1, x2, y2);
+            if (form instanceof ModelForm model)
+            {
+                BBSModClient.getTextures().getModelPreviews().render(model, context, x1, y1, x2, y2);
+            }
+            else renderer.renderUI(context, x1, y1, x2, y2);
         }
     }
 
