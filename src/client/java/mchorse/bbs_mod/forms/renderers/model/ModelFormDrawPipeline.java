@@ -513,8 +513,12 @@ public final class ModelFormDrawPipeline
     private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
         Predicate<OutlineGeometryStyle> now = null;
+        /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
+         * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
+        boolean translucent = opacity < 1F;
+        Predicate<OutlineGeometryStyle> later = translucent ? (style) -> true : OutlineGeometryStyle::luminous;
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && shells.hasLuminous() && canDrawAfterPack() && !OutlineGeometryRenderer.packEmission())
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && (shells.hasLuminous() || translucent) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || translucent))
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
             ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
@@ -533,7 +537,7 @@ public final class ModelFormDrawPipeline
                     int mask = OutlineBodyMask.render(() ->
                         model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials));
 
-                    OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, OutlineGeometryStyle::luminous, mask);
+                    OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, later, mask);
 
                     /* The glint over those layers goes after them (the pack cannot light it now): with the own program of the glint, which
                      * discards where the mask of the body is set, as the color of the outline does */
@@ -541,7 +545,7 @@ public final class ModelFormDrawPipeline
                     {
                         int modelTexture = BBSModClient.getTextures().getTexture(texture).id;
                         Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> GlintModelPass.forcingOwnProgram(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, OutlineGeometryStyle::luminous))));
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, later))));
 
                         GlintModelPass.mirroringFormUv(glintShell);
                     }
@@ -554,11 +558,30 @@ public final class ModelFormDrawPipeline
                 }
             }))))
             {
-                now = (style) -> !style.luminous();
+                now = translucent ? (style) -> false : (style) -> !style.luminous();
             }
         }
 
-        OutlineGeometryRenderer.drawColor(model, stack, shells, opacity, light, texture, now, 0);
+        /* With no shader pack the own program draws the outline, and the silhouette of the body hides it where the body (translucent as it is) is */
+        int mask = 0;
+
+        if (translucent && !VanillaFormColorPass.usesPack())
+        {
+            mask = OutlineBodyMask.render(() ->
+                model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials));
+        }
+
+        try
+        {
+            OutlineGeometryRenderer.drawColor(model, stack, shells, opacity, light, texture, now, mask);
+        }
+        finally
+        {
+            if (mask != 0)
+            {
+                RenderSystem.setShaderTexture(3, 0);
+            }
+        }
 
         return now;
     }
