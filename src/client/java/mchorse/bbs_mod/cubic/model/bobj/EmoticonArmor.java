@@ -151,7 +151,7 @@ public final class EmoticonArmor
                         RenderSystem.setShaderTexture(0, ActorEntityRenderer.armorRenderer.getArmorTexture(item, piece.slot() == EquipmentSlot.LEGS, null));
                         vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
                     }
-                    ArmorTrim trim = ArmorTrim.getTrim(target.getWorld().getRegistryManager(), equipped, true).orElse(null);
+                    ArmorTrim trim = ArmorTrim.getTrim(target.getWorld().getRegistryManager(), equipped).orElse(null);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
                     {
                         Sprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(item, trim, piece.slot() == EquipmentSlot.LEGS);
