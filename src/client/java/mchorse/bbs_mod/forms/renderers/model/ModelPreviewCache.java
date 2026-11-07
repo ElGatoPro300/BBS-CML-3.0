@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.thumbnails.FilmThumbnailCapture;
+import mchorse.bbs_mod.film.thumbnails.FilmThumbnailCodec;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.Framebuffer;
@@ -20,32 +22,66 @@ import org.lwjgl.opengl.GL11;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** At most one new model card per rendered frame; instance-owned, bounded and invalidated with resources. */
+/** Bounded in-memory previews with a persistent disk fallback and limited per-frame baking. */
 public final class ModelPreviewCache
 {
+    private static final int MAX_BAKES_PER_FRAME = 2;
+
     private record Entry(ModelInstance model, BaseType data, Framebuffer framebuffer) {}
     private final Map<ModelForm, Entry> entries = new LinkedHashMap<>(32, 0.75F, true);
     private final FramebufferPool buffers = new FramebufferPool();
-    private boolean baked;
+    private final PersistentModelPreviewCache persistent = new PersistentModelPreviewCache();
+    private int baked;
     private long bytes;
 
     public void beginFrame()
     {
-        this.baked = false;
+        this.baked = 0;
     }
 
     public void render(ModelForm form, UIContext context, int x1, int y1, int x2, int y2)
     {
-        ModelInstance model = ModelFormRenderer.getModel(form);
-        if (model == null || model.model instanceof BOBJModel bobj && bobj.getVao() == null) return;
         int width = Math.max(1, x2 - x1);
         int height = Math.max(1, y2 - y1);
         Entry entry = this.entries.get(form);
         BaseType data = form.toData();
-        if (!this.baked && (entry == null || entry.model() != model || !entry.data().equals(data)
+        String persistentKey = null;
+
+        if (entry != null && entry.data().equals(data) && entry.framebuffer().getMainTexture().width == width
+            && entry.framebuffer().getMainTexture().height == height)
+        {
+            persistentKey = this.persistent.key(form, data, width, height);
+            PersistentModelPreviewCache.Lookup lookup = this.persistent.lookup(persistentKey);
+            if (lookup.status() == PersistentModelPreviewCache.Status.MISS)
+            {
+                this.storePersistent(persistentKey, entry.framebuffer());
+            }
+            this.draw(context, entry.framebuffer().getMainTexture(), x1, y1, width, height);
+            return;
+        }
+
+        if (entry != null)
+        {
+            this.remove(form);
+            entry = null;
+        }
+
+        persistentKey = this.persistent.key(form, data, width, height);
+        PersistentModelPreviewCache.Lookup lookup = this.persistent.lookup(persistentKey);
+        if (lookup.status() == PersistentModelPreviewCache.Status.PENDING) return;
+        if (lookup.status() == PersistentModelPreviewCache.Status.HIT)
+        {
+            this.draw(context, lookup.texture(), x1, y1, width, height);
+            return;
+        }
+
+        ModelInstance model = ModelFormRenderer.getModel(form);
+        if (model == null || model.model instanceof BOBJModel bobj && bobj.getVao() == null) return;
+
+        if (this.baked < MAX_BAKES_PER_FRAME && (entry == null || entry.model() != model || !entry.data().equals(data)
             || entry.framebuffer().getMainTexture().width != width || entry.framebuffer().getMainTexture().height != height))
         {
-            this.baked = true;
+            this.baked += 1;
             if (entry != null) this.remove(form);
             Framebuffer framebuffer = this.buffers.get(width, height);
             context.batcher.flush();
@@ -61,7 +97,15 @@ public final class ModelPreviewCache
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping just this card into its target. */
                 RenderSystem.viewport(-context.globalX(x1), -(context.menu.height - context.globalY(y2)), context.menu.width, context.menu.height);
-                BBSRendering.renderOffscreen(() -> ((ModelFormRenderer) form.getRenderer()).renderUI(context, x1, y1, x2, y2));
+                try
+                {
+                    BBSRendering.renderOffscreen(() -> ((ModelFormRenderer) form.getRenderer()).renderUI(context, x1, y1, x2, y2));
+                }
+                finally
+                {
+                    /* UI labels are queued by the shared batcher; flush before restoring the screen framebuffer. */
+                    context.batcher.flush();
+                }
                 entry = new Entry(model, data, framebuffer);
                 this.entries.put(form, entry);
                 this.bytes += (long) width * height * 8L;
@@ -76,14 +120,36 @@ public final class ModelPreviewCache
                 RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
             }
             this.trim();
+
+            if (persistentKey != null)
+            {
+                this.storePersistent(persistentKey, entry.framebuffer());
+            }
         }
         if (entry != null)
         {
-            Texture texture = entry.framebuffer().getMainTexture();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            context.batcher.texturedBox(texture, Colors.WHITE, x1, y1, width, height, 0, texture.height, texture.width, 0);
-            RenderSystem.defaultBlendFunc();
+            this.draw(context, entry.framebuffer().getMainTexture(), x1, y1, width, height);
+        }
+    }
+
+    private void draw(UIContext context, Texture texture, int x, int y, int width, int height)
+    {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        context.batcher.texturedBox(texture, Colors.WHITE, x, y, width, height, 0, texture.height, texture.width, 0);
+        RenderSystem.defaultBlendFunc();
+    }
+
+    private void storePersistent(String key, Framebuffer framebuffer)
+    {
+        try
+        {
+            FilmThumbnailCodec.ImageData image = FilmThumbnailCapture.read(framebuffer.getMainTexture());
+            this.persistent.store(key, image.width(), image.height(), image.rgba());
+        }
+        catch (RuntimeException exception)
+        {
+            /* The in-memory preview remains usable if the optional disk capture fails. */
         }
     }
 
@@ -111,5 +177,6 @@ public final class ModelPreviewCache
         this.entries.clear();
         this.bytes = 0L;
         this.buffers.delete();
+        this.persistent.clearMemory();
     }
 }

@@ -107,7 +107,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         float y = y1 + (y2 - y1) * 0.85F;
         float angle = MathUtils.toRad(context.mouseX - (x1 + x2) / 2) + MathUtils.PI;
 
-        if (BBSSettings.freezeModels.get())
+        if (BBSSettings.modelPreviewMode.get() != BBSSettings.MODEL_PREVIEW_CLASSIC)
         {
             angle = -MathUtils.PI + MathUtils.PI / 8;
         }
