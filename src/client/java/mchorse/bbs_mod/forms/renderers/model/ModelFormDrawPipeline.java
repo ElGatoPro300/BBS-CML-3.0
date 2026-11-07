@@ -40,6 +40,7 @@ import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.OverlayTexture;
@@ -143,7 +144,7 @@ public final class ModelFormDrawPipeline
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders::getModel,
+            this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders.MODEL_KEY,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy(), textures, originalMaterials, materials),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials));
 
@@ -185,7 +186,7 @@ public final class ModelFormDrawPipeline
 
             if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
             {
-                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
+                bobj.getArmor().render(target, stack, () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(program), color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
             }
             else
             {
@@ -199,22 +200,23 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, ShaderProgramKey program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
             (selected, tint, illumination) ->
             {
-                try (MaterialUniformScope scope = new MaterialUniformScope(selected.get(), materials.normal(), materials.specular()))
+                Supplier<ShaderProgram> shader = () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(selected);
+                try (MaterialUniformScope scope = new MaterialUniformScope(shader.get(), materials.normal(), materials.specular()))
                 {
-                    geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials)).run();
+                    geometry.apply(() -> model.render(newStack, shader, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials)).run();
                 }
             });
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
-    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, ShaderProgramKey program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
-        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
+        return () -> model.render(newStack, () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(program), color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
 
     public void captureMatrices(ModelInstance model)

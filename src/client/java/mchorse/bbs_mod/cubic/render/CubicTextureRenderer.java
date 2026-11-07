@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;

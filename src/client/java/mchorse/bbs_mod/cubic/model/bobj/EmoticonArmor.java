@@ -16,11 +16,13 @@ import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
+import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArmorMaterial;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrim;
+import net.minecraft.item.equipment.EquipmentAsset;
+import net.minecraft.item.equipment.trim.ArmorTrim;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -133,23 +135,27 @@ public final class EmoticonArmor
             {
                 Piece piece = this.pieces.get(index);
                 ItemStack equipped = target.getEquipmentStack(piece.slot());
-                if (equipped == null || equipped.isEmpty() || !(equipped.getItem() instanceof ArmorItem item) || item.getSlotType() != piece.slot()) continue;
+                if (equipped == null || equipped.isEmpty()) continue;
+                EquippableComponent equippable = equipped.get(DataComponentTypes.EQUIPPABLE);
+                if (equippable == null || equippable.slot() != piece.slot() || equippable.assetId().isEmpty()) continue;
                 EmoticonArmorVAO vao = this.vaos.get(index);
                 vao.armature.setupMatrices();
                 vao.updateMesh(null);
                 try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
                 {
-                    for (ArmorMaterial.Layer layer : item.getMaterial().value().layers())
-                    {
-                        int tint = layer.isDyeable() ? DyedColorComponent.getColor(equipped, -6265536) : -1;
-                        RenderSystem.setShaderTexture(0, layer.getTexture(piece.slot() == EquipmentSlot.LEGS));
-                        vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
-                            color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
-                    }
+                    RegistryKey<EquipmentAsset> assetKey = equippable.assetId().get();
+                    String materialName = assetKey.getValue().getPath();
+                    boolean leggings = piece.slot() == EquipmentSlot.LEGS;
+                    int tint = DyedColorComponent.getColor(equipped, -6265536);
+                    RenderSystem.setShaderTexture(0, this.armorTexture(materialName, leggings, null));
+                    vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
+                        color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
+                    RenderSystem.setShaderTexture(0, this.armorTexture(materialName, leggings, "overlay"));
+                    vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
                     ArmorTrim trim = equipped.get(DataComponentTypes.TRIM);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
                     {
-                        Sprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(item, trim, piece.slot() == EquipmentSlot.LEGS);
+                        Sprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(assetKey, trim, leggings);
                         this.renderTrim(vao, sprite, stack, shader, color, alpha, light, overlay, trim);
                     }
                 }
@@ -160,5 +166,15 @@ public final class EmoticonArmor
             stack.pop();
             RenderSystem.setShaderTexture(0, original);
         }
+    }
+
+    private Identifier armorTexture(String materialName, boolean leggings, String overlay)
+    {
+        if (ActorEntityRenderer.armorRenderer != null)
+        {
+            return ActorEntityRenderer.armorRenderer.getArmorTexture(materialName, leggings, overlay);
+        }
+        String layer = leggings ? "humanoid_leggings" : "humanoid";
+        return Identifier.of("minecraft", "textures/entity/equipment/" + layer + "/" + materialName + (overlay == null ? "" : "_" + overlay) + ".png");
     }
 }

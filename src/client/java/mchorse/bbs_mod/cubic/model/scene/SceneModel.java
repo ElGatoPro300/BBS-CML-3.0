@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** Imported scenes share the native pose/attachment interfaces and draw one primitive per material. */
 public final class SceneModel extends BOBJModel
@@ -195,7 +196,7 @@ public final class SceneModel extends BOBJModel
 
     public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
     {
-        this.render(stack, shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
+        this.render(stack, () -> shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
     }
 
     public void render(MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
