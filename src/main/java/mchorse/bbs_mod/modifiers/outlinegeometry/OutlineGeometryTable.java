@@ -57,23 +57,6 @@ public final class OutlineGeometryTable
         return false;
     }
 
-    /**
-     * @return whether some layer is luminous and in the Gradient mode: the vanilla program of a shader pack gives it one color, so it
-     *         needs the own program
-     */
-    public boolean hasLuminousGradient()
-    {
-        for (Contribution contribution : this.contributions)
-        {
-            if (contribution.style.luminous() && contribution.style.mode() == OutlineGeometryColorMode.GRADIENT)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public boolean isEmpty()
     {
         return this.contributions.isEmpty();

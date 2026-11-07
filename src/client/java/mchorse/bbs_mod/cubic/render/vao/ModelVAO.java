@@ -32,6 +32,9 @@ public class ModelVAO implements IModelVAO
     private int colorBuffer;
     private ByteBuffer colorBytes;
     private float[] colorFaces;
+    /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
+    private float[] positions;
+    private byte[] vertexColorKey;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -142,6 +145,63 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
+    /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
+    public ModelVAO setPositions(float[] positions)
+    {
+        this.positions = positions;
+
+        return this;
+    }
+
+    /** @return the positions the VAO was made from, or {@code null} when it keeps none */
+    public float[] getPositions()
+    {
+        return this.positions;
+    }
+
+    /**
+     * Gives every vertex its own color (four bytes each, red to alpha) in place of the one color a draw sets, for a program that only
+     * reads the color of the vertices. Stays on until {@link #clearFaceColors()}. Does nothing for colors of another length.
+     */
+    public void useVertexColors(byte[] rgba)
+    {
+        if (rgba == null || rgba.length != this.count * 4 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.colorBuffer == 0)
+        {
+            this.colorBuffer = GL30.glGenBuffers();
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+            this.colorFaces = null;
+            this.vertexColorKey = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
+
+        /* Only what changed is sent again: the colors of a shell that does not move are the same frame after frame */
+        if (!Arrays.equals(rgba, this.vertexColorKey))
+        {
+            this.colorBytes.clear();
+            this.colorBytes.put(rgba);
+            this.colorBytes.rewind();
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
+            this.vertexColorKey = rgba.clone();
+            this.colorFaces = null;
+        }
+
+        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+        GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
     /** Tells which side (0 to 5, the order of the faces of a cube) every vertex belongs to, one entry per vertex. */
     public ModelVAO setSides(byte[] sides)
     {
@@ -191,6 +251,7 @@ public class ModelVAO implements IModelVAO
             this.colorBytes.rewind();
             GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
             this.colorFaces = faces.clone();
+            this.vertexColorKey = null;
         }
 
         GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);

@@ -39,6 +39,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -382,6 +383,8 @@ public final class OutlineGeometryRenderer
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
         private final Matrix4f base;
+        /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
+        private OutlineGradientPaint.Vertices vertices;
 
         private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
@@ -435,9 +438,15 @@ public final class OutlineGeometryRenderer
                 {
                     this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
                     {
+                        OutlineGradientPaint.Vertices painted = faces == null && shell.getPositions() != null ? this.vertices : null;
+
                         if (faces != null)
                         {
                             shell.useFaceColors(faces);
+                        }
+                        else if (painted != null)
+                        {
+                            shell.useVertexColors(OutlineGradientPaint.vertexColors(painted, shell.getPositions()));
                         }
 
                         try
@@ -446,7 +455,7 @@ public final class OutlineGeometryRenderer
                         }
                         finally
                         {
-                            if (faces != null)
+                            if (faces != null || painted != null)
                             {
                                 shell.clearFaceColors();
                             }
@@ -532,6 +541,38 @@ public final class OutlineGeometryRenderer
          */
         private void drawLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float opacity)
         {
+            try
+            {
+                this.paintLayer(stack, shell, meshed, style, opacity);
+            }
+            finally
+            {
+                this.vertices = null;
+            }
+        }
+
+        /**
+         * The Gradient mode through a program that only reads the color of the vertices (a shader pack, an effect): the vertices of a cube
+         * shell carry the color of their place along the gradient. A mesh, a mob and anything the vertices cannot show take the first color.
+         *
+         * @return the colors to give, or {@code null} when the layer does not take this route
+         */
+        private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, boolean meshed, OutlineGeometryStyle style, float opacity, boolean image)
+        {
+            if (!this.color || meshed || style.mode() != OutlineGeometryColorMode.GRADIENT || !(this.pack || this.tint != null))
+            {
+                return null;
+            }
+
+            Matrix4f groupToModel = new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix());
+            Vector4f row = OutlineGradientPaint.row(style.gradient(), ModelColorBounds.of(this.instance.model), groupToModel);
+            boolean imageOnly = image && style.textureMode() == OutlineTextureMode.TEXTURE;
+
+            return new OutlineGradientPaint.Vertices(style.gradient(), row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly);
+        }
+
+        private void paintLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float opacity)
+        {
             float[] color = {1F, 1F, 1F, 1F};
             float[] faces = null;
             boolean image = this.imageOf(style) != null;
@@ -603,6 +644,7 @@ public final class OutlineGeometryRenderer
             }
 
             this.bindImage(style);
+            this.vertices = this.gradientVertices(stack, meshed, style, opacity, image);
 
             /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
             if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))
@@ -610,6 +652,15 @@ public final class OutlineGeometryRenderer
                 faces = OutlineGeometryPaint.sides(style, opacity, image);
 
                 if (faces == null)
+                {
+                    return;
+                }
+
+                OutlineGeometryPaint.plain(this.program);
+            }
+            else if (this.vertices != null)
+            {
+                if (!style.gradient().isVisible() || opacity <= 0F)
                 {
                     return;
                 }
@@ -674,7 +725,7 @@ public final class OutlineGeometryRenderer
             float emission = this.pack && this.color ? emissionOf(style) : 0F;
             boolean boosted = emission > 0F && PackEmission.supports(this.program);
 
-            if (this.pack && this.color && faces == null && !boosted && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
+            if (this.pack && this.color && faces == null && this.vertices == null && !boosted && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
             {
                 SurfaceColor paint = new SurfaceColor(color[0], color[1], color[2], 1F, SpatialColorMask.DISABLED);
                 MatrixStack root = new MatrixStack();

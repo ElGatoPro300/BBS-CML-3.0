@@ -70,6 +70,15 @@ public class OutlineGradientAxisCheck
 
         check(Float.isFinite(flat.x) && Float.isFinite(flat.y) && Float.isFinite(flat.z) && Float.isFinite(flat.w), "a box with no height still gives a finite row");
 
+        /* The colors of the vertices: by the coordinate of each position, with the opacity and the tint multiplied in */
+        OutlineGradient ends = OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFF0000, 0F), new OutlineGradient.Stop(0xFF0000FF, 0.5F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F);
+        Vector4f up = OutlineGradientPaint.row(ends, new ColorBounds(-0.5D, 0D, -0.5D, 0.5D, 1D, 0.5D), identity);
+        byte[] colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(ends, up, 0.5F, 1F, 0.5F, 1F, false), new float[] {0F, 0F, 0F, 0F, 0.5F, 0F});
+
+        check(colors.length == 8 && (colors[0] & 255) == 255 && (colors[1] & 255) == 0 && (colors[2] & 255) == 0 && (colors[3] & 255) >= 127 && (colors[3] & 255) <= 128, "a vertex at the bottom takes the first color, with the opacity in its alpha");
+        check((colors[4] & 255) == 0 && (colors[6] & 255) == 255 && (colors[3] & 255) == (colors[7] & 255), "a vertex at half the height takes the second one, and the tint multiplies the color");
+        check((OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(ends, up, 1F, 1F, 1F, 1F, true), new float[] {0F, 0F, 0F})[0] & 255) == 255 && (OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(ends, up, 1F, 1F, 1F, 1F, true), new float[] {0F, 0F, 0F})[2] & 255) == 255, "with the image alone shown the vertices are white");
+
         if (failures > 0)
         {
             System.exit(1);

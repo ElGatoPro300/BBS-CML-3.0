@@ -191,7 +191,7 @@ public final class OutlineShellBuilder
                 }
 
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
-                shells.put(group, new ModelVAO(new ModelVAOData(vertices, normals, new float[count * 4], texCoords)).setSides(sides));
+                shells.put(group, new ModelVAO(new ModelVAOData(vertices, normals, new float[count * 4], texCoords)).setSides(sides).setPositions(vertices));
             }
         }
         finally
