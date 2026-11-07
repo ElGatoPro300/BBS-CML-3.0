@@ -21,6 +21,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -440,10 +441,15 @@ public final class OutlineGeometryRenderer
                     this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
                     {
                         OutlineGradientPaint.Vertices painted = faces == null && shell.getPositions() != null ? this.vertices : null;
+                        boolean byUv = painted != null && painted.byTexture();
 
                         if (faces != null)
                         {
                             shell.useFaceColors(faces);
+                        }
+                        else if (byUv)
+                        {
+                            shell.useVertexUv(OutlineGradientPaint.vertexUv(painted, shell.getPositions()));
                         }
                         else if (painted != null)
                         {
@@ -456,12 +462,16 @@ public final class OutlineGeometryRenderer
                         }
                         finally
                         {
-                            if (faces != null || painted != null)
+                            if (byUv)
+                            {
+                                shell.clearVertexUv();
+                            }
+                            else if (faces != null || painted != null)
                             {
                                 shell.clearFaceColors();
                             }
                         }
-                    }, false, layer.style(), opacity);
+                    }, false, layer.style(), layer.inflate(), opacity);
                 }
             }
 
@@ -501,7 +511,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces), true, layer.style(), this.opacity);
+                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces), true, layer.style(), layer.inflate(), this.opacity);
             }
         }
 
@@ -540,11 +550,11 @@ public final class OutlineGeometryRenderer
          * @param meshed whether the geometry is a mesh, whose sides are in its vertices: the Faces mode then gives the vertices their
          *               colors with the own program too (the shader of the shells of cubes reads the side from the UV)
          */
-        private void drawLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float opacity)
+        private void drawLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
         {
             try
             {
-                this.paintLayer(stack, shell, meshed, style, opacity);
+                this.paintLayer(stack, shell, meshed, style, inflate, opacity);
             }
             finally
             {
@@ -558,7 +568,7 @@ public final class OutlineGeometryRenderer
          *
          * @return the colors to give, or {@code null} when the layer does not take this route
          */
-        private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, boolean meshed, OutlineGeometryStyle style, float opacity, boolean image)
+        private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
         {
             if (!this.color || meshed || style.mode() != OutlineGeometryColorMode.GRADIENT || !(this.pack || this.tint != null))
             {
@@ -566,13 +576,23 @@ public final class OutlineGeometryRenderer
             }
 
             Matrix4f groupToModel = new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix());
-            Vector4f row = OutlineGradientPaint.row(style.gradient(), ModelColorBounds.of(this.instance.model), groupToModel);
+            Vector4f row = OutlineGradientPaint.row(style.gradient(), grown(ModelColorBounds.of(this.instance.model), inflate), groupToModel);
             boolean imageOnly = image && style.textureMode() == OutlineTextureMode.TEXTURE;
 
-            return new OutlineGradientPaint.Vertices(style.gradient(), row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly);
+            boolean byTexture = !(image && style.textureMode() != OutlineTextureMode.REPLACE);
+
+            return new OutlineGradientPaint.Vertices(style.gradient(), row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly, byTexture);
         }
 
-        private void paintLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float opacity)
+        /** The box of the form grown by the width of a layer (model pixels), so the coordinate of the gradient covers the whole of the outline. */
+        private static ColorBounds grown(ColorBounds bounds, float inflate)
+        {
+            double by = inflate / 16D;
+
+            return new ColorBounds(bounds.minX() - by, bounds.minY() - by, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + by, bounds.maxZ() + by);
+        }
+
+        private void paintLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
         {
             float[] color = {1F, 1F, 1F, 1F};
             float[] faces = null;
@@ -648,7 +668,7 @@ public final class OutlineGeometryRenderer
             }
 
             this.bindImage(style);
-            this.vertices = this.gradientVertices(stack, meshed, style, opacity, image);
+            this.vertices = this.gradientVertices(stack, meshed, style, inflate, opacity, image);
 
             /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
             if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))
@@ -670,12 +690,19 @@ public final class OutlineGeometryRenderer
                 }
 
                 OutlineGeometryPaint.plain(this.program);
+
+                /* The coordinate in the UV and the gradient as the image: the color of each pixel, not an interpolation between vertices */
+                if (this.vertices.byTexture())
+                {
+                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(style.gradient()));
+                    color = new float[] {1F, 1F, 1F, opacity};
+                }
             }
             else if (this.color)
             {
                 color = this.pack
                     ? OutlineGeometryPaint.flat(style, opacity, image)
-                    : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), ModelColorBounds.of(this.instance.model));
+                    : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), grown(ModelColorBounds.of(this.instance.model), inflate));
 
                 if (color == null)
                 {
@@ -745,7 +772,7 @@ public final class OutlineGeometryRenderer
             try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
             {
                 /* With the bloom of the pack the glow is the color of what is drawn: the tint of the glow tints the outline too */
-                float scale = boosted && this.vertices == null && faces == null ? 1F : 0F;
+                float scale = boosted && (this.vertices == null || this.vertices.byTexture()) && faces == null ? 1F : 0F;
                 float tr = scale == 0F ? 1F : (style.glowTint() >> 16 & 255) / 255F;
                 float tg = scale == 0F ? 1F : (style.glowTint() >> 8 & 255) / 255F;
                 float tb = scale == 0F ? 1F : (style.glowTint() & 255) / 255F;

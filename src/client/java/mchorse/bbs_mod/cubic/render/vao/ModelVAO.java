@@ -35,6 +35,8 @@ public class ModelVAO implements IModelVAO
     /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
     private float[] positions;
     private byte[] vertexColorKey;
+    private int uvBuffer;
+    private float[] uvKey;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -69,6 +71,13 @@ public class ModelVAO implements IModelVAO
         }
 
         this.count = 0;
+
+        if (this.uvBuffer != 0)
+        {
+            GL30.glDeleteBuffers(this.uvBuffer);
+            this.uvBuffer = 0;
+            this.uvKey = null;
+        }
 
         if (this.colorBuffer != 0)
         {
@@ -256,6 +265,56 @@ public class ModelVAO implements IModelVAO
 
         GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
         GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Gives every vertex its own UV (two floats each) in place of the ones it was made with. Stays on until {@link #clearVertexUv()}. */
+    public void useVertexUv(float[] uv)
+    {
+        if (uv == null || uv.length != this.count * 2 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.uvBuffer == 0)
+        {
+            this.uvBuffer = GL30.glGenBuffers();
+            this.uvKey = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.uvBuffer);
+
+        if (!Arrays.equals(uv, this.uvKey))
+        {
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, uv, GL30.GL_DYNAMIC_DRAW);
+            this.uvKey = uv.clone();
+        }
+
+        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Goes back to the UV the VAO was made with. */
+    public void clearVertexUv()
+    {
+        if (this.uvBuffer == 0 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[3]);
+        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
         GL30.glBindVertexArray(previousVao);
     }

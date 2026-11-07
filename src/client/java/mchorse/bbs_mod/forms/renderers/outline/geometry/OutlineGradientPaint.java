@@ -58,7 +58,7 @@ public final class OutlineGradientPaint
      * @param tint      multiplies the color (the brightness an effect draws with)
      * @param imageOnly whether the image alone is shown, so the color is white
      */
-    public record Vertices(OutlineGradient gradient, Vector4f row, float opacity, float tintR, float tintG, float tintB, boolean imageOnly)
+    public record Vertices(OutlineGradient gradient, Vector4f row, float opacity, float tintR, float tintG, float tintB, boolean imageOnly, boolean byTexture)
     {}
 
     /** The color of every vertex (four bytes each) of positions given three floats each, by the coordinate of the position along the gradient. */
@@ -79,6 +79,22 @@ public final class OutlineGradientPaint
         }
 
         return colors;
+    }
+
+    /** The UV of every vertex for the texture of the gradient: the coordinate along the gradient as the u, in the middle of the row. */
+    static float[] vertexUv(Vertices paint, float[] positions)
+    {
+        int count = positions.length / 3;
+        float[] uv = new float[count * 2];
+        Vector4f row = paint.row();
+
+        for (int i = 0; i < count; i++)
+        {
+            uv[i * 2] = row.x * positions[i * 3] + row.y * positions[i * 3 + 1] + row.z * positions[i * 3 + 2] + row.w;
+            uv[i * 2 + 1] = 0.5F;
+        }
+
+        return uv;
     }
 
     private static byte channel(float value)
