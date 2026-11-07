@@ -6,6 +6,7 @@ import static mchorse.bbs_mod.models.gltf.GltfBuffers.string;
 
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneResources;
+import mchorse.bbs_mod.models.scene.SceneShading;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** glTF 2.0 / GLB / SNB scene reader. No game or graphics objects are created here. */
@@ -65,7 +67,8 @@ public final class GltfSceneReader
         JsonObject document = JsonParser.parseString(json).getAsJsonObject();
         boolean smooth = true;
 
-        if (string(document, "format", "").equals("bbs_snb"))
+        boolean snb = string(document, "format", "").equals("bbs_snb");
+        if (snb)
         {
             JsonObject settings = document.has("settings") ? document.getAsJsonObject("settings") : new JsonObject();
             smooth = settings.has("smooth_shading") && settings.get("smooth_shading").getAsBoolean();
@@ -79,13 +82,14 @@ public final class GltfSceneReader
 
         for (JsonElement extension : array(document, "extensionsRequired"))
         {
-            if (!extension.getAsString().equals("KHR_mesh_quantization"))
+            if (!List.of("KHR_mesh_quantization", "KHR_texture_transform", "KHR_materials_emissive_strength").contains(extension.getAsString()))
             {
                 throw new IOException("Required glTF extension is unsupported: " + extension.getAsString());
             }
         }
 
-        return new GltfSceneReader(document, binary, resources).read(smooth);
+        ModelScene scene = new GltfSceneReader(document, binary, resources).read(smooth);
+        return snb && smooth ? SceneShading.smooth(scene) : scene;
     }
 
     private GltfSceneReader(JsonObject document, byte[] binary, SceneResources resources) throws IOException
@@ -168,7 +172,7 @@ public final class GltfSceneReader
         float[] positions = this.buffers.floats(integer(attributes, "POSITION", -1));
         int vertices = positions.length / 3;
         float[] normals = attributes.has("NORMAL") && smooth ? this.buffers.floats(integer(attributes, "NORMAL", -1)) : new float[0];
-        float[] uv = attributes.has("TEXCOORD_0") ? this.buffers.floats(integer(attributes, "TEXCOORD_0", -1)) : new float[vertices * 2];
+        float[] uv = this.textureCoordinates(primitive, attributes, vertices);
         int[] indices;
 
         if (primitive.has("indices")) indices = this.buffers.integers(integer(primitive, "indices", -1));
@@ -224,6 +228,35 @@ public final class GltfSceneReader
         return new ModelScene.Primitive(node, skin, integer(primitive, "material", -1), positions, normals, uv, indices, joints, weights, morphs);
     }
 
+    private float[] textureCoordinates(JsonObject primitive, JsonObject attributes, int vertices) throws IOException
+    {
+        JsonObject texture = new JsonObject();
+        int materialIndex = integer(primitive, "material", -1);
+        if (materialIndex >= 0)
+        {
+            JsonObject material = array(this.document, "materials").get(materialIndex).getAsJsonObject();
+            JsonObject pbr = material.has("pbrMetallicRoughness") ? material.getAsJsonObject("pbrMetallicRoughness") : new JsonObject();
+            if (pbr.has("baseColorTexture")) texture = pbr.getAsJsonObject("baseColorTexture");
+        }
+        JsonObject extensions = texture.has("extensions") ? texture.getAsJsonObject("extensions") : new JsonObject();
+        JsonObject transform = extensions.has("KHR_texture_transform") ? extensions.getAsJsonObject("KHR_texture_transform") : new JsonObject();
+        String attribute = "TEXCOORD_" + integer(transform, "texCoord", integer(texture, "texCoord", 0));
+        float[] uv = attributes.has(attribute) ? this.buffers.floats(integer(attributes, attribute, -1)) : new float[vertices * 2];
+        float[] offset = transform.has("offset") ? numbers(transform.getAsJsonArray("offset")) : new float[] {0F, 0F};
+        float[] scale = transform.has("scale") ? numbers(transform.getAsJsonArray("scale")) : new float[] {1F, 1F};
+        float rotation = transform.has("rotation") ? transform.get("rotation").getAsFloat() : 0F;
+        float cosine = (float) Math.cos(rotation);
+        float sine = (float) Math.sin(rotation);
+        for (int vertex = 0; vertex < uv.length / 2; vertex++)
+        {
+            float u = uv[vertex * 2] * scale[0];
+            float v = uv[vertex * 2 + 1] * scale[1];
+            uv[vertex * 2] = offset[0] + cosine * u - sine * v;
+            uv[vertex * 2 + 1] = offset[1] + sine * u + cosine * v;
+        }
+        return uv;
+    }
+
     private List<ModelScene.Skin> skins() throws IOException
     {
         List<ModelScene.Skin> skins = new ArrayList<>();
@@ -258,13 +291,46 @@ public final class GltfSceneReader
             JsonObject material = element.getAsJsonObject();
             JsonObject pbr = material.has("pbrMetallicRoughness") ? material.getAsJsonObject("pbrMetallicRoughness") : new JsonObject();
             float[] color = pbr.has("baseColorFactor") ? numbers(pbr.getAsJsonArray("baseColorFactor")) : new float[] {1F, 1F, 1F, 1F};
-            materials.add(new ModelScene.Material(string(material, "name", "material_" + materials.size()), this.image(pbr, "baseColorTexture"), this.image(material, "normalTexture"),
+            materials.add(new ModelScene.Material(string(material, "name", "material_" + materials.size()), this.image(pbr, "baseColorTexture"), material.has("normalTexture") ? this.image(material, "normalTexture") : this.companion(pbr, "_n.png"),
                 this.image(pbr, "metallicRoughnessTexture"), color, material.has("doubleSided") && material.get("doubleSided").getAsBoolean(), string(material, "alphaMode", "OPAQUE"),
                 material.has("alphaCutoff") ? material.get("alphaCutoff").getAsFloat() : 0.5F,
-                pbr.has("metallicFactor") ? pbr.get("metallicFactor").getAsFloat() : 1F, pbr.has("roughnessFactor") ? pbr.get("roughnessFactor").getAsFloat() : 1F));
+                pbr.has("metallicFactor") ? pbr.get("metallicFactor").getAsFloat() : 1F, pbr.has("roughnessFactor") ? pbr.get("roughnessFactor").getAsFloat() : 1F,
+                new ModelScene.Surface(this.companion(pbr, "_s.png"), true, null, null, this.image(material, "emissiveTexture"),
+                    this.emission(material),
+                    material.has("normalTexture") && material.getAsJsonObject("normalTexture").has("scale") ? material.getAsJsonObject("normalTexture").get("scale").getAsFloat() : 1F)));
         }
 
         return materials;
+    }
+
+    private float[] emission(JsonObject material)
+    {
+        float[] factor = material.has("emissiveFactor") ? numbers(material.getAsJsonArray("emissiveFactor")) : new float[] {0F, 0F, 0F};
+        JsonObject extensions = material.has("extensions") ? material.getAsJsonObject("extensions") : new JsonObject();
+        if (extensions.has("KHR_materials_emissive_strength"))
+        {
+            JsonObject emission = extensions.getAsJsonObject("KHR_materials_emissive_strength");
+            float strength = emission.has("emissiveStrength") ? emission.get("emissiveStrength").getAsFloat() : 1F;
+            for (int index = 0; index < factor.length; index++) factor[index] *= strength;
+        }
+        return factor;
+    }
+
+    private byte[] companion(JsonObject pbr, String suffix) throws IOException
+    {
+        if (!pbr.has("baseColorTexture")) return null;
+        JsonObject texture = array(this.document, "textures").get(integer(pbr.getAsJsonObject("baseColorTexture"), "index", -1)).getAsJsonObject();
+        JsonObject image = array(this.document, "images").get(integer(texture, "source", -1)).getAsJsonObject();
+        String uri = string(image, "uri", "");
+        if (uri.startsWith("data:") || !uri.toLowerCase(Locale.ROOT).endsWith(".png")) return null;
+        try
+        {
+            return this.buffers.resource(uri.substring(0, uri.length() - 4) + suffix);
+        }
+        catch (IOException missing)
+        {
+            return null;
+        }
     }
 
     private byte[] image(JsonObject material, String slot) throws IOException

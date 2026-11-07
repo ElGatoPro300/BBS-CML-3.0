@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
 import mchorse.bbs_mod.models.scene.SceneRig;
@@ -12,6 +16,7 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -39,6 +44,8 @@ public final class SceneModel extends BOBJModel
     private final Set<String> shapeNames = new HashSet<>();
     private final Set<Integer> deformingBones = new HashSet<>();
     private final Map<String, ModelScene.Clip> clips = new HashMap<>();
+    private final List<String> materialNames = new ArrayList<>();
+    private final Set<Integer> emissiveMaterials = new HashSet<>();
 
     public SceneModel(ModelScene scene, List<Link> textures)
     {
@@ -56,6 +63,22 @@ public final class SceneModel extends BOBJModel
         this.scene = scene;
         this.rig = rig;
         this.textures = List.copyOf(textures);
+
+        Set<String> used = new HashSet<>();
+        for (int index = 0; index < scene.materials().size(); index++)
+        {
+            String name = scene.materials().get(index).name();
+            String unique = name;
+            int suffix = 2;
+            while (!used.add(unique)) unique = name + "#" + suffix++;
+            this.materialNames.add(unique);
+            Link texture = this.textures.get(index);
+            if (texture.source.equals(Link.ASSETS) && texture.path.startsWith("textures/model_cache/")
+                && BBSMod.getAssetsPath(texture.path.substring(0, texture.path.length() - 4) + "_e.png").isFile())
+            {
+                this.emissiveMaterials.add(index);
+            }
+        }
 
         for (SceneMeshCompiler.Mesh mesh : compiled)
         {
@@ -94,6 +117,24 @@ public final class SceneModel extends BOBJModel
     }
 
     @Override
+    public List<BOBJModelVAO> getVaos()
+    {
+        return new ArrayList<>(this.vaos);
+    }
+
+    public Runnable snapshotMorphs(Runnable draw)
+    {
+        float[][] snapshot = this.rig.captureWeights();
+        return () ->
+        {
+            float[][] previous = this.rig.captureWeights();
+            this.rig.restoreWeights(snapshot);
+            try { draw.run(); }
+            finally { this.rig.restoreWeights(previous); }
+        };
+    }
+
+    @Override
     public boolean boneDeformsMesh(int bone)
     {
         return this.deformingBones.contains(bone);
@@ -103,6 +144,18 @@ public final class SceneModel extends BOBJModel
     public Set<String> getShapeKeys()
     {
         return Set.copyOf(this.shapeNames);
+    }
+
+    public List<String> getMaterialNames()
+    {
+        return this.scene.primitives().stream().map(ModelScene.Primitive::material).filter(index -> index >= 0)
+            .distinct().map(this.materialNames::get).toList();
+    }
+
+    public Link getMaterialTexture(String name)
+    {
+        int index = this.materialNames.indexOf(name);
+        return index < 0 ? null : this.textures.get(index);
     }
 
     @Override
@@ -142,6 +195,12 @@ public final class SceneModel extends BOBJModel
 
     public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
     {
+        this.render(stack, shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
+    }
+
+    public void render(MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
+                       Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
+    {
         if (this.vaos.isEmpty()) return;
         int texture = RenderSystem.getShaderTexture(0);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -161,20 +220,37 @@ public final class SceneModel extends BOBJModel
                 vao.updateMesh(picking);
                 int material = mesh.source().material();
 
-                if (material >= 0)
+                MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(this.materialNames.get(material));
+
+                if (material >= 0 && originalMaterials || entry.texture() != null)
                 {
-                    BBSModClient.getTextures().bindTexture(this.textures.get(material));
-                    if (this.scene.materials().get(material).doubleSided()) RenderSystem.disableCull();
-                    else if (culling) RenderSystem.enableCull();
+                    BBSModClient.getTextures().bindTexture(entry.texture() == null ? this.textures.get(material) : entry.texture());
                 }
                 else
                 {
                     RenderSystem.setShaderTexture(0, texture);
                 }
 
+                if (material >= 0 && this.scene.materials().get(material).doubleSided() || !culling) RenderSystem.disableCull();
+                else RenderSystem.enableCull();
+
                 Link nodeTexture = overrides.get(this.rig.bone(mesh.source().node()).name);
                 if (nodeTexture != null) BBSModClient.getTextures().bindTexture(nodeTexture);
-                vao.render(shader, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
+                ShaderProgram program = shader.get();
+                try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
+                {
+                    vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
+                }
+
+                if (this.emissiveMaterials.contains(material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSShaders.getModel()
+                    && originalMaterials && entry.texture() == null && overrides.isEmpty())
+                {
+                    float[] emission = this.scene.materials().get(material).surface().emission();
+                    if (emission[0] > 0F || emission[1] > 0F || emission[2] > 0F)
+                    {
+                        SceneEmissionPass.draw(vao, this.textures.get(material), stack, color, light, overlay);
+                    }
+                }
             }
         }
         finally

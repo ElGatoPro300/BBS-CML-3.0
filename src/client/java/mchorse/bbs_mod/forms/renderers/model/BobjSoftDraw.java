@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
@@ -37,10 +38,10 @@ final class BobjSoftDraw
     {
         SoftTransparency queues = BBSModClient.getSoftTransparency();
         SoftDrawGate gate = queues.getGate();
-        BOBJModelVAO vao = bobj.getVao();
-
         /* The gate decides with the form alpha times the lowest alpha the translucent bones give the mesh. */
-        float alpha = request.alpha() * (vao == null ? 1F : vao.updateVertexAlpha());
+        float meshAlpha = 1F;
+        for (BOBJModelVAO vao : bobj.getVaos()) meshAlpha = Math.min(meshAlpha, vao.updateVertexAlpha());
+        float alpha = request.alpha() * meshAlpha;
 
         if (gate.shouldDeferPostComposite(alpha, request.formNoshading(), request.ui(), request.picking()))
         {
@@ -74,29 +75,36 @@ final class BobjSoftDraw
         boolean[] inside = replay.faces() == SoftFaceMode.ONE_SIDED ? this.bonesAround(request, bobj) : null;
         UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> this.drawBones(bobj, inside, geometry);
 
-        queue.submit(spec, () -> pose.during(() -> replay.run(draw, insidePass)));
+        Runnable deferred = () -> pose.during(() -> replay.run(draw, insidePass));
+        queue.submit(spec, bobj instanceof SceneModel scene ? scene.snapshotMorphs(deferred) : deferred);
     }
 
     /** The bones the camera is inside of, for the pose the armature has now; {@code null} when none. */
     private boolean[] bonesAround(ModelFormSoftDraw.Request request, BOBJModel bobj)
     {
-        BOBJModelVAO vao = bobj.getVao();
         /* The space the vertices are in is the one the model is drawn in: the stack turned half a circle around Y */
         Matrix4f toEye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix()).rotateY((float) Math.PI);
 
-        if (vao == null || Math.abs(toEye.determinant()) < 0.00000001F)
+        if (Math.abs(toEye.determinant()) < 0.00000001F)
         {
             return null;
         }
 
-        return vao.bonesAround(toEye.invert().transformPosition(new Vector3f()));
+        Vector3f eye = toEye.invert().transformPosition(new Vector3f());
+        boolean[] result = null;
+        for (BOBJModelVAO vao : bobj.getVaos())
+        {
+            boolean[] around = vao.bonesAround(eye);
+            if (around == null) continue;
+            if (result == null) result = around;
+            else for (int bone = 0; bone < result.length; bone++) result[bone] |= around[bone];
+        }
+        return result;
     }
 
     private void drawBones(BOBJModel bobj, boolean[] bones, Runnable geometry)
     {
-        BOBJModelVAO vao = bobj.getVao();
-
-        vao.setBoneFilter(bones);
+        for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(bones);
 
         try
         {
@@ -104,7 +112,7 @@ final class BobjSoftDraw
         }
         finally
         {
-            vao.setBoneFilter(null);
+            for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(null);
         }
     }
 }

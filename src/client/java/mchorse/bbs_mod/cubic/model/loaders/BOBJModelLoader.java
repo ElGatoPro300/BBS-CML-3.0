@@ -12,6 +12,7 @@ import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.bobj.EmoticonArmor;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.Constant;
 import mchorse.bbs_mod.math.molang.MolangParser;
@@ -35,7 +36,7 @@ public class BOBJModelLoader implements IModelLoader
     @Override
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
     {
-        Link modelBOBJ = IModelLoader.getLink(model.combine("model.bobj"), links, ".bobj");
+        Link modelBOBJ = IModelLoader.getLink(model.combine("model.bobj"), links, link -> link.path.endsWith(".bobj") && !link.path.endsWith("/armor.bobj"));
 
         if (modelBOBJ == null)
         {
@@ -74,6 +75,7 @@ public class BOBJModelLoader implements IModelLoader
                 BOBJModel bobjModel = new BOBJModel(armature, compiledData, id.startsWith("emoticons") && id.endsWith("_simple"));
 
                 bobjData.initiateArmatures();
+                bobjModel.setArmor(EmoticonArmor.load(id, model, models, armature));
 
                 ModelInstance instance = new ModelInstance(id, bobjModel, this.convertAnimations(bobjData, new Animations(models.parser)), modelTexture);
 
@@ -106,6 +108,12 @@ public class BOBJModelLoader implements IModelLoader
         }
 
         return null;
+    }
+
+    public Animations getDefaultAnimations(AssetProvider provider, MolangParser parser)
+    {
+        if (this.defaultAnimations == null) this.loadDefaultAnimations(provider, parser);
+        return this.defaultAnimations;
     }
 
     public void loadDefaultAnimations(AssetProvider provider, MolangParser parser)

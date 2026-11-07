@@ -204,7 +204,13 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
     }
 
-    private Sprite getTrimSprite(RegistryKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    /** Resolves the same vanilla trim sprite for sidecar geometry using a BOBJ VAO. */
+    public Sprite getTrimSprite(ArmorItem item, ArmorTrim trim, boolean leggings)
+    {
+        return this.armorTrimsAtlas.getSprite(leggings ? trim.getLeggingsModelId(item.getMaterial()) : trim.getGenericModelId(item.getMaterial()));
+    }
+
+    private void renderTrim(ModelPart part, RegistryEntry<ArmorMaterial> material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
         Identifier patternId = trim.pattern().value().assetId();
         String materialName = trim.material().value().assetName();
