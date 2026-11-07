@@ -34,6 +34,7 @@
         { "name": "Light1_Direction", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
         { "name": "Mode", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "UseMask", "type": "int", "count": 1, "values": [ 0 ] },
+        { "name": "Capture", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "TextureMode", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "TextureMix", "type": "float", "count": 1, "values": [ 0.5 ] },
         { "name": "TextureAlpha", "type": "int", "count": 1, "values": [ 0 ] },

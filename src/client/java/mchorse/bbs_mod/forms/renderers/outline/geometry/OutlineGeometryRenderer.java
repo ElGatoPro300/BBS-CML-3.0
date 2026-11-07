@@ -553,6 +553,33 @@ public final class OutlineGeometryRenderer
              * white image: the glow of the outline is of the color of the outline */
             if (this.redraw == Redraw.GLOW)
             {
+                ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
+
+                /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
+                if (capture != null)
+                {
+                    float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), ModelColorBounds.of(this.instance.model));
+
+                    if (own != null)
+                    {
+                        OutlineGeometryPaint.noTexture(capture);
+                        OutlineGeometryPaint.lit(capture, false);
+                        OutlineGeometryPaint.capture(capture, true);
+                        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+
+                        try
+                        {
+                            shell.draw(capture, stack, own[0] * this.tint.r, own[1] * this.tint.g, own[2] * this.tint.b, own[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
+                        }
+                        finally
+                        {
+                            OutlineGeometryPaint.capture(capture, false);
+                        }
+                    }
+
+                    return;
+                }
+
                 float[] visible = OutlineGeometryPaint.flat(style, opacity, false);
                 float[] sides = style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, opacity, false) : null;
 

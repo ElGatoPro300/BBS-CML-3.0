@@ -130,6 +130,23 @@ final class OutlineGeometryPaint
         setInt(program, "Mode", 0);
     }
 
+    /**
+     * @return whether the color of a layer varies over the model in a way only the own program can draw (a gradient, the rainbow over the
+     *         model, the sides of cubes), so the capture of its halo is made with that program
+     */
+    static boolean varies(OutlineGeometryStyle style, boolean meshed)
+    {
+        return style.mode() == OutlineGeometryColorMode.GRADIENT
+            || style.mode() == OutlineGeometryColorMode.RAINBOW && style.rainbowGradient()
+            || style.mode() == OutlineGeometryColorMode.FACES && !meshed;
+    }
+
+    /** Tells the own program to write the radiance of a halo instead of the color of the outline. */
+    static void capture(ShaderProgram program, boolean on)
+    {
+        setInt(program, "Capture", on ? 1 : 0);
+    }
+
     /** Tells the own program whether the outline is lit like the model. */
     static void lit(ShaderProgram program, boolean lit)
     {

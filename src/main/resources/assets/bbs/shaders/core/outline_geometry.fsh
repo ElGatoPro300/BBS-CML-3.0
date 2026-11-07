@@ -33,6 +33,10 @@ uniform vec4 GradientPos0;
 uniform vec4 GradientPos1;
 uniform int GradientCount;
 
+/* 1: the output is the radiance of a halo (the color times its alpha and the fade of the fog, with that fade as the alpha), as the program
+   that captures a glow writes it; 0: the color of the outline */
+uniform int Capture;
+
 uniform sampler2D Sampler0;
 /* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline is drawn after the
    shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
@@ -197,6 +201,15 @@ void main()
     if (color.a <= 0.0)
     {
         discard;
+    }
+
+    if (Capture != 0)
+    {
+        float visibility = FogEnd > FogStart ? 1.0 - smoothstep(FogStart, FogEnd, vertexDistance) : float(vertexDistance <= FogEnd);
+
+        fragColor = vec4(color.rgb * color.a * visibility, color.a * visibility);
+
+        return;
     }
 
     fragColor = linear_fog(color, vertexDistance, FogStart, FogEnd, FogColor);
