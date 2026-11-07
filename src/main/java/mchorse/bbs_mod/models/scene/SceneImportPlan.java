@@ -69,6 +69,18 @@ public record SceneImportPlan(Path source, Path commonRoot, Set<Path> files)
             }
         }
         else GltfSceneReader.read(bytes, resources);
+
+        for (Path image : Set.copyOf(files))
+        {
+            String imageName = image.getFileName().toString();
+            if (!imageName.toLowerCase(Locale.ROOT).endsWith(".png")) continue;
+            String stem = imageName.substring(0, imageName.length() - 4);
+            for (String suffix : new String[] {"_n.png", "_s.png", "_e.png"})
+            {
+                Path companion = image.resolveSibling(stem + suffix);
+                if (Files.isRegularFile(companion)) files.add(companion);
+            }
+        }
         Path common = source.getParent();
 
         for (Path dependency : files)

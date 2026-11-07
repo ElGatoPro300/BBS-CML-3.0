@@ -166,6 +166,7 @@ public class OBJParser
             else if (first.equals("map_Kd"))
             {
                 material.useTexture = true;
+                material.texturePath = String.join(" ", dropFirstArgument(tokens));
             }
             else if (first.equals("map_Kd_linear"))
             {

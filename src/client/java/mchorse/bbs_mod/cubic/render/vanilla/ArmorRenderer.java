@@ -255,7 +255,7 @@ public class ArmorRenderer
         return slot == EquipmentSlot.LEGS;
     }
 
-    private Identifier getArmorTexture(String materialName, boolean secondLayer, String overlay)
+    public Identifier getArmorTexture(String materialName, boolean secondLayer, String overlay)
     {
         String layer = secondLayer ? "humanoid_leggings" : "humanoid";
         String id = "textures/entity/equipment/" + layer + "/" + materialName + (overlay == null ? "" : "_" + overlay) + ".png";

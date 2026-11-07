@@ -4,7 +4,6 @@ import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneResources;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -119,62 +118,8 @@ public final class FbxSceneReader
     private List<ModelScene.Material> materials() throws IOException
     {
         List<ModelScene.Material> materials = new ArrayList<>();
-
-        for (long id : this.materialIndices.keySet())
-        {
-            FbxDocument.Node material = this.graph.object(id);
-            Vector3f color = FbxTransforms.vector(material, "DiffuseColor", 1F);
-            float opacity = (float) FbxTransforms.scalar(material, "Opacity", 1D - FbxTransforms.scalar(material, "TransparencyFactor", 0D));
-            byte[] base = null;
-            byte[] normal = null;
-
-            for (FbxConnections.Edge edge : this.graph.children(id))
-            {
-                FbxDocument.Node texture = this.graph.object(edge.child());
-                if (texture == null || !texture.name().equals("Texture")) continue;
-                if (edge.property().contains("Diffuse") || edge.property().contains("BaseColor")) base = this.texture(texture);
-                if (edge.property().contains("Normal") || edge.property().contains("Bump")) normal = this.texture(texture);
-            }
-
-            materials.add(new ModelScene.Material(FbxTransforms.name(material), base, normal, null, new float[] {color.x, color.y, color.z, opacity}, true, "BLEND", 0.5F, 0F, 1F));
-        }
-
+        FbxMaterialReader reader = new FbxMaterialReader(this.graph, this.resources);
+        for (long id : this.materialIndices.keySet()) materials.add(reader.read(id));
         return materials;
-    }
-
-    private byte[] texture(FbxDocument.Node texture) throws IOException
-    {
-        String path = texture.child("RelativeFilename").text(0);
-        if (path.isEmpty()) path = texture.child("FileName").text(0);
-
-        for (FbxConnections.Edge edge : this.graph.children(texture.id()))
-        {
-            FbxDocument.Node video = this.graph.object(edge.child());
-            if (video == null || !video.name().equals("Video")) continue;
-            List<Object> content = video.child("Content").properties();
-            if (!content.isEmpty() && content.getFirst() instanceof byte[] bytes && bytes.length > 0) return bytes;
-            if (path.isEmpty()) path = video.child("RelativeFilename").text(0);
-            if (path.isEmpty()) path = video.child("Filename").text(0);
-        }
-
-        path = path.replace('\\', '/');
-        if (path.isBlank()) return null;
-
-        try
-        {
-            return this.resources.read(path);
-        }
-        catch (IOException exception)
-        {
-            try
-            {
-                return this.resources.read(path.substring(path.lastIndexOf('/') + 1));
-            }
-            catch (IOException missing)
-            {
-                System.err.println("FBX image unavailable: " + path);
-                return null;
-            }
-        }
     }
 }

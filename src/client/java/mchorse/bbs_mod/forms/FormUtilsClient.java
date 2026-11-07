@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -167,7 +169,20 @@ public class FormUtilsClient
 
         if (renderer != null)
         {
-            renderer.renderUI(context, x1, y1, x2, y2);
+            if (form instanceof ModelForm model)
+            {
+                int mode = BBSSettings.modelPreviewMode.get();
+
+                if (mode != BBSSettings.MODEL_PREVIEW_OPTIMIZED)
+                {
+                    renderer.renderUI(context, x1, y1, x2, y2);
+                }
+                else
+                {
+                    BBSModClient.getTextures().getModelPreviews().render(model, context, x1, y1, x2, y2);
+                }
+            }
+            else renderer.renderUI(context, x1, y1, x2, y2);
         }
     }
 
