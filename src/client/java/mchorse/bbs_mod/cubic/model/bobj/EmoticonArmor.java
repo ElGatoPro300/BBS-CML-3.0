@@ -51,7 +51,7 @@ public final class EmoticonArmor
     {
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
             GlStateManager._depthMask(alpha >= 0.99F);
             if (Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS).getTextureView().texture() instanceof GlTexture glTexture)

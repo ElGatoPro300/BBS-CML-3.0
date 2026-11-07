@@ -20,7 +20,7 @@ final class SceneEmissionPass
     {
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
             GlStateManager._depthMask(false);
             BBSModClient.getTextures().bindTexture(new Link(diffuse.source, StringUtils.removeExtension(diffuse.path) + "_e.png"));
