@@ -269,12 +269,19 @@ public final class ModelFormDrawPipeline
 
             /* The luminous paints and the glows redraw the outline (Geometry) too, as part of the form. A replay of the soft queue does not
              * (the outline of a soft form is drawn at once, not sorted). */
-            ModelSurfaceColorPass.Draw added = shells == null || SoftReplay.isReplaying() ? draw : (selected, tint, illumination) ->
+            /* The outline that is drawn before the body also takes these redraws before the body (see below): after it, the body cannot paint over
+             * the faces of the outline that sit in front of another part (under the head), and the glow showed them */
+            boolean shellFirst = shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
+            ModelSurfaceColorPass.Draw added = shells == null || SoftReplay.isReplaying() ? draw : shellFirst ? (selected, tint, illumination) ->
+                geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run()
+                : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT);
                 }).run();
+            ModelSurfaceColorPass.Draw shellOnly = (selected, tint, illumination) ->
+                geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT)).run();
 
             /* The color effects that run in the first draw (tint, paint, grade, with their masks) work in the program of the model, which the
              * own program of the outline does not have: while one is on, the outline is part of that draw instead of having its own pass.
@@ -313,8 +320,6 @@ public final class ModelFormDrawPipeline
              * outline: drawn after the body, tested by depth, it showed the faces of the outline that sit in front of another part (under the head) */
             /* The glow of the outline goes here too, before the body, which paints over what it covers: after the body it showed the faces of the
              * outline that sit in front of another part (under the head), as the glint did */
-            boolean shellFirst = shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
-
             if (shellFirst)
             {
                 OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
@@ -341,6 +346,12 @@ public final class ModelFormDrawPipeline
             {
                 ColorPassPlan luminous = afterPack ? plan.luminousOnly() : ColorPassPlan.EMPTY;
                 boolean deferred = !luminous.isEmpty() && this.deferLuminous(model, newStack, program, color, overlay, colorBounds, luminous, shapeKeys, textures, originalMaterials, shells, shellTexture);
+
+                /* The glows and luminous paints of the color modifiers on the outline, before the body */
+                if (shellFirst)
+                {
+                    ModelSurfaceColorPass.renderAddedPasses(deferred ? plan.withoutLuminous() : plan, colorBounds, newStack, program, color, shellOnly);
+                }
 
                 ModelSurfaceColorPass.render(deferred ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, first, added);
             });
