@@ -10,7 +10,7 @@ import java.util.List;
  * The part of a face of the shell that is made when the texture has transparent texels: the rectangles of the face, in its own coordinates
  * (s along the first side, t along the second, 0 to 1), whose texels are opaque, found row by row and joined when a row repeats the one above.
  * A face made only over them needs no discard by the texture in the program, so the color of the outline (a gradient as a texture, an effect)
- * is not drawn over a hole of the model. Only a face whose UV is not turned is cut; any other keeps its whole face.
+ * is not drawn over a hole of the model. A face whose UV is not turned, or is turned a quarter, is cut; any other keeps its whole face.
  */
 final class OutlineShellClip
 {
@@ -44,24 +44,31 @@ final class OutlineShellClip
             v[i] = quad.vertices.get(i).uv.y * alpha.height();
         }
 
-        /* The u changes along the first side only and the v along the second only: a face that is not turned */
-        if (Math.abs(u[0] - u[3]) > EPSILON || Math.abs(u[1] - u[2]) > EPSILON || Math.abs(v[0] - v[1]) > EPSILON || Math.abs(v[3] - v[2]) > EPSILON)
+        /* The u changes along the first side only and the v along the second only (a face that is not turned), or the other way round (turned a
+         * quarter): the two ways a rectangle of texels is a rectangle of the face; any other face is left whole */
+        boolean straight = Math.abs(u[0] - u[3]) <= EPSILON && Math.abs(u[1] - u[2]) <= EPSILON && Math.abs(v[0] - v[1]) <= EPSILON && Math.abs(v[3] - v[2]) <= EPSILON;
+        boolean turned = Math.abs(u[0] - u[1]) <= EPSILON && Math.abs(u[3] - u[2]) <= EPSILON && Math.abs(v[0] - v[3]) <= EPSILON && Math.abs(v[1] - v[2]) <= EPSILON;
+
+        if (!straight && !turned)
         {
             return null;
         }
 
-        float spanU = u[1] - u[0];
-        float spanV = v[3] - v[0];
+        /* The u runs along the side {@code across} of the face (0: s, 1: t), from u[0] to the corner that ends that side, and the v along the other */
+        float spanU = straight ? u[1] - u[0] : u[3] - u[0];
+        float spanV = straight ? v[3] - v[0] : v[1] - v[0];
 
         if (Math.abs(spanU) < EPSILON || Math.abs(spanV) < EPSILON)
         {
             return null;
         }
 
-        int x0 = Math.max(0, (int) Math.floor(Math.min(u[0], u[1]) + EPSILON));
-        int x1 = Math.min(alpha.width(), (int) Math.ceil(Math.max(u[0], u[1]) - EPSILON));
-        int y0 = Math.max(0, (int) Math.floor(Math.min(v[0], v[3]) + EPSILON));
-        int y1 = Math.min(alpha.height(), (int) Math.ceil(Math.max(v[0], v[3]) - EPSILON));
+        float endU = u[0] + spanU;
+        float endV = v[0] + spanV;
+        int x0 = Math.max(0, (int) Math.floor(Math.min(u[0], endU) + EPSILON));
+        int x1 = Math.min(alpha.width(), (int) Math.ceil(Math.max(u[0], endU) - EPSILON));
+        int y0 = Math.max(0, (int) Math.floor(Math.min(v[0], endV) + EPSILON));
+        int y1 = Math.min(alpha.height(), (int) Math.ceil(Math.max(v[0], endV) - EPSILON));
 
         if (x1 <= x0 || y1 <= y0)
         {
@@ -155,10 +162,15 @@ final class OutlineShellClip
         for (int i = 0; i < rects.length; i++)
         {
             int[] run = done.get(i);
-            float sa = (run[0] - u[0]) / spanU;
-            float sb = (run[1] - u[0]) / spanU;
-            float ta = (run[2] - v[0]) / spanV;
-            float tb = (run[3] - v[0]) / spanV;
+            /* The texels along the u and along the v, as the two directions of the face (the same ones when it is straight, swapped when turned) */
+            float aa = (run[0] - u[0]) / spanU;
+            float ab = (run[1] - u[0]) / spanU;
+            float ba = (run[2] - v[0]) / spanV;
+            float bb = (run[3] - v[0]) / spanV;
+            float sa = straight ? aa : ba;
+            float sb = straight ? ab : bb;
+            float ta = straight ? ba : aa;
+            float tb = straight ? bb : ab;
 
             rects[i] = new float[] {Math.max(0F, Math.min(1F, Math.min(sa, sb))), Math.max(0F, Math.min(1F, Math.max(sa, sb))), Math.max(0F, Math.min(1F, Math.min(ta, tb))), Math.max(0F, Math.min(1F, Math.max(ta, tb)))};
         }

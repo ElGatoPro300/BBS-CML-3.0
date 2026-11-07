@@ -204,6 +204,19 @@ public class OutlineShellCheck
     }
 
     /** A texture held in an array, so the check needs no native library. */
+    /** A quad whose four vertices carry these UV (0 to 1 over the texture). */
+    private static ModelQuad quad(float[][] uv)
+    {
+        ModelQuad quad = new ModelQuad();
+
+        for (float[] corner : uv)
+        {
+            quad.vertex(0F, 0F, 0F, corner[0], corner[1]);
+        }
+
+        return quad;
+    }
+
     private static final class Texels implements OutlineFaceSelection.Alpha
     {
         private final int width;
@@ -365,6 +378,29 @@ public class OutlineShellCheck
         check(mesh[0] == 0 && mesh[1] == 1 && mesh[2] == 2 && mesh[3] == 3 && mesh[4] == 4 && mesh[5] == 5 && mesh[6] == 4, "the side of a mesh vertex is the dominant axis of its normal, front, right, back, left, top, bottom");
 
         checkFilters();
+
+        /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
+        Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");
+        Method rects = clip.getDeclaredMethod("rects", ModelQuad.class, OutlineFaceSelection.Alpha.class);
+
+        rects.setAccessible(true);
+
+        Texels half = new Texels(4, 4);
+
+        half.fill(0, 0, 2, 4);
+
+        Texels full = new Texels(4, 4);
+
+        full.fill(0, 0, 4, 4);
+
+        float[][] upright = (float[][]) rects.invoke(null, quad(new float[][] {{0F, 0F}, {1F, 0F}, {1F, 1F}, {0F, 1F}}), half);
+        float[][] quarter = (float[][]) rects.invoke(null, quad(new float[][] {{0F, 0F}, {0F, 1F}, {1F, 1F}, {1F, 0F}}), half);
+        float[][] tilted = (float[][]) rects.invoke(null, quad(new float[][] {{0F, 0F}, {0.5F, 0.2F}, {1F, 1F}, {0F, 1F}}), half);
+        float[][] opaque = (float[][]) rects.invoke(null, quad(new float[][] {{0F, 0F}, {1F, 0F}, {1F, 1F}, {0F, 1F}}), full);
+
+        check(upright != null && upright.length == 1 && Math.abs(upright[0][1] - 0.5F) < 1.0E-4F && upright[0][0] == 0F && upright[0][2] == 0F && upright[0][3] == 1F, "a upright face with the left half opaque is cut to its left half");
+        check(quarter != null && quarter.length == 1 && Math.abs(quarter[0][3] - 0.5F) < 1.0E-4F && quarter[0][1] == 1F && quarter[0][0] == 0F && quarter[0][2] == 0F, "a face quarter a quarter with the left half of the texture opaque is cut along its other side");
+        check(tilted == null && opaque == null, "a face that is neither is left whole, and so is one that is opaque");
 
         if (failures > 0)
         {
