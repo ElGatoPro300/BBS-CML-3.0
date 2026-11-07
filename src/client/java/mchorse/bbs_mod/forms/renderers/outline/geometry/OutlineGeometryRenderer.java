@@ -46,6 +46,7 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -388,6 +389,8 @@ public final class OutlineGeometryRenderer
         private final Matrix4f base;
         /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
         private OutlineGradientPaint.Vertices vertices;
+        /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
+        private boolean multiplying;
 
         private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
@@ -555,11 +558,56 @@ public final class OutlineGeometryRenderer
         {
             try
             {
-                this.paintLayer(stack, shell, meshed, style, inflate, opacity);
+                if (this.multipliesTexture(meshed, style))
+                {
+                    this.drawMultiplied(stack, shell, meshed, style, inflate, opacity);
+                }
+                else
+                {
+                    this.paintLayer(stack, shell, meshed, style, inflate, opacity);
+                }
             }
             finally
             {
                 this.vertices = null;
+            }
+        }
+
+        /**
+         * @return whether the layer is a gradient that multiplies the texture of an outline through a program that reads one texture (the vanilla
+         *         one of a shader pack, an effect): the gradient has no texture left to be drawn exactly, so it is drawn in a pass of its own
+         */
+        private boolean multipliesTexture(boolean meshed, OutlineGeometryStyle style)
+        {
+            return this.color && !meshed && (this.pack || this.tint != null) && this.redraw != Redraw.PLAIN && this.redraw != Redraw.GLOW
+                && style.textureMode() == OutlineTextureMode.MULTIPLY && this.imageOf(style) != null
+                && style.asGradient(OutlineGeometryPaint.clock(style)) != null;
+        }
+
+        /**
+         * The texture of the outline lit by the program as it is, and then the gradient multiplying it: the same geometry with the gradient as the
+         * texture (exact for every pixel, as without the texture), the blending in multiply and the depth test of the first draw (the color pass writes no depth, so the test cannot ask for the same depth).
+         */
+        private void drawMultiplied(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+        {
+            this.paintLayer(stack, shell, meshed, style.withoutColors(), inflate, opacity);
+
+            OutlineGlState saved = OutlineGlState.capture();
+            int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            this.multiplying = true;
+
+            try
+            {
+                this.paintLayer(stack, shell, meshed, style.onlyColors(), inflate, opacity);
+            }
+            finally
+            {
+                this.multiplying = false;
+                saved.restore();
+                RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
             }
         }
 
@@ -754,7 +802,7 @@ public final class OutlineGeometryRenderer
                 }
             }
 
-            int light = this.color && !style.luminous() ? this.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
+            int light = this.color && !style.luminous() && !this.multiplying ? this.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
 
             /* Luminous under a shader pack: the redraw of the luminous paint of the color modifiers, if the program of the pack takes it;
              * a textured outline keeps the texture instead, since that redraw is one flat color */

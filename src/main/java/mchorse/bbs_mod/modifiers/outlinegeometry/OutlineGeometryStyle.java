@@ -369,6 +369,32 @@ public record OutlineGeometryStyle(
         return Math.round(Math.max(0F, Math.min(1F, Math.abs(fraction * 6F - 3F) - 1F)) * 255F);
     }
 
+    /**
+     * The same style with the colors taken out: one white color with the alpha of the first color, in the Solid mode. The first of the two draws
+     * of a gradient that multiplies a texture under a shader pack (the texture lit by the pack), before the gradient multiplies it.
+     */
+    public OutlineGeometryStyle withoutColors()
+    {
+        return new OutlineGeometryStyle(
+            this.baseColor() | 0x00FFFFFF, this.width, OutlineGeometryColorMode.SOLID, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
+            this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, this.textureMode, this.textureMix, this.texture, this.luminous,
+            this.glow, this.glowRadius, this.glowTint, OutlineGradient.DEFAULT
+        );
+    }
+
+    /**
+     * The same style with only the colors: no texture, no glow, not luminous. The second of the two draws of a gradient that multiplies a
+     * texture under a shader pack, which multiplies what the first one drew.
+     */
+    public OutlineGeometryStyle onlyColors()
+    {
+        return new OutlineGeometryStyle(
+            this.color, this.width, this.mode, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
+            this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.REPLACE, this.textureMix, this.texture, false,
+            0F, this.glowRadius, 0xFFFFFF, this.gradient
+        );
+    }
+
     /** The color of the layers that show one color: the main one, or the first of the gradient in that mode. */
     public int baseColor()
     {
