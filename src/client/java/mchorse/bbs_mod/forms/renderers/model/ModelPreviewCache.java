@@ -15,7 +15,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -90,13 +90,13 @@ public final class ModelPreviewCache
             try (RenderPassState state = new RenderPassState())
             {
                 framebuffer.apply();
-                RenderSystem.disableScissor();
-                RenderSystem.clearColor(0F, 0F, 0F, 0F);
-                RenderSystem.depthMask(true);
-                RenderSystem.colorMask(true, true, true, true);
+                GlStateManager._disableScissorTest();
+                GL11.glClearColor(0F, 0F, 0F, 0F);
+                GlStateManager._depthMask(true);
+                GlStateManager._colorMask(true, true, true, true);
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping just this card into its target. */
-                RenderSystem.viewport(-context.globalX(x1), -(context.menu.height - context.globalY(y2)), context.menu.width, context.menu.height);
+                GlStateManager._viewport(-context.globalX(x1), -(context.menu.height - context.globalY(y2)), context.menu.width, context.menu.height);
                 try
                 {
                     BBSRendering.renderOffscreen(() -> ((ModelFormRenderer) form.getRenderer()).renderUI(context, x1, y1, x2, y2));
@@ -117,7 +117,7 @@ public final class ModelPreviewCache
             }
             finally
             {
-                RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+                GL11.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
             }
             this.trim();
 
@@ -134,10 +134,10 @@ public final class ModelPreviewCache
 
     private void draw(UIContext context, Texture texture, int x, int y, int width, int height)
     {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager._enableBlend();
+        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         context.batcher.texturedBox(texture, Colors.WHITE, x, y, width, height, 0, texture.height, texture.width, 0);
-        RenderSystem.defaultBlendFunc();
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
     }
 
     private void storePersistent(String key, Framebuffer framebuffer)

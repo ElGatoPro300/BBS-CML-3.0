@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
@@ -20,7 +21,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Map;
-import java.util.function.Supplier;
 
 /** One material per group on both CPU and VAO paths; transforms and draw order stay shared. */
 public final class CubicTextureRenderer extends CubicCubeRenderer
@@ -32,8 +32,10 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final boolean vao;
     private final ShaderProgram program;
     private final boolean surfacePass;
+    private final MaterialDrawSettings materials;
+    private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, ShaderProgram program, boolean surfacePass)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, ShaderProgram program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;
@@ -43,6 +45,8 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         this.vao = vao;
         this.program = program;
         this.surfacePass = surfacePass;
+        this.materials = materials;
+        this.names = names;
     }
 
     @Override
@@ -52,7 +56,8 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         if (texture == null) ModelVAORenderer.bindTexture(this.original);
         else BBSModClient.getTextures().bindTexture(texture);
 
-        try
+        MaterialDrawSettings.Entry material = this.materials.get(this.names.getOrDefault(group.id, ""));
+        try (MaterialUniformScope scope = new MaterialUniformScope(this.program, material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);

@@ -11,7 +11,9 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
@@ -25,7 +27,9 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -46,10 +50,10 @@ public final class EmoticonArmor
     {
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.depthMask(alpha >= 0.99F);
-            RenderSystem.setShaderTexture(0, sprite.getAtlasId());
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlStateManager._depthMask(alpha >= 0.99F);
+            this.bindTexture(sprite.getAtlasId());
             IrisArmorHooks.beginTrim(trim);
             try
             {
@@ -126,7 +130,7 @@ public final class EmoticonArmor
     public void render(IEntity target, MatrixStack stack, Supplier<ShaderProgram> shader, Color color, float alpha, int light, int overlay)
     {
         if (target == null || alpha <= 0F) return;
-        int original = RenderSystem.getShaderTexture(0);
+        int original = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         stack.push();
         try
         {
@@ -147,10 +151,10 @@ public final class EmoticonArmor
                     String materialName = assetKey.getValue().getPath();
                     boolean leggings = piece.slot() == EquipmentSlot.LEGS;
                     int tint = DyedColorComponent.getColor(equipped, -6265536);
-                    RenderSystem.setShaderTexture(0, this.armorTexture(materialName, leggings, null));
+                    this.bindTexture(this.armorTexture(materialName, leggings, null));
                     vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
                         color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
-                    RenderSystem.setShaderTexture(0, this.armorTexture(materialName, leggings, "overlay"));
+                    this.bindTexture(this.armorTexture(materialName, leggings, "overlay"));
                     vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
                     ArmorTrim trim = equipped.get(DataComponentTypes.TRIM);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
@@ -164,7 +168,7 @@ public final class EmoticonArmor
         finally
         {
             stack.pop();
-            RenderSystem.setShaderTexture(0, original);
+            GlStateManager._bindTexture(original);
         }
     }
 
@@ -176,5 +180,13 @@ public final class EmoticonArmor
         }
         String layer = leggings ? "humanoid_leggings" : "humanoid";
         return Identifier.of("minecraft", "textures/entity/equipment/" + layer + "/" + materialName + (overlay == null ? "" : "_" + overlay) + ".png");
+    }
+
+    private void bindTexture(Identifier texture)
+    {
+        if (MinecraftClient.getInstance().getTextureManager().getTexture(texture).getGlTextureView().texture() instanceof GlTexture glTexture)
+        {
+            GlStateManager._bindTexture(glTexture.getGlId());
+        }
     }
 }

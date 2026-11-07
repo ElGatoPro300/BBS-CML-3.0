@@ -234,9 +234,6 @@ public final class SceneModel extends BOBJModel
                     GlStateManager._bindTexture(texture);
                 }
 
-                if (material >= 0 && this.scene.materials().get(material).doubleSided() || !culling) RenderSystem.disableCull();
-                else RenderSystem.enableCull();
-
                 Link nodeTexture = overrides.get(this.rig.bone(mesh.source().node()).name);
                 if (nodeTexture != null) BBSModClient.getTextures().bindTexture(nodeTexture);
                 ShaderProgram program = shader.get();
