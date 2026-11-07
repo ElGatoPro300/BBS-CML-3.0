@@ -269,7 +269,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
 
         return OutlineGradient.of(
             stops, transform[0], transform[1], transform[2], transform[3], transform[4], transform[5], transform[6], transform[7], transform[8],
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_SCALE, tick, this.gradientScale.get())
+            /* The scale is in half cycles: with the two default colors at 0 and 0.5, a scale of 1 shows them once from bottom to top */
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_SCALE, tick, this.gradientScale.get()) * 0.5F
         );
     }
 

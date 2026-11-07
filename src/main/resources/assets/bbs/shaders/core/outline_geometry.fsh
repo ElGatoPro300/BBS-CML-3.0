@@ -94,8 +94,8 @@ float span(float from, float to, float value)
     return to - from <= 0.000001 ? 0.0 : clamp((value - from) / (to - from), 0.0, 1.0);
 }
 
-/* The color at a coordinate with the colors blending only to their neighbours (the last into the first over the gap, if there is one) */
-vec4 gradientBetween(float t)
+/* The color at a coordinate: it repeats, and between the last color and the first (the gap the loop closes) the two blend */
+vec4 gradientColor(float t)
 {
     float wrapped = fract(t);
     int count = clamp(GradientCount, 2, 8);
@@ -121,27 +121,6 @@ vec4 gradientBetween(float t)
     }
 
     return mix(previousColor, stopColor(0), span(previousPosition, stopPosition(0) + 1.0, wrapped));
-}
-
-/* The color at a coordinate: it repeats, and between the last color and the first the two blend over the gap the loop closes, or over a tenth
-   of the cycle when the gap is smaller, centered on it, so the two ends of the cycle never meet in a cut */
-vec4 gradientColor(float t)
-{
-    int count = clamp(GradientCount, 2, 8);
-    float first = stopPosition(0);
-    float last = stopPosition(count - 1);
-    float half = max(first + 1.0 - last, 0.1) * 0.5;
-    float seam = (last + first + 1.0) * 0.5;
-    float away = t - seam;
-
-    away -= floor(away + 0.5);
-
-    if (abs(away) < half)
-    {
-        return mix(gradientBetween(seam - half), gradientBetween(seam + half), (away + half) / (2.0 * half));
-    }
-
-    return gradientBetween(t);
 }
 
 vec3 rainbow(float hue)
