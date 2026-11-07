@@ -182,7 +182,7 @@ public final class TextureBrowserDocuments
         editor.setDocument(link, pixels, ignoreNative);
         if (this.browser.picker != null)
         {
-            editor.getPreviewModel().model.set(this.browser.picker.getPreviewModel());
+            this.browser.picker.configurePreview(editor);
         }
         this.browser.tools.bind(editor);
         editor.full(this.browser.tools.canvasHost);

@@ -108,7 +108,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         float y = y1 + (y2 - y1) * 0.85F;
         float angle = MathUtils.toRad(context.mouseX - (x1 + x2) / 2) + MathUtils.PI;
 
-        if (BBSSettings.freezeModels.get())
+        if (BBSSettings.modelPreviewMode.get() != BBSSettings.MODEL_PREVIEW_CLASSIC)
         {
             angle = -MathUtils.PI + MathUtils.PI / 8;
         }
@@ -124,7 +124,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public static ModelInstance getModel(ModelForm form)
     {
-        return BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        if (instance != null)
+        {
+            for (String name : instance.getMaterialNames()) form.materials.ensure(name);
+        }
+        return instance;
     }
 
     public IAnimator getAnimator()

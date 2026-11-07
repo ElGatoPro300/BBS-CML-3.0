@@ -85,6 +85,19 @@ public class UIValueMap
 
         register(ValueInt.class, (value, ui) ->
         {
+            if (value == BBSSettings.modelPreviewMode)
+            {
+                UIDropdown button = new UIDropdown(null);
+                button.addLabel(UIKeys.CONFIG_MODEL_PREVIEW_CLASSIC);
+                button.addLabel(UIKeys.CONFIG_MODEL_PREVIEW_FROZEN);
+                button.addLabel(UIKeys.CONFIG_MODEL_PREVIEW_OPTIMIZED);
+                button.callback = (b) -> value.set(button.getValue());
+                button.setValue(value.get());
+                button.w(CONTROL_WIDTH);
+
+                return Arrays.asList(UIValueFactory.column(button, value));
+            }
+
             if (value == BBSSettings.editorPreviewSizeMode)
             {
                 UICirculate button = new UIDropdown(null);
