@@ -463,6 +463,15 @@ public class OutlineGeometryCheck
         check(rg.getGradientColor(1) == 0xFF333333 && rg.gradientCount.get() == 2 && rg.getGradientColor(2) == (0xFF000000 | OutlineGradient.DEFAULT_COLORS[2] & 0xFFFFFF) && near(rg.gradientPart(2, 4).get(), OutlineGradient.DEFAULT_POSITIONS[2]), "removing a color moves the ones below up and the free place starts from its defaults");
         check(near(OutlineGeometryModifier.gradientDefault(1, 0), 1F) && near(OutlineGeometryModifier.gradientDefault(1, 1), 0F) && near(OutlineGeometryModifier.gradientDefault(0, 2), 1F) && near(OutlineGeometryModifier.gradientDefault(3, 3), 1F), "the defaults of a color are its channels and position");
 
+        check(near(OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFFFFFF, 1F), new OutlineGradient.Stop(0xFF000000, 0F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().get(1).position(), 1F) && near(OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFFFFFF, 1.25F), new OutlineGradient.Stop(0xFF000000, -0.25F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().get(0).position(), 0.25F), "a position of 1 stays at the end of the cycle (the gradient from 0 to 1 does not collapse), and the ones beyond wrap");
+
+        /* Colors at the two ends of the cycle blend there instead of meeting in a cut */
+        OutlineGradient closed = OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFF00E5FF, 0F), new OutlineGradient.Stop(0xFFFF00E5, 1F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F);
+        int before = closed.colorAt(0.9995F);
+        int after = closed.colorAt(0.0005F);
+
+        check(Math.abs(((before >> 16) & 255) - ((after >> 16) & 255)) <= 8 && Math.abs((before & 255) - (after & 255)) <= 8 && closed.colorAt(0.5F) != closed.colorAt(0.02F) && Math.abs((closed.colorAt(0.3F) & 255) - (closed.colorAt(1.3F) & 255)) <= 1, "with colors at 0 and 1 the ends of the cycle still blend, with no cut where it repeats");
+
         if (failures > 0)
         {
             System.exit(1);

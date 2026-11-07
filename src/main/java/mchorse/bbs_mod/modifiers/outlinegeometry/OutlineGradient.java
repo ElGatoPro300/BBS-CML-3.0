@@ -22,6 +22,8 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
     /** The range of how many times the colors repeat over the height of the form: 0 is no repeat at all (one color), and the top is a limit of the stripes. */
     public static final float MIN_CYCLES = 0F;
     public static final float MAX_CYCLES = 100F;
+    /** The part of the cycle over which the last color blends into the first, at least (so the two never meet in a cut). */
+    public static final float MIN_FADE = 0.1F;
     /** The fewest: a gradient between two colors. */
     public static final int MIN_STOPS = 2;
     /** The colors a new gradient gives to its first, second, ... color. */
@@ -65,8 +67,8 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
         {
             for (Stop stop : stops.subList(0, Math.min(stops.size(), MAX_STOPS)))
             {
-                /* The colors repeat, so a position past the ends is the same one inside them */
-                float position = Float.isFinite(stop.position()) ? stop.position() - (float) Math.floor(stop.position()) : 0F;
+                /* The colors repeat, so a position past the ends is the same one inside them; 1 itself stays at the end of the cycle */
+                float position = !Float.isFinite(stop.position()) ? 0F : stop.position() >= 0F && stop.position() <= 1F ? stop.position() : stop.position() - (float) Math.floor(stop.position());
 
                 sorted.add(new Stop(stop.argb(), position));
             }
@@ -123,10 +125,31 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
     }
 
     /**
-     * The color at a coordinate: the coordinate repeats, and between the last color and the first (the gap that the loop closes) the two blend.
-     * The reference of what the shader does, which also colors the vertices when no shader can.
+     * The color at a coordinate: the coordinate repeats, and between the last color and the first the two blend, over the gap the loop closes
+     * or over {@link #MIN_FADE} of the cycle when the gap is smaller (the colors at the two ends of the cycle never meet in a cut), centered on
+     * the gap. The reference of what the shader does, which also colors the vertices when no shader can.
      */
     public int colorAt(float t)
+    {
+        Stop first = this.stops.get(0);
+        Stop last = this.stops.get(this.stops.size() - 1);
+        float gap = first.position() + 1F - last.position();
+        float half = Math.max(gap, MIN_FADE) * 0.5F;
+        float seam = (last.position() + first.position() + 1F) * 0.5F;
+        float away = t - seam;
+
+        away -= (float) Math.floor(away + 0.5F);
+
+        if (Math.abs(away) < half)
+        {
+            return blend(this.between(seam - half), this.between(seam + half), (away + half) / (2F * half));
+        }
+
+        return this.between(t);
+    }
+
+    /** The color at a coordinate with the colors blending only to their neighbours (the last into the first over the gap, if there is one). */
+    private int between(float t)
     {
         float wrapped = t - (float) Math.floor(t);
         Stop first = this.stops.get(0);

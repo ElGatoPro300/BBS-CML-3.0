@@ -591,8 +591,11 @@ public final class OutlineGeometryRenderer
         private static ColorBounds grown(ColorBounds bounds, float inflate)
         {
             double by = inflate / 16D;
+            /* A little more: the top and the bottom of the shell stand at exactly 1 and 0, where the colors repeat, so the first color would show
+             * on one of them (and the texture of the gradient would blend its two ends there) */
+            double along = by + bounds.sizeY() * 0.004D;
 
-            return new ColorBounds(bounds.minX() - by, bounds.minY() - by, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + by, bounds.maxZ() + by);
+            return new ColorBounds(bounds.minX() - by, bounds.minY() - along, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + along, bounds.maxZ() + by);
         }
 
         private void paintLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
