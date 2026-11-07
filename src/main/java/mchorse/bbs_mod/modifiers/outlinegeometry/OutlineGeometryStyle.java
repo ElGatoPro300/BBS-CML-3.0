@@ -69,8 +69,8 @@ public record OutlineGeometryStyle(
     public static final float DEFAULT_SPEED = 1F;
     public static final float MAX_SPEED = 10F;
     public static final float DEFAULT_SCALE = 1F;
-    public static final float MIN_SCALE = 0.1F;
-    public static final float MAX_SCALE = 10F;
+    public static final float MIN_SCALE = 0F;
+    public static final float MAX_SCALE = 100F;
     public static final float DEFAULT_MIN_BLOCK = 0F;
     public static final float MAX_MIN_BLOCK = 16F;
     public static final float DEFAULT_MIX = 0.5F;
@@ -353,7 +353,7 @@ public record OutlineGeometryStyle(
             stops.add(new OutlineGradient.Stop(alpha | rainbow(hue, 0F) << 16 | rainbow(hue, 2F / 3F) << 8 | rainbow(hue, 1F / 3F), hue));
         }
 
-        float shift = (seconds * this.rainbowSpeed * 0.25F - this.rainbowPhase) / this.rainbowScale;
+        float shift = this.rainbowScale > 0F ? (seconds * this.rainbowSpeed * 0.25F - this.rainbowPhase) / this.rainbowScale : 0F;
         OutlineGradient moved = this.gradient;
 
         /* The transform of the rainbow is the one of the style; the clock moves it further along the gradient */

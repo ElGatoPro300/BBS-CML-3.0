@@ -86,7 +86,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.rainbowSpeed.limit(0D, OutlineGeometryStyle.MAX_SPEED);
 
         this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
-        this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE, OutlineGeometryStyle.MAX_SCALE);
+        /* No upper bound on the control (it would be a slider): the style takes the scale to its range */
+        this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE);
 
         /* Keyed like the other rainbow values: held between keys */
         this.rainbowGradient = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT_LABEL, false, (b) ->

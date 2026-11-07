@@ -133,7 +133,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
 
             for (int part = 0; part < GRADIENT_PARTS.length; part++)
             {
-                ValueFloat value = new ValueFloat(gradientParamId(stop, part), defaults[part], 0F, 1F);
+                /* The position is not limited (it wraps); the channels are 0 to 1 */
+                ValueFloat value = part == 4 ? new ValueFloat(gradientParamId(stop, part), defaults[part]) : new ValueFloat(gradientParamId(stop, part), defaults[part], 0F, 1F);
 
                 this.gradientParts[stop * GRADIENT_PARTS.length + part] = value;
                 this.add(value);
@@ -155,6 +156,51 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public static String gradientParamId(int stop, int part)
     {
         return "gradient_" + (stop + 1) + "_" + GRADIENT_PARTS[part];
+    }
+
+    /**
+     * Rearranges the stored colors of the gradient: slot {@code i} takes what slot {@code sourceOf[i]} held, or its default when that is
+     * negative, and the gradient has {@code count} colors afterwards. The keys of the tracks are the caller's, since they are not stored here.
+     *
+     * @param sourceOf one entry for each of the eight slots
+     */
+    public void remapGradientStops(int[] sourceOf, int count)
+    {
+        int parts = GRADIENT_PARTS.length;
+        float[][] before = new float[OutlineGradient.MAX_STOPS][parts];
+
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            for (int part = 0; part < parts; part++)
+            {
+                before[stop][part] = this.gradientPart(stop, part).get();
+            }
+        }
+
+        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+        {
+            int source = stop < sourceOf.length ? sourceOf[stop] : stop;
+
+            if (source == stop)
+            {
+                continue;
+            }
+
+            for (int part = 0; part < parts; part++)
+            {
+                this.gradientPart(stop, part).set(source >= 0 && source < OutlineGradient.MAX_STOPS ? before[source][part] : gradientDefault(stop, part));
+            }
+        }
+
+        this.gradientCount.set(count);
+    }
+
+    /** What a part of a color of the gradient is for a new color (the ones of a new modifier). */
+    public static float gradientDefault(int stop, int part)
+    {
+        int argb = OutlineGradient.DEFAULT_COLORS[stop];
+
+        return part == 4 ? OutlineGradient.DEFAULT_POSITIONS[stop] : part == 3 ? 1F : (argb >> (16 - part * 8) & 255) / 255F;
     }
 
     /** The color (counting from 0) that a track of the gradient belongs to, or -1 for any other id. */

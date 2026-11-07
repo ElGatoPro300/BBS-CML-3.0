@@ -877,7 +877,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.rainbow_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_TRANSFORM_GROUP = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.rainbow_transform_group");
-    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COUNT = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_count");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_add");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_UP = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_up");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_DOWN = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_down");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_remove");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_color");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_POSITION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_position");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_TRANSFORM_GROUP = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_transform_group");

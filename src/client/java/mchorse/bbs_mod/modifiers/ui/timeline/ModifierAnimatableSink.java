@@ -66,6 +66,14 @@ public interface ModifierAnimatableSink
         return stored;
     }
 
+    /**
+     * Gives some float tracks the keys of others, all at once (a color of a gradient that moves, or goes away): the track {@code targets[i]}
+     * takes the keys that {@code sources[i]} has now, or none when that is {@code null}. One undo step. A host with no keys does nothing.
+     */
+    default void remapFloatChannels(List<String> targets, List<String> sources)
+    {
+    }
+
     /** Keys a text (the replay a mask follows) at the playhead. */
     default void writeString(String paramId, String value)
     {

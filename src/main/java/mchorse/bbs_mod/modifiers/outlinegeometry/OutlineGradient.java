@@ -9,7 +9,7 @@ import java.util.List;
  * bottom, 1 at the top with no transform), so the direction is chosen by the rotation; it repeats beyond 0 and 1, and the last color blends
  * into the first. Zero-UI.
  *
- * @param stops the colors, sorted by position (at least two)
+ * @param stops the colors, sorted by position (at least two); a position is taken modulo 1, since the colors repeat
  * @param tx    the translation of the gradient, in the height of the form (the three axes)
  * @param rx    the rotation, in degrees (the three axes)
  * @param px    the pivot of the rotation, in blocks (the three axes)
@@ -19,9 +19,9 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 {
     /** The most colors a gradient has. */
     public static final int MAX_STOPS = 8;
-    /** The range of how many times the colors repeat over the height of the form: never zero, so the colors cannot repeat without end. */
-    public static final float MIN_CYCLES = 0.1F;
-    public static final float MAX_CYCLES = 10F;
+    /** The range of how many times the colors repeat over the height of the form: 0 is no repeat at all (one color), and the top is a limit of the stripes. */
+    public static final float MIN_CYCLES = 0F;
+    public static final float MAX_CYCLES = 100F;
     /** The fewest: a gradient between two colors. */
     public static final int MIN_STOPS = 2;
     /** The colors a new gradient gives to its first, second, ... color. */
@@ -65,7 +65,8 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
         {
             for (Stop stop : stops.subList(0, Math.min(stops.size(), MAX_STOPS)))
             {
-                float position = Float.isFinite(stop.position()) ? Math.max(0F, Math.min(1F, stop.position())) : 0F;
+                /* The colors repeat, so a position past the ends is the same one inside them */
+                float position = Float.isFinite(stop.position()) ? stop.position() - (float) Math.floor(stop.position()) : 0F;
 
                 sorted.add(new Stop(stop.argb(), position));
             }

@@ -273,7 +273,7 @@ public class OutlineGeometryCheck
             new OutlineGradient.Stop(0xFF0000FF, 0.8F), new OutlineGradient.Stop(0xFFFF0000, Float.NaN), new OutlineGradient.Stop(0xFF00FF00, 5F)
         ), Float.NaN, 1F, 2F, 3F, 4F, 5F, 6F, 7F, 8F);
 
-        check(odd.stops().size() == 3 && near(odd.stops().get(0).position(), 0F) && odd.stops().get(0).argb() == 0xFFFF0000 && near(odd.stops().get(1).position(), 0.8F) && near(odd.stops().get(2).position(), 1F) && near(odd.tx(), 0F) && near(odd.pz(), 8F), "the positions are brought to 0..1 and sorted, and a non-finite number of the transform is 0");
+        check(odd.stops().size() == 3 && near(odd.stops().get(0).position(), 0F) && odd.stops().get(0).argb() == 0xFFFF0000 && odd.stops().get(1).argb() == 0xFF00FF00 && near(odd.stops().get(1).position(), 0F) && near(odd.stops().get(2).position(), 0.8F) && near(odd.tx(), 0F) && near(odd.pz(), 8F), "the positions wrap around 1 and are sorted, and a non-finite number of the transform is 0");
         check(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).equals(OutlineGradient.DEFAULT) && OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFFFFFF, 0F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == 2, "a gradient with fewer than two colors is the default one");
 
         List<OutlineGradient.Stop> many = new java.util.ArrayList<>();
@@ -427,7 +427,7 @@ public class OutlineGeometryCheck
         sm.colorMode.set(OutlineGeometryColorMode.GRADIENT.id);
         sm.gradientScale.set(0F);
 
-        check(sm.gradientScale.get() >= OutlineGradient.MIN_CYCLES && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).cycles(), OutlineGradient.MIN_CYCLES) && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, Float.NaN).cycles(), 1F), "the scale of a gradient has a minimum, so the colors cannot repeat without end");
+        check(near(sm.gradientScale.get(), 0F) && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 500F).cycles(), 100F) && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).cycles(), OutlineGradient.MIN_CYCLES) && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, Float.NaN).cycles(), 1F), "the scale of a gradient can be 0 (one color) and is limited to 100");
 
         sm.gradientScale.set(2.5F);
 
@@ -445,6 +445,23 @@ public class OutlineGeometryCheck
 
         check(moved != null && near(moved.ry(), 30F) && near(moved.ty(), 0.5F) && near(rainbowStyle.asGradient(4F).ty(), 0.5F + 4F * 0.25F), "the transform of the rainbow reaches the style and the clock moves it further");
         check(type.getAnimatableParams().contains("rainbow_ry") && type.getAnimatableParams().contains("gradient_scale"), "the transform of the rainbow and the scale of the gradient are keyed");
+
+        /* Moving and removing the colors of the gradient: the stored values follow, and what is left free starts over */
+        OutlineGeometryModifier rg = new OutlineGeometryModifier();
+
+        rg.gradientCount.set(3);
+        rg.setGradientColor(0, 0xFF111111);
+        rg.setGradientColor(1, 0xFF222222);
+        rg.setGradientColor(2, 0xFF333333);
+        rg.gradientPart(1, 4).set(1.75F);
+        rg.remapGradientStops(new int[] {1, 0, 2, 3, 4, 5, 6, 7}, 3);
+
+        check(rg.getGradientColor(0) == 0xFF222222 && rg.getGradientColor(1) == 0xFF111111 && rg.getGradientColor(2) == 0xFF333333 && near(rg.gradientPart(0, 4).get(), 1.75F) && rg.gradientCount.get() == 3, "swapping two colors takes their settings along");
+
+        rg.remapGradientStops(new int[] {0, 2, -1, 3, 4, 5, 6, 7}, 2);
+
+        check(rg.getGradientColor(1) == 0xFF333333 && rg.gradientCount.get() == 2 && rg.getGradientColor(2) == (0xFF000000 | OutlineGradient.DEFAULT_COLORS[2] & 0xFFFFFF) && near(rg.gradientPart(2, 4).get(), OutlineGradient.DEFAULT_POSITIONS[2]), "removing a color moves the ones below up and the free place starts from its defaults");
+        check(near(OutlineGeometryModifier.gradientDefault(1, 0), 1F) && near(OutlineGeometryModifier.gradientDefault(1, 1), 0F) && near(OutlineGeometryModifier.gradientDefault(0, 2), 1F) && near(OutlineGeometryModifier.gradientDefault(3, 3), 1F), "the defaults of a color are its channels and position");
 
         if (failures > 0)
         {

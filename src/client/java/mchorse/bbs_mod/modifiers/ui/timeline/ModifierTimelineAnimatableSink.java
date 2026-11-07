@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
@@ -21,6 +22,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
@@ -181,6 +183,88 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         channel.removeAll(!useCacheSubmit);
+
+        if (useCacheSubmit)
+        {
+            this.keyframes.triggerChange();
+        }
+
+        if (singleShot)
+        {
+            if (useCacheSubmit)
+            {
+                this.keyframes.submitKeyframes();
+            }
+
+            this.afterCommit.run();
+        }
+    }
+
+    @Override
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public void remapFloatChannels(List<String> targets, List<String> sources)
+    {
+        if (this.modifier == null || this.maps == null || targets == null || sources == null || targets.size() != sources.size())
+        {
+            return;
+        }
+
+        int count = targets.size();
+        BaseType[] snapshot = new BaseType[count];
+        KeyframeChannel[] destination = new KeyframeChannel[count];
+        List<KeyframeChannel<?>> touched = new ArrayList<>();
+
+        /* What every source holds now, before any track is written */
+        for (int i = 0; i < count; i++)
+        {
+            KeyframeChannel source = sources.get(i) == null ? null : this.maps.get(this.resolveWritePath(sources.get(i)));
+
+            snapshot[i] = source == null || source.isEmpty() ? null : source.toData();
+        }
+
+        boolean singleShot = !this.batching;
+        boolean useCacheSubmit = this.keyframes != null;
+
+        if (singleShot && useCacheSubmit)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            String path = this.resolveWritePath(targets.get(i));
+            KeyframeChannel existing = this.maps.get(path);
+
+            if (existing == null && snapshot[i] == null)
+            {
+                continue;
+            }
+
+            destination[i] = existing != null ? existing : this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
+            touched.add(destination[i]);
+        }
+
+        if (useCacheSubmit && !touched.isEmpty())
+        {
+            this.keyframes.ensureCachedChannels(touched);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (destination[i] == null)
+            {
+                continue;
+            }
+
+            if (snapshot[i] == null)
+            {
+                destination[i].removeAll(!useCacheSubmit);
+            }
+            else
+            {
+                destination[i].fromData(snapshot[i]);
+            }
+        }
 
         if (useCacheSubmit)
         {
