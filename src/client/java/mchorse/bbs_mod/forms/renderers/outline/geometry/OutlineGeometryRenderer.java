@@ -211,7 +211,7 @@ public final class OutlineGeometryRenderer
                 /* With the bloom of the pack the positive glow is the boost of the layer: only the darkening is the glow of the mod */
                 if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F))
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint()));
                 }
             }
         }
@@ -220,7 +220,8 @@ public final class OutlineGeometryRenderer
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
-            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius;
+            int glowTint = (Integer) key.get(2);
+            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == glowTint;
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
@@ -594,6 +595,9 @@ public final class OutlineGeometryRenderer
              * white image: the glow of the outline is of the color of the outline */
             if (this.redraw == Redraw.GLOW)
             {
+                float tr = this.tint.r * (style.glowTint() >> 16 & 255) / 255F;
+                float tg = this.tint.g * (style.glowTint() >> 8 & 255) / 255F;
+                float tb = this.tint.b * (style.glowTint() & 255) / 255F;
                 ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
 
                 /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
@@ -610,7 +614,7 @@ public final class OutlineGeometryRenderer
 
                         try
                         {
-                            shell.draw(capture, stack, own[0] * this.tint.r, own[1] * this.tint.g, own[2] * this.tint.b, own[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
+                            shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
                         }
                         finally
                         {
@@ -630,14 +634,14 @@ public final class OutlineGeometryRenderer
                     {
                         for (int side = 0; side < sides.length; side += 4)
                         {
-                            sides[side] *= this.tint.r;
-                            sides[side + 1] *= this.tint.g;
-                            sides[side + 2] *= this.tint.b;
+                            sides[side] *= tr;
+                            sides[side + 1] *= tg;
+                            sides[side + 2] *= tb;
                         }
                     }
 
                     RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-                    shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * this.tint.r, (sides != null ? 1F : visible[1]) * this.tint.g, (sides != null ? 1F : visible[2]) * this.tint.b, sides != null ? opacity : visible[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, sides);
+                    shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * tr, (sides != null ? 1F : visible[1]) * tg, (sides != null ? 1F : visible[2]) * tb, sides != null ? opacity : visible[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, sides);
                 }
 
                 return;
@@ -740,7 +744,13 @@ public final class OutlineGeometryRenderer
 
             try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
             {
-                shell.draw(this.program, stack, color[0], color[1], color[2], color[3], light, OverlayTexture.DEFAULT_UV, faces);
+                /* With the bloom of the pack the glow is the color of what is drawn: the tint of the glow tints the outline too */
+                float scale = boosted && this.vertices == null && faces == null ? 1F : 0F;
+                float tr = scale == 0F ? 1F : (style.glowTint() >> 16 & 255) / 255F;
+                float tg = scale == 0F ? 1F : (style.glowTint() >> 8 & 255) / 255F;
+                float tb = scale == 0F ? 1F : (style.glowTint() & 255) / 255F;
+
+                shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.DEFAULT_UV, faces);
             }
         }
     }

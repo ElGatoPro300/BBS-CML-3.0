@@ -407,6 +407,13 @@ public class OutlineGeometryCheck
 
         check(timed.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 40F && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 40F).tick() == 0F, "the style of a modifier takes the tick it is asked for, only in the Rainbow mode");
 
+        /* The glow of a color modifier added to the outline: the intensities sum and the tint is their weighted average */
+        OutlineGeometryStyle once = OutlineGeometryStyle.DEFAULT.withExtraGlow(1F, 6F, 0xFF0000);
+        OutlineGeometryStyle twice = once.withExtraGlow(3F, 10F, 0x0000FF);
+
+        check(near(once.glow(), 1F) && near(once.glowRadius(), 6F) && once.glowTint() == 0xFF0000 && near(twice.glow(), 4F) && near(twice.glowRadius(), 10F) && ((twice.glowTint() >> 16) & 255) == 64 && (twice.glowTint() & 255) == 191, "a glow added to the outline sums the intensity, takes the larger radius and averages the tint by intensity");
+        check(OutlineGeometryStyle.DEFAULT.glowTint() == 0xFFFFFF && twice.withOpacity(0.5F).glowTint() == twice.glowTint(), "the tint of a plain outline is white, and fading keeps it");
+
         if (failures > 0)
         {
             System.exit(1);

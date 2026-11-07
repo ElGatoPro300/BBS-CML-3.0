@@ -30,6 +30,8 @@ import mchorse.bbs_mod.resources.Link;
  * @param luminous     whether the outline is luminous (not lit, as an emissive paint) or lit like the model
  * @param glow         the intensity of the halo around the outline; 0 is off
  * @param glowRadius   how far the halo spreads
+ * @param glowTint     the color the glow of the layer is tinted with (packed RGB; white for the glow of the outline alone), which a glow of a color
+ *                     modifier on the form sets; the alpha is not used
  * @param gradient     the colors and the transform of the Gradient mode; the default one in the other modes, so two styles that look the
  *                     same are equal
  */
@@ -53,6 +55,7 @@ public record OutlineGeometryStyle(
     boolean luminous,
     float glow,
     float glowRadius,
+    int glowTint,
     OutlineGradient gradient
 )
 {
@@ -77,7 +80,7 @@ public record OutlineGeometryStyle(
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, OutlineGradient.DEFAULT
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, 0xFFFFFF, OutlineGradient.DEFAULT
     );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -270,6 +273,7 @@ public record OutlineGeometryStyle(
             luminous,
             finite(glow, DEFAULT_GLOW, MIN_GLOW, MAX_GLOW),
             finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS),
+            0xFFFFFF,
             mode == OutlineGeometryColorMode.GRADIENT && gradient != null ? gradient : OutlineGradient.DEFAULT
         );
     }
@@ -286,7 +290,34 @@ public record OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
             this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
             this.textureMode, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius, this.gradient.withOpacity(opacity)
+            this.glow, this.glowRadius, this.glowTint, this.gradient.withOpacity(opacity)
+        );
+    }
+
+    /** The same with a glow of its own added to: the intensity is summed and the radius is the larger one (the radius of a layer with no glow is the new one). */
+    public OutlineGeometryStyle withExtraGlow(float intensity, float radius, int tint)
+    {
+        OutlineGeometryStyle summed = of(
+            this.color, this.width, this.mode, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner,
+            this.alphaMask, this.tick, this.deterministic, this.textureMode, this.textureMix, this.texture, this.luminous,
+            this.glow + intensity, this.glow <= 0F ? radius : Math.max(this.glowRadius, radius), this.gradient
+        );
+        float before = Math.max(0F, this.glow);
+        float total = before + intensity;
+        int mixed = 0;
+
+        /* The tint is the average of the two, each weighted by its intensity */
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            float channel = total <= 0F ? 255F : (before * (this.glowTint >> shift & 255) + intensity * (tint >> shift & 255)) / total;
+
+            mixed |= Math.round(Math.max(0F, Math.min(255F, channel))) << shift;
+        }
+
+        return new OutlineGeometryStyle(
+            summed.color, summed.width, summed.mode, summed.faces, summed.rainbowSpeed, summed.rainbowScale, summed.rainbowGradient, summed.rainbowPhase, summed.minBlock,
+            summed.omitInner, summed.alphaMask, summed.tick, summed.deterministic, summed.textureMode, summed.textureMix, summed.texture, summed.luminous,
+            summed.glow, summed.glowRadius, mixed, summed.gradient
         );
     }
 

@@ -242,7 +242,23 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable shells, Link shellTexture)
+    /** The average color of the glows (each weighted by its intensity, summed in {@code weighted}), packed RGB. */
+    private static int packTint(float[] weighted, float intensity)
+    {
+        int r = Math.round(Math.max(0F, Math.min(1F, weighted[0] / intensity)) * 255F);
+        int g = Math.round(Math.max(0F, Math.min(1F, weighted[1] / intensity)) * 255F);
+        int b = Math.round(Math.max(0F, Math.min(1F, weighted[2] / intensity)) * 255F);
+
+        return r << 16 | g << 8 | b;
+    }
+
+    /** Whether a step is a glow that lights the whole form (no mask, no limbs) with a positive intensity: the outline makes it with its own glow. */
+    private static boolean isWholeGlow(ColorPassPlan.Step step)
+    {
+        return step.kind() == ColorPassPlan.Kind.GLOW && step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty();
+    }
+
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture)
     {
         return (geometry) -> () ->
         {
@@ -271,7 +287,27 @@ public final class ModelFormDrawPipeline
              * (the outline of a soft form is drawn at once, not sorted). */
             /* The outline that is drawn before the body also takes these redraws before the body (see below): after it, the body cannot paint over
              * the faces of the outline that sit in front of another part (under the head), and the glow showed them */
-            boolean shellFirst = shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
+            boolean shellFirst = outlineTable != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
+
+            /* A glow of a color modifier that reaches the whole form is made by the outline with its own glow (the same halo, the same bloom of
+             * a shader pack, the same hidden faces) and not by a redraw: the intensity and the radius are added to the glow of every layer */
+            float glowIntensity = 0F;
+            float glowRadius = 0F;
+            float[] glowColor = new float[3];
+
+            for (ColorPassPlan.Step step : shellFirst ? colorPlan.passes(ColorPassPlan.Kind.GLOW) : List.<ColorPassPlan.Step>of())
+            {
+                if (isWholeGlow(step))
+                {
+                    glowIntensity += step.d();
+                    glowRadius = Math.max(glowRadius, step.e());
+                    glowColor[0] += step.a() * step.d();
+                    glowColor[1] += step.b() * step.d();
+                    glowColor[2] += step.c() * step.d();
+                }
+            }
+
+            OutlineGeometryTable shells = glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
             ModelSurfaceColorPass.Draw added = shells == null || SoftReplay.isReplaying() ? draw : shellFirst ? (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run()
                 : (selected, tint, illumination) ->
@@ -350,7 +386,9 @@ public final class ModelFormDrawPipeline
                 /* The glows and luminous paints of the color modifiers on the outline, before the body */
                 if (shellFirst)
                 {
-                    ModelSurfaceColorPass.renderAddedPasses(deferred ? plan.withoutLuminous() : plan, colorBounds, newStack, program, color, shellOnly);
+                    ColorPassPlan rest = deferred ? plan.withoutLuminous() : plan;
+
+                    ModelSurfaceColorPass.renderAddedPasses(new ColorPassPlan(rest.steps().stream().filter((step) -> !isWholeGlow(step)).toList()), colorBounds, newStack, program, color, shellOnly);
                 }
 
                 ModelSurfaceColorPass.render(deferred ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, first, added);

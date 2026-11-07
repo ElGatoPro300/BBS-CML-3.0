@@ -57,6 +57,22 @@ public final class OutlineGeometryTable
         return false;
     }
 
+    /**
+     * @return a table with the same layers, each with a glow added to its own (see {@link OutlineGeometryStyle#withExtraGlow}): the glow of a
+     *         color modifier on the form, which the outline then makes with its own glow
+     */
+    public OutlineGeometryTable withExtraGlow(float intensity, float radius, int tint)
+    {
+        OutlineGeometryTable table = new OutlineGeometryTable();
+
+        for (Contribution contribution : this.contributions)
+        {
+            table.contributions.add(new Contribution(contribution.style.withExtraGlow(intensity, radius, tint), contribution.limbs, contribution.form));
+        }
+
+        return table;
+    }
+
     public boolean isEmpty()
     {
         return this.contributions.isEmpty();
