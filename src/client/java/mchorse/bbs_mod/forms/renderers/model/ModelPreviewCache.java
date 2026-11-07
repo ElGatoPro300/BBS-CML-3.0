@@ -93,7 +93,7 @@ public final class ModelPreviewCache
                 GlStateManager._disableScissorTest();
                 GL11.glClearColor(0F, 0F, 0F, 0F);
                 GlStateManager._depthMask(true);
-                GlStateManager._colorMask(true, true, true, true);
+                GL11.glColorMask(true, true, true, true);
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping just this card into its target. */
                 GlStateManager._viewport(-context.globalX(x1), -(context.menu.height - context.globalY(y2)), context.menu.width, context.menu.height);

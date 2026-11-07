@@ -34,7 +34,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final MaterialDrawSettings materials;
     private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, GlProgram program, boolean surfacePass)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, GlProgram program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;

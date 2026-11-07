@@ -445,6 +445,11 @@ public class ModelInstance implements IModelInstance
 
     public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
+        this.render(stack, programSupplier, color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
+    }
+
+    public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    {
         GlProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
         if (program == null || program == GlProgram.INVALID_PROGRAM)

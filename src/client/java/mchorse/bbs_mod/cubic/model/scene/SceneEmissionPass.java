@@ -8,16 +8,15 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
 /** Vanilla previews keep authored emission even when no shader pack interprets the LabPBR maps. */
 final class SceneEmissionPass
 {
-    static void draw(BOBJModelVAO vao, Link diffuse, MatrixStack stack, Color color, int light, int overlay)
+    static void draw(BOBJModelVAO vao, Link diffuse, PoseStack stack, Color color, int light, int overlay)
     {
         try (RenderPassState state = new RenderPassState())
         {

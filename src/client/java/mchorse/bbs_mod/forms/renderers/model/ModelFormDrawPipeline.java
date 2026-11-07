@@ -178,14 +178,21 @@ public final class ModelFormDrawPipeline
 
             if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
             {
-                this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.NO_OVERLAY, light, transition, ui);
+                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.NO_OVERLAY);
+            }
+            else
+            {
+                for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                {
+                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.NO_OVERLAY, light, transition, ui);
+                }
             }
 
             this.headSlot.render(target, model, stack, color, ui, OverlayTexture.NO_OVERLAY, light);
         }
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
             (selected, tint, illumination) ->
@@ -198,7 +205,7 @@ public final class ModelFormDrawPipeline
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
-    private Runnable stampDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private Runnable stampDraw(ModelInstance model, PoseStack newStack, Supplier<GlProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }

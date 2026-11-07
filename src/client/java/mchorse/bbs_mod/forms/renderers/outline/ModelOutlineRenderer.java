@@ -126,7 +126,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         this.captureModel(model, stack, color, light, overlay, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
-    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    public void captureModel(ModelInstance model, PoseStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         this.capture(() ->
         {
@@ -138,7 +138,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 GlStateManager._disableCull();
             }
-            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
+            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
         });
     }
 

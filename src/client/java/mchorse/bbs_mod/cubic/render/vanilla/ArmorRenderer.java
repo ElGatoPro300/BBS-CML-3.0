@@ -207,7 +207,7 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private TextureAtlasSprite getTrimSprite(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    public TextureAtlasSprite getTrimSprite(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
         EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 

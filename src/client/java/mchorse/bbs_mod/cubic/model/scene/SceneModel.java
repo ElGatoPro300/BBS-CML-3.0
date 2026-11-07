@@ -198,7 +198,7 @@ public final class SceneModel extends BOBJModel
         this.render(stack, () -> shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
+    public void render(PoseStack stack, Supplier<GlProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
@@ -235,7 +235,7 @@ public final class SceneModel extends BOBJModel
 
                 Link nodeTexture = overrides.get(this.rig.bone(mesh.source().node()).name);
                 if (nodeTexture != null) BBSModClient.getTextures().bindTexture(nodeTexture);
-                ShaderProgram program = shader.get();
+                GlProgram program = shader.get();
                 try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
                 {
                     vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);

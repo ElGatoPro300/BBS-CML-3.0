@@ -15,7 +15,7 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
 import org.lwjgl.opengl.GL11;
@@ -145,7 +145,7 @@ public final class PersistentModelPreviewCache
         entry.status = Status.PENDING;
         Entry target = entry;
         long expectedGeneration = this.generation;
-        CompletableFuture.supplyAsync(() -> this.write(key, width, height, copy), Util.getIoWorkerExecutor()).thenAccept(written ->
+        CompletableFuture.supplyAsync(() -> this.write(key, width, height, copy), Util.ioPool()).thenAccept(written ->
         {
             if (written)
             {
@@ -153,7 +153,7 @@ public final class PersistentModelPreviewCache
             }
             else
             {
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     if (expectedGeneration == this.generation && this.entries.get(key) == target) target.status = Status.FAILED;
                 });
@@ -236,7 +236,7 @@ public final class PersistentModelPreviewCache
 
     private void load(String key, Entry entry, long expectedGeneration)
     {
-        CompletableFuture.supplyAsync(() -> this.read(key), Util.getIoWorkerExecutor()).thenAccept(image -> MinecraftClient.getInstance().execute(() ->
+        CompletableFuture.supplyAsync(() -> this.read(key), Util.ioPool()).thenAccept(image -> Minecraft.getInstance().execute(() ->
         {
             if (expectedGeneration != this.generation || this.entries.get(key) != entry) return;
             if (image == null)

@@ -4,9 +4,10 @@ import mchorse.bbs_mod.bobj.ArmorHinge;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL15;
 
@@ -29,14 +30,14 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
-    public void renderTrim(Sprite sprite, MatrixStack stack, Supplier<ShaderProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
+    public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
         float[] originalUvs = this.data.texData;
         float[] trimUvs = originalUvs.clone();
         for (int index = 0; index < trimUvs.length; index += 2)
         {
-            trimUvs[index] = sprite.getFrameU(trimUvs[index]);
-            trimUvs[index + 1] = sprite.getFrameV(trimUvs[index + 1]);
+            trimUvs[index] = sprite.getU(trimUvs[index]);
+            trimUvs[index + 1] = sprite.getV(trimUvs[index + 1]);
         }
 
         int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
@@ -46,7 +47,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, trimUvs, GL15.GL_DYNAMIC_DRAW);
             for (float scale : ArmorTrimShells.scales())
             {
-                stack.push();
+                stack.pushPose();
                 try
                 {
                     stack.scale(scale, scale, scale);
@@ -54,7 +55,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
                 }
                 finally
                 {
-                    stack.pop();
+                    stack.popPose();
                 }
             }
         }
