@@ -522,7 +522,8 @@ public final class OutlineGeometryRenderer
         /** The faces that the style asks to leave out, with the texture the form is drawn with for its transparency. */
         private OutlineShellFilters filtersOf(OutlineGeometryStyle style)
         {
-            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack);
+            /* Every side of the outline has the UV of its own face: its texture, and its transparency */
+            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack, true);
         }
 
         /** The image the outline of a style reads: the one it names, or else the texture of the form; {@code null} when there is none. */
@@ -546,7 +547,17 @@ public final class OutlineGeometryRenderer
             }
             else if (this.pack)
             {
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                /* White, or the silhouette of the image (white with its alpha) so the color is not drawn where the image is transparent */
+                int silhouette = style.alphaMask() ? OutlineSilhouette.of(image) : 0;
+
+                if (silhouette != 0)
+                {
+                    RenderSystem.setShaderTexture(0, silhouette);
+                }
+                else
+                {
+                    RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                }
             }
         }
 
@@ -566,6 +577,7 @@ public final class OutlineGeometryRenderer
                 {
                     this.drawBlended(stack, shell, meshed, style, inflate, opacity);
                 }
+
                 else
                 {
                     this.paintLayer(stack, shell, meshed, style, inflate, opacity);
@@ -691,6 +703,8 @@ public final class OutlineGeometryRenderer
             Vector4f row = OutlineGradientPaint.row(spread, grown(ModelColorBounds.of(this.instance.model), inflate), groupToModel);
             boolean imageOnly = image && style.textureMode() == OutlineTextureMode.TEXTURE;
 
+            /* The gradient as the texture takes the place of the image: the transparent texels are left out by the geometry of the shell, which is
+             * not made over them (see OutlineShellClip), so the texture does not need to discard them */
             boolean byTexture = !(image && style.textureMode() != OutlineTextureMode.REPLACE);
 
             return new OutlineGradientPaint.Vertices(spread, row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly, byTexture);

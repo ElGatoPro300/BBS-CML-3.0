@@ -19,10 +19,9 @@ import java.util.List;
  *   <li><b>Omit inner faces:</b> a shell face whose center lies inside another cube of the same group is a joint between
  *   cubes and is left out. Joints between cubes of different groups are not found (the groups move apart when animated). A cube
  *   with nothing opaque on any face hides nothing, so it never buries another one.</li>
- *   <li><b>Transparency:</b> the visible side of a shell face is the one that looks at the cube from the other side, so it is
- *   hidden behind the opposite face of the cube. When the part of the texture of that opposite face has nothing opaque, the
- *   shell face would show through a hole of the model and is left out. Only a face that is entirely transparent is found: a
- *   face that is partly transparent keeps its whole shell face.</li>
+ *   <li><b>Transparency:</b> a shell face has the UV of its own face of the cube. When the part of the texture of that face has nothing
+ *   opaque, the shell face would show through a hole of the model and is left out. Only a face that is entirely transparent is found: a
+ *   face that is partly transparent keeps its whole shell face, and the texels are discarded by the program.</li>
  * </ul>
  */
 public final class OutlineFaceSelection
@@ -110,7 +109,7 @@ public final class OutlineFaceSelection
                 {
                     keep[i][face] = false;
                 }
-                else if (useMask && !hasOpaque(cube, OPPOSITE[face], alpha, textureWidth, textureHeight))
+                else if (useMask && !hasOpaque(cube, face, alpha, textureWidth, textureHeight))
                 {
                     keep[i][face] = false;
                 }

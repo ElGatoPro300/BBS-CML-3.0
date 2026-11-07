@@ -13,15 +13,22 @@ import mchorse.bbs_mod.resources.Link;
  *                  is off (a style without the option, or a form without a texture)
  * @param plainUv   whether the UV of the shell are the plain ones, as a vanilla program (a shader pack) reads them; off, the side
  *                  of the cube is carried in the UV too (twice the side added to the u), which only the own program decodes
+ * @param ownUv     whether every face of the shell has the UV of its own face of the cube (the texture shows as the cube shows it on that side)
+ *                  instead of the ones of the opposite face (what the body shows behind it, which only the transparency needs)
  */
-public record OutlineShellFilters(float minBlock, boolean omitInner, Link texture, boolean plainUv)
+public record OutlineShellFilters(float minBlock, boolean omitInner, Link texture, boolean plainUv, boolean ownUv)
 {
     /** No filter: every face of every cube. */
-    public static final OutlineShellFilters NONE = new OutlineShellFilters(0F, false, null, false);
+    public static final OutlineShellFilters NONE = new OutlineShellFilters(0F, false, null, false, false);
 
     /** The filters for the own program, which decodes the side from the UV. */
     public OutlineShellFilters(float minBlock, boolean omitInner, Link texture)
     {
-        this(minBlock, omitInner, texture, false);
+        this(minBlock, omitInner, texture, false, false);
+    }
+
+    public OutlineShellFilters(float minBlock, boolean omitInner, Link texture, boolean plainUv)
+    {
+        this(minBlock, omitInner, texture, plainUv, false);
     }
 }

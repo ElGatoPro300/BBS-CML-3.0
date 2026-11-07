@@ -149,45 +149,37 @@ public final class OutlineShellBuilder
                 }
 
                 boolean[][] keep = OutlineFaceSelection.select(group.cubes, inflate, filters.minBlock(), filters.omitInner(), alpha, model.textureWidth, model.textureHeight);
-                int faces = 0;
+                float[][][][] rects = new float[group.cubes.size()][NORMALS.length][][];
+                int count = 0;
 
-                for (boolean[] cube : keep)
+                /* A face with some transparent texels is made only over the opaque ones (the face of the body is not drawn there), so a program that
+                 * cannot discard by the texture still leaves them out */
+                for (int i = 0; i < group.cubes.size(); i++)
                 {
-                    for (boolean face : cube)
+                    for (int face = 0; face < NORMALS.length; face++)
                     {
-                        faces += face ? 1 : 0;
+                        if (keep[i][face])
+                        {
+                            rects[i][face] = filters.ownUv() && alpha != null ? OutlineShellClip.rects(quadOf(group.cubes.get(i), face), alpha) : null;
+                            count += (rects[i][face] == null ? 1 : rects[i][face].length) * VERTICES_PER_FACE;
+                        }
                     }
                 }
 
-                if (faces == 0)
+                if (count == 0)
                 {
                     continue;
                 }
 
-                int count = faces * VERTICES_PER_FACE;
                 float[] vertices = new float[count * 3];
                 float[] normals = new float[count * 3];
                 float[] texCoords = new float[count * 2];
+                byte[] sides = new byte[count];
                 int at = 0;
 
                 for (int i = 0; i < group.cubes.size(); i++)
                 {
-                    at = emit(group.cubes.get(i), inflate, keep[i], filters.plainUv(), vertices, normals, texCoords, at);
-                }
-
-                /* The side of every vertex, in the order they were made: the cubes in order, and the faces that are kept in the order of the sides */
-                byte[] sides = new byte[count];
-                int side = 0;
-
-                for (boolean[] cube : keep)
-                {
-                    for (int face = 0; face < cube.length; face++)
-                    {
-                        for (int vertex = 0; cube[face] && vertex < VERTICES_PER_FACE; vertex++)
-                        {
-                            sides[side++] = (byte) face;
-                        }
-                    }
+                    at = emit(group.cubes.get(i), inflate, keep[i], rects[i], filters.plainUv(), filters.ownUv(), vertices, normals, texCoords, sides, at);
                 }
 
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
@@ -203,6 +195,15 @@ public final class OutlineShellBuilder
         }
 
         return shells;
+    }
+
+    /** The value of a channel of the four corners of a face (around it) at {@code s}, {@code t} between them. */
+    private static float bilerp(float[][] corners, int channel, float s, float t)
+    {
+        float bottom = corners[0][channel] + (corners[1][channel] - corners[0][channel]) * s;
+        float top = corners[3][channel] + (corners[2][channel] - corners[3][channel]) * s;
+
+        return bottom + (top - bottom) * t;
     }
 
     /** The alpha of the pixels of a texture. */
@@ -251,9 +252,18 @@ public final class OutlineShellBuilder
     /**
      * Writes the vertices of the faces of the shell of one cube that are kept; returns the next free vertex. The UV of a face are the
      * ones of the opposite face of the cube, corner by corner, because the side of the shell that is seen looks at the cube from the
-     * other side; with {@code plainUv} off, twice the side is added to the u (the own program decodes it).
+     * other side (or, with {@code ownUv}, of its own face of the cube); with {@code plainUv} off, twice the side is added to the u (the own program decodes it).
      */
-    private static int emit(ModelCube cube, float inflate, boolean[] keep, boolean plainUv, float[] vertices, float[] normals, float[] texCoords, int at)
+    private static int emit(ModelCube cube, float inflate, boolean[] keep, boolean plainUv, boolean ownUv, float[] vertices, float[] normals, float[] texCoords, int at)
+    {
+        return emit(cube, inflate, keep, new float[NORMALS.length][][], plainUv, ownUv, vertices, normals, texCoords, new byte[vertices.length / 3], at);
+    }
+
+    /**
+     * The same with the part of each face that is made (see {@link OutlineShellClip}: {@code null} is the whole face) and the side of every vertex
+     * written to {@code sides}.
+     */
+    private static int emit(ModelCube cube, float inflate, boolean[] keep, float[][][] rects, boolean plainUv, boolean ownUv, float[] vertices, float[] normals, float[] texCoords, byte[] sides, int at)
     {
         float grow = cube.inflate + inflate;
         float[][] bounds = {
@@ -276,39 +286,60 @@ public final class OutlineShellBuilder
             normal.set(-NORMALS[face][0], -NORMALS[face][1], -NORMALS[face][2]);
             matrix.transformDirection(normal);
 
-            ModelQuad behind = quadOf(cube, OPPOSITE[face]);
-            ModelQuad own = behind == null ? quadOf(cube, face) : null;
+            ModelQuad ownQuad = quadOf(cube, face);
+            /* The face behind gives the UV unless the shell shows its own texture (and has one); the other one is the fallback */
+            ModelQuad behind = ownUv && ownQuad != null ? null : quadOf(cube, OPPOSITE[face]);
+            ModelQuad own = behind == null ? ownQuad : null;
 
-            for (int corner : TRIANGLES)
+            /* The four corners of the face: their position and their UV, which the parts of the face are interpolated from */
+            float[][] corners = new float[4][5];
+
+            for (int corner = 0; corner < 4; corner++)
             {
                 int[] pick = CORNERS[face][corner];
-                float u = 0F;
-                float v = 0F;
 
                 if (behind != null && behind.vertices.size() == 4)
                 {
-                    u = behind.vertices.get(MATCH[face][corner]).uv.x;
-                    v = behind.vertices.get(MATCH[face][corner]).uv.y;
+                    corners[corner][3] = behind.vertices.get(MATCH[face][corner]).uv.x;
+                    corners[corner][4] = behind.vertices.get(MATCH[face][corner]).uv.y;
                 }
                 else if (own != null && own.vertices.size() == 4)
                 {
-                    u = own.vertices.get(corner).uv.x;
-                    v = own.vertices.get(corner).uv.y;
+                    corners[corner][3] = own.vertices.get(corner).uv.x;
+                    corners[corner][4] = own.vertices.get(corner).uv.y;
                 }
 
                 position.set(bounds[pick[0]][0], bounds[pick[1]][1], bounds[pick[2]][2]);
                 matrix.transformPosition(position);
+                corners[corner][0] = position.x;
+                corners[corner][1] = position.y;
+                corners[corner][2] = position.z;
+            }
 
-                vertices[at * 3] = position.x;
-                vertices[at * 3 + 1] = position.y;
-                vertices[at * 3 + 2] = position.z;
-                normals[at * 3] = normal.x;
-                normals[at * 3 + 1] = normal.y;
-                normals[at * 3 + 2] = normal.z;
-                /* The side of the cube this face belongs to rides in the u for the colors by side */
-                texCoords[at * 2] = plainUv ? u : u + 2F * face;
-                texCoords[at * 2 + 1] = v;
-                at += 1;
+            float[][] parts = rects[face] == null ? new float[][] {{0F, 1F, 0F, 1F}} : rects[face];
+
+            for (float[] part : parts)
+            {
+                for (int corner : TRIANGLES)
+                {
+                    /* The corners of a face go around it: (0, 0), (1, 0), (1, 1), (0, 1) in the two directions of the part */
+                    float s = corner == 1 || corner == 2 ? part[1] : part[0];
+                    float t = corner >= 2 ? part[3] : part[2];
+
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        vertices[at * 3 + axis] = bilerp(corners, axis, s, t);
+                        normals[at * 3 + axis] = axis == 0 ? normal.x : axis == 1 ? normal.y : normal.z;
+                    }
+
+                    float u = bilerp(corners, 3, s, t);
+
+                    /* The side of the cube this face belongs to rides in the u for the colors by side */
+                    texCoords[at * 2] = plainUv ? u : u + 2F * face;
+                    texCoords[at * 2 + 1] = bilerp(corners, 4, s, t);
+                    sides[at] = (byte) face;
+                    at += 1;
+                }
             }
         }
 

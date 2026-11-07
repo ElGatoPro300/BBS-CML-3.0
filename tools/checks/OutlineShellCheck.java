@@ -56,7 +56,7 @@ public class OutlineShellCheck
         float[] vertices = new float[108];
         float[] normals = new float[108];
         float[] texCoords = new float[72];
-        Object next = emit.invoke(null, cube, inflate, new boolean[] {true, true, true, true, true, true}, plainUv, vertices, normals, texCoords, 0);
+        Object next = emit.invoke(null, cube, inflate, new boolean[] {true, true, true, true, true, true}, plainUv, false, vertices, normals, texCoords, 0);
 
         check(((Integer) next) == 36, "a cube makes 36 vertices (6 faces, 2 triangles each)");
 
@@ -292,7 +292,7 @@ public class OutlineShellCheck
         check(kept(OutlineFaceSelection.select(List.of(left, right), 0.5F, 0F, false, null, 0, 0)[0]) == 6, "with the option off every face is kept");
         check(kept(OutlineFaceSelection.select(List.of(left), 0.5F, 0F, true, null, 0, 0)[0]) == 6, "a lone cube keeps every face");
 
-        /* Transparency: a face of the shell is looked at from the other side, so it follows the opposite face of the cube */
+        /* Transparency: a face of the shell follows its own face of the cube */
         ModelCube textured = cube(0F, 0F, 0F, 4F, 4F, 4F);
 
         textured.setupBoxUV(new Vector2f(0F, 0F), false);
@@ -306,7 +306,7 @@ public class OutlineShellCheck
 
             boolean[] faces = OutlineFaceSelection.select(List.of(textured), 0.5F, 0F, false, pixels, 16, 16)[0];
 
-            check(kept(faces) == 1 && faces[2], "scale " + scale + ": only the back face of the shell is kept, the one that is behind the opaque front face");
+            check(kept(faces) == 1 && faces[0], "scale " + scale + ": only the front face of the shell is kept, the one whose own face is opaque");
         }
 
         /* A player-like limb: the base cube, and a second layer around it that is empty in the texture */
@@ -336,7 +336,7 @@ public class OutlineShellCheck
 
     public static void main(String[] args) throws Exception
     {
-        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, float[].class, float[].class, float[].class, int.class);
+        Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, boolean.class, float[].class, float[].class, float[].class, int.class);
 
         emit.setAccessible(true);
 
