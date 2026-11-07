@@ -59,6 +59,7 @@ public class PackEmissionCheck
         String other = ColorMaskShaderTransformer.transform(VERTEX, fragment("float glow = 0.0; DoLighting(color, vec3(0.0), 0.0, glow);")).fragment();
 
         check(!other.contains("bbsEmission"), "a lighting call whose last argument is not the emission is not touched");
+        check(patched.contains("uniform sampler2D bbsBodyMask") && patched.contains("uniform int bbsUseMask") && patched.contains("discard") && patched.indexOf("bbsUseMask != 0") > patched.indexOf("void main"), "the program reads the silhouette of the body: the uniforms are declared and the first thing main does is leave out the fragments it covers");
         check(PackEmissionAdapter.ALL.size() >= 1 && "Complementary".equals(PackEmissionAdapter.ALL.get(0).name()), "the list of adapters starts with Complementary");
 
         if (failures > 0)

@@ -25,6 +25,7 @@ import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
@@ -516,9 +517,12 @@ public final class ModelFormDrawPipeline
         /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
         boolean translucent = opacity < 1F;
-        Predicate<OutlineGeometryStyle> later = translucent ? (style) -> true : OutlineGeometryStyle::luminous;
+        /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
+        boolean inPassMask = translucent && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
+        boolean deferAll = translucent && !inPassMask;
+        Predicate<OutlineGeometryStyle> later = deferAll ? (style) -> true : OutlineGeometryStyle::luminous;
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && (shells.hasLuminous() || translucent) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || translucent))
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
             ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
@@ -558,14 +562,15 @@ public final class ModelFormDrawPipeline
                 }
             }))))
             {
-                now = translucent ? (style) -> false : (style) -> !style.luminous();
+                now = deferAll ? (style) -> false : (style) -> !style.luminous();
             }
         }
 
-        /* With no shader pack the own program draws the outline, and the silhouette of the body hides it where the body (translucent as it is) is */
+        /* The silhouette of the body hides the outline where the body (translucent as it is) is: the own program reads it with no shader pack, and the
+         * patched program of the pack with one */
         int mask = 0;
 
-        if (translucent && !VanillaFormColorPass.usesPack())
+        if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
         {
             mask = OutlineBodyMask.render(() ->
                 model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials));
