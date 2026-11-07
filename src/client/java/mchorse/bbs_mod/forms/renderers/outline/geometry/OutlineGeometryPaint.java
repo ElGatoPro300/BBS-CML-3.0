@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
 import net.minecraft.client.gl.GlUniform;
@@ -115,6 +116,12 @@ final class OutlineGeometryPaint
         return visible ? faces : null;
     }
 
+    /** The clock of the rainbow, in seconds: the frame of the modifier, or the real clock. */
+    static float clock(OutlineGeometryStyle style)
+    {
+        return style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
+    }
+
     /** One channel of the rainbow: the same function as the shader. */
     private static float rainbow(float hue, float shift)
     {
@@ -195,19 +202,20 @@ final class OutlineGeometryPaint
         boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
         boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
         /* A geometry with no space of the form (a mob) has no gradient: it takes the first color */
-        boolean colored = style.mode() == OutlineGeometryColorMode.GRADIENT && groupToModel != null && bounds != null;
+        OutlineGradient spread = groupToModel != null && bounds != null ? style.asGradient(clock(style)) : null;
+        boolean colored = spread != null;
 
-        setInt(program, "Mode", faces ? 1 : rainbow ? 2 : colored ? 3 : 0);
+        setInt(program, "Mode", faces ? 1 : colored ? 3 : rainbow ? 2 : 0);
 
         if (colored)
         {
             /* The colors are the gradient's, with their alphas; the opacity of the form is the alpha of the draw */
-            if (!style.gradient().isVisible() || opacity <= 0F)
+            if (!spread.isVisible() || opacity <= 0F)
             {
                 return null;
             }
 
-            OutlineGradientPaint.upload(program, style.gradient(), bounds, groupToModel.get());
+            OutlineGradientPaint.upload(program, spread, bounds, groupToModel.get());
 
             return new float[] {1F, 1F, 1F, opacity};
         }

@@ -27,6 +27,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -570,18 +571,20 @@ public final class OutlineGeometryRenderer
          */
         private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
         {
-            if (!this.color || meshed || style.mode() != OutlineGeometryColorMode.GRADIENT || !(this.pack || this.tint != null))
+            OutlineGradient spread = style.asGradient(OutlineGeometryPaint.clock(style));
+
+            if (!this.color || meshed || spread == null || !(this.pack || this.tint != null))
             {
                 return null;
             }
 
             Matrix4f groupToModel = new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix());
-            Vector4f row = OutlineGradientPaint.row(style.gradient(), grown(ModelColorBounds.of(this.instance.model), inflate), groupToModel);
+            Vector4f row = OutlineGradientPaint.row(spread, grown(ModelColorBounds.of(this.instance.model), inflate), groupToModel);
             boolean imageOnly = image && style.textureMode() == OutlineTextureMode.TEXTURE;
 
             boolean byTexture = !(image && style.textureMode() != OutlineTextureMode.REPLACE);
 
-            return new OutlineGradientPaint.Vertices(style.gradient(), row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly, byTexture);
+            return new OutlineGradientPaint.Vertices(spread, row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly, byTexture);
         }
 
         /** The box of the form grown by the width of a layer (model pixels), so the coordinate of the gradient covers the whole of the outline. */
@@ -684,7 +687,7 @@ public final class OutlineGeometryRenderer
             }
             else if (this.vertices != null)
             {
-                if (!style.gradient().isVisible() || opacity <= 0F)
+                if (!this.vertices.gradient().isVisible() || opacity <= 0F)
                 {
                     return;
                 }
@@ -694,7 +697,7 @@ public final class OutlineGeometryRenderer
                 /* The coordinate in the UV and the gradient as the image: the color of each pixel, not an interpolation between vertices */
                 if (this.vertices.byTexture())
                 {
-                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(style.gradient()));
+                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(this.vertices.gradient()));
                     color = new float[] {1F, 1F, 1F, opacity};
                 }
             }

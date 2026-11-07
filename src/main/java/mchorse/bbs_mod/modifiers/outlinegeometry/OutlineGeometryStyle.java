@@ -2,6 +2,9 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
 
 import mchorse.bbs_mod.resources.Link;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * How one Outline (Geometry) looks: the width of the shell, the color mode with its colors, and the filters that choose
  * which cubes get a shell. The numbers are clamped to what the renderer accepts, so an out of range or non-finite value
@@ -319,6 +322,49 @@ public record OutlineGeometryStyle(
             summed.omitInner, summed.alphaMask, summed.tick, summed.deterministic, summed.textureMode, summed.textureMix, summed.texture, summed.luminous,
             summed.glow, summed.glowRadius, mixed, summed.gradient
         );
+    }
+
+    /**
+     * The colors of the outline as a gradient over the model, when it has one: the Gradient mode, or the rainbow that changes over the model, which
+     * is a gradient of the six colors of the rainbow that repeats as many times over the height of the form as the scale says and runs with the clock.
+     *
+     * @param seconds the clock of the rainbow, in seconds
+     * @return the gradient, or {@code null} when the colors do not change over the model
+     */
+    public OutlineGradient asGradient(float seconds)
+    {
+        if (this.mode == OutlineGeometryColorMode.GRADIENT)
+        {
+            return this.gradient;
+        }
+
+        if (this.mode != OutlineGeometryColorMode.RAINBOW || !this.rainbowGradient)
+        {
+            return null;
+        }
+
+        List<OutlineGradient.Stop> stops = new ArrayList<>();
+        int alpha = this.color & 0xFF000000;
+
+        for (int i = 0; i < 6; i++)
+        {
+            float hue = i / 6F;
+
+            stops.add(new OutlineGradient.Stop(alpha | rainbow(hue, 0F) << 16 | rainbow(hue, 2F / 3F) << 8 | rainbow(hue, 1F / 3F), hue));
+        }
+
+        float shift = (seconds * this.rainbowSpeed * 0.25F - this.rainbowPhase) / this.rainbowScale;
+
+        return OutlineGradient.of(stops, 0F, shift, 0F, 0F, 0F, 0F, 0F, 0F, 0F, this.rainbowScale);
+    }
+
+    /** One channel of the rainbow, 0 to 255: the same function as the program of the shell. */
+    private static int rainbow(float hue, float shift)
+    {
+        float x = hue + shift;
+        float fraction = x - (float) Math.floor(x);
+
+        return Math.round(Math.max(0F, Math.min(1F, Math.abs(fraction * 6F - 3F) - 1F)) * 255F);
     }
 
     /** The color of the layers that show one color: the main one, or the first of the gradient in that mode. */

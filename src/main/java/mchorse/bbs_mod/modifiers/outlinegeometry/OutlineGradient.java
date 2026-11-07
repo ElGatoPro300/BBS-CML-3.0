@@ -13,8 +13,9 @@ import java.util.List;
  * @param tx    the translation of the gradient, in the height of the form (the three axes)
  * @param rx    the rotation, in degrees (the three axes)
  * @param px    the pivot of the rotation, in blocks (the three axes)
+ * @param cycles how many times the colors repeat over the height of the form (1: once)
  */
-public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz)
+public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz, float cycles)
 {
     /** The most colors a gradient has. */
     public static final int MAX_STOPS = 8;
@@ -30,7 +31,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
     /** A gradient of the first two default colors, not moved. */
     public static final OutlineGradient DEFAULT = of(
         List.of(new Stop(DEFAULT_COLORS[0], DEFAULT_POSITIONS[0]), new Stop(DEFAULT_COLORS[1], DEFAULT_POSITIONS[1])),
-        0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F
+        0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 1F
     );
 
     /** One color of the gradient: packed ARGB at a position (0 to 1 along the coordinate of the gradient). */
@@ -48,6 +49,12 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
      * non-finite number of the transform is 0.
      */
     public static OutlineGradient of(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz)
+    {
+        return of(stops, tx, ty, tz, rx, ry, rz, px, py, pz, 1F);
+    }
+
+    /** The same with how many times the colors repeat over the height of the form (between 0.1 and 10; anything else is 1). */
+    public static OutlineGradient of(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz, float cycles)
     {
         List<Stop> sorted = new ArrayList<>();
 
@@ -70,7 +77,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 
         sorted.sort((a, b) -> Float.compare(a.position(), b.position()));
 
-        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz));
+        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(0.1F, Math.min(10F, cycles)) : 1F);
     }
 
     private static float finite(float value)
@@ -94,7 +101,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
             faded.add(new Stop(OutlineFaceColors.fade(stop.argb(), opacity), stop.position()));
         }
 
-        return new OutlineGradient(faded, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz);
+        return new OutlineGradient(faded, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.cycles);
     }
 
     /** Whether some color of the gradient can be seen. */

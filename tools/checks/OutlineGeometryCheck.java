@@ -414,6 +414,13 @@ public class OutlineGeometryCheck
         check(near(once.glow(), 1F) && near(once.glowRadius(), 6F) && once.glowTint() == 0xFF0000 && near(twice.glow(), 4F) && near(twice.glowRadius(), 10F) && ((twice.glowTint() >> 16) & 255) == 64 && (twice.glowTint() & 255) == 191, "a glow added to the outline sums the intensity, takes the larger radius and averages the tint by intensity");
         check(OutlineGeometryStyle.DEFAULT.glowTint() == 0xFFFFFF && twice.withOpacity(0.5F).glowTint() == twice.glowTint(), "the tint of a plain outline is white, and fading keeps it");
 
+        /* The rainbow over the model is a gradient of its six colors, repeated by the scale and run by the clock */
+        OutlineGeometryStyle spread = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 2F, 3F, true, 0.25F, 0F, true, true, 0F);
+        OutlineGradient rainbowGradient = spread.asGradient(4F);
+
+        check(rainbowGradient != null && rainbowGradient.stops().size() == 6 && rainbowGradient.stops().get(0).argb() == 0xFFFF0000 && near(rainbowGradient.cycles(), 3F) && near(rainbowGradient.ty(), (4F * 2F * 0.25F - 0.25F) / 3F), "the rainbow over the model is a gradient of six colors that repeats by its scale and moves with the clock");
+        check(OutlineGeometryStyle.DEFAULT.asGradient(0F) == null && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true).asGradient(0F) == null, "a plain rainbow has no gradient over the model");
+
         if (failures > 0)
         {
             System.exit(1);
