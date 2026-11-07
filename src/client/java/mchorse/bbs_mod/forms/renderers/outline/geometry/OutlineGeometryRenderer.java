@@ -562,6 +562,10 @@ public final class OutlineGeometryRenderer
                 {
                     this.drawMultiplied(stack, shell, meshed, style, inflate, opacity);
                 }
+                else if (this.blendsTexture(style))
+                {
+                    this.drawBlended(stack, shell, meshed, style, inflate, opacity);
+                }
                 else
                 {
                     this.paintLayer(stack, shell, meshed, style, inflate, opacity);
@@ -582,6 +586,63 @@ public final class OutlineGeometryRenderer
             return this.color && !meshed && (this.pack || this.tint != null) && this.redraw != Redraw.PLAIN && this.redraw != Redraw.GLOW
                 && style.textureMode() == OutlineTextureMode.MULTIPLY && this.imageOf(style) != null
                 && style.asGradient(OutlineGeometryPaint.clock(style)) != null;
+        }
+
+        /**
+         * @return whether the texture of the layer adds to its color, screens it or mixes with it through a program that reads one texture (the
+         *         vanilla one of a shader pack, an effect): the color is drawn, and the texture over it with the blending that does the operation
+         */
+        private boolean blendsTexture(OutlineGeometryStyle style)
+        {
+            OutlineTextureMode mode = style.textureMode();
+
+            return this.color && (this.pack || this.tint != null) && this.redraw != Redraw.PLAIN && this.redraw != Redraw.GLOW
+                && (mode == OutlineTextureMode.ADD || mode == OutlineTextureMode.SCREEN || mode == OutlineTextureMode.MIX) && this.imageOf(style) != null;
+        }
+
+        /**
+         * The color of the layer as it is without the texture, and then the texture drawn over it with the blending of the mode (the same
+         * geometry and depth test): Add sums it, Screen is one minus the product of what is left of each, and Mix goes from the color to the
+         * texture by the mix amount (a constant for the blending).
+         */
+        private void drawBlended(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+        {
+            this.paintLayer(stack, shell, meshed, style.withoutTexture(), inflate, opacity);
+
+            OutlineGlState saved = OutlineGlState.capture();
+            int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+            float[] color = new float[4];
+
+            GL11.glGetFloatv(0x8005, color);
+            RenderSystem.enableBlend();
+
+            if (style.textureMode() == OutlineTextureMode.ADD)
+            {
+                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            else if (style.textureMode() == OutlineTextureMode.SCREEN)
+            {
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            else
+            {
+                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+                RenderSystem.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+
+            this.multiplying = true;
+
+            try
+            {
+                this.paintLayer(stack, shell, meshed, style.textureOnly(), inflate, opacity);
+            }
+            finally
+            {
+                this.multiplying = false;
+                saved.restore();
+                RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+                GL14.glBlendColor(color[0], color[1], color[2], color[3]);
+            }
         }
 
         /**

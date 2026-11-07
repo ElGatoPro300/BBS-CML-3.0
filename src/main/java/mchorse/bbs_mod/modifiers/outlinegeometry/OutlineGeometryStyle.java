@@ -383,6 +383,29 @@ public record OutlineGeometryStyle(
     }
 
     /**
+     * The same style with the texture left out (the color only). The first of the two draws of a texture that adds to the color, screens it
+     * or mixes with it under a shader pack, which the texture then does over what that drew.
+     */
+    public OutlineGeometryStyle withoutTexture()
+    {
+        return new OutlineGeometryStyle(
+            this.color, this.width, this.mode, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
+            this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.REPLACE, this.textureMix, this.texture, this.luminous,
+            this.glow, this.glowRadius, this.glowTint, this.gradient
+        );
+    }
+
+    /** The same style with the texture only: one white color, in the Multiply mode, and no glow and not luminous. The second of those two draws. */
+    public OutlineGeometryStyle textureOnly()
+    {
+        return new OutlineGeometryStyle(
+            0xFFFFFFFF, this.width, OutlineGeometryColorMode.SOLID, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
+            this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.MULTIPLY, this.textureMix, this.texture, false,
+            0F, this.glowRadius, 0xFFFFFF, OutlineGradient.DEFAULT
+        );
+    }
+
+    /**
      * The same style with only the colors: no texture, no glow, not luminous. The second of the two draws of a gradient that multiplies a
      * texture under a shader pack, which multiplies what the first one drew.
      */
