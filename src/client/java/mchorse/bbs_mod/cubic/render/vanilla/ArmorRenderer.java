@@ -229,7 +229,7 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private PalettedTextureManager.Handle getTrimTexture(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    public PalettedTextureManager.Handle getTrimTexture(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
         EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
         Identifier texture = trim.pattern().value().assetId();

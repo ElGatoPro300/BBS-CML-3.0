@@ -12,9 +12,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -24,11 +23,12 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
 
@@ -46,7 +46,7 @@ public final class EmoticonArmor
     private final List<EmoticonArmorVAO> vaos = new ArrayList<>();
     private final boolean bend;
 
-    private void renderTrim(EmoticonArmorVAO vao, TextureAtlasSprite sprite, PoseStack stack, Supplier<GlProgram> shader,
+    private void renderTrim(EmoticonArmorVAO vao, PalettedTextureManager.Handle texture, PoseStack stack, Supplier<GlProgram> shader,
         Color color, float alpha, int light, int overlay, ArmorTrim trim)
     {
         try (RenderPassState state = new RenderPassState())
@@ -54,14 +54,11 @@ public final class EmoticonArmor
             GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
             GlStateManager._depthMask(alpha >= 0.99F);
-            if (Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS).getTextureView().texture() instanceof GlTexture glTexture)
-            {
-                GlStateManager._bindTexture(glTexture.glId());
-            }
+            this.bindTexture(texture.textureLocation());
             IrisArmorHooks.beginTrim(trim);
             try
             {
-                vao.renderTrim(sprite, stack, shader, color.r, color.g, color.b, alpha, light, overlay);
+                vao.renderTrim(texture, stack, shader, color.r, color.g, color.b, alpha, light, overlay);
             }
             finally
             {
@@ -138,7 +135,7 @@ public final class EmoticonArmor
             stack.pushPose();
         try
         {
-            stack.mulPose(Axis.YP.rotationDegrees(180F));
+            stack.mulPose(new Matrix4f().rotationY((float) Math.PI));
             for (int index = 0; index < this.vaos.size(); index++)
             {
                 Piece piece = this.pieces.get(index);
@@ -164,8 +161,8 @@ public final class EmoticonArmor
                     ArmorTrim trim = equipped.get(DataComponents.TRIM);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
                     {
-                        TextureAtlasSprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(assetKey, trim, leggings);
-                        this.renderTrim(vao, sprite, stack, shader, color, alpha, light, overlay, trim);
+                        PalettedTextureManager.Handle texture = ActorEntityRenderer.armorRenderer.getTrimTexture(assetKey, trim, leggings);
+                        this.renderTrim(vao, texture, stack, shader, color, alpha, light, overlay, trim);
                     }
                 }
             }

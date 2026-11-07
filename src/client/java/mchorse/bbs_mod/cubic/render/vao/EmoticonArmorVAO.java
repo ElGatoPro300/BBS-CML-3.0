@@ -4,10 +4,10 @@ import mchorse.bbs_mod.bobj.ArmorHinge;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 
-import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL15;
 
@@ -30,14 +30,14 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
-    public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
+    public void renderTrim(PalettedTextureManager.Handle texture, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
         float[] originalUvs = this.data.texData;
         float[] trimUvs = originalUvs.clone();
         for (int index = 0; index < trimUvs.length; index += 2)
         {
-            trimUvs[index] = sprite.getU(trimUvs[index]);
-            trimUvs[index + 1] = sprite.getV(trimUvs[index + 1]);
+            trimUvs[index] = texture.getU(trimUvs[index]);
+            trimUvs[index + 1] = texture.getV(trimUvs[index + 1]);
         }
 
         int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
