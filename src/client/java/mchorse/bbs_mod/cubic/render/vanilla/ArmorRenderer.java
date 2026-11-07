@@ -206,7 +206,7 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
     }
 
-    private Sprite getTrimSprite(RegistryKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    public Sprite getTrimSprite(RegistryKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
         EquipmentModel.LayerType layer = leggings ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
 
@@ -254,7 +254,7 @@ public class ArmorRenderer
         return slot == EquipmentSlot.LEGS;
     }
 
-    private Identifier getArmorTexture(String materialName, boolean secondLayer, String overlay)
+    public Identifier getArmorTexture(String materialName, boolean secondLayer, String overlay)
     {
         String layer = secondLayer ? "humanoid_leggings" : "humanoid";
         String id = "textures/entity/equipment/" + layer + "/" + materialName + (overlay == null ? "" : "_" + overlay) + ".png";

@@ -528,6 +528,7 @@ public class Animator implements IAnimator
         try (ControllerPosePass.Scope scope = controller == null ? null : controller.scope(target, armature.getModel(), transition))
         {
             this.applyActionPipeline(target, armature, transition, controller);
+            AnimatedHeadLook.apply(target, armature, transition);
         }
     }
 

@@ -68,6 +68,8 @@ public class ModelInstance implements IModelInstance
     public ControllerProfile animationController;
     public Link texture;
     public Map<String, Link> materialTextures = Map.of();
+    public Map<String, Link> materialDefaults = Map.of();
+    public Map<String, String> materialNames = Map.of();
     public Map<String, String> materialOwners = Map.of();
 
     /* Model's additional properties */
@@ -104,6 +106,22 @@ public class ModelInstance implements IModelInstance
         this.texture = texture;
 
         this.poseGroup = id;
+    }
+
+    @Override
+    public HeadLook getHeadLook()
+    {
+        return this.view == null ? IModelInstance.super.getHeadLook() : new HeadLook(this.view.headBone, this.view.constraint, this.view.pitch);
+    }
+
+    public List<String> getMaterialNames()
+    {
+        return this.model instanceof SceneModel scene ? scene.getMaterialNames() : this.materialDefaults.keySet().stream().sorted().toList();
+    }
+
+    public Link getMaterialTexture(String name)
+    {
+        return this.model instanceof SceneModel scene ? scene.getMaterialTexture(name) : this.materialDefaults.get(name);
     }
 
     @Override
@@ -359,6 +377,7 @@ public class ModelInstance implements IModelInstance
      */
     private String getPickingBone(String bone)
     {
+        bone = this.materialOwners.getOrDefault(bone, bone);
         if (!this.appliesBoneFilters())
         {
             return bone;
@@ -437,13 +456,13 @@ public class ModelInstance implements IModelInstance
 
         if (this.model instanceof SceneModel scene)
         {
-            scene.render(stack, program, color, light, overlay, stencilMap, keys, textures);
+            scene.render(stack, program, color, light, overlay, stencilMap, keys, textures, originalMaterials, materials);
         }
         else if (this.model instanceof Model model)
         {
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
-                ? new CubicVAORenderer(program, this, light, overlay, stencilMap, keys)
+                ? new CubicVAORenderer(program.get(), this, light, overlay, stencilMap, keys)
                 : new CubicCubeRenderer(light, overlay, stencilMap, keys);
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
@@ -496,7 +515,7 @@ public class ModelInstance implements IModelInstance
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
-                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
+                vao.render(program.get(), stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
 
                 stack.pop();
             }

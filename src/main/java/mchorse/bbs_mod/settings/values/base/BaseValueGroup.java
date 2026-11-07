@@ -40,44 +40,22 @@ public abstract class BaseValueGroup extends BaseValue
 
     public BaseValue getRecursively(DataPath path)
     {
-        BaseValue value = this.get(path.size() <= 0 ? "" : path.strings.get(0));
-
-        if (value == null && !path.strings.isEmpty())
+        List<String> prefix = this.getPathSegments();
+        int index = 0;
+        if (!prefix.isEmpty() && path.size() >= prefix.size() && path.strings.subList(0, prefix.size()).equals(prefix))
         {
-            value = this.searchRecursively(path);
+            index = prefix.size();
         }
-
-        if (value == null)
+        else if (path.size() > 0 && path.strings.getFirst().equals(this.getId())) index = 1;
+        BaseValue current = this;
+        while (current instanceof BaseValueGroup group && index < path.size())
+        {
+            current = group.get(path.strings.get(index++));
+        }
+        if (current == null || index != path.size())
         {
             throw new IllegalStateException("Property by path " + path + " can't be found!");
         }
-
-        return value;
-    }
-
-    private BaseValue searchRecursively(DataPath splits)
-    {
-        int i = 0;
-        BaseValue current = this;
-
-        while (current != null && i < splits.size() - 1)
-        {
-            if (current instanceof BaseValueGroup)
-            {
-                i += 1;
-                current = ((BaseValueGroup) current).get(splits.strings.get(i));
-            }
-            else
-            {
-                current = null;
-            }
-        }
-
-        if (current == null)
-        {
-            return null;
-        }
-
         return current;
     }
 

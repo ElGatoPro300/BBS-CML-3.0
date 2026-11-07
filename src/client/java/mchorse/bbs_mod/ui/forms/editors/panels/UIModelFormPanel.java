@@ -9,6 +9,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelMaterials;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelOutlineOptions;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -45,6 +46,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
     public UISection shapeKeysSection;
     public UIShapeKeys shapeKeys;
+    private final UIModelMaterials materials = new UIModelMaterials();
 
     public UIModelFormPanel(UIForm editor)
     {
@@ -120,6 +122,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
         this.options.add(
             this.modelSection,
+            new UISection(UIKeys.MODEL_MATERIALS, this.materials).marginTop(4),
             this.poseSection.marginTop(4),
             this.colorSection.marginTop(4),
             this.outlineSection.marginTop(4)
@@ -142,6 +145,8 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.colorSection.addFields(this.colorEffects);
 
         ModelInstance model = ModelFormRenderer.getModel(this.form);
+
+        this.materials.setForm(form, model);
 
         this.poseEditor.setValuePose(form.pose);
         this.poseEditor.setPose(form.pose.get(), model == null ? this.form.model.get() : model.poseGroup);

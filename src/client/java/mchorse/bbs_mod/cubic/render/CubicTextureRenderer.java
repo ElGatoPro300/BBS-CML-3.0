@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -19,6 +20,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** One material per group on both CPU and VAO paths; transforms and draw order stay shared. */
 public final class CubicTextureRenderer extends CubicCubeRenderer

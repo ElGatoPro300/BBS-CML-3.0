@@ -18,6 +18,7 @@ public class OBJMaterial
     public boolean useTexture;
     public boolean linear = false;
     public Link texture;
+    public String texturePath = "";
 
     public OBJMaterial(String name)
     {
