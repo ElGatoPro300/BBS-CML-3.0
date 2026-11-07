@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.RenderClock;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -168,15 +169,31 @@ final class OutlineGeometryPaint
      * @param opacity       the opacity of the form, which the alpha of the style is multiplied by
      * @param groupToModel  the matrix that takes a position of the geometry to the space of the form, read only with the
      *                      gradient of the rainbow; {@code null} when the geometry has no such space (a mob), and then the
-     *                      rainbow has no gradient
+     *                      rainbow has no gradient; the Gradient mode needs it too
+     * @param bounds        the box of the form, which the coordinate of the gradient is measured in; {@code null} like the matrix
      * @return the color (red, green, blue, alpha) the vertices of the layer carry, or {@code null} when the layer draws nothing
      */
-    static float[] apply(ShaderProgram program, OutlineGeometryStyle style, float opacity, Supplier<Matrix4f> groupToModel)
+    static float[] apply(ShaderProgram program, OutlineGeometryStyle style, float opacity, Supplier<Matrix4f> groupToModel, ColorBounds bounds)
     {
         boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
         boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
+        /* A geometry with no space of the form (a mob) has no gradient: it takes the first color */
+        boolean colored = style.mode() == OutlineGeometryColorMode.GRADIENT && groupToModel != null && bounds != null;
 
-        setInt(program, "Mode", faces ? 1 : rainbow ? 2 : 0);
+        setInt(program, "Mode", faces ? 1 : rainbow ? 2 : colored ? 3 : 0);
+
+        if (colored)
+        {
+            /* The colors are the gradient's, with their alphas; the opacity of the form is the alpha of the draw */
+            if (!style.gradient().isVisible() || opacity <= 0F)
+            {
+                return null;
+            }
+
+            OutlineGradientPaint.upload(program, style.gradient(), bounds, groupToModel.get());
+
+            return new float[] {1F, 1F, 1F, opacity};
+        }
 
         if (rainbow)
         {

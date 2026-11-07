@@ -593,7 +593,7 @@ public final class OutlineGeometryRenderer
             {
                 color = this.pack
                     ? OutlineGeometryPaint.flat(style, opacity, image)
-                    : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()));
+                    : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), ModelColorBounds.of(this.instance.model));
 
                 if (color == null)
                 {

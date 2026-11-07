@@ -171,7 +171,7 @@ public final class OutlineMobShells
 
                 for (OutlineGeometryLayer layer : this.layers)
                 {
-                    float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), this.opacity) : OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null);
+                    float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), this.opacity) : OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null, null);
 
                     if (color != null)
                     {
