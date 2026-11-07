@@ -107,6 +107,18 @@ public final class SceneRig
         return this.morphWeights[node];
     }
 
+    public float[][] captureWeights()
+    {
+        float[][] snapshot = new float[this.morphWeights.length][];
+        for (int node = 0; node < snapshot.length; node++) snapshot[node] = this.morphWeights[node].clone();
+        return snapshot;
+    }
+
+    public void restoreWeights(float[][] snapshot)
+    {
+        for (int node = 0; node < snapshot.length; node++) this.morphWeights[node] = snapshot[node].clone();
+    }
+
     public void reset()
     {
         for (int node = 0; node < this.bones.length; node++)

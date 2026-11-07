@@ -265,6 +265,8 @@ final class UIModelSettingsPreview extends UIFormRenderer
                 this.preview = new ModelInstance(current.id, current.model, current.animations, current.texture);
                 this.preview.animationController = current.animationController;
                 this.preview.materialTextures = current.materialTextures;
+                this.preview.materialDefaults = current.materialDefaults;
+                this.preview.materialNames = current.materialNames;
                 this.preview.materialOwners = current.materialOwners;
                 this.preview.applyConfig(this.settings.toData().asMap());
                 /* Borrow the loaded buffers without taking ownership or forcing a different draw path. */
