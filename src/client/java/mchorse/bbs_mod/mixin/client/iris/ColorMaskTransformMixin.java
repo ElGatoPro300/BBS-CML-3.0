@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.effects.color.render.iris.IrisColorMaskAdapter;
+import mchorse.bbs_mod.utils.iris.MaterialShaderTransformer;
 
 import net.irisshaders.iris.gl.blending.AlphaTest;
 import net.irisshaders.iris.gl.state.ShaderAttributeInputs;
@@ -29,6 +30,6 @@ public class ColorMaskTransformMixin
         ShaderAttributeInputs inputs, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textures,
         Set<?> extraInputs, CallbackInfoReturnable<Map<PatchShaderType, String>> info)
     {
-        info.setReturnValue(IrisColorMaskAdapter.patch(name, info.getReturnValue()));
+        info.setReturnValue(MaterialShaderTransformer.patch(name, IrisColorMaskAdapter.patch(name, info.getReturnValue())));
     }
 }

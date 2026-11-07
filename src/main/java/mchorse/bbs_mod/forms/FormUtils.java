@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
+import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -241,6 +243,11 @@ public class FormUtils
         path.clear();
         path.add(property.getId());
 
+        for (BaseValue parent = property.getParent(); parent != null && !(parent instanceof Form); parent = parent.getParent())
+        {
+            path.add(parent.getId());
+        }
+
         Form form = getForm(property);
 
         while (form != null)
@@ -301,7 +308,17 @@ public class FormUtils
         {
             if (property.isVisible())
             {
-                properties.add(StringUtils.combinePaths(prefix, property.getId()));
+                if (property instanceof ValueMaterials materials)
+                {
+                    for (BaseValue entry : materials.getAll())
+                    {
+                        for (BaseValue channel : ((FormMaterial) entry).getAll())
+                        {
+                            if (channel.isVisible()) properties.add(StringUtils.combinePaths(prefix, materials.getId() + "/" + entry.getId() + "/" + channel.getId()));
+                        }
+                    }
+                }
+                else properties.add(StringUtils.combinePaths(prefix, property.getId()));
             }
         }
 
@@ -324,16 +341,31 @@ public class FormUtils
 
         path = FormPropertyAliases.resolvePath(path);
 
-        if (!path.contains(PATH_SEPARATOR))
+        BaseValueBasic direct = form.getAllMap().get(path);
+        if (direct != null) return direct;
+        if (form instanceof ModelForm model)
         {
-            return form.getAllMap().get(path);
+            BaseValueBasic legacy = model.materials.legacyProperty(path);
+            if (legacy != null) return legacy;
         }
+        if (!path.contains(PATH_SEPARATOR)) return null;
 
         String[] segments = path.split(PATH_SEPARATOR);
 
         for (int i = 0; i < segments.length; i++)
         {
             String segment = segments[i];
+            if (form instanceof ModelForm model && segment.equals("materials") && i + 2 < segments.length)
+            {
+                try
+                {
+                    return (BaseValueBasic) model.materials.ensure(ValueMaterials.name(segments[i + 1])).get(segments[i + 2]);
+                }
+                catch (IllegalArgumentException exception)
+                {
+                    return null;
+                }
+            }
             BaseValueBasic property = form.getAllMap().get(segment);
 
             if (property == null)

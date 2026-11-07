@@ -31,7 +31,7 @@ public class UIWelcomeThemeSlide extends UIElement
 
         this.title = UI.label(UIKeys.WELCOME_TITLE).labelAnchor(0.5F, 0.5F);
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_LOOK).labelAnchor(0.5F, 0.5F);
-        this.subtitle.color(0xaaaaaa, true);
+        this.subtitle.color(Colors.LIGHTER_GRAY, true);
 
         this.colorsRow = new UIElement();
         this.colorsRow.row(10);
@@ -148,7 +148,7 @@ public class UIWelcomeThemeSlide extends UIElement
             String text = font.limitToWidth(this.label.get(), this.area.w - 4);
             int tx = this.area.mx(font.getWidth(text));
             int ty = this.area.y + 24;
-            context.batcher.text(text, tx, ty, hover || selected ? Colors.WHITE : 0xaaaaaa, true);
+            context.batcher.text(text, tx, ty, hover || selected ? Colors.WHITE : Colors.LIGHTER_GRAY, true);
 
             super.render(context);
         }
