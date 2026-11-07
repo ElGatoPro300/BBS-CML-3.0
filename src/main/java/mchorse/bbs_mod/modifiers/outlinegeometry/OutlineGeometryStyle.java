@@ -277,7 +277,7 @@ public record OutlineGeometryStyle(
             finite(glow, DEFAULT_GLOW, MIN_GLOW, MAX_GLOW),
             finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS),
             0xFFFFFF,
-            mode == OutlineGeometryColorMode.GRADIENT && gradient != null ? gradient : OutlineGradient.DEFAULT
+            (mode == OutlineGeometryColorMode.GRADIENT || mode == OutlineGeometryColorMode.RAINBOW && rainbowGradient) && gradient != null ? gradient : OutlineGradient.DEFAULT
         );
     }
 
@@ -354,8 +354,10 @@ public record OutlineGeometryStyle(
         }
 
         float shift = (seconds * this.rainbowSpeed * 0.25F - this.rainbowPhase) / this.rainbowScale;
+        OutlineGradient moved = this.gradient;
 
-        return OutlineGradient.of(stops, 0F, shift, 0F, 0F, 0F, 0F, 0F, 0F, 0F, this.rainbowScale);
+        /* The transform of the rainbow is the one of the style; the clock moves it further along the gradient */
+        return OutlineGradient.of(stops, moved.tx(), moved.ty() + shift, moved.tz(), moved.rx(), moved.ry(), moved.rz(), moved.px(), moved.py(), moved.pz(), this.rainbowScale);
     }
 
     /** One channel of the rainbow, 0 to 255: the same function as the program of the shell. */

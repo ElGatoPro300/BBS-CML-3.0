@@ -19,6 +19,9 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 {
     /** The most colors a gradient has. */
     public static final int MAX_STOPS = 8;
+    /** The range of how many times the colors repeat over the height of the form: never zero, so the colors cannot repeat without end. */
+    public static final float MIN_CYCLES = 0.1F;
+    public static final float MAX_CYCLES = 10F;
     /** The fewest: a gradient between two colors. */
     public static final int MIN_STOPS = 2;
     /** The colors a new gradient gives to its first, second, ... color. */
@@ -77,7 +80,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 
         sorted.sort((a, b) -> Float.compare(a.position(), b.position()));
 
-        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(0.1F, Math.min(10F, cycles)) : 1F);
+        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(MIN_CYCLES, Math.min(MAX_CYCLES, cycles)) : 1F);
     }
 
     private static float finite(float value)

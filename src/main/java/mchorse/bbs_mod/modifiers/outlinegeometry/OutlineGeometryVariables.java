@@ -90,6 +90,13 @@ public final class OutlineGeometryVariables
             variables.add(ExposedVariable.instance(id, ValueType.FLOAT, 0D, PREFIX + id, PREFIX + id + ".description"));
         }
 
+        variables.add(ExposedVariable.instance(OutlineGeometryModifier.GRADIENT_SCALE, ValueType.FLOAT, 1D, PREFIX + OutlineGeometryModifier.GRADIENT_SCALE, PREFIX + OutlineGeometryModifier.GRADIENT_SCALE + ".description"));
+
+        for (String id : OutlineGeometryModifier.RAINBOW_TRANSFORM)
+        {
+            variables.add(ExposedVariable.instance(id, ValueType.FLOAT, 0D, PREFIX + id, PREFIX + id + ".description"));
+        }
+
         return List.copyOf(variables);
     }
 

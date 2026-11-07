@@ -122,6 +122,19 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
             return part.equals("pos") ? UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_POSITION : channelLabel(part);
         }
 
+        if (OutlineGeometryModifier.GRADIENT_SCALE.equals(paramId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW.get("scale");
+        }
+
+        for (String id : OutlineGeometryModifier.RAINBOW_TRANSFORM)
+        {
+            if (id.equals(paramId))
+            {
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_TRANSFORM.get(id.substring("rainbow_".length()));
+            }
+        }
+
         for (String id : OutlineGeometryModifier.GRADIENT_TRANSFORM)
         {
             if (id.equals(paramId))
@@ -162,6 +175,11 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
             {
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id);
             }
+        }
+
+        if (OutlineGeometryModifierType.GROUP_RAINBOW_TRANSFORM.equals(groupId))
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_TRANSFORM_GROUP;
         }
 
         if (OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM.equals(groupId))

@@ -38,6 +38,10 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     private static final int CHANNELS = OutlineFace.CHANNELS.length;
     /** The ids of the transform of the gradient, in the order of the grid: the translation, the rotation, the pivot, each of x, y, z. */
     public static final String[] GRADIENT_TRANSFORM = {"gradient_tx", "gradient_ty", "gradient_tz", "gradient_rx", "gradient_ry", "gradient_rz", "gradient_px", "gradient_py", "gradient_pz"};
+    /** The ids of the transform of the rainbow over the model, in the same order as the one of the gradient. */
+    public static final String[] RAINBOW_TRANSFORM = {"rainbow_tx", "rainbow_ty", "rainbow_tz", "rainbow_rx", "rainbow_ry", "rainbow_rz", "rainbow_px", "rainbow_py", "rainbow_pz"};
+    /** How many times the colors of the gradient repeat over the height of the form. */
+    public static final String GRADIENT_SCALE = "gradient_scale";
     /** The parts of one color of the gradient: its four channels and its position. */
     public static final String[] GRADIENT_PARTS = {"r", "g", "b", "a", "pos"};
     private static final Pattern GRADIENT_PARAM = Pattern.compile("gradient_[1-8]_(r|g|b|a|pos)");
@@ -81,6 +85,9 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** The parts of each color of the gradient, {@link #GRADIENT_PARTS} per color. Animatable. */
     private final ValueFloat[] gradientParts = new ValueFloat[OutlineGradient.MAX_STOPS * GRADIENT_PARTS.length];
     /** The transform of the gradient, in the order of {@link #GRADIENT_TRANSFORM}. Animatable. */
+    private final ValueFloat[] rainbowTransform = new ValueFloat[RAINBOW_TRANSFORM.length];
+    /** How many times the colors of the gradient repeat over the height of the form. Animatable. */
+    public final ValueFloat gradientScale = new ValueFloat(GRADIENT_SCALE, 1F, OutlineGradient.MIN_CYCLES, OutlineGradient.MAX_CYCLES);
     private final ValueFloat[] gradientTransform = new ValueFloat[GRADIENT_TRANSFORM.length];
 
     public OutlineGeometryModifier()
@@ -137,7 +144,11 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         {
             this.gradientTransform[i] = new ValueFloat(GRADIENT_TRANSFORM[i], 0F);
             this.add(this.gradientTransform[i]);
+            this.rainbowTransform[i] = new ValueFloat(RAINBOW_TRANSFORM[i], 0F);
+            this.add(this.rainbowTransform[i]);
         }
+
+        this.add(this.gradientScale);
     }
 
     /** The id of one part (an index of {@link #GRADIENT_PARTS}) of one color of the gradient, counting the colors from 0. */
@@ -156,6 +167,26 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public ValueFloat gradientPart(int stop, int part)
     {
         return this.gradientParts[stop * GRADIENT_PARTS.length + part];
+    }
+
+    /** One stored number of the transform of the rainbow (an index of {@link #RAINBOW_TRANSFORM}). */
+    public ValueFloat rainbowTransform(int index)
+    {
+        return this.rainbowTransform[index];
+    }
+
+    /** The transform of the rainbow over the model at a tick, keyed or driven by a rule: a gradient with the default colors, which only carries the transform. */
+    private OutlineGradient resolveRainbowTransform(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        float[] t = new float[RAINBOW_TRANSFORM.length];
+
+        for (int i = 0; i < t.length; i++)
+        {
+            t[i] = ModifierParamResolver.resolveFloatHost(keyContext, maps, id, RAINBOW_TRANSFORM[i], tick, this.rainbowTransform(i).get());
+        }
+
+        return OutlineGradient.of(null, t[0], t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8]);
     }
 
     /** One stored number of the transform of the gradient (an index of {@link #GRADIENT_TRANSFORM}). */
@@ -191,7 +222,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         }
 
         return OutlineGradient.of(
-            stops, transform[0], transform[1], transform[2], transform[3], transform[4], transform[5], transform[6], transform[7], transform[8]
+            stops, transform[0], transform[1], transform[2], transform[3], transform[4], transform[5], transform[6], transform[7], transform[8],
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_SCALE, tick, this.gradientScale.get())
         );
     }
 
@@ -351,7 +383,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             this.luminous.get(),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow", tick, this.glow.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_radius", tick, this.glowRadius.get()),
-            this.getColorMode() == OutlineGeometryColorMode.GRADIENT ? this.resolveGradient(keyContext, maps, tick) : OutlineGradient.DEFAULT
+            this.getColorMode() == OutlineGeometryColorMode.GRADIENT ? this.resolveGradient(keyContext, maps, tick)
+                : this.getColorMode() == OutlineGeometryColorMode.RAINBOW ? this.resolveRainbowTransform(keyContext, maps, tick) : OutlineGradient.DEFAULT
         );
     }
 

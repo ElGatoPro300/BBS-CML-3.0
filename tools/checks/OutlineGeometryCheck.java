@@ -198,9 +198,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 49 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 49 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 49 + 10 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 49 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 15 + 24 + 49, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 15 + 24 + 49 + 10, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -211,15 +211,15 @@ public class OutlineGeometryCheck
             grouped.addAll(group.params());
         }
 
-        check(groups.size() == 10 + 8 + 1 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
+        check(groups.size() == 10 + 8 + 2 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
         check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
         check(groups.get(8).id().equals(OutlineGeometryModifierType.GROUP_TEXTURE) && groups.get(8).params().equals(List.of("texture_mix", "texture")) && type.getAnimatableParams().contains("texture") && !type.getAnimatableParams().contains("texture_mode"), "the mix amount and the image are keyed, in a group of their own; the mode is a stored value");
         check(groups.get(9).id().equals(OutlineGeometryModifierType.GROUP_GLOW) && groups.get(9).params().equals(List.of("glow", "glow_radius")) && type.getAnimatableParams().contains("glow") && type.getAnimatableParams().contains("glow_radius"), "the glow and its radius are keyed, in a group of their own");
-        check(grouped.size() == 4 + 5 + 24 + 2 + 2 + 40 + 9 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(grouped.size() == 4 + 5 + 24 + 2 + 2 + 40 + 10 + 9 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
 
         /* The gradient: up to eight colors with four channels and a position each, and a transform; one group of tracks per color */
-        check(groups.get(10).id().equals("gradient_1") && groups.get(10).params().equals(List.of("gradient_1_r", "gradient_1_g", "gradient_1_b", "gradient_1_a", "gradient_1_pos")) && groups.get(17).id().equals("gradient_8") && groups.get(18).id().equals(OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM) && groups.get(18).params().equals(List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM)), "each color of the gradient is a group of five tracks, followed by the group of the transform");
+        check(groups.get(10).id().equals("gradient_1") && groups.get(10).params().equals(List.of("gradient_1_r", "gradient_1_g", "gradient_1_b", "gradient_1_a", "gradient_1_pos")) && groups.get(17).id().equals("gradient_8") && groups.get(18).id().equals(OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM) && groups.get(18).params().size() == 10 && groups.get(18).params().get(9).equals("gradient_scale") && groups.get(19).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW_TRANSFORM) && groups.get(19).params().equals(List.of(OutlineGeometryModifier.RAINBOW_TRANSFORM)), "each color of the gradient is a group of five tracks, followed by the group of the transform");
         check(type.getAnimatableParams().containsAll(grouped) && !type.getAnimatableParams().contains("gradient_count") && modifier.get("gradient_3_pos") == modifier.gradientPart(2, 4) && modifier.get("gradient_ry") == modifier.gradientTransform(4), "the tracks of the gradient are keyed and the count is a stored value");
 
         OutlineGeometryModifier gm = new OutlineGeometryModifier();
@@ -420,6 +420,31 @@ public class OutlineGeometryCheck
 
         check(rainbowGradient != null && rainbowGradient.stops().size() == 6 && rainbowGradient.stops().get(0).argb() == 0xFFFF0000 && near(rainbowGradient.cycles(), 3F) && near(rainbowGradient.ty(), (4F * 2F * 0.25F - 0.25F) / 3F), "the rainbow over the model is a gradient of six colors that repeats by its scale and moves with the clock");
         check(OutlineGeometryStyle.DEFAULT.asGradient(0F) == null && OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true).asGradient(0F) == null, "a plain rainbow has no gradient over the model");
+
+        /* The scale of the gradient and the transform of the rainbow: keyed, kept, and the scale never reaches zero */
+        OutlineGeometryModifier sm = new OutlineGeometryModifier();
+
+        sm.colorMode.set(OutlineGeometryColorMode.GRADIENT.id);
+        sm.gradientScale.set(0F);
+
+        check(sm.gradientScale.get() >= OutlineGradient.MIN_CYCLES && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).cycles(), OutlineGradient.MIN_CYCLES) && near(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, Float.NaN).cycles(), 1F), "the scale of a gradient has a minimum, so the colors cannot repeat without end");
+
+        sm.gradientScale.set(2.5F);
+
+        check(near(sm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient().cycles(), 2.5F), "the scale of the gradient reaches the style");
+
+        OutlineGeometryModifier rm = new OutlineGeometryModifier();
+
+        rm.colorMode.set(OutlineGeometryColorMode.RAINBOW.id);
+        rm.rainbowGradient.set(true);
+        rm.rainbowTransform(4).set(30F);
+        rm.rainbowTransform(1).set(0.5F);
+
+        OutlineGeometryStyle rainbowStyle = rm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
+        OutlineGradient moved = rainbowStyle.asGradient(0F);
+
+        check(moved != null && near(moved.ry(), 30F) && near(moved.ty(), 0.5F) && near(rainbowStyle.asGradient(4F).ty(), 0.5F + 4F * 0.25F), "the transform of the rainbow reaches the style and the clock moves it further");
+        check(type.getAnimatableParams().contains("rainbow_ry") && type.getAnimatableParams().contains("gradient_scale"), "the transform of the rainbow and the scale of the gradient are keyed");
 
         if (failures > 0)
         {

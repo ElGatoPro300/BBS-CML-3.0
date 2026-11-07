@@ -12,20 +12,20 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
 /**
- * The Gradient section of the inspector of an Outline (Geometry): how many colors the gradient has, each color with its position, and
- * the translation, rotation and pivot of the gradient. The color rows are rebuilt to as many as the gradient has. Like the rest of the
- * panel, the colors, the positions and the transform are keyed through the sink of the timeline, and the count is a stored value.
+ * The Gradient section of the inspector of an Outline (Geometry): how many colors the gradient has, each color with its position, the
+ * scale, and the translation, rotation and pivot of the gradient. The color rows are rebuilt to as many as the gradient has. Like the rest
+ * of the panel, the colors, the positions, the scale and the transform are keyed through the sink of the timeline, and the count is a stored
+ * value.
  */
 final class UIOutlineGradientEditor
 {
-    private static final String[] ROWS = {"translation", "rotation", "pivot"};
-
     private final UIOutlineGeometryModifierPanel panel;
     private final UITrackpad count;
+    private final UITrackpad scale;
     private final UIColor[] colors = new UIColor[OutlineGradient.MAX_STOPS];
     private final UITrackpad[] positions = new UITrackpad[OutlineGradient.MAX_STOPS];
     private final UIElement[] colorRows = new UIElement[OutlineGradient.MAX_STOPS];
-    private final UITrackpad[] transform = new UITrackpad[OutlineGeometryModifier.GRADIENT_TRANSFORM.length];
+    private final UIOutlineTransformGrid grid;
     private final UIElement colorBox = UI.column(2);
 
     private OutlineGeometryModifier outline;
@@ -46,6 +46,12 @@ final class UIOutlineGradientEditor
         this.count.limit(OutlineGradient.MIN_STOPS, OutlineGradient.MAX_STOPS, true);
         this.count.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_count"));
 
+        /* The scale never reaches zero, so the colors cannot repeat without end */
+        this.scale = panel.floatTrackpad(OutlineGeometryModifier.GRADIENT_SCALE, (m, v) -> m.gradientScale.set(v));
+        this.scale.limit(OutlineGradient.MIN_CYCLES, OutlineGradient.MAX_CYCLES);
+        this.scale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_scale"));
+        this.grid = new UIOutlineTransformGrid(panel, OutlineGeometryModifier.GRADIENT_TRANSFORM, "gradient");
+
         for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
         {
             int index = stop;
@@ -63,31 +69,18 @@ final class UIOutlineGradientEditor
             this.positions[stop] = position;
             this.colorRows[stop] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1), UI.row(2, color, position));
         }
-
-        for (int i = 0; i < this.transform.length; i++)
-        {
-            int index = i;
-
-            this.transform[i] = this.panel.floatTrackpad(OutlineGeometryModifier.GRADIENT_TRANSFORM[i], (m, v) -> m.gradientTransform(index).set(v));
-            this.transform[i].tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_" + ROWS[i / 3]));
-        }
     }
 
-    /** The section of the inspector: the count, the colors and the grid of the transform. */
+    /** The section of the inspector: the count, the colors, the scale and the grid of the transform. */
     UIElement section()
     {
-        UIElement[] rows = new UIElement[2 + ROWS.length];
+        UIElement[] grid = this.grid.rows();
+        UIElement[] rows = new UIElement[3 + grid.length];
 
         rows[0] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COUNT, this.count);
         rows[1] = this.colorBox;
-
-        for (int row = 0; row < ROWS.length; row++)
-        {
-            rows[2 + row] = UI.column(2,
-                UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW.get(ROWS[row])),
-                UI.row(2, this.transform[row * 3], this.transform[row * 3 + 1], this.transform[row * 3 + 2])
-            );
-        }
+        rows[2] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW.get("scale"), this.scale);
+        System.arraycopy(grid, 0, rows, 3, grid.length);
 
         return UIModifierSections.section("outline_geometry.gradient", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_SECTION, false, rows);
     }
@@ -95,6 +88,7 @@ final class UIOutlineGradientEditor
     void bind(OutlineGeometryModifier outline)
     {
         this.outline = outline;
+        this.grid.bind(outline);
     }
 
     /** Fills the controls from the modifier, or from the keys at the playhead. */
@@ -122,10 +116,8 @@ final class UIOutlineGradientEditor
                 this.positions[stop].setValue(this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 4), this.outline.gradientPart(stop, 4).get()));
             }
 
-            for (int i = 0; i < this.transform.length; i++)
-            {
-                this.transform[i].setValue(this.panel.read(OutlineGeometryModifier.GRADIENT_TRANSFORM[i], this.outline.gradientTransform(i).get()));
-            }
+            this.scale.setValue(this.panel.read(OutlineGeometryModifier.GRADIENT_SCALE, this.outline.gradientScale.get()));
+            this.grid.fill();
         }
         finally
         {

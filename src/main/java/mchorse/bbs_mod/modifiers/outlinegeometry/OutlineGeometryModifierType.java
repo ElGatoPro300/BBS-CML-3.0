@@ -30,6 +30,7 @@ public class OutlineGeometryModifierType implements IModifierType
     public static final String GROUP_TEXTURE = "texture";
     public static final String GROUP_GLOW = "glow";
     public static final String GROUP_GRADIENT_TRANSFORM = "gradient_transform";
+    public static final String GROUP_RAINBOW_TRANSFORM = "rainbow_transform";
     private static final List<DopeParamGroup> GROUPS = dopeGroups();
 
     private static List<String> dopeParams()
@@ -49,9 +50,20 @@ public class OutlineGeometryModifierType implements IModifierType
             params.addAll(gradientStopParams(stop));
         }
 
-        params.addAll(List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM));
+        params.addAll(gradientTransformParams());
+        params.addAll(List.of(OutlineGeometryModifier.RAINBOW_TRANSFORM));
 
         return List.copyOf(params);
+    }
+
+    /** The tracks of the transform of the gradient: the nine numbers of the grid and the scale. */
+    private static List<String> gradientTransformParams()
+    {
+        List<String> params = new ArrayList<>(List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM));
+
+        params.add(OutlineGeometryModifier.GRADIENT_SCALE);
+
+        return params;
     }
 
     /** The tracks of one color of the gradient: its four channels and its position. */
@@ -94,7 +106,8 @@ public class OutlineGeometryModifierType implements IModifierType
             groups.add(new DopeParamGroup(gradientGroupId(stop), gradientStopParams(stop)));
         }
 
-        groups.add(new DopeParamGroup(GROUP_GRADIENT_TRANSFORM, List.of(OutlineGeometryModifier.GRADIENT_TRANSFORM)));
+        groups.add(new DopeParamGroup(GROUP_GRADIENT_TRANSFORM, gradientTransformParams()));
+        groups.add(new DopeParamGroup(GROUP_RAINBOW_TRANSFORM, List.of(OutlineGeometryModifier.RAINBOW_TRANSFORM)));
 
         return List.copyOf(groups);
     }

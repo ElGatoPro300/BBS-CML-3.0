@@ -55,6 +55,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UIButton pickTexture;
     private final UIElement textureRow = new UIElement().h(20);
     private final UIOutlineGradientEditor gradient;
+    private final UIOutlineTransformGrid rainbowGrid;
 
     private OutlineGeometryModifier outline;
     private boolean suppressSync;
@@ -260,6 +261,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.glowRadius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_radius"));
         this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
         this.gradient = new UIOutlineGradientEditor(this);
+        this.rainbowGrid = new UIOutlineTransformGrid(this, OutlineGeometryModifier.RAINBOW_TRANSFORM, "rainbow");
 
         this.mountLayout();
     }
@@ -296,12 +298,21 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
-            this.luminous,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
-            this.rainbowGradient,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase),
-            this.deterministic
+            this.luminous
+        ));
+
+        UIElement[] grid = this.rainbowGrid.rows();
+        UIElement[] rainbow = new UIElement[5 + grid.length];
+
+        rainbow[0] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed);
+        rainbow[1] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale);
+        rainbow[2] = this.rainbowGradient;
+        rainbow[3] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase);
+        rainbow[4] = this.deterministic;
+        System.arraycopy(grid, 0, rainbow, 5, grid.length);
+
+        this.addTypeControl(UIModifierSections.section(
+            "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false, rainbow
         ));
 
         UIElement[] rows = new UIElement[OutlineFace.values().length];
@@ -340,6 +351,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     {
         this.outline = modifier instanceof OutlineGeometryModifier ? (OutlineGeometryModifier) modifier : null;
         this.gradient.bind(this.outline);
+        this.rainbowGrid.bind(this.outline);
         super.fill(modifier);
     }
 
@@ -384,6 +396,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.glow.setValue(this.read("glow", this.outline.glow.get()));
         this.glowRadius.setValue(this.read("glow_radius", this.outline.glowRadius.get()));
         this.gradient.fillFields();
+        this.rainbowGrid.fill();
     }
 
     float read(String param, float stored)
