@@ -554,7 +554,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
             () ->
             {
-                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
+                OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
 
                 /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
                 VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting));
@@ -566,7 +566,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad. The buffer changes every frame: its field is made every time */
-            OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
+            OutlineFlatPass.draw(this.form, plan, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
@@ -729,14 +729,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
 
         /* The capture of a halo has no blend and writes the radiance as it is: the brightness goes in the color of the program, in one draw */
-        if (capture)
+        float modulator = glow ? FlatQuadGlow.modulator(capture, boosted, factor) : 1F;
+
+        if (modulator > 1F)
         {
-            if (factor > 1F)
-            {
-                RenderSystem.setShaderColor(factor, factor, factor, 1F);
-            }
+            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
         }
-        else
+
+        if (!capture)
         {
             RenderSystem.enableBlend();
         }
@@ -764,7 +764,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         finally
         {
-            if (capture && factor > 1F)
+            if (modulator > 1F)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             }

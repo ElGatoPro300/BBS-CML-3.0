@@ -53,20 +53,41 @@ public final class FlatQuadGlow
         return new Color().set(color.r / factor, color.g / factor, color.b / factor, color.a);
     }
 
-    /** @return how many times brighter the color is than a vertex can hold, at least 1 and at most the passes allowed */
+    /** @return how many times brighter the color is than a vertex can hold, at least 1 (with no upper limit) */
     public static float factor(Color color)
     {
-        return Math.min(MAX_PASSES, Math.max(1F, Math.max(color.r, Math.max(color.g, color.b))));
+        return Math.max(1F, Math.max(color.r, Math.max(color.g, color.b)));
     }
 
+    /** @return the passes of a draw: one per unit of brightness, up to the limit (past it the color of the program carries the rest, see {@link #extra}) */
     public static int passes(float factor)
     {
-        return (int) Math.ceil(factor);
+        return Math.min(MAX_PASSES, (int) Math.ceil(factor));
+    }
+
+    /** @return the multiplier the color of the program gives to each pass, when the brightness is past what the passes hold (1 otherwise) */
+    public static float extra(float factor)
+    {
+        return factor > MAX_PASSES ? factor / MAX_PASSES : 1F;
+    }
+
+    /**
+     * @return what the color of the program is set to for a draw of the glow: the whole brightness in a capture (one draw), the part the passes cannot hold in
+     *         a redraw, or 1 (the color is left as it is) when the brightness goes in the emission of a pack
+     */
+    public static float modulator(boolean capture, boolean boosted, float factor)
+    {
+        return capture ? factor : boosted ? 1F : extra(factor);
     }
 
     /** @return the color of one pass: the passes add up to the whole color, and the alpha is the one of the color in each */
     public static Color pass(Color color, float factor, int index)
     {
+        if (factor > MAX_PASSES)
+        {
+            return scaled(color, factor);
+        }
+
         float weight = Math.min(1F, factor - index) / factor;
 
         return new Color().set(color.r * weight, color.g * weight, color.b * weight, color.a);

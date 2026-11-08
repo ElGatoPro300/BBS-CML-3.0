@@ -36,6 +36,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -83,14 +84,14 @@ public final class OutlineFlatPass
      * @param opacity   the opacity the form is drawn with
      * @param inert     whether the draw is a picking pass or a preview: nothing is drawn
      */
-    public static void draw(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, float opacity, boolean inert)
+    public static void draw(Form form, ColorPassPlan formPlan, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, float opacity, boolean inert)
     {
         if (inert || opacity <= 0F)
         {
             return;
         }
 
-        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, false);
+        List<OutlineGeometryLayer> layers = withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan);
 
         if (layers.isEmpty())
         {
@@ -123,6 +124,55 @@ public final class OutlineFlatPass
         OutlineImmediateLayers.run(layers, opacity, !replay, space, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color));
 
         glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack);
+    }
+
+    /**
+     * The glow of a color modifier that reaches the whole form is made by the outline too, with its own glow (as the outline of a model does): its intensity,
+     * radius and color are added to the glow of every layer, so the outline is as bright as the form.
+     */
+    private static List<OutlineGeometryLayer> withFormGlow(List<OutlineGeometryLayer> layers, ColorPassPlan formPlan)
+    {
+        if (layers.isEmpty() || formPlan == null)
+        {
+            return layers;
+        }
+
+        float intensity = 0F;
+        float radius = 0F;
+        float[] weighted = new float[3];
+
+        for (ColorPassPlan.Step step : formPlan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            if (step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty())
+            {
+                intensity += step.d();
+                radius = Math.max(radius, step.e());
+                weighted[0] += step.a() * step.d();
+                weighted[1] += step.b() * step.d();
+                weighted[2] += step.c() * step.d();
+            }
+        }
+
+        if (intensity <= 0F)
+        {
+            return layers;
+        }
+
+        int tint = 0;
+
+        for (int i = 0; i < 3; i++)
+        {
+            tint |= Math.round(Math.max(0F, Math.min(1F, weighted[i] / intensity)) * 255F) << (16 - i * 8);
+        }
+
+        List<OutlineGeometryLayer> summed = new ArrayList<>();
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            summed.add(new OutlineGeometryLayer(layer.style().withExtraGlow(intensity, radius, tint), layer.inflate()));
+        }
+
+        return summed;
     }
 
     /** The box of the rectangle grown by the width, with a little depth: what the coordinate of the gradient is measured in. */
@@ -378,9 +428,11 @@ public final class OutlineFlatPass
         boolean capture = FlatQuadGlow.isCapturing();
         int passes = capture ? 1 : FlatQuadGlow.passes(factor);
 
-        if (capture && factor > 1F)
+        float modulator = FlatQuadGlow.modulator(capture, false, factor);
+
+        if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(factor, factor, factor, 1F);
+            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
         }
 
         try
@@ -395,7 +447,7 @@ public final class OutlineFlatPass
         }
         finally
         {
-            if (capture && factor > 1F)
+            if (modulator > 1F)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             }

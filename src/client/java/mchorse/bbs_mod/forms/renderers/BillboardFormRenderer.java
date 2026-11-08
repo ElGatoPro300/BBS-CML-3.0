@@ -231,7 +231,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
-            OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
+            OutlineFlatPass.draw(this.form, plan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, ui, picking);
@@ -242,7 +242,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
             () ->
             {
-                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
+                OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
 
                 /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
                 VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap));
@@ -405,9 +405,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         /* The capture of a halo has no blend and writes the radiance as it is: the brightness goes in the color of the program, in one draw */
-        if (capture && factor > 1F)
+        float modulator = glow ? FlatQuadGlow.modulator(capture, boosted, factor) : 1F;
+
+        if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(factor, factor, factor, 1F);
+            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
         }
 
         try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null)
@@ -449,7 +451,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             }
         }
 
-        if (capture && factor > 1F)
+        if (modulator > 1F)
         {
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         }
