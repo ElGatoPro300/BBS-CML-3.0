@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -35,6 +36,9 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
@@ -221,6 +225,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         this.drawText(context, root, x, y, w, h, color, light, (redraw, argb) ->
         {
+            if (!redraw)
+            {
+                this.drawOutline(context, consumers, renderer, light, color.a, List.of(new OutlineLine(content, x, y)));
+            }
+
             if (!redraw && shadowColor.a > 0)
             {
                 context.stack.push();
@@ -269,6 +278,37 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ));
 
         this.renderShadow(context, x, y, w, h);
+    }
+
+    /** A line of the text and where it starts, in pixels of the font. */
+    private record OutlineLine(String text, int x, int y)
+    {}
+
+    /**
+     * The Outline (Geometry) of the text: the text drawn again in the color of the outline, shifted around its place and behind it (see
+     * {@link OutlineTextPass}). Before the shadow and the text, which are drawn over it.
+     */
+    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines)
+    {
+        OutlineTextPass.draw(this.form, opacity, context.isPicking(), light, (dx, dy, depth, argb, lineLight) ->
+        {
+            context.stack.push();
+            context.stack.translate(0F, 0F, -depth);
+
+            for (OutlineLine line : lines)
+            {
+                renderer.draw(line.text(), line.x() + dx, line.y() + dy, argb, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, lineLight);
+            }
+
+            context.stack.pop();
+        }, () ->
+        {
+            /* Strict: where copies of a layer overlap only the first is drawn, so a translucent outline is not darker there */
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LESS);
+            consumers.draw();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        });
     }
 
     /**
@@ -338,6 +378,20 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         this.drawText(context, root, x, y, width, h, cColor, light, (redraw, argb) ->
         {
             int y2 = y;
+
+            if (!redraw)
+            {
+                List<OutlineLine> outlined = new ArrayList<>();
+                int y3 = y;
+
+                for (String line : lines)
+                {
+                    outlined.add(new OutlineLine(line, x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0), y3));
+                    y3 += 12;
+                }
+
+                this.drawOutline(context, consumers, renderer, light, cColor.a, outlined);
+            }
 
             if (!redraw && shadowColor.a > 0)
             {

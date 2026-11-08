@@ -463,6 +463,48 @@ public class OutlineShellCheck
         check(widest > 0.5F, "flat shell: with extrapolation the UV go past the image over the rim");
     }
 
+    /** The shifts the outline of a label draws its text at: squares around the glyph, with the corners, within the budget. */
+    private static void checkTextPoints() throws Exception
+    {
+        Class<?> pass = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass");
+        Method points = pass.getDeclaredMethod("points", float.class, int.class);
+
+        points.setAccessible(true);
+
+        @SuppressWarnings("unchecked")
+        List<float[]> one = (List<float[]>) points.invoke(null, 1F, 96);
+        boolean corner = false;
+        boolean middle = false;
+        boolean inside = true;
+
+        for (float[] point : one)
+        {
+            corner |= Math.abs(point[0] - 1F) < 1.0E-5F && Math.abs(point[1] - 1F) < 1.0E-5F;
+            middle |= Math.abs(point[0]) < 1.0E-5F && Math.abs(point[1] + 1F) < 1.0E-5F;
+            inside &= Math.max(Math.abs(point[0]), Math.abs(point[1])) <= 1F + 1.0E-5F;
+        }
+
+        check(one.size() == 8, "text outline: a width of one pixel is one square of eight points");
+        check(corner && middle, "text outline: the corners and the middles of the sides are among the points (a square grown, not a plus)");
+        check(inside, "text outline: no point is farther than the width by the larger axis");
+
+        @SuppressWarnings("unchecked")
+        List<float[]> two = (List<float[]>) points.invoke(null, 2.5F, 96);
+        float farthest = 0F;
+
+        for (float[] point : two)
+        {
+            farthest = Math.max(farthest, Math.max(Math.abs(point[0]), Math.abs(point[1])));
+        }
+
+        check(Math.abs(farthest - 2.5F) < 1.0E-4F, "text outline: a fractional width reaches exactly that far");
+
+        @SuppressWarnings("unchecked")
+        List<float[]> wide = (List<float[]>) points.invoke(null, 8F, 40);
+
+        check(wide.size() <= 40 * 2 && !wide.isEmpty(), "text outline: a wide outline keeps to the budget (the spacing grows)");
+    }
+
     public static void main(String[] args) throws Exception
     {
         Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, boolean.class, float[].class, float[].class, float[].class, int.class);
@@ -495,6 +537,7 @@ public class OutlineShellCheck
 
         checkFilters();
         checkFlat();
+        checkTextPoints();
 
         /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
         Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");
