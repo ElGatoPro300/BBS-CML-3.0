@@ -296,6 +296,16 @@ public class OutlineShellCheck
         check(kept(OutlineFaceSelection.select(List.of(big, inside), 0.5F, 0F, false, null, 0, 0)[1]) == 6 && kept(OutlineFaceSelection.select(List.of(big, inside), 0.5F, 2F, false, null, 0, 0)[1]) == 6, "with the filter off, or with a size that the cube reaches, the small cube keeps its shell");
         check(kept(OutlineFaceSelection.select(List.of(big, twin), 0.5F, 100F, false, null, 0, 0)[1]) == 6, "a cube is never enclosed by one that is not larger");
 
+        /* The second layer of a skin: the same size as the first and a larger inflate, which counts as the larger one */
+        ModelCube skinBase = cube(0F, 0F, 0F, 8F, 8F, 8F);
+        ModelCube skinLayer = cube(0F, 0F, 0F, 8F, 8F, 8F);
+
+        skinLayer.inflate = 0.5F;
+
+        boolean[][] layered = OutlineFaceSelection.select(List.of(skinBase, skinLayer), 0.5F, 9F, false, null, 0, 0);
+
+        check(kept(layered[0]) == 0 && kept(layered[1]) == 6, "the first layer of a skin, enclosed by a second one of the same size and a larger inflate, gets no shell, and the second one keeps its own");
+
         /* Omit inner faces: the faces of the shell that lie inside a neighbor are the joints */
         ModelCube left = cube(0F, 0F, 0F, 4F, 4F, 4F);
         ModelCube right = cube(4F, 0F, 0F, 4F, 4F, 4F);

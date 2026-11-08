@@ -73,7 +73,8 @@ public final class OutlineFaceSelection
 
             matrices[i] = OutlineShellBuilder.cubeMatrix(cube);
             inverses[i] = new Matrix4f(matrices[i]).invert();
-            largest[i] = Math.max(cube.size.x, Math.max(cube.size.y, cube.size.z));
+            /* With its inflate: the second layer of a skin has the size of the first and a larger inflate, and has to count as the larger one */
+            largest[i] = Math.max(cube.size.x, Math.max(cube.size.y, cube.size.z)) + 2F * cube.inflate;
             Arrays.fill(keep[i], true);
         }
 
