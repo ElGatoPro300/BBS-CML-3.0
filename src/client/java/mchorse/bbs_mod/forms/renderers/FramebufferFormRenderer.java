@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
@@ -26,7 +27,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -87,15 +87,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
      */
     private Matrix4f createFboToQuadLocalMatrix()
     {
-        float w = MathUtils.clamp(this.form.width.get(), 2, 4096);
-        float h = MathUtils.clamp(this.form.height.get(), 2, 4096);
-        float scale = this.form.scale.get() * 2F;
-        float ratioX = (w > h ? h / w : 1F) * scale;
-        float ratioY = (h > w ? w / h : 1F) * scale;
+        float unitX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get());
+        float unitY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get());
         Matrix4f matrix = new Matrix4f();
 
+        /* One unit of the buffer is one unit of the quad whatever the view extent: the extent only shows more of the canvas */
         matrix.identity();
-        matrix.scale(ratioY * 0.5F, ratioX * 0.5F, 0F);
+        matrix.scale(unitX, unitY, 0F);
 
         return matrix;
     }
@@ -209,7 +207,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     public void renderBodyParts(FormRenderingContext context)
     {
         FramebufferPool pool = BBSModClient.getFramebuffers().getFormFramebuffers();
-        Framebuffer framebuffer = pool.get(MathUtils.clamp(this.form.width.get(), 2, 4096), MathUtils.clamp(this.form.height.get(), 2, 4096));
+        Framebuffer framebuffer = pool.get(
+            FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
+            FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
 
         try
         {
@@ -257,7 +257,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         GL30.glCullFace(GL30.GL_FRONT);
         RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), VertexSorter.BY_Z);
+        float halfX = FramebufferView.extent(this.form.viewExtentX.get());
+        float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), VertexSorter.BY_Z);
         RenderSystem.getModelViewStack().pushMatrix();
         RenderSystem.getModelViewStack().identity();
         RenderSystem.applyModelViewMatrix();
@@ -339,13 +342,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         uvQuad.p4.set(uvBRx, uvBRy, 0);
 
         /* Calculate quad's size (vertices, not UV) */
-        float scale = this.form.scale.get() * 2F;
-        float ratioX = (w > h ? h / w : 1F) * scale;
-        float ratioY = (h > w ? w / h : 1F) * scale;
-        float TLx = (uvTLx - 0.5F) * ratioY;
-        float TLy = -(uvTLy - 0.5F) * ratioX;
-        float BRx = (uvBRx - 0.5F) * ratioY;
-        float BRy = -(uvBRy - 0.5F) * ratioX;
+        float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
+        float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
+        float TLx = (uvTLx - 0.5F) * sizeX;
+        float TLy = -(uvTLy - 0.5F) * sizeY;
+        float BRx = (uvBRx - 0.5F) * sizeX;
+        float BRy = -(uvBRy - 0.5F) * sizeY;
 
         quad.p1.set(TLx, TLy, 0);
         quad.p2.set(BRx, TLy, 0);
