@@ -505,6 +505,24 @@ public final class ModelFormDrawPipeline
     }
 
     /**
+     * Runs a draw of the body with the culling of its model, as the body is drawn: a model that is not culled shows its back faces, which a translucent
+     * form lets through, so the silhouette of the body that hides the outline has to have them too (the caller puts the state back).
+     */
+    private static void withCulling(ModelInstance model, Runnable draw)
+    {
+        if (model.culling)
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
+        }
+
+        draw.run();
+    }
+
+    /**
      * The color pass of the outline (Geometry). With a shader pack its luminous layers are drawn after the pack composed the frame, with the
      * own program (flat, every mode of color and texture), and the rest of the layers go through the pack now. After the pack the body
      * cannot paint over the outline, as it does in the normal order, so the outline is discarded where a mask of the silhouette of the
@@ -538,8 +556,8 @@ public final class ModelFormDrawPipeline
                 try
                 {
                     /* The silhouette of the body, drawn flat with the matrices of this entry: the alpha of the texture cuts out its holes */
-                    int mask = OutlineBodyMask.render(() ->
-                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials));
+                    int mask = OutlineBodyMask.render(() -> withCulling(model, () ->
+                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials)));
 
                     OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, later, mask);
 
@@ -573,8 +591,8 @@ public final class ModelFormDrawPipeline
         if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
         {
             int[] silhouette = {0};
-            Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() ->
-                model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials));
+            Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
+                model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials)));
 
             if (VanillaFormColorPass.usesPack())
             {

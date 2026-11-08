@@ -132,7 +132,7 @@ vec3 rainbow(float hue)
 
 void main()
 {
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.5)
+    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
     {
         discard;
     }

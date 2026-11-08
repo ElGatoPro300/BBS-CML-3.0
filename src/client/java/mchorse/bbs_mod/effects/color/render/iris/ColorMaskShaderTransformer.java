@@ -103,7 +103,7 @@ public final class ColorMaskShaderTransformer
 
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
                 new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission + mask).getChildren()));
-            unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.5) { discard; }");
+            unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }");
         });
 
         String patchedFragment = fragmentParser.transform(fragment);

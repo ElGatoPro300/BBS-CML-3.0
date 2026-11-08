@@ -37,7 +37,7 @@ vec4 sampleGlint(vec2 plane)
 
 void main()
 {
-    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.5)
+    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
     {
         discard;
     }
