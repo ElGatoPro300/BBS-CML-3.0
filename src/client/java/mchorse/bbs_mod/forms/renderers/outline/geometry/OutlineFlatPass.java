@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -40,10 +41,11 @@ public final class OutlineFlatPass
      * @param drawStack the stack of the draw, with the matrix of the rectangle (already turned to the camera for a billboard)
      * @param quadXY    the corners of the rectangle: top left, top right, bottom left, bottom right
      * @param uvXY      the UV of the same corners
+     * @param texture   the image of the form when it does not change (the shell is then cut to its opaque texels), or {@code null} for the whole box
      * @param opacity   the opacity the form is drawn with
      * @param inert     whether the draw is a picking pass or a preview: nothing is drawn
      */
-    public static void draw(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, float opacity, boolean inert)
+    public static void draw(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Link texture, float opacity, boolean inert)
     {
         if (inert || opacity <= 0F)
         {
@@ -61,12 +63,18 @@ public final class OutlineFlatPass
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, (program, grow, color) -> drawLayer(program, matrix, quadXY, uvXY, grow, color));
+        OutlineImmediateLayers.run(layers, opacity, !replay, (program, grow, color) -> drawLayer(program, matrix, quadXY, uvXY, texture, grow, color));
     }
 
-    private static void drawLayer(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, float grow, float[] color)
+    private static void drawLayer(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, Link texture, float grow, float[] color)
     {
-        OutlineFlatShell.Mesh mesh = OutlineFlatShell.build(quadXY, uvXY, grow, false, false);
+        /* Cut to the opaque texels of the image when it can be; otherwise the whole box of the rectangle */
+        OutlineFlatShell.Mesh mesh = OutlineFlatClip.mesh(texture, quadXY, uvXY, grow);
+
+        if (mesh == null)
+        {
+            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, false, false);
+        }
 
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;

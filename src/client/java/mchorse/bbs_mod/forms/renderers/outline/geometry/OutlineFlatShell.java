@@ -5,6 +5,8 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 
 import org.joml.Vector3f;
 
+import java.util.List;
+
 /**
  * The shell of a form that is a rectangle (a billboard, an image, a video, a framebuffer): the rectangle is the degenerate cube of
  * {@code size = (w, h, 0)}, so its shell is the same inverted box the cubes have, grown by the width on every side. Seen from the front only the rim
@@ -26,6 +28,34 @@ public final class OutlineFlatShell
         public int count()
         {
             return this.sides.length;
+        }
+
+        /** @return the meshes one after the other as one (the shells of the rectangles of a silhouette) */
+        public static Mesh concat(List<Mesh> meshes)
+        {
+            int count = 0;
+
+            for (Mesh mesh : meshes)
+            {
+                count += mesh.count();
+            }
+
+            float[] vertices = new float[count * 3];
+            float[] normals = new float[count * 3];
+            float[] texCoords = new float[count * 2];
+            byte[] sides = new byte[count];
+            int at = 0;
+
+            for (Mesh mesh : meshes)
+            {
+                System.arraycopy(mesh.vertices, 0, vertices, at * 3, mesh.count() * 3);
+                System.arraycopy(mesh.normals, 0, normals, at * 3, mesh.count() * 3);
+                System.arraycopy(mesh.texCoords, 0, texCoords, at * 2, mesh.count() * 2);
+                System.arraycopy(mesh.sides, 0, sides, at, mesh.count());
+                at += mesh.count();
+            }
+
+            return new Mesh(vertices, normals, texCoords, sides);
         }
     }
 

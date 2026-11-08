@@ -44,6 +44,13 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         }
     }
 
+    /** The frames of a video change: there are no pixels to cut the outline to, so it is the whole rectangle (a live texture needs a test in the shader). */
+    @Override
+    protected Link outlineTexture()
+    {
+        return null;
+    }
+
     @Override
     protected Texture getTexture(float transition)
     {

@@ -207,7 +207,7 @@ public final class OutlineShellBuilder
     }
 
     /** The alpha of the pixels of a texture. */
-    private static OutlineFaceSelection.Alpha alphaOf(Pixels pixels)
+    static OutlineFaceSelection.Alpha alphaOf(Pixels pixels)
     {
         return new OutlineFaceSelection.Alpha()
         {
@@ -232,7 +232,7 @@ public final class OutlineShellBuilder
     }
 
     /** The pixels of a texture, or {@code null} when they cannot be read (then the transparency is not looked at). */
-    private static Pixels load(Link texture)
+    static Pixels load(Link texture)
     {
         if (texture instanceof MultiLink)
         {
