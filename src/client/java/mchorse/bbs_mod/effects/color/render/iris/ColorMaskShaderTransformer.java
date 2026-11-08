@@ -97,13 +97,8 @@ public final class ColorMaskShaderTransformer
                 }
             }
 
-            /* The silhouette of the body, which a draw of ours turns on (a translucent form that leaves its outline hidden where the body is): the
-             * fragments it covers are left out. Off (0) it does nothing */
-            String mask = "\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\n";
-
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
-                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission + mask).getChildren()));
-            unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.5) { discard; }");
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission).getChildren()));
         });
 
         String patchedFragment = fragmentParser.transform(fragment);
