@@ -34,6 +34,7 @@ bin/
 run/
 run_2/
 run_server/
+logs/
 
 # java
 
