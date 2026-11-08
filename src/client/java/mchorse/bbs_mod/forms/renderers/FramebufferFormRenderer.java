@@ -5,6 +5,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -534,7 +536,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         color.a = formPlan.alphaOfForm(color.a);
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
-        ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
+        ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
         GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
 
         /* Capture while the parent's outline scope is active, even if the color draw is deferred. */
@@ -551,7 +554,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             () ->
             {
                 OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
-                this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
+
+                /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
+                VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting));
             }))
         {
             return;
@@ -563,6 +568,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, false, light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+            this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
         };
 
         /* A soft quad is drawn later, back to front, sorted by where the camera looks at its face; it does not write depth. */
@@ -575,7 +581,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     /** The quad once per pass of the colour effects; with none it is the one draw there always was. */
     private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, QuadLighting lighting)
     {
-        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, (program, shade, illumination) ->
+        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, shader, this.quadDraw(format, shader, texture, drawStack, quadXY, uvXY, overlay, lighting));
+    }
+
+    /** The draw of the quad that the passes of the effects call: with the program the pass asks for, or the one of the form when it asks for none. */
+    private ModelSurfaceColorPass.Draw quadDraw(VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, float[] quadXY, float[] uvXY, int overlay, QuadLighting lighting)
+    {
+        return (program, shade, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
@@ -587,7 +599,37 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, lighting);
             }
-        });
+        };
+    }
+
+    /**
+     * The luminous paints of the form with a shader pack: flat color over the quad, drawn after the pack composed the frame with the programs of the
+     * mod, with the depth of the scene (pulled a little toward the camera: a quad has no thickness to match the depth the pack left). Only the paints:
+     * the quad itself was drawn by the pack.
+     */
+    private void deferLuminous(ColorPassPlan luminous, ColorBounds bounds, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, QuadLighting lighting, boolean ui, boolean picking)
+    {
+        if (luminous.isEmpty() || ui || picking)
+        {
+            return;
+        }
+
+        SoftFlatDraw.deferPostComposite(ui, picking, true, () -> this.faceDistanceSq(drawStack, quadXY), () -> VanillaFormColorPass.forcingNativePrograms(() ->
+        {
+            RenderSystem.polygonOffset(-1F, -1F);
+            RenderSystem.enablePolygonOffset();
+
+            try
+            {
+                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, drawStack, VanillaFormColorPass.PLAIN, color,
+                    this.quadDraw(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, quadXY, uvXY, overlay, lighting));
+            }
+            finally
+            {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+            }
+        }));
     }
 
     private static final int[] FRONT = {4, 2, 0, 4, 6, 2};
@@ -670,6 +712,16 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
         int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
 
+        /* Under a pack the brightness of a glow is the emission of the program (the pack blooms it in its color), when an adapter patched that program to take it:
+         * then one draw with a color that fits, and the intensity as the boost; otherwise the passes give the brightness to the color */
+        ShaderProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
+
+        if (boosted)
+        {
+            passes = 1;
+        }
+
         if (!glow)
         {
             RenderSystem.defaultBlendFunc();
@@ -701,11 +753,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             RenderSystem.disableCull();
         }
 
-        try
+        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null)
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, capture ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color, quadXY, uvXY, overlay, light, lighting.frontNz()));
+                BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, capture || boosted ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color, quadXY, uvXY, overlay, light, lighting.frontNz()));
             }
         }
         finally
