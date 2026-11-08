@@ -276,6 +276,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
+        /* Before the fill resets the matrix: where the form is and how it is turned in the world */
+        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
+
         /* Which route lights the content: a vanilla world bakes the lighting into the buffer and the quad is shown unlit; under a shader pack,
          * as a body part of another form, or with No shading the buffer is flat albedo and the quad is lit once (or not at all). */
         boolean noshading = this.form.noshadingOpacity.get();
@@ -337,8 +340,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         context.stack.push();
         context.stack.peek().getPositionMatrix().identity();
         context.stack.peek().getNormalMatrix().identity();
-
-        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get());
 
         if (this.lookAt.content())
         {

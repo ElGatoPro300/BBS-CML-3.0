@@ -10,9 +10,11 @@ import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 
 import java.util.List;
 import java.util.Map;
@@ -62,6 +64,13 @@ public class FormRenderingContext
      */
     public int bodyPartNesting;
 
+    /**
+     * The form in the world, with no camera: the position and the body yaw of its entity (for an entity or a model block), then the transform of
+     * every form on the way down. A framebuffer form reads it to know where it is and how it is turned (the stack of the draw is relative to the
+     * camera and may carry its view).
+     */
+    public MatrixStack world = new MatrixStack();
+
     public FormRenderingContext()
     {}
 
@@ -88,6 +97,18 @@ public class FormRenderingContext
         this.limbDeltas = null;
         this.drawEffects = null;
         this.bodyPartNesting = 0;
+        this.world = new MatrixStack();
+
+        if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
+        {
+            double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
+            double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition);
+            double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
+            float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition);
+
+            this.world.translate(x, y, z);
+            this.world.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+        }
 
         return this;
     }

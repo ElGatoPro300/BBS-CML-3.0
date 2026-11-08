@@ -140,7 +140,9 @@ public abstract class FormRenderer <T extends Form>
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
         context.stack.push();
+        context.world.push();
         this.applyTransforms(context.stack, false, context.getTransition());
+        this.applyTransforms(context.world, false, context.getTransition());
 
         float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
         int u = context.light & '\uffff';
@@ -175,6 +177,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         context.stack.pop();
+        context.world.pop();
 
         context.light = light;
 
@@ -406,8 +409,12 @@ public abstract class FormRenderer <T extends Form>
 
         if (part.getForm() != null)
         {
+            Transform transform = this.bodyPartTransform(part);
+
             context.stack.push();
-            MatrixStackUtils.applyTransform(context.stack, this.bodyPartTransform(part));
+            context.world.push();
+            MatrixStackUtils.applyTransform(context.stack, transform);
+            MatrixStackUtils.applyTransform(context.world, transform);
 
             context.bodyPartNesting += 1;
 
@@ -421,6 +428,7 @@ public abstract class FormRenderer <T extends Form>
             }
 
             context.stack.pop();
+            context.world.pop();
         }
 
         context.entity = oldEntity;

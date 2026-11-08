@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferLookAt;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
@@ -77,8 +78,13 @@ public final class FramebufferLookAtState
     /**
      * Samples the inputs of this draw. A pass with both options off clears the sample, so the matrices do not keep a look-at the user has turned
      * off; a thumbnail leaves it as it was.
+     *
+     * @param formMatrix the matrix of the form as the draw received it, before the buffer resets it. In the world it is relative to the camera
+     *                   and has no view in it, so the form is at the camera plus its translation and is turned as its rotation says (what is
+     *                   drawn, whatever the entity or the model block does to place it). The entity of those draws is a stub at the origin, so
+     *                   neither its position nor the stack {@code world} can be used there
      */
-    public void capture(FormRenderingContext context, boolean wantsBillboard, boolean wantsContent)
+    public void capture(FormRenderingContext context, boolean wantsBillboard, boolean wantsContent, Matrix4f formMatrix)
     {
         boolean pass = isLookAtPass(context);
 
@@ -118,8 +124,29 @@ public final class FramebufferLookAtState
             }
         }
 
-        this.world.identity();
-        this.worldValid = false;
+        /* The world draw: where the form really is and how it is turned */
+        if (!context.modelRenderer && formMatrix != null)
+        {
+            Vector3f translation = formMatrix.getTranslation(new Vector3f());
+
+            this.target.set(
+                (float) (this.camera.position.x + translation.x),
+                (float) (this.camera.position.y + translation.y),
+                (float) (this.camera.position.z + translation.z));
+            this.world.set(MatrixStackUtils.stripScale(formMatrix));
+            this.worldValid = true;
+        }
+        /* Orientation only: the scale of the form must not enter the buffer, or the content would zoom and look like the view extent shrinking */
+        else if (context.world != null)
+        {
+            this.world.set(MatrixStackUtils.stripScale(context.world.peek().getPositionMatrix()));
+            this.worldValid = true;
+        }
+        else
+        {
+            this.world.identity();
+            this.worldValid = false;
+        }
     }
 
     /** Remembers the matrix of the quad before it faced the camera (only in the view space of the editor, where the gizmos need it). */
@@ -250,6 +277,11 @@ public final class FramebufferLookAtState
 
     private Vector3f formPosition(FormRenderingContext context)
     {
+        if (context.world != null)
+        {
+            return context.world.peek().getPositionMatrix().getTranslation(new Vector3f());
+        }
+
         if (context.entity != null)
         {
             float transition = context.getTransition();
