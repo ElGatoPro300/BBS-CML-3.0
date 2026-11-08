@@ -28,6 +28,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -744,7 +745,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
          * under a pack culls, as a billboard does, because without culling the pack keeps the darker winding */
         boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        if (lighting.cullFaces())
+        /* A quad that blends (a translucent form, a glow, a halo) draws one face only: with both, the two faces lie at the same depth and each adds its own */
+        if (lighting.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
         {
             RenderSystem.enableCull();
         }

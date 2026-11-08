@@ -39,6 +39,14 @@
                 1,
                 0
             ]
+        },
+        {
+            "name": "Hollow",
+            "type": "int",
+            "count": 1,
+            "values": [
+                0
+            ]
         }
     ]
 }

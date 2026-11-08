@@ -9,6 +9,8 @@ uniform float Radius;
 uniform int Colored;
 /* How the field sits over the image: the pixels of the image along each side and the margin around it */
 uniform vec3 Grid;
+/* 1: the pixels of the image itself have no coverage, only the ring past it (a form that is translucent must not show the outline through itself) */
+uniform int Hollow;
 
 out vec4 fragColor;
 
@@ -42,5 +44,13 @@ void main()
         color = texelFetch(Sampler1, clamp(ivec2(floor(source * vec2(size))), ivec2(0), size - 1), 0).rgb;
     }
 
-    fragColor = vec4(color, clamp(Radius - distance + THRESHOLD, 0.0, 1.0));
+    float coverage = clamp(Radius - distance + THRESHOLD, 0.0, 1.0);
+
+    /* An opaque texel is its own nearest one, at no distance */
+    if (Hollow != 0 && distance <= 0.0)
+    {
+        coverage = 0.0;
+    }
+
+    fragColor = vec4(color, coverage);
 }

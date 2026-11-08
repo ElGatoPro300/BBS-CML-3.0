@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -60,6 +61,12 @@ public final class OutlineFlatPass
 
     private OutlineFlatPass()
     {}
+
+    /** Whether the form is translucent enough to be drawn by the soft queue: its body does not hide an outline behind it, so the outline is only the ring. */
+    private static boolean hollow(float opacity)
+    {
+        return opacity < SoftOpacityPolicy.LIVE_DEPTH_WRITE;
+    }
 
     /** A mesh made for a layer and whether it uses the silhouette of the image (and so a texture is bound for it). */
     private record Prepared(OutlineFlatShell.Mesh mesh, boolean silhouette)
@@ -135,9 +142,10 @@ public final class OutlineFlatPass
      *
      * @param plainUv  whether the UV are written as they are (a vanilla program, a glow program) or carry twice the side of the face (the own program)
      * @param textured whether the texture carries the colors of the image (a textured layer), or is white
+     * @param hollow   whether the outline leaves out the image itself (a form that is translucent: the body does not cover it, so the outline would show through)
      * @param style    the style that sets the texture mode of the own program, or {@code null} for a program that reads none of it
      */
-    private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, Texture texture, boolean still, float grow, int divisions)
+    private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, Texture texture, boolean still, float grow, int divisions)
     {
         OutlineFlatField.Result silhouette = null;
 
@@ -146,7 +154,7 @@ public final class OutlineFlatPass
             float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
             float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
 
-            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured);
+            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured, hollow);
         }
 
         if (silhouette != null)
@@ -196,7 +204,7 @@ public final class OutlineFlatPass
         /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
         OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
         boolean gradient = spread != null && spread.isVisible();
-        Prepared prepared = prepare(program, pack, textured, style, quadXY, uvXY, texture, still, grow, gradient ? GRADIENT_DIVISIONS : 1);
+        Prepared prepared = prepare(program, pack, textured, hollow(opacity), style, quadXY, uvXY, texture, still, grow, gradient ? GRADIENT_DIVISIONS : 1);
         OutlineFlatShell.Mesh mesh = prepared.mesh();
 
         if (pack && textured && prepared.silhouette())
@@ -359,7 +367,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        OutlineFlatShell.Mesh mesh = prepare(program, true, false, null, quadXY, uvXY, texture, still, grow, 1).mesh();
+        OutlineFlatShell.Mesh mesh = prepare(program, true, false, hollow(opacity), null, quadXY, uvXY, texture, still, grow, 1).mesh();
         float tr = (style.glowTint() >> 16 & 255) / 255F;
         float tg = (style.glowTint() >> 8 & 255) / 255F;
         float tb = (style.glowTint() & 255) / 255F;

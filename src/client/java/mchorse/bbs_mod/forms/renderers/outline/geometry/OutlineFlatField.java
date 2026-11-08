@@ -134,9 +134,10 @@ public final class OutlineFlatField
      * @param grow           the width, in the units of the rectangle
      * @param still          whether the image never changes (its field is kept), or it is a video or a framebuffer (made every time)
      * @param colored        whether the result carries the color of the nearest opaque texel (an outline that shows the image), or is white
+     * @param hollow         whether the pixels of the image itself have no coverage, so only the ring past its silhouette is left (a translucent form)
      * @return the grown silhouette, or {@code null} when it cannot be made (no programs, an empty image, no width)
      */
-    public static Result grow(Texture source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored)
+    public static Result grow(Texture source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored, boolean hollow)
     {
         if (!available() || source == null || source.width <= 0 || source.height <= 0 || grow <= 0F || texelsPerBlock <= 0F)
         {
@@ -172,12 +173,12 @@ public final class OutlineFlatField
          * changes their program and their buffers, and the field comes out empty (the outline vanishes) */
         Result[] made = new Result[1];
 
-        BBSRendering.renderOffscreen(() -> made[0] = make(source, still, colored, columns, rows, margin, crop, outWidth, outHeight, radius));
+        BBSRendering.renderOffscreen(() -> made[0] = make(source, still, colored, hollow, columns, rows, margin, crop, outWidth, outHeight, radius));
 
         return made[0];
     }
 
-    private static Result make(Texture source, boolean still, boolean colored, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
+    private static Result make(Texture source, boolean still, boolean colored, boolean hollow, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
     {
         /* The state is taken before any buffer is made: making one binds textures and a framebuffer, and putting those back at the end would leave the
          * rest of the frame drawing into the wrong buffer */
@@ -215,6 +216,7 @@ public final class OutlineFlatField
 
             program.getUniform("Radius").set(radius);
             program.getUniform("Colored").set(colored ? 1 : 0);
+            program.getUniform("Hollow").set(hollow ? 1 : 0);
             program.getUniform("Grid").set((float) columns, (float) rows, (float) margin);
             FullscreenPass.draw(program);
 
