@@ -721,6 +721,15 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_BLOCK_PICKER_OPEN = L10n.lang("bbs.ui.forms.editors.block.picker.open");
     public static final IKey FORMS_EDITORS_EXTRUDED_TITLE = L10n.lang("bbs.ui.forms.editors.extruded.title");
     public static final IKey FORMS_EDITORS_FRAMEBUFFER_TITLE = L10n.lang("bbs.ui.forms.editors.framebuffer.title");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_RESOLUTION_LINK = L10n.lang("bbs.ui.forms.editors.framebuffer.resolution_link");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_VIEW_EXTENT = L10n.lang("bbs.ui.forms.editors.framebuffer.view_extent");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_VIEW_EXTENT_X = L10n.lang("bbs.ui.forms.editors.framebuffer.view_extent_x");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_VIEW_EXTENT_Y = L10n.lang("bbs.ui.forms.editors.framebuffer.view_extent_y");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_VIEW_EXTENT_LINK = L10n.lang("bbs.ui.forms.editors.framebuffer.view_extent_link");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_BILLBOARD = L10n.lang("bbs.ui.forms.editors.framebuffer.billboard");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_BILLBOARD_TOOLTIP = L10n.lang("bbs.ui.forms.editors.framebuffer.billboard-tooltip");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_CAMERA_CONTENT = L10n.lang("bbs.ui.forms.editors.framebuffer.camera_content");
+    public static final IKey FORMS_EDITORS_FRAMEBUFFER_CAMERA_CONTENT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.framebuffer.camera_content-tooltip");
     public static final IKey FORMS_EDITOR_CONTEXT_SETUP_FACE = L10n.lang("bbs.ui.forms.editor.context.setup_face");
     public static final IKey FORMS_EDITOR_SETUP_FACE_TITLE = L10n.lang("bbs.ui.forms.editor.setup_face.title");
     public static final IKey FORMS_EDITOR_SETUP_FACE_EYES_RIG = L10n.lang("bbs.ui.forms.editor.setup_face.eyes_rig");

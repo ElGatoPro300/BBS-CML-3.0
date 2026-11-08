@@ -37,6 +37,8 @@ public class KeyframeFactories
     public static final IKKeyframeFactory IK = new IKKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
+    public static final FramebufferResolutionKeyframeFactory FRAMEBUFFER_RESOLUTION = new FramebufferResolutionKeyframeFactory();
+    public static final FramebufferViewExtentKeyframeFactory FRAMEBUFFER_VIEW_EXTENT = new FramebufferViewExtentKeyframeFactory();
     public static final ShapeKeysKeyframeFactory SHAPE_KEYS = new ShapeKeysKeyframeFactory();
     public static final ParticleSettingsKeyframeFactory PARTICLE_SETTINGS = new ParticleSettingsKeyframeFactory();
 
@@ -125,6 +127,8 @@ public class KeyframeFactories
         FACTORIES.put("ik", IK);
         FACTORIES.put("physics", PHYSICS);
         FACTORIES.put("wind", WIND);
+        FACTORIES.put("framebuffer_resolution", FRAMEBUFFER_RESOLUTION);
+        FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
         FACTORIES.put("boolean", BOOLEAN);
         FACTORIES.put("string", STRING);
         FACTORIES.put("float", FLOAT);

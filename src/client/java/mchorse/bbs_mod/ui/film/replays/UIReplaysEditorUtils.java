@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -742,5 +743,28 @@ public class UIReplaysEditorUtils
         }
 
         return true;
+    }
+
+    /** Runs the consumer for every selected keyframe of the sheets that share the factory of the keyframe. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static <T> void forEachSelectedKeyframe(UIKeyframes editor, Keyframe<?> keyframe, Consumer<Keyframe<T>> consumer)
+    {
+        if (editor == null || keyframe == null)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : editor.getGraph().getSheets())
+        {
+            if (sheet.channel.getFactory() != keyframe.getFactory())
+            {
+                continue;
+            }
+
+            for (Keyframe selected : sheet.selection.getSelected())
+            {
+                consumer.accept((Keyframe<T>) selected);
+            }
+        }
     }
 }
