@@ -52,6 +52,15 @@ public final class OutlineFlatShell
      */
     public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv)
     {
+        return build(quadXY, uvXY, grow, depth, extrapolate, plainUv, 1);
+    }
+
+    /**
+     * @param divisions how many cells each face is cut into along each side: a face of two triangles can only carry the colors of its corners, so a gradient
+     *                  given to a program that reads the colors of the vertices needs the faces cut into cells (1 for the faces whole)
+     */
+    public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv, int divisions)
+    {
         float minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6]));
         float maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6]));
         float minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7]));
@@ -63,10 +72,27 @@ public final class OutlineFlatShell
         float width = maxX - minX;
         float height = maxY - minY;
 
-        float[] vertices = new float[VERTICES * 3];
-        float[] normals = new float[VERTICES * 3];
-        float[] texCoords = new float[VERTICES * 2];
-        byte[] sides = new byte[VERTICES];
+        int cut = Math.max(1, divisions);
+        float[][] parts = null;
+
+        if (cut > 1)
+        {
+            parts = new float[cut * cut][];
+
+            for (int i = 0; i < cut; i++)
+            {
+                for (int j = 0; j < cut; j++)
+                {
+                    parts[i * cut + j] = new float[] {(float) i / cut, (float) (i + 1) / cut, (float) j / cut, (float) (j + 1) / cut};
+                }
+            }
+        }
+
+        int total = VERTICES * cut * cut;
+        float[] vertices = new float[total * 3];
+        float[] normals = new float[total * 3];
+        float[] texCoords = new float[total * 2];
+        byte[] sides = new byte[total];
         Vector3f normal = new Vector3f();
         int at = 0;
 
@@ -101,7 +127,7 @@ public final class OutlineFlatShell
                 corners[corner][4] = uv(uvXY, sx, sy, 1);
             }
 
-            at = OutlineShellBuilder.writeFace(corners, normal, null, plainUv, face, vertices, normals, texCoords, sides, at);
+            at = OutlineShellBuilder.writeFace(corners, normal, parts, plainUv, face, vertices, normals, texCoords, sides, at);
         }
 
         return new Mesh(vertices, normals, texCoords, sides);

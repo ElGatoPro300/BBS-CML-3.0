@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
@@ -11,6 +12,8 @@ import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.OverlayTexture;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -39,6 +42,19 @@ public final class OutlineImmediateLayers
         void draw(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer);
     }
 
+    /**
+     * The space of the form that the gradient and the hue of the rainbow are measured in, for a geometry that has one (a flat form; a mob has none and its
+     * rainbow is one color).
+     */
+    public interface Space
+    {
+        /** @return the matrix that takes a position of the geometry as it is drawn to the space of the form */
+        Matrix4f toForm();
+
+        /** @return the box of the form grown by the width of a layer, so the coordinate of the gradient covers the whole outline */
+        ColorBounds bounds(float grow);
+    }
+
     private OutlineImmediateLayers()
     {}
 
@@ -64,6 +80,12 @@ public final class OutlineImmediateLayers
      * @param writeDepth whether the shell writes depth (a draw that is replayed from a queue leaves it alone: the depth waits for the order of the queue)
      */
     public static void run(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Geometry geometry)
+    {
+        run(layers, opacity, writeDepth, null, geometry);
+    }
+
+    /** @param space where the gradient is measured, or {@code null} for a geometry with no space of the form */
+    public static void run(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Space space, Geometry geometry)
     {
         if (layers.isEmpty())
         {
@@ -114,7 +136,7 @@ public final class OutlineImmediateLayers
 
             for (OutlineGeometryLayer layer : layers)
             {
-                float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), opacity) : OutlineGeometryPaint.apply(program, layer.style(), opacity, null, null);
+                float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), opacity) : OutlineGeometryPaint.apply(program, layer.style(), opacity, space == null ? null : space::toForm, space == null ? null : space.bounds(layer.inflate() / 16F));
 
                 if (color != null)
                 {

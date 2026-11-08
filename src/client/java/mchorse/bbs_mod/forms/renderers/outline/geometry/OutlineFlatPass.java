@@ -4,7 +4,10 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -19,6 +22,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -38,6 +42,9 @@ public final class OutlineFlatPass
 {
     /** How far the shell stands behind the plane when it is cut by the silhouette of the image: a thin slab, so the alpha does not drift away from the image. */
     private static final float SILHOUETTE_DEPTH = 1F / 256F;
+
+    /** How many cells a side of a face is cut into when a gradient is given to the vertices. */
+    private static final int GRADIENT_DIVISIONS = 16;
 
     private OutlineFlatPass()
     {}
@@ -72,11 +79,46 @@ public final class OutlineFlatPass
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
         boolean pack = BBSRendering.useIrisWorldEntityShader(true);
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style().luminous(), grow, color));
+        /* The space the gradient and the hue of the rainbow are measured in: the rectangle of the form, in its own units (the geometry is drawn in the space of
+         * the stack, so the way back to the form is the inverse of its matrix) */
+        Matrix4f toForm = new Matrix4f(matrix).invert();
+        OutlineImmediateLayers.Space space = new OutlineImmediateLayers.Space()
+        {
+            @Override
+            public Matrix4f toForm()
+            {
+                return toForm;
+            }
+
+            @Override
+            public ColorBounds bounds(float grow)
+            {
+                return gradientBounds(quadXY, grow);
+            }
+        };
+
+        OutlineImmediateLayers.run(layers, opacity, !replay, space, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color));
     }
 
-    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, boolean luminous, float grow, float[] color)
+    /** The box of the rectangle grown by the width, with a little depth: what the coordinate of the gradient is measured in. */
+    private static ColorBounds gradientBounds(float[] quadXY, float grow)
     {
+        double minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6])) - grow;
+        double maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6])) + grow;
+        double minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7])) - grow;
+        double maxY = Math.max(Math.max(quadXY[1], quadXY[3]), Math.max(quadXY[5], quadXY[7])) + grow;
+
+        return new ColorBounds(minX, minY, -grow, maxX, maxY, grow);
+    }
+
+    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    {
+        boolean luminous = style.luminous();
+
+        /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
+        OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
+        boolean gradient = spread != null && spread.isVisible();
+        int divisions = gradient ? GRADIENT_DIVISIONS : 1;
         OutlineFlatShell.Mesh mesh = null;
         OutlineFlatField.Result silhouette = null;
 
@@ -91,7 +133,7 @@ public final class OutlineFlatPass
         if (silhouette != null)
         {
             /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
-            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true);
+            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true, divisions);
 
             OutlineFlatField.Result result = silhouette;
 
@@ -112,7 +154,7 @@ public final class OutlineFlatPass
         else
         {
             /* The whole box of the rectangle */
-            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, false, false);
+            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, grow, false, false, divisions);
 
             if (pack)
             {
@@ -122,6 +164,16 @@ public final class OutlineFlatPass
             {
                 OutlineGeometryPaint.noTexture(program);
             }
+        }
+
+        byte[] colors = null;
+
+        if (gradient)
+        {
+            /* The mesh is in the space of the form already, so the row of the gradient is taken with no matrix between */
+            Vector4f row = OutlineGradientPaint.row(spread, gradientBounds(quadXY, grow), new Matrix4f());
+
+            colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, opacity, 1F, 1F, 1F, false, true), mesh.vertices());
         }
 
         /* A layer that is not luminous is lit like the form: the light it is drawn with and its normals; a luminous one ignores both */
@@ -148,7 +200,8 @@ public final class OutlineFlatPass
                 matrix.transformPosition(position);
 
                 builder.vertex(position.x, position.y, position.z)
-                    .color(color[0], color[1], color[2], color[3])
+                    .color(colors == null ? (int) (color[0] * 255F + 0.5F) : colors[at * 4] & 255, colors == null ? (int) (color[1] * 255F + 0.5F) : colors[at * 4 + 1] & 255,
+                        colors == null ? (int) (color[2] * 255F + 0.5F) : colors[at * 4 + 2] & 255, colors == null ? (int) (color[3] * 255F + 0.5F) : colors[at * 4 + 3] & 255)
                     .texture(mesh.texCoords()[at * 2], mesh.texCoords()[at * 2 + 1])
                     .overlay(OutlineImmediateLayers.OVERLAY)
                     .light(vertexLight)

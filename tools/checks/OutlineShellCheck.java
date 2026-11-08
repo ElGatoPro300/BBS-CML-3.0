@@ -505,6 +505,28 @@ public class OutlineShellCheck
         check(wide.size() <= 40 * 2 && !wide.isEmpty(), "text outline: a wide outline keeps to the budget (the spacing grows)");
     }
 
+    /** A flat shell cut into cells carries a gradient in the vertices: the same box, with more vertices. */
+    private static void checkFlatCells()
+    {
+        float[] quad = {-0.5F, 0.25F, 0.5F, 0.25F, -0.5F, -0.25F, 0.5F, -0.25F};
+        float[] uv = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
+        OutlineFlatShell.Mesh whole = OutlineFlatShell.build(quad, uv, 0.1F, 0.1F, false, true, 1);
+        OutlineFlatShell.Mesh cells = OutlineFlatShell.build(quad, uv, 0.1F, 0.1F, false, true, 4);
+
+        check(whole.count() == 36 && cells.count() == 36 * 16, "flat cells: four cells a side make sixteen cells a face, with the same two triangles each");
+
+        float minY = Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+
+        for (int i = 0; i < cells.count(); i++)
+        {
+            minY = Math.min(minY, cells.vertices()[i * 3 + 1]);
+            maxY = Math.max(maxY, cells.vertices()[i * 3 + 1]);
+        }
+
+        check(Math.abs(minY + 0.35F) < 1.0E-5F && Math.abs(maxY - 0.35F) < 1.0E-5F, "flat cells: the cells cover the same box as the whole faces");
+    }
+
     public static void main(String[] args) throws Exception
     {
         Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, boolean.class, float[].class, float[].class, float[].class, int.class);
@@ -538,6 +560,7 @@ public class OutlineShellCheck
         checkFilters();
         checkFlat();
         checkTextPoints();
+        checkFlatCells();
 
         /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
         Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");
