@@ -83,7 +83,7 @@ public final class ModelSurfaceColorPass
     {
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
-            glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e()), ColorPassPlan.of(step), bounds, root, program, shaders, color, draw);
+            glow(new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e(), step.flatMix()), ColorPassPlan.of(step), bounds, root, program, shaders, color, draw);
         }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))

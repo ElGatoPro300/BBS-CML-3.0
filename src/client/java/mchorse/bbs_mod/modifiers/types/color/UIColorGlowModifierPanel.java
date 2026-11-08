@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.types.color;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -14,9 +13,9 @@ public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModi
     public final UIColor glow;
     public final UITrackpad intensity;
     public final UITrackpad radius;
-    public final UIToggle useColor;
+    public final UITrackpad colorMix;
 
-    private boolean suppressUseColor;
+    private boolean suppressColorMix;
 
     public UIColorGlowModifierPanel()
     {
@@ -28,16 +27,16 @@ public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModi
         this.radius = this.floatTrackpad("radius", (m, v) -> m.radius.set(v));
         this.radius.limit(0D, 128D);
 
-        /* Stored on the modifier, not keyed: whether the glow is tinted with the color */
-        this.useColor = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_USE_COLOR, true, (b) ->
+        /* Stored on the modifier, not keyed: how much of the color is drawn flat instead of multiplying the colors of the form */
+        this.colorMix = new UITrackpad((v) ->
         {
-            if (this.color != null && !this.suppressUseColor)
+            if (this.color != null && !this.suppressColorMix)
             {
-                this.color.useColor.set(b.getValue());
-                this.glow.setEnabled(b.getValue());
+                this.color.colorMix.set(v.floatValue());
             }
         });
-        this.useColor.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow_use_color"));
+        this.colorMix.limit(0D, 1D);
+        this.colorMix.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow_mix"));
 
         /* A tip on every option */
         this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.glow"));
@@ -52,8 +51,8 @@ public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModi
     {
         this.addTypeControl(UIModifierSections.section(
             "color.glow", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_GLOW, true,
-            this.useColor,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.glow),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MIX, this.colorMix),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_INTENSITY, this.intensity),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_RADIUS, this.radius)
         ));
@@ -67,18 +66,17 @@ public class UIColorGlowModifierPanel extends UIColorModifierPanel<ColorGlowModi
             return;
         }
 
-        this.suppressUseColor = true;
+        this.suppressColorMix = true;
 
         try
         {
-            this.useColor.setValue(this.color.useColor.get());
+            this.colorMix.setValue(this.color.colorMix.get());
         }
         finally
         {
-            this.suppressUseColor = false;
+            this.suppressColorMix = false;
         }
 
-        this.glow.setEnabled(this.color.useColor.get());
         this.fillRgb(this.glow, this.color.colorR.get(), this.color.colorG.get(), this.color.colorB.get());
         this.intensity.setValue(this.read("intensity", this.color.intensity.get()));
         this.radius.setValue(this.read("radius", this.color.radius.get()));

@@ -1145,7 +1145,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
-            SurfaceColor glow = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e());
+            SurfaceColor glow = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e(), step.flatMix());
 
             if (glow.intensity() == 0F)
             {

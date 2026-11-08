@@ -1,5 +1,6 @@
 /* One RGB/alpha contract for texture and geometry-aware surface passes. */
-vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight)
+/* flatMix (0 to 1) is only read by the glow: 0 the color multiplies the colors of the form, 1 it is the color that is drawn, as a flat one. */
+vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight, float flatMix)
 {
     if (mode == 1)
     {
@@ -15,7 +16,7 @@ vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight)
     }
     if (mode == 2)
     {
-        return vec4(source.rgb * tint.rgb, source.a * weight * clamp(abs(tint.a), 0.0, 1.0));
+        return vec4(mix(source.rgb * tint.rgb, tint.rgb, clamp(flatMix, 0.0, 1.0)), source.a * weight * clamp(abs(tint.a), 0.0, 1.0));
     }
     /* A luminous paint: the flat colour of the tint, as opaque as its intensity says. */
     if (mode == 3)

@@ -13,8 +13,13 @@ import java.util.Set;
  */
 public final class ColorTable
 {
-    private record Effect(String instanceId, ColorPassPlan.Kind kind, float a, float b, float c, float d, float e, ColorPassPlan.TintMode mode, List<String> limbs)
-    {}
+    private record Effect(String instanceId, ColorPassPlan.Kind kind, float a, float b, float c, float d, float e, ColorPassPlan.TintMode mode, List<String> limbs, float flatMix)
+    {
+        private Effect(String instanceId, ColorPassPlan.Kind kind, float a, float b, float c, float d, float e, ColorPassPlan.TintMode mode, List<String> limbs)
+        {
+            this(instanceId, kind, a, b, c, d, e, mode, limbs, 0F);
+        }
+    }
 
     private record Mask(ColorMaskLayer layer, Set<String> targets)
     {}
@@ -47,7 +52,13 @@ public final class ColorTable
 
     public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius, List<String> limbs)
     {
-        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GLOW, red, green, blue, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, limbs));
+        this.addGlow(instanceId, red, green, blue, intensity, radius, 0F, limbs);
+    }
+
+    /** A glow with the mix of its color: 0 multiplies the colors of the form, 1 draws the color flat. */
+    public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius, float flatMix, List<String> limbs)
+    {
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GLOW, red, green, blue, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, limbs, flatMix));
     }
 
     public void addTint(String instanceId, float red, float green, float blue, float strength, ColorPassPlan.TintMode mode, List<String> limbs)
@@ -90,7 +101,7 @@ public final class ColorTable
                     continue;
                 }
 
-                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect, limits.masksPerEffect()), effect.limbs()));
+                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect, limits.masksPerEffect()), effect.limbs(), effect.flatMix()));
 
                 if (kind.inShader())
                 {

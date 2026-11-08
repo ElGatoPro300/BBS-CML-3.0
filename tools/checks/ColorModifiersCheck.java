@@ -397,6 +397,7 @@ public class ColorModifiersCheck
         glow.intensity.set(2F);
         glow.radius.set(6F);
         glow.colorG.set(0.25F);
+        glow.colorMix.set(0.4F);
         lookMask.colorTargets.set(java.util.Set.of("gl", "p2"));
         plain.contributeColor(looksTarget, env);
         shining.contributeColor(looksTarget, env);
@@ -412,6 +413,7 @@ public class ColorModifiersCheck
         check(looksPlan.passes(ColorPassPlan.Kind.LUMINOUS).get(0).masks().size() == 1, "the mask reaches the luminous paint");
         check(looksPlan.luminousOnly().steps().size() == 1 && looksPlan.luminousOnly().passes(ColorPassPlan.Kind.LUMINOUS).size() == 1 && looksPlan.withoutLuminous().passes(ColorPassPlan.Kind.LUMINOUS).isEmpty() && looksPlan.withoutLuminous().steps().size() == looksPlan.steps().size() - 1 && ColorPassPlan.EMPTY.luminousOnly().isEmpty() && ColorPassPlan.EMPTY.withoutLuminous().isEmpty(), "a plan can be split into its luminous paints and the rest, which a shader pack draws after the frame is composed");
         check(looksPlan.passes(ColorPassPlan.Kind.GLOW).size() == 1 && near(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).e(), 6F) && near(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).b(), 0.25F), "a glow keeps its colour and radius");
+        check(near(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).flatMix(), 0.4F) && new ColorGlowModifier().colorMix.get() == 0F, "a glow carries the mix of its colour (how much of it is drawn flat), and a new one multiplies the colours of the form");
         check(looksPlan.passes(ColorPassPlan.Kind.GLOW).get(0).masks().size() == 1 && looksPlan.shaderSteps().steps().get(0).masks().isEmpty(), "the mask reaches the glow, not the paint it does not point at");
         check(looksPlan.passes(ColorPassPlan.Kind.TINT).isEmpty(), "passes of a kind the shader runs are empty");
 

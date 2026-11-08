@@ -76,17 +76,24 @@ public record ColorPassPlan(List<Step> steps)
      * their strength or intensity in {@code d}; a glow also holds its radius in {@code e}. A grade holds brightness,
      * contrast, hue (degrees) and saturation.
      *
-     * An alpha holds the opacity in {@code a}; its mode is multiply or replace (set).
+     * An alpha holds the opacity in {@code a}; its mode is multiply or replace (set). A glow also holds in {@code flatMix} how much of its color is drawn
+     * flat (1) instead of multiplying the colors of the form (0).
      *
      * @param masks the masks that restrict it, in stack order; empty means everything it reaches
      * @param limbs the limbs it reaches ({@code limb/<bone>}); empty means the whole form
      */
-    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs)
+    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs, float flatMix)
     {
         public Step
         {
             masks = List.copyOf(masks);
             limbs = List.copyOf(limbs);
+            flatMix = Float.isFinite(flatMix) ? Math.max(0F, Math.min(1F, flatMix)) : 0F;
+        }
+
+        public Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs)
+        {
+            this(kind, a, b, c, d, e, mode, masks, limbs, 0F);
         }
 
         public Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks)
@@ -127,7 +134,7 @@ public record ColorPassPlan(List<Step> steps)
                 layers.add(mask.reaches(limb) ? mask : mask.silenced());
             }
 
-            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs);
+            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs, this.flatMix);
         }
     }
 

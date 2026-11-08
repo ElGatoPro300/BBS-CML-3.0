@@ -5,6 +5,8 @@ uniform vec4 bbsColorAdjustments;
 uniform vec3 bbsColorMaskShape;
 uniform vec4 bbsSurfaceTint;
 uniform int bbsSurfaceMode;
+/* The mix of the color of a glow: 0 multiplies the colors of the form, 1 draws the color flat. */
+uniform float bbsSurfaceFlat;
 uniform vec4 bbsPaintTint;
 uniform mat4 bbsPaintFromView;
 uniform vec3 bbsPaintShape;
@@ -142,7 +144,7 @@ vec4 bbsApplyColorMask(vec4 source)
     /* A redraw of the form for a modifier (a glow or a luminous paint): its first effect is the one drawn, the masks give the weight. */
     if (bbsSurfaceMode != 0 && bbsFxCount > 0)
     {
-        return bbsApplySurfaceColor(source, bbsSurfaceTint, bbsSurfaceMode, bbsFxWeight(0));
+        return bbsApplySurfaceColor(source, bbsSurfaceTint, bbsSurfaceMode, bbsFxWeight(0), bbsSurfaceFlat);
     }
 
     source = bbsApplyEffects(source);
@@ -155,8 +157,8 @@ vec4 bbsApplyColorMask(vec4 source)
     float weight = bbsMaskWeight(bbsColorMaskFromView, bbsColorMaskShape);
     if (bbsSurfaceMode != 0)
     {
-        return bbsApplySurfaceColor(source, bbsSurfaceTint, bbsSurfaceMode, weight);
+        return bbsApplySurfaceColor(source, bbsSurfaceTint, bbsSurfaceMode, weight, bbsSurfaceFlat);
     }
-    source = bbsApplySurfaceColor(source, bbsPaintTint, 1, bbsMaskWeight(bbsPaintFromView, bbsPaintShape));
+    source = bbsApplySurfaceColor(source, bbsPaintTint, 1, bbsMaskWeight(bbsPaintFromView, bbsPaintShape), 0.0);
     return vec4(mix(source.rgb, bbsAdjustColor(source.rgb, bbsColorAdjustments), weight), source.a);
 }

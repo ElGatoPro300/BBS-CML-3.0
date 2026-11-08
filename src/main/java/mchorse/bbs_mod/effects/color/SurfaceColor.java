@@ -8,7 +8,7 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
 /** Immutable paint/emission input, with an independent model-space mask. */
-public record SurfaceColor(float red, float green, float blue, float intensity, SpatialColorMask mask, float radius)
+public record SurfaceColor(float red, float green, float blue, float intensity, SpatialColorMask mask, float radius, float flatMix)
 {
     public static final SurfaceColor DISABLED = new SurfaceColor(1F, 1F, 1F, 0F, SpatialColorMask.DISABLED);
 
@@ -19,12 +19,18 @@ public record SurfaceColor(float red, float green, float blue, float intensity, 
         blue = Math.max(0F, normalize(blue, 1F, 1F));
         intensity = normalize(intensity, 0F, Float.MAX_VALUE);
         radius = Math.max(0F, normalize(radius, 0F, 128F));
+        flatMix = Math.max(0F, Math.min(1F, Float.isFinite(flatMix) ? flatMix : 0F));
         mask = mask == null ? SpatialColorMask.DISABLED : mask;
+    }
+
+    public SurfaceColor(float red, float green, float blue, float intensity, SpatialColorMask mask, float radius)
+    {
+        this(red, green, blue, intensity, mask, radius, 0F);
     }
 
     public SurfaceColor(float red, float green, float blue, float intensity, SpatialColorMask mask)
     {
-        this(red, green, blue, intensity, mask, 0F);
+        this(red, green, blue, intensity, mask, 0F, 0F);
     }
 
     private static float normalize(float value, float fallback, float maximum)
