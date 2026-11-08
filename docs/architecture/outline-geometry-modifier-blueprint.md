@@ -657,3 +657,19 @@ Read-only, from the code; nothing was run or prototyped in game, so the risks be
 
 **Not verified in game:** the gradient in a vertex color under Complementary with Luminous and a glow intensity (the bloom in each color), a lit gradient under a pack, the tint of an effect on top, that the buffer of colors does not leak to the next draw of the same VAO (the Faces mode and the glint share it), the cost with a big model.
 
+## 52. Known limitation: a translucent form under a shader pack has no bloom on its outline (November 2026)
+
+**What happens.** With a shader pack and a form opacity below 1, the outline is drawn **after** the pack, with the own program and the silhouette mask of the body (`OutlineBodyMask`, `shellColor` in `ModelFormDrawPipeline`). The faces of the outline that are behind the body stay hidden, but the bloom of the pack (the emission boost of OG19, which only acts on what is drawn in the pass of the pack) and the pack lighting are lost. With an opaque form the outline goes in the pass of the pack and keeps both.
+
+**Why.** The two needs exclude each other with the tools that are available: (1) the bloom needs the outline drawn in the pass of the pack; (2) the faces that must stay hidden are only hidden by the body when it is opaque (it is drawn over them in the normal order); with a translucent body (and a soft form writes no depth) they show through as lines, so they have to be removed by a mask or by depth.
+
+**What was tried and failed (not to be tried again without new information).**
+- *Mask inside the pass* (a sampler `bbsBodyMask` and a `bbsUseMask` injected into the entity programs of the pack by `ColorMaskShaderTransformer`, bound by a scope in a late texture unit): the uniforms and the unit were found and bound (logged), but the silhouette of the body drawn inside the pass came out with **no alpha** (the draw rasterized 127,755 samples and the mask covered 0.0 of the frame), whatever was set: the active texture unit, the lightmap and overlay, and the color mask, blend and depth state on the GL itself. The cause was not found.
+- *The color glow redraw of the outline in the soft replay*: the whole form turned white and the lines came back.
+- *The halo of the mod* (the radius of the glow) as the bloom: it is not the bloom of the pack, and it needs a radius above 0.
+- *The alpha of the mark in the buffer* (as a mask): the pack may override the blend and the alpha channel is not guaranteed.
+
+**Options that remain open.** (a) Stamp the depth of the body before an emissive redraw of the outline in the pass of the pack: it hides the faces behind the body, but the faces in front of other parts (under the head) show again, and the depth must not stay written. (b) A second try of the mask inside the pass with a way to read what the draw writes (a debug capture of the mask target). (c) Emission by LabPBR companion textures (`_s`) as the fork BBS-Cubed (3.5) does it, which would make the bloom work in any pack that reads LabPBR, but it also needs the outline in the pass, so it does not remove the limitation. The fork was read: it multiplies the alpha of the form into the vertices, draws the color with depth test and no depth write and stamps the depth of the rim at the end of the render, as this mod does, and it has no treatment for the hidden faces of a translucent form.
+
+**What is left as it is.** The route after the pack for a form with opacity below 1, with its lack of bloom, documented here. The opacity of the outline follows the one of the form (a setting to ignore it was discussed and not made).
+
