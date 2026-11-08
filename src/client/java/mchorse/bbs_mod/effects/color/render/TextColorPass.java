@@ -37,7 +37,7 @@ public final class TextColorPass
      */
     public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
-        ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
 
         if (plan.isEmpty())
         {

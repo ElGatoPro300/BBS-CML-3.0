@@ -130,7 +130,7 @@ public final class OutlineFlatPass
      * The glow of a color modifier that reaches the whole form is made by the outline too, with its own glow (as the outline of a model does): its intensity,
      * radius and color are added to the glow of every layer, so the outline is as bright as the form.
      */
-    private static List<OutlineGeometryLayer> withFormGlow(List<OutlineGeometryLayer> layers, ColorPassPlan formPlan)
+    static List<OutlineGeometryLayer> withFormGlow(List<OutlineGeometryLayer> layers, ColorPassPlan formPlan)
     {
         if (layers.isEmpty() || formPlan == null)
         {

@@ -83,7 +83,8 @@ public final class ModelSurfaceColorPass
         renderAddedPasses(plan, bounds, root, program, ColorShaders.ENTITY, color, draw);
     }
 
-    private static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
+    /** With the shaders of a vertex format, for geometry that has not the entity one (the outline of the text of a label). */
+    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {

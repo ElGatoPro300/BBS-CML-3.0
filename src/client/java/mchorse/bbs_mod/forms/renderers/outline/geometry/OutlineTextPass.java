@@ -23,10 +23,10 @@ import java.util.List;
 public final class OutlineTextPass
 {
     /** The most copies of the text for all the layers of the form. */
-    private static final int MAX_COPIES = 96;
+    static final int MAX_COPIES = 96;
     /** How far behind the text the outline is, and how much farther for each layer outside, in pixels of the font. */
-    private static final float BEHIND = 0.2F;
-    private static final float LAYER = 0.1F;
+    static final float BEHIND = 0.2F;
+    static final float LAYER = 0.1F;
 
     /** Draws the whole text once, shifted. */
     @FunctionalInterface
@@ -42,8 +42,18 @@ public final class OutlineTextPass
         void draw(float dx, float dy, float depth, int argb, int light);
     }
 
-    private OutlineTextPass()
-    {}
+    /** @return the width of the widest layer of the outline of the form, in pixels of the font (0 when it has none) */
+    public static float widest(Form form)
+    {
+        float widest = 0F;
+
+        for (OutlineGeometryLayer layer : OutlineImmediateLayers.layersOf(form, false))
+        {
+            widest = Math.max(widest, layer.inflate());
+        }
+
+        return widest;
+    }
 
     /**
      * @param opacity the opacity of the form

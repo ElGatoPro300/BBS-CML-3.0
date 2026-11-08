@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.effects.color.render.TextPassState;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -11,7 +12,9 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -27,6 +30,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -40,6 +44,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
@@ -227,7 +232,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             if (!redraw)
             {
-                this.drawOutline(context, consumers, renderer, light, color.a, List.of(new OutlineLine(content, x, y)));
+                this.drawOutline(context, root, consumers, renderer, light, color.a, List.of(new OutlineLine(content, x, y)), x, y, w, h);
             }
 
             if (!redraw && shadowColor.a > 0)
@@ -288,9 +293,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      * The Outline (Geometry) of the text: the text drawn again in the color of the outline, shifted around its place and behind it (see
      * {@link OutlineTextPass}). Before the shadow and the text, which are drawn over it.
      */
-    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines)
+    private void drawOutline(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines, int x, int y, int w, int h)
     {
-        OutlineTextPass.draw(this.form, opacity, context.isPicking(), light, (dx, dy, depth, argb, lineLight) ->
+        OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
         {
             context.stack.push();
             context.stack.translate(0F, 0F, -depth);
@@ -301,14 +306,74 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             }
 
             context.stack.pop();
-        }, () ->
+        };
+        Runnable flush = () ->
         {
             /* Strict: where copies of a layer overlap only the first is drawn, so a translucent outline is not darker there */
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LESS);
             consumers.draw();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        });
+        };
+
+        OutlineTextPass.draw(this.form, opacity, context.isPicking(), light, copy, flush);
+
+        if (root == null || context.isPicking())
+        {
+            return;
+        }
+
+        /* The glow of the layers (their own and the one of a color modifier): the box of the text grown by the widest layer */
+        int grow = (int) Math.ceil(OutlineTextPass.widest(this.form));
+        ColorBounds bounds = TextColorPass.bounds(SCALE, x - grow, y - grow, w + grow * 2, h + grow * 2);
+        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), bounds);
+
+        OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, copies) ->
+        {
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            if (effect == null)
+            {
+                return;
+            }
+
+            /* The copies of a glow are drawn over the outline with the state of the pass, and where they overlap only the first adds its light (depth is written) */
+            Runnable state = TextPassState.capture();
+            boolean capture = FlatQuadGlow.isCapturing();
+            Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
+
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                state.run();
+
+                if (!capture)
+                {
+                    RenderSystem.depthMask(true);
+                    RenderSystem.depthFunc(GL11.GL_LESS);
+                }
+
+                RenderSystem.setShader(() -> effect);
+            });
+            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
+
+            try
+            {
+                copies.run();
+            }
+            finally
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+
+                if (previous == null)
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
+                else
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat(previous);
+                }
+            }
+        }, flush);
     }
 
     /**
@@ -362,6 +427,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         int x = (int) (-w * this.form.anchorX.get());
         int y = (int) (-h * this.form.anchorY.get());
         int width = w;
+        int height = h;
 
         Color shadowColor = this.form.shadowColor.get().copy();
 
@@ -390,7 +456,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                     y3 += 12;
                 }
 
-                this.drawOutline(context, consumers, renderer, light, cColor.a, outlined);
+                this.drawOutline(context, root, consumers, renderer, light, cColor.a, outlined, x, y, width, height);
             }
 
             if (!redraw && shadowColor.a > 0)

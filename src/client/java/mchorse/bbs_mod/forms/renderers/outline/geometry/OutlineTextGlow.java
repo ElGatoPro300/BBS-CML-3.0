@@ -1,0 +1,96 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.effects.color.render.ColorShaders;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.util.math.MatrixStack;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/** The glow of the outline of a label (see {@link OutlineTextPass}): kept apart from the pass because it needs the game's types, which the pass leaves out so it can be checked as plain Java. */
+public final class OutlineTextGlow
+{
+    /** Draws a redraw of the copies of a glow: the program of the effect, the color that carries the brightness, and what draws the copies and flushes them. */
+    @FunctionalInterface
+    public interface Redraw
+    {
+        void run(Supplier<ShaderProgram> program, Color tint, Runnable copies);
+    }
+
+    /** How much nearer than the copies of the layer the copies of its glow are drawn, so they win the strict depth test once where they overlap. */
+    private static final float GLOW_NEAR = 0.05F;
+
+    private OutlineTextGlow()
+    {}
+
+    /**
+     * The glow of the outline of a label: every distinct intensity, radius and tint some layer asks for (its own glow plus the glow of a color modifier that
+     * reaches the whole form) is one pass of the glow of the mod, the halo and the redraw of the copies of the layers that ask for it, in the color of the
+     * layer times the tint, with the brightness in the color of the program ({@link Redraw}). A darkening glow is left out.
+     *
+     * @param bounds the box of the text grown by the widest layer, where the masks and the halo are measured
+     * @param root   the stack of the form where the bounds are measured
+     */
+    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, Runnable flush)
+    {
+        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
+        Set<List<Object>> keys = new LinkedHashSet<>();
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            OutlineGeometryStyle style = layer.style();
+
+            if (style.glow() > 0F && layer.inflate() > 0F)
+            {
+                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
+            }
+        }
+
+        int budget = Math.max(8, OutlineTextPass.MAX_COPIES / Math.max(1, layers.size()));
+
+        for (List<Object> key : keys)
+        {
+            float intensity = (Float) key.get(0);
+            float radius = (Float) key.get(1);
+            int tint = (Integer) key.get(2);
+            ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
+
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
+                redraw.run(program, shade, () ->
+                {
+                    for (int i = 0; i < layers.size(); i++)
+                    {
+                        OutlineGeometryStyle style = layers.get(i).style();
+                        float[] color = OutlineGeometryPaint.flat(style, opacity);
+
+                        if (color == null || style.glow() != intensity || style.glowRadius() != radius || style.glowTint() != tint)
+                        {
+                            continue;
+                        }
+
+                        int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * (tint & 255) + 0.5F);
+                        float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR;
+
+                        for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
+                        {
+                            copy.draw(point[0], point[1], depth, argb, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                        }
+                    }
+
+                    flush.run();
+                }));
+        }
+    }
+}
