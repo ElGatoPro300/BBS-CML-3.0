@@ -1,0 +1,177 @@
+# Outline (Geometry) on the rest of the forms — blueprint
+
+> **Status:** **Plan only (November 2026), revised after the review of the author (item, block and structure added; the framebuffer of 2.2 ported first; video and framebuffer follow their live alpha). Nothing of this is implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit, mark it ✅ here, then the next.
+> Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (the series OG0 to OG19 and the sections 37 to 52 that built the model-form outline; this plan assumes it and does not repeat it), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md), [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
+
+## 1. Problem
+
+In the first series the Geometry outline was built **on the cubic model form** and everything that came after (gradient, bloom, halo, translucency, clipping...) was developed there. Other forms got the early version or nothing:
+
+| Form | Today | Source |
+|---|---|---|
+| Model form (cubes) | **Complete**: every feature below | sections 13 to 52 |
+| Mob form | Form scope only; one color that changes with the clock (no gradient), no Faces sides, no filters, no texture, no halo, always luminous; a mob drawn later (translucent, no shading, soft queues) is not outlined; UI previews not outlined | section 21, 22 (limits) |
+| BOBJ / emoticon | Normal-extrusion hull, Limb scope, Solid / Rainbow / gradient in model space, texture by UV, glint, paints, glow; Faces = one side; no textures per bone; hull built on the CPU | sections 35, 39 |
+| Billboard, image, video, framebuffer, label | Carry the modifier and **draw nothing** (the Visual outline covers them) | section 34 |
+| Extruded (image form) | Same: nothing | section 34 |
+| Item, block, structure | Same: nothing. **Now in this plan** (Part E): vanilla baked quads, no cubes | section 34 |
+
+Goal: bring the **flat forms**, then **item, block and structure**, a Geometry outline (including the relief seen from the side that a flat cube already has in a model form), and bring **mob forms and BOBJ** to the level the model form reached.
+
+## 2. What the model form has that must be ported (checklist)
+
+Taken from the commits of the last days (`git log`, from `d2a75f4a` OG11 to `4ca9a391`). Each row says where it lives, so a phase can name the piece it reuses.
+
+| Feature | Commits | Where it lives | Mob | BOBJ | Flat |
+|---|---|---|---|---|---|
+| Solid color, layers, nesting in stack order | OG3/OG6 | `OutlineGeometryRenderer.Layers`, `OutlineGeometryPaint` | partial (Form scope) | yes | to do |
+| Rainbow with the gradient system (stops, transform, cycles, range) | `3cbedb58`, `2b8500d7`, `bb2c1fe3`, `2b23bbac`, `6acdabca` | `OutlineGradient`, `OutlineGradientPaint`, `OutlineGradientTexture` (512x1 texture) | **no** (no model space) | yes | to do |
+| Gradient under packs: exact texture and vertex-color fallback | `13ac1877`, `a90d0982`, section 51 | `ModelVAO` positions + vertex colors | no | partial | to do |
+| Blended texture modes (Multiply, Add, Screen, Mix) and two-pass blending | `fb9d07e2`, `0452305b` | `OutlineGeometryRenderer.drawBlended/drawMultiplied` | no | yes (no pack) | to do |
+| Clipping of the shell to opaque texels, rotated UV (quarter turn), rect limit setting | `a5d61dd0`, `7803a018`, `b3e6fbba` | `OutlineShellClip`, `OutlineFaceSelection` | no | no | the main one |
+| Filters: minimum block, omit inner faces | OG5, `be3fc263` | `OutlineShellFilters`, `OutlineFaceSelection` | no | n/a | n/a |
+| Luminous / lit, pack route (vanilla program, white texture, vertex colors) | OG7c, `ff316dd8` | `OutlineGeometryRenderer`, `OutlineGlState` | luminous only | yes | to do |
+| Pack emission boost (`bbsEmission`) | `f1f3196d` | `PackEmission`, `PackEmissionAdapter` | no | no | no |
+| Glow and halo of the outline (color glow path, tint, radius, fade) | OG8, `268fb501`, `afab01bf`, `b4adca5a`, `e572cde0` | `OutlineGeometryRenderer.glow`, `GlowView`, `GlowCompositePass` | no halo | yes | to do |
+| Hidden faces: omit faces behind the body, `drawDepth`, `shellFirst`, silhouette mask | OG14, `93188b79`, `d69d10be`, `3e5abb4e`, `f7d82073` | `OutlineBodyMask`, `PackBodyMask`, `ModelFormDrawPipeline` | no | partial | to do |
+| Translucent forms: soft queue replay, shell color, bloom kept, overlay layers | `4328fd8f`, `d69d10be`, section 52 | `SoftReplay`, `ModelFormSoftDraw`, `ModelFormDrawPipeline.withCulling` | **no** | yes (own queue) | to do |
+| Effects over the shell: glint, paints, glows, color effects | OG7d2 to OG7d4, `a43342aa` | `GlintModelPass`, `ModelSurfaceColorPass` | luminous paint only | yes | to do |
+| Color-glow depth fix for soft forms (glow once, after the depth stamp) and the 100 / 99 / 90 % transition | `4ca9a391`, `e572cde0` | `SoftTransparencyBrightness`, `ModelFormSoftDraw`, `SoftOpacityPolicy` | no | no | no (**planned, D-OF13**) |
+| Keyed parameters, variables, panel, descriptor | OG1/OG2 | modifier type and client descriptor | shared | shared | shared |
+
+Everything in the "Faces" column of the table of colors (six sides) is **out of scope** for flat forms: a plane has two sides (front and back) at most.
+
+## 3. Decisions (proposed, to confirm with the author)
+
+| # | Proposal |
+|---|---|
+| D-OF1 | **Flat forms get a flat shell** (confirmed by the author: the outline is expanded by the width, in pixels, along the axis with no scale, as in a model form): the plane is built as a degenerate cube (`size = (w, h, 0)`) and goes through the **same builder and the same pipeline** as a cube (`OutlineShellBuilder.emit`), so the outline has a lateral rim and the thickness `2·inflate` seen from the side, exactly as a flat cube in a model form (tested by the author: the shell has a minimum height in the flat axis). No dilated-alpha fragment shader (section 34 recommended it; it is superseded by this). |
+| D-OF2 | **One shell per form, not per group**: a flat form has one quad. A `FlatShell` (domain: size, inflate; adapter: VAO) is cached by size and inflate. |
+| D-OF3 | **The outline follows the transparency of every flat form, static or live** (revised: the first draft said video and framebuffer would not clip, which would make their outline always the rectangle). Because the pixels of a video or a framebuffer change every frame, a CPU clip (`OutlineShellClip` rects) cannot follow them without reading the pixels back. Proposal: **a dilated-alpha test in the fragment shader of the shell**, over the live texture: the shell quad is grown by the width, and a fragment is kept when the alpha around it, within the width, is opaque and the base form does not cover it (the body stays in front by depth). It needs no read-back, works the same for an image, a sprite, a video and a framebuffer, and gives a constant-width outline (the CPU clip only scales the silhouette about the center of the face, as it does on a cube). Cost: a fixed-tap disc sample (16 to 24 taps, like `glow_blur.glsl`), so the width is limited to what the taps cover, and a sprite sheet needs the frame bounds. **It is a spike (OF3) before it becomes the decision**; `OutlineShellClip` stays as the fallback for static images. |
+| D-OF4 | **The base form always stays in front** (depth as in the model form: shell first, then body, `drawDepth` after). |
+| D-OF5 | **Billboard modes**: the shell takes the same matrix as the body (including camera facing). A billboard that always faces the camera never shows its relief; that is expected, not a bug. |
+| D-OF6 | **Mob and BOBJ are ported feature by feature from section 2**, each in its own phase, never by copying the model-form pipeline: the pieces shared by cubic, mob and BOBJ stay in `OutlineGeometryPaint`/`OutlineGlState`; new code goes into small orchestrators (AGENTS.md: domain/adapter, ~600 LOC per class). |
+| D-OF7 | **Gradient in a mob** (confirmed by the author) uses the **bounds of all the collected cuboids**, like the model form: the scope already gets every cuboid and its matrix; the gradient row is measured in the space of the mob form, not per cuboid. If the bounds are unusable, the mob keeps the one-color Rainbow. |
+| D-OF8 | **Extruded form** (confirmed by the author): a pixel mesh with hard normals; the cubic shell and the normal hull both fail (section 34). It gets **the silhouette of the image, not each pixel step**: the box of the extrusion bounds (the thickness of the extrusion is the third axis), with the transparency test of D-OF3. Last flat phase, only after the billboard works. |
+| D-OF9 | **Out of scope**: particle, vanilla particle, trail and anchor forms. They keep the Visual outline. |
+| D-OF11 | **Item, block and structure (added by the author)**: the game draws them through `CustomVertexConsumerProvider`, so every quad goes through one consumer that the mod already owns. Proposal: **record the triangles that consumer receives** and build the same **normal-extrusion hull as BOBJ** (`OutlineBobjHull`: vertices welded by position, normals averaged, pushed out by the width, front faces culled), cached by what was drawn (block state; item stack and model; structure and its version). A generated item (a flat sprite with a thickness) is a thin slab: its hull is the flat-shell case of D-OF1, not a normal hull. **Block entities (chests, signs, beds, banners, shulker boxes, skulls, bells...) are included** (revised after the review of the author; the first draft left them out): most are drawn from `ModelPart` cuboids, which the mixin on `ModelPart.Cuboid` that already feeds the mob outline (`OutlineMobShells.collect`) sees as well, so they get the exact cuboid shell of a mob, not a hull; the ones that draw baked quads or a custom model (a piston arm, a beacon beam, the end portal) fall back to the recorded hull. A structure is one static mesh of hundreds of blocks: it is hulled once, from its outer faces only, and capped by a size limit with a notice. |
+| D-OF13 | **The opacity transition travels with the outline** (added after the author asked). The fix that made 100 / 99 / 90 % look right with a color glow on the model form has two parts: the policy of thresholds (`SoftOpacityPolicy`, shared and already used by every form that enters the soft queue) and the **glow drawn once after the depth stamp** for forms the queue draws in pieces (`4ca9a391`), which lives in the model route. The first is inherited by any form that uses the soft queue; the second has to be **re-hooked per route**: a mob (by cuboid), a BOBJ (`BobjSoftDraw`) and the flat forms if their renderer pieces its draw. It is done inside the translucent phase of each family (OF10, OM5, OB3, IB5), not left to chance, and each of those phases ends with the sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both. A form whose renderer does not take color modifiers has nothing to port and the phase says so. |
+| D-OF14 | **The base form's own transparency is audited too, with no modifier at all** (added after the author asked: D-OF13 only covered the forms that get the outline). The question is the same one the model form had: does a form go from 100 % to 99 % and 90 % without a jump in what the shader pack makes of it (bloom, lighting, depth, back faces)? Which forms use the soft queue today is **not known**: the model form, BOBJ and the mob do; the flat forms, the item, block and structure forms may draw translucent straight into the world. The audit (OT0) says it per form; the fixes (OT1) are as many small phases as it finds, each in the renderer of the form. The limit already accepted on the model form stays: a small displacement of the pack's bloom between 99 and 100 % comes from the pack lighting the translucent stage apart and is not fixable from the mod. |
+| D-OF12 | **The framebuffer of 2.2 is ported first** (added by the author). The 2.2 form has options the current one lacks (`viewExtentX/Y`, `billboard`, `cameraContent`, the look-at impostor, the FBO content lit apart); the 2.2 renderer is 1059 lines against 549, so it is a **clean reimplementation** (2.2 is a spec, not a copy; no file is pasted) in small orchestrators, and the outline of the framebuffer waits for it. Whether the 2.2 framebuffer works well with shaders is **not verified**: it must be tested on the 2.2 and on the port before the outline depends on it. |
+| D-OF10 | Strings only in `en_us` and `es_es` (the other languages fall back), as agreed; the panel notice for unsupported forms (`syncFormNotice`) is updated phase by phase. |
+
+## 4. Phases
+
+Each phase ends compiling, with the checks that exist (`check_outline_shell.py`, `check_outline_geometry.py`, `check_modifier_type_contract.py`) green and a new line in the verification list (section 5). Nothing is committed by the assistant.
+
+**Reasoning levels** (as in the other blueprints): **low / medium / high / very high**. They measure how much has to be invented and the risk of breaking something, not lines of code. *Low* and *medium* lean on existing code (the read-only studies, the data and panel of a form, the reuse of a pass that already works). *High* is new design on a known route (the flat shell, the first hook of a family, the framebuffer renderer). *Very high* is where a mistake costs the most or the answer is not known yet: the transparency spike (OF3), the soft and translucent routes of the flat forms and of the mobs (OF10, OM5) and the block entities (IB4).
+
+Phases marked with ✅ here are done and tested by the author; nothing is marked yet.
+
+**Part A — Flat forms (new ground)**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **OF0** | **Medium** | **Read-only study of the flat renderers.** For billboard, image/video/framebuffer, label and extruded: the matrix, the size of the quad (pixels per unit, texture size, text bounds, video size changing), the soft/translucent route and the pack program each one draws with. Output: a table in this file with the exact hook per renderer and the answer to "does the soft queue replay it". No code. | A table per renderer in this file (hook, size of the quad, soft route, pack program); no code changes. |
+| **OF1** | **High** | **The flat shell (domain + adapter).** Separate `OutlineShellBuilder.emit` from `ModelCube` so a rectangle can be emitted (the synthetic cube of D-OF1); `FlatShell` cache by size and inflate; the check `check_outline_shell.py` learns the flat case (thickness `2·inflate`, inward normals, four rim faces). No form uses it yet. | Compile; `check_outline_shell.py` covers the flat case (thickness `2·inflate`, inward normals, four rim faces). |
+| **OF2** | **High** | **Billboard form (solid color).** Hook in `BillboardFormRenderer`: the layers of the Form scope, Solid color, luminous, nesting, opacity, picking/shadow inert, depth in front of the body. Panel notice updated. First point where the author tests: front, 45°, edge-on, with a sprite and with an opaque image. | In game: a billboard shows the outline from the front, at 45°, edge-on; the base stays in front; picking and shadow draw nothing. |
+| **OF3** | **Very high** | **Spike: the transparency of the outline (D-OF3).** First the dilated-alpha test in the shell shader over the texture of the billboard (the program, the taps, the width in texels, the sprite-sheet frame bounds), compared with `OutlineShellClip` on the same sprite; the author picks one. The fallback `OutlineShellClip` (static images; the rects limit setting) is kept for the pack route if the shader cannot be patched there. | A side-by-side of both methods on one sprite, with and without a pack; the author picks one; the decision is written in D-OF3. |
+| **OF4** | **Medium** | **Image form and Video.** Same hook in each renderer; the transparency test of OF3 on the live texture of the video; the shell follows a size that changes (rebuilt when the size changes, not every frame). | In game: an image and a video (changing size) keep a constant-width outline of their transparency. |
+| **OF4b** | **Medium** | **Framebuffer (after FB3).** The same hook in the ported framebuffer renderer, with the transparency of its live texture and the `billboard`/`viewExtent` options of the port. | In game: the ported framebuffer shows the outline of its live texture, with `billboard` and view extents. |
+| **OF5** | **Medium** | **Label (text).** The rectangle of the text (bounds of the laid-out text, shadow/background included or not: decided in OF0); the transparency test of OF3 over the glyph atlas would bleed into the next glyph (section 34), so the label takes the rectangle unless OF3 shows otherwise. | In game: the text of a label gets the outline of its rectangle (or of its glyphs if OF3 allows it). |
+| **OF6** | **High** | **Extruded form (D-OF8).** The box of the extrusion bounds clipped to the opaque texels; the limit stays documented if the author finds the look wrong. | In game: an extruded image shows the outline of its silhouette with the thickness of the extrusion. |
+| **OF7** | **Medium** | **Flat forms: gradient and Rainbow.** The gradient system on the flat shell (the quad is the whole form, so the range and the transform grid are measured over its bounds); the exact texture and the vertex-color fallback under packs, as cubic. | In game: Rainbow and gradient colors run along a flat form; with a pack the exact texture or the vertex fallback. |
+| **OF8** | **Medium** | **Flat forms: blend modes and texture.** The textured modes and the two-pass blending (Multiply, Add, Screen, Mix) reuse the model-form code; the sprite's own texture is the texture of the outline. | In game: Multiply, Add, Screen and Mix on a sprite, with and without a pack. |
+| **OF9** | **High** | **Flat forms: glow, halo and bloom of the pack.** The glow as the color glow (same path as the model form), the halo with the fade, `PackEmission` when the pack program supports it; the hidden-face rules (silhouette mask) for a translucent sprite. | In game: the glow, the halo and the bloom of the pack follow the outline; no hidden face glows. |
+| **OF10** | **Very high** | **Flat forms: translucent and soft queue.** Replay of the shell in the soft queue and the post-composite queue for the forms that are queued (D-OF4 respected), with the overlay and the shell color rules of section 52. **Also the opacity transition of the form itself** (D-OF13): the thresholds 0.999 (live path to soft queue) and 0.9 (one entry that writes depth to pieces) of `SoftOpacityPolicy`, and, for a flat form that has a **color glow** modifier, the glow drawn once after the depth stamp (commit `4ca9a391`), if the renderer pieces its draw at all. | In game: a flat form at 100 / 99 / 90 / 50 % with and without shaders, **with the outline alone, with a color glow alone and with both**; no jump, no back-face glow. |
+
+**Part B — Mob forms to the level of the model form**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **OM0** | **Medium** | **Read-only study of the mob route.** What the scope collects (`OutlineMobShells`), how the deferred draws are replayed, the bounds available for a gradient, how `extra` inflate and ModelPart children are seen. Output: findings table here. | A findings table in this file; no code changes. |
+| **OM1** | **High** | **Mob: gradient in the space of the form (D-OF7).** The collected cuboids give bounds; the gradient texture and the Rainbow with the gradient system; fallback to one color. | In game: a mob shows a gradient measured over all its cuboids; falls back to one color if the bounds fail. |
+| **OM2** | **Medium** | **Mob: texture and the blended modes.** The UV of the vanilla cuboid for the shell (opposite face rule); clip to the opaque texels of the mob texture. | In game: a textured mob outline, clipped to the opaque texels. |
+| **OM3** | **Medium** | **Mob: filters and the sides.** Minimum block and omit inner faces over the collected cuboids; the sides (Faces) with the vanilla axis convention, documented. | In game: minimum block and omit inner faces on a mob; the Faces sides documented. |
+| **OM4** | **High** | **Mob: lit route, pack emission and glow/halo.** The pack route (vanilla program, white texture), `PackEmission`, the halo capture with the outline's own program. | In game: a mob outline with a pack (lit route, emission) and its halo. |
+| **OM5** | **Very high** | **Mob: translucent and queued draws.** The shell of a mob drawn later (translucent, no shading, soft queues), with the hidden-face rules; UI previews (`renderInUI`) if cheap. **Also the opacity transition** (D-OF13): the mob already has its own queue that sorts by cuboid (`MobFormRenderer`, `MobQuadSorter`), so the glow fix of `4ca9a391` is **ported to that queue, not copied** (the model form pieces by limb; the mob by cuboid). | In game: a translucent mob and a queued mob keep their outline, with the hidden-face rules; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**, with and without shaders. |
+| **OM6** | **High** | **Mob: Limb scope.** Only if the mob route can name a limb (`route`); otherwise documented as a limit. | In game: a Limb-scope outline on a mob, or the limit documented. |
+
+**Part C — BOBJ / emoticons: the missing pieces**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **OB0** | **Medium** | **Read-only study.** Hull gaps on thin meshes, the hull cost, the translucent route (`BobjSoftDraw`), the bone textures. | A findings table in this file; no code changes. |
+| **OB1** | **Medium** | **BOBJ: clipping and textures per bone.** Clip of the hull to opaque texels where it applies; the textures per bone. | In game: a BOBJ outline clipped to opaque texels and textured per bone. |
+| **OB2** | **Medium** | **BOBJ: glow/halo/bloom and hidden faces under packs.** Check the halo and the silhouette mask with the BOBJ hull; `PackEmission`. | In game: a BOBJ halo and silhouette mask under a pack. |
+| **OB3** | **High** | **BOBJ: translucent and soft queue.** The hull follows the soft replay of `BobjSoftDraw`, with the rules of section 52. **Also the opacity transition** (D-OF13): `BobjSoftDraw` has its own pieces and its own stamp, so the glow after the depth stamp (`4ca9a391`) is ported to it. | In game: a translucent BOBJ keeps the outline and the bloom; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**. |
+| **OB4** | **High** | **BOBJ: hull on the GPU (only if OB0 shows the cost).** | In game: the hull keeps its look and the cost drops (only if OB0 shows the need). |
+
+**Part G — The transparency of the base forms (D-OF14), after F and before A**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **OT0** | **Medium** | **Read-only audit.** For billboard, image, video, framebuffer, label, extruded, item, block, structure, mob and BOBJ, with no modifier: does it enter the soft queue (`SoftDrawGate`, `SoftOpacityPolicy`) or draw translucent straight; what depth it writes at 100 / 99 / 90 %; whether the back faces show; what the pack program does with its alpha. Includes a sweep in game by the author of each form without modifiers, with and without shaders, noting the jumps. Output: a table in this file with one verdict per form (fine / small limit / needs a fix). | A table in this file; no code changes. |
+| **OT1.x** | **High** (per form) | **One phase per form the audit marks as needing a fix**, named when the audit is done (OT1a, OT1b...). Each brings that form to the thresholds of `SoftOpacityPolicy` (queue entry, depth write, back faces) and keeps what already works. | In game: the form alone at 100 / 99 / 90 / 50 %, with and without shaders, no jump beyond the accepted pack-bloom limit. |
+
+**Part F — The framebuffer of 2.2 (before OF4b)**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **FB0** | **Medium** | **Read-only comparison.** `FramebufferForm` and `FramebufferFormRenderer` of 2.2 (local copy `BBS-CML-EDITION`) against 3.0: fields, look-at, isolated FBO body parts, lighting, UI preview, `collectMatrices`; what 3.0 changed around it (soft transparency, packs, the film shell) that could clash. Includes testing the 2.2 framebuffer under a shader pack. Output: a table here. | A table of differences in this file; the 2.2 framebuffer tried under a shader pack. |
+| **FB1** | **Low** | **Data and panel.** `viewExtentX/Y`, `billboard`, `cameraContent` (and the legacy `look_at` migration), the editor options and strings (en_us and es_es). | Compile; the form saves and loads the new fields; an old `look_at` scene loads as billboard + camera content; strings in en_us/es_es. |
+| **FB2** | **High** | **Renderer.** The view extents and the 4096 pixel cap, the billboard and the camera-content impostor, the FBO content lit apart; in orchestrators below 600 lines each. | In game: view extents, billboard and camera content in the editor and in a film, with and without shaders; no class above ~600 lines. |
+| **FB3** | **Low** | **Verification phase.** Under shaders and without, in the editor and in a film; nothing else starts until the author is happy with it. | The author signs it off before OF4b starts. |
+
+**Part E — Item, block and structure (D-OF11)**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **IB0** | **Medium** | **Read-only study.** What `CustomVertexConsumerProvider` receives for a block, an item (generated flat item, 3D model item, special items) and a structure; where a recording consumer can sit without changing the drawn result; the cache keys; the cost of a hull for a structure. | A findings table in this file (which block entities draw cuboids, which draw quads); no code changes. |
+| **IB1** | **High** | **The recorded hull (domain + adapter).** A recorder of triangles and a builder that reuses the welding and the normal averaging of `OutlineBobjHull` (extracted, not copied); a check for the hull of a cube, of a slab and of a closed mesh. | Compile; a check for the hull of a cube, of a slab and of a closed mesh. |
+| **IB2** | **Medium** | **Block form.** The block state hull, cached; Solid, luminous, nesting, opacity; picking and shadow inert. | In game: a block form shows its outline; picking and shadow draw nothing. |
+| **IB3** | **Medium** | **Item form.** Generated items through the flat shell (D-OF1), 3D items through the hull. | In game: a flat item and a 3D item show a continuous outline. |
+| **IB4** | **Very high** | **Block entities (block and structure).** A scope around the block-entity draw (`renderBlockAsEntity` in the block form, `renderBlockEntities` in the structure form) opens the same collection as the mob scope for the cuboids, with the matrix each one is drawn with; the recorded hull of IB1 catches the rest. A study first (IB0) of which block entities draw cuboids and which do not, and of the animated ones (a chest lid opening), whose shell follows the pose of every frame, as a mob does, instead of being cached. | In game: a chest, a sign and a bed outlined by their cuboids (with the lid animated); one of the quad-based ones through the hull. |
+| **IB4b** | **High** | **Structure form.** One hull of the outer faces, built once per structure, with a size limit and a notice; its block entities through IB4, with a **configurable maximum number of block entities** (a setting in the modifier settings, like the rect limit of the clip): past it the extra ones are drawn without outline and the panel says so. | In game: a structure outlined once; the size limit and the limit of block entities (a setting) are respected, with a notice. |
+| **IB5** | **High** | **Gradient, blend modes, glow/halo and bloom, translucent.** The same list as OF7 to OF10, on these forms, **including the opacity transition and the color glow** (D-OF13). | In game: the list of OF7 to OF10 on these forms, with the 100 / 99 / 90 sweep with the outline, the color glow and both. |
+
+**Part D — Closure**
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **OF11** | **Low** | **Closure.** The panel notices per form (all forms but the particle, trail and anchor ones), the README row, the tips of the modifier (what each form supports), the localization check (`organize_lang.py --check`), the how-to rule if needed, a section 36-style summary of limits. | `organize_lang.py --check` clean, the README row, the notices per form, the how-to rule. |
+
+Order: **F (the framebuffer port) first**, then G (the audit of the transparency of the base forms; its fixes may run alongside A), then A (OF0 to OF6 first, then OF7 to OF10, with OF4b once F is done), then B, then C, then E, then D. Parts B, C and E do not depend on A, except that E reuses the flat shell for generated items (OF1) and the hull extracted from BOBJ (IB1); they can be reordered if the author prefers.
+
+## 5. Verification (every phase adds its own)
+
+In game, with and without shaders, always: (1) the form from the front, at 45° and from the side; (2) the base form in front of the shell; (3) opacity 100 %, 99 %, 90 %, 50 %; (4) the gradient range and the color-glow radius; (5) nested layers; (6) picking and the shadow pass draw nothing. For flat forms also: a transparent sprite, an opaque image, a video changing size, the text of a label. For mobs: a translucent mob and the glow of a color modifier together with the outline.
+
+## 6. Risks and open points
+
+- **Hooks per renderer.** Each flat renderer has its own matrix, soft route and pack program (OF0 exists to measure this before promising more than the code allows).
+- **Video and framebuffer sizes** can change at runtime and the shell must follow without rebuilding per frame.
+- **Label bounds** (shadow, background, multi-line) are a decision of OF0.
+- **Extruded** has the least certain look (D-OF8).
+- **Mobs** are the most intricate renderer of the project (section 21); each Part B phase is the risk, not the flat forms.
+- **Soft queue and pack** rules were hard won (sections 41 to 52): a new form entering the queue repeats the problems of the model form (back faces, mask threshold, culling) unless it reuses `withCulling`, the body mask and the `shellFirst` order instead of reimplementing them.
+- **GLSL not validated offline**: any new shader change is read by the game when it loads.
+- **Nothing of the original series, nor of this one, is verified in game by the assistant.**
+
+## 7. Is it viable? (assessment after the review of the author)
+
+**Yes, in parts, with different risk.** About 40 phases in all; the work is large but each one is small and checkable, and the shared pieces (the paint, the gradient, the blend modes, the GL state, the glow and the halo) already live outside the model-form pipeline, so they are reused and not rewritten.
+
+| Part | Viability | Why |
+|---|---|---|
+| F — Framebuffer port | **High** | The 2.2 code exists to read; the risk is the clash with what 3.0 changed since (soft transparency, packs) and the unverified claim that it works well with shaders (FB0 tests it). |
+| A — Flat forms (billboard, image, video, label, extruded) | **High for the shell, medium for the rest** | The flat shell is the flat-cube case the author already tested. The unknowns: the transparency test (spike OF3), and that each renderer has its own soft and pack route, which OF0 measures. |
+| B — Mobs to the model-form level | **Medium** | The most intricate renderer of the project; each phase touches it. The gradient in the bounds of the cuboids (D-OF7) and the texture are the safest; the queued draws (OM5) the riskiest. |
+| C — BOBJ missing pieces | **Medium-high** | The hull and the pipeline already exist; what is missing is polish. |
+| E — Item, block, structure | **Medium for block and item, low-medium for structure** | A recording consumer is simple; the hull of a closed block is fine; generated items are thin slabs (the flat case); a structure is one huge static mesh (cost, size limit). Block entities: **medium**, because most draw `ModelPart` cuboids that the mob hook already collects, and the rest use the recorded hull. |
+
+**Porting the earlier fixes of the model form.** What can be shared is shared (colors, gradient, blend, glow and halo, `PackEmission`, the GL state). What **cannot** be inherited is the **draw order and the hidden-face rules** (shell first, `drawDepth`, the silhouette mask, `withCulling`, the soft replay, the glow after the depth stamp): they live in `ModelFormDrawPipeline` and `ModelFormSoftDraw` and are tied to the model route. Each new form needs its own hook that applies them; that is why the plan has a translucent phase per family (OF10, OM5, OB3, IB5) instead of assuming it comes free, and why a new form must reuse `withCulling`, the body mask and the `shellFirst` order and not reimplement them.
+
+**What would make it not viable**: a flat renderer whose soft route cannot take a second draw (OF0 answers it per renderer before any code), the transparency spike failing under shader packs (then the fallback is the CPU clip for static images and the full rectangle for video and framebuffer, to be accepted by the author), and the hull of a structure being too heavy (then a size limit).
+
+**What stays unverified**: all of the above is a plan; no phase, including the ones of the first series, was tested in game by the assistant.
