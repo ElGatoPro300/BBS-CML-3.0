@@ -10,6 +10,8 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -129,15 +131,25 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
             drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
+            /* The Outline (Geometry): the silhouette of the image (not each step of the pixels), as the one of a billboard, in the middle plane of the extrusion */
+            Texture image = BBSModClient.getTextures().getTexture(texture);
+            float[] quadXY = this.imageQuad(image);
+            float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
+
             Runnable draw = () ->
             {
+                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
             };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
-                () -> this.drawEffects(plan, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay)))
+                () ->
+                {
+                    OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                    this.drawEffects(plan, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
+                }))
             {
                 return;
             }
@@ -148,6 +160,27 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 draw.run();
             }
         }
+    }
+
+    /**
+     * The corners of the image as the extrusion places them (top left, top right, bottom left, bottom right, x then y): centered, the long side one block
+     * (see {@code TextureExtruder}); the image runs from 0 at the top to 1 at the bottom, as in a billboard.
+     */
+    private float[] imageQuad(Texture image)
+    {
+        float px = 0.5F;
+        float py = 0.5F;
+
+        if (image != null && image.width > image.height)
+        {
+            py = image.height / (float) image.width * 0.5F;
+        }
+        else if (image != null && image.height > image.width)
+        {
+            px = image.width / (float) image.height * 0.5F;
+        }
+
+        return new float[] {-px, py, px, py, -px, -py, px, -py};
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
