@@ -2,6 +2,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFaceSelection;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatShell;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellBuilder;
 
 import org.joml.Matrix4f;
@@ -357,6 +358,111 @@ public class OutlineShellCheck
         check(kept(OutlineFaceSelection.select(List.of(bare), 0.5F, 0F, false, null, 16, 16)[0]) == 6, "without a texture the transparency is not looked at");
     }
 
+    /** The shell of a rectangle (a billboard, a video, a framebuffer): the box of a plane, grown on every side, turned inside out. */
+    private static void checkFlat()
+    {
+        /* A rectangle of 1 by 0.5 blocks, centered, with its image upside down in v so the corners are told apart (top left, top right, bottom left, bottom right) */
+        float[] quad = {-0.5F, 0.25F, 0.5F, 0.25F, -0.5F, -0.25F, 0.5F, -0.25F};
+        float[] uv = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
+        float grow = 2F / 16F;
+
+        OutlineFlatShell.Mesh shell = OutlineFlatShell.build(quad, uv, grow, false, true);
+
+        check(shell.count() == 36, "flat shell: a rectangle makes 36 vertices (6 faces, 2 triangles each)");
+
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        Vector3f center = new Vector3f();
+
+        for (int i = 0; i < 36; i++)
+        {
+            Vector3f p = new Vector3f(shell.vertices()[i * 3], shell.vertices()[i * 3 + 1], shell.vertices()[i * 3 + 2]);
+
+            min.min(p);
+            max.max(p);
+        }
+
+        check(Math.abs(min.x - (-0.5F - grow)) < 1.0E-5F && Math.abs(max.x - (0.5F + grow)) < 1.0E-5F
+            && Math.abs(min.y - (-0.25F - grow)) < 1.0E-5F && Math.abs(max.y - (0.25F + grow)) < 1.0E-5F,
+            "flat shell: it stands the width past every edge of the rectangle");
+        check(Math.abs(min.z + grow) < 1.0E-5F && Math.abs(max.z - grow) < 1.0E-5F, "flat shell: seen from the edge it has a thickness of twice the width (the relief of a flat cube)");
+
+        center.set(0F, 0F, 0F);
+
+        boolean inward = true;
+        boolean stored = true;
+
+        for (int t = 0; t < 12; t++)
+        {
+            Vector3f p0 = new Vector3f(shell.vertices()[t * 9], shell.vertices()[t * 9 + 1], shell.vertices()[t * 9 + 2]);
+            Vector3f p1 = new Vector3f(shell.vertices()[t * 9 + 3], shell.vertices()[t * 9 + 4], shell.vertices()[t * 9 + 5]);
+            Vector3f p2 = new Vector3f(shell.vertices()[t * 9 + 6], shell.vertices()[t * 9 + 7], shell.vertices()[t * 9 + 8]);
+            Vector3f normal = new Vector3f(p1).sub(p0).cross(new Vector3f(p2).sub(p0)).normalize();
+
+            inward &= normal.dot(new Vector3f(center).sub(p0)) > 0F;
+            stored &= normal.distance(new Vector3f(shell.normals()[t * 9], shell.normals()[t * 9 + 1], shell.normals()[t * 9 + 2])) < 0.001F;
+        }
+
+        check(inward, "flat shell: every triangle faces into the box, so culling the back faces keeps the far side");
+        check(stored, "flat shell: the stored normal is the one of the triangle");
+
+        boolean sides = true;
+
+        for (int face = 0; face < 6; face++)
+        {
+            for (int v = 0; v < 6; v++)
+            {
+                sides &= shell.sides()[face * 6 + v] == face;
+            }
+        }
+
+        check(sides, "flat shell: the six vertices of each face carry the index of that side");
+
+        /* The rim has area: no face is degenerate while the width is above zero */
+        boolean area = true;
+
+        for (int face = 0; face < 6; face++)
+        {
+            float total = 0F;
+
+            for (int t = 0; t < 2; t++)
+            {
+                int at = (face * 2 + t) * 3;
+                Vector3f p0 = new Vector3f(shell.vertices()[at * 3], shell.vertices()[at * 3 + 1], shell.vertices()[at * 3 + 2]);
+                Vector3f p1 = new Vector3f(shell.vertices()[at * 3 + 3], shell.vertices()[at * 3 + 4], shell.vertices()[at * 3 + 5]);
+                Vector3f p2 = new Vector3f(shell.vertices()[at * 3 + 6], shell.vertices()[at * 3 + 7], shell.vertices()[at * 3 + 8]);
+
+                total += new Vector3f(p1).sub(p0).cross(new Vector3f(p2).sub(p0)).length() / 2F;
+            }
+
+            area &= total > 1.0E-6F;
+        }
+
+        check(area, "flat shell: the four rim faces and the two flat ones all have area");
+
+        /* UV kept inside the image: the corners that stand past the edge take the nearest corner of the rectangle */
+        boolean inside = true;
+
+        for (int i = 0; i < 36; i++)
+        {
+            inside &= shell.texCoords()[i * 2] >= -1.0E-5F && shell.texCoords()[i * 2] <= 1.00001F
+                && shell.texCoords()[i * 2 + 1] >= -1.0E-5F && shell.texCoords()[i * 2 + 1] <= 1.00001F;
+        }
+
+        check(inside, "flat shell: without extrapolation the UV stay inside the image");
+
+        /* With extrapolation the UV go on past the edge, in step with the position (so a shader can read the texels around the rim) */
+        OutlineFlatShell.Mesh open = OutlineFlatShell.build(quad, uv, grow, true, true);
+        float widest = 0F;
+
+        for (int i = 0; i < 36; i++)
+        {
+            widest = Math.max(widest, Math.max(Math.abs(open.texCoords()[i * 2] - 0.5F), Math.abs(open.texCoords()[i * 2 + 1] - 0.5F)));
+        }
+
+        check(widest > 0.5F, "flat shell: with extrapolation the UV go past the image over the rim");
+    }
+
     public static void main(String[] args) throws Exception
     {
         Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, boolean.class, float[].class, float[].class, float[].class, int.class);
@@ -388,6 +494,7 @@ public class OutlineShellCheck
         check(mesh[0] == 0 && mesh[1] == 1 && mesh[2] == 2 && mesh[3] == 3 && mesh[4] == 4 && mesh[5] == 5 && mesh[6] == 4, "the side of a mesh vertex is the dominant axis of its normal, front, right, back, left, top, bottom");
 
         checkFilters();
+        checkFlat();
 
         /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
         Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");

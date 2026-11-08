@@ -316,30 +316,46 @@ public final class OutlineShellBuilder
                 corners[corner][2] = position.z;
             }
 
-            float[][] parts = rects[face] == null ? new float[][] {{0F, 1F, 0F, 1F}} : rects[face];
+            at = writeFace(corners, normal, rects[face], plainUv, face, vertices, normals, texCoords, sides, at);
+        }
 
-            for (float[] part : parts)
+        return at;
+    }
+
+    /**
+     * Writes the two triangles of one face of a shell (or of each part of it), inside out. Shared by the shell of a cube and by the flat shell of
+     * a form with no cubes ({@link OutlineFlatShell}), so the winding, the normals and the side of every vertex are made in one place.
+     *
+     * @param corners the four corners of the face, going around it, as {x, y, z, u, v}
+     * @param normal  the normal that is stored (the one that points into the box)
+     * @param parts   the parts of the face that are made as {s0, s1, t0, t1} between the corners, or {@code null} for the whole face
+     * @return the next free vertex
+     */
+    static int writeFace(float[][] corners, Vector3f normal, float[][] parts, boolean plainUv, int face, float[] vertices, float[] normals, float[] texCoords, byte[] sides, int at)
+    {
+        float[][] made = parts == null ? new float[][] {{0F, 1F, 0F, 1F}} : parts;
+
+        for (float[] part : made)
+        {
+            for (int corner : TRIANGLES)
             {
-                for (int corner : TRIANGLES)
+                /* The corners of a face go around it: (0, 0), (1, 0), (1, 1), (0, 1) in the two directions of the part */
+                float s = corner == 1 || corner == 2 ? part[1] : part[0];
+                float t = corner >= 2 ? part[3] : part[2];
+
+                for (int axis = 0; axis < 3; axis++)
                 {
-                    /* The corners of a face go around it: (0, 0), (1, 0), (1, 1), (0, 1) in the two directions of the part */
-                    float s = corner == 1 || corner == 2 ? part[1] : part[0];
-                    float t = corner >= 2 ? part[3] : part[2];
-
-                    for (int axis = 0; axis < 3; axis++)
-                    {
-                        vertices[at * 3 + axis] = bilerp(corners, axis, s, t);
-                        normals[at * 3 + axis] = axis == 0 ? normal.x : axis == 1 ? normal.y : normal.z;
-                    }
-
-                    float u = bilerp(corners, 3, s, t);
-
-                    /* The side of the cube this face belongs to rides in the u for the colors by side */
-                    texCoords[at * 2] = plainUv ? u : u + 2F * face;
-                    texCoords[at * 2 + 1] = bilerp(corners, 4, s, t);
-                    sides[at] = (byte) face;
-                    at += 1;
+                    vertices[at * 3 + axis] = bilerp(corners, axis, s, t);
+                    normals[at * 3 + axis] = axis == 0 ? normal.x : axis == 1 ? normal.y : normal.z;
                 }
+
+                float u = bilerp(corners, 3, s, t);
+
+                /* The side of the cube this face belongs to rides in the u for the colors by side */
+                texCoords[at * 2] = plainUv ? u : u + 2F * face;
+                texCoords[at * 2 + 1] = bilerp(corners, 4, s, t);
+                sides[at] = (byte) face;
+                at += 1;
             }
         }
 
