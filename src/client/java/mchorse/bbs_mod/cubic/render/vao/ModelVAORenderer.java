@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 
@@ -133,5 +134,12 @@ public class ModelVAORenderer
         }
 
         RenderSystem.setupShaderLights(shader);
+
+        GlUniform unlit = shader.getUniform("Unlit");
+
+        if (unlit != null)
+        {
+            unlit.set(BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
+        }
     }
 }

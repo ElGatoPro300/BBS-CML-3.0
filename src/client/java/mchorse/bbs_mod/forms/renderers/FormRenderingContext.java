@@ -56,6 +56,12 @@ public class FormRenderingContext
     /** Trail copies: extra draw steps modifiers asked for (a renderer that knows them runs them); {@code null} for none. */
     public List<ICopyDrawEffect> drawEffects;
 
+    /**
+     * Depth while a form is drawn as another form's body part. A framebuffer form uses it to switch to a lit quad over a flat buffer, so the
+     * diffuse light follows the bone that carries it (the pitch of a head, say).
+     */
+    public int bodyPartNesting;
+
     public FormRenderingContext()
     {}
 
@@ -81,8 +87,15 @@ public class FormRenderingContext
         this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
+        this.bodyPartNesting = 0;
 
         return this;
+    }
+
+    /** @return whether the form is drawn as the body part of another form */
+    public boolean isBodyPart()
+    {
+        return this.bodyPartNesting > 0;
     }
 
     public FormRenderingContext stepGroups(List<MobStepGroup> groups)

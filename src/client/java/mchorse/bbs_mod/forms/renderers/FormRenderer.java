@@ -409,7 +409,16 @@ public abstract class FormRenderer <T extends Form>
             context.stack.push();
             MatrixStackUtils.applyTransform(context.stack, this.bodyPartTransform(part));
 
-            FormUtilsClient.render(part.getForm(), context);
+            context.bodyPartNesting += 1;
+
+            try
+            {
+                FormUtilsClient.render(part.getForm(), context);
+            }
+            finally
+            {
+                context.bodyPartNesting -= 1;
+            }
 
             context.stack.pop();
         }

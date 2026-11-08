@@ -253,10 +253,53 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         Vector3f light1 = RenderSystem.shaderLightDirections[1];
         Matrix4f projectionMatrix = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorter vertexSorter = RenderSystem.getVertexSorting();
+        boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
+        /* Which route lights the content: a vanilla world bakes the lighting into the buffer and the quad is shown unlit; under a shader pack,
+         * as a body part of another form, or with No shading the buffer is flat albedo and the quad is lit once (or not at all). */
+        boolean noshading = this.form.noshadingOpacity.get();
+        boolean irisPack = BBSRendering.isIrisShadersEnabled();
+        boolean asBodyPart = context.isBodyPart();
+        boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
+
+        try
+        {
+            this.renderFramebufferInner(context, framebuffer, x, y, width, height, prevDraw, prevRead, scissorEnabled, scissorBox, clearColor,
+                light0, light1, projectionMatrix, vertexSorter, cullFace, noshading, irisPack, asBodyPart, bakeWorldLighting);
+        }
+        finally
+        {
+            /* The cull state as it was: the quad may turn it off, and the forms drawn after it would inherit that */
+            if (savedCullEnabled)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+
+            GL11.glCullFace(cullFace);
+        }
+    }
+
+    private void renderFramebufferInner(FormRenderingContext context, Framebuffer framebuffer, int x, int y, int width, int height, int prevDraw, int prevRead,
+        boolean scissorEnabled, int[] scissorBox, float[] clearColor, Vector3f light0, Vector3f light1, Matrix4f projectionMatrix, VertexSorter vertexSorter,
+        int cullFace, boolean noshading, boolean irisPack, boolean asBodyPart, boolean bakeWorldLighting)
+    {
+        /* Front-face culling only while the content is drawn (the projection is flipped in Y); restored before the quad */
         GL30.glCullFace(GL30.GL_FRONT);
-        RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+
+        if (bakeWorldLighting)
+        {
+            BBSRendering.setupMatchingWorldDiffuseLighting();
+        }
+        else
+        {
+            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+        }
+
         float halfX = FramebufferView.extent(this.form.viewExtentX.get());
         float halfY = FramebufferView.extent(this.form.viewExtentY.get());
 
@@ -277,21 +320,44 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         int light = context.light;
 
-        context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        /* The flat route lights nothing inside the buffer; the baked one keeps the light of the caller, so the content matches the world around */
+        if (!bakeWorldLighting)
+        {
+            context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        }
 
+        /* Blending as GL really holds it, not as the cache of the game believes: a shader pack sets per-buffer blend modes with calls the cache
+         * never sees, and after one of its entity programs the alpha can be left at 0 while the colors paint, which shows as black texels */
         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GL11.glEnable(GL11.GL_BLEND);
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableBlend();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
         try
         {
-            BBSRendering.renderOffscreen(() -> ModelOutlineRenderer.get().renderTarget(() -> super.renderBodyParts(context)));
+            Runnable fill = () -> ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+
+            if (bakeWorldLighting)
+            {
+                BBSRendering.renderOffscreen(fill);
+            }
+            else
+            {
+                BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
+            }
         }
         finally
         {
             RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
             context.light = light;
+
+            /* The fill leaves the lightmap off: the world and the quad need it back */
+            BBSRendering.restoreWorldRenderState();
+            BBSRendering.prepareVanillaEntityLighting();
         }
 
         context.stack.pop();
@@ -317,14 +383,67 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         RenderSystem.setProjectionMatrix(projectionMatrix, vertexSorter);
         GL11.glCullFace(cullFace);
 
-        boolean shading = !context.isPicking();
+        /* A vanilla bake is shown unlit (it is lit already). Under a pack or as a body part the flat albedo gets the light of the world once;
+         * in an inventory or a thumbnail, or with No shading, it is unlit as well (a pack darkens the preview slightly even at full light) */
+        boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
         Supplier<ShaderProgram> shader = shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram;
 
-        this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking());
+        /* The host bones are turned half a turn before their body parts, so the front of the quad faces the other way for the vanilla light;
+         * a pack rebuilds the normals from the view and reads it inverted, so it keeps the front */
+        QuadLighting lighting = new QuadLighting(asBodyPart && !irisPack ? -1F : 1F, shading && asBodyPart && irisPack);
+
+        this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting);
     }
 
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
+    /**
+     * Draws the body parts one by one, putting the lighting and the state of the world back around each: an offscreen draw leaves the lightmap
+     * off, and under a pack or a loader the next part would sample a dead one and come out black.
+     */
+    private void renderIsolatedBodyParts(FormRenderingContext context, boolean bakeWorldLighting)
+    {
+        if (context.skipBodyParts || this.form.parts.getAllTyped().isEmpty())
+        {
+            return;
+        }
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            this.prepareContentLighting(bakeWorldLighting);
+
+            try
+            {
+                this.renderBodyPart(part, context);
+            }
+            finally
+            {
+                BBSRendering.restoreWorldRenderState();
+            }
+        }
+
+        this.prepareContentLighting(bakeWorldLighting);
+    }
+
+    /** The lightmap and the overlay of the content; the baked route also takes the diffuse light of the world, the flat one a light on each side. */
+    private void prepareContentLighting(boolean bakeWorldLighting)
+    {
+        BBSRendering.prepareVanillaEntityLighting();
+
+        if (bakeWorldLighting)
+        {
+            BBSRendering.setupMatchingWorldDiffuseLighting();
+        }
+        else
+        {
+            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+        }
+    }
+
+    /** How the quad that shows the buffer is lit: the sign of its front normal, and whether it culls its faces (the lit quad of a body part under a pack). */
+    private record QuadLighting(float frontNz, boolean cullFaces)
+    {}
+
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting)
     {
         float w = texture.width;
         float h = texture.height;
@@ -354,10 +473,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         quad.p3.set(TLx, BRy, 0);
         quad.p4.set(BRx, BRy, 0);
 
-        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, ui, picking);
+        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, ui, picking, lighting);
     }
 
-    private void renderQuad(VertexFormat format, Texture texture, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
+    private void renderQuad(VertexFormat format, Texture texture, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting)
     {
         Color color = Color.white();
 
@@ -387,20 +506,20 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             RenderSystem.setShaderTexture(0, texture.id);
 
-            return this.buildQuad(format, drawStack, color, quadXY, uvXY, overlay, light);
+            return this.buildQuad(format, drawStack, color, quadXY, uvXY, overlay, light, lighting.frontNz());
         });
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light)))
+            () -> this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting)))
         {
             return;
         }
 
         Runnable draw = () ->
         {
-            this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light);
+            this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
         };
 
@@ -412,7 +531,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     }
 
     /** The quad once per pass of the colour effects; with none it is the one draw there always was. */
-    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, QuadLighting lighting)
     {
         VanillaFormColorPass.run(plan, bounds, drawStack, color, light, (program, shade, illumination) ->
         {
@@ -420,11 +539,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (effect == null)
             {
-                this.drawQuad(format, texture, shader, drawStack, shade, quadXY, uvXY, overlay, illumination);
+                this.drawQuad(format, texture, shader, drawStack, shade, quadXY, uvXY, overlay, illumination, lighting);
             }
             else
             {
-                this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination);
+                this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, lighting);
             }
         });
     }
@@ -486,7 +605,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         );
     }
 
-    private void drawQuad(VertexFormat format, Texture texture, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    private void drawQuad(VertexFormat format, Texture texture, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, QuadLighting lighting)
     {
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
@@ -496,40 +615,74 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         RenderSystem.bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
+
+        /* The buffer is shown with the pixels it has: a filter left on its texture would blur a low resolution that is meant to pixelate */
+        texture.setFilter(GL11.GL_NEAREST);
+        texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
         RenderSystem.setShader(shader);
 
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
+
+        /* Both faces of the quad are drawn. Its cull state is put back, or the forms drawn after it would inherit it; the lit quad of a body part
+         * under a pack culls, as a billboard does, because without culling the pack keeps the darker winding */
+        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        if (lighting.cullFaces())
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
+        }
+
+        try
+        {
+            BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light, lighting.frontNz()));
+        }
+        finally
+        {
+            if (previousCull)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+        }
 
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
     }
 
-    private BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    private BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, float frontNz)
     {
+        float backNz = -frontNz;
+
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         MatrixStack.Entry entry = matrices.peek();
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
         /* Front */
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, 1F);
+        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, frontNz);
+        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, frontNz);
+        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, frontNz);
 
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, frontNz);
+        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, frontNz);
+        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, frontNz);
 
         /* Back */
-        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, backNz);
+        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, backNz);
+        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, backNz);
 
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, backNz);
+        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, backNz);
+        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, backNz);
 
         return builder.end();
     }

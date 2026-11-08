@@ -20,6 +20,8 @@ uniform int FogShape;
 
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
+/* 1 while a framebuffer form is filled: flat albedo, no diffuse and no lightmap */
+uniform float Unlit;
 
 out vec3 bbsColorViewPosition;
 out float vertexDistance;
@@ -36,8 +38,18 @@ void main()
 
     vertexDistance = bbsModelFogDistance(bbsColorViewPosition, FogShape);
     vec3 fixNormal = normalize(NormalMat * Normal);
-    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
-    lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
+
+    if (Unlit > 0.5)
+    {
+        vertexColor = Color;
+        lightMapColor = vec4(1.0);
+    }
+    else
+    {
+        vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
+        lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
+    }
+
     overlayColor = texelFetch(Sampler1, UV1, 0);
     texCoord0 = UV0;
     normal = ProjMat * ModelViewMat * vec4(Normal, 0.0);
