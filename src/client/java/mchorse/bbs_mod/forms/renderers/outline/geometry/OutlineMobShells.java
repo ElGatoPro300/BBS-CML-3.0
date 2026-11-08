@@ -111,7 +111,7 @@ public final class OutlineMobShells
             OutlineImmediateLayers.run(this.layers, this.opacity, true, this::drawLayer);
         }
 
-        private void drawLayer(ShaderProgram program, float grow, float[] color)
+        private void drawLayer(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer)
         {
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             Vector3f position = new Vector3f();

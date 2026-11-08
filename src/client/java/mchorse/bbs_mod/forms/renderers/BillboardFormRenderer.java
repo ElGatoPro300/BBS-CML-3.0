@@ -180,10 +180,10 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, ui, picking);
     }
 
-    /** The image whose opaque texels the outline is cut to: only an image that does not change (a video overrides it with none). */
-    protected Link outlineTexture()
+    /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
+    protected boolean isStill()
     {
-        return this.form.texture.get();
+        return true;
     }
 
     protected Texture getTexture(float transition)
@@ -227,7 +227,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
-            OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, this.outlineTexture(), color.a, ui || picking);
+            OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
         };
@@ -237,7 +237,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
             () ->
             {
-                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, this.outlineTexture(), color.a, ui || picking);
+                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
                 this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             }))
         {

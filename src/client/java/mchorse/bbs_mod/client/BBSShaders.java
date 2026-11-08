@@ -41,6 +41,9 @@ public class BBSShaders
     private static ShaderProgram outlineGeometry;
     private static ShaderProgram outlineGeometryCapture;
     private static ShaderProgram outlineTiles;
+    private static ShaderProgram outlineSeed;
+    private static ShaderProgram outlineFlood;
+    private static ShaderProgram outlineRange;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
@@ -84,6 +87,9 @@ public class BBSShaders
         if (outlineGeometry != null) outlineGeometry.close();
         if (outlineGeometryCapture != null) outlineGeometryCapture.close();
         if (outlineTiles != null) outlineTiles.close();
+        if (outlineSeed != null) outlineSeed.close();
+        if (outlineFlood != null) outlineFlood.close();
+        if (outlineRange != null) outlineRange.close();
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
@@ -118,6 +124,9 @@ public class BBSShaders
             outlineGeometry = new ShaderProgram(factory, "outline_geometry", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineGeometryCapture = new ShaderProgram(factory, "outline_geometry_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineTiles = new ShaderProgram(factory, "outline_tiles", VertexFormats.POSITION_TEXTURE);
+            outlineSeed = new ShaderProgram(factory, "outline_seed", VertexFormats.POSITION_TEXTURE);
+            outlineFlood = new ShaderProgram(factory, "outline_flood", VertexFormats.POSITION_TEXTURE);
+            outlineRange = new ShaderProgram(factory, "outline_range", VertexFormats.POSITION_TEXTURE);
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -226,6 +235,21 @@ public class BBSShaders
     public static ShaderProgram getOutlineTiles()
     {
         return outlineTiles;
+    }
+
+    public static ShaderProgram getOutlineSeed()
+    {
+        return outlineSeed;
+    }
+
+    public static ShaderProgram getOutlineFlood()
+    {
+        return outlineFlood;
+    }
+
+    public static ShaderProgram getOutlineRange()
+    {
+        return outlineRange;
     }
 
     public static ShaderProgram getOutlineHorizontal()

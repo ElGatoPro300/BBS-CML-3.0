@@ -463,72 +463,6 @@ public class OutlineShellCheck
         check(widest > 0.5F, "flat shell: with extrapolation the UV go past the image over the rim");
     }
 
-    /** The shell of a flat form cut to the opaque texels of its image: the union of the boxes of the opaque rectangles, each grown by the width. */
-    private static void checkFlatClip() throws Exception
-    {
-        Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatClip");
-        Method build = clip.getDeclaredMethod("build", OutlineFaceSelection.Alpha.class, float[].class, float[].class, float.class);
-
-        build.setAccessible(true);
-
-        /* A rectangle of 1 by 1 blocks with the whole image on it */
-        float[] quad = {-0.5F, 0.5F, 0.5F, 0.5F, -0.5F, -0.5F, 0.5F, -0.5F};
-        float[] uv = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
-        float grow = 1F / 16F;
-
-        Texels left = new Texels(4, 4);
-
-        left.fill(0, 0, 2, 4);
-
-        OutlineFlatShell.Mesh half = (OutlineFlatShell.Mesh) build.invoke(null, left, quad, uv, grow);
-
-        check(half != null && half.count() == 36, "flat clip: the left half of the image is one opaque rectangle, one box");
-
-        float minX = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE;
-        float minY = Float.MAX_VALUE;
-        float maxY = -Float.MAX_VALUE;
-
-        for (int i = 0; half != null && i < half.count(); i++)
-        {
-            minX = Math.min(minX, half.vertices()[i * 3]);
-            maxX = Math.max(maxX, half.vertices()[i * 3]);
-            minY = Math.min(minY, half.vertices()[i * 3 + 1]);
-            maxY = Math.max(maxY, half.vertices()[i * 3 + 1]);
-        }
-
-        check(Math.abs(minX - (-0.5F - grow)) < 1.0E-5F && Math.abs(maxX - (0F + grow)) < 1.0E-5F, "flat clip: the box stands the width past the opaque half, not past the whole rectangle");
-        check(Math.abs(minY - (-0.5F - grow)) < 1.0E-5F && Math.abs(maxY - (0.5F + grow)) < 1.0E-5F, "flat clip: the box covers the whole height of the opaque half, grown");
-
-        Texels none = new Texels(4, 4);
-        OutlineFlatShell.Mesh empty = (OutlineFlatShell.Mesh) build.invoke(null, none, quad, uv, grow);
-
-        check(empty != null && empty.count() == 0, "flat clip: an image with nothing opaque has no shell");
-
-        Texels full = new Texels(4, 4);
-
-        full.fill(0, 0, 4, 4);
-        check(build.invoke(null, full, quad, uv, grow) == null, "flat clip: a fully opaque image keeps the whole box");
-
-        /* Two separate opaque blocks: two boxes, the gap between them (wider than the grow) is left empty */
-        Texels two = new Texels(8, 8);
-
-        two.fill(0, 0, 2, 8);
-        two.fill(6, 0, 8, 8);
-
-        OutlineFlatShell.Mesh pair = (OutlineFlatShell.Mesh) build.invoke(null, two, quad, uv, grow);
-        boolean gap = pair != null && pair.count() == 72;
-
-        for (int i = 0; pair != null && i < pair.count(); i++)
-        {
-            float x = pair.vertices()[i * 3];
-
-            gap &= x < -0.25F + grow + 1.0E-5F || x > 0.25F - grow - 1.0E-5F;
-        }
-
-        check(gap, "flat clip: two opaque blocks make two boxes and nothing stands in the gap between them");
-    }
-
     public static void main(String[] args) throws Exception
     {
         Method emit = OutlineShellBuilder.class.getDeclaredMethod("emit", ModelCube.class, float.class, boolean[].class, boolean.class, boolean.class, float[].class, float[].class, float[].class, int.class);
@@ -561,7 +495,6 @@ public class OutlineShellCheck
 
         checkFilters();
         checkFlat();
-        checkFlatClip();
 
         /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
         Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");

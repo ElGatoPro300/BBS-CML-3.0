@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
-import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -34,6 +35,9 @@ import java.util.List;
  */
 public final class OutlineFlatPass
 {
+    /** How far the shell stands behind the plane when it is cut by the silhouette of the image: a thin slab, so the alpha does not drift away from the image. */
+    private static final float SILHOUETTE_DEPTH = 1F / 256F;
+
     private OutlineFlatPass()
     {}
 
@@ -41,11 +45,14 @@ public final class OutlineFlatPass
      * @param drawStack the stack of the draw, with the matrix of the rectangle (already turned to the camera for a billboard)
      * @param quadXY    the corners of the rectangle: top left, top right, bottom left, bottom right
      * @param uvXY      the UV of the same corners
-     * @param texture   the image of the form when it does not change (the shell is then cut to its opaque texels), or {@code null} for the whole box
+     * @param texture   the texels the form draws now (an image, a frame of a video, a framebuffer): the shell is cut to their silhouette grown by the
+     *                  width, found with two passes over a small buffer, or {@code null} for the whole box
+     * @param image     the image of the form when it does not change: the shell is cut to its opaque rectangles when the passes cannot be made
+     * @param light     the light the form is drawn with, which a layer that is not luminous is lit by
      * @param opacity   the opacity the form is drawn with
      * @param inert     whether the draw is a picking pass or a preview: nothing is drawn
      */
-    public static void draw(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Link texture, float opacity, boolean inert)
+    public static void draw(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, float opacity, boolean inert)
     {
         if (inert || opacity <= 0F)
         {
@@ -62,19 +69,68 @@ public final class OutlineFlatPass
         /* A draw replayed from a queue leaves depth to the order of the queue */
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, (program, grow, color) -> drawLayer(program, matrix, quadXY, uvXY, texture, grow, color));
+        OutlineImmediateLayers.run(layers, opacity, !replay, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style().luminous(), grow, color));
     }
 
-    private static void drawLayer(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, Link texture, float grow, float[] color)
+    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, boolean luminous, float grow, float[] color)
     {
-        /* Cut to the opaque texels of the image when it can be; otherwise the whole box of the rectangle */
-        OutlineFlatShell.Mesh mesh = OutlineFlatClip.mesh(texture, quadXY, uvXY, grow);
+        OutlineFlatShell.Mesh mesh = null;
+        OutlineFlatField.Result silhouette = null;
 
-        if (mesh == null)
+        if (texture != null && OutlineFlatField.available())
         {
-            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, false, false);
+            float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
+            float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
+
+            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still);
         }
+
+        if (silhouette != null)
+        {
+            /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
+            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true);
+
+            OutlineFlatField.Result result = silhouette;
+
+            for (int i = 0; i < mesh.count(); i++)
+            {
+                /* The own program reads the side of the face from the u (twice the side is added); the program of a pack reads it as it is */
+                mesh.texCoords()[i * 2] = result.u(mesh.texCoords()[i * 2]) + (pack ? 0F : 2F * mesh.sides()[i]);
+                mesh.texCoords()[i * 2 + 1] = result.v(mesh.texCoords()[i * 2 + 1]);
+            }
+
+            RenderSystem.setShaderTexture(0, result.texture());
+
+            if (!pack)
+            {
+                OutlineGeometryPaint.silhouette(program);
+            }
+        }
+        else
+        {
+            /* The whole box of the rectangle */
+            mesh = OutlineFlatShell.build(quadXY, uvXY, grow, false, false);
+
+            if (pack)
+            {
+                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            }
+            else
+            {
+                OutlineGeometryPaint.noTexture(program);
+            }
+        }
+
+        /* A layer that is not luminous is lit like the form: the light it is drawn with and its normals; a luminous one ignores both */
+        if (!pack)
+        {
+            OutlineGeometryPaint.lit(program, !luminous);
+        }
+
+        int vertexLight = luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+        Vector3f normal = new Vector3f();
 
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;
@@ -94,8 +150,8 @@ public final class OutlineFlatPass
                     .color(color[0], color[1], color[2], color[3])
                     .texture(mesh.texCoords()[at * 2], mesh.texCoords()[at * 2 + 1])
                     .overlay(OutlineImmediateLayers.OVERLAY)
-                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
-                    .normal(0F, 1F, 0F);
+                    .light(vertexLight)
+                    .normal(drawStack.peek(), luminous ? 0F : mesh.normals()[at * 3], luminous ? 1F : mesh.normals()[at * 3 + 1], luminous ? 0F : mesh.normals()[at * 3 + 2]);
             }
         }
 

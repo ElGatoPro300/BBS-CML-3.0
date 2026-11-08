@@ -34,8 +34,9 @@ public final class OutlineImmediateLayers
         /**
          * @param grow  how far the shell stands from the form, in blocks (the inflate of the layer over 16)
          * @param color the color of the layer as the program takes it, with the opacity applied
+         * @param layer the layer, for what the geometry needs of its style (whether it is luminous)
          */
-        void draw(ShaderProgram program, float grow, float[] color);
+        void draw(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer);
     }
 
     private OutlineImmediateLayers()
@@ -117,7 +118,7 @@ public final class OutlineImmediateLayers
 
                 if (color != null)
                 {
-                    geometry.draw(program, layer.inflate() / 16F, color);
+                    geometry.draw(program, layer.inflate() / 16F, color, layer);
                 }
             }
         }

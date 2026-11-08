@@ -1,0 +1,23 @@
+{
+    "vertex": "outline_screen",
+    "fragment": "outline_range",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Radius",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0
+            ]
+        }
+    ]
+}

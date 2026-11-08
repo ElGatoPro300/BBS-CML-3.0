@@ -5,8 +5,6 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 
 import org.joml.Vector3f;
 
-import java.util.List;
-
 /**
  * The shell of a form that is a rectangle (a billboard, an image, a video, a framebuffer): the rectangle is the degenerate cube of
  * {@code size = (w, h, 0)}, so its shell is the same inverted box the cubes have, grown by the width on every side. Seen from the front only the rim
@@ -14,7 +12,7 @@ import java.util.List;
  * one of a flat cube in a model form is.
  *
  * <p>The faces are written by {@link OutlineShellBuilder#writeFace}, the code the cubes use, so the winding, the stored normals and the side of
- * each vertex are the same. This class is the geometry (arrays, no graphics); the VAO and its cache are in {@link #vao} and {@link FlatShellCache}.</p>
+ * each vertex are the same. This class is the geometry (arrays, no graphics); the VAO is made by {@link #vao}.</p>
  */
 public final class OutlineFlatShell
 {
@@ -28,34 +26,6 @@ public final class OutlineFlatShell
         public int count()
         {
             return this.sides.length;
-        }
-
-        /** @return the meshes one after the other as one (the shells of the rectangles of a silhouette) */
-        public static Mesh concat(List<Mesh> meshes)
-        {
-            int count = 0;
-
-            for (Mesh mesh : meshes)
-            {
-                count += mesh.count();
-            }
-
-            float[] vertices = new float[count * 3];
-            float[] normals = new float[count * 3];
-            float[] texCoords = new float[count * 2];
-            byte[] sides = new byte[count];
-            int at = 0;
-
-            for (Mesh mesh : meshes)
-            {
-                System.arraycopy(mesh.vertices, 0, vertices, at * 3, mesh.count() * 3);
-                System.arraycopy(mesh.normals, 0, normals, at * 3, mesh.count() * 3);
-                System.arraycopy(mesh.texCoords, 0, texCoords, at * 2, mesh.count() * 2);
-                System.arraycopy(mesh.sides, 0, sides, at, mesh.count());
-                at += mesh.count();
-            }
-
-            return new Mesh(vertices, normals, texCoords, sides);
         }
     }
 
@@ -72,13 +42,24 @@ public final class OutlineFlatShell
      */
     public static Mesh build(float[] quadXY, float[] uvXY, float grow, boolean extrapolate, boolean plainUv)
     {
+        return build(quadXY, uvXY, grow, grow, extrapolate, plainUv);
+    }
+
+    /**
+     * @param depth how far the box stands on each side of the plane (the width for the shell of a cube-like box). A shell whose faces are cut by the silhouette
+     *              of the image keeps it small: the alpha is on the far face, and a far face deep behind the image would seem to slide away from it
+     *              when the form is seen at an angle
+     */
+    public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv)
+    {
         float minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6]));
         float maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6]));
         float minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7]));
         float maxY = Math.max(Math.max(quadXY[1], quadXY[3]), Math.max(quadXY[5], quadXY[7]));
         float g = Math.max(0F, grow);
 
-        float[][] bounds = {{minX - g, minY - g, -g}, {maxX + g, maxY + g, g}};
+        float d = Math.max(0F, depth);
+        float[][] bounds = {{minX - g, minY - g, -d}, {maxX + g, maxY + g, d}};
         float width = maxX - minX;
         float height = maxY - minY;
 

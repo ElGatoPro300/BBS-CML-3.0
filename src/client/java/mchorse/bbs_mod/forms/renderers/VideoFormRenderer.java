@@ -44,11 +44,11 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         }
     }
 
-    /** The frames of a video change: there are no pixels to cut the outline to, so it is the whole rectangle (a live texture needs a test in the shader). */
+    /** The frames of a video change, so the field of the silhouette is made again every time. */
     @Override
-    protected Link outlineTexture()
+    protected boolean isStill()
     {
-        return null;
+        return false;
     }
 
     @Override
