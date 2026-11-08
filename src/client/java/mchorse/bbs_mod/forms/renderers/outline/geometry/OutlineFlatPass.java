@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
@@ -160,7 +161,27 @@ public final class OutlineFlatPass
         if (built != null)
         {
             RenderSystem.setShader(() -> program);
-            BufferRenderer.drawWithGlobalProgram(built);
+
+            /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
+             * it that texture is nothing and the outline is black */
+            LightmapTextureManager manager = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
+
+            if (!luminous)
+            {
+                manager.enable();
+            }
+
+            try
+            {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
+            finally
+            {
+                if (!luminous)
+                {
+                    manager.disable();
+                }
+            }
         }
     }
 }

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -655,7 +656,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
         RenderSystem.setShader(shader);
 
-        RenderSystem.defaultBlendFunc();
+        /* A glow sets the blend it needs (additive) and asks for a color brighter than a vertex holds: the quad is drawn once per unit of brightness and the
+         * blend adds them. Anything else draws with the default blend */
+        boolean glow = FlatQuadGlow.ownsBlend();
+        float factor = glow ? FlatQuadGlow.factor(color) : 1F;
+        int passes = glow ? FlatQuadGlow.passes(factor) : 1;
+
+        if (!glow)
+        {
+            RenderSystem.defaultBlendFunc();
+        }
+
         RenderSystem.enableBlend();
 
         /* Both faces of the quad are drawn. Its cull state is put back, or the forms drawn after it would inherit it; the lit quad of a body part
@@ -673,7 +684,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         try
         {
-            BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light, lighting.frontNz()));
+            for (int pass = 0; pass < passes; pass++)
+            {
+                BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, glow ? FlatQuadGlow.pass(color, factor, pass) : color, quadXY, uvXY, overlay, light, lighting.frontNz()));
+            }
         }
         finally
         {

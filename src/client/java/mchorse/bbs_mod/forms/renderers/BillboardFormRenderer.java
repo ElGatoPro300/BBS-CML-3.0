@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -345,29 +346,42 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         RenderSystem.bindTexture(texture.id);
         texture.setFilterMipmap(linear, mipmap);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        /* A glow asks for a color brighter than a vertex holds: the quad is drawn once per unit of brightness, and the additive blend of the glow adds them */
+        boolean glow = FlatQuadGlow.ownsBlend();
+        float factor = glow ? FlatQuadGlow.factor(color) : 1F;
+        int passes = glow ? FlatQuadGlow.passes(factor) : 1;
 
-        /* Front */
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, 1F);
+        for (int pass = 0; pass < passes; pass++)
+        {
+            Color shade = glow ? FlatQuadGlow.pass(color, factor, pass) : color;
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, 1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+            /* Front */
+            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, 1F);
 
-        /* Back */
-        this.fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
 
-        this.fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
-        this.fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+            /* Back */
+            this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
 
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+
+            if (!glow)
+            {
+                RenderSystem.defaultBlendFunc();
+            }
+
+            RenderSystem.enableBlend();
+            BufferRenderer.drawWithGlobalProgram(builder.end());
+        }
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         texture.setFilterMipmap(false, false);

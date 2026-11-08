@@ -193,6 +193,28 @@ public final class ModelSurfaceColorPass
      */
     public static void redraw(Runnable draw, boolean pull)
     {
+        redrawing += 1;
+
+        try
+        {
+            redrawInner(draw, pull);
+        }
+        finally
+        {
+            redrawing -= 1;
+        }
+    }
+
+    /** Whether a redraw of a form is running: a glow or a luminous paint, which set the blend they need (a flat form must not put the default one back). */
+    public static boolean isRedrawing()
+    {
+        return redrawing > 0;
+    }
+
+    private static int redrawing;
+
+    private static void redrawInner(Runnable draw, boolean pull)
+    {
         if (BBSRendering.isRenderingWorld())
         {
             draw.run();

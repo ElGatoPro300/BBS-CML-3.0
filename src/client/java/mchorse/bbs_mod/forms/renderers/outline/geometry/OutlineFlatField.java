@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
@@ -15,6 +16,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
+
+import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.Iterator;
@@ -164,6 +167,17 @@ public final class OutlineFlatField
 
         diagCall(columns, rows, margin, step, radius, still, available());
 
+        /* Under a shader pack the passes are drawn as offscreen work, as the passes of the glow are: otherwise the pack takes them for part of the scene and
+         * changes their program and their buffers, and the field comes out empty (the outline vanishes) */
+        Result[] made = new Result[1];
+
+        BBSRendering.renderOffscreen(() -> made[0] = make(source, still, columns, rows, margin, crop, outWidth, outHeight, radius));
+
+        return made[0];
+    }
+
+    private static Result make(Texture source, boolean still, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
+    {
         /* The state is taken before any buffer is made: making one binds textures and a framebuffer, and putting those back at the end would leave the
          * rest of the frame drawing into the wrong buffer */
         try (RenderPassState state = new RenderPassState())
@@ -264,7 +278,7 @@ public final class OutlineFlatField
 
         if (now - diagTime >= 1000L)
         {
-            org.slf4j.LoggerFactory.getLogger("BBS/DiagFlatField").info("calls={} fieldsMade={} still={} columns={} rows={} margin={} step={} radius={} programs={}",
+            LoggerFactory.getLogger("BBS/DiagFlatField").info("calls={} fieldsMade={} still={} columns={} rows={} margin={} step={} radius={} programs={}",
                 diagCalls, diagBuilt, still, columns, rows, margin, step, radius, ready);
             diagTime = now;
             diagCalls = 0;
