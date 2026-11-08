@@ -1,19 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
@@ -26,10 +20,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,18 +54,8 @@ public final class OutlineMobShells
         Scope previous = active;
 
         /* While a scope is inert (picking, the shadow map) nothing is collected, not even for the one around it */
-        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
-        {
-            active = null;
+        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
 
-            return new Scope(previous, List.of(), 0F);
-        }
-
-        OutlineGeometryTable table = OutlineGeometryModifiers.tableOf(form);
-        List<OutlineGeometryLayer> layers = table == null ? List.of() : table.formLayers();
-
-        /* The layers of the form, from the outermost to the innermost: the order they are drawn in */
-        Collections.reverse(layers);
         active = layers.isEmpty() ? null : new Scope(previous, layers, opacity);
 
         return layers.isEmpty() ? new Scope(previous, layers, opacity) : active;
@@ -124,75 +105,10 @@ public final class OutlineMobShells
             }
         }
 
+        /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
         private void draw()
         {
-            /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
-            ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
-
-            if (program == null)
-            {
-                return;
-            }
-
-            int bound = RenderSystem.getShaderTexture(0);
-
-            OutlineGlState saved = OutlineGlState.capture();
-            ShaderProgram previousShader = RenderSystem.getShader();
-
-            /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
-
-            if (pack)
-            {
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-            }
-
-            try
-            {
-                GlUniform view = program.getUniform("ViewRotationMat");
-
-                if (!pack && view != null)
-                {
-                    view.set(InverseView.get());
-                }
-
-                if (!pack)
-                {
-                    /* The shell of a mob is not textured yet */
-                    OutlineGeometryPaint.noTexture(program);
-                    OutlineGeometryPaint.lit(program, false);
-                }
-
-                for (OutlineGeometryLayer layer : this.layers)
-                {
-                    float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), this.opacity) : OutlineGeometryPaint.apply(program, layer.style(), this.opacity, null, null);
-
-                    if (color != null)
-                    {
-                        this.drawLayer(program, layer.inflate() / 16F, color);
-                    }
-                }
-            }
-            finally
-            {
-                if (pack)
-                {
-                    RenderSystem.setShaderTexture(0, bound);
-                }
-
-                saved.restore();
-
-                if (previousShader != null)
-                {
-                    RenderSystem.setShader(() -> previousShader);
-                }
-            }
+            OutlineImmediateLayers.run(this.layers, this.opacity, true, this::drawLayer);
         }
 
         private void drawLayer(ShaderProgram program, float grow, float[] color)

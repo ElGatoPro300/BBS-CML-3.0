@@ -8,6 +8,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -219,6 +220,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         Runnable draw = () ->
         {
+            /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
+            OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
         };
@@ -226,7 +229,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap)))
+            () ->
+            {
+                OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, color.a, ui || picking);
+                this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+            }))
         {
             return;
         }
