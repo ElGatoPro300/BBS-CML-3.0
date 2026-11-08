@@ -76,6 +76,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private IEntity entity = new StubEntity();
 
+    /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos) */
+    private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
+
     public FramebufferFormRenderer(FramebufferForm form)
     {
         super(form);
@@ -109,8 +112,18 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         oo.set(stack.peek().getPositionMatrix());
         stack.pop();
 
+        boolean billboard = this.form.billboard.get();
+        boolean cameraContent = this.form.cameraContent.get();
+        boolean applyLookAt = (billboard || cameraContent) && this.lookAt.ensureSample(entity, transition);
+
         stack.push();
         this.applyTransforms(stack, false, transition);
+
+        if (applyLookAt && billboard)
+        {
+            this.lookAt.applyBillboardToGizmo(stack);
+        }
+
         mm.set(stack.peek().getPositionMatrix());
 
         matrices.put(prefix, mm, oo);
@@ -130,6 +143,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 MatrixStack fboStack = new MatrixStack();
 
                 fboStack.push();
+
+                /* The content is the form seen from the camera, so the parts sit in that frame */
+                if (applyLookAt && cameraContent)
+                {
+                    this.lookAt.orientContent(fboStack);
+                }
+
                 MatrixStackUtils.applyTransform(fboStack, part.transform.get());
 
                 FormUtilsClient.getRenderer(form).collectMatrices(entity, fboStack, childMatrices, "", transition);
@@ -318,6 +338,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         context.stack.peek().getPositionMatrix().identity();
         context.stack.peek().getNormalMatrix().identity();
 
+        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get());
+
+        if (this.lookAt.content())
+        {
+            this.lookAt.orientContent(context.stack);
+        }
+
         int light = context.light;
 
         /* The flat route lights nothing inside the buffer; the baked one keeps the light of the caller, so the content matches the world around */
@@ -490,6 +517,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
+
+        if (this.lookAt.billboard())
+        {
+            this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
+            this.lookAt.faceCamera(drawStack);
+        }
 
         /* The colour modifiers act on the image of the framebuffer like on a billboard: the opacity goes to the
          * colour, the effects are drawn as passes of the quad */
