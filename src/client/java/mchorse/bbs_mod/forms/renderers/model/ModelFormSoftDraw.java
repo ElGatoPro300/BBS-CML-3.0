@@ -87,6 +87,7 @@ public final class ModelFormSoftDraw
      *
      * @param formNoshading whether the form asks for no shading (its limbs may ask on their own too)
      * @param pieceSort     whether a limb with several cubes may be sorted cube by cube (off when the colour effects are not neutral: they repeat per entry)
+     * @param glows         whether the colour effects have a glow, which a form drawn in pieces adds once after the depth stamp, on its nearest surface
      * @param program       the program of the live path (the pack entity program under Iris)
      * @param bbsProgram    the BBS model shader, used by the no shading draws
      * @param mesh          builds the mesh draw (with the colour effects) for a program
@@ -102,6 +103,7 @@ public final class ModelFormSoftDraw
         boolean picking,
         boolean formNoshading,
         boolean pieceSort,
+        boolean glows,
         Supplier<ShaderProgram> program,
         Supplier<ShaderProgram> bbsProgram,
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
@@ -304,6 +306,8 @@ public final class ModelFormSoftDraw
         List<Unit> units = this.units(request, cubic, bones);
         boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
+        /* The pieces of a form with a glow leave depth alone, so the glow waits for the entry after the depth stamp: it reaches the nearest surface only */
+        boolean deferGlow = trackRanges && request.glows() && SoftOpacityPolicy.needsDepthStamp(units.size());
 
         for (Unit unit : units)
         {
@@ -327,7 +331,7 @@ public final class ModelFormSoftDraw
 
             queue.submit(
                 new SoftDrawSpec(key, writes),
-                () -> only.during(() -> SoftTransparencyBrightness.without(() -> replay.run(draw)))
+                () -> only.during(() -> SoftTransparencyBrightness.without(deferGlow, () -> replay.run(draw)))
             );
         }
 
@@ -356,13 +360,13 @@ public final class ModelFormSoftDraw
             queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false), () -> all.during(() -> outline.runPlain(shell)));
         }
 
-        if (brighten)
+        if (brighten || deferGlow)
         {
             SoftReplay lit = SoftReplay.of(request.model(), request.stack(), true);
             MeshDraw brightDraw = request.mesh().apply(program);
 
             queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 3), false),
-                () -> all.during(() -> SoftTransparencyBrightness.only(() -> lit.run(brightDraw))));
+                () -> all.during(() -> SoftTransparencyBrightness.only(deferGlow, () -> lit.run(brightDraw))));
         }
     }
 

@@ -30,7 +30,9 @@ public final class SoftTransparencyBrightness
     private static final float LOW_BOOST = 1.5F;
 
     private static int suppressed;
+    private static int glowSuppressed;
     private static boolean only;
+    private static boolean onlyGlow;
 
     private SoftTransparencyBrightness()
     {}
@@ -47,7 +49,12 @@ public final class SoftTransparencyBrightness
      */
     public static ColorPassPlan plan(ColorPassPlan plan, float alpha)
     {
-        if ((suppressed > 0 && !only) || !applies(alpha))
+        if (suppressed > 0 && !only)
+        {
+            return glowSuppressed > 0 ? plan.withoutGlow() : plan;
+        }
+
+        if (!applies(alpha))
         {
             return plan;
         }
@@ -90,7 +97,17 @@ public final class SoftTransparencyBrightness
     /** Runs a draw of the pieces of a form, which leaves the brightness out: one entry after them adds it. */
     public static void without(Runnable draw)
     {
+        without(false, draw);
+    }
+
+    /**
+     * @param glows whether the glows of the color modifiers also wait for that entry: the pieces leave depth alone, so a glow drawn by each
+     *              piece would add on its back faces too, and the entry after the depth stamp reaches the nearest surface only
+     */
+    public static void without(boolean glows, Runnable draw)
+    {
         suppressed += 1;
+        glowSuppressed += glows ? 1 : 0;
 
         try
         {
@@ -99,15 +116,24 @@ public final class SoftTransparencyBrightness
         finally
         {
             suppressed -= 1;
+            glowSuppressed -= glows ? 1 : 0;
         }
     }
 
     /** Runs the draw that adds only the brightness: it draws no surface of its own. */
     public static void only(Runnable draw)
     {
+        only(false, draw);
+    }
+
+    /** @param glows whether it also draws the glows the pieces left out */
+    public static void only(boolean glows, Runnable draw)
+    {
         boolean previous = only;
+        boolean previousGlow = onlyGlow;
 
         only = true;
+        onlyGlow = glows;
 
         try
         {
@@ -116,7 +142,14 @@ public final class SoftTransparencyBrightness
         finally
         {
             only = previous;
+            onlyGlow = previousGlow;
         }
+    }
+
+    /** @return whether the draw that adds only the brightness also draws the glows of the color modifiers */
+    public static boolean isOnlyGlow()
+    {
+        return only && onlyGlow;
     }
 
     /** @return whether the draw in course is the one that adds only the brightness */

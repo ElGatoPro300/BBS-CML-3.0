@@ -174,7 +174,7 @@ public final class ModelFormDrawPipeline
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, program, BBSShaders::getModel,
+            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
             shelled && colorPlan.shaderSteps().isEmpty() ? () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials, glintTable) : null);
@@ -279,7 +279,9 @@ public final class ModelFormDrawPipeline
             /* The entry that only adds the brightness of a form drawn in pieces: its surfaces were drawn by the pieces */
             if (SoftTransparencyBrightness.isOnly())
             {
-                ModelSurfaceColorPass.renderAddedPasses(SoftTransparencyBrightness.plan(ColorPassPlan.EMPTY, color.a), colorBounds, newStack, program, color, draw);
+                ColorPassPlan glows = SoftTransparencyBrightness.isOnlyGlow() ? colorPlan.glowOnly() : ColorPassPlan.EMPTY;
+
+                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(glows, color.a), (plan) -> ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, color, draw));
 
                 return;
             }

@@ -180,6 +180,38 @@ public record ColorPassPlan(List<Step> steps)
         return out.size() == this.steps.size() ? this : out.isEmpty() ? EMPTY : new ColorPassPlan(out);
     }
 
+    /** @return the plan with only its glows */
+    public ColorPassPlan glowOnly()
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() == Kind.GLOW)
+            {
+                out.add(step);
+            }
+        }
+
+        return out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
+    /** @return the plan without its glows */
+    public ColorPassPlan withoutGlow()
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() != Kind.GLOW)
+            {
+                out.add(step);
+            }
+        }
+
+        return out.size() == this.steps.size() ? this : out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
     /** The plan of the effects the shader runs before lighting. */
     public ColorPassPlan shaderSteps()
     {
