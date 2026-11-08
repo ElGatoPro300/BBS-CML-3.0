@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -102,6 +103,41 @@ public final class VanillaFormColorPass
     }
 
     /**
+     * The effects of a flat form that draws its glows with the program of the pack, as the model form does: without a pack the same plan as
+     * {@link #effectsOf}; with one, only the glows (the effects that run in the shader and the luminous paints are left out: the first need a
+     * program that carries them, the second go after the frame, see {@link #luminousAfterPack}).
+     */
+    public static ColorPassPlan glowEffectsOf(ColorPassPlan plan, ColorBounds bounds)
+    {
+        if (plan.isEmpty() || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()))
+        {
+            return effectsOf(plan, bounds);
+        }
+
+        return plan.forLimb(null).visibleIn(bounds).glowOnly();
+    }
+
+    /**
+     * The luminous paints of the whole form, to draw after the pack composed the frame, or none: the paint is flat color over the form, which the
+     * program of the pack would light again. Only in the world with a pack, and when the setting that lets a form draw after the pack is on.
+     */
+    public static ColorPassPlan luminousAfterPack(ColorPassPlan plan, ColorBounds bounds)
+    {
+        if (plan.isEmpty() || !usesPack() || !canDrawAfterPack())
+        {
+            return ColorPassPlan.EMPTY;
+        }
+
+        return plan.forLimb(null).visibleIn(bounds).luminousOnly();
+    }
+
+    /** @return whether a form may draw after the pack composed the frame (the setting {@code postCompositeDepth}) */
+    public static boolean canDrawAfterPack()
+    {
+        return BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
+    }
+
+    /**
      * The effects of a mob: the plan with the effects that name bones still in it, for {@link MobColorLimbs} to draw bone by bone (with a shader
      * pack the mob draws them with the programs of the pack).
      */
@@ -126,6 +162,24 @@ public final class VanillaFormColorPass
         }
 
         ModelSurfaceColorPass.render(plan, bounds, false, root, PLAIN, color, light, draw);
+    }
+
+    /**
+     * Draws a form with its effects when a pack draws the world: the glows go through the program of the pack (a patched one takes them), so the program
+     * is given; without a pack it is the same as the other overload.
+     *
+     * @param packProgram the program the form is drawn with under a pack
+     */
+    public static void run(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color color, int light, Supplier<ShaderProgram> packProgram, ModelSurfaceColorPass.Draw draw)
+    {
+        if (plan.isEmpty() || !usesPack())
+        {
+            run(plan, bounds, root, color, light, draw);
+
+            return;
+        }
+
+        ModelSurfaceColorPass.render(plan, bounds, false, root, packProgram, color, light, draw);
     }
 
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */

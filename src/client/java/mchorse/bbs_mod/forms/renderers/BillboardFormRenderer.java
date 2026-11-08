@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -222,7 +223,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         color.a = formPlan.alphaOfForm(color.a);
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
-        ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
+        ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
         GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
 
         Runnable draw = () ->
@@ -231,6 +233,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+            this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, ui, picking);
         };
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
@@ -239,7 +242,9 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             () ->
             {
                 OutlineFlatPass.draw(this.form, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
-                this.drawEffects(plan, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+
+                /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
+                VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap));
             }))
         {
             return;
@@ -253,10 +258,46 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
     }
 
+    /**
+     * The luminous paints of the form with a shader pack: flat color over the quad, drawn after the pack composed the frame with the programs of the
+     * mod, with the depth of the scene (pulled a little toward the camera: a quad has no thickness to match the depth the pack left).
+     */
+    private void deferLuminous(ColorPassPlan luminous, ColorBounds bounds, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, boolean linear, boolean mipmap, boolean ui, boolean picking)
+    {
+        if (luminous.isEmpty() || ui || picking)
+        {
+            return;
+        }
+
+        SoftFlatDraw.deferPostComposite(ui, picking, true, () -> this.faceDistanceSq(drawStack, quadXY), () -> VanillaFormColorPass.forcingNativePrograms(() ->
+        {
+            RenderSystem.polygonOffset(-1F, -1F);
+            RenderSystem.enablePolygonOffset();
+
+            try
+            {
+                /* Only the paints: the quad itself was drawn by the pack */
+                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, drawStack, VanillaFormColorPass.PLAIN, color,
+                    this.quadDraw(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, quadXY, uvXY, overlay, linear, mipmap));
+            }
+            finally
+            {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+            }
+        }));
+    }
+
     /** The quad once per pass of the colour effects; with none it is the one draw there always was. */
     private void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, boolean linear, boolean mipmap)
     {
-        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, (program, shade, illumination) ->
+        VanillaFormColorPass.run(plan, bounds, drawStack, color, light, shader, this.quadDraw(format, shader, texture, drawStack, quadXY, uvXY, overlay, linear, mipmap));
+    }
+
+    /** The draw of the quad that the passes of the effects call: with the program the pass asks for, or the one of the form when it asks for none. */
+    private ModelSurfaceColorPass.Draw quadDraw(VertexFormat format, Supplier<ShaderProgram> shader, Texture texture, MatrixStack drawStack, float[] quadXY, float[] uvXY, int overlay, boolean linear, boolean mipmap)
+    {
+        return (program, shade, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
@@ -268,7 +309,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             {
                 this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, linear, mipmap);
             }
-        });
+        };
     }
 
     private static final int[] FRONT = {4, 2, 0, 4, 6, 2};
