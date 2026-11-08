@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -393,46 +394,59 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
         int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
 
+        /* Under a pack the brightness of a glow is the emission of the program (the pack blooms it in its color), when an adapter patched that program to take it:
+         * then one draw with a color that fits, and the intensity as the boost; otherwise the passes above give the brightness to the color */
+        ShaderProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
+
+        if (boosted)
+        {
+            passes = 1;
+        }
+
         /* The capture of a halo has no blend and writes the radiance as it is: the brightness goes in the color of the program, in one draw */
         if (capture && factor > 1F)
         {
             RenderSystem.setShaderColor(factor, factor, factor, 1F);
         }
 
-        for (int pass = 0; pass < passes; pass++)
+        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null)
         {
-            Color shade = capture ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
-
-            /* Front */
-            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
-            this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, 1F);
-
-            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-            this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, 1F);
-            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
-
-            /* Back */
-            this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, -1F);
-            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
-
-            this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-            this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, -1F);
-            this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
-
-            if (!glow)
+            for (int pass = 0; pass < passes; pass++)
             {
-                RenderSystem.defaultBlendFunc();
-            }
+                Color shade = capture || boosted ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
+                BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-            if (!capture)
-            {
-                RenderSystem.enableBlend();
-            }
+                /* Front */
+                this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
+                this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+                this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, 1F);
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+                this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, 1F);
+                this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, 1F);
+                this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+
+                /* Back */
+                this.fill(format, builder, matrix, quadXY[0], quadXY[1], shade, uvXY[0], uvXY[1], overlay, light, entry, -1F);
+                this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
+                this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+
+                this.fill(format, builder, matrix, quadXY[2], quadXY[3], shade, uvXY[2], uvXY[3], overlay, light, entry, -1F);
+                this.fill(format, builder, matrix, quadXY[6], quadXY[7], shade, uvXY[6], uvXY[7], overlay, light, entry, -1F);
+                this.fill(format, builder, matrix, quadXY[4], quadXY[5], shade, uvXY[4], uvXY[5], overlay, light, entry, -1F);
+
+                if (!glow)
+                {
+                    RenderSystem.defaultBlendFunc();
+                }
+
+                if (!capture)
+                {
+                    RenderSystem.enableBlend();
+                }
+
+                BufferRenderer.drawWithGlobalProgram(builder.end());
+            }
         }
 
         if (capture && factor > 1F)
