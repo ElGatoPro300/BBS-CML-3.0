@@ -13,13 +13,44 @@ public final class FlatQuadGlow
     /** The most passes of one quad: a brighter glow is cut to this many times the color. */
     private static final int MAX_PASSES = 32;
 
+    private static int capturing;
+
     private FlatQuadGlow()
     {}
 
-    /** @return whether the draw is a redraw that sets its own blend (a glow or a luminous paint), which the quad must not replace with the default one */
+    /**
+     * Runs the capture of the halo: the quad is drawn once into the target of the halo with no blend (what it writes is the radiance itself), and a
+     * brightness past 1 goes in the color of the program ({@link #isCapturing}) and not in more passes, which would only write over each other.
+     */
+    public static void capturing(Runnable draw)
+    {
+        capturing += 1;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            capturing -= 1;
+        }
+    }
+
+    public static boolean isCapturing()
+    {
+        return capturing > 0;
+    }
+
+    /** @return whether the draw is a redraw or a capture that sets its own blend, which the quad must not replace with the default one */
     public static boolean ownsBlend()
     {
-        return ModelSurfaceColorPass.isRedrawing();
+        return capturing > 0 || ModelSurfaceColorPass.isRedrawing();
+    }
+
+    /** @return the color with its brightness taken out ({@link #factor}), for a vertex; the program is given the factor as its color */
+    public static Color scaled(Color color, float factor)
+    {
+        return new Color().set(color.r / factor, color.g / factor, color.b / factor, color.a);
     }
 
     /** @return how many times brighter the color is than a vertex can hold, at least 1 and at most the passes allowed */

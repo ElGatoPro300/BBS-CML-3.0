@@ -63,7 +63,7 @@ final class GlowView implements AutoCloseable
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
                     ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView, ColorWorldView::current))
                 {
-                    draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
                 }
             }
         });

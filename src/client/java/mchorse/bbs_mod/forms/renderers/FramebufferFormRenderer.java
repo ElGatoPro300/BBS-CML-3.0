@@ -666,15 +666,27 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         /* A glow sets the blend it needs (additive) and asks for a color brighter than a vertex holds: the quad is drawn once per unit of brightness and the
          * blend adds them. Anything else draws with the default blend */
         boolean glow = FlatQuadGlow.ownsBlend();
+        boolean capture = FlatQuadGlow.isCapturing();
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
-        int passes = glow ? FlatQuadGlow.passes(factor) : 1;
+        int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
 
         if (!glow)
         {
             RenderSystem.defaultBlendFunc();
         }
 
-        RenderSystem.enableBlend();
+        /* The capture of a halo has no blend and writes the radiance as it is: the brightness goes in the color of the program, in one draw */
+        if (capture)
+        {
+            if (factor > 1F)
+            {
+                RenderSystem.setShaderColor(factor, factor, factor, 1F);
+            }
+        }
+        else
+        {
+            RenderSystem.enableBlend();
+        }
 
         /* Both faces of the quad are drawn. Its cull state is put back, or the forms drawn after it would inherit it; the lit quad of a body part
          * under a pack culls, as a billboard does, because without culling the pack keeps the darker winding */
@@ -693,11 +705,16 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, glow ? FlatQuadGlow.pass(color, factor, pass) : color, quadXY, uvXY, overlay, light, lighting.frontNz()));
+                BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, capture ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color, quadXY, uvXY, overlay, light, lighting.frontNz()));
             }
         }
         finally
         {
+            if (capture && factor > 1F)
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            }
+
             if (previousCull)
             {
                 RenderSystem.enableCull();

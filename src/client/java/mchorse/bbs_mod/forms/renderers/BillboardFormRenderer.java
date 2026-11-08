@@ -389,12 +389,19 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         texture.setFilterMipmap(linear, mipmap);
         /* A glow asks for a color brighter than a vertex holds: the quad is drawn once per unit of brightness, and the additive blend of the glow adds them */
         boolean glow = FlatQuadGlow.ownsBlend();
+        boolean capture = FlatQuadGlow.isCapturing();
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
-        int passes = glow ? FlatQuadGlow.passes(factor) : 1;
+        int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
+
+        /* The capture of a halo has no blend and writes the radiance as it is: the brightness goes in the color of the program, in one draw */
+        if (capture && factor > 1F)
+        {
+            RenderSystem.setShaderColor(factor, factor, factor, 1F);
+        }
 
         for (int pass = 0; pass < passes; pass++)
         {
-            Color shade = glow ? FlatQuadGlow.pass(color, factor, pass) : color;
+            Color shade = capture ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
             /* Front */
@@ -420,8 +427,17 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
                 RenderSystem.defaultBlendFunc();
             }
 
-            RenderSystem.enableBlend();
+            if (!capture)
+            {
+                RenderSystem.enableBlend();
+            }
+
             BufferRenderer.drawWithGlobalProgram(builder.end());
+        }
+
+        if (capture && factor > 1F)
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         }
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
