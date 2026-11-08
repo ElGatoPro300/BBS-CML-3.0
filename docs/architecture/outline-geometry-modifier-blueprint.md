@@ -657,7 +657,12 @@ Read-only, from the code; nothing was run or prototyped in game, so the risks be
 
 **Not verified in game:** the gradient in a vertex color under Complementary with Luminous and a glow intensity (the bloom in each color), a lit gradient under a pack, the tint of an effect on top, that the buffer of colors does not leak to the next draw of the same VAO (the Faces mode and the glint share it), the cost with a big model.
 
-## 52. Known limitation: a translucent form under a shader pack has no bloom on its outline (November 2026)
+## 52. A translucent form under a shader pack: the outline keeps the bloom and hides its faces (resolved, November 2026)
+
+**Resolved.** The mask inside the pass of the pack works. The cause of the empty silhouette was found with a log of the GL during the draw: the program of the body, once bound, leaves the **color mask of the GL at 0000** (it was 1111 just before), so the fragments were rasterized (127,755 samples) but nothing was written to the mask. `ModelVAORenderer.render` sets the color mask again on the GL itself after `shader.bind()`, only while `OutlineBodyMask.drawing()` (the silhouette is being drawn). Also needed: the silhouette is drawn with the native programs and with the lightmap and the overlay bound (the slots are put back), and the diagnostics that cleared the mask on the frame of each report (a flash of the lines every few seconds) are gone. The text below is the history of what was tried before; it is kept for what it rules out.
+
+### History
+
 
 **What happens.** With a shader pack and a form opacity below 1, the outline is drawn **after** the pack, with the own program and the silhouette mask of the body (`OutlineBodyMask`, `shellColor` in `ModelFormDrawPipeline`). The faces of the outline that are behind the body stay hidden, but the bloom of the pack (the emission boost of OG19, which only acts on what is drawn in the pass of the pack) and the pack lighting are lost. With an opaque form the outline goes in the pass of the pack and keeps both.
 

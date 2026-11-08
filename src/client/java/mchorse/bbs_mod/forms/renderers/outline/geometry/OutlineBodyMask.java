@@ -23,9 +23,20 @@ public final class OutlineBodyMask
     private static int texture;
     private static int width;
     private static int height;
+    /** Whether the body is being drawn into the mask (see {@link #drawing()}). */
+    private static boolean drawing;
 
     private OutlineBodyMask()
     {}
+
+    /**
+     * @return whether the body is being drawn into the mask: the program of the body, once bound, leaves the color mask of the GL at nothing (found in the
+     *         log: 0000 as the draw starts, 1111 just before), so the draw sets it again on the GL itself after binding it
+     */
+    public static boolean drawing()
+    {
+        return drawing;
+    }
 
     /**
      * Clears the mask, runs a draw into it (the body, in flat white, with the matrices of the queued entry) and puts the framebuffer, the
@@ -67,7 +78,16 @@ public final class OutlineBodyMask
             RenderSystem.setShaderFogStart(Float.MAX_VALUE);
             RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
 
-            body.run();
+            drawing = true;
+
+            try
+            {
+                body.run();
+            }
+            finally
+            {
+                drawing = false;
+            }
         }
         finally
         {

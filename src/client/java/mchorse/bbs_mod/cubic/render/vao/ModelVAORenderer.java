@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 
 import net.minecraft.client.gl.GlUniform;
@@ -10,6 +11,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 public class ModelVAORenderer
@@ -28,6 +30,12 @@ public class ModelVAORenderer
         setupUniforms(stack, shader);
 
         shader.bind();
+
+        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+        if (OutlineBodyMask.drawing())
+        {
+            GL11.glColorMask(true, true, true, true);
+        }
 
         if (piece >= 0 && modelVAO instanceof ModelVAO limb)
         {
