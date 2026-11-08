@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -114,6 +115,7 @@ public final class OutlineFlatPass
     private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
         boolean luminous = style.luminous();
+        boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
 
         /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
         OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
@@ -127,7 +129,7 @@ public final class OutlineFlatPass
             float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
             float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
 
-            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still);
+            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured);
         }
 
         if (silhouette != null)
@@ -148,7 +150,25 @@ public final class OutlineFlatPass
 
             if (!pack)
             {
-                OutlineGeometryPaint.silhouette(program);
+                if (textured)
+                {
+                    OutlineGeometryPaint.silhouette(program, style);
+                }
+                else
+                {
+                    OutlineGeometryPaint.silhouette(program);
+                }
+            }
+            else if (textured)
+            {
+                /* The program of a pack multiplies the texture by the color of the vertices: the Texture mode asks for white, and the modes it cannot do (Add,
+                 * Screen, Mix) are the Multiply one */
+                color = OutlineGeometryPaint.flat(style, opacity, true);
+
+                if (color == null)
+                {
+                    return;
+                }
             }
         }
         else

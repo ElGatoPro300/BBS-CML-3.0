@@ -133,9 +133,10 @@ public final class OutlineFlatField
      * @param texelsPerBlock how many texels of the image fit in one unit of the rectangle (the width in the units of the rectangle becomes texels by it)
      * @param grow           the width, in the units of the rectangle
      * @param still          whether the image never changes (its field is kept), or it is a video or a framebuffer (made every time)
+     * @param colored        whether the result carries the color of the nearest opaque texel (an outline that shows the image), or is white
      * @return the grown silhouette, or {@code null} when it cannot be made (no programs, an empty image, no width)
      */
-    public static Result grow(Texture source, float[] uvXY, float texelsPerBlock, float grow, boolean still)
+    public static Result grow(Texture source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored)
     {
         if (!available() || source == null || source.width <= 0 || source.height <= 0 || grow <= 0F || texelsPerBlock <= 0F)
         {
@@ -171,12 +172,12 @@ public final class OutlineFlatField
          * changes their program and their buffers, and the field comes out empty (the outline vanishes) */
         Result[] made = new Result[1];
 
-        BBSRendering.renderOffscreen(() -> made[0] = make(source, still, columns, rows, margin, crop, outWidth, outHeight, radius));
+        BBSRendering.renderOffscreen(() -> made[0] = make(source, still, colored, columns, rows, margin, crop, outWidth, outHeight, radius));
 
         return made[0];
     }
 
-    private static Result make(Texture source, boolean still, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
+    private static Result make(Texture source, boolean still, boolean colored, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
     {
         /* The state is taken before any buffer is made: making one binds textures and a framebuffer, and putting those back at the end would leave the
          * rest of the frame drawing into the wrong buffer */
@@ -208,10 +209,13 @@ public final class OutlineFlatField
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             RenderSystem.setShaderTexture(0, field.done.getMainTexture().id);
+            RenderSystem.setShaderTexture(1, source.id);
 
             ShaderProgram program = BBSShaders.getOutlineRange();
 
             program.getUniform("Radius").set(radius);
+            program.getUniform("Colored").set(colored ? 1 : 0);
+            program.getUniform("Grid").set((float) columns, (float) rows, (float) margin);
             FullscreenPass.draw(program);
 
             return new Result(range.getMainTexture().id, outWidth, outHeight, margin, columns, rows);

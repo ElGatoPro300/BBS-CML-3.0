@@ -183,6 +183,18 @@ final class OutlineGeometryPaint
     }
 
     /**
+     * The same for a textured outline: the texture carries the color of the image past its edge, and the program combines it with the color as the style
+     * says (the transparent texels are left out in every mode).
+     */
+    static void silhouette(ShaderProgram program, OutlineGeometryStyle style)
+    {
+        mask(program, false);
+        setInt(program, "TextureMode", style.textureMode().ordinal());
+        setFloat(program, "TextureMix", style.textureMix());
+        setInt(program, "TextureAlpha", 1);
+    }
+
+    /**
      * Tells the own program how to read the texture that is bound.
      *
      * @param available whether a texture is bound (the style names one, or the form has one)
