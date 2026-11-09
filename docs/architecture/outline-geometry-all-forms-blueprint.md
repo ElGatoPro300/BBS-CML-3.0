@@ -703,3 +703,32 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **The sides of the Faces mode.** A vanilla cuboid has its Y down and turns with every bone, so its local sides mean nothing for a mob. The side of a face is where its normal points **in the space of the form** (the dominant axis after the matrix of the cuboid and the inverse of the stack of the form): up is top, down bottom, and the horizontal ones front (negative Z), right (positive X), back and left as the cubic models name them. So the sides are fixed to the form and do not turn with the head or the legs. Which horizontal side is the "front" of a given mob depends on how the form faces in the editor: to check in game. Under a pack the color of each side is on the vertices (`OutlineGeometryPaint.sides`).
 
 **Unverified in game:** minimum block size and omit inner faces on a mob with a second layer (a player with the jacket and sleeves, a zombie with armor), with the numbers moving; the Faces mode with six colors, with and without shaders, the top really being up and the front the face of the mob.
+
+## 42. OM3b notes: the gradient of the mob under a pack as a texture (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**Why the cells were needed.** A program that reads only the color of the vertices interpolates it linearly across a face, so a gradient with several stops needs the face cut into cells (OM1: 8 x 8, 2304 vertices a cuboid for each layer, rebuilt every frame).
+
+**The change.** The coordinate along the gradient is linear in the position, so its UV interpolate exactly. A layer with no image to show (Replace, or no texture for the group) gives each corner the coordinate as the u and the 512 x 1 texture of the gradient (`OutlineGradientTexture`, the one the model form uses) as the image: one quad a face, **36 vertices a cuboid**, 64 times fewer, and the color of every pixel is exact. A layer **with** an image and a textured mode keeps the cells (the vertex colors), as the program reads one texture only.
+
+**A bug found on the way (OM2).** The u carried twice the side for every program; a pack reads the plain UV, so a textured shell under a pack sampled a shifted texture on every face past the first (hidden when the wrap repeats). The side is added only for the own program now.
+
+**Open (a possible OM3c).** The image with a gradient under a pack can also be done without cells, as the model form does it (`drawMultiplied`, `drawBlended`): the image in one draw, then the gradient texture drawn over it with the blending of the mode (multiply for Multiply; the others by their blend function) over the same geometry, with the depth test of the first draw. That is two draws of 36 vertices a cuboid instead of one of 2304, and exact per pixel. Not done: it needs the depth and blend state of the model form's two-pass code, which is better ported once with the lit route of OM4.
+
+**Unverified in game:** a mob with a gradient and with the Rainbow under Complementary looks as before (stops sharp, no banding) and costs less; a textured mob under a pack samples its texture on every face (the side offset removed).
+
+## 43. OM3c notes: the image with a color, in two draws under a pack (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**What it replaces.** The cells of OM1 (the gradient in the vertex colors of a textured layer) and the reduction of Add, Screen and Mix to Multiply under a pack. A mob shell now never needs cells: every face is one quad (36 vertices a cuboid) in every case.
+
+**The cases through the program of a pack** (`OutlineMobShells.drawGroup`, `drawTwoPass`):
+- No image to show (Replace): the gradient is the texture, one draw (OM3b); a solid color is the color of the vertices.
+- Texture (the image alone): one draw, white vertices; a gradient is dropped (it would show nothing).
+- Multiply with a solid color or the sides: one draw, the image times the color of the vertices.
+- **Multiply with a gradient:** the image in one draw, then the gradient texture over it with the blending `DST_COLOR, ZERO`.
+- **Add, Screen, Mix:** the color without the texture (the gradient texture, the sides, or the solid color), then the image over it with the blending of the mode (`SRC_ALPHA, ONE`; `ONE, ONE_MINUS_SRC_COLOR`; the mix as a constant alpha), as `drawBlended` of the model form.
+
+**Depth.** Both draws use the same program and the same vertices, so they give the same depth: the second writes none (`depthMask(false)`) and tests with `LEQUAL`, which is the state the immediate shells already run in, so it passes where the first drew. The light of the second draw is the maximum, as in the model form's second pass. The blend function, the blend color and the depth mask are put back after the draws.
+
+**Limits.** The pack lights the second draw with its program (normals pointing up, maximum light), so the product of the image and the gradient can be lit twice in a dark place, as in the model form. The Replace mode with an image still does not follow the transparency under a pack (OM2).
+
+**Unverified in game:** a textured mob under Complementary with a gradient in Multiply (the gradient over the image, sharp stops), and with a solid color, a gradient and the Rainbow in Add, Screen and Mix; no flicker or missing shell where the second draw meets the first; the state after the draws (the next layer and the next form unaffected).

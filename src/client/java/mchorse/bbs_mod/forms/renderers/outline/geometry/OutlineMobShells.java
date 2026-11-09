@@ -31,6 +31,9 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -58,9 +61,7 @@ import java.util.Map;
  */
 public final class OutlineMobShells
 {
-    /** How many cells a side of a face is cut into when a gradient is given to the vertices. */
-    private static final int GRADIENT_DIVISIONS = 8;
-    private static final float EPSILON = 1.0E-5F;
+        private static final float EPSILON = 1.0E-5F;
     /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
 
@@ -283,8 +284,15 @@ public final class OutlineMobShells
 
             /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
             OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
-            boolean gradient = spread != null && spread.isVisible();
-            int cut = gradient ? GRADIENT_DIVISIONS : 1;
+            OutlineTextureMode mode = style.textureMode();
+            /* The image alone (the Texture mode) shows no color, so no gradient */
+            boolean gradient = spread != null && spread.isVisible() && !(textured && mode == OutlineTextureMode.TEXTURE);
+            /* The program of a pack reads one texture. With an image and a mode that combines it with the color, the image is drawn in one draw and the color over it in
+             * another with the blending of the mode (Multiply by the gradient, Add, Screen and Mix); the program cannot do it in one */
+            boolean twoPass = pack && textured && (mode == OutlineTextureMode.ADD || mode == OutlineTextureMode.SCREEN || mode == OutlineTextureMode.MIX || (mode == OutlineTextureMode.MULTIPLY && gradient));
+            /* The gradient is the texture: the coordinate along it is linear in the position, so the UV of the corners interpolate it exactly and a face needs no cells */
+            boolean byTexture = gradient;
+            int cut = 1;
             int perCuboid = OutlineShellBuilder.NORMALS.length * cut * cut * OutlineShellBuilder.TRIANGLES.length;
             float[] drawn = new float[cuboids.size() * perCuboid * 3];
             float[] uvs = new float[cuboids.size() * perCuboid * 2];
@@ -371,6 +379,7 @@ public final class OutlineMobShells
             }
 
             byte[] colors = null;
+            float[] gradientUv = null;
 
             if (sideColors != null)
             {
@@ -388,20 +397,112 @@ public final class OutlineMobShells
             {
                 /* The positions are in the space of the form already, so the row of the gradient is taken with no matrix between */
                 Vector4f row = OutlineGradientPaint.row(spread, this.bounds(grow), new Matrix4f());
-                boolean imageOnly = textured && style.textureMode() == OutlineTextureMode.TEXTURE;
+                OutlineGradientPaint.Vertices paint = new OutlineGradientPaint.Vertices(spread, row, this.opacity, 1F, 1F, 1F, false, true);
 
-                colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, this.opacity, 1F, 1F, 1F, imageOnly, true), inForm);
+                gradientUv = OutlineGradientPaint.vertexUv(paint, inForm);
             }
 
+            if (twoPass)
+            {
+                this.drawTwoPass(program, style, image, white, drawn, uvs, gradientUv, spread, faceOf, at, colors, color);
+
+                return;
+            }
+
+            if (gradientUv != null)
+            {
+                /* No image to show: the gradient is the image */
+                System.arraycopy(gradientUv, 0, uvs, 0, at * 2);
+                RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+
+                color = new float[] {1F, 1F, 1F, this.opacity};
+            }
+
+            submit(program, pack, drawn, uvs, faceOf, at, colors, color);
+        }
+
+        /**
+         * The two draws of a textured layer through the program of a pack, over the same geometry (as the model form does): Multiply is the image, then the gradient
+         * multiplying it; Add, Screen and Mix are the color (the gradient, the sides or the solid color), then the image with the blending of the mode. The second draw
+         * writes no depth and tests with the first draw's (the same program and the same vertices give the same depth), and the light is the maximum for it.
+         */
+        private void drawTwoPass(ShaderProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid)
+        {
+            OutlineTextureMode mode = style.textureMode();
+            float[] plain = {1F, 1F, 1F, this.opacity};
+            int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+            float[] blendColor = new float[4];
+            boolean mask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+
+            GL11.glGetFloatv(0x8005, blendColor);
+
+            try
+            {
+                if (mode == OutlineTextureMode.MULTIPLY)
+                {
+                    RenderSystem.setShaderTexture(0, image);
+                    submit(program, true, drawn, imageUv, faceOf, at, null, plain);
+
+                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                    RenderSystem.depthMask(false);
+                    RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                    submit(program, true, drawn, gradientUv, faceOf, at, null, plain);
+
+                    return;
+                }
+
+                /* The color without the texture */
+                if (gradientUv != null)
+                {
+                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                    submit(program, true, drawn, gradientUv, faceOf, at, null, plain);
+                }
+                else
+                {
+                    RenderSystem.setShaderTexture(0, white);
+                    submit(program, true, drawn, imageUv, faceOf, at, sides, solid);
+                }
+
+                /* The texture over it, with the blending of the mode */
+                RenderSystem.depthMask(false);
+
+                if (mode == OutlineTextureMode.ADD)
+                {
+                    RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                }
+                else if (mode == OutlineTextureMode.SCREEN)
+                {
+                    RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+                }
+                else
+                {
+                    GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+                    RenderSystem.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+                }
+
+                RenderSystem.setShaderTexture(0, image);
+                submit(program, true, drawn, imageUv, faceOf, at, null, plain);
+            }
+            finally
+            {
+                RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+                GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
+                RenderSystem.depthMask(mask);
+            }
+        }
+
+        /** Draws the triangles: the positions as drawn, their UV, the color of every vertex (or the one color), at the maximum light. */
+        private static void submit(ShaderProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color)
+        {
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
             for (int i = 0; i < at; i++)
             {
-                /* Twice the side is added to the u: the own program reads the side from there */
+                /* Twice the side is added to the u for the own program, which reads the side from there; the program of a pack reads the plain UV */
                 builder.vertex(drawn[i * 3], drawn[i * 3 + 1], drawn[i * 3 + 2])
                     .color(colors == null ? channel(color[0]) : colors[i * 4] & 255, colors == null ? channel(color[1]) : colors[i * 4 + 1] & 255,
                         colors == null ? channel(color[2]) : colors[i * 4 + 2] & 255, colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255)
-                    .texture(uvs[i * 2] + 2F * faceOf[i], uvs[i * 2 + 1])
+                    .texture(uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1])
                     .overlay(OverlayTexture.DEFAULT_UV)
                     .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
                     .normal(0F, 1F, 0F);
