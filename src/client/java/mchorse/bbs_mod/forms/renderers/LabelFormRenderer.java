@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
+import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
@@ -45,8 +46,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
-
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -226,12 +225,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return (int) (MathUtils.clamp(value, 0F, 1F) * 255F + 0.5F);
     }
 
-    /** Whether the line about the text program of the pack was logged. */
-    private static boolean loggedEmission;
-    private static boolean loggedLayer;
 
-    /** The units of polygon offset one pixel of depth of the layers of the outline (0.2 behind the text is 8, as the border of the label of 2.2). */
-    private static final float UNITS_PER_DEPTH = 40F;
+    /** The units of polygon offset one pixel of depth of the layers of the outline (0.2 behind the text is 80: a margin the rounding of the depth does not cross). */
+    private static final float UNITS_PER_DEPTH = 400F;
     /** The offset of depth the draw that is running puts on its layers (0 for none). */
     private static float offsetUnits;
 
@@ -244,7 +240,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             RenderSystem.enablePolygonOffset();
         }
     }
-    private static boolean loggedDarkening;
 
     /** @return the program of the text layers of the pack when it takes the emission boost (the pack blooms what is drawn with it), or {@code null} */
     private static ShaderProgram emissiveText()
@@ -256,13 +251,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         ShaderProgram program = IrisTextProgram.get();
         boolean supported = PackEmission.supports(program);
-
-        if (!loggedEmission)
-        {
-            loggedEmission = true;
-            /* TEMP-DIAG label-emission */
-            LoggerFactory.getLogger("BBS/Label").info("Text program of the pack takes the emission boost: {} (program {})", supported, program == null ? "null" : program.getName());
-        }
 
         return supported ? program : null;
     }
@@ -280,15 +268,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
 
-        /* TEMP-DIAG label-darkening */
-        if (!capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !loggedDarkening)
-        {
-            loggedDarkening = true;
-            LoggerFactory.getLogger("BBS/Label").info("Darkening redraw: program {} pack {} blend {}/{} depth func {} mask {} test {}", effect.getName(), VanillaFormColorPass.usesPack(),
-                GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL11.GL_DEPTH_FUNC), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glIsEnabled(GL11.GL_DEPTH_TEST));
-        }
-
-        ShaderProgram pack = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO ? emissiveText() : null;
+        boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
+        ShaderProgram pack = masked ? (PackEmission.supports(effect) ? effect : null) : !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO ? emissiveText() : null;
         float factor = Math.max(1F, Math.max(tint.r, Math.max(tint.g, tint.b)));
         Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
 
@@ -297,21 +278,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             state.run();
             applyOffset();
 
-            /* TEMP-DIAG label-emission */
-            if (!loggedLayer)
-            {
-                loggedLayer = true;
-                ShaderProgram bound = RenderSystem.getShader();
-                LoggerFactory.getLogger("BBS/Label").info("Layer of a glow starts with the program {} (capture {})", bound == null ? "null" : bound.getName(), capture);
-            }
-
             if (once && !capture)
             {
                 RenderSystem.depthMask(true);
                 RenderSystem.depthFunc(GL11.GL_LESS);
             }
 
-            if (pack == null)
+            if (pack == null || masked)
             {
                 RenderSystem.setShader(() -> effect);
             }
@@ -471,12 +444,22 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             });
             applyOffset();
 
-            try (PackEmission boost = emission > 0F && emissiveProgram != null ? new PackEmission(emissiveProgram, emission) : null)
+            /* The glow of the layer: the emission of the pack when its program takes it, or else a color of the program brighter than the color of the layer
+             * (a vertex color holds 1 at most) */
+            boolean emitted = emission > 0F && emissiveProgram != null;
+
+            if (emission > 0F && !emitted)
+            {
+                RenderSystem.setShaderColor(1F + emission, 1F + emission, 1F + emission, 1F);
+            }
+
+            try (PackEmission boost = emitted ? new PackEmission(emissiveProgram, emission) : null)
             {
                 consumers.draw();
             }
             finally
             {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
                 offsetUnits = 0F;
                 RenderSystem.disablePolygonOffset();
                 RenderSystem.polygonOffset(0F, 0F);
@@ -494,7 +477,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         };
 
-        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, emissiveProgram != null, copy, emit);
+        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, copy, emit);
 
         if (root == null || context.isPicking())
         {
@@ -515,9 +498,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 return;
             }
 
-            /* The brightness of a glow is the emission of the layers when the pack takes it (they were drawn with it), and a darkening glow dims their
-             * color: only the halo is left to this pass */
-            if (emissiveProgram != null && !FlatQuadGlow.isCapturing())
+            /* The brightness of a glow is baked into the draw of the layers (their emission, or a brighter color; a darkening glow dims their color): their
+             * copies overlap, and a redraw of them would add their light more than once. Only the halo is left to this pass */
+            if (!FlatQuadGlow.isCapturing())
             {
                 return;
             }

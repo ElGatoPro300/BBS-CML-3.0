@@ -72,7 +72,9 @@ public final class MaskedModelColorPass
             return;
         }
 
-        boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY || !redraw && IrisTextProgram.get() != null);
+        ShaderProgram packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
+        boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY
+            || packText != null && (!redraw || ModelSurfaceColorPass.redrawingMasked() && supportsRedraw(packText)));
         ShaderProgram shader = pack ? (shaders == ColorShaders.TEXT ? IrisTextProgram.get() : program.get()) : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
 
         if (shader == BBSShaders.getModel())

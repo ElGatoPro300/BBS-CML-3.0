@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -16,9 +15,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-
-import org.slf4j.LoggerFactory;
 
 import java.util.function.Supplier;
 
@@ -97,31 +93,6 @@ public final class ModelSurfaceColorPass
         }
     }
 
-    /* TEMP-DIAG soft-glow */
-    private static String diagLast = "";
-    private static long diagTime;
-
-    /* TEMP-DIAG soft-glow */
-    private static void diag(SurfaceColor glow, Supplier<ShaderProgram> program, ColorShaders shaders, Color color)
-    {
-        ShaderProgram shader = program.get();
-        String state = "alphaOpaque=" + (color.a >= 0.999F) + " shaders=" + shaders + " program=" + (shader == null ? "null" : shader.getName())
-            + " pack=" + VanillaFormColorPass.usesPack() + " world=" + BBSRendering.isRenderingWorld() + " offscreen=" + BBSRendering.isRenderingOffscreen()
-            + " brightness=" + SoftTransparencyBrightness.applies(color.a)
-            + " depthMask=" + GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK) + " depthFunc=" + GL11.glGetInteger(GL11.GL_DEPTH_FUNC)
-            + " depthTest=" + GL11.glIsEnabled(GL11.GL_DEPTH_TEST) + " blend=" + GL11.glIsEnabled(GL11.GL_BLEND)
-            + " fbo=" + GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)
-            + " intensity=" + glow.intensity() + " radius=" + glow.radius() + " flatMix=" + glow.flatMix();
-        long now = System.currentTimeMillis();
-
-        if (!state.equals(diagLast) || now - diagTime > 2000L)
-        {
-            diagLast = state;
-            diagTime = now;
-            LoggerFactory.getLogger("BBS/DiagSoftGlow").info("alpha={} {}", color.a, state);
-        }
-    }
-
     /** A glow: the halo of its radius, then the fullbright redraw (or the darkening one when the intensity is negative). */
     private static void glow(SurfaceColor glow, ColorPassPlan layers, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
@@ -130,9 +101,6 @@ public final class ModelSurfaceColorPass
         {
             return;
         }
-
-        /* TEMP-DIAG soft-glow: remove with the rest of the TEMP-DIAG lines */
-        diag(glow, program, shaders, color);
 
         ModelGlowRenderer.get().capture(glow, layers, bounds, root, shaders, color, draw);
 
@@ -152,6 +120,7 @@ public final class ModelSurfaceColorPass
             RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             redrawingIntensity = glow.intensity();
+            redrawingMasked = layers.steps().stream().anyMatch((step) -> !step.masks().isEmpty());
 
             try
             {
@@ -161,6 +130,7 @@ public final class ModelSurfaceColorPass
             finally
             {
                 redrawingIntensity = 1F;
+                redrawingMasked = false;
             }
         }
     }
@@ -175,6 +145,14 @@ public final class ModelSurfaceColorPass
     }
 
     private static float redrawingIntensity = 1F;
+
+    /** @return whether the glow that is being redrawn is limited by a mask, which only a program that carries the masks can honour (the emission of a pack cannot) */
+    public static boolean redrawingMasked()
+    {
+        return redrawingMasked;
+    }
+
+    private static boolean redrawingMasked;
 
     /**
      * A luminous paint: a redraw of the form in one flat colour, with the opacity of its intensity, over what is lit.

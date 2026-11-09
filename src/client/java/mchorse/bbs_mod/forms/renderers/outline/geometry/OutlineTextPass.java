@@ -70,11 +70,11 @@ public final class OutlineTextPass
      * @param light   the light of the form
      * @param copy    draws the text once, shifted
      * @param flush   draws what the copies of a layer wrote, with a strict depth test (the caller sets it)
-     * @param emissive whether the pack blooms what is drawn with an emission (the program takes the boost): the glow of a layer is then its emission, with the
-     *                 color of the layer tinted, and not a redraw of its copies (which, overlapping, would add their light more than once)
+     * The glow of a layer is baked into its own draw (the caller turns the emission it is given into the emission of a pack or into the color of the
+     * program), and not made by a redraw of its copies, which overlap and would add their light, or darken, more than once.
      * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer
      */
-    public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, boolean emissive, Copy copy, Flush flush)
+    public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, Copy copy, Flush flush)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
 
@@ -97,10 +97,10 @@ public final class OutlineTextPass
                 continue;
             }
 
-            float emission = emissive ? Math.max(0F, layer.style().glow()) : 0F;
+            float emission = Math.max(0F, layer.style().glow());
             int tint = layer.style().glowTint();
             /* A darkening glow, which no emission makes, darkens the layer itself: its color is dimmed by the intensity */
-            float dim = emissive && layer.style().glow() < 0F ? Math.max(0F, 1F + layer.style().glow()) : 1F;
+            float dim = layer.style().glow() < 0F ? Math.max(0F, 1F + layer.style().glow()) : 1F;
             float tr = (emission > 0F ? (tint >> 16 & 255) / 255F : 1F) * dim;
             float tg = (emission > 0F ? (tint >> 8 & 255) / 255F : 1F) * dim;
             float tb = (emission > 0F ? (tint & 255) / 255F : 1F) * dim;

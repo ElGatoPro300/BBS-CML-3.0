@@ -17,8 +17,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
-import org.slf4j.LoggerFactory;
-
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -167,8 +165,6 @@ public final class OutlineFlatField
         int outWidth = columns + 2 * margin;
         int outHeight = rows + 2 * margin;
 
-        diagCall(columns, rows, margin, step, radius, still, available());
-
         /* Under a shader pack the passes are drawn as offscreen work, as the passes of the glow are: otherwise the pack takes them for part of the scene and
          * changes their program and their buffers, and the field comes out empty (the outline vanishes) */
         Result[] made = new Result[1];
@@ -230,7 +226,6 @@ public final class OutlineFlatField
 
         if (field == null)
         {
-            diag("kept field built");
             field = new Field(outWidth, outHeight);
             flood(field, source, columns, rows, margin, crop);
             KEPT_FIELDS.put(key, field);
@@ -249,8 +244,6 @@ public final class OutlineFlatField
 
     private static Field fresh(int outWidth, int outHeight, Texture source, int columns, int rows, int margin, float[] crop)
     {
-        diag("live field made");
-
         if (scratch == null || scratch.width != outWidth || scratch.height != outHeight)
         {
             if (scratch != null)
@@ -264,32 +257,6 @@ public final class OutlineFlatField
         flood(scratch, source, columns, rows, margin, crop);
 
         return scratch;
-    }
-
-    /* TEMP-DIAG flat field: counts how often a field is made, to see whether a width that moves makes one every frame (remove with the other TEMP-DIAG lines) */
-    private static int diagBuilt;
-    private static int diagCalls;
-    private static long diagTime;
-
-    private static void diag(String what)
-    {
-        diagBuilt += 1;
-    }
-
-    private static void diagCall(int columns, int rows, int margin, float step, float radius, boolean still, boolean ready)
-    {
-        diagCalls += 1;
-
-        long now = System.currentTimeMillis();
-
-        if (now - diagTime >= 1000L)
-        {
-            LoggerFactory.getLogger("BBS/DiagFlatField").info("calls={} fieldsMade={} still={} columns={} rows={} margin={} step={} radius={} programs={}",
-                diagCalls, diagBuilt, still, columns, rows, margin, step, radius, ready);
-            diagTime = now;
-            diagCalls = 0;
-            diagBuilt = 0;
-        }
     }
 
     /** The seed pass and the passes of jump flooding, from the largest jump to 1 (and once more at 1, which mends the few pixels the jumps miss). */

@@ -633,3 +633,19 @@ The framebuffer got what the billboard got in GP1 to GP3, in its own `renderQuad
 **Not changed.** A glow with a mask on the text with a pack is still the emission of the whole text (the redraw is the emission of the pack program; masks only restrict the redraws of the mod); the luminous paints on the text with a pack.
 
 **Unverified in game:** the log line at the start; a label with a color mask and paint/tint/grade under Complementary, with the several kinds of mask; the text without a mask and the outline unchanged; a label with glow and a mask-effect together.
+
+## 36. FX8 notes: the glow of the text with a color mask under a pack, and the z-fighting without one (done, November 2026; compiled; not tested in game)
+
+**The glow with a mask under a pack.** The emission of a pack (FX3) lights the whole text, so the mask of a glow was lost. When the glow is limited by a mask (`ModelSurfaceColorPass.redrawingMasked`) and the text program of the pack took the whole patch (FX7: it has `bbsSurfaceMode` and the masks), the redraw runs **in that program** (`MaskedModelColorPass`), with the mask set as for an entity, and keeps the emission as the boost when the program has it. A glow with no mask is the emission as before.
+
+**The z-fighting without a pack, with the glow.** The offset of depth between the copies of a glow and their layer was 2 units (the layer 8, 4 more for each layer outside): small enough for the rounding of the depth to cross it, which showed as speckle on the glow. The offset is ten times larger now (`UNITS_PER_DEPTH = 400`): the layer 80 units, 40 between layers, the glow 20 nearer than its layer.
+
+**Unverified in game:** a label with a color glow limited by a mask under Complementary, with the several kinds of mask (and the bloom in the part the mask lets through); no speckle on the glow of the outline without shaders, with shaders and with several layers; the outline still behind the text at a grazing angle with the larger offset.
+
+## 37. FX9 notes: the glow of the outline of the label without a redraw of its copies (done, November 2026; compiled, the offline checks pass; not tested in game)
+
+**Cause.** The speckle appeared only with a glow that reaches the whole form (it is added to the glow of the outline layers, `withFormGlow`) and not with a masked one (which is not): the additive redraw of the copies of the outline. The copies of a layer are one plane shifted in x and y, so they overlap, and the strict test of depth that is meant to let only the first add its light fails at random where the rounding of the depth of two copies differs. A larger margin (FX8) cannot fix an overlap among the copies themselves.
+
+**Fix.** The glow of an outline layer is **baked into the draw of the layer** (which is one plain draw per layer, replacing, with no additive blending), as FX4 did for a pack with the emission: the emission of the pack when its program takes it, or else the color of the program set to `1 + glow` for that draw (a vertex color holds 1 at most; it fades in from the plain layer and clamps at white as the additive redraw did). A darkening glow dims the layer color, with or without a pack. `OutlineTextGlow` only runs for the **halo** now: its redraw is skipped in every case (the capture is not). The only difference from the redraw is that the glow is not fullbright over a dark place: it brightens the layer as it is lit.
+
+**Unverified in game:** a label with outline and a whole-form color glow, with and without shaders: no speckle, the outline brightens as the value rises (beyond 1 too), the halo still shows; the same with the glow of the outline itself; negative values dim it; several layers.
