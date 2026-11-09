@@ -70,7 +70,9 @@ import java.util.function.Supplier;
  * <p>The filters are applied over the collected cuboids: the minimum block size and omit inner faces. The sides of the Faces mode are those of the space of the form, by where the
  * normal of the face points (top is up), because the axes of a vanilla cuboid are flipped and turn with every bone.</p>
  *
- * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
+ * <p>The Limb scope is read through the bone of each cuboid ({@link OutlineMobLayers}): a layer is made over the cuboids of the bones that have it.</p>
+ *
+ * <p>Limits: under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
  * and the Alpha modifiers of single bones are not in the opacity of the outline (the one of the whole mob is). A mob that is queued (translucent, no shading) is outlined in its
  * queue entry: a replay of the whole mob makes its own shells, and a mob queued in pieces queues its shells behind them; a body that is not opaque has the silhouette of its cuboid boxes
  * as a mask. Render thread only.</p>
@@ -96,9 +98,9 @@ public final class OutlineMobShells
     {
         Scope previous = active;
 
-        /* While a scope is inert (picking, the shadow map) nothing is collected, not even for the one around it. The glow of a color modifier that reaches the whole
-         * form is added to the glow of every layer, so the outline is as bright as the mob */
-        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, picking), formPlan);
+        /* While a scope is inert (picking, the shadow map) nothing is collected, not even for the one around it. The layers are those of the Form scope and of the Limb
+         * scope; the glow of a color modifier that reaches the whole form is added to the glow of every layer, so the outline is as bright as the mob */
+        OutlineMobLayers layers = OutlineMobLayers.of(form, picking, formPlan);
 
         Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
         MatrixStack root = new MatrixStack();
@@ -115,12 +117,13 @@ public final class OutlineMobShells
      * Called when a part of a mob draws one of its cuboids: keeps it, once, for the form that is being drawn.
      *
      * @param layer the layer the cuboid is drawn into, which tells the texture it is drawn with
+     * @param bone  the bone of the mob the cuboid belongs to, which tells the layers of the Limb scope that reach it ({@code null} for a part that is no bone)
      */
-    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer)
+    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.getPositionMatrix(), layer);
+            active.add(cuboid, entry.getPositionMatrix(), layer, bone);
         }
     }
 
@@ -151,6 +154,7 @@ public final class OutlineMobShells
     public static final class Scope implements AutoCloseable
     {
         private final Scope previous;
+        private final OutlineMobLayers set;
         private final List<OutlineGeometryLayer> layers;
         private final float opacity;
         private final List<OutlineMobCuboid> cuboids = new ArrayList<>();
@@ -174,21 +178,22 @@ public final class OutlineMobShells
         /** The stack of the form, where the masks and the halo of a glow are measured. */
         private final MatrixStack root;
 
-        private Scope(Scope previous, List<OutlineGeometryLayer> layers, float opacity, Matrix4f toForm, int light, MatrixStack root)
+        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root)
         {
             this.previous = previous;
-            this.layers = layers;
+            this.set = set;
+            this.layers = set.layers;
             this.opacity = opacity;
             this.toForm = toForm;
             this.light = light;
             this.root = root;
         }
 
-        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer)
+        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer));
+                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone));
             }
         }
 
@@ -258,6 +263,37 @@ public final class OutlineMobShells
             }
         }
 
+        /** @return the cuboids a layer is made over: the ones of the bones that have it (all of them for a layer of the Form scope that every bone has) */
+        private List<OutlineMobCuboid> cuboidsOf(OutlineGeometryLayer layer)
+        {
+            int at = -1;
+
+            for (int i = 0; i < this.layers.size(); i++)
+            {
+                if (this.layers.get(i) == layer)
+                {
+                    at = i;
+                }
+            }
+
+            if (at < 0)
+            {
+                return this.cuboids;
+            }
+
+            List<OutlineMobCuboid> mine = new ArrayList<>();
+
+            for (OutlineMobCuboid cuboid : this.cuboids)
+            {
+                if (this.set.reach(cuboid.bone)[at])
+                {
+                    mine.add(cuboid);
+                }
+            }
+
+            return mine;
+        }
+
         /** @return the box of the cuboids in the space of the form, grown by the width of the layer */
         private ColorBounds bounds(float grow)
         {
@@ -305,15 +341,21 @@ public final class OutlineMobShells
         {
             /* The cuboids are drawn by groups, one for each texture their layers were bound to */
             Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
+            List<OutlineMobCuboid> mine = this.cuboidsOf(layer);
 
-            for (OutlineMobCuboid cuboid : this.cuboids)
+            if (mine.isEmpty())
+            {
+                return;
+            }
+
+            for (OutlineMobCuboid cuboid : mine)
             {
                 groups.computeIfAbsent(this.textures.getOrDefault(cuboid.layer, 0), (key) -> new ArrayList<>()).add(cuboid);
             }
 
             boolean pack = BBSRendering.useIrisWorldEntityShader(true);
             int white = RenderSystem.getShaderTexture(0);
-            Map<OutlineMobCuboid, boolean[]> keep = OutlineMobFilters.select(this.cuboids, layer.style(), grow);
+            Map<OutlineMobCuboid, boolean[]> keep = OutlineMobFilters.select(mine, layer.style(), grow);
             OutlineGeometryStyle style = layer.style();
 
             /* A layer that is not luminous is lit like the mob: the light it is drawn with and its normals; a luminous one ignores both */
@@ -510,7 +552,7 @@ public final class OutlineMobShells
 
                             if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                             {
-                                this.glowLayer(shader, style, layer.inflate() / 16F, shade);
+                                this.glowLayer(shader, style, layer.inflate() / 16F, shade, this.cuboidsOf(layer));
                             }
                         }
                     });
@@ -523,7 +565,7 @@ public final class OutlineMobShells
         }
 
         /** One layer of a glow: its shells in the color of the layer times the tint of the glow and the brightness of the pass, at full light. */
-        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade)
+        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine)
         {
             float[] base = OutlineGeometryPaint.flat(style, this.opacity);
 
@@ -532,7 +574,7 @@ public final class OutlineMobShells
                 return;
             }
 
-            Mesh mesh = this.build(this.cuboids, grow, OutlineMobFilters.select(this.cuboids, style, grow), false, true);
+            Mesh mesh = this.build(mine, grow, OutlineMobFilters.select(mine, style, grow), false, true);
             float tr = (style.glowTint() >> 16 & 255) / 255F;
             float tg = (style.glowTint() >> 8 & 255) / 255F;
             float tb = (style.glowTint() & 255) / 255F;

@@ -58,6 +58,17 @@ public final class OutlineImmediateLayers
     private OutlineImmediateLayers()
     {}
 
+    /** @return the table of the outline of the form, or {@code null} while the draw is inert (picking, the shadow map) or there is none */
+    public static OutlineGeometryTable tableOf(Form form, boolean picking)
+    {
+        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        {
+            return null;
+        }
+
+        return OutlineGeometryModifiers.tableOf(form);
+    }
+
     /** @return the layers of the Form scope of the form from the outermost to the innermost, or none while the draw is inert (picking, the shadow map) */
     public static List<OutlineGeometryLayer> layersOf(Form form, boolean picking)
     {

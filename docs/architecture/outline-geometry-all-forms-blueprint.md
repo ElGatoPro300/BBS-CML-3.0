@@ -100,7 +100,7 @@ Phases marked with ✅ here are done and tested by the author; nothing is marked
 | **OM3** ✅ | **Medium** | **Mob: filters and the sides.** Minimum block and omit inner faces over the collected cuboids; the sides (Faces) with the vanilla axis convention, documented. | In game: minimum block and omit inner faces on a mob; the Faces sides documented. |
 | **OM4** ✅ | **High** | **Mob: lit route, pack emission and glow/halo.** The pack route (vanilla program, white texture), `PackEmission`, the halo capture with the outline's own program. | In game: a mob outline with a pack (lit route, emission) and its halo. |
 | **OM5** ✅ | **Very high** | **Mob: translucent and queued draws.** The shell of a mob drawn later (translucent, no shading, soft queues), with the hidden-face rules; UI previews (`renderInUI`) if cheap. **Also the opacity transition** (D-OF13): the mob already has its own queue that sorts by cuboid (`MobFormRenderer`, `MobQuadSorter`), so the glow fix of `4ca9a391` is **ported to that queue, not copied** (the model form pieces by limb; the mob by cuboid). | In game: a translucent mob and a queued mob keep their outline, with the hidden-face rules; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**, with and without shaders. |
-| **OM6** | **High** | **Mob: Limb scope.** Only if the mob route can name a limb (`route`); otherwise documented as a limit. | In game: a Limb-scope outline on a mob, or the limit documented. |
+| **OM6** ✅ | **High** | **Mob: Limb scope.** Only if the mob route can name a limb (`route`); otherwise documented as a limit. | In game: a Limb-scope outline on a mob, or the limit documented. |
 
 **Part C — BOBJ / emoticons: the missing pieces**
 
@@ -761,3 +761,15 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Not done:** the preview of the form editor (`renderInUI` opens no scope); the opacity of one bone with an Alpha modifier; the texture of the shells of a mob queued in pieces; the model form's route that draws the luminous layers after the pack composed the frame (the mob uses the pass of the pack).
 
 **Unverified in game:** a mob at 100 / 99 / 90 / 50 % with the outline, with a color glow and with both, with and without shaders: the body not hidden by the shell, the rim around it, no tint through the body; a mob with No shading under a pack; a mob queued in pieces (the setting on) behind other soft forms; a group of bones with an Alpha modifier.
+
+## 46. OM6 notes: the Limb scope on the mob (done, November 2026; compiled, the offline checks pass; not tested in game)
+
+**The route could name a limb** (OM0 #11): the mixin that collects a cuboid is on the `ModelPart` that owns it, and `MobPoseRenderContext.boneOf(part)` gives the bone of the mob (its own name, or the bone of the same name for the parts of a layer: wool, armor, saddle). `collect` now takes that bone and the cuboid keeps it.
+
+**The layers.** New `OutlineMobLayers` (a snapshot of the table of the form, which is reused every frame and read again by a queued draw): the contributions of the Form scope, plus those of every limb the table names (`table.limbs()`, `table.layersOf(limb)`), with the canonical id of the bone (`LimbTarget.boneId`). The layers of a bone are all the contributions that reach it, nested in the order of the stack, so the **inflate of a layer depends on the bone** (a Form layer after a Limb layer is wider on that bone): the distinct (style, inflate) pairs of all the bones are one list, outermost first, and each bone knows which it has. A bone that no Limb modifier names has the layers of the Form scope.
+
+**The shells.** A layer is made over the cuboids whose bone has it (`Scope.cuboidsOf`): the colors, the filters (minimum block, omit inner faces) and the glow all work over that subset; the gradient and the Rainbow are still measured over the box of the whole mob, as in the cubic form, and the silhouette mask of the body (OM5) is of all the cuboids. A part that is no bone of the mob has the Form layers. The glow of the color modifiers of the whole form is added to every layer, as before.
+
+**Limits.** The modifier of a single bone with an Alpha modifier is not in the opacity (OM5). A queued mob replays through the same route, so its Limb layers follow its pieces; the order among layers of different bones that have the same inflate is the order of the stack.
+
+**Unverified in game:** a Limb-scope outline on one bone of a mob (an arm, the head) with the others bare; two modifiers, one Form and one Limb on the head, nesting as the cubic form does (the head wider); the armor and the wool following the bone of the same name; the Form scope alone unchanged.

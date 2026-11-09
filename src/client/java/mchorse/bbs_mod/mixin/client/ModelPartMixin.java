@@ -111,7 +111,7 @@ public class ModelPartMixin implements MobModelPart
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
         /* The Outline (Geometry) of the mob keeps the cuboid, with the matrix it is drawn with, to draw its shell when the mob is done */
-        OutlineMobShells.collect(cuboid, entry, CustomVertexConsumerProvider.lastLayer());
+        OutlineMobShells.collect(cuboid, entry, CustomVertexConsumerProvider.lastLayer(), MobPoseRenderContext.boneOf((ModelPart) (Object) this));
 
         MobCapture.cuboidStart((ModelPart) (Object) this);
 

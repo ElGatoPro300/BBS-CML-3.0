@@ -18,13 +18,16 @@ final class OutlineMobCuboid
     final float[] box;
     final float[][][] uv;
     final RenderLayer layer;
+    /** The bone of the mob the cuboid belongs to, or {@code null} for a part that is no bone. */
+    final String bone;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, RenderLayer layer)
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, RenderLayer layer, String bone)
     {
         this.matrix = matrix;
         this.box = box;
         this.uv = uv;
         this.layer = layer;
+        this.bone = bone;
     }
 
 
@@ -34,14 +37,14 @@ final class OutlineMobCuboid
     private static final int[] OPPOSITE = {2, 3, 0, 1, 5, 4};
     private static final float EPSILON = 1.0E-3F;
 
-    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer)
+    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
     {
         ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
 
         if (quads == null || quads.length == 0)
         {
-            return new OutlineMobCuboid(matrix, box, null, layer);
+            return new OutlineMobCuboid(matrix, box, null, layer, bone);
         }
 
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
@@ -126,7 +129,7 @@ final class OutlineMobCuboid
             }
         }
 
-        return new OutlineMobCuboid(matrix, box, uv, layer);
+        return new OutlineMobCuboid(matrix, box, uv, layer, bone);
     }
 
     private static float component(Vector3f vector, int axis)
