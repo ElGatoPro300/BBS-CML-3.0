@@ -51,7 +51,8 @@ public final class OutlineTextGlow
     /**
      * The glow of the outline of a label: every distinct intensity, radius and tint some layer asks for (its own glow plus the glow of a color modifier that
      * reaches the whole form) is one pass of the glow of the mod, the halo and the redraw of the copies of the layers that ask for it, in the color of the
-     * layer times the tint, with the brightness in the color of the program ({@link Redraw}). A darkening glow is left out.
+     * layer times the tint, with the brightness in the color of the program ({@link Redraw}). A darkening glow of the layers is left out. The glows that a mask or a limb
+     * restricts and the luminous paints of a color modifier are redraws of every layer with the program of the effect.
      *
      * @param bounds the box of the text grown by the widest layer, where the masks and the halo are measured
      * @param root   the stack of the form where the bounds are measured
@@ -85,10 +86,13 @@ public final class OutlineTextGlow
                     copies(layers, (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush)));
         }
 
-        /* The glows of a color modifier that a mask or a limb restricts: each is a redraw of the layers with the program of the effect (which holds its masks), over every layer */
-        for (ColorPassPlan.Step step : formPlan == null ? List.<ColorPassPlan.Step>of() : formPlan.passes(ColorPassPlan.Kind.GLOW))
+        /* The glows of a color modifier that a mask or a limb restricts, and its luminous paints: each is a redraw of the layers with the program of the effect (which holds its
+         * masks), over every layer. The plan of a draw under a pack has no luminous paint (the text leaves it out too: the pack would light it again) */
+        for (ColorPassPlan.Step step : formPlan == null ? List.<ColorPassPlan.Step>of() : formPlan.steps())
         {
-            if ((step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty()) || !step.reaches(null) || step.d() == 0F)
+            boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
+
+            if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F)
             {
                 continue;
             }

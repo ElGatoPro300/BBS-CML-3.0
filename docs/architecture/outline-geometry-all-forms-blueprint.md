@@ -1167,3 +1167,13 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Not in this change:** the walls option for labels (the next candidate named by the user), luminous paints over the outline of a label, the tint/paint/grade over the outline of a label.
 
 **Unverified in game:** a Glow color modifier with a box and an ellipsoid mask (positive and negative) over a label with an outline, with and without a pack, halo and redraw; that the glow of the layers and a whole-form glow are unchanged; that the brightness is not added twice where copies overlap.
+
+## 82. LB2 notes: luminous paints and the shader effects over the outline of a label (compiled; not tested in game)
+
+**Luminous paints.** The redraws of the text (`drawText` with `redraw = true`) draw only the text, so a luminous paint never reached the outline. `OutlineTextGlow#glow` now also makes, for every `LUMINOUS` step of the plan that reaches the whole form, one pass of the mod over the copies of all the layers (the same pass as the restricted glows of LB1: `renderAddedPasses` with the text shaders, the program of the effect holding its masks, `Redraw.restricted = true`). Under a pack the plan of that draw has no luminous paint (`glowEffectsOf` keeps the glows only, as the text does), so a luminous paint with a pack is not drawn over the outline either, as it is not over the text.
+
+**Tint, paint and grade (with masks): no code, found by reading.** `drawOutline` runs inside the first draw of the text (`drawText` calls it with `redraw = false` from the callback of `TextColorPass#run`), after that callback has hijacked the layers to the program that carries the effects and while the uniform scopes of the effects are open; `emit` chains the previous hijack (`previous.accept(layer)`) before its own, so the copies of the layers are drawn with the same program and uniforms as the text: tint, paint and grade (with their masks, measured in the box of the text) already apply to them without a pack, and with a pack through the patched text program (`packTakesEffects`). I could not run the game, so this is the first thing to check; if a layer does not take them the place to look is that `emit`/`previous` chain and the hijack of `redrawGlow`.
+
+**Not done:** luminous paints over the outline with a pack (the text does not have them either; it would be `luminousAfterPack` for both), the walls option for labels.
+
+**Unverified in game:** a Paint (luminous) with and without a mask over a label with an outline (no pack); Tint, Paint and Grade with and without a mask over the outline of a label, with and without a pack; the glow of the layers unchanged.
