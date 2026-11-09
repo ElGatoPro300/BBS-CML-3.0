@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
@@ -285,15 +284,6 @@ final class OutlineMobGlint
             /* The sheet is seen from both sides */
             RenderSystem.disableCull();
 
-            /* The outline of a flat part is not hidden by the silhouette of the body (its color is not either): a part that stands in front of the body, over it on the screen,
-             * keeps its outline and so its glint. The mask is for the shells of the cuboids, whose faces behind the body would show through it */
-            GlUniform useMask = program.getUniform("UseBodyMask");
-
-            if (useMask != null)
-            {
-                useMask.set(0);
-            }
-
             try
             {
                 if (scope.geometry.contains(cuboid))
@@ -344,11 +334,6 @@ final class OutlineMobGlint
             finally
             {
                 RenderSystem.enableCull();
-
-                if (useMask != null)
-                {
-                    useMask.set(scope.bodyMask != 0 ? 1 : 0);
-                }
             }
         }
     }

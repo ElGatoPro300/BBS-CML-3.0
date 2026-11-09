@@ -1145,3 +1145,15 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Left as before:** a gradient together with a texture mode (Multiply, Add, ...) or with the Faces mode under a pack keeps the single color of the layer on the flat parts (the shells do the two passes; the flat parts would need the same), and the glow of the layers on those parts is drawn in the flat color of the layer.
 
 **Unverified in game:** gradient and rainbow on the tail, with a pack, against the body (same colors at the same height and along the same direction, with the stops, rotation and cycles of the gradient), walls and sheet; without a pack unchanged; the rainbow animating.
+
+## 80. OM5k notes: the outline of a flat part is hidden by the silhouette of the mob (compiled, the offline checks pass; not tested in game)
+
+**Behaviour asked for.** The outline of a flat limb (the tail) must be seen only on the edges that are outside the mob, like the shells of the cuboids, and not over the body that stands behind it.
+
+**Why it was not so.** Since OM2i (the glint) the sheet and the walls of a flat part were drawn with the silhouette mask turned off, because a part in front of the body must keep its outline; the glow of OM5i followed. The silhouette mask is the one of the whole mob (the faces of every cuboid and the texels of the flat parts), so turning it on gives the wanted rule: the ring around the tail is hidden wherever the body or another limb is behind it on the screen, and the tail's own texels are covered by the tail itself.
+
+**Change.** `drawGeometry` turns the mask on for the own program (set again after the calls that set the texture of the sheet, which turn it off) and wraps the draws in `PackBodyMask` under a pack (the same program and sampler the shells use); `glowLayer` leaves the mask on for the flat parts too (the toggle of OM5i is gone: `PackBodyMask` wraps the whole pass again); the glint of the flat parts no longer turns `UseBodyMask` off. The three draws of a flat part (color, glow, glint) hide by the same mask.
+
+**Consequence to watch:** a flat part that hangs in front of the body and has no body outside it is now not outlined at all where it crosses the body (that is the rule asked for); and a mob that is translucent has no mask (`bodyMask` is 0), so its flat parts are outlined as before.
+
+**Unverified in game:** the tail of the camel with and without a pack: outline only below and beside the body; the same for glow (positive, negative), glint, gradient/rainbow; the walls near the junction with the body; no flicker at the border of the mask.

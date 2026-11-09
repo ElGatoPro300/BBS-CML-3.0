@@ -529,11 +529,23 @@ public final class OutlineMobShells
             OutlineImmediateLayers.run(mine, alpha, !this.replaying, this.space, (program, grow, color, layer) ->
             {
                 OutlineGeometryStyle style = layer.style();
+                boolean masked = this.bodyMask != 0;
+                /* The silhouette of the whole mob (the body, the other limbs and the part itself) hides the outline, as for the shells of a cuboid: only the edge that is outside
+                 * of the mob is seen. The own program reads it by the screen coordinate; a program that sets the texture of the sheet turns it off, so it is set again */
+                Runnable remask = () ->
+                {
+                    if (!pack && masked)
+                    {
+                        OutlineGeometryPaint.mask(program, true);
+                        RenderSystem.setShaderTexture(3, this.bodyMask);
+                    }
+                };
 
                 if (!pack)
                 {
                     OutlineGeometryPaint.noTexture(program);
                     OutlineGeometryPaint.lit(program, !style.luminous());
+                    remask.run();
                 }
 
                 try
@@ -559,7 +571,7 @@ public final class OutlineMobShells
                     OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
                     boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
 
-                    try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+                    try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; PackBodyMask hidden = pack && masked && PackBodyMask.supports(program) ? new PackBodyMask(program, this.bodyMask) : null)
                     {
                         for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                         {
@@ -591,6 +603,7 @@ public final class OutlineMobShells
                                 if (!pack)
                                 {
                                     OutlineGeometryPaint.silhouette(program, style);
+                                    remask.run();
                                 }
                                 else
                                 {
@@ -615,6 +628,7 @@ public final class OutlineMobShells
                                 if (!pack)
                                 {
                                     OutlineGeometryPaint.noTexture(program);
+                                    remask.run();
                                 }
                             }
 
@@ -635,6 +649,11 @@ public final class OutlineMobShells
                     if (!pack)
                     {
                         OutlineGeometryPaint.lit(program, false);
+
+                        if (masked)
+                        {
+                            OutlineGeometryPaint.mask(program, false);
+                        }
                     }
                 }
             });
@@ -1068,35 +1087,15 @@ public final class OutlineMobShells
                 RenderSystem.setShaderTexture(3, this.bodyMask);
             }
 
-            try
+            try (PackBodyMask hidden = own == null && this.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, this.bodyMask) : null)
             {
                 for (int pass = 0; pass < passes; pass++)
                 {
                     Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                     float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                    /* The shells are hidden where the body is (the joints); the sheet and walls of a flat part stand in front of it and are not */
-                    try (PackBodyMask hidden = own == null && this.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, this.bodyMask) : null)
-                    {
-                        submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                    }
-
-                    if (!flat.isEmpty())
-                    {
-                        boolean masked = viaUniform && this.bodyMask != 0;
-
-                        if (masked)
-                        {
-                            OutlineGeometryPaint.mask(used, false);
-                        }
-
-                        this.glowFlat(used, style, grow, flat, color);
-
-                        if (masked)
-                        {
-                            OutlineGeometryPaint.mask(used, true);
-                        }
-                    }
+                    submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    this.glowFlat(used, style, grow, flat, color);
                 }
             }
             finally
