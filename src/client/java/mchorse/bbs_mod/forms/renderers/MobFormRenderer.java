@@ -356,7 +356,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     protected void render3D(FormRenderingContext context)
     {
         /* The Outline (Geometry): the cuboids drawn while the mob is drawn are collected, and their shells are drawn when it is done */
-        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), (context.color >>> 24) / 255F, context.stack))
+        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), (context.color >>> 24) / 255F, context.stack, context.light,
+            context.isPicking() ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form)))
         {
             this.renderMob(context);
         }
