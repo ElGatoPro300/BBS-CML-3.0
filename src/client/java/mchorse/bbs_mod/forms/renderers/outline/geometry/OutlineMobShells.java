@@ -46,7 +46,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -64,7 +67,7 @@ import java.util.function.Supplier;
  * again every frame (a mob has a few cuboids), there is nothing to cache.
  *
  * <p>The box of a cuboid is read from the vertices of its quads (they include the dilation of the armor and the layers, which the fields {@code minX..maxZ} of the cuboid do not), and so is
- * the UV of each face: the shell shows, on the side that is seen, the UV of the opposite face of the cuboid corner by corner, with the texture the layer that drew the cuboid was
+ * the UV of each face: each face of the shell has the UV of its own face of the cuboid, corner by corner (as the shells of the model form do), with the texture the layer that drew the cuboid was
  * bound to. The texture gives the transparency (the outline follows the opaque texels) and the modes of the paint. The gradient and the Rainbow are measured over the box of the
  * collected cuboids in the space of the form.</p>
  *
@@ -80,7 +83,9 @@ import java.util.function.Supplier;
  */
 public final class OutlineMobShells
 {
-            /** The scope that is collecting now, or {@code null}. */
+            /** The half thickness of the shell of a cuboid that is flat on an axis, in blocks. */
+    private static final float SLAB = 1F / 256F;
+    /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
 
     private OutlineMobShells()
@@ -253,16 +258,15 @@ public final class OutlineMobShells
                 }
             };
 
+            /* TEMP-DIAG mob-outline */
+            diag(this.cuboids, this.textures);
+
             /* A draw replayed from a queue leaves depth to the order of the queue */
             boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
 
-            /* A body that is not opaque does not hide the faces of the shell behind it: they are discarded where the silhouette of the body is */
-            if (this.leastOpacity() < 1F)
-            {
-                Mesh boxes = this.build(this.cuboids, 0F, new IdentityHashMap<>(), false, true);
-
-                this.bodyMask = OutlineMobMask.render(boxes.drawn, boxes.at);
-            }
+            /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
+             * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
+            this.bodyMask = this.renderMask();
 
             try
             {
@@ -278,6 +282,60 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
+        }
+
+        /* TEMP-DIAG mob-outline: what was collected, the textures of its layers, the cuboids with no UV and the flat ones (remove with the other TEMP-DIAG lines) */
+        private static long diagTime;
+
+        private static void diag(List<OutlineMobCuboid> cuboids, Map<RenderLayer, Integer> textures)
+        {
+            long now = System.currentTimeMillis();
+
+            if (now - diagTime < 2000L)
+            {
+                return;
+            }
+
+            diagTime = now;
+
+            StringBuilder lines = new StringBuilder();
+            int noUv = 0;
+            int flat = 0;
+
+            for (OutlineMobCuboid cuboid : cuboids)
+            {
+                noUv += cuboid.uvComplete ? 0 : 1;
+                flat += cuboid.box[3] - cuboid.box[0] < 1.0E-3F || cuboid.box[4] - cuboid.box[1] < 1.0E-3F || cuboid.box[5] - cuboid.box[2] < 1.0E-3F ? 1 : 0;
+                lines.append("\n  bone=").append(cuboid.bone).append(" texture=").append(textures.getOrDefault(cuboid.layer, 0)).append(" uvComplete=").append(cuboid.uvComplete)
+                    .append(" box=").append(Arrays.toString(cuboid.box));
+            }
+
+            LoggerFactory.getLogger("BBS/DiagMob").info("cuboids={} noUv={} flat={}{}", cuboids.size(), noUv, flat, lines);
+        }
+
+        /** @return the texture of the silhouette of the body: the faces of the visible cuboids, with the texture they were drawn with */
+        private int renderMask()
+        {
+            Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
+
+            for (OutlineMobCuboid cuboid : this.cuboids)
+            {
+                if (this.opacityOf(cuboid) > 0F)
+                {
+                    groups.computeIfAbsent(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, (key) -> new ArrayList<>()).add(cuboid);
+                }
+            }
+
+            List<OutlineMobMask.Part> parts = new ArrayList<>();
+
+            for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
+            {
+                Mesh faces = this.build(group.getValue(), 0F, new IdentityHashMap<>(), false, true);
+
+                parts.add(new OutlineMobMask.Part(group.getKey(), faces.drawn, faces.uvs, faces.faceOf, faces.at));
+            }
+
+            return OutlineMobMask.render(parts);
         }
 
         /** @return the opacity the shells of a cuboid are drawn with: the one of its bone */
@@ -398,7 +456,7 @@ public final class OutlineMobShells
                 /* A bone that is invisible has no outline */
                 if (alpha > 0F)
                 {
-                    groups.computeIfAbsent(new Batch(this.textures.getOrDefault(cuboid.layer, 0), alpha), (key) -> new ArrayList<>()).add(cuboid);
+                    groups.computeIfAbsent(new Batch(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, alpha), (key) -> new ArrayList<>()).add(cuboid);
                 }
             }
 
@@ -720,9 +778,14 @@ public final class OutlineMobShells
 
             for (OutlineMobCuboid cuboid : cuboids)
             {
+                /* A cuboid with no thickness along an axis (a tail, a sheet) is a rectangle: the shell is a thin slab around it, as for the flat forms, so it hugs the part and does
+                 * not stand a whole width behind it (seen at an angle that drifts away) */
+                float gx = cuboid.box[3] - cuboid.box[0] < 1.0E-3F ? Math.min(grow, SLAB) : grow;
+                float gy = cuboid.box[4] - cuboid.box[1] < 1.0E-3F ? Math.min(grow, SLAB) : grow;
+                float gz = cuboid.box[5] - cuboid.box[2] < 1.0E-3F ? Math.min(grow, SLAB) : grow;
                 float[][] bounds = {
-                    {cuboid.box[0] / 16F - grow, cuboid.box[1] / 16F - grow, cuboid.box[2] / 16F - grow},
-                    {cuboid.box[3] / 16F + grow, cuboid.box[4] / 16F + grow, cuboid.box[5] / 16F + grow}
+                    {cuboid.box[0] / 16F - gx, cuboid.box[1] / 16F - gy, cuboid.box[2] / 16F - gz},
+                    {cuboid.box[3] / 16F + gx, cuboid.box[4] / 16F + gy, cuboid.box[5] / 16F + gz}
                 };
 
                 /* A mirrored matrix turns the winding the other way: the shell turns with it */

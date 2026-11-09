@@ -783,3 +783,31 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Not done.** The glow (the redraw and the halo) keeps the opacity of the form; the opacity of a bone in the shell queued for a mob in pieces is the one the function gives at the close (right for the pieces, since it reads the pose of the frame).
 
 **Unverified in game:** a mob with a Color Alpha modifier in the Limb scope on one bone (the outline of that bone fades with it, the others do not), at 0 (no outline there), and with the pose color; a mob at 50 % with one bone at 100 %; the Form-scope outline without Alpha modifiers unchanged.
+
+## 48. OM2b notes: the UV of the mob shell, flat cuboids and the missing UV (done, November 2026; compiled; not tested in game; `TEMP-DIAG mob-outline` in the code)
+
+**Reported (camel):** the outline disappeared in places (the top) and was wrong on a flat limb (the tail) with "Respect the transparency of the texture" on, and was fine with it off; faces of the shells of adjacent limbs showed at the joints with "Omit inner faces" off.
+
+**Cause of the first two: the UV.** OM2 gave each face of the shell the UV of the **opposite** face of the cuboid (the old rule of the shells of cubes), but the model form gives each face **its own** (`ownUv = true` in `OutlineGeometryRenderer.filtersOf`): the transparency is asked of the face the shell stands next to. The texture of a vanilla model usually leaves the **bottom** faces empty, so the shell of the top face read the empty bottom and was clipped away: the outline vanished on top of the camel. Now each face of the shell has its own UV, corner by corner.
+
+**Flat cuboids.** A cuboid with no thickness along an axis (the tail) has both of its quads on both sides, so the face of a quad could not be told by position and two faces got the same UV. For such an axis the sign of the direction the game gives the quad says the face; on the other axes the position still does.
+
+**No UV, no texture.** A cuboid with a face or a corner whose UV could not be read is drawn with no texture (no clip, no mode) instead of with a made-up UV at (0, 0), which clipped the outline at random.
+
+**The joints (not a bug of the code).** With "Omit inner faces" off every cuboid keeps all six faces of its shell, and where two limbs touch the shell of one sticks out of the other as a thin line. That option is what removes it (a face whose center is inside another cuboid); it is off by default, as in the model form. If the look with it on is not right (a joint that stays) it is a separate fix of its test.
+
+**TEMP-DIAG `BBS/DiagMob`** (every 2 s): per collected cuboid its bone, the texture of its layer, whether its UV is complete and its box, with the count of cuboids with no UV and of flat ones. To remove when this is confirmed.
+
+**Unverified in game:** the camel with the transparency on: the outline on top and on the tail; the modes of paint on a mob unchanged in look but with each face reading its own texel; the log line.
+
+## 49. OM5b notes: the silhouette mask for every mob, and the thin slab of flat cuboids (done, November 2026; compiled, the offline checks pass; not tested in game)
+
+**The joints (reported after OM2b).** The model form draws the color of the outline **before** its body and without depth, so the body covers it wherever the body is: what is left is the silhouette of the whole model, and the shells of two touching limbs (or of a limb that sticks out of another one) leave no line inside it. The mob draws its shells **after** the body with a depth test, so the part of a shell that sticks out of a neighbor stays in front of it.
+
+**The fix.** The silhouette mask of OM5 is now made for **every** mob, not only the translucent ones, and from the **textured faces** of the cuboids (`OutlineMobMask`: the faces drawn flat with the own program, each cuboid with the texture its layer was bound to, leaving out the texels the body does not draw), so it follows the body and not the boxes. The shells discard their fragments where the mask is set: only the silhouette of the whole mob is outlined. A cuboid with no readable UV is covered whole by its box. The cost is one more pass of a few hundred vertices for each mob in the frame. Under a pack the mask is read by the patched program (`PackBodyMask`); a pack whose program has no `bbsUseMask` keeps the lines at the joints.
+
+**Flat cuboids.** The shell of a cuboid with no thickness along an axis (the tail) was a box of `2 x width` in that axis, so its far face stood a whole width behind the part and drifted away seen at an angle. The shell is now a thin slab (a 256th of a block, as the flat forms) along that axis and grows by the width only in the plane of the part; the z-fighting of its sides is inside the silhouette, so the mask removes it.
+
+**Not done (OM2c).** With "Respect the transparency of the texture" on, a flat part whose texture has transparent areas inside its rectangle (the tail: a strip in a rectangle) does not get an outline around the opaque shape: the shell is discarded where its own texel is transparent, so the outline is only where the texel is opaque, which is covered by the body. The model form clips the geometry of the shell to rectangles of opaque texels (`OutlineShellClip`) and the flat forms use a distance field (OF3c); both need the pixels of the texture, which the textures of the game would have to give (readback, a cache, the reload of resources).
+
+**Unverified in game:** the camel without lines at the joints and between the legs, with the transparency on and off; the tail hugging the part from every angle, its sides with no z-fighting; the outline of the whole camel still complete around its silhouette; a mob with a texture with holes (the silhouette follows them); a pack without `bbsUseMask` (the lines stay).

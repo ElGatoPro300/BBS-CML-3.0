@@ -16,52 +16,36 @@ import net.minecraft.client.render.VertexFormats;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
+
 /**
- * The silhouette of the body of a mob, for the outline of a mob that is not opaque. A translucent body does not hide the faces of the shell that stand behind it, so
- * they would show through it; the shell discards its fragments where this mask is set (the same mask the model form uses, {@link OutlineBodyMask}). A mob is drawn by the
- * game, so the body cannot be drawn into the mask: the boxes of its cuboids are (a box has the same silhouette as the shell that is seen from inside, at no
- * inflate), flat, with the own program. The holes of the texture are not cut out of it.
+ * The silhouette of the body of a mob, for its outline. The body of a mob is drawn by the game, so it cannot be drawn into the mask the model form uses
+ * ({@link OutlineBodyMask}); the faces of its cuboids are, flat, with the own program and the texture they were drawn with: the texels the body does not draw (the
+ * alpha of the texture) are left out, so the mask follows the body and not the boxes. The shell discards its fragments where the mask is set, which is what the model form gets by
+ * drawing its body over the color of the outline: only the silhouette of the whole mob is outlined, and the shell of a limb that sticks out of another one (a joint) or
+ * stands behind a nearer part is not seen. Cuboids with no readable UV have no texture, so the whole of their box is covered.
  */
 final class OutlineMobMask
 {
+    /** The faces of some cuboids that share a texture: the triangles as drawn (three floats a vertex), their UV, the side of every vertex and how many vertices. */
+    record Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count)
+    {}
+
     private OutlineMobMask()
     {}
 
-    /**
-     * @param boxes the triangles of the boxes of the cuboids, as drawn (three floats a vertex)
-     * @param count how many vertices
-     * @return the id of the texture of the mask, or 0 when it could not be made
-     */
-    static int render(float[] boxes, int count)
+    /** @return the id of the texture of the mask, or 0 when it could not be made */
+    static int render(List<Part> parts)
     {
         ShaderProgram program = BBSShaders.getOutlineGeometry();
 
-        if (program == null || count <= 0)
+        if (program == null || parts.isEmpty())
         {
             return 0;
         }
 
         return OutlineBodyMask.render(() ->
         {
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-
-            for (int i = 0; i < count; i++)
-            {
-                builder.vertex(boxes[i * 3], boxes[i * 3 + 1], boxes[i * 3 + 2])
-                    .color(255, 255, 255, 255)
-                    .texture(0F, 0F)
-                    .overlay(OverlayTexture.DEFAULT_UV)
-                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
-                    .normal(0F, 1F, 0F);
-            }
-
-            BuiltBuffer built = builder.endNullable();
-
-            if (built == null)
-            {
-                return;
-            }
-
             GlUniform view = program.getUniform("ViewRotationMat");
 
             if (view != null)
@@ -70,14 +54,63 @@ final class OutlineMobMask
             }
 
             OutlineGeometryPaint.plain(program);
-            OutlineGeometryPaint.noTexture(program);
             OutlineGeometryPaint.lit(program, false);
             OutlineGeometryPaint.mask(program, false);
 
-            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
             RenderSystem.disableCull();
             RenderSystem.setShader(() -> program);
-            BufferRenderer.drawWithGlobalProgram(built);
+
+            try
+            {
+                for (Part part : parts)
+                {
+                    draw(program, part);
+                }
+            }
+            finally
+            {
+                OutlineGeometryPaint.noTexture(program);
+                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            }
         });
+    }
+
+    private static void draw(ShaderProgram program, Part part)
+    {
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+
+        for (int i = 0; i < part.count(); i++)
+        {
+            /* Twice the side is added to the u: the own program reads the side from there */
+            builder.vertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
+                .color(255, 255, 255, 255)
+                .texture(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
+                .overlay(OverlayTexture.DEFAULT_UV)
+                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
+                .normal(0F, 1F, 0F);
+        }
+
+        BuiltBuffer built = builder.endNullable();
+
+        if (built == null)
+        {
+            return;
+        }
+
+        OutlineGeometryPaint.noTexture(program);
+
+        if (part.texture() > 0)
+        {
+            /* The texels the body does not draw are not in the silhouette */
+            OutlineGeometryPaint.clip(program);
+            RenderSystem.setShaderTexture(0, part.texture());
+        }
+        else
+        {
+            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        }
+
+        RenderSystem.setShader(() -> program);
+        BufferRenderer.drawWithGlobalProgram(built);
     }
 }

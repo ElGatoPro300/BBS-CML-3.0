@@ -174,6 +174,13 @@ final class OutlineGeometryPaint
         setInt(program, "TextureAlpha", 0);
     }
 
+    /** The program leaves out the transparent texels of the texture (and combines nothing). */
+    static void clip(ShaderProgram program)
+    {
+        setInt(program, "TextureMode", 0);
+        setInt(program, "TextureAlpha", 1);
+    }
+
     /** The program reads the texture only to leave out its transparent texels: the silhouette of a flat form, grown by the width. */
     static void silhouette(ShaderProgram program)
     {
