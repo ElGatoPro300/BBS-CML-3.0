@@ -73,35 +73,6 @@ public final class PackBodyMask implements AutoCloseable
         }
     }
 
-    /* TEMP-DIAG pack-mask: what the program and the texture unit hold now (after a draw), to see whether the pack replaced them */
-    public String state(int expected)
-    {
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-
-        GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
-
-        int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-        GL13.glActiveTexture(active);
-
-        int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int sampler = -1;
-        int use = -1;
-
-        try
-        {
-            GL20.glUseProgram(this.program);
-            sampler = this.samplerLocation < 0 ? -2 : GL20.glGetUniformi(this.program, this.samplerLocation);
-            use = this.useLocation < 0 ? -2 : GL20.glGetUniformi(this.program, this.useLocation);
-        }
-        finally
-        {
-            GL20.glUseProgram(current);
-        }
-
-        return "unit=" + this.unit + " boundOnUnit=" + bound + " expected=" + expected + " samplerUniform=" + sampler + " useUniform=" + use + " maxUnits=" + GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS);
-    }
-
     @Override
     public void close()
     {

@@ -1030,3 +1030,25 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Fix.** `OutlineMobMask.draw` makes the draw by hand: the vertex buffer is uploaded, the uniforms are initialized, the program is bound, **then** the color mask is set on the GL, and the elements are drawn (`VertexBuffer#draw` binds nothing). The call of OM5e before the draw stays (it sets the mask for the clear).
 
 **Unverified in game:** the diagnostic `BBS/DiagMobPack` under a pack with `covered` above zero, and the joints without lines.
+
+**Confirmed by the user:** the joints are hidden under a pack with the hand-drawn mask. The logger `BBS/DiagMobPack` (and `PackBodyMask#state`) is removed.
+
+## 70. OM5g: glow and bloom on the walls of flat parts (compiled; not tested in game)
+
+The walls of a flat part (`drawWalls`) were drawn in plain color: not in the shells, so the glow pass (halo and redraw) skipped them, and under a pack they carried no emission boost. Now `drawWalls` wraps the draw in `PackEmission` with the tint of the glow (as `drawLayer`), and `glowLayer` draws the walls of the flat parts of the layer in each glow pass (`glowWalls`), in the color of the pass at full light. Parts made as plain geometry (no glow by definition) are left out.
+
+## 71. Plan: the color effects of the form over the outline of a mob (CE0 to CE4; planned, nothing written)
+
+**What is there.** Of the passes of the `ColorPassPlan` of the form (`TINT`, `PAINT`, `GRADE` in the shader before lighting; `GLOW`, `LUMINOUS` as redraws; `ALPHA` before the draw) the outline of a mob takes the `GLOW` (its own steps and the ones of the form, see `OutlineMobShells#glow`, `OutlineMobLayers`) and the alpha of the bones. `TINT`, `PAINT`, `GRADE`, `LUMINOUS` and the color masks (`SpatialColorMask`, per-limb reach) do not touch it: shells, sheets and walls keep the color of their layer. The label forms are the model (FX5, FX8: `OutlineTextPass`).
+
+**Open question (decide in CE0).** Whether the outline is to follow the effects (as the body does) or only when the layer asks. Proposal: the effects of the form apply to the outline by default, and a layer can opt out later if wanted (not now: no new option or string in this series).
+
+| Phase | Content | Done when |
+|---|---|---|
+| CE0 | Study, no code: how a model form applies the effects over its outline (which pass and program), what `MobPackColorPass.shaderSteps` and `renderEffectPasses` do for the body, and how a mask is evaluated (bounds of the box of the entity, `MobColorLimbs` reach, per-limb). Write the findings and the answer to the open question here. | Section updated; the plan below confirmed or changed. |
+| CE1 | **Shell color without a pack.** The colors of `TINT`/`PAINT`/`GRADE` are applied on the color of each shell and wall by the program (own program, or the redraw with the program of the effect as `glow` does with `renderAddedPasses`), with the mask measured in the same bounds as the body (`bounds`). Start with the shells of cuboids. | Tint, paint and grade with and without a mask show on the shells of a mob. |
+| CE2 | **Flat parts.** The same for the sheet and walls of a flat part (`OutlineFlatPass.drawLayers`, `OutlineMobWalls`), through the same entry as CE1, so the color of a vertex is not computed twice (DRY). Check the exact-geometry path (`geometry` set) too. | The tail of the camel follows the effects, sheet and walls. |
+| CE3 | **Under a shader pack.** `shaderSteps` into the pack program of the shells (as `MobPackColorPass` does for the body) and into the walls; `LUMINOUS` as a boost. | The same cases under Complementary. |
+| CE4 | **Glint, glow and `LUMINOUS` together**, order of the passes (shader steps, glows, luminous paints: as the body), picking, `ALPHA`, tests and cleanup; split `OutlineMobShells` (over 1100 lines) if the new code lands there. | Order as the body; checks pass; no `TEMP-DIAG` left. |
+
+**Risks.** The masks use the box of the entity (`draw.bounds()`): the shells are in the space of the form, so the bounds have to come with the same transform. A redraw per effect for each layer multiplies the draws: measure before CE3. Unit tests are not possible (no suite); the offline checks of `tools/checks` can cover the pure parts (which layers/bones an effect reaches).

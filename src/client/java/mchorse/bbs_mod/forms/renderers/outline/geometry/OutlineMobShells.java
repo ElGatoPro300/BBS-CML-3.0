@@ -287,7 +287,6 @@ public final class OutlineMobShells
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
             this.bodyMask = this.renderMask();
             this.findFieldCuboids();
-            diagPack(this.opacity, this.bodyMask, this.textures.size());
 
             try
             {
@@ -305,39 +304,6 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
-        }
-
-        private static long diagMaskTime;
-
-        private static void diagMask(String state)
-        {
-            long now = System.currentTimeMillis();
-
-            if (now - diagMaskTime >= 2000L)
-            {
-                diagMaskTime = now;
-                LoggerFactory.getLogger("BBS/DiagMobPack").info("mask after the draw: {}", state);
-            }
-        }
-
-        /* TEMP-DIAG mob-outline-pack: the state of the mask under a pack (remove with the other TEMP-DIAG lines) */
-        private static long diagPackTime;
-
-        private static void diagPack(float opacity, int mask, int layers)
-        {
-            long now = System.currentTimeMillis();
-
-            if (now - diagPackTime < 2000L)
-            {
-                return;
-            }
-
-            diagPackTime = now;
-
-            ShaderProgram program = GameRenderer.getRenderTypeEntityTranslucentCullProgram();
-
-            LoggerFactory.getLogger("BBS/DiagMobPack").info("pack={} usesPack={} opacity={} bodyMask={} {} layersWithTexture={} program={} takesMask={} takesEmission={}", BBSRendering.useIrisWorldEntityShader(true), VanillaFormColorPass.usesPack(), opacity, mask, mask > 0 ? OutlineMobGlint.coverage(mask) : "", layers,
-                program == null ? "null" : program.getName(), PackBodyMask.supports(program), PackEmission.supports(program));
         }
 
         /* TEMP-DIAG mob-outline: what was collected, the textures of its layers, the cuboids with no UV and the flat ones (remove with the other TEMP-DIAG lines) */
@@ -648,11 +614,19 @@ public final class OutlineMobShells
                         return;
                     }
 
-                    for (OutlineMobCuboid.FlatFace face : cuboid.flat)
-                    {
-                        float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+                    /* Under a pack whose program takes the emission boost the walls bloom as the shells do (see drawLayer) */
+                    float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+                    boolean boosted = emission > 0F && PackEmission.supports(program);
+                    float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
 
-                        OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, color, this.light, style.luminous(), faces, sideColors);
+                    try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+                    {
+                        for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                        {
+                            float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+
+                            OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, tinted, this.light, style.luminous(), faces, sideColors);
+                        }
                     }
                 }
                 finally
@@ -789,12 +763,6 @@ public final class OutlineMobShells
                 for (Map.Entry<Batch, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
                     this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey().texture()), white, keep, group.getKey().alpha());
-                }
-
-                /* TEMP-DIAG pack-mask */
-                if (hidden != null)
-                {
-                    diagMask(hidden.state(this.bodyMask));
                 }
             }
             finally
@@ -1048,6 +1016,7 @@ public final class OutlineMobShells
                     float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
                     submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    this.glowWalls(used, style, grow, mine, color);
                 }
             }
             finally
@@ -1068,6 +1037,32 @@ public final class OutlineMobShells
                 }
 
                 RenderSystem.setShaderTexture(0, white);
+            }
+        }
+
+        /** The walls of the flat parts (see {@link #drawWalls}) in the color of a pass of the glow: they are not in the shells, so they would not glow. */
+        private void glowWalls(ShaderProgram program, OutlineGeometryStyle style, float grow, List<OutlineMobCuboid> mine, float[] color)
+        {
+            if (!style.walls())
+            {
+                return;
+            }
+
+            for (OutlineMobCuboid cuboid : mine)
+            {
+                OutlineFlatImage image = this.viaField.contains(cuboid) ? OutlineFlatImage.of(this.textures.getOrDefault(cuboid.layer, 0)) : null;
+
+                if (image == null || this.geometry.contains(cuboid))
+                {
+                    continue;
+                }
+
+                for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                {
+                    float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+
+                    OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                }
             }
         }
 
