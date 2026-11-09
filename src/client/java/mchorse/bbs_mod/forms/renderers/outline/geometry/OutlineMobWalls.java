@@ -320,14 +320,16 @@ final class OutlineMobWalls
      * ({@link #drawSheet}), at the same depth and wound the same way, so the glint passes the depth test where the color wrote its depth (a layer in the plane of the part
      * itself would fight with the body) and, drawn with culling on, shows each layer from its own side.
      *
-     * @param depth how far each layer stands from the plane of the part
-     * @return {@code positions} and {@code normals}, three floats a vertex
+     * @param depth      how far each layer stands from the plane of the part
+     * @param uvPerBlock the UV of the glint that a block of the part covers (the program of a shader pack reads the UV only: the sheet gives it its place on the part, as the UV of a skin does)
+     * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth)
+    static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth, float uvPerBlock)
     {
         int[] order = {0, 1, 2, 0, 2, 3};
         float[] positions = new float[rects.length / 4 * order.length * 3 * 2];
         float[] normals = new float[positions.length];
+        float[] uvs = new float[positions.length / 3 * 2];
         Vector3f position = new Vector3f();
         boolean mirrored = matrix.determinant() < 0F;
         int at = 0;
@@ -353,24 +355,28 @@ final class OutlineMobWalls
                     normals[at * 3] = normal.x;
                     normals[at * 3 + 1] = normal.y;
                     normals[at * 3 + 2] = normal.z;
+                    uvs[at * 2] = corners[corner * 2] * uvPerBlock;
+                    uvs[at * 2 + 1] = corners[corner * 2 + 1] * uvPerBlock;
                     at += 1;
                 }
             }
         }
 
-        return new float[][] {positions, normals};
+        return new float[][] {positions, normals, uvs};
     }
 
     /**
      * The walls along the boundary as triangles in the space of the draw, with their normals, for the glint: one quad a segment, from {@code -depth} to {@code +depth}.
      *
-     * @return {@code positions} and {@code normals}, three floats a vertex
+     * @param uvPerBlock the UV of the glint that a block of the part covers (see {@link #sheetMesh}): along the wall and across it
+     * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth)
+    static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth, float uvPerBlock)
     {
         int[] order = {0, 1, 2, 0, 2, 3};
         float[] positions = new float[segments.length / 4 * order.length * 3];
         float[] normals = new float[positions.length];
+        float[] uvs = new float[positions.length / 3 * 2];
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
         int at = 0;
@@ -401,11 +407,15 @@ final class OutlineMobWalls
                 normals[at * 3] = normal.x;
                 normals[at * 3 + 1] = normal.y;
                 normals[at * 3 + 2] = normal.z;
+
+                /* Along the wall (its x or its y, whichever it runs along) and across it (the depth) */
+                uvs[at * 2] = (corners[corner * 3] + corners[corner * 3 + 1]) * uvPerBlock;
+                uvs[at * 2 + 1] = corners[corner * 3 + 2] * uvPerBlock;
                 at += 1;
             }
         }
 
-        return new float[][] {positions, normals};
+        return new float[][] {positions, normals, uvs};
     }
 
     /**

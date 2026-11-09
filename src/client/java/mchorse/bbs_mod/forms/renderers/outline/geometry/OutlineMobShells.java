@@ -287,6 +287,7 @@ public final class OutlineMobShells
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
             this.bodyMask = this.renderMask();
             this.findFieldCuboids();
+            diagPack(this.opacity, this.bodyMask, this.textures.size());
 
             try
             {
@@ -304,6 +305,39 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
+        }
+
+        private static long diagMaskTime;
+
+        private static void diagMask(String state)
+        {
+            long now = System.currentTimeMillis();
+
+            if (now - diagMaskTime >= 2000L)
+            {
+                diagMaskTime = now;
+                LoggerFactory.getLogger("BBS/DiagMobPack").info("mask after the draw: {}", state);
+            }
+        }
+
+        /* TEMP-DIAG mob-outline-pack: the state of the mask under a pack (remove with the other TEMP-DIAG lines) */
+        private static long diagPackTime;
+
+        private static void diagPack(float opacity, int mask, int layers)
+        {
+            long now = System.currentTimeMillis();
+
+            if (now - diagPackTime < 2000L)
+            {
+                return;
+            }
+
+            diagPackTime = now;
+
+            ShaderProgram program = GameRenderer.getRenderTypeEntityTranslucentCullProgram();
+
+            LoggerFactory.getLogger("BBS/DiagMobPack").info("pack={} usesPack={} opacity={} bodyMask={} {} layersWithTexture={} program={} takesMask={} takesEmission={}", BBSRendering.useIrisWorldEntityShader(true), VanillaFormColorPass.usesPack(), opacity, mask, mask > 0 ? OutlineMobGlint.coverage(mask) : "", layers,
+                program == null ? "null" : program.getName(), PackBodyMask.supports(program), PackEmission.supports(program));
         }
 
         /* TEMP-DIAG mob-outline: what was collected, the textures of its layers, the cuboids with no UV and the flat ones (remove with the other TEMP-DIAG lines) */
@@ -755,6 +789,12 @@ public final class OutlineMobShells
                 for (Map.Entry<Batch, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
                     this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey().texture()), white, keep, group.getKey().alpha());
+                }
+
+                /* TEMP-DIAG pack-mask */
+                if (hidden != null)
+                {
+                    diagMask(hidden.state(this.bodyMask));
                 }
             }
             finally

@@ -188,7 +188,7 @@ final class OutlineMobGlint
     }
 
     /* TEMP-DIAG glint-sheet: the size of a texture and the most alpha in it (the coverage the glint reads) */
-    private static String coverage(int texture)
+    static String coverage(int texture)
     {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
@@ -305,23 +305,24 @@ final class OutlineMobGlint
                     {
                         Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
-                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB);
+                        float uvPerBlock = 16F / Math.max(1, image.width);
+                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
                         int count = mesh[0].length / 3;
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
                          * fighting each other */
                         RenderSystem.enableCull();
                         RenderSystem.setShaderTexture(1, white);
-                        draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], new float[count * 2], mesh[1], new int[count], null, count), r, g, b, flat[3], light);
+                        draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, flat[3], light);
                         RenderSystem.disableCull();
 
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(matrix, shape.segments(), grow);
+                            float[][] walls = OutlineMobWalls.wallMesh(matrix, shape.segments(), grow, uvPerBlock);
                             int vertices = walls[0].length / 3;
 
-                            draw(program, new OutlineMobShells.Scope.Mesh(walls[0], new float[vertices * 2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                            draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
                         }
                     }
 

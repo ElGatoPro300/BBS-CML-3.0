@@ -998,3 +998,35 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Fix.** `OutlineMobWalls.sheetMesh` makes the **same two layers as the color** (`drawSheet`: at `-SLAB` and `+SLAB`, wound inward, mirrored matrices handled) and `OutlineMobGlint` draws them with culling on, so each is seen from its own side only: the glint stays on both sides of the part, at the depth the color wrote, and the two layers do not fight each other. The walls keep their draw (both sides, the same geometry as the color). Only flat parts are touched.
 
 **Unverified in game:** the glint on the tail from both sides with no z-fighting, over the body and outside it.
+
+## 66. OM2k notes: the glint of the walls under a pack, and the hidden faces under a pack (compiled; the second not yet fixed; `TEMP-DIAG mob-outline-pack`)
+
+**The glint on the walls under a pack (one color).** With a shader pack the glint is drawn by the program of the game, which reads **the UV only** (no Form mapping, no normals): the sheet and the walls of a flat part had a UV of zero in every vertex, so the whole part took one texel of the glint, and the pattern was far smaller than on the skin. `OutlineMobWalls.sheetMesh` and `wallMesh` now give the UV a place on the part: the plane coordinates of the rectangle for the sheet, and the way along the wall and across it for the walls, scaled so that a block of the part covers what a block of the skin does (`16 / width of the texture`, as the UV of a cuboid does). Without a pack nothing changes visibly (the own program reads the world).
+
+**The faces that should be hidden, under a pack (open).** The shells of the cuboids read the silhouette mask through `PackBodyMask`, which needs the program of the pack to have been patched (`bbsUseMask`). Whether it is, and whether the mask is made, is not known: the diagnostic `BBS/DiagMobPack` (every 2 s) logs `pack`, `usesPack`, the opacity and, for the entity translucent cull program, its name and whether it takes the mask and the emission. If it does not take the mask, the model form has a second route (the luminous layers after the pack composed the frame, with the own program, which does read the mask), which the mob has not.
+
+## 67. OM5d notes: the hidden faces under a pack, a mitigation (compiled; the root cause is not found)
+
+**The log.** Under Complementary: `bodyMask=68` (the mask is made), the entity translucent program `takesMask=true`, one texture noted. So the mask exists and the program reads it, and the faces of the joints still show; the failure is in how the mask reaches the program or in how it lines up with the image of the pack (a unit of texture that the pack's binding replaces, the matrices of the pack with its own projection, the resolution of its buffers). That is not seen yet.
+
+**Mitigation.** Under a pack the filter that leaves out the faces whose center is inside another cuboid (`omit inner faces`) is always on for the mob (`OutlineMobFilters`), whatever the option says: those faces are never part of the rim, and removing them takes out the lines of the joints without the mask. The faces that stick out only in part of their area (a sliver) are not found by the center test and may remain.
+
+**To find the cause:** the `PackBodyMask` of a layer could log the unit it binds and read the uniform back after the draw, and the mask could be drawn with the matrices of the pack to compare.
+
+## 68. OM5e notes: the silhouette mask was empty under a pack (compiled; not tested in game)
+
+**The log.** Under Complementary `bodyMask=68 size=2560x1017 maxAlpha=0 covered=0` (without a pack `maxAlpha=255 covered=199469`), the mask is bound to the unit 31 and the uniforms hold the right values after the draw (`boundOnUnit=68`, `samplerUniform=31`, `useUniform=1`). So the program reads the mask correctly and **the mask itself is empty**: nothing is drawn into it.
+
+**Cause.** The shader pack leaves the color mask of the GL at nothing (the comment of `OutlineBodyMask.drawing` notes it: "0000 as the draw starts"), while the cache of the game thinks it is on, so `RenderSystem.colorMask(true, ...)` issues no call and every draw into the mask writes no color. The model form got around it for its VAO draws by setting the mask on the GL itself after binding; the mask of the mob is drawn with a buffer and never did.
+
+**Fix.** `OutlineBodyMask.render` and `OutlineMobMask.draw` set the color mask on the **GL itself** (`GL11.glColorMask`) as well, before the draw. The mitigation of OM5d (always omit inner faces under a pack) was removed: the option has its two modes again.
+
+**Unverified in game:** with shaders, the joints between limbs without lines (the mask has coverage now: the diagnostic `covered` above zero); the glint over the shells hidden there too.
+
+## 69. OM5f notes: the mask is drawn by hand under a pack (compiled; not tested in game)
+
+**The log after OM5e.** Still `maxAlpha=0 covered=0` under the pack: setting the color mask on the GL **before** the draw was not enough. The game's draw of a buffer (`VertexBuffer#drawInternal`) binds the program inside it, and that bind is what leaves the GL with a color mask of nothing under a pack (the comment of `OutlineBodyMask#drawing`: "the program, once bound, leaves the color mask at nothing").
+
+**Fix.** `OutlineMobMask.draw` makes the draw by hand: the vertex buffer is uploaded, the uniforms are initialized, the program is bound, **then** the color mask is set on the GL, and the elements are drawn (`VertexBuffer#draw` binds nothing). The call of OM5e before the draw stays (it sets the mask for the clear).
+
+**Unverified in game:** the diagnostic `BBS/DiagMobPack` under a pack with `covered` above zero, and the joints without lines.

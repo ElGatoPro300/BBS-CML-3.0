@@ -3,10 +3,11 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.InverseView;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -15,6 +16,8 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
@@ -111,6 +114,26 @@ final class OutlineMobMask
         }
 
         RenderSystem.setShader(() -> program);
-        BufferRenderer.drawWithGlobalProgram(built);
+        RenderSystem.colorMask(true, true, true, true);
+
+        /* Binding the program is what leaves the GL with a color mask of nothing under a shader pack (a hook of the pack, as the comment of OutlineBodyMask#drawing says),
+         * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+
+        try
+        {
+            buffer.bind();
+            buffer.upload(built);
+            program.initializeUniforms(VertexFormat.DrawMode.TRIANGLES, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
+            program.bind();
+            GL11.glColorMask(true, true, true, true);
+            buffer.draw();
+            program.unbind();
+        }
+        finally
+        {
+            VertexBuffer.unbind();
+            buffer.close();
+        }
     }
 }
