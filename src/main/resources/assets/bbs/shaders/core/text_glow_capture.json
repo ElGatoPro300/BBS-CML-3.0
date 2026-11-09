@@ -10,9 +10,11 @@
     "samplers": [
         {
             "name": "Sampler0"
-        }
+        },
+        { "name": "Sampler3" }
     ],
     "uniforms": [
+        { "name": "UseMask", "type": "int", "count": 1, "values": [ 0 ] },
         {
             "name": "ModelViewMat",
             "type": "matrix4x4",

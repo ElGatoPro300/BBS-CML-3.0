@@ -15,6 +15,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -299,6 +300,7 @@ public final class OutlineMobShells
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
 
                 this.glow();
+                this.redraws();
                 this.drawFlat();
                 OutlineMobGlint.draw(this);
             }
@@ -961,7 +963,7 @@ public final class OutlineMobShells
 
                             if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                             {
-                                this.glowLayer(shader, style, layer.inflate() / 16F, shade, this.cuboidsOf(layer));
+                                this.glowLayer(shader, style, layer.inflate() / 16F, shade, this.cuboidsOf(layer), false);
                             }
                         }
                     });
@@ -973,8 +975,66 @@ public final class OutlineMobShells
             }
         }
 
+        /**
+         * The redraws of the effects of the form that are not the glow of the layers: the luminous paints, and the glows that a mask or a limb restricts. Each is a pass of the
+         * modifier (the halo and the brighter redraw of a glow, the flat color of a paint) with its own program, which has the masks of the effect set; the shells are drawn in it
+         * over the bones the effect reaches, as a model form does with its outline.
+         */
+        private void redraws()
+        {
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
+            OutlineGlState saved = null;
+
+            for (ColorPassPlan.Step step : this.plan.steps())
+            {
+                boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
+
+                if (!glow && step.kind() != ColorPassPlan.Kind.LUMINOUS)
+                {
+                    continue;
+                }
+
+                saved = saved == null ? OutlineGlState.capture() : saved;
+
+                RenderSystem.enableCull();
+                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), this.mobBounds, this.root, program, new Color().set(1F, 1F, 1F, this.opacity), (selected, shade, light) ->
+                {
+                    ShaderProgram shader = selected.get();
+
+                    if (shader == null)
+                    {
+                        return;
+                    }
+
+                    for (OutlineGeometryLayer layer : this.layers)
+                    {
+                        List<OutlineMobCuboid> reached = new ArrayList<>();
+
+                        for (OutlineMobCuboid cuboid : this.cuboidsOf(layer))
+                        {
+                            if (step.reaches(cuboid.bone == null ? null : LimbTarget.boneId(cuboid.bone)))
+                            {
+                                reached.add(cuboid);
+                            }
+                        }
+
+                        if (!reached.isEmpty())
+                        {
+                            this.glowLayer(shader, layer.style(), layer.inflate() / 16F, shade, reached, true);
+                        }
+                    }
+                });
+            }
+
+            if (saved != null)
+            {
+                saved.restore();
+            }
+        }
+
         /** One layer of a glow: its shells in the color of the layer times the tint of the glow and the brightness of the pass, at full light. */
-        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine)
+        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine, boolean effect)
         {
             float[] base = OutlineGeometryPaint.flat(style, this.opacity);
 
@@ -984,9 +1044,10 @@ public final class OutlineMobShells
             }
 
             Mesh mesh = this.build(mine, grow, OutlineMobFilters.select(mine, style, grow), false, true);
-            float tr = (style.glowTint() >> 16 & 255) / 255F;
-            float tg = (style.glowTint() >> 8 & 255) / 255F;
-            float tb = (style.glowTint() & 255) / 255F;
+            /* A redraw of an effect of the form (a luminous paint, a glow with a mask or limbs) is drawn with the program the effect chose, which has its color and masks set */
+            float tr = effect ? 1F : (style.glowTint() >> 16 & 255) / 255F;
+            float tg = effect ? 1F : (style.glowTint() >> 8 & 255) / 255F;
+            float tb = effect ? 1F : (style.glowTint() & 255) / 255F;
             int white = RenderSystem.getShaderTexture(0);
 
             RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
@@ -995,7 +1056,8 @@ public final class OutlineMobShells
              * and the shells of the joints between limbs would show through it) unless a shader pack's program draws the redraw */
             boolean capture = FlatQuadGlow.isCapturing();
             boolean pack = BBSRendering.useIrisWorldEntityShader(true);
-            ShaderProgram own = capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
+            ShaderProgram own = effect ? null : capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
+            boolean viaUniform = own != null || effect && !pack;
 
             if (own != null)
             {
@@ -1027,7 +1089,7 @@ public final class OutlineMobShells
             }
 
             /* A body that is not opaque: the glow is not drawn where its silhouette is either */
-            if (own != null && this.bodyMask != 0)
+            if (viaUniform && this.bodyMask != 0)
             {
                 OutlineGeometryPaint.mask(used, true);
                 RenderSystem.setShaderTexture(3, this.bodyMask);
@@ -1051,9 +1113,12 @@ public final class OutlineMobShells
                     RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
                 }
 
-                if (own != null)
+                if (viaUniform)
                 {
-                    OutlineGeometryPaint.capture(used, false);
+                    if (own != null)
+                    {
+                        OutlineGeometryPaint.capture(used, false);
+                    }
 
                     if (this.bodyMask != 0)
                     {
