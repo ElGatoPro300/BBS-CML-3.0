@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
@@ -31,6 +32,7 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,14 +50,17 @@ import java.util.Map;
  * bound to. The texture gives the transparency (the outline follows the opaque texels) and the modes of the paint. The gradient and the Rainbow are measured over the box of the
  * collected cuboids in the space of the form.</p>
  *
- * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), the filters and the sides of the Faces mode are not applied or are those of the local
- * space of each cuboid, under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
+ * <p>The filters are applied over the collected cuboids: the minimum block size and omit inner faces. The sides of the Faces mode are those of the space of the form, by where the
+ * normal of the face points (top is up), because the axes of a vanilla cuboid are flipped and turn with every bone.</p>
+ *
+ * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
  * and a mob that is drawn later (translucent, no shading) is not outlined. Render thread only.</p>
  */
 public final class OutlineMobShells
 {
     /** How many cells a side of a face is cut into when a gradient is given to the vertices. */
     private static final int GRADIENT_DIVISIONS = 8;
+    private static final float EPSILON = 1.0E-5F;
     /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
 
@@ -225,12 +230,13 @@ public final class OutlineMobShells
 
             boolean pack = BBSRendering.useIrisWorldEntityShader(true);
             int white = RenderSystem.getShaderTexture(0);
+            Map<Collected, boolean[]> keep = this.filtered(layer.style(), grow);
 
             try
             {
                 for (Map.Entry<Integer, List<Collected>> group : groups.entrySet())
                 {
-                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(layer.style(), group.getKey()), white);
+                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(layer.style(), group.getKey()), white, keep);
                 }
             }
             finally
@@ -244,7 +250,7 @@ public final class OutlineMobShells
             }
         }
 
-        private void drawGroup(ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<Collected> cuboids, int image, int white)
+        private void drawGroup(ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<Collected> cuboids, int image, int white, Map<Collected, boolean[]> keep)
         {
             OutlineGeometryStyle style = layer.style();
             boolean textured = image > 0 && style.textureMode() != OutlineTextureMode.REPLACE;
@@ -267,6 +273,14 @@ public final class OutlineMobShells
                 }
             }
 
+            /* The Faces mode through the program of a pack: the color of each side is on the vertices */
+            float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, this.opacity, textured) : null;
+
+            if (pack && style.mode() == OutlineGeometryColorMode.FACES && sideColors == null)
+            {
+                return;
+            }
+
             /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
             OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
             boolean gradient = spread != null && spread.isVisible();
@@ -277,6 +291,7 @@ public final class OutlineMobShells
             float[] inForm = gradient ? new float[drawn.length] : null;
             int[] faceOf = new int[cuboids.size() * perCuboid];
             int at = 0;
+            Vector3f normal = new Vector3f();
             Vector3f position = new Vector3f();
 
             for (Collected cuboid : cuboids)
@@ -289,8 +304,16 @@ public final class OutlineMobShells
                 /* A mirrored matrix turns the winding the other way: the shell turns with it */
                 boolean mirrored = cuboid.matrix.determinant() < 0F;
 
+                boolean[] kept = keep.get(cuboid);
+
                 for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
                 {
+                    if (kept != null && !kept[face])
+                    {
+                        continue;
+                    }
+
+                    int side = this.sideOf(cuboid, face, normal);
                     float[][] corners = new float[4][5];
 
                     for (int k = 0; k < 4; k++)
@@ -327,7 +350,7 @@ public final class OutlineMobShells
                                 uvs[at * 2 + 1] = bilerp(corners, 4, s, v);
 
                                 cuboid.matrix.transformPosition(position);
-                                faceOf[at] = face;
+                                faceOf[at] = side;
                                 drawn[at * 3] = position.x;
                                 drawn[at * 3 + 1] = position.y;
                                 drawn[at * 3 + 2] = position.z;
@@ -349,7 +372,19 @@ public final class OutlineMobShells
 
             byte[] colors = null;
 
-            if (gradient)
+            if (sideColors != null)
+            {
+                colors = new byte[at * 4];
+
+                for (int i = 0; i < at; i++)
+                {
+                    for (int channel = 0; channel < 4; channel++)
+                    {
+                        colors[i * 4 + channel] = (byte) channel(sideColors[faceOf[i] * 4 + channel]);
+                    }
+                }
+            }
+            else if (gradient)
             {
                 /* The positions are in the space of the form already, so the row of the gradient is taken with no matrix between */
                 Vector4f row = OutlineGradientPaint.row(spread, this.bounds(grow), new Matrix4f());
@@ -379,6 +414,146 @@ public final class OutlineMobShells
                 RenderSystem.setShader(() -> program);
                 BufferRenderer.drawWithGlobalProgram(built);
             }
+        }
+
+        /**
+         * The side of the Faces mode a face of the shell is, by where its normal points in the space of the form: top is up, bottom down, and front, right, back
+         * and left the horizontal ones as the cubic models name them (front is the negative Z). The axes of a vanilla cuboid are flipped and turn with every
+         * bone, so the sides of a mob are fixed to the form and do not turn with its limbs.
+         */
+        private int sideOf(Collected cuboid, int face, Vector3f normal)
+        {
+            normal.set(OutlineShellBuilder.NORMALS[face][0], OutlineShellBuilder.NORMALS[face][1], OutlineShellBuilder.NORMALS[face][2]);
+            cuboid.matrix.transformDirection(normal);
+            this.toForm.transformDirection(normal);
+
+            float x = Math.abs(normal.x);
+            float y = Math.abs(normal.y);
+            float z = Math.abs(normal.z);
+
+            if (x >= y && x >= z)
+            {
+                return normal.x > 0F ? 1 : 3;
+            }
+
+            return y >= z ? (normal.y > 0F ? 4 : 5) : (normal.z > 0F ? 2 : 0);
+        }
+
+        /**
+         * The faces of the shell that are made for a layer, for the cuboids a filter touches (a cuboid not in the map keeps all six): the minimum block size leaves out
+         * a small cuboid enclosed by a larger one (the inner layer of a mob with a second layer around it), and omit inner faces a face whose center is inside another
+         * cuboid (a joint between two).
+         */
+        private Map<Collected, boolean[]> filtered(OutlineGeometryStyle style, float grow)
+        {
+            Map<Collected, boolean[]> keep = new IdentityHashMap<>();
+
+            if (style.minBlock() <= 0F && !style.omitInner())
+            {
+                return keep;
+            }
+
+            int count = this.cuboids.size();
+            Matrix4f[] inverses = new Matrix4f[count];
+            float[] largest = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                Collected cuboid = this.cuboids.get(i);
+
+                inverses[i] = new Matrix4f(cuboid.matrix).invert();
+                largest[i] = Math.max(cuboid.box[3] - cuboid.box[0], Math.max(cuboid.box[4] - cuboid.box[1], cuboid.box[5] - cuboid.box[2]));
+            }
+
+            Vector3f point = new Vector3f();
+
+            for (int i = 0; i < count; i++)
+            {
+                Collected cuboid = this.cuboids.get(i);
+                boolean[] faces = new boolean[OutlineShellBuilder.NORMALS.length];
+
+                Arrays.fill(faces, true);
+
+                if (style.minBlock() > 0F && largest[i] < style.minBlock() && this.enclosed(i, inverses, largest, point))
+                {
+                    Arrays.fill(faces, false);
+                }
+                else if (style.omitInner())
+                {
+                    for (int face = 0; face < faces.length; face++)
+                    {
+                        faces[face] = !this.buried(i, face, grow, inverses, point);
+                    }
+                }
+
+                keep.put(cuboid, faces);
+            }
+
+            return keep;
+        }
+
+        /** Whether all the corners of a cuboid are inside (or on the boundary of) a larger one. */
+        private boolean enclosed(int index, Matrix4f[] inverses, float[] largest, Vector3f point)
+        {
+            Collected cuboid = this.cuboids.get(index);
+
+            for (int other = 0; other < this.cuboids.size(); other++)
+            {
+                if (other == index || largest[other] <= largest[index])
+                {
+                    continue;
+                }
+
+                boolean inside = true;
+
+                for (int bits = 0; bits < 8 && inside; bits++)
+                {
+                    point.set((bits & 1) == 0 ? cuboid.box[0] / 16F : cuboid.box[3] / 16F, (bits & 2) == 0 ? cuboid.box[1] / 16F : cuboid.box[4] / 16F, (bits & 4) == 0 ? cuboid.box[2] / 16F : cuboid.box[5] / 16F);
+                    cuboid.matrix.transformPosition(point);
+                    inverses[other].transformPosition(point);
+
+                    inside = within(point, this.cuboids.get(other).box, -EPSILON);
+                }
+
+                if (inside)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /** Whether the center of a face of the shell of a cuboid is strictly inside another cuboid. */
+        private boolean buried(int index, int face, float grow, Matrix4f[] inverses, Vector3f point)
+        {
+            Collected cuboid = this.cuboids.get(index);
+            int axis = OutlineShellBuilder.NORMALS[face][0] != 0F ? 0 : OutlineShellBuilder.NORMALS[face][1] != 0F ? 1 : 2;
+            boolean max = OutlineShellBuilder.NORMALS[face][axis] > 0F;
+
+            point.set((cuboid.box[0] + cuboid.box[3]) / 32F, (cuboid.box[1] + cuboid.box[4]) / 32F, (cuboid.box[2] + cuboid.box[5]) / 32F);
+            point.setComponent(axis, (max ? cuboid.box[3 + axis] : cuboid.box[axis]) / 16F + (max ? grow : -grow));
+            cuboid.matrix.transformPosition(point);
+
+            Vector3f local = new Vector3f();
+
+            for (int other = 0; other < this.cuboids.size(); other++)
+            {
+                if (other != index && within(inverses[other].transformPosition(local.set(point)), this.cuboids.get(other).box, EPSILON))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /** Whether a point (in blocks) is inside a box (in sixteenths), with a margin: positive for strictly inside, negative to accept the boundary. */
+        private static boolean within(Vector3f point, float[] box, float margin)
+        {
+            return point.x > box[0] / 16F + margin && point.x < box[3] / 16F - margin
+                && point.y > box[1] / 16F + margin && point.y < box[4] / 16F - margin
+                && point.z > box[2] / 16F + margin && point.z < box[5] / 16F - margin;
         }
 
         /** The value of a channel of the four corners of a face (around it) at {@code s}, {@code t} between them. */
