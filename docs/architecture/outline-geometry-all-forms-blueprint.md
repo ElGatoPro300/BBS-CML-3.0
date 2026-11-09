@@ -1084,3 +1084,11 @@ The walls of a flat part (`drawWalls`) were drawn in plain color: not in the she
 **Not in this phase:** a shader pack (the groups get no plan under a pack: CE3), the sheet and walls of flat parts and the glow redraw (CE2), glows with masks and luminous paints (CE3/CE4).
 
 **Unverified in game:** that the shader compiles (a failure would show in the log and the outline would disappear); a Tint, a Paint and a Grade over a mob with an outline, with and without a mask (box, ellipsoid, per limb), the masks relative to the form against the box of the entity, a mob moved by a Trail, and that the outline of a mob with no effect, a model form and a label look as before.
+
+## 74. CE2 notes: the effects over the flat parts of a mob, without a pack (compiled; not tested in game)
+
+`drawFlat` opens the scope of the effects of the bone (`OutlineMobEffects`, as CE1) on the own program around each flat cuboid, and the body of the loop moved to `drawFlatCuboid` (geometry path, flat pass sheets and walls). The flat pass and the geometry path draw with the own program (`OutlineImmediateLayers.run`), so one scope on it covers the sheet, the walls and the exact-geometry sheet; the plan is the one of the bone, so a tail named by an effect takes it and the rest of the mob does not. The flat forms (a billboard) and the labels are not touched.
+
+**Not in this phase:** the glow of the flat pass and the walls in the glow redraw (the effects are not set on the capture program), a shader pack (CE3), luminous paints (CE3/CE4).
+
+**Unverified in game:** the tail of a camel (sheet and walls, both paths: with and without texture mode or glow on the layer) with a Tint, a Paint and a Grade, with a mask per limb and one relative to the form; that sheet and walls match the color of the shells next to them.

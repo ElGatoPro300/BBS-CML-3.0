@@ -503,26 +503,38 @@ public final class OutlineMobShells
                     }
                 }
 
-                if (this.geometry.contains(cuboid))
+                /* The tint, paint and grade of the form take the sheet and the walls of the part as they take its shells (the program of the flat pass is the own one) */
+                ColorPassPlan steps = BBSRendering.useIrisWorldEntityShader(true) ? ColorPassPlan.EMPTY : OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
+
+                try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(BBSShaders.getOutlineGeometry(), steps, this.mobBounds, this.root))
                 {
-                    this.drawGeometry(cuboid, image, mine, alpha);
-
-                    continue;
+                    this.drawFlatCuboid(cuboid, image, mine, alpha);
                 }
-
-                for (OutlineMobCuboid.FlatFace face : cuboid.flat)
-                {
-                    MatrixStack stack = new MatrixStack();
-                    Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
-
-                    stack.peek().getPositionMatrix().set(matrix);
-                    stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
-
-                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, false, this.space, this.sideMap(matrix));
-                }
-
-                this.drawWalls(cuboid, image, mine, alpha);
             }
+        }
+
+        /** One flat cuboid: its outline as geometry or through the flat pass, and the walls. */
+        private void drawFlatCuboid(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
+        {
+            if (this.geometry.contains(cuboid))
+            {
+                this.drawGeometry(cuboid, image, mine, alpha);
+
+                return;
+            }
+
+            for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+            {
+                MatrixStack stack = new MatrixStack();
+                Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+
+                stack.peek().getPositionMatrix().set(matrix);
+                stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
+
+                OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, false, this.space, this.sideMap(matrix));
+            }
+
+            this.drawWalls(cuboid, image, mine, alpha);
         }
 
         /**
