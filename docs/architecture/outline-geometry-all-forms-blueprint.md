@@ -873,3 +873,30 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Other effects.** The color effects that change the body (tint, paint, grade, their masks) never touched the shell of a mob; the luminous paints and the shells drawn after the pack go through the same mask now.
 
 **Unverified in game:** the camel with the glow of the outline raised, and with a color glow modifier on the form: no lines at the joints, the halo around the silhouette only, with and without shaders.
+
+## 55. OM7 study: the glint over the outline of a mob (read-only, November 2026, no code changed)
+
+**How the model form does it.** After its body, `ModelFormDrawPipeline` calls `GlintModelPass.render(glint, opacity, ENTITY, model.model, stack, modelTexture, light, draw)` with a `draw` that redraws the shells (`OutlineGeometryRenderer.redraw(..., Redraw.PLAIN)`): every layer of the outline, outermost first, drawn **with the program the glint hands it** (`selected`) and a white color with only the **opacity of the layer** (the color and the textures are the effect's), over the same geometry. `GlintModelPass.layer` picks the program: with a shader pack the game's own glint program (`getRenderTypeArmorEntityGlintProgram`, depth test **equal** to what the shells wrote, the UV as it comes), otherwise the own program `enchant_glint` (depth less-or-equal, the model texture in slot 1 limits the glint to its opaque texels, `ViewToForm` and `Mapping` for the Form mapping, `UseBodyMask`).
+
+**How the mob draws its own glint.** `MobFormRenderer.drawGlint`: the glint layer of the game substituted for every layer of the dispatcher (`GlintVanillaPass.render` / `GlintAtlasPass.renderOwn` for the own program), with `GlintModifierPlans.tableOf(form)` (`draw.glint()` in a queued draw, per piece for a captured mob), the Limb layers through `limited`. It never goes through `GlintModelPass` because the mob has no model object.
+
+**What the outline of a mob has and lacks.**
+| Need of the glint pass | The mob outline today |
+|---|---|
+| the table (`GlintTable`) | not given: `OutlineMobShells.begin` knows the form plan, not the glint; `draw.glint()` is there in the renderer |
+| `GlintModelPass.render(table, opacity, family, model, root, modelTexture, light, draw)` | callable with `model = null` for the layers that reach the whole form; a Limb layer needs a cubic/BOBJ model to restrict to its limbs, so it would be skipped |
+| `root`, the stack of the form | `Scope.root` (a copy of it) |
+| the texture of the model in slot 1 (own program) | known per group of cuboids (`textures`), set by the draw callback per group |
+| geometry with UV and the opacity of each layer | the shells of `build`: the UV of the own face of each cuboid (what the model form gives its shells), and the opacity of each bone (`opacityOf`) |
+| the mask of the body (`UseBodyMask`, `GlintModelPass.withBodyMask`) | `Scope.bodyMask` exists: the glint would be hidden at the joints as the shells are |
+| depth | the shells write depth in the immediate route (`!replaying`), so the own program (less-or-equal) and the program of a pack (equal) both find it; in a queued replay nothing was written and the glint would need less-or-equal (`beforeBody`) |
+
+**Plan (a phase, OM7).**
+1. `begin` takes the glint table (the form's, `draw.glint()` in a replay, none while picking); the scope keeps it.
+2. A new class (`OutlineMobGlint`, to keep `OutlineMobShells` from growing) draws it after the glow and the flat parts: for each layer of the table that reaches the whole form, `GlintModelPass.render(...)` with a draw callback that, for every outline layer outermost first and every group of cuboids, binds the texture of the group in slot 1, builds the mesh with `build` and submits it with the program it is given, white, with the opacity of the layer (and of the bone). It runs inside `GlintModelPass.withBodyMask(bodyMask, ...)` and `mirroringFormUv`, as the model form's glint over a luminous outline does.
+3. The Limb layers of the glint are skipped (they need a model to name limbs); documented. A restricted draw by bone is possible through `cuboidsOf` later.
+4. The flat parts that go through the sheet of the flat pass get no glint (it is not the box geometry); documented.
+
+**Risks.** Under a pack the Form mapping of the glint needs the UV to be the position projected on the face (`ModelVAOData#withFormUv`), which the shells do not write: there the pattern would follow the texture UV (the UV mapping), not the world. The equal depth test of the pack's program depends on the shell and the glint giving the same depth, which different programs do not guarantee to the last bit (the model form lives with it). Both are limits to check in game, not blockers.
+
+**Size.** Medium: the geometry, the mask and the depth already exist; what is new is the table, the callback and the wiring.
