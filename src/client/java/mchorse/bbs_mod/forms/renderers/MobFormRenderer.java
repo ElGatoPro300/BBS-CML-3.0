@@ -356,8 +356,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     protected void render3D(FormRenderingContext context)
     {
         /* The Outline (Geometry): the cuboids drawn while the mob is drawn are collected, and their shells are drawn when it is done */
-        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), (context.color >>> 24) / 255F, context.stack, context.light,
-            context.isPicking() ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form)))
+        ColorPassPlan outlinePlan = context.isPicking() ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+        Color outlineTint = new Color().set(context.color);
+
+        /* The opacity of the outline is the one of the mob: the color of the form and the Alpha modifiers that reach the whole form are in it */
+        outlineTint.mul(this.form.color.get());
+
+        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), outlinePlan.alphaOfForm(outlineTint.a), context.stack, context.light, outlinePlan))
         {
             this.renderMob(context);
         }
@@ -789,7 +794,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 BBSRendering.setupMatchingWorldDiffuseLighting();
             }
 
-            this.drawMob(draw);
+            if (draw.capture() != null || draw.ui())
+            {
+                this.drawMob(draw);
+
+                return;
+            }
+
+            /* The outline of a queued mob is made here, with the mob: the cuboids it draws are collected and their shells drawn right after, in the queue entry of the mob */
+            try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, false, draw.tint() == null ? 1F : draw.tint().a, draw.stack(), draw.light(), VanillaFormColorPass.planOf(this.form)))
+            {
+                this.drawMob(draw);
+            }
         }
     }
 
@@ -847,20 +863,27 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         capture.retain(entries);
 
+        double farthest = 0D;
+
         for (int i = 0; i < distances.length; i++)
         {
             if (distances[i] >= 0D)
             {
                 double distance = distances[i];
 
+                farthest = Math.max(farthest, distance);
                 this.deferPiece(draw, capture, i, () -> distance);
             }
         }
 
         if (rest)
         {
+            farthest = Math.max(farthest, SoftFlatDraw.eyeDistanceSq(draw.stack()));
             this.deferPiece(draw, capture, -1, () -> SoftFlatDraw.eyeDistanceSq(draw.stack()));
         }
+
+        /* The cuboids were collected for the outline while the mob was recorded: their shells are queued behind the pieces */
+        OutlineMobShells.noteQueued(farthest);
 
         return true;
     }

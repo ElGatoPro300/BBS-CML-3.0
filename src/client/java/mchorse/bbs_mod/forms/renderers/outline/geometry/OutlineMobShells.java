@@ -3,8 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -69,7 +71,9 @@ import java.util.function.Supplier;
  * normal of the face points (top is up), because the axes of a vanilla cuboid are flipped and turn with every bone.</p>
  *
  * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
- * and a mob that is drawn later (translucent, no shading) is not outlined. Render thread only.</p>
+ * and the Alpha modifiers of single bones are not in the opacity of the outline (the one of the whole mob is). A mob that is queued (translucent, no shading) is outlined in its
+ * queue entry: a replay of the whole mob makes its own shells, and a mob queued in pieces queues its shells behind them; a body that is not opaque has the silhouette of its cuboid boxes
+ * as a mask. Render thread only.</p>
  */
 public final class OutlineMobShells
 {
@@ -120,6 +124,21 @@ public final class OutlineMobShells
         }
     }
 
+    /**
+     * Called when the mob of the scope that is open was queued in pieces (one soft entry for each cuboid): the cuboids were collected while it was recorded, and their
+     * shells are queued too, behind the farthest of the pieces, instead of being drawn now (before the body, which comes from the queue).
+     *
+     * @param distanceSq the squared distance to the eye of the farthest piece
+     */
+    public static void noteQueued(double distanceSq)
+    {
+        if (active != null)
+        {
+            active.queued = true;
+            active.queuedDistance = Math.max(active.queuedDistance, distanceSq);
+        }
+    }
+
     /** Called when a layer of the game starts to draw: keeps the texture it is bound to, for the cuboids that were put in it. */
     public static void noteTexture(RenderLayer layer, int texture)
     {
@@ -145,6 +164,11 @@ public final class OutlineMobShells
         /** The box of every corner of every cuboid in the space of the form, or {@code null} until it is needed. */
         private float[] formBox;
 
+        /** Whether the mob was queued in pieces (see {@link #noteQueued}) and how far the farthest piece is. */
+        private boolean queued;
+        private double queuedDistance;
+        /** The texture of the silhouette of the body while the shells are drawn, or 0 (a mob that is not opaque). */
+        private int bodyMask;
         /** The light the mob is drawn with. */
         private final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
@@ -173,10 +197,19 @@ public final class OutlineMobShells
         {
             active = this.previous;
 
-            if (!this.cuboids.isEmpty() && !this.layers.isEmpty())
+            if (this.cuboids.isEmpty() || this.layers.isEmpty())
             {
-                this.draw();
+                return;
             }
+
+            /* A mob queued in pieces is drawn later, so its shells go to the queue behind the pieces: drawn now they would come before the body and hide it */
+            if (this.queued && BBSModClient.getSoftTransparency().getGate().shouldDefer(this.opacity, false, false)
+                && SoftFlatDraw.tryDefer(this.opacity, false, false, false, () -> this.queuedDistance + 1.0E-3D, this::draw))
+            {
+                return;
+            }
+
+            this.draw();
         }
 
         /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
@@ -198,9 +231,31 @@ public final class OutlineMobShells
                 }
             };
 
-            OutlineImmediateLayers.run(this.layers, this.opacity, true, space, this::drawLayer);
+            /* A draw replayed from a queue leaves depth to the order of the queue */
+            boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
 
-            this.glow();
+            /* A body that is not opaque does not hide the faces of the shell behind it: they are discarded where the silhouette of the body is */
+            if (this.opacity < 1F)
+            {
+                Mesh boxes = this.build(this.cuboids, 0F, new IdentityHashMap<>(), false, true);
+
+                this.bodyMask = OutlineMobMask.render(boxes.drawn, boxes.at);
+            }
+
+            try
+            {
+                OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
+
+                this.glow();
+            }
+            finally
+            {
+                if (this.bodyMask != 0)
+                {
+                    RenderSystem.setShaderTexture(3, 0);
+                    this.bodyMask = 0;
+                }
+            }
         }
 
         /** @return the box of the cuboids in the space of the form, grown by the width of the layer */
@@ -277,7 +332,14 @@ public final class OutlineMobShells
                 color = new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
             }
 
-            try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+            /* The silhouette of the body: the own program reads it by the screen coordinate, the patched program of a pack too */
+            if (!pack && this.bodyMask != 0)
+            {
+                OutlineGeometryPaint.mask(program, true);
+                RenderSystem.setShaderTexture(3, this.bodyMask);
+            }
+
+            try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; PackBodyMask hidden = pack && this.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, this.bodyMask) : null)
             {
                 for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
@@ -292,6 +354,7 @@ public final class OutlineMobShells
                 {
                     OutlineGeometryPaint.noTexture(program);
                     OutlineGeometryPaint.lit(program, false);
+                    OutlineGeometryPaint.mask(program, false);
                 }
             }
         }
@@ -497,13 +560,21 @@ public final class OutlineMobShells
             boolean capture = FlatQuadGlow.isCapturing();
             int passes = capture ? 1 : FlatQuadGlow.passes(factor);
             float modulator = FlatQuadGlow.modulator(capture, false, factor);
+            boolean own = program == BBSShaders.getOutlineGeometry();
 
             if (modulator > 1F)
             {
                 RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
             }
 
-            try
+            /* A body that is not opaque: the glow is not drawn where its silhouette is either */
+            if (own && this.bodyMask != 0)
+            {
+                OutlineGeometryPaint.mask(program, true);
+                RenderSystem.setShaderTexture(3, this.bodyMask);
+            }
+
+            try (PackBodyMask hidden = !own && this.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, this.bodyMask) : null)
             {
                 for (int pass = 0; pass < passes; pass++)
                 {
@@ -518,6 +589,11 @@ public final class OutlineMobShells
                 if (modulator > 1F)
                 {
                     RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                }
+
+                if (own && this.bodyMask != 0)
+                {
+                    OutlineGeometryPaint.mask(program, false);
                 }
 
                 RenderSystem.setShaderTexture(0, white);
