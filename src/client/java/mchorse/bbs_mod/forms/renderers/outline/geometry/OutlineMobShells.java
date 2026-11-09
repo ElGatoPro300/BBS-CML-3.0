@@ -39,7 +39,6 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -299,9 +298,9 @@ public final class OutlineMobShells
             {
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
 
+                this.drawFlat();
                 this.glow();
                 this.redraws();
-                this.drawFlat();
                 OutlineMobGlint.draw(this);
             }
             finally
@@ -457,7 +456,6 @@ public final class OutlineMobShells
                 boolean[] reach = this.set.reach(cuboid.bone);
                 boolean any = false;
                 boolean all = true;
-                boolean plain = true;
 
                 for (int i = 0; i < reach.length; i++)
                 {
@@ -465,18 +463,14 @@ public final class OutlineMobShells
                     {
                         any = true;
                         all &= this.layers.get(i).style().alphaMask();
-                        plain &= this.layers.get(i).style().textureMode() == OutlineTextureMode.REPLACE && this.layers.get(i).style().glow() == 0F;
                     }
                 }
 
                 if (any && all)
                 {
+                    /* Every flat part is outlined from the exact geometry of its shape (the texture modes through the grown image, see drawGeometry) */
                     this.viaField.add(cuboid);
-
-                    if (plain)
-                    {
-                        this.geometry.add(cuboid);
-                    }
+                    this.geometry.add(cuboid);
                 }
             }
         }
@@ -519,30 +513,13 @@ public final class OutlineMobShells
         /** One flat cuboid: its outline as geometry or through the flat pass, and the walls. */
         private void drawFlatCuboid(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
         {
-            if (this.geometry.contains(cuboid))
-            {
-                this.drawGeometry(cuboid, image, mine, alpha);
-
-                return;
-            }
-
-            for (OutlineMobCuboid.FlatFace face : cuboid.flat)
-            {
-                MatrixStack stack = new MatrixStack();
-                Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
-
-                stack.peek().getPositionMatrix().set(matrix);
-                stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
-
-                OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, false, this.space, this.sideMap(matrix));
-            }
-
-            this.drawWalls(cuboid, image, mine, alpha);
+            this.drawGeometry(cuboid, image, mine, alpha);
         }
 
         /**
          * The outline of a flat part made from the geometry of its shape: the sheet (the area of the silhouette grown by the width, as rectangles on the grid of the texels,
-         * with exact corners) and, with the option on, the walls along its boundary, for every layer. No field of distances, no coverage texture, no texture modes or glow.
+         * with exact corners) and, with the option on, the walls along its boundary, for every layer. A layer with a texture mode takes the colors of the image grown by the
+         * width (the field of distances) through the coordinates of the sheet; the edge is the exact one.
          */
         private void drawGeometry(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
         {
@@ -569,84 +546,65 @@ public final class OutlineMobShells
                         return;
                     }
 
-                    for (OutlineMobCuboid.FlatFace face : cuboid.flat)
-                    {
-                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
-                        Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
-
-                        OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, color, this.light, style.luminous(), faces, sideColors);
-
-                        if (style.walls())
-                        {
-                            OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, color, this.light, style.luminous(), faces, sideColors);
-                        }
-                    }
-                }
-                finally
-                {
-                    if (!pack)
-                    {
-                        OutlineGeometryPaint.lit(program, false);
-                    }
-                }
-            });
-        }
-
-        /**
-         * The walls along the edges of the outline of a flat part, for the layers that ask for them (the option of the modifier): the sheet of the flat pass has none, so
-         * from the side the outline of a part would be a line.
-         */
-        private void drawWalls(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
-        {
-            List<OutlineGeometryLayer> walled = new ArrayList<>();
-
-            for (OutlineGeometryLayer layer : mine)
-            {
-                if (layer.style().walls())
-                {
-                    walled.add(layer);
-                }
-            }
-
-            if (walled.isEmpty())
-            {
-                return;
-            }
-
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
-
-            OutlineImmediateLayers.run(walled, alpha, !this.replaying, this.space, (program, grow, color, layer) ->
-            {
-                OutlineGeometryStyle style = layer.style();
-
-                if (!pack)
-                {
-                    OutlineGeometryPaint.noTexture(program);
-                    OutlineGeometryPaint.lit(program, !style.luminous());
-                }
-
-                try
-                {
-                    boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
-                    float[] sideColors = faces && pack ? OutlineGeometryPaint.sides(style, alpha, false) : null;
-
-                    if (faces && pack && sideColors == null)
-                    {
-                        return;
-                    }
-
-                    /* Under a pack whose program takes the emission boost the walls bloom as the shells do (see drawLayer) */
+                    /* Under a pack whose program takes the emission boost the layer blooms (see drawLayer) */
                     float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
                     boolean boosted = emission > 0F && PackEmission.supports(program);
                     float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
+
+                    boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
+                    int bound = RenderSystem.getShaderTexture(0);
 
                     try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
                     {
                         for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                         {
-                            float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+                            OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
+                            Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+                            float[] sheetColor = tinted;
 
-                            OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, tinted, this.light, style.luminous(), faces, sideColors);
+                            /* A layer with a texture mode: the sheet is drawn from the exact shape and carries the coordinates of the image grown by the width, which the program
+                             * combines with the color (the rectangles are exact, so the edge is sharp; the image gives the colors past its own edge) */
+                            OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, face.quadXY(), face.uvXY(), grow, true, true, hollow) : null;
+                            OutlineMobWalls.Uv uv = field == null ? null : OutlineMobWalls.uvOf(face.quadXY(), face.uvXY(), field);
+
+                            if (uv != null)
+                            {
+                                RenderSystem.setShaderTexture(0, field.texture());
+
+                                if (!pack)
+                                {
+                                    OutlineGeometryPaint.silhouette(program, style);
+                                }
+                                else
+                                {
+                                    /* The program of a pack multiplies the texture by the color of the vertices */
+                                    float[] own = OutlineGeometryPaint.flat(style, alpha, true);
+
+                                    if (own == null)
+                                    {
+                                        continue;
+                                    }
+
+                                    sheetColor = boosted ? new float[] {own[0] * (style.glowTint() >> 16 & 255) / 255F, own[1] * (style.glowTint() >> 8 & 255) / 255F, own[2] * (style.glowTint() & 255) / 255F, own[3]} : own;
+                                }
+                            }
+
+                            OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, sheetColor, this.light, style.luminous(), faces, sideColors, uv);
+
+                            if (uv != null)
+                            {
+                                RenderSystem.setShaderTexture(0, bound);
+
+                                if (!pack)
+                                {
+                                    OutlineGeometryPaint.noTexture(program);
+                                }
+                            }
+
+                            if (style.walls())
+                            {
+                                OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, tinted, this.light, style.luminous(), faces, sideColors);
+                            }
                         }
                     }
                 }
@@ -963,7 +921,7 @@ public final class OutlineMobShells
 
                             if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                             {
-                                this.glowLayer(shader, style, layer.inflate() / 16F, shade, this.cuboidsOf(layer), false);
+                                this.glowLayer(shader, style, layer.inflate() / 16F, shade, this.cuboidsOf(layer), this.flatOf(layer), false);
                             }
                         }
                     });
@@ -1009,19 +967,12 @@ public final class OutlineMobShells
 
                     for (OutlineGeometryLayer layer : this.layers)
                     {
-                        List<OutlineMobCuboid> reached = new ArrayList<>();
+                        List<OutlineMobCuboid> reached = reachedBy(this.cuboidsOf(layer), step);
+                        List<OutlineMobCuboid> flat = reachedBy(this.flatOf(layer), step);
 
-                        for (OutlineMobCuboid cuboid : this.cuboidsOf(layer))
+                        if (!reached.isEmpty() || !flat.isEmpty())
                         {
-                            if (step.reaches(cuboid.bone == null ? null : LimbTarget.boneId(cuboid.bone)))
-                            {
-                                reached.add(cuboid);
-                            }
-                        }
-
-                        if (!reached.isEmpty())
-                        {
-                            this.glowLayer(shader, layer.style(), layer.inflate() / 16F, shade, reached, true);
+                            this.glowLayer(shader, layer.style(), layer.inflate() / 16F, shade, reached, flat, true);
                         }
                     }
                 });
@@ -1034,7 +985,7 @@ public final class OutlineMobShells
         }
 
         /** One layer of a glow: its shells in the color of the layer times the tint of the glow and the brightness of the pass, at full light. */
-        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine, boolean effect)
+        private void glowLayer(ShaderProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine, List<OutlineMobCuboid> flat, boolean effect)
         {
             float[] base = OutlineGeometryPaint.flat(style, this.opacity);
 
@@ -1095,15 +1046,35 @@ public final class OutlineMobShells
                 RenderSystem.setShaderTexture(3, this.bodyMask);
             }
 
-            try (PackBodyMask hidden = own == null && this.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, this.bodyMask) : null)
+            try
             {
                 for (int pass = 0; pass < passes; pass++)
                 {
                     Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                     float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                    submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                    this.glowWalls(used, style, grow, mine, color);
+                    /* The shells are hidden where the body is (the joints); the sheet and walls of a flat part stand in front of it and are not */
+                    try (PackBodyMask hidden = own == null && this.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, this.bodyMask) : null)
+                    {
+                        submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    }
+
+                    if (!flat.isEmpty())
+                    {
+                        boolean masked = viaUniform && this.bodyMask != 0;
+
+                        if (masked)
+                        {
+                            OutlineGeometryPaint.mask(used, false);
+                        }
+
+                        this.glowFlat(used, style, grow, flat, color);
+
+                        if (masked)
+                        {
+                            OutlineGeometryPaint.mask(used, true);
+                        }
+                    }
                 }
             }
             finally
@@ -1130,30 +1101,68 @@ public final class OutlineMobShells
             }
         }
 
-        /** The walls of the flat parts (see {@link #drawWalls}) in the color of a pass of the glow: they are not in the shells, so they would not glow. */
-        private void glowWalls(ShaderProgram program, OutlineGeometryStyle style, float grow, List<OutlineMobCuboid> mine, float[] color)
+        /**
+         * The flat parts of a layer for a glow or a redraw: the sheet and the walls drawn from the exact shape of the part (not through the field of distances, whose texture is
+         * soft at the edge and showed the glow blurred), in the color of a pass at full light. The walls and the sheet are not in the shells, so without this they did not glow.
+         */
+        private void glowFlat(ShaderProgram program, OutlineGeometryStyle style, float grow, List<OutlineMobCuboid> flat, float[] color)
         {
-            if (!style.walls())
+            for (OutlineMobCuboid cuboid : flat)
             {
-                return;
-            }
+                OutlineFlatImage image = OutlineFlatImage.of(this.textures.getOrDefault(cuboid.layer, 0));
+                float alpha = this.opacityOf(cuboid);
 
-            for (OutlineMobCuboid cuboid : mine)
-            {
-                OutlineFlatImage image = this.viaField.contains(cuboid) ? OutlineFlatImage.of(this.textures.getOrDefault(cuboid.layer, 0)) : null;
-
-                if (image == null || this.geometry.contains(cuboid))
+                if (image == null || alpha <= 0F)
                 {
                     continue;
                 }
 
                 for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                 {
-                    float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
+                    Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
 
-                    OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                    OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+
+                    if (style.walls())
+                    {
+                        OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                    }
                 }
             }
+        }
+
+        /** @return the cuboids of the list that an effect of the form reaches (by their bone) */
+        private static List<OutlineMobCuboid> reachedBy(List<OutlineMobCuboid> cuboids, ColorPassPlan.Step step)
+        {
+            List<OutlineMobCuboid> reached = new ArrayList<>();
+
+            for (OutlineMobCuboid cuboid : cuboids)
+            {
+                if (step.reaches(cuboid.bone == null ? null : LimbTarget.boneId(cuboid.bone)))
+                {
+                    reached.add(cuboid);
+                }
+            }
+
+            return reached;
+        }
+
+        /** @return the flat cuboids a layer reaches, whose outline is made apart from the shells (see {@link #findFieldCuboids}) */
+        List<OutlineMobCuboid> flatOf(OutlineGeometryLayer layer)
+        {
+            int at = this.layers.indexOf(layer);
+            List<OutlineMobCuboid> mine = new ArrayList<>();
+
+            for (OutlineMobCuboid cuboid : this.cuboids)
+            {
+                if (this.viaField.contains(cuboid) && (at < 0 || this.set.reach(cuboid.bone)[at]))
+                {
+                    mine.add(cuboid);
+                }
+            }
+
+            return mine;
         }
 
         /** The triangles of the shells of some cuboids: the positions as drawn, their UV, normals (pointing into the box) and sides, and the positions in the space of the form when asked. */
@@ -1389,20 +1398,6 @@ public final class OutlineMobShells
                     }
                 }
             }
-        }
-
-        /** The side of the Faces mode of each face of the box of a flat part (as the faces of the box of a cuboid are: front, right, back, left, top, bottom), by the matrix that takes it to the draw. */
-        private int[] sideMap(Matrix4f matrix)
-        {
-            int[] map = new int[OutlineShellBuilder.NORMALS.length];
-            Vector3f normal = new Vector3f();
-
-            for (int face = 0; face < map.length; face++)
-            {
-                map[face] = this.sideOf(matrix, face, normal);
-            }
-
-            return map;
         }
 
         /**

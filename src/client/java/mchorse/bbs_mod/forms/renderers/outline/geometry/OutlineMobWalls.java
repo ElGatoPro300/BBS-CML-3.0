@@ -426,6 +426,54 @@ final class OutlineMobWalls
      */
     static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
+        drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, null);
+    }
+
+    /** Where a point of the rectangle is in the texture a sheet is drawn with: the grown image of the part (see {@link OutlineFlatField}). */
+    interface Uv
+    {
+        float u(float x, float y);
+
+        float v(float x, float y);
+    }
+
+    /**
+     * @param quadXY the corners of the rectangle of the part
+     * @param uvXY   the UV of the same corners
+     * @param field  the grown image the sheet is textured with
+     * @return the way from a point of the rectangle to the texture of the field, or {@code null} when the corners do not run along the axes of the image
+     */
+    static Uv uvOf(float[] quadXY, float[] uvXY, OutlineFlatField.Result field)
+    {
+        float du = uvXY[2] - uvXY[0];
+        float dv = uvXY[5] - uvXY[1];
+        float dx = quadXY[2] - quadXY[0];
+        float dy = quadXY[5] - quadXY[1];
+
+        if (Math.abs(du) < 1.0E-7F || Math.abs(dv) < 1.0E-7F || Math.abs(dx) < 1.0E-7F || Math.abs(dy) < 1.0E-7F)
+        {
+            return null;
+        }
+
+        return new Uv()
+        {
+            @Override
+            public float u(float x, float y)
+            {
+                return field.u(uvXY[0] + (x - quadXY[0]) / dx * du);
+            }
+
+            @Override
+            public float v(float x, float y)
+            {
+                return field.v(uvXY[1] + (y - quadXY[1]) / dy * dv);
+            }
+        };
+    }
+
+    /** @param uv the coordinates of the texture of each corner, or {@code null} for a sheet that reads none */
+    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    {
         if (rects.length == 0)
         {
             return;
@@ -473,7 +521,7 @@ final class OutlineMobWalls
 
                     builder.vertex(position.x, position.y, position.z)
                         .color(r, g, b, a)
-                        .texture(faces && sideColors == null ? 2F * side : 0F, 0F)
+                        .texture((uv == null ? 0F : uv.u(corners[corner * 2], corners[corner * 2 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 2], corners[corner * 2 + 1]))
                         .overlay(OverlayTexture.DEFAULT_UV)
                         .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
                         .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);

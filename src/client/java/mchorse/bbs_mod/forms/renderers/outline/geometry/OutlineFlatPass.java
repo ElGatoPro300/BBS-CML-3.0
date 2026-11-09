@@ -288,6 +288,20 @@ public final class OutlineFlatPass
         return new ColorBounds(minX, minY, -grow, maxX, maxY, grow);
     }
 
+    /** @return the image grown by the width (see {@link OutlineFlatField}), or {@code null} when it cannot be made */
+    static OutlineFlatField.Result silhouetteOf(OutlineFlatImage texture, float[] quadXY, float[] uvXY, float grow, boolean still, boolean textured, boolean hollow)
+    {
+        if (texture == null || !OutlineFlatField.available())
+        {
+            return null;
+        }
+
+        float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
+        float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
+
+        return width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured, hollow);
+    }
+
     /**
      * Makes the mesh of a layer and sets what its program reads of the texture: the silhouette of the image grown by the width when it can be made, or the
      * whole box.
@@ -299,15 +313,7 @@ public final class OutlineFlatPass
      */
     private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
     {
-        OutlineFlatField.Result silhouette = null;
-
-        if (texture != null && OutlineFlatField.available())
-        {
-            float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
-            float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
-
-            silhouette = width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured, hollow);
-        }
+        OutlineFlatField.Result silhouette = silhouetteOf(texture, quadXY, uvXY, grow, still, textured, hollow);
 
         if (silhouette != null)
         {
