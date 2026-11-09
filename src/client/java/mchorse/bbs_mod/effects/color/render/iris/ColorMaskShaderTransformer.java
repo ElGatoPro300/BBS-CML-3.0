@@ -26,6 +26,42 @@ public final class ColorMaskShaderTransformer
     public record Sources(String vertex, String fragment)
     {}
 
+    /**
+     * The program of the text layers of a pack: only the emission boost (it has no albedo declaration of the entity kind, and the effects that need one are not
+     * drawn with it).
+     *
+     * @return the fragment, rewritten, or the same one when no adapter recognizes it
+     */
+    public static String emissionOnly(String fragment)
+    {
+        SingleASTTransformer<?> parser = new SingleASTTransformer<>();
+        boolean[] applied = {false};
+
+        parser.setTransformation((unit, root) ->
+        {
+            if (root.identifierIndex.has("bbsEmission"))
+            {
+                return;
+            }
+
+            for (PackEmissionAdapter adapter : PackEmissionAdapter.ALL)
+            {
+                if (adapter.apply(parser, root))
+                {
+                    applied[0] = true;
+                    LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to the text program ({})", adapter.name());
+                    unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, "\nuniform float bbsEmission;\n").getChildren()));
+
+                    break;
+                }
+            }
+        });
+
+        String patched = parser.transform(fragment);
+
+        return applied[0] ? patched : fragment;
+    }
+
     public static Sources transform(String vertex, String fragment) throws IOException
     {
         try

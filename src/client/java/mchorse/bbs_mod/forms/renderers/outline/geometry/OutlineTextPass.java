@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 
 import net.minecraft.client.render.LightmapTextureManager;
@@ -35,11 +36,19 @@ public final class OutlineTextPass
         /**
          * @param dx    pixels of the font to the right
          * @param dy    pixels of the font down
-         * @param depth how far behind the text it goes (a translation along Z of the stack of the text)
+         * @param depth how far behind the text the layer is: not a shift of the copy (that is only behind from the front) but the offset of depth the draw
+         *              of the layer is given (see {@link Flush})
          * @param argb  the color of the layer, with the opacity
          * @param light the light to draw with (the maximum when the layer is luminous)
          */
         void draw(float dx, float dy, float depth, int argb, int light);
+    }
+
+    /** Draws what the copies of a layer wrote, with the emission the pack gives it (0 for none) and how far back the layer is (see {@link Copy}). */
+    @FunctionalInterface
+    public interface Flush
+    {
+        void run(float emission, float depth);
     }
 
     /** @return the width of the widest layer of the outline of the form, in pixels of the font (0 when it has none) */
@@ -60,11 +69,14 @@ public final class OutlineTextPass
      * @param inert   whether the draw is a picking pass: nothing is drawn
      * @param light   the light of the form
      * @param copy    draws the text once, shifted
-     * @param flush   draws what the copies wrote, with a strict depth test (the caller sets it)
+     * @param flush   draws what the copies of a layer wrote, with a strict depth test (the caller sets it)
+     * @param emissive whether the pack blooms what is drawn with an emission (the program takes the boost): the glow of a layer is then its emission, with the
+     *                 color of the layer tinted, and not a redraw of its copies (which, overlapping, would add their light more than once)
+     * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer
      */
-    public static void draw(Form form, float opacity, boolean inert, int light, Copy copy, Runnable flush)
+    public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, boolean emissive, Copy copy, Flush flush)
     {
-        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, inert);
+        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
 
         if (layers.isEmpty() || opacity <= 0F)
         {
@@ -85,7 +97,14 @@ public final class OutlineTextPass
                 continue;
             }
 
-            int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * 255F + 0.5F) << 16) | ((int) (color[1] * 255F + 0.5F) << 8) | (int) (color[2] * 255F + 0.5F);
+            float emission = emissive ? Math.max(0F, layer.style().glow()) : 0F;
+            int tint = layer.style().glowTint();
+            /* A darkening glow, which no emission makes, darkens the layer itself: its color is dimmed by the intensity */
+            float dim = emissive && layer.style().glow() < 0F ? Math.max(0F, 1F + layer.style().glow()) : 1F;
+            float tr = (emission > 0F ? (tint >> 16 & 255) / 255F : 1F) * dim;
+            float tg = (emission > 0F ? (tint >> 8 & 255) / 255F : 1F) * dim;
+            float tb = (emission > 0F ? (tint & 255) / 255F : 1F) * dim;
+            int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * tr * 255F + 0.5F) << 16) | ((int) (color[1] * tg * 255F + 0.5F) << 8) | (int) (color[2] * tb * 255F + 0.5F);
             int lit = layer.style().luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
             float depth = BEHIND + LAYER * (layers.size() - 1 - i);
 
@@ -94,11 +113,13 @@ public final class OutlineTextPass
                 copy.draw(point[0], point[1], depth, argb, lit);
                 drawn = true;
             }
-        }
 
-        if (drawn)
-        {
-            flush.run();
+            /* One draw for each layer: its emission is its own, and the layers outside are farther back, so the strict test still sorts them */
+            if (drawn)
+            {
+                flush.run(emission, depth);
+                drawn = false;
+            }
         }
     }
 

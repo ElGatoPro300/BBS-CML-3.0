@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.effects.color.render.TextPassState;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -23,6 +25,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -41,6 +44,9 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -164,8 +170,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
+        ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
+        int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
-        TextColorPass.run(ColorModifierPlans.planOf(this.form), bounds, root, color, light, (program, tint, illumination) ->
+        TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
             boolean redraw = effect != null && effect != BBSShaders.getTextModel();
@@ -177,31 +185,167 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
                 }
 
-                draw.draw(false, color.getARGBColor());
+                draw.draw(false, base);
 
                 return;
             }
 
-            /* A redraw takes its colour from the modulator (it can be brighter than a vertex colour holds) and keeps the glyphs white */
-            Runnable state = TextPassState.capture();
-            int white = ((int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24) | 0xFFFFFF;
-
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            /* A darkening glow with a pack: the text was drawn dimmed already (the program of the mod does not show in the buffers of a pack) */
+            if (VanillaFormColorPass.usesPack() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !FlatQuadGlow.isCapturing())
             {
-                state.run();
-                RenderSystem.setShader(() -> effect);
-            });
-            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
-
-            try
-            {
-                draw.draw(true, white);
+                return;
             }
-            finally
+
+            /* A redraw takes its colour from the modulator (it can be brighter than a vertex colour holds) and keeps the glyphs white */
+            int alpha = (int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24;
+
+            redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
+        });
+    }
+
+    /** @return the color of the text dimmed by the darkening glows that reach the whole form: 1 minus their intensities, down to black */
+    private static int darkened(Color color, ColorPassPlan plan)
+    {
+        float sum = 0F;
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            if (step.d() < 0F && step.masks().isEmpty() && step.limbs().isEmpty())
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                sum -= step.d();
+            }
+        }
+
+        float dim = Math.max(0F, 1F - sum);
+
+        return new Color().set(color.r * dim, color.g * dim, color.b * dim, color.a).getARGBColor();
+    }
+
+    private static int channel(float value)
+    {
+        return (int) (MathUtils.clamp(value, 0F, 1F) * 255F + 0.5F);
+    }
+
+    /** Whether the line about the text program of the pack was logged. */
+    private static boolean loggedEmission;
+    private static boolean loggedLayer;
+
+    /** The units of polygon offset one pixel of depth of the layers of the outline (0.2 behind the text is 8, as the border of the label of 2.2). */
+    private static final float UNITS_PER_DEPTH = 40F;
+    /** The offset of depth the draw that is running puts on its layers (0 for none). */
+    private static float offsetUnits;
+
+    /** Puts the offset of depth on the layer that is about to be drawn: a text layer sets up its own state when it starts, so it is set again by the hook. */
+    private static void applyOffset()
+    {
+        if (offsetUnits > 0F)
+        {
+            RenderSystem.polygonOffset(1F, offsetUnits);
+            RenderSystem.enablePolygonOffset();
+        }
+    }
+    private static boolean loggedDarkening;
+
+    /** @return the program of the text layers of the pack when it takes the emission boost (the pack blooms what is drawn with it), or {@code null} */
+    private static ShaderProgram emissiveText()
+    {
+        if (!VanillaFormColorPass.usesPack())
+        {
+            return null;
+        }
+
+        ShaderProgram program = IrisTextProgram.get();
+        boolean supported = PackEmission.supports(program);
+
+        if (!loggedEmission)
+        {
+            loggedEmission = true;
+            /* TEMP-DIAG label-emission */
+            LoggerFactory.getLogger("BBS/Label").info("Text program of the pack takes the emission boost: {} (program {})", supported, program == null ? "null" : program.getName());
+        }
+
+        return supported ? program : null;
+    }
+
+    /**
+     * Runs the redraw of a glow of the text: the state of the pass is put back as each text layer starts (vanilla sets its own), and the brightness is
+     * either the emission of the program of the pack, when it takes it (the glyphs keep a color that fits, and the pack blooms them in it), or the color
+     * of the program of the effect of the mod. A darkening glow and the capture of the halo never use the emission.
+     *
+     * @param once whether copies that overlap must add their light once (depth is written, and a strict test)
+     * @param draw draws the glyphs, given the factor of each channel of their color
+     */
+    private static void redrawGlow(ShaderProgram effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
+    {
+        Runnable state = TextPassState.capture();
+        boolean capture = FlatQuadGlow.isCapturing();
+
+        /* TEMP-DIAG label-darkening */
+        if (!capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !loggedDarkening)
+        {
+            loggedDarkening = true;
+            LoggerFactory.getLogger("BBS/Label").info("Darkening redraw: program {} pack {} blend {}/{} depth func {} mask {} test {}", effect.getName(), VanillaFormColorPass.usesPack(),
+                GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL11.GL_DEPTH_FUNC), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glIsEnabled(GL11.GL_DEPTH_TEST));
+        }
+
+        ShaderProgram pack = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO ? emissiveText() : null;
+        float factor = Math.max(1F, Math.max(tint.r, Math.max(tint.g, tint.b)));
+        Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
+
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        {
+            state.run();
+            applyOffset();
+
+            /* TEMP-DIAG label-emission */
+            if (!loggedLayer)
+            {
+                loggedLayer = true;
+                ShaderProgram bound = RenderSystem.getShader();
+                LoggerFactory.getLogger("BBS/Label").info("Layer of a glow starts with the program {} (capture {})", bound == null ? "null" : bound.getName(), capture);
+            }
+
+            if (once && !capture)
+            {
+                RenderSystem.depthMask(true);
+                RenderSystem.depthFunc(GL11.GL_LESS);
+            }
+
+            if (pack == null)
+            {
+                RenderSystem.setShader(() -> effect);
             }
         });
+
+        if (pack == null)
+        {
+            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
+        }
+
+        try (PackEmission boost = pack == null ? null : new PackEmission(pack, factor * Math.min(1F, Math.abs(ModelSurfaceColorPass.redrawingIntensity()))))
+        {
+            if (pack == null)
+            {
+                draw.run(1F, 1F, 1F);
+            }
+            else
+            {
+                draw.run(tint.r / factor, tint.g / factor, tint.b / factor);
+            }
+        }
+        finally
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+
+            if (previous == null)
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+            }
+            else
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat(previous);
+            }
+        }
     }
 
     /** The colour modifiers of the form: the opacity reaches the text, its shadow and its background. */
@@ -295,28 +439,62 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      */
     private void drawOutline(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines, int x, int y, int w, int h)
     {
+        boolean glowing = !context.isPicking() && root != null;
+        ColorBounds glowBounds = TextColorPass.bounds(SCALE, x, y, w, h);
+        ColorPassPlan formGlow = glowing ? VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), glowBounds) : null;
+        ShaderProgram emissiveProgram = glowing ? emissiveText() : null;
+        /* The copies are in the plane of the text: how far back the outline is is an offset of depth of its draw (a shift along Z is only behind from the front) */
         OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
         {
-            context.stack.push();
-            context.stack.translate(0F, 0F, -depth);
-
             for (OutlineLine line : lines)
             {
                 renderer.draw(line.text(), line.x() + dx, line.y() + dy, argb, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, lineLight);
             }
-
-            context.stack.pop();
         };
-        Runnable flush = () ->
+        OutlineTextPass.Flush emit = (emission, depth) ->
         {
             /* Strict: where copies of a layer overlap only the first is drawn, so a translucent outline is not darker there */
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LESS);
-            consumers.draw();
+
+            Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
+
+            offsetUnits = depth * UNITS_PER_DEPTH;
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                if (previous != null)
+                {
+                    previous.accept(layer);
+                }
+
+                applyOffset();
+            });
+            applyOffset();
+
+            try (PackEmission boost = emission > 0F && emissiveProgram != null ? new PackEmission(emissiveProgram, emission) : null)
+            {
+                consumers.draw();
+            }
+            finally
+            {
+                offsetUnits = 0F;
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+
+                if (previous == null)
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
+                else
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat(previous);
+                }
+            }
+
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         };
 
-        OutlineTextPass.draw(this.form, opacity, context.isPicking(), light, copy, flush);
+        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, emissiveProgram != null, copy, emit);
 
         if (root == null || context.isPicking())
         {
@@ -337,43 +515,16 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 return;
             }
 
-            /* The copies of a glow are drawn over the outline with the state of the pass, and where they overlap only the first adds its light (depth is written) */
-            Runnable state = TextPassState.capture();
-            boolean capture = FlatQuadGlow.isCapturing();
-            Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
-
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            /* The brightness of a glow is the emission of the layers when the pack takes it (they were drawn with it), and a darkening glow dims their
+             * color: only the halo is left to this pass */
+            if (emissiveProgram != null && !FlatQuadGlow.isCapturing())
             {
-                state.run();
-
-                if (!capture)
-                {
-                    RenderSystem.depthMask(true);
-                    RenderSystem.depthFunc(GL11.GL_LESS);
-                }
-
-                RenderSystem.setShader(() -> effect);
-            });
-            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
-
-            try
-            {
-                copies.run();
+                return;
             }
-            finally
-            {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
-                if (previous == null)
-                {
-                    CustomVertexConsumerProvider.clearRunnables();
-                }
-                else
-                {
-                    CustomVertexConsumerProvider.hijackVertexFormat(previous);
-                }
-            }
-        }, flush);
+            /* The copies of a glow are drawn over the outline with the state of the pass, and where they overlap only the first adds its light */
+            redrawGlow(effect, tint, true, (r, g, b) -> copies.run(r, g, b));
+        }, emit);
     }
 
     /**

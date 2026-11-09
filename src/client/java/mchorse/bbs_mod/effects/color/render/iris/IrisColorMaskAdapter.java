@@ -13,6 +13,24 @@ public final class IrisColorMaskAdapter
 {
     public static Map<PatchShaderType, String> patch(String name, Map<PatchShaderType, String> sources)
     {
+        if (sources != null && "text".equals(name) && sources.get(PatchShaderType.FRAGMENT) != null)
+        {
+            try
+            {
+                Map<PatchShaderType, String> result = new EnumMap<>(sources);
+
+                result.put(PatchShaderType.FRAGMENT, ColorMaskShaderTransformer.emissionOnly(sources.get(PatchShaderType.FRAGMENT)));
+
+                return result;
+            }
+            catch (RuntimeException e)
+            {
+                LoggerFactory.getLogger("BBS/ColorMask").warn("Emission boost unavailable for {}: {}", name, e.getMessage());
+
+                return sources;
+            }
+        }
+
         if (sources == null || name == null || !name.startsWith("entities_")
             || sources.get(PatchShaderType.VERTEX) == null || sources.get(PatchShaderType.FRAGMENT) == null
             || sources.get(PatchShaderType.GEOMETRY) != null || sources.get(PatchShaderType.TESS_CONTROL) != null

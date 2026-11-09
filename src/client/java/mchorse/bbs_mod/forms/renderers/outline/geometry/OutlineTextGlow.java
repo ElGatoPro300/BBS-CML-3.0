@@ -26,7 +26,14 @@ public final class OutlineTextGlow
     @FunctionalInterface
     public interface Redraw
     {
-        void run(Supplier<ShaderProgram> program, Color tint, Runnable copies);
+        void run(Supplier<ShaderProgram> program, Color tint, Copies copies);
+    }
+
+    /** Draws the copies of the layers and flushes them, with the factor each channel of their color is multiplied by (the brightness is in the color of the program, or in the emission of a pack). */
+    @FunctionalInterface
+    public interface Copies
+    {
+        void run(float r, float g, float b);
     }
 
     /** How much nearer than the copies of the layer the copies of its glow are drawn, so they win the strict depth test once where they overlap. */
@@ -43,7 +50,7 @@ public final class OutlineTextGlow
      * @param bounds the box of the text grown by the widest layer, where the masks and the halo are measured
      * @param root   the stack of the form where the bounds are measured
      */
-    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, Runnable flush)
+    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, OutlineTextPass.Flush flush)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -52,7 +59,7 @@ public final class OutlineTextGlow
         {
             OutlineGeometryStyle style = layer.style();
 
-            if (style.glow() > 0F && layer.inflate() > 0F)
+            if (style.glow() != 0F && layer.inflate() > 0F)
             {
                 keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
             }
@@ -68,7 +75,7 @@ public final class OutlineTextGlow
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
-                redraw.run(program, shade, () ->
+                redraw.run(program, shade, (scaleR, scaleG, scaleB) ->
                 {
                     for (int i = 0; i < layers.size(); i++)
                     {
@@ -80,16 +87,16 @@ public final class OutlineTextGlow
                             continue;
                         }
 
-                        int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * (tint & 255) + 0.5F);
+                        int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * scaleR * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * scaleG * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * scaleB * (tint & 255) + 0.5F);
                         float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR;
 
                         for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
                         {
                             copy.draw(point[0], point[1], depth, argb, LightmapTextureManager.MAX_LIGHT_COORDINATE);
                         }
-                    }
 
-                    flush.run();
+                        flush.run(0F, depth);
+                    }
                 }));
         }
     }

@@ -151,10 +151,30 @@ public final class ModelSurfaceColorPass
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
-            redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program, shaders,
-                selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+            redrawingIntensity = glow.intensity();
+
+            try
+            {
+                redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program, shaders,
+                    selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+            }
+            finally
+            {
+                redrawingIntensity = 1F;
+            }
         }
     }
+
+    /**
+     * @return the intensity of the glow that is being redrawn (1 outside one): the color it is given is brighter than the color of the form only past 1, so
+     *         a draw that takes its brightness from somewhere else (the emission of a pack) needs this to fade in below 1
+     */
+    public static float redrawingIntensity()
+    {
+        return redrawingIntensity;
+    }
+
+    private static float redrawingIntensity = 1F;
 
     /**
      * A luminous paint: a redraw of the form in one flat colour, with the opacity of its intensity, over what is lit.
