@@ -91,13 +91,13 @@ public final class OutlineFlatPass
             return;
         }
 
-        drawLayers(withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false);
+        drawLayers(withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false, null);
     }
 
     /**
      * The same for the layers it is given (outermost first), and a texture of the game that has no {@link Texture} (the outline of a flat part of a mob).
      */
-    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean honorWalls)
+    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean honorWalls, OutlineImmediateLayers.Space formSpace)
     {
         if (opacity <= 0F || layers.isEmpty())
         {
@@ -127,7 +127,10 @@ public final class OutlineFlatPass
             }
         };
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, space, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, honorWalls));
+        /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
+        OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
+
+        OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, honorWalls, formSpace));
 
         glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, honorWalls);
     }
@@ -252,7 +255,7 @@ public final class OutlineFlatPass
         return new Prepared(OutlineFlatShell.build(quadXY, uvXY, grow, grow, false, false, divisions, rim), false);
     }
 
-    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean honorWalls)
+    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean honorWalls, OutlineImmediateLayers.Space formSpace)
     {
         boolean luminous = style.luminous();
         boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
@@ -280,7 +283,8 @@ public final class OutlineFlatPass
         if (gradient)
         {
             /* The mesh is in the space of the form already, so the row of the gradient is taken with no matrix between */
-            Vector4f row = OutlineGradientPaint.row(spread, gradientBounds(quadXY, grow), new Matrix4f());
+            Vector4f row = formSpace == null ? OutlineGradientPaint.row(spread, gradientBounds(quadXY, grow), new Matrix4f())
+                : OutlineGradientPaint.row(spread, formSpace.bounds(grow), new Matrix4f(formSpace.toForm()).mul(matrix));
 
             colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, opacity, 1F, 1F, 1F, false, true), mesh.vertices());
         }

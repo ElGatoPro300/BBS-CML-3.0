@@ -449,7 +449,7 @@ public final class OutlineMobShells
                     stack.peek().getPositionMatrix().set(matrix);
                     stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
 
-                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, true);
+                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, true, this.space);
                 }
 
                 this.drawWalls(cuboid, image, mine, alpha);

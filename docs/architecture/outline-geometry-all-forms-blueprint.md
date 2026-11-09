@@ -849,3 +849,13 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Fix.** `OutlineFlatShell.build` takes `rim` (off: only the two faces along the plane, the arrays trimmed to what was made). `OutlineFlatPass.drawLayers` takes `honorWalls`: the mob passes true, and then every layer (and its glow) is built with `rim = style.walls()`; the other forms pass false and keep their rim as before. The flat cuboids that go through the box shell instead (no texture the field can read, or a layer that does not follow the transparency) lose their four wall faces the same way (`OutlineMobFilters`).
 
 **Unverified in game:** the camel tail with the option off from the side: no wall at the real edge either; on: both the contour walls and the real edge.
+
+## 53. OM2f notes: the gradient and the Rainbow on a flat part of a mob follow the mob (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**Reported:** in the Gradient and Rainbow modes the sheet of the tail ran its colors in another direction than the outline of the other cuboids.
+
+**Cause (a limit that OM2c had noted).** The pass of the flat forms measures the gradient in the space of **its rectangle** (up is the second edge of the rectangle, the box is the rectangle), which for a billboard is the form; for a flat part of a mob it is the plane of the part, turned and sized by its own matrix, not the space of the mob.
+
+**Fix.** `OutlineFlatPass.drawLayers` takes an optional `Space` (the same one the scope gives the shells of the cuboids): its `toForm` (the inverse of the stack of the mob) and its box (all the cuboids of the mob, grown by the width) replace the ones of the rectangle, for the own program (the transform and the bounds of the uniforms) and, under a pack, for the colors of the vertices (the row of the gradient from the rectangle to the form: the matrix of the part, then the inverse of the stack). The flat forms pass none and are unchanged.
+
+**Unverified in game:** the tail with a gradient and with the Rainbow: the colors run along the height of the mob as on the legs and the body, with and without shaders; the contour walls (they already used the same space).
