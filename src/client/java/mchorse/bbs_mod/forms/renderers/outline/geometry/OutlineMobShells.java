@@ -835,8 +835,16 @@ public final class OutlineMobShells
 
             RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
 
-            if (program == BBSShaders.getOutlineGeometry())
+            /* The glow is drawn with the own program (the one of the halo to capture it, which reads the silhouette of the body: the programs of the glow of the mod do not,
+             * and the shells of the joints between limbs would show through it) unless a shader pack's program draws the redraw */
+            boolean capture = FlatQuadGlow.isCapturing();
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            ShaderProgram own = capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
+
+            if (own != null)
             {
+                program = own;
+
                 GlUniform view = program.getUniform("ViewRotationMat");
 
                 if (view != null)
@@ -847,15 +855,15 @@ public final class OutlineMobShells
                 OutlineGeometryPaint.plain(program);
                 OutlineGeometryPaint.noTexture(program);
                 OutlineGeometryPaint.lit(program, false);
+                OutlineGeometryPaint.capture(program, capture);
             }
 
             /* A glow asks for a color brighter than a vertex holds: the halo is captured in one draw with the brightness as the color of the program, and the redraw
              * (additive) in a pass for every unit of brightness */
             float factor = FlatQuadGlow.factor(shade);
-            boolean capture = FlatQuadGlow.isCapturing();
             int passes = capture ? 1 : FlatQuadGlow.passes(factor);
             float modulator = FlatQuadGlow.modulator(capture, false, factor);
-            boolean own = program == BBSShaders.getOutlineGeometry();
+            ShaderProgram used = program;
 
             if (modulator > 1F)
             {
@@ -863,20 +871,20 @@ public final class OutlineMobShells
             }
 
             /* A body that is not opaque: the glow is not drawn where its silhouette is either */
-            if (own && this.bodyMask != 0)
+            if (own != null && this.bodyMask != 0)
             {
-                OutlineGeometryPaint.mask(program, true);
+                OutlineGeometryPaint.mask(used, true);
                 RenderSystem.setShaderTexture(3, this.bodyMask);
             }
 
-            try (PackBodyMask hidden = !own && this.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, this.bodyMask) : null)
+            try (PackBodyMask hidden = own == null && this.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, this.bodyMask) : null)
             {
                 for (int pass = 0; pass < passes; pass++)
                 {
                     Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                     float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                    submit(program, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    submit(used, true, mesh.drawn, mesh.uvs, mesh.faceOf, mesh.at, null, color, mesh.normals, LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
             finally
@@ -886,9 +894,14 @@ public final class OutlineMobShells
                     RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
                 }
 
-                if (own && this.bodyMask != 0)
+                if (own != null)
                 {
-                    OutlineGeometryPaint.mask(program, false);
+                    OutlineGeometryPaint.capture(used, false);
+
+                    if (this.bodyMask != 0)
+                    {
+                        OutlineGeometryPaint.mask(used, false);
+                    }
                 }
 
                 RenderSystem.setShaderTexture(0, white);

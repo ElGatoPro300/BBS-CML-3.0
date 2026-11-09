@@ -859,3 +859,17 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Fix.** `OutlineFlatPass.drawLayers` takes an optional `Space` (the same one the scope gives the shells of the cuboids): its `toForm` (the inverse of the stack of the mob) and its box (all the cuboids of the mob, grown by the width) replace the ones of the rectangle, for the own program (the transform and the bounds of the uniforms) and, under a pack, for the colors of the vertices (the row of the gradient from the rectangle to the form: the matrix of the part, then the inverse of the stack). The flat forms pass none and are unchanged.
 
 **Unverified in game:** the tail with a gradient and with the Rainbow: the colors run along the height of the mob as on the legs and the body, with and without shaders; the contour walls (they already used the same space).
+
+## 54. OM5c notes: the glow of the mob outline reads the silhouette mask (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**Reported:** with a brighter glow on the outline, or a color glow modifier on the form, the lines of the shells at the joints between limbs came back.
+
+**Cause.** The shells themselves read the mask of the silhouette of the body (OM5b), but the glow did not: the additive redraw ran with the program the glow of the mod picks (`surface emission` without a pack) and the halo with `glow_capture`; neither reads the mask, so the shell of every limb glowed, joints included.
+
+**Fix.** `Scope.glowLayer` draws the redraw with the own program (`outline_geometry`) and the capture of the halo with its capture variant (`outline_geometry_capture`, the one the model form uses for a layer whose color varies), both with `UseMask` and the mask of the body; the brightness stays in the color of the program (`ColorModulator`). Under a pack the redraw keeps the program of the pack (with `PackBodyMask` when it has it), and the halo is captured with the own program as well.
+
+**Glint (not done).** The glint of the model form is drawn over its shells by `GlintModelPass.render` with the cubic model, its texture and its UV conventions; the mob has no such model, so the outline of a mob has no glint. It needs a study of how the glint of a mob is projected (`GlintVanillaPass`, the atlas, the UV of the form) before the shells can be given to it: a phase of its own.
+
+**Other effects.** The color effects that change the body (tint, paint, grade, their masks) never touched the shell of a mob; the luminous paints and the shells drawn after the pack go through the same mask now.
+
+**Unverified in game:** the camel with the glow of the outline raised, and with a color glow modifier on the form: no lines at the joints, the halo around the silhouette only, with and without shaders.
