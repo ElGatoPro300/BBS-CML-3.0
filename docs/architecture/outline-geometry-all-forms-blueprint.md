@@ -101,6 +101,7 @@ Phases marked with ✅ here are done and tested by the author; nothing is marked
 | **OM4** ✅ | **High** | **Mob: lit route, pack emission and glow/halo.** The pack route (vanilla program, white texture), `PackEmission`, the halo capture with the outline's own program. | In game: a mob outline with a pack (lit route, emission) and its halo. |
 | **OM5** ✅ | **Very high** | **Mob: translucent and queued draws.** The shell of a mob drawn later (translucent, no shading, soft queues), with the hidden-face rules; UI previews (`renderInUI`) if cheap. **Also the opacity transition** (D-OF13): the mob already has its own queue that sorts by cuboid (`MobFormRenderer`, `MobQuadSorter`), so the glow fix of `4ca9a391` is **ported to that queue, not copied** (the model form pieces by limb; the mob by cuboid). | In game: a translucent mob and a queued mob keep their outline, with the hidden-face rules; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**, with and without shaders. |
 | **OM6** ✅ | **High** | **Mob: Limb scope.** Only if the mob route can name a limb (`route`); otherwise documented as a limit. | In game: a Limb-scope outline on a mob, or the limit documented. |
+| **OM7** ✅ | **Medium** | **Mob: the glint over the outline** (added after OM6 at the request of the author; study in section 55). The glint of the modifiers of the form is drawn over the shells as the model form does: the shells again with the program the glint hands them, in white with the opacity of each layer, under the silhouette mask of the body. | In game: a mob with a Glint modifier shows the glint over its outline as it does over its body, with and without shaders; the Limb layers of the glint and the flat parts are documented limits. |
 
 **Part C — BOBJ / emoticons: the missing pieces**
 
@@ -900,3 +901,100 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Risks.** Under a pack the Form mapping of the glint needs the UV to be the position projected on the face (`ModelVAOData#withFormUv`), which the shells do not write: there the pattern would follow the texture UV (the UV mapping), not the world. The equal depth test of the pack's program depends on the shell and the glint giving the same depth, which different programs do not guarantee to the last bit (the model form lives with it). Both are limits to check in game, not blockers.
 
 **Size.** Medium: the geometry, the mask and the depth already exist; what is new is the table, the callback and the wiring.
+
+## 56. OM7 notes: the glint over the outline of a mob (done, November 2026; compiled, the offline checks pass; not tested in game)
+
+**What was done (the plan of section 55).** `OutlineMobShells.begin` takes the glint table of the form (`GlintModifierPlans.tableOf(form)` in `render3D`, `draw.glint()` in a replay of a queued mob, none while picking). After the layers, the glow and the flat parts, the new `OutlineMobGlint` runs `GlintModelPass.render(table, opacity, ENTITY, null, root, modelTexture, light, draw)` inside `withBodyMask(scope.bodyMask, ...)` and `mirroringFormUv`, and inside `beforeBody` when the scope is a replay (the shells wrote no depth to be equal to). Its callback draws, for every outline layer outermost first and every group of cuboids (texture and opacity of the bone), the shells of `build` with the program it is given: the own program of the glint without a pack, the one of the game with a pack. The texture of the group goes in the slot 1 (the own program limits the glint to its opaque texels), the color is the tint of the glint with the opacity of the layer, and the mesh takes the format of the program (position and UV for the glint programs, the format of the shells otherwise). The members of `Scope` that the glint reads became package-private, and the glint lives in its own class so `OutlineMobShells` does not grow.
+
+**Limits (as planned).** The Limb layers of the glint are not drawn over the outline (they need a model to name their limbs); the flat parts that go through the sheet of the flat pass get no glint; with a shader pack the Form mapping of the glint would need the position of each vertex as UV (the shells write the UV of the texture), so there the pattern follows the UV; the equal depth test of the pack's program needs the shell and the glint to give the same depth. `OutlineMobShells` is over 1100 lines and wants a split of its glow and its draw passes into their own classes.
+
+**Unverified in game:** a mob with a Glint modifier: the glint over the outline with the own program, with each of the mappings, with the opacity of the outline, at the joints (hidden by the mask), and under Complementary (the program of the pack; whether the equal depth test holds); a queued (translucent) mob with a glint.
+
+## 57. OM7b notes: the Limb layers of the glint over the outline of a mob (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**What was missing.** `GlintModelPass.render` restricts a layer with Limb scope to its limbs through the model (`limbs(...)`), and the mob outline has no model, so those layers were skipped.
+
+**The change.** The cuboids of the scope already know their bone. When the table of the glint has a Limb layer, `OutlineMobGlint` draws **bone by bone**: for each bone that has a collected cuboid it takes `glint.forLimb(boneId)` (the layers of the whole form and the ones that name the bone, as layers that reach the whole piece: the same way a piece of a queued mob takes its glints) and draws it over the shells of **that bone's cuboids only** (the parts that are no bone take the layers of the whole form). The outline layers of each bone are the ones that reach it (the Limb scope of the outline, OM6), so a Limb glint over a Limb outline lands on the bones both name. A table with only whole layers is still one pass.
+
+**Cost.** A glint pass for every bone with cuboids when the table has a Limb layer (a mob has a dozen or so bones); the shells are built once for each (bone, outline layer).
+
+**Unverified in game:** a Glint modifier in the Limb scope on one bone (an arm, the head) with an Outline modifier in the Limb scope on the same bone (the glint over that part of the outline, nowhere else); a Limb glint over a Form outline (the outline of that bone only glints); a Form glint with a Limb outline; with and without shaders.
+
+## 58. OM7c notes: the glint on a flat part of a mob, and the texture of the outline with a glint (done, November 2026; compiled; not tested in game)
+
+**Reported (the camel tail with a glint):** the glint showed on one face only, and with the outline on, the outline covered the whole rectangle of the part, transparent texels included.
+
+**Cause of the outline.** The texture of each layer is noted when the layer starts to draw (`noteTexture`). The glint of a mob draws **the same layers again** with its own program bound, so the second note replaced the texture of the mob with the **image of the glint**: the shells were clipped with an image that is opaque, and the flat part no longer found the texture the field of the silhouette needs. Now the first draw of a layer is the one that counts (`putIfAbsent`).
+
+**Cause of the single face.** `GlintAtlasPass.setup` runs as every layer of the glint redraw starts, after the layer set its state, and forced culling **on**. The cutout layers of a mob draw both faces (no culling), and a flat part has two quads, one for each side: with culling forced the back one was lost. The forced culling is gone; the layer keeps the culling it asked for (the blocks, whose layers cull, are as before).
+
+**Unverified in game:** the tail (and a wing, a sheet) with a glint: the glint on both faces; the outline following the transparency of the skin with the glint on; a block, an item and a structure with a glint unchanged.
+
+## 59. OM7d notes: the glint over the outline of a flat part of a mob (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**What was missing (a limit noted in OM7).** The outline of a flat part is a sheet made by the pass of the flat forms, not the box geometry of the glint, so the glint passed over it and left it plain.
+
+**The change.** `OutlineFlatPass.sheet` gives the sheet of a layer as triangles in the space of the draw: the same mesh the pass draws (the silhouette of the part grown by the width, with its walls only if the option is on), its UV, and the **texture those UV read**, the coverage of the silhouette. `OutlineMobGlint.flatSheets`, for every outline layer and every flat part that goes through the sheet (and has the layer, and the bone of the glint layer), draws that sheet with the program the glint hands it, culling off (both sides), white with the opacity of the layer, and the coverage in the slot 1, which the own program of the glint reads to limit itself to opaque texels: the glint stays inside the outline and inside the texture of the part. A glint with a Limb scope takes the same bones as for the boxes (OM7b).
+
+**Limits.** The UV mapping of the glint reads the UV of the coverage texture (a few hundred texels over the part), not the UV of the part: the pattern is not at the scale of the skin; the Form mapping (the world) is unaffected. With a shader pack the program of the game has no coverage to read, so the glint is limited by the depth the sheet wrote (equal), as for the boxes.
+
+**Unverified in game:** the tail with a glint and an outline: the glint over the outline on both faces, inside its shape and not over the transparent texels, with the Form mapping and the UV mapping; with and without shaders.
+
+## 60. OM7e notes: the coverage of the glint sheet, and the Faces mode on a flat part (compiled; not tested in game; `TEMP-DIAG glint-sheet` in the code)
+
+**The Faces mode on a flat part.** The sheet of the flat pass colored by the sides of its own box (the local axes of the rectangle), so a part of a mob did not follow the sides the other shells have (fixed to the form: top is up, the horizontal ones by where the normal points). `OutlineFlatPass.drawLayers` takes a **side map** (the side of each of the six faces of the box in the space of the form, from the matrix of the part, the same rule as `Scope.sideOf`) and gives the mesh those sides (`remap`; the u already carries the old side for the own program, so it is moved). Under a pack the pass drew one color (the first visible side); in the Faces mode it now puts **the color of each side on the vertices**, as the shells of the cuboids do. The flat forms pass no map (their own sides) and gain the colors per side under a pack.
+
+**The glint sheet (still open).** After the state fix of OM7d the log shows the sheet drawn (36 vertices, the coverage texture and the program `enchant_glint` with the entity format); the glint is still not seen. The diagnostic now also reads the coverage texture back (size, the most alpha, how many texels above 10 %) and the blend, depth function and mask at the draw, to see whether the coverage has alpha when the glint reads it.
+
+## 61. OM7f notes: the mask of a flat part, and the sides of the contour walls (compiled; not tested in game)
+
+**The log.** The sheets of the glint were drawn (the coverage texture had alpha: `maxAlpha=255`, `covered=608` for the face that has a shape, 0 for the other), the blend and the depth function were the ones of the glint. So the glint was discarded by something other than the coverage: the **silhouette mask of the body**, which the program of the glint reads (`UseBodyMask`).
+
+**Cause.** `renderMask` built the mask of a flat cuboid from its box with the texture of its layer only when its UV was complete, and a flat cuboid's is not (the quads along its edges have no area): its box went into the mask **whole**, the entire rectangle of the part, which hid the glint (and anything else the mask hides) over the ring of its outline, which lies inside that rectangle. The outline itself does not read the mask, so it looked right. The mask of a flat part is now made from its **two faces as rectangles with their UV and the texture they were drawn with**, so it is the silhouette of the strip of the tail, not the rectangle.
+
+**The Faces mode on the contour walls.** The walls of OM2d were drawn with the first side's color (white by default). Each wall now takes the side its normal points to in the space of the form (`OutlineMobWalls.sideOf`, the rule of the shells): the own program reads it from the u, a shader pack from the color of its vertices.
+
+**Unverified in game:** the glint over the outline of the tail (the ring is outside the strip, so the mask no longer hides it); the walls of the contour in the Faces mode, each side its color, with and without shaders.
+
+## 62. OM2g notes: the sheet of a flat part from the geometry of its shape, and the cause of the missing glint (compiled, the offline check passes; not tested in game)
+
+**The glint: the cause.** The sheet of the glint was given **zero normals**. The own program of the glint computes `formNormal = RootNormalInv * (NormalMat * Normal)` and, in the Form mapping, `weights = pow(abs(normalize(formNormal)), 4)`: `normalize` of a zero vector is NaN, so the weights, the color and the fragment were NaN and the additive blend added nothing. (The boxes carry normals, which is why they worked; the log showed the sheet drawn with a valid coverage, the mask was a second cause that OM7f removed.) The sheet now carries the normal it has in the space of the draw.
+
+**The corners and the small faces inside the wall.** The sheet of a flat part came from the field of distances (a buffer of about four pixels a texel of the whole texture, sampled bilinearly): at the size of a tail the corners of the grown silhouette were rounded by about a quarter of a texel, and its box brought four rim faces of its own that, with the contour walls, left small faces inside them. Now:
+- The rim faces of the sheet are never made for a part of a mob (the walls are the contour walls, and the option off removes all of them).
+- When none of the layers of the part uses a texture mode or a glow, its **sheet is made from the geometry of the shape** (`OutlineMobContour.rects`): the area of the silhouette grown by the width as rectangles on the same grid as the contour, with exact square corners, as two layers across the plane (the front and the back of a box, each seen from inside only), with the sides of the Faces mode and, with the option on, the contour walls. A translucent part leaves out its own texels (the grid has the edges of the texels as lines for that). No field, no coverage texture. The glint draws that same sheet with a white texture for its limit.
+- A part with a texture mode or a glow on some layer keeps the field route (the pass of the flat forms), without its rim.
+
+**Checks.** `OutlineShellCheck`: the area of the sheet for one texel grown, two with a gap, a hollow one, and a ring grown past its hole (no rectangle counted twice).
+
+**Unverified in game:** the glint over the outline of the tail (the normals); the corners of the outline of a flat part, sharp; no small faces inside the walls; the Faces mode, gradient and Rainbow on the new sheet, with and without shaders; a translucent mob (the sheet hollow); a part whose layer has a texture mode or a glow (the old route).
+
+## 63. OM2h notes: the glint over the walls of a flat part (compiled; not tested in game)
+
+**Reported:** after OM2g the glint showed on the sheet of a flat part (the small faces) but not on the large faces, the contour walls.
+
+**Cause.** The glint drew the sheet of the geometry route only; the contour walls (`OutlineMobWalls.draw`) were drawn for the color and never given to the glint.
+
+**Fix.** `OutlineMobWalls.wallMesh` gives the walls as triangles with their normals in the space of the draw (the same quads the color draws, from `-width` to `+width`), and `OutlineMobGlint.flatSheets` draws them after the sheet with the program of the glint and the white texture, for the layers that have the option on.
+
+**Limit.** The parts that keep the field route (a layer with a texture mode or a glow) have no walls in the glint.
+
+## 64. OM2i notes: the glint over a flat part that stands in front of the body (compiled; not tested in game)
+
+**Reported:** the glint showed on the outline of a flat part only where the part stood out of the silhouette of the mob, and not where it was over the body on the screen (the outline stayed plain red).
+
+**Cause.** The glint reads the silhouette mask of the body (`UseBodyMask`) and discards its fragments where the mask is set; the mask has no depth, so a part that stands in front of the body is covered by it on the screen. The color of the outline of a flat part does not read the mask, so the two disagreed.
+
+**Fix.** `OutlineMobGlint.flatSheets` turns `UseBodyMask` off while it draws the sheets and walls of a flat part and puts it back after. The shells of the cuboids keep the mask (their color is masked too: it hides the faces behind a neighbor).
+
+**Limit.** A flat part whose sheet lies behind the body would show its glint through it; the depth test of the glint (equal to what the sheet wrote) is what hides it.
+
+## 65. OM2j notes: the z-fighting of the glint on a flat part (compiled; not tested in game)
+
+**Reported:** after OM2i the glint on the tail z-fought.
+
+**Cause.** The glint drew the sheet of a flat part as **one layer in the plane of the part itself** (`z = 0`), which is the plane of the body surface of the tail: the two fight. (The color is drawn as two layers a 256th of a block in front of and behind the plane, so it does not.)
+
+**Fix.** `OutlineMobWalls.sheetMesh` makes the **same two layers as the color** (`drawSheet`: at `-SLAB` and `+SLAB`, wound inward, mirrored matrices handled) and `OutlineMobGlint` draws them with culling on, so each is seen from its own side only: the glint stays on both sides of the part, at the depth the color wrote, and the two layers do not fight each other. The walls keep their draw (both sides, the same geometry as the color). Only flat parts are touched.
+
+**Unverified in game:** the glint on the tail from both sides with no z-fighting, over the body and outside it.

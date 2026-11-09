@@ -204,8 +204,8 @@ public final class GlintAtlasPass
         GlintModelPass.blend(style.blend(), false);
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        /* Back faces are culled as in the first draw, so the glint does not show on the hidden side of a block seen through the holes of its texture */
-        RenderSystem.enableCull();
+        /* Back faces are culled as in the first draw (the layer set its own culling when it started, and it is left as it is: a layer that draws both faces, like the
+         * cutout layers of a mob, would lose the back face of a flat part, a tail or a wing, if culling were forced on here) */
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-1F, -5F);

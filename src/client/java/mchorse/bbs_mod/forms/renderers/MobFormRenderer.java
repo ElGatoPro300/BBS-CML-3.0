@@ -362,7 +362,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* The opacity of the outline is the one of the mob: the color of the form and the Alpha modifiers that reach the whole form are in it */
         outlineTint.mul(this.form.color.get());
 
-        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), outlinePlan.alphaOfForm(outlineTint.a), context.stack, context.light, outlinePlan))
+        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, context.isPicking(), outlinePlan.alphaOfForm(outlineTint.a), context.stack, context.light, outlinePlan, context.isPicking() ? null : GlintModifierPlans.tableOf(this.form)))
         {
             this.renderMob(context);
         }
@@ -816,7 +816,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             }
 
             /* The outline of a queued mob is made here, with the mob: the cuboids it draws are collected and their shells drawn right after, in the queue entry of the mob */
-            try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, false, draw.tint() == null ? 1F : draw.tint().a, draw.stack(), draw.light(), VanillaFormColorPass.planOf(this.form)))
+            try (OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, false, draw.tint() == null ? 1F : draw.tint().a, draw.stack(), draw.light(), VanillaFormColorPass.planOf(this.form), draw.glint()))
             {
                 this.drawMob(draw);
             }

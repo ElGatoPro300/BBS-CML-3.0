@@ -14,6 +14,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -86,7 +87,7 @@ import java.util.function.Supplier;
 public final class OutlineMobShells
 {
             /** The half thickness of the shell of a cuboid that is flat on an axis, in blocks. */
-    private static final float SLAB = 1F / 256F;
+    static final float SLAB = 1F / 256F;
     /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
 
@@ -101,8 +102,9 @@ public final class OutlineMobShells
      *                the gradient and the Rainbow are measured in the space of the form
      * @param light   the light the mob is drawn with, which a layer that is not luminous is lit by
      * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer
+     * @param glint    the glint of the modifiers of the form, which is drawn over the outline too, or {@code null}
      */
-    public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan)
+    public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan, GlintTable glint)
     {
         Scope previous = active;
 
@@ -116,9 +118,9 @@ public final class OutlineMobShells
         root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
         root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
 
-        active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root);
+        active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root, glint);
 
-        return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root) : active;
+        return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root, glint) : active;
     }
 
     /**
@@ -169,21 +171,22 @@ public final class OutlineMobShells
     {
         if (active != null)
         {
-            active.textures.put(layer, texture);
+            /* The first draw of the layer tells its texture: a glint that draws the same layer again binds the image of the glint */
+            active.textures.putIfAbsent(layer, texture);
         }
     }
 
     public static final class Scope implements AutoCloseable
     {
         private final Scope previous;
-        private final OutlineMobLayers set;
-        private final List<OutlineGeometryLayer> layers;
-        private final float opacity;
-        private final List<OutlineMobCuboid> cuboids = new ArrayList<>();
+        final OutlineMobLayers set;
+        final List<OutlineGeometryLayer> layers;
+        final float opacity;
+        final List<OutlineMobCuboid> cuboids = new ArrayList<>();
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
         private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
         /** The texture each layer of the game was bound to when it drew. */
-        private final Map<RenderLayer, Integer> textures = new IdentityHashMap<>();
+        final Map<RenderLayer, Integer> textures = new IdentityHashMap<>();
 
         /** The way from the space of the draw back to the space of the form. */
         private final Matrix4f toForm;
@@ -192,22 +195,26 @@ public final class OutlineMobShells
 
         /** Where the gradient and the Rainbow are measured, and whether the draw is replayed from a queue (it leaves depth to the queue). */
         private OutlineImmediateLayers.Space space;
-        private boolean replaying;
+        boolean replaying;
         /** The flat cuboids whose outline the pass of the flat forms makes. */
-        private final Set<OutlineMobCuboid> viaField = Collections.newSetFromMap(new IdentityHashMap<>());
+        /** The ones of those whose layers need no texture or glow: their sheet is made from the geometry of the shape (exact corners, no field). */
+        final Set<OutlineMobCuboid> geometry = Collections.newSetFromMap(new IdentityHashMap<>());
+        final Set<OutlineMobCuboid> viaField = Collections.newSetFromMap(new IdentityHashMap<>());
         /** The opacity of each bone, or {@code null} when every bone has the one of the form. */
         private Function<String, Float> boneOpacity;
         /** Whether the mob was queued in pieces (see {@link #noteQueued}) and how far the farthest piece is. */
         private boolean queued;
         private double queuedDistance;
         /** The texture of the silhouette of the body while the shells are drawn, or 0 (a mob that is not opaque). */
-        private int bodyMask;
+        int bodyMask;
+        /** The glint of the modifiers of the form, or {@code null}: it is drawn over the outline too. */
+        final GlintTable glint;
         /** The light the mob is drawn with. */
-        private final int light;
+        final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
-        private final MatrixStack root;
+        final MatrixStack root;
 
-        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root)
+        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint)
         {
             this.previous = previous;
             this.set = set;
@@ -216,6 +223,7 @@ public final class OutlineMobShells
             this.toForm = toForm;
             this.light = light;
             this.root = root;
+            this.glint = glint;
         }
 
         private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
@@ -286,6 +294,7 @@ public final class OutlineMobShells
 
                 this.glow();
                 this.drawFlat();
+                OutlineMobGlint.draw(this);
             }
             finally
             {
@@ -331,15 +340,31 @@ public final class OutlineMobShells
         {
             Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
 
+            List<OutlineMobMask.Part> parts = new ArrayList<>();
+
             for (OutlineMobCuboid cuboid : this.cuboids)
             {
-                if (this.opacityOf(cuboid) > 0F)
+                if (this.opacityOf(cuboid) <= 0F)
                 {
-                    groups.computeIfAbsent(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, (key) -> new ArrayList<>()).add(cuboid);
+                    continue;
                 }
-            }
 
-            List<OutlineMobMask.Part> parts = new ArrayList<>();
+                /* A flat part has no complete UV for its box (the quads along its edges have no area): its silhouette is made from its two faces as rectangles, with the texture
+                 * they were drawn with, or the mask would cover the whole rectangle (the outline around its shape would be hidden by it, with the glint) */
+                int texture = this.textures.getOrDefault(cuboid.layer, 0);
+
+                if (!cuboid.flat.isEmpty() && texture > 0)
+                {
+                    for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                    {
+                        parts.add(this.flatMask(cuboid, face, texture));
+                    }
+
+                    continue;
+                }
+
+                groups.computeIfAbsent(cuboid.uvComplete ? texture : 0, (key) -> new ArrayList<>()).add(cuboid);
+            }
 
             for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
             {
@@ -351,8 +376,31 @@ public final class OutlineMobShells
             return OutlineMobMask.render(parts);
         }
 
+        /** The two triangles of a face of a flat part, with its UV, for the silhouette mask. */
+        private OutlineMobMask.Part flatMask(OutlineMobCuboid cuboid, OutlineMobCuboid.FlatFace face, int texture)
+        {
+            Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+            float[] quad = face.quadXY();
+            int[] order = {0, 2, 1, 1, 2, 3};
+            float[] drawn = new float[order.length * 3];
+            float[] uvs = new float[order.length * 2];
+            Vector3f position = new Vector3f();
+
+            for (int i = 0; i < order.length; i++)
+            {
+                matrix.transformPosition(position.set(quad[order[i] * 2], quad[order[i] * 2 + 1], 0F));
+                drawn[i * 3] = position.x;
+                drawn[i * 3 + 1] = position.y;
+                drawn[i * 3 + 2] = position.z;
+                uvs[i * 2] = face.uvXY()[order[i] * 2];
+                uvs[i * 2 + 1] = face.uvXY()[order[i] * 2 + 1];
+            }
+
+            return new OutlineMobMask.Part(texture, drawn, uvs, new int[order.length], order.length);
+        }
+
         /** @return the opacity the shells of a cuboid are drawn with: the one of its bone */
-        private float opacityOf(OutlineMobCuboid cuboid)
+        float opacityOf(OutlineMobCuboid cuboid)
         {
             if (this.boneOpacity == null || cuboid.bone == null)
             {
@@ -384,6 +432,7 @@ public final class OutlineMobShells
         private void findFieldCuboids()
         {
             this.viaField.clear();
+            this.geometry.clear();
 
             if (!OutlineFlatField.available())
             {
@@ -400,6 +449,7 @@ public final class OutlineMobShells
                 boolean[] reach = this.set.reach(cuboid.bone);
                 boolean any = false;
                 boolean all = true;
+                boolean plain = true;
 
                 for (int i = 0; i < reach.length; i++)
                 {
@@ -407,12 +457,18 @@ public final class OutlineMobShells
                     {
                         any = true;
                         all &= this.layers.get(i).style().alphaMask();
+                        plain &= this.layers.get(i).style().textureMode() == OutlineTextureMode.REPLACE && this.layers.get(i).style().glow() == 0F;
                     }
                 }
 
                 if (any && all)
                 {
                     this.viaField.add(cuboid);
+
+                    if (plain)
+                    {
+                        this.geometry.add(cuboid);
+                    }
                 }
             }
         }
@@ -441,6 +497,13 @@ public final class OutlineMobShells
                     }
                 }
 
+                if (this.geometry.contains(cuboid))
+                {
+                    this.drawGeometry(cuboid, image, mine, alpha);
+
+                    continue;
+                }
+
                 for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                 {
                     MatrixStack stack = new MatrixStack();
@@ -449,11 +512,63 @@ public final class OutlineMobShells
                     stack.peek().getPositionMatrix().set(matrix);
                     stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
 
-                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, true, this.space);
+                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha, false, this.space, this.sideMap(matrix));
                 }
 
                 this.drawWalls(cuboid, image, mine, alpha);
             }
+        }
+
+        /**
+         * The outline of a flat part made from the geometry of its shape: the sheet (the area of the silhouette grown by the width, as rectangles on the grid of the texels,
+         * with exact corners) and, with the option on, the walls along its boundary, for every layer. No field of distances, no coverage texture, no texture modes or glow.
+         */
+        private void drawGeometry(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
+        {
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean hollow = alpha < 0.999F;
+
+            OutlineImmediateLayers.run(mine, alpha, !this.replaying, this.space, (program, grow, color, layer) ->
+            {
+                OutlineGeometryStyle style = layer.style();
+
+                if (!pack)
+                {
+                    OutlineGeometryPaint.noTexture(program);
+                    OutlineGeometryPaint.lit(program, !style.luminous());
+                }
+
+                try
+                {
+                    boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+                    float[] sideColors = faces && pack ? OutlineGeometryPaint.sides(style, alpha, false) : null;
+
+                    if (faces && pack && sideColors == null)
+                    {
+                        return;
+                    }
+
+                    for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                    {
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
+                        Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+
+                        OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, color, this.light, style.luminous(), faces, sideColors);
+
+                        if (style.walls())
+                        {
+                            OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, color, this.light, style.luminous(), faces, sideColors);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (!pack)
+                    {
+                        OutlineGeometryPaint.lit(program, false);
+                    }
+                }
+            });
         }
 
         /**
@@ -491,11 +606,19 @@ public final class OutlineMobShells
 
                 try
                 {
+                    boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+                    float[] sideColors = faces && pack ? OutlineGeometryPaint.sides(style, alpha, false) : null;
+
+                    if (faces && pack && sideColors == null)
+                    {
+                        return;
+                    }
+
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
 
-                        OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), segments, grow, color, this.light, style.luminous());
+                        OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), this.toForm, segments, grow, color, this.light, style.luminous(), faces, sideColors);
                     }
                 }
                 finally
@@ -509,7 +632,7 @@ public final class OutlineMobShells
         }
 
         /** @return the cuboids a layer is made over: the ones of the bones that have it (all of them for a layer of the Form scope that every bone has) */
-        private List<OutlineMobCuboid> cuboidsOf(OutlineGeometryLayer layer)
+        List<OutlineMobCuboid> cuboidsOf(OutlineGeometryLayer layer)
         {
             int at = -1;
 
@@ -910,13 +1033,13 @@ public final class OutlineMobShells
 
         /** The triangles of the shells of some cuboids: the positions as drawn, their UV, normals (pointing into the box) and sides, and the positions in the space of the form when asked. */
         /** Cuboids drawn together: the texture of their layers and the opacity of their bones. */
-        private record Batch(int texture, float alpha)
+        record Batch(int texture, float alpha)
         {}
 
-        private record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
+        record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
         {}
 
-        private Mesh build(List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
+        Mesh build(List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
         {
             int perCuboid = OutlineShellBuilder.NORMALS.length * OutlineShellBuilder.TRIANGLES.length;
             float[] drawn = new float[cuboids.size() * perCuboid * 3];
@@ -1138,6 +1261,20 @@ public final class OutlineMobShells
             }
         }
 
+        /** The side of the Faces mode of each face of the box of a flat part (as the faces of the box of a cuboid are: front, right, back, left, top, bottom), by the matrix that takes it to the draw. */
+        private int[] sideMap(Matrix4f matrix)
+        {
+            int[] map = new int[OutlineShellBuilder.NORMALS.length];
+            Vector3f normal = new Vector3f();
+
+            for (int face = 0; face < map.length; face++)
+            {
+                map[face] = this.sideOf(matrix, face, normal);
+            }
+
+            return map;
+        }
+
         /**
          * The side of the Faces mode a face of the shell is, by where its normal points in the space of the form: top is up, bottom down, and front, right, back
          * and left the horizontal ones as the cubic models name them (front is the negative Z). The axes of a vanilla cuboid are flipped and turn with every
@@ -1145,8 +1282,13 @@ public final class OutlineMobShells
          */
         private int sideOf(OutlineMobCuboid cuboid, int face, Vector3f normal)
         {
+            return this.sideOf(cuboid.matrix, face, normal);
+        }
+
+        private int sideOf(Matrix4f matrix, int face, Vector3f normal)
+        {
             normal.set(OutlineShellBuilder.NORMALS[face][0], OutlineShellBuilder.NORMALS[face][1], OutlineShellBuilder.NORMALS[face][2]);
-            cuboid.matrix.transformDirection(normal);
+            matrix.transformDirection(normal);
             this.toForm.transformDirection(normal);
 
             float x = Math.abs(normal.x);

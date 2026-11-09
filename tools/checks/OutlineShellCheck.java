@@ -503,6 +503,29 @@ public class OutlineShellCheck
 
         check(!onlyOuter(open), "contour: the boundary of a ring has an edge around its hole");
         check(onlyOuter(closed), "contour: a width past the size of the hole closes it");
+
+        /* The area of the grown shape as rectangles: the sheet of the outline */
+        Method rects = contour.getDeclaredMethod("rects", boolean[].class, int.class, int.class, float.class, float.class, boolean.class);
+
+        rects.setAccessible(true);
+
+        check(Math.abs(area((float[]) rects.invoke(null, new boolean[] {true}, 1, 1, 0.5F, 0.5F, false)) - 4F) < 1.0E-3F, "contour: a texel grown by half a texel is a sheet of area four");
+        check(Math.abs(area((float[]) rects.invoke(null, new boolean[] {true, false, true}, 3, 1, 0.5F, 0.5F, false)) - 8F) < 1.0E-3F, "contour: two texels grown by half a texel, with a gap of one, are one sheet of area eight");
+        check(Math.abs(area((float[]) rects.invoke(null, new boolean[] {true}, 1, 1, 0.5F, 0.5F, true)) - 3F) < 1.0E-3F, "contour: a hollow sheet leaves out the texel itself");
+        check(Math.abs(area((float[]) rects.invoke(null, ring, 3, 3, 0.6F, 0.6F, false)) - 17.64F) < 1.0E-2F, "contour: a ring grown past its hole is a full sheet, with no rectangle counted twice");
+    }
+
+    /** The total area of rectangles given as x0, y0, x1, y1. */
+    private static float area(float[] rects)
+    {
+        float total = 0F;
+
+        for (int i = 0; i < rects.length; i += 4)
+        {
+            total += (rects[i + 2] - rects[i]) * (rects[i + 3] - rects[i + 1]);
+        }
+
+        return total;
     }
 
     /** Whether every segment lies on the outer rectangle of all of them. */
