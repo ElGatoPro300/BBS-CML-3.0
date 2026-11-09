@@ -91,13 +91,13 @@ public final class OutlineFlatPass
             return;
         }
 
-        drawLayers(withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity);
+        drawLayers(withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false);
     }
 
     /**
      * The same for the layers it is given (outermost first), and a texture of the game that has no {@link Texture} (the outline of a flat part of a mob).
      */
-    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity)
+    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean honorWalls)
     {
         if (opacity <= 0F || layers.isEmpty())
         {
@@ -127,9 +127,9 @@ public final class OutlineFlatPass
             }
         };
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, space, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color));
+        OutlineImmediateLayers.run(layers, opacity, !replay, space, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, honorWalls));
 
-        glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack);
+        glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, honorWalls);
     }
 
     /**
@@ -201,7 +201,7 @@ public final class OutlineFlatPass
      * @param hollow   whether the outline leaves out the image itself (a form that is translucent: the body does not cover it, so the outline would show through)
      * @param style    the style that sets the texture mode of the own program, or {@code null} for a program that reads none of it
      */
-    private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions)
+    private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim)
     {
         OutlineFlatField.Result silhouette = null;
 
@@ -216,7 +216,7 @@ public final class OutlineFlatPass
         if (silhouette != null)
         {
             /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
-            OutlineFlatShell.Mesh mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true, divisions);
+            OutlineFlatShell.Mesh mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true, divisions, rim);
 
             for (int i = 0; i < mesh.count(); i++)
             {
@@ -249,10 +249,10 @@ public final class OutlineFlatPass
             OutlineGeometryPaint.noTexture(program);
         }
 
-        return new Prepared(OutlineFlatShell.build(quadXY, uvXY, grow, grow, false, false, divisions), false);
+        return new Prepared(OutlineFlatShell.build(quadXY, uvXY, grow, grow, false, false, divisions, rim), false);
     }
 
-    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean honorWalls)
     {
         boolean luminous = style.luminous();
         boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
@@ -260,7 +260,7 @@ public final class OutlineFlatPass
         /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
         OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
         boolean gradient = spread != null && spread.isVisible();
-        Prepared prepared = prepare(program, pack, textured, hollow(opacity), style, quadXY, uvXY, texture, still, grow, gradient ? GRADIENT_DIVISIONS : 1);
+        Prepared prepared = prepare(program, pack, textured, hollow(opacity), style, quadXY, uvXY, texture, still, grow, gradient ? GRADIENT_DIVISIONS : 1, !honorWalls || style.walls());
         OutlineFlatShell.Mesh mesh = prepared.mesh();
 
         if (pack && textured && prepared.silhouette())
@@ -373,7 +373,7 @@ public final class OutlineFlatPass
      * and added at the end of the frame, and the redraw of the shell at full brightness, or the darkening for a negative intensity), with only the layers
      * that ask for it. With the bloom of the pack the positive glow is the boost of the layer (see {@link #drawLayer}) and only the darkening is a pass.
      */
-    private static void glow(List<OutlineGeometryLayer> layers, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float opacity, boolean pack)
+    private static void glow(List<OutlineGeometryLayer> layers, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float opacity, boolean pack, boolean honorWalls)
     {
         boolean packEmission = pack && PackEmission.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -406,7 +406,7 @@ public final class OutlineFlatPass
 
                     if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                     {
-                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade);
+                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, honorWalls);
                     }
                 }
             });
@@ -414,7 +414,7 @@ public final class OutlineFlatPass
     }
 
     /** One layer of a glow: its shell in the color of the layer times the tint of the glow and the brightness of the pass. */
-    private static void glowLayer(ShaderProgram program, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade)
+    private static void glowLayer(ShaderProgram program, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean honorWalls)
     {
         float[] base = OutlineGeometryPaint.flat(style, opacity);
 
@@ -423,7 +423,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        OutlineFlatShell.Mesh mesh = prepare(program, true, false, hollow(opacity), null, quadXY, uvXY, texture, still, grow, 1).mesh();
+        OutlineFlatShell.Mesh mesh = prepare(program, true, false, hollow(opacity), null, quadXY, uvXY, texture, still, grow, 1, !honorWalls || style.walls()).mesh();
         float tr = (style.glowTint() >> 16 & 255) / 255F;
         float tg = (style.glowTint() >> 8 & 255) / 255F;
         float tb = (style.glowTint() & 255) / 255F;

@@ -27,7 +27,7 @@ final class OutlineMobFilters
     {
         Map<OutlineMobCuboid, boolean[]> keep = new IdentityHashMap<>();
 
-        if (style.minBlock() <= 0F && !style.omitInner())
+        if (style.minBlock() <= 0F && !style.omitInner() && style.walls())
         {
             return keep;
         }
@@ -65,10 +65,44 @@ final class OutlineMobFilters
                 }
             }
 
+            /* Without walls a flat part keeps only its two big faces: the ones around the edge of its thin box are its walls */
+            if (!style.walls())
+            {
+                int flat = flatAxis(cuboid);
+
+                for (int face = 0; flat >= 0 && face < faces.length; face++)
+                {
+                    int axis = OutlineShellBuilder.NORMALS[face][0] != 0F ? 0 : OutlineShellBuilder.NORMALS[face][1] != 0F ? 1 : 2;
+
+                    faces[face] &= axis == flat;
+                }
+            }
+
             keep.put(cuboid, faces);
         }
 
         return keep;
+    }
+
+    /** @return the axis along which the cuboid has no thickness, or -1 when it is not flat (or flat along more than one) */
+    private static int flatAxis(OutlineMobCuboid cuboid)
+    {
+        int flat = -1;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (cuboid.box[3 + axis] - cuboid.box[axis] < 1.0E-3F)
+            {
+                if (flat >= 0)
+                {
+                    return -1;
+                }
+
+                flat = axis;
+            }
+        }
+
+        return flat;
     }
 
     /** Whether all the corners of a cuboid are inside (or on the boundary of) a larger one. */

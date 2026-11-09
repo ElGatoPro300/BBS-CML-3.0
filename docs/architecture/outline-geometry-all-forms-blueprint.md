@@ -839,3 +839,13 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Limits.** The wall is as thick as the width on both sides of the plane (as the walls of a cube) while the sheet is thin, so from the side the outline looks like an open tray; the walls are not clipped by the silhouette mask (they stand outside the silhouette). The texels are read once per texture id: a texture that changes under the same id is not seen. A face whose texture is turned (u not along the first edge) has no walls.
 
 **Unverified in game:** the camel tail seen from the side and from above: walls around the edges of the shape, also inside the rectangle (the arrow); the option off removes them; the option off and on in an existing modifier (it is on by default and saved); the width animating; a pack.
+
+## 52. OM2e notes: the option off removes the walls of the sheet too (done, November 2026; compiled, the offline check passes; not tested in game)
+
+**Reported:** with "Walls on flat parts" off, small walls still showed at the real edge of the part (the rectangle of the limb).
+
+**Cause.** The sheet of the pass of the flat forms is a thin box (`OutlineFlatShell`): its two big faces and four faces around the edge of the rectangle. Those four are walls too, and the option only governed the new contour walls.
+
+**Fix.** `OutlineFlatShell.build` takes `rim` (off: only the two faces along the plane, the arrays trimmed to what was made). `OutlineFlatPass.drawLayers` takes `honorWalls`: the mob passes true, and then every layer (and its glow) is built with `rim = style.walls()`; the other forms pass false and keep their rim as before. The flat cuboids that go through the box shell instead (no texture the field can read, or a layer that does not follow the transparency) lose their four wall faces the same way (`OutlineMobFilters`).
+
+**Unverified in game:** the camel tail with the option off from the side: no wall at the real edge either; on: both the contour walls and the real edge.

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 
 import org.joml.Vector3f;
 
+import java.util.Arrays;
+
 /**
  * The shell of a form that is a rectangle (a billboard, an image, a video, a framebuffer): the rectangle is the degenerate cube of
  * {@code size = (w, h, 0)}, so its shell is the same inverted box the cubes have, grown by the width on every side. Seen from the front only the rim
@@ -61,6 +63,12 @@ public final class OutlineFlatShell
      */
     public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv, int divisions)
     {
+        return build(quadXY, uvXY, grow, depth, extrapolate, plainUv, divisions, true);
+    }
+
+    /** @param rim whether the faces around the edge of the box are made (the walls of the shell); off, only the two big faces are */
+    public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv, int divisions, boolean rim)
+    {
         float minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6]));
         float maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6]));
         float minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7]));
@@ -98,6 +106,12 @@ public final class OutlineFlatShell
 
         for (int face = 0; face < FACES; face++)
         {
+            /* The faces along the plane of the rectangle are the big ones (the normal along Z); the rest are its walls */
+            if (!rim && OutlineShellBuilder.NORMALS[face][2] == 0F)
+            {
+                continue;
+            }
+
             /* The side that is seen is the inside of the box: its normal points inwards */
             normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
 
@@ -130,7 +144,7 @@ public final class OutlineFlatShell
             at = OutlineShellBuilder.writeFace(corners, normal, parts, plainUv, face, vertices, normals, texCoords, sides, at);
         }
 
-        return new Mesh(vertices, normals, texCoords, sides);
+        return new Mesh(Arrays.copyOf(vertices, at * 3), Arrays.copyOf(normals, at * 3), Arrays.copyOf(texCoords, at * 2), Arrays.copyOf(sides, at));
     }
 
     /** The u (channel 0) or the v (channel 1) at {@code sx} along the rectangle from the left and {@code sy} up from the bottom. */
