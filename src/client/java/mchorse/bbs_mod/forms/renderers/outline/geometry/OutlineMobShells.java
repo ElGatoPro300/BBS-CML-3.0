@@ -554,6 +554,11 @@ public final class OutlineMobShells
                     boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
                     int bound = RenderSystem.getShaderTexture(0);
 
+                    /* Under a pack the program reads the color of the vertices only: a gradient or a rainbow goes in as the texture of the gradient and the coordinate along it on
+                     * each vertex (linear in the position, so the corners give it exactly), as for the shells (see drawGroup). The Faces mode and a texture mode keep their colors. */
+                    OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
+                    boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
+
                     try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
                     {
                         for (OutlineMobCuboid.FlatFace face : cuboid.flat)
@@ -561,6 +566,18 @@ public final class OutlineMobShells
                             OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
                             Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
                             float[] sheetColor = tinted;
+                            float[] wallColor = tinted;
+                            OutlineMobWalls.Uv along = null;
+
+                            if (gradient)
+                            {
+                                Vector4f row = OutlineGradientPaint.row(spread, this.bounds(grow), new Matrix4f(this.toForm).mul(matrix));
+
+                                along = OutlineMobWalls.along(row);
+                                sheetColor = new float[] {1F, 1F, 1F, color[3]};
+                                wallColor = sheetColor;
+                                RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                            }
 
                             /* A layer with a texture mode: the sheet is drawn from the exact shape and carries the coordinates of the image grown by the width, which the program
                              * combines with the color (the rectangles are exact, so the edge is sharp; the image gives the colors past its own edge) */
@@ -589,7 +606,7 @@ public final class OutlineMobShells
                                 }
                             }
 
-                            OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, sheetColor, this.light, style.luminous(), faces, sideColors, uv);
+                            OutlineMobWalls.drawSheet(program, matrix, this.toForm, shape.rects(), SLAB, sheetColor, this.light, style.luminous(), faces, sideColors, uv != null ? uv : along);
 
                             if (uv != null)
                             {
@@ -603,7 +620,12 @@ public final class OutlineMobShells
 
                             if (style.walls())
                             {
-                                OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, tinted, this.light, style.luminous(), faces, sideColors);
+                                OutlineMobWalls.draw(program, matrix, this.toForm, shape.segments(), grow, wallColor, this.light, style.luminous(), faces, sideColors, along);
+                            }
+
+                            if (along != null)
+                            {
+                                RenderSystem.setShaderTexture(0, bound);
                             }
                         }
                     }

@@ -13,6 +13,7 @@ import net.minecraft.client.render.VertexFormats;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -209,6 +210,36 @@ final class OutlineMobWalls
      */
     static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
+        draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, null);
+    }
+
+    /**
+     * The coordinate along a gradient for the texture that holds it: the program of a shader pack reads the UV and the color of the vertices only, so a gradient is given to it
+     * as the coordinate of its row at the point (the plane of the part: the depth of a layer is too small to matter), in the middle of the 512x1 texture.
+     *
+     * @param row the row of the coordinate for the position in the rectangle of the part (see {@code OutlineGradientPaint#row})
+     */
+    static Uv along(Vector4f row)
+    {
+        return new Uv()
+        {
+            @Override
+            public float u(float x, float y)
+            {
+                return row.x * x + row.y * y + row.w;
+            }
+
+            @Override
+            public float v(float x, float y)
+            {
+                return 0.5F;
+            }
+        };
+    }
+
+    /** @param uv the coordinates of the texture of each corner, or {@code null} for walls that read none */
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    {
         if (segments.length == 0)
         {
             return;
@@ -276,7 +307,7 @@ final class OutlineMobWalls
 
                 builder.vertex(position.x, position.y, position.z)
                     .color(wr, wg, wb, wa)
-                    .texture(faces && sideColors == null ? 2F * side : 0F, 0F)
+                    .texture((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
                     .overlay(OverlayTexture.DEFAULT_UV)
                     .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
                     .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
