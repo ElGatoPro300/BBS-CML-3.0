@@ -37,6 +37,7 @@ import java.util.List;
  *                     modifier on the form sets; the alpha is not used
  * @param gradient     the colors and the transform of the Gradient mode; the default one in the other modes, so two styles that look the
  *                     same are equal
+ * @param walls        whether a flat part (a cuboid with no thickness along an axis) gets walls along the edges of its outline, as a cube would
  */
 public record OutlineGeometryStyle(
     int color,
@@ -59,7 +60,8 @@ public record OutlineGeometryStyle(
     float glow,
     float glowRadius,
     int glowTint,
-    OutlineGradient gradient
+    OutlineGradient gradient,
+    boolean walls
 )
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -83,8 +85,8 @@ public record OutlineGeometryStyle(
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, 0xFFFFFF, OutlineGradient.DEFAULT
-    );
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, 0xFFFFFF, OutlineGradient.DEFAULT, true
+        );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
     public static OutlineGeometryStyle of(
@@ -256,6 +258,33 @@ public record OutlineGeometryStyle(
         OutlineGradient gradient
     )
     {
+        return of(color, width, mode, faces, rainbowSpeed, rainbowScale, rainbowGradient, rainbowPhase, minBlock, omitInner, alphaMask, tick, deterministic, textureMode, textureMix, texture, luminous, glow, glowRadius, gradient, true);
+    }
+
+    public static OutlineGeometryStyle of(
+        int color,
+        float width,
+        OutlineGeometryColorMode mode,
+        OutlineFaceColors faces,
+        float rainbowSpeed,
+        float rainbowScale,
+        boolean rainbowGradient,
+        float rainbowPhase,
+        float minBlock,
+        boolean omitInner,
+        boolean alphaMask,
+        float tick,
+        boolean deterministic,
+        OutlineTextureMode textureMode,
+        float textureMix,
+        Link texture,
+        boolean luminous,
+        float glow,
+        float glowRadius,
+        OutlineGradient gradient,
+        boolean walls
+    )
+    {
         return new OutlineGeometryStyle(
             color,
             finite(width, DEFAULT_WIDTH, 0F, MAX_WIDTH),
@@ -277,7 +306,8 @@ public record OutlineGeometryStyle(
             finite(glow, DEFAULT_GLOW, MIN_GLOW, MAX_GLOW),
             finite(glowRadius, DEFAULT_GLOW_RADIUS, 0F, MAX_GLOW_RADIUS),
             0xFFFFFF,
-            (mode == OutlineGeometryColorMode.GRADIENT || mode == OutlineGeometryColorMode.RAINBOW && rainbowGradient) && gradient != null ? gradient : OutlineGradient.DEFAULT
+            (mode == OutlineGeometryColorMode.GRADIENT || mode == OutlineGeometryColorMode.RAINBOW && rainbowGradient) && gradient != null ? gradient : OutlineGradient.DEFAULT,
+            walls
         );
     }
 
@@ -293,7 +323,7 @@ public record OutlineGeometryStyle(
             OutlineFaceColors.fade(this.color, opacity), this.width, this.mode, this.faces.withOpacity(opacity),
             this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
             this.textureMode, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius, this.glowTint, this.gradient.withOpacity(opacity)
+            this.glow, this.glowRadius, this.glowTint, this.gradient.withOpacity(opacity), this.walls
         );
     }
 
@@ -320,7 +350,7 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             summed.color, summed.width, summed.mode, summed.faces, summed.rainbowSpeed, summed.rainbowScale, summed.rainbowGradient, summed.rainbowPhase, summed.minBlock,
             summed.omitInner, summed.alphaMask, summed.tick, summed.deterministic, summed.textureMode, summed.textureMix, summed.texture, summed.luminous,
-            summed.glow, summed.glowRadius, mixed, summed.gradient
+            summed.glow, summed.glowRadius, mixed, summed.gradient, this.walls
         );
     }
 
@@ -378,7 +408,7 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             this.baseColor() | 0x00FFFFFF, this.width, OutlineGeometryColorMode.SOLID, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
             this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, this.textureMode, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius, this.glowTint, OutlineGradient.DEFAULT
+            this.glow, this.glowRadius, this.glowTint, OutlineGradient.DEFAULT, this.walls
         );
     }
 
@@ -391,7 +421,7 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             this.color, this.width, this.mode, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
             this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.REPLACE, this.textureMix, this.texture, this.luminous,
-            this.glow, this.glowRadius, this.glowTint, this.gradient
+            this.glow, this.glowRadius, this.glowTint, this.gradient, this.walls
         );
     }
 
@@ -401,7 +431,7 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             0xFFFFFFFF, this.width, OutlineGeometryColorMode.SOLID, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
             this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.MULTIPLY, this.textureMix, this.texture, false,
-            0F, this.glowRadius, 0xFFFFFF, OutlineGradient.DEFAULT
+            0F, this.glowRadius, 0xFFFFFF, OutlineGradient.DEFAULT, this.walls
         );
     }
 
@@ -414,7 +444,7 @@ public record OutlineGeometryStyle(
         return new OutlineGeometryStyle(
             this.color, this.width, this.mode, this.faces, this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase,
             this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic, OutlineTextureMode.REPLACE, this.textureMix, this.texture, false,
-            0F, this.glowRadius, 0xFFFFFF, this.gradient
+            0F, this.glowRadius, 0xFFFFFF, this.gradient, this.walls
         );
     }
 

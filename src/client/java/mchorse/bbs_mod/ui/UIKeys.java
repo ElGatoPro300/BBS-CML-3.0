@@ -901,6 +901,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.omit_inner");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_ALPHA_MASK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.alpha_mask");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FLAT_WALLS = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.flat_walls");
     public static final IKey FORMS_EDITORS_MODEL_IK = L10n.lang("bbs.ui.forms.editors.model.ik");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES = L10n.lang("bbs.ui.forms.editors.model.ik.bones");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.bones_tooltip");

@@ -37,6 +37,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -50,6 +51,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -188,6 +190,11 @@ public final class OutlineMobShells
         /** The box of every corner of every cuboid in the space of the form, or {@code null} until it is needed. */
         private float[] formBox;
 
+        /** Where the gradient and the Rainbow are measured, and whether the draw is replayed from a queue (it leaves depth to the queue). */
+        private OutlineImmediateLayers.Space space;
+        private boolean replaying;
+        /** The flat cuboids whose outline the pass of the flat forms makes. */
+        private final Set<OutlineMobCuboid> viaField = Collections.newSetFromMap(new IdentityHashMap<>());
         /** The opacity of each bone, or {@code null} when every bone has the one of the form. */
         private Function<String, Float> boneOpacity;
         /** Whether the mob was queued in pieces (see {@link #noteQueued}) and how far the farthest piece is. */
@@ -243,6 +250,8 @@ public final class OutlineMobShells
         private void draw()
         {
             /* The gradient and the Rainbow are measured over the box of all the cuboids, in the space of the form */
+            this.replaying = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
+
             OutlineImmediateLayers.Space space = new OutlineImmediateLayers.Space()
             {
                 @Override
@@ -258,6 +267,8 @@ public final class OutlineMobShells
                 }
             };
 
+            this.space = space;
+
             /* TEMP-DIAG mob-outline */
             diag(this.cuboids, this.textures);
 
@@ -267,12 +278,14 @@ public final class OutlineMobShells
             /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
             this.bodyMask = this.renderMask();
+            this.findFieldCuboids();
 
             try
             {
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
 
                 this.glow();
+                this.drawFlat();
             }
             finally
             {
@@ -364,6 +377,137 @@ public final class OutlineMobShells
             return least;
         }
 
+        /**
+         * The cuboids with no thickness along an axis that have a texture the field of the silhouette can read, and only layers that follow the transparency: their outline is
+         * made by the pass of the flat forms (a distance field of the opaque texels, as for a billboard), not by a box, which cannot follow the shape inside its rectangle.
+         */
+        private void findFieldCuboids()
+        {
+            this.viaField.clear();
+
+            if (!OutlineFlatField.available())
+            {
+                return;
+            }
+
+            for (OutlineMobCuboid cuboid : this.cuboids)
+            {
+                if (cuboid.flat.isEmpty() || this.textures.getOrDefault(cuboid.layer, 0) <= 0)
+                {
+                    continue;
+                }
+
+                boolean[] reach = this.set.reach(cuboid.bone);
+                boolean any = false;
+                boolean all = true;
+
+                for (int i = 0; i < reach.length; i++)
+                {
+                    if (reach[i])
+                    {
+                        any = true;
+                        all &= this.layers.get(i).style().alphaMask();
+                    }
+                }
+
+                if (any && all)
+                {
+                    this.viaField.add(cuboid);
+                }
+            }
+        }
+
+        /** Draws the outline of the flat cuboids of {@link #findFieldCuboids}: every face as a rectangle, with the layers of its bone. */
+        private void drawFlat()
+        {
+            for (OutlineMobCuboid cuboid : this.viaField)
+            {
+                float alpha = this.opacityOf(cuboid);
+                OutlineFlatImage image = OutlineFlatImage.of(this.textures.getOrDefault(cuboid.layer, 0));
+
+                if (alpha <= 0F || image == null)
+                {
+                    continue;
+                }
+
+                boolean[] reach = this.set.reach(cuboid.bone);
+                List<OutlineGeometryLayer> mine = new ArrayList<>();
+
+                for (int i = 0; i < reach.length; i++)
+                {
+                    if (reach[i])
+                    {
+                        mine.add(this.layers.get(i));
+                    }
+                }
+
+                for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                {
+                    MatrixStack stack = new MatrixStack();
+                    Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+
+                    stack.peek().getPositionMatrix().set(matrix);
+                    stack.peek().getNormalMatrix().set(new Matrix3f(matrix).invert().transpose());
+
+                    OutlineFlatPass.drawLayers(mine, stack, face.quadXY(), face.uvXY(), image, true, this.light, alpha);
+                }
+
+                this.drawWalls(cuboid, image, mine, alpha);
+            }
+        }
+
+        /**
+         * The walls along the edges of the outline of a flat part, for the layers that ask for them (the option of the modifier): the sheet of the flat pass has none, so
+         * from the side the outline of a part would be a line.
+         */
+        private void drawWalls(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
+        {
+            List<OutlineGeometryLayer> walled = new ArrayList<>();
+
+            for (OutlineGeometryLayer layer : mine)
+            {
+                if (layer.style().walls())
+                {
+                    walled.add(layer);
+                }
+            }
+
+            if (walled.isEmpty())
+            {
+                return;
+            }
+
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+
+            OutlineImmediateLayers.run(walled, alpha, !this.replaying, this.space, (program, grow, color, layer) ->
+            {
+                OutlineGeometryStyle style = layer.style();
+
+                if (!pack)
+                {
+                    OutlineGeometryPaint.noTexture(program);
+                    OutlineGeometryPaint.lit(program, !style.luminous());
+                }
+
+                try
+                {
+                    for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                    {
+                        float[] segments = OutlineMobWalls.contour(image, face.quadXY(), face.uvXY(), grow);
+
+                        OutlineMobWalls.draw(program, new Matrix4f(cuboid.matrix).mul(face.plane()), segments, grow, color, this.light, style.luminous());
+                    }
+                }
+                finally
+                {
+                    if (!pack)
+                    {
+                        OutlineGeometryPaint.lit(program, false);
+                    }
+                }
+            });
+        }
+
         /** @return the cuboids a layer is made over: the ones of the bones that have it (all of them for a layer of the Form scope that every bone has) */
         private List<OutlineMobCuboid> cuboidsOf(OutlineGeometryLayer layer)
         {
@@ -377,16 +521,11 @@ public final class OutlineMobShells
                 }
             }
 
-            if (at < 0)
-            {
-                return this.cuboids;
-            }
-
             List<OutlineMobCuboid> mine = new ArrayList<>();
 
             for (OutlineMobCuboid cuboid : this.cuboids)
             {
-                if (this.set.reach(cuboid.bone)[at])
+                if (!this.viaField.contains(cuboid) && (at < 0 || this.set.reach(cuboid.bone)[at]))
                 {
                     mine.add(cuboid);
                 }

@@ -463,6 +463,78 @@ public class OutlineShellCheck
         check(widest > 0.5F, "flat shell: with extrapolation the UV go past the image over the rim");
     }
 
+    /** The boundary of the grown silhouette of a flat part: the walls of its outline follow it. */
+    private static void checkContour() throws Exception
+    {
+        Class<?> contour = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobContour");
+        Method boundary = contour.getDeclaredMethod("boundary", boolean[].class, int.class, int.class, float.class, float.class);
+
+        boundary.setAccessible(true);
+
+        /* One opaque texel: its own square with no width, and a square of two texels grown by half a texel */
+        float[] bare = (float[]) boundary.invoke(null, new boolean[] {true}, 1, 1, 0F, 0F);
+        float[] grown = (float[]) boundary.invoke(null, new boolean[] {true}, 1, 1, 0.5F, 0.5F);
+
+        check(bare.length == 4 * 4, "contour: a texel with no width has the four sides of its square");
+        check(grown.length == 8 * 4, "contour: a texel grown by half a texel is a square of two cells a side, eight segments");
+
+        float lowest = Float.MAX_VALUE;
+        float highest = -Float.MAX_VALUE;
+
+        for (float value : grown)
+        {
+            lowest = Math.min(lowest, value);
+            highest = Math.max(highest, value);
+        }
+
+        check(Math.abs(lowest + 0.5F) < 1.0E-4F && Math.abs(highest - 1.5F) < 1.0E-4F, "contour: the grown square reaches the width past the texel on every side");
+
+        /* Two texels with a gap of one: grown by a whole texel they join, so the gap is no longer in the boundary */
+        float[] apart = (float[]) boundary.invoke(null, new boolean[] {true, false, true}, 3, 1, 0F, 0F);
+        float[] joined = (float[]) boundary.invoke(null, new boolean[] {true, false, true}, 3, 1, 1F, 1F);
+
+        check(apart.length == 8 * 4, "contour: two texels with a gap are two squares");
+        check(onlyOuter(joined), "contour: texels grown by the gap join into one rectangle, with no edge inside it");
+
+        /* A hole inside the shape: it is an inner edge until the width closes it */
+        boolean[] ring = {true, true, true, true, false, true, true, true, true};
+        float[] open = (float[]) boundary.invoke(null, ring, 3, 3, 0F, 0F);
+        float[] closed = (float[]) boundary.invoke(null, ring, 3, 3, 0.6F, 0.6F);
+
+        check(!onlyOuter(open), "contour: the boundary of a ring has an edge around its hole");
+        check(onlyOuter(closed), "contour: a width past the size of the hole closes it");
+    }
+
+    /** Whether every segment lies on the outer rectangle of all of them. */
+    private static boolean onlyOuter(float[] segments)
+    {
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+
+        for (int i = 0; i < segments.length; i += 2)
+        {
+            minX = Math.min(minX, segments[i]);
+            maxX = Math.max(maxX, segments[i]);
+            minY = Math.min(minY, segments[i + 1]);
+            maxY = Math.max(maxY, segments[i + 1]);
+        }
+
+        for (int i = 0; i < segments.length; i += 4)
+        {
+            boolean vertical = Math.abs(segments[i] - segments[i + 2]) < 1.0E-5F;
+            float at = vertical ? segments[i] : segments[i + 1];
+
+            if (vertical ? Math.abs(at - minX) > 1.0E-5F && Math.abs(at - maxX) > 1.0E-5F : Math.abs(at - minY) > 1.0E-5F && Math.abs(at - maxY) > 1.0E-5F)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** The shifts the outline of a label draws its text at: squares around the glyph, with the corners, within the budget. */
     private static void checkTextPoints() throws Exception
     {
@@ -561,6 +633,7 @@ public class OutlineShellCheck
         checkFlat();
         checkTextPoints();
         checkFlatCells();
+        checkContour();
 
         /* The cut of a face over its opaque texels, for a face that is upright and for one quarter a quarter */
         Class<?> clip = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellClip");

@@ -47,6 +47,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public final UITrackpad minBlock;
     public final UIToggle omitInner;
     public final UIToggle alphaMask;
+    public final UIToggle flatWalls;
     public final UIToggle luminous;
     public final UITrackpad glow;
     public final UITrackpad glowRadius;
@@ -161,6 +162,14 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             }
         });
 
+        this.flatWalls = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FLAT_WALLS, true, (b) ->
+        {
+            if (this.outline != null && !this.suppressSync)
+            {
+                this.outline.flatWalls.set(b.getValue());
+            }
+        });
+
         /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
         this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
         this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
@@ -173,6 +182,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.minBlock.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("min_block"));
         this.omitInner.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("omit_inner"));
         this.alphaMask.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("alpha_mask"));
+        this.flatWalls.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("flat_walls"));
 
         for (UIColor picker : this.faces.values())
         {
@@ -343,7 +353,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             "outline_geometry.filters", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK, this.minBlock),
             this.omitInner,
-            this.alphaMask
+            this.alphaMask,
+            this.flatWalls
         ));
     }
 
@@ -381,6 +392,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.minBlock.setValue(this.outline.minBlock.get());
             this.omitInner.setValue(this.outline.omitInner.get());
             this.alphaMask.setValue(this.outline.alphaMask.get());
+            this.flatWalls.setValue(this.outline.flatWalls.get());
             this.luminous.setValue(this.outline.luminous.get());
             this.textureMode.setValue(this.outline.getTextureMode().ordinal());
         }

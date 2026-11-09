@@ -65,6 +65,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueFloat minBlock = new ValueFloat("min_block", OutlineGeometryStyle.DEFAULT_MIN_BLOCK, 0F, OutlineGeometryStyle.MAX_MIN_BLOCK);
     public final ValueBoolean omitInner = new ValueBoolean("omit_inner", false);
     public final ValueBoolean alphaMask = new ValueBoolean("alpha_mask", true);
+    /** Whether a flat part (no thickness along an axis) gets walls along the edges of its outline. */
+    public final ValueBoolean flatWalls = new ValueBoolean("flat_walls", true);
     /** The id of an {@link OutlineTextureMode}. Stored, not keyed. */
     public final ValueString textureMode = new ValueString("texture_mode", OutlineTextureMode.REPLACE.id);
     /** The share of the texture in the Mix mode. Animatable. */
@@ -118,6 +120,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.minBlock);
         this.add(this.omitInner);
         this.add(this.alphaMask);
+        this.add(this.flatWalls);
         this.add(this.textureMode);
         this.add(this.textureMix);
         this.add(this.texture);
@@ -431,7 +434,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow", tick, this.glow.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "glow_radius", tick, this.glowRadius.get()),
             this.getColorMode() == OutlineGeometryColorMode.GRADIENT ? this.resolveGradient(keyContext, maps, tick)
-                : this.getColorMode() == OutlineGeometryColorMode.RAINBOW ? this.resolveRainbowTransform(keyContext, maps, tick) : OutlineGradient.DEFAULT
+                : this.getColorMode() == OutlineGeometryColorMode.RAINBOW ? this.resolveRainbowTransform(keyContext, maps, tick) : OutlineGradient.DEFAULT,
+            this.flatWalls.get()
         );
     }
 

@@ -6,7 +6,6 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -135,7 +134,7 @@ public final class OutlineFlatField
      * @param hollow         whether the pixels of the image itself have no coverage, so only the ring past its silhouette is left (a translucent form)
      * @return the grown silhouette, or {@code null} when it cannot be made (no programs, an empty image, no width)
      */
-    public static Result grow(Texture source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored, boolean hollow)
+    public static Result grow(OutlineFlatImage source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored, boolean hollow)
     {
         if (!available() || source == null || source.width <= 0 || source.height <= 0 || grow <= 0F || texelsPerBlock <= 0F)
         {
@@ -174,7 +173,7 @@ public final class OutlineFlatField
         return made[0];
     }
 
-    private static Result make(Texture source, boolean still, boolean colored, boolean hollow, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
+    private static Result make(OutlineFlatImage source, boolean still, boolean colored, boolean hollow, int columns, int rows, int margin, float[] crop, int outWidth, int outHeight, float radius)
     {
         /* The state is taken before any buffer is made: making one binds textures and a framebuffer, and putting those back at the end would leave the
          * rest of the frame drawing into the wrong buffer */
@@ -220,7 +219,7 @@ public final class OutlineFlatField
         }
     }
 
-    private static Field kept(Key key, int outWidth, int outHeight, Texture source, int columns, int rows, int margin, float[] crop)
+    private static Field kept(Key key, int outWidth, int outHeight, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
         Field field = KEPT_FIELDS.get(key);
 
@@ -242,7 +241,7 @@ public final class OutlineFlatField
         return field;
     }
 
-    private static Field fresh(int outWidth, int outHeight, Texture source, int columns, int rows, int margin, float[] crop)
+    private static Field fresh(int outWidth, int outHeight, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
         if (scratch == null || scratch.width != outWidth || scratch.height != outHeight)
         {
@@ -260,7 +259,7 @@ public final class OutlineFlatField
     }
 
     /** The seed pass and the passes of jump flooding, from the largest jump to 1 (and once more at 1, which mends the few pixels the jumps miss). */
-    private static void flood(Field field, Texture source, int columns, int rows, int margin, float[] crop)
+    private static void flood(Field field, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
         ShaderProgram seed = BBSShaders.getOutlineSeed();
         ShaderProgram flood = BBSShaders.getOutlineFlood();

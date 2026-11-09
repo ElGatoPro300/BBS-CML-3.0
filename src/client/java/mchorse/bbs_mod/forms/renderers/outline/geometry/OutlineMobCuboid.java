@@ -8,6 +8,9 @@ import net.minecraft.client.render.RenderLayer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A cuboid with the matrix of the part that drew it, its box in the units of the model (sixteenths of a block) and the UV of the four corners of each of the six faces of the
  * shell, as the shell shows them (those of the opposite face), or {@code null} when the cuboid has no quads to read.
@@ -19,16 +22,19 @@ final class OutlineMobCuboid
     final float[][][] uv;
     /** Whether every corner of every face has a UV: a cuboid that has not is drawn with no texture (a made-up UV would clip the outline at random). */
     final boolean uvComplete;
+    /** The rectangles of a cuboid with no thickness along an axis (a tail, a sheet), one for each of its two faces; empty for any other cuboid. */
+    final List<FlatFace> flat;
     final RenderLayer layer;
     /** The bone of the mob the cuboid belongs to, or {@code null} for a part that is no bone. */
     final String bone;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, RenderLayer layer, String bone)
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone)
     {
         this.matrix = matrix;
         this.box = box;
         this.uv = uv;
         this.uvComplete = uvComplete;
+        this.flat = flat;
         this.layer = layer;
         this.bone = bone;
     }
@@ -45,7 +51,7 @@ final class OutlineMobCuboid
 
         if (quads == null || quads.length == 0)
         {
-            return new OutlineMobCuboid(matrix, box, null, false, layer, bone);
+            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone);
         }
 
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
@@ -151,7 +157,112 @@ final class OutlineMobCuboid
             }
         }
 
-        return new OutlineMobCuboid(matrix, box, uv, complete, layer, bone);
+        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone);
+    }
+
+    /**
+     * A face of a flat cuboid as a rectangle: its corners (top left, top right, bottom left, bottom right) and their UV as the flat forms take them, with the matrix
+     * that takes the rectangle (in blocks, on the plane of the cuboid) to the space of the cuboid. The rectangle is laid out so that its first edge is the one the u of the texture runs along.
+     */
+    record FlatFace(float[] quadXY, float[] uvXY, Matrix4f plane)
+    {}
+
+    /** @return the faces of the cuboid as rectangles when it is flat along exactly one axis, or none */
+    private static List<FlatFace> flatFaces(ModelPart.Quad[] quads, float[] box)
+    {
+        int flat = -1;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (box[3 + axis] - box[axis] < EPSILON)
+            {
+                if (flat >= 0)
+                {
+                    return List.of();
+                }
+
+                flat = axis;
+            }
+        }
+
+        if (flat < 0)
+        {
+            return List.of();
+        }
+
+        int b = flat == 0 ? 1 : 0;
+        int c = flat == 2 ? 1 : 2;
+        List<FlatFace> faces = new ArrayList<>();
+
+        for (ModelPart.Quad quad : quads)
+        {
+            float dx = Math.abs(quad.direction.x);
+            float dy = Math.abs(quad.direction.y);
+            float dz = Math.abs(quad.direction.z);
+            int axis = dx >= dy && dx >= dz ? 0 : dy >= dz ? 1 : 2;
+
+            if (axis != flat)
+            {
+                continue;
+            }
+
+            /* The axis the u of the texture runs along is the first one of the rectangle */
+            ModelPart.Vertex low = vertexAt(quad, b, box[b], c, box[c]);
+            ModelPart.Vertex high = vertexAt(quad, b, box[3 + b], c, box[c]);
+
+            if (low == null || high == null)
+            {
+                continue;
+            }
+
+            int x = Math.abs(high.u - low.u) > 1.0E-6F ? b : c;
+            int y = x == b ? c : b;
+            ModelPart.Vertex[] corners = {
+                vertexAt(quad, x, box[x], y, box[3 + y]), vertexAt(quad, x, box[3 + x], y, box[3 + y]),
+                vertexAt(quad, x, box[x], y, box[y]), vertexAt(quad, x, box[3 + x], y, box[y])
+            };
+
+            if (corners[0] == null || corners[1] == null || corners[2] == null || corners[3] == null)
+            {
+                continue;
+            }
+
+            float[] quadXY = {box[x] / 16F, box[3 + y] / 16F, box[3 + x] / 16F, box[3 + y] / 16F, box[x] / 16F, box[y] / 16F, box[3 + x] / 16F, box[y] / 16F};
+            float[] uvXY = new float[8];
+
+            for (int i = 0; i < 4; i++)
+            {
+                uvXY[i * 2] = corners[i].u;
+                uvXY[i * 2 + 1] = corners[i].v;
+            }
+
+            /* Column by column: the x of the rectangle along its axis, the y along the other, the z along the thickness, on the plane of the cuboid */
+            float[] columns = new float[16];
+
+            columns[x] = 1F;
+            columns[4 + y] = 1F;
+            columns[8 + flat] = 1F;
+            columns[12 + flat] = box[flat] / 16F;
+            columns[15] = 1F;
+
+            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns)));
+        }
+
+        return faces;
+    }
+
+    /** @return the vertex of a quad at these two coordinates (on the two axes), or {@code null} */
+    private static ModelPart.Vertex vertexAt(ModelPart.Quad quad, int axisA, float a, int axisB, float b)
+    {
+        for (ModelPart.Vertex vertex : quad.vertices)
+        {
+            if (Math.abs(component(vertex.pos, axisA) - a) < EPSILON && Math.abs(component(vertex.pos, axisB) - b) < EPSILON)
+            {
+                return vertex;
+            }
+        }
+
+        return null;
     }
 
     private static float component(Vector3f vector, int axis)
