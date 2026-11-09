@@ -489,7 +489,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ColorBounds bounds = TextColorPass.bounds(SCALE, x - grow, y - grow, w + grow * 2, h + grow * 2);
         ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), bounds);
 
-        OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, copies) ->
+        OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, restricted, copies) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
@@ -500,7 +500,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             /* The brightness of a glow is baked into the draw of the layers (their emission, or a brighter color; a darkening glow dims their color): their
              * copies overlap, and a redraw of them would add their light more than once. Only the halo is left to this pass */
-            if (!FlatQuadGlow.isCapturing())
+            if (!restricted && !FlatQuadGlow.isCapturing())
             {
                 return;
             }

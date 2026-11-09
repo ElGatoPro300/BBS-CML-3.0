@@ -1157,3 +1157,13 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Consequence to watch:** a flat part that hangs in front of the body and has no body outside it is now not outlined at all where it crosses the body (that is the rule asked for); and a mob that is translucent has no mask (`bodyMask` is 0), so its flat parts are outlined as before.
 
 **Unverified in game:** the tail of the camel with and without a pack: outline only below and beside the body; the same for glow (positive, negative), glint, gradient/rainbow; the walls near the junction with the body; no flicker at the border of the mask.
+
+## 81. LB1 notes: a color glow with a mask over the outline of a label (compiled, the offline checks pass; not tested in game)
+
+**Cause.** `OutlineTextGlow#glow` made only the glow of the layers: their own and the glow of a color modifier that reaches the whole form with no mask (added to every layer, `withFormGlow`), baked into the color of the copies (or the emission of a pack) with only the halo as a redraw. A glow that a mask or a limb restricts is neither: its brightness is not the same everywhere, so it cannot be baked. It was never drawn over the outline, with or without a pack (the text itself had it, `TextColorPass`). A negative glow with a mask had the same hole.
+
+**Fix.** After the passes of the layers, every `GLOW` step of the plan that a mask or a limb restricts (and every negative one) is one pass of the glow of the mod (`renderAddedPasses` with the text shaders and the box of the text grown by the widest layer): the halo and the redraw of the copies of **all** the layers in their own color, with the program of the effect, which holds the masks (`Redraw` got the `restricted` flag, so `LabelFormRenderer` does not skip that redraw as it does for the baked glows and `redrawGlow` takes the masked route it already had for the text: the emission of the pack program when it takes a mask, else the program of the effect). The copies are drawn by the new `copies` helper, shared with the passes of the layers. Luminous paints are not done here.
+
+**Not in this change:** the walls option for labels (the next candidate named by the user), luminous paints over the outline of a label, the tint/paint/grade over the outline of a label.
+
+**Unverified in game:** a Glow color modifier with a box and an ellipsoid mask (positive and negative) over a label with an outline, with and without a pack, halo and redraw; that the glow of the layers and a whole-form glow are unchanged; that the brightness is not added twice where copies overlap.

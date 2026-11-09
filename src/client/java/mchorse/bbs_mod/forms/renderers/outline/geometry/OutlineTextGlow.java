@@ -17,16 +17,22 @@ import net.minecraft.client.util.math.MatrixStack;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** The glow of the outline of a label (see {@link OutlineTextPass}): kept apart from the pass because it needs the game's types, which the pass leaves out so it can be checked as plain Java. */
 public final class OutlineTextGlow
 {
-    /** Draws a redraw of the copies of a glow: the program of the effect, the color that carries the brightness, and what draws the copies and flushes them. */
+    /**
+     * Draws a redraw of the copies of a glow: the program of the effect, the color that carries the brightness, and what draws the copies and flushes them.
+     *
+     * @param restricted whether the glow is one of a color modifier that a mask or a limb restricts: its brightness cannot be baked into the color of the layers (it is not the same
+     *                   everywhere), so it is a redraw with the program of the effect, which holds the masks
+     */
     @FunctionalInterface
     public interface Redraw
     {
-        void run(Supplier<ShaderProgram> program, Color tint, Copies copies);
+        void run(Supplier<ShaderProgram> program, Color tint, boolean restricted, Copies copies);
     }
 
     /** Draws the copies of the layers and flushes them, with the factor each channel of their color is multiplied by (the brightness is in the color of the program, or in the emission of a pack). */
@@ -75,29 +81,46 @@ public final class OutlineTextGlow
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
-                redraw.run(program, shade, (scaleR, scaleG, scaleB) ->
-                {
-                    for (int i = 0; i < layers.size(); i++)
-                    {
-                        OutlineGeometryStyle style = layers.get(i).style();
-                        float[] color = OutlineGeometryPaint.flat(style, opacity);
+                redraw.run(program, shade, false, (scaleR, scaleG, scaleB) ->
+                    copies(layers, (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush)));
+        }
 
-                        if (color == null || style.glow() != intensity || style.glowRadius() != radius || style.glowTint() != tint)
-                        {
-                            continue;
-                        }
+        /* The glows of a color modifier that a mask or a limb restricts: each is a redraw of the layers with the program of the effect (which holds its masks), over every layer */
+        for (ColorPassPlan.Step step : formPlan == null ? List.<ColorPassPlan.Step>of() : formPlan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            if ((step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty()) || !step.reaches(null) || step.d() == 0F)
+            {
+                continue;
+            }
 
-                        int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * scaleR * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * scaleG * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * scaleB * (tint & 255) + 0.5F);
-                        float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR;
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
+                redraw.run(program, shade, true, (scaleR, scaleG, scaleB) ->
+                    copies(layers, (style) -> true, 0xFFFFFF, opacity, budget, scaleR, scaleG, scaleB, copy, flush)));
+        }
+    }
 
-                        for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
-                        {
-                            copy.draw(point[0], point[1], depth, argb, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                        }
+    /** Draws the copies of the layers the filter picks, in the color of each times the tint and the factor, and flushes each layer apart (at the depth of the glow of that layer). */
+    private static void copies(List<OutlineGeometryLayer> layers, Predicate<OutlineGeometryStyle> pick, int tint, float opacity, int budget, float scaleR, float scaleG, float scaleB, OutlineTextPass.Copy copy, OutlineTextPass.Flush flush)
+    {
+        for (int i = 0; i < layers.size(); i++)
+        {
+            OutlineGeometryStyle style = layers.get(i).style();
+            float[] color = OutlineGeometryPaint.flat(style, opacity);
 
-                        flush.run(0F, depth);
-                    }
-                }));
+            if (color == null || layers.get(i).inflate() <= 0F || !pick.test(style))
+            {
+                continue;
+            }
+
+            int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * scaleR * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * scaleG * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * scaleB * (tint & 255) + 0.5F);
+            float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR;
+
+            for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
+            {
+                copy.draw(point[0], point[1], depth, argb, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            }
+
+            flush.run(0F, depth);
         }
     }
 }
