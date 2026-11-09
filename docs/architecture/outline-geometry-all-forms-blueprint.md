@@ -623,3 +623,13 @@ The framebuffer got what the billboard got in GP1 to GP3, in its own `renderQuad
 **Fix, with a pack:** the darkening is made on the color instead of by a redraw. The color of the text is dimmed by `1 - sum of the intensities` of the darkening glows of the color modifiers that reach the whole form (`LabelFormRenderer.darkened`), and the color of an outline layer by `1 + its own (negative) glow` (`OutlineTextPass.draw`); the redraws of a darkening glow are skipped. Without a pack nothing changed (the redraw with the native program). The `TEMP-DIAG label-darkening` line can go when this is confirmed.
 
 **Unverified in game:** a label and its outline with negative glow under Complementary: darker as the value goes to -1, black at -1; a color modifier glow with a mask is not dimmed (only whole-form ones are).
+
+## 35. FX7 notes: the color effects and their masks on the text with a pack (done, November 2026; compiled; not tested in game)
+
+**Cause.** With a pack the plan of the text was cut to the glows (`glowEffectsOf`), because the text program of the pack was patched only for the emission (FX3): the effects that run in the shader (tint, paint, grade, with their masks) had no program to run in. Without a pack the `text_model` program of the mod runs them, which is why they worked there.
+
+**Fix.** The text program of the pack is the entity program with another vertex format, so `IrisColorMaskAdapter` gives the program `text` the **same patch as the entity ones** (the masks of the color effects and the emission; when its albedo is not recognized, the emission alone, as in FX3). `MaskedModelColorPass` draws a text effect with that program under a pack (`IrisTextProgram`), `TextColorPass` keeps the whole plan (without the luminous paints, which are redraws) when the program took the patch, and the label tells a redraw (a glow) from the base draw by `isRedrawing`/capture and not by the program, because the base program is now the one of the pack. Log lines: `Color effects applied to the text program` or `Color effects unavailable for the text program (...): the emission alone`.
+
+**Not changed.** A glow with a mask on the text with a pack is still the emission of the whole text (the redraw is the emission of the pack program; masks only restrict the redraws of the mod); the luminous paints on the text with a pack.
+
+**Unverified in game:** the log line at the start; a label with a color mask and paint/tint/grade under Complementary, with the several kinds of mask; the text without a mask and the outline unchanged; a label with glow and a mask-effect together.

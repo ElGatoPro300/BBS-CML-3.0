@@ -176,7 +176,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
-            boolean redraw = effect != null && effect != BBSShaders.getTextModel();
+            boolean redraw = effect != null && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
 
             if (!redraw)
             {

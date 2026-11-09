@@ -3,7 +3,9 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 /**
@@ -18,6 +20,19 @@ public final class TextColorPass
 
     private TextColorPass()
     {}
+
+    /** @return whether the text program of the pack was patched to take the color effects and their masks (so the effects of the text run in it, as the ones of an entity) */
+    private static boolean packTakesEffects()
+    {
+        if (!VanillaFormColorPass.usesPack())
+        {
+            return false;
+        }
+
+        ShaderProgram program = IrisTextProgram.get();
+
+        return program != null && ColorMaskUniformScope.supports(program.getGlRef());
+    }
 
     /**
      * @param scale the size of a text pixel in blocks
@@ -37,7 +52,7 @@ public final class TextColorPass
      */
     public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
-        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
+        ColorPassPlan plan = packTakesEffects() ? formPlan.forLimb(null).visibleIn(bounds).withoutLuminous() : VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
 
         if (plan.isEmpty())
         {

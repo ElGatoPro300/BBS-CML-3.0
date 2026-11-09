@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -71,8 +72,8 @@ public final class MaskedModelColorPass
             return;
         }
 
-        boolean pack = shaders == ColorShaders.ENTITY && VanillaFormColorPass.usesPack();
-        ShaderProgram shader = pack ? program.get() : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
+        boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY || !redraw && IrisTextProgram.get() != null);
+        ShaderProgram shader = pack ? (shaders == ColorShaders.TEXT ? IrisTextProgram.get() : program.get()) : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
 
         if (shader == BBSShaders.getModel())
         {

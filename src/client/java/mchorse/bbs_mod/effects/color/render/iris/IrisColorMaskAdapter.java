@@ -19,6 +19,26 @@ public final class IrisColorMaskAdapter
             {
                 Map<PatchShaderType, String> result = new EnumMap<>(sources);
 
+                /* The program of the text is the entity one with another vertex format: the same patch (the masks of the color effects and the emission), and
+                 * when its albedo is not recognized, the emission alone */
+                try
+                {
+                    if (sources.get(PatchShaderType.VERTEX) != null && sources.get(PatchShaderType.GEOMETRY) == null)
+                    {
+                        ColorMaskShaderTransformer.Sources patched = ColorMaskShaderTransformer.transform(sources.get(PatchShaderType.VERTEX), sources.get(PatchShaderType.FRAGMENT));
+
+                        result.put(PatchShaderType.VERTEX, patched.vertex());
+                        result.put(PatchShaderType.FRAGMENT, patched.fragment());
+                        LoggerFactory.getLogger("BBS/ColorMask").info("Color effects applied to the text program");
+
+                        return result;
+                    }
+                }
+                catch (IOException | RuntimeException unrecognized)
+                {
+                    LoggerFactory.getLogger("BBS/ColorMask").info("Color effects unavailable for the text program ({}): the emission alone", unrecognized.getMessage());
+                }
+
                 result.put(PatchShaderType.FRAGMENT, ColorMaskShaderTransformer.emissionOnly(sources.get(PatchShaderType.FRAGMENT)));
 
                 return result;
