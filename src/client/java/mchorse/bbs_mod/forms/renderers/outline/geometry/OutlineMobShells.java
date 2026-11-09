@@ -1,10 +1,15 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.model.ModelPart;
@@ -13,6 +18,7 @@ import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -26,6 +32,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,9 +43,14 @@ import java.util.Map;
  * armor and anything else vanilla draws with a model part is collected too, so it is outlined with the mob. The shell is made
  * again every frame (a mob has a few cuboids), there is nothing to cache.
  *
- * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), the gradient and the Rainbow are measured over the box of
- * the collected cuboids in the space of the form, the filters and the sides of the Faces mode are not applied or are those of the local
- * space of each cuboid, and a mob that is drawn later (translucent, no shading) is not outlined. Render thread only.</p>
+ * <p>The box of a cuboid is read from the vertices of its quads (they include the dilation of the armor and the layers, which the fields {@code minX..maxZ} of the cuboid do not), and so is
+ * the UV of each face: the shell shows, on the side that is seen, the UV of the opposite face of the cuboid corner by corner, with the texture the layer that drew the cuboid was
+ * bound to. The texture gives the transparency (the outline follows the opaque texels) and the modes of the paint. The gradient and the Rainbow are measured over the box of the
+ * collected cuboids in the space of the form.</p>
+ *
+ * <p>Limits: only the layers of the Form scope are drawn (the Limb scope is not looked at), the filters and the sides of the Faces mode are not applied or are those of the local
+ * space of each cuboid, under a shader pack the program reads one texture so the Replace mode does not follow the transparency and Add, Screen and Mix are the Multiply one,
+ * and a mob that is drawn later (translucent, no shading) is not outlined. Render thread only.</p>
  */
 public final class OutlineMobShells
 {
@@ -71,12 +83,25 @@ public final class OutlineMobShells
         return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm) : active;
     }
 
-    /** Called when a part of a mob draws one of its cuboids: keeps it, once, for the form that is being drawn. */
-    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry)
+    /**
+     * Called when a part of a mob draws one of its cuboids: keeps it, once, for the form that is being drawn.
+     *
+     * @param layer the layer the cuboid is drawn into, which tells the texture it is drawn with
+     */
+    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.getPositionMatrix());
+            active.add(cuboid, entry.getPositionMatrix(), layer);
+        }
+    }
+
+    /** Called when a layer of the game starts to draw: keeps the texture it is bound to, for the cuboids that were put in it. */
+    public static void noteTexture(RenderLayer layer, int texture)
+    {
+        if (active != null)
+        {
+            active.textures.put(layer, texture);
         }
     }
 
@@ -88,6 +113,8 @@ public final class OutlineMobShells
         private final List<Collected> cuboids = new ArrayList<>();
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
         private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
+        /** The texture each layer of the game was bound to when it drew. */
+        private final Map<RenderLayer, Integer> textures = new IdentityHashMap<>();
 
         /** The way from the space of the draw back to the space of the form. */
         private final Matrix4f toForm;
@@ -102,11 +129,11 @@ public final class OutlineMobShells
             this.toForm = toForm;
         }
 
-        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix)
+        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(new Collected(new Matrix4f(matrix), cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ));
+                this.cuboids.add(Collected.of(cuboid, new Matrix4f(matrix), layer));
             }
         }
 
@@ -156,7 +183,7 @@ public final class OutlineMobShells
                 {
                     for (int i = 0; i < 8; i++)
                     {
-                        corner.set((i & 1) == 0 ? cuboid.minX / 16F : cuboid.maxX / 16F, (i & 2) == 0 ? cuboid.minY / 16F : cuboid.maxY / 16F, (i & 4) == 0 ? cuboid.minZ / 16F : cuboid.maxZ / 16F);
+                        corner.set((i & 1) == 0 ? cuboid.box[0] / 16F : cuboid.box[3] / 16F, (i & 2) == 0 ? cuboid.box[1] / 16F : cuboid.box[4] / 16F, (i & 4) == 0 ? cuboid.box[2] / 16F : cuboid.box[5] / 16F);
                         cuboid.matrix.transformPosition(corner);
                         this.toForm.transformPosition(corner);
 
@@ -173,25 +200,90 @@ public final class OutlineMobShells
             return new ColorBounds(this.formBox[0] - grow, this.formBox[1] - grow, this.formBox[2] - grow, this.formBox[3] + grow, this.formBox[4] + grow, this.formBox[5] + grow);
         }
 
+        /** @return the image the outline of a style reads for a group of cuboids: the one it names, or the texture the layer of the group was drawn with; 0 when there is none */
+        private static int imageOf(OutlineGeometryStyle style, int groupTexture)
+        {
+            if (style.texture() != null)
+            {
+                Texture named = BBSModClient.getTextures().getTexture(style.texture());
+
+                return named == null ? 0 : named.id;
+            }
+
+            return groupTexture;
+        }
+
         private void drawLayer(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer)
         {
-            /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
-            OutlineGradient spread = pack ? layer.style().asGradient(OutlineGeometryPaint.clock(layer.style())) : null;
-            boolean gradient = spread != null && spread.isVisible();
-            int cut = gradient ? GRADIENT_DIVISIONS : 1;
-            int perCuboid = OutlineShellBuilder.NORMALS.length * cut * cut * OutlineShellBuilder.TRIANGLES.length;
-            float[] drawn = new float[this.cuboids.size() * perCuboid * 3];
-            float[] inForm = gradient ? new float[drawn.length] : null;
-            int[] faceOf = new int[this.cuboids.size() * perCuboid];
-            int at = 0;
-            Vector3f position = new Vector3f();
+            /* The cuboids are drawn by groups, one for each texture their layers were bound to */
+            Map<Integer, List<Collected>> groups = new LinkedHashMap<>();
 
             for (Collected cuboid : this.cuboids)
             {
+                groups.computeIfAbsent(this.textures.getOrDefault(cuboid.layer, 0), (key) -> new ArrayList<>()).add(cuboid);
+            }
+
+            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            int white = RenderSystem.getShaderTexture(0);
+
+            try
+            {
+                for (Map.Entry<Integer, List<Collected>> group : groups.entrySet())
+                {
+                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(layer.style(), group.getKey()), white);
+                }
+            }
+            finally
+            {
+                RenderSystem.setShaderTexture(0, white);
+
+                if (!pack)
+                {
+                    OutlineGeometryPaint.noTexture(program);
+                }
+            }
+        }
+
+        private void drawGroup(ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<Collected> cuboids, int image, int white)
+        {
+            OutlineGeometryStyle style = layer.style();
+            boolean textured = image > 0 && style.textureMode() != OutlineTextureMode.REPLACE;
+
+            /* The texture: the own program combines it by the mode and follows its transparency; the program of a pack multiplies it by the color of the vertices */
+            if (!pack)
+            {
+                OutlineGeometryPaint.texture(program, style, image > 0, false);
+                RenderSystem.setShaderTexture(0, image > 0 ? image : white);
+            }
+            else if (textured)
+            {
+                RenderSystem.setShaderTexture(0, image);
+
+                color = OutlineGeometryPaint.flat(style, this.opacity, true);
+
+                if (color == null)
+                {
+                    return;
+                }
+            }
+
+            /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
+            OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
+            boolean gradient = spread != null && spread.isVisible();
+            int cut = gradient ? GRADIENT_DIVISIONS : 1;
+            int perCuboid = OutlineShellBuilder.NORMALS.length * cut * cut * OutlineShellBuilder.TRIANGLES.length;
+            float[] drawn = new float[cuboids.size() * perCuboid * 3];
+            float[] uvs = new float[cuboids.size() * perCuboid * 2];
+            float[] inForm = gradient ? new float[drawn.length] : null;
+            int[] faceOf = new int[cuboids.size() * perCuboid];
+            int at = 0;
+            Vector3f position = new Vector3f();
+
+            for (Collected cuboid : cuboids)
+            {
                 float[][] bounds = {
-                    {cuboid.minX / 16F - grow, cuboid.minY / 16F - grow, cuboid.minZ / 16F - grow},
-                    {cuboid.maxX / 16F + grow, cuboid.maxY / 16F + grow, cuboid.maxZ / 16F + grow}
+                    {cuboid.box[0] / 16F - grow, cuboid.box[1] / 16F - grow, cuboid.box[2] / 16F - grow},
+                    {cuboid.box[3] / 16F + grow, cuboid.box[4] / 16F + grow, cuboid.box[5] / 16F + grow}
                 };
 
                 /* A mirrored matrix turns the winding the other way: the shell turns with it */
@@ -199,13 +291,21 @@ public final class OutlineMobShells
 
                 for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
                 {
-                    float[][] corners = new float[4][];
+                    float[][] corners = new float[4][5];
 
                     for (int k = 0; k < 4; k++)
                     {
                         int[] pick = OutlineShellBuilder.CORNERS[face][k];
 
-                        corners[k] = new float[] {bounds[pick[0]][0], bounds[pick[1]][1], bounds[pick[2]][2]};
+                        corners[k][0] = bounds[pick[0]][0];
+                        corners[k][1] = bounds[pick[1]][1];
+                        corners[k][2] = bounds[pick[2]][2];
+
+                        if (cuboid.uv != null)
+                        {
+                            corners[k][3] = cuboid.uv[face][k][0];
+                            corners[k][4] = cuboid.uv[face][k][1];
+                        }
                     }
 
                     for (int i = 0; i < cut; i++)
@@ -220,8 +320,11 @@ public final class OutlineMobShells
 
                                 for (int axis = 0; axis < 3; axis++)
                                 {
-                                    position.setComponent(axis, corners[0][axis] * (1F - s) * (1F - v) + corners[1][axis] * s * (1F - v) + corners[2][axis] * s * v + corners[3][axis] * (1F - s) * v);
+                                    position.setComponent(axis, bilerp(corners, axis, s, v));
                                 }
+
+                                uvs[at * 2] = bilerp(corners, 3, s, v);
+                                uvs[at * 2 + 1] = bilerp(corners, 4, s, v);
 
                                 cuboid.matrix.transformPosition(position);
                                 faceOf[at] = face;
@@ -250,18 +353,20 @@ public final class OutlineMobShells
             {
                 /* The positions are in the space of the form already, so the row of the gradient is taken with no matrix between */
                 Vector4f row = OutlineGradientPaint.row(spread, this.bounds(grow), new Matrix4f());
+                boolean imageOnly = textured && style.textureMode() == OutlineTextureMode.TEXTURE;
 
-                colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, this.opacity, 1F, 1F, 1F, false, true), inForm);
+                colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, this.opacity, 1F, 1F, 1F, imageOnly, true), inForm);
             }
 
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
             for (int i = 0; i < at; i++)
             {
+                /* Twice the side is added to the u: the own program reads the side from there */
                 builder.vertex(drawn[i * 3], drawn[i * 3 + 1], drawn[i * 3 + 2])
                     .color(colors == null ? channel(color[0]) : colors[i * 4] & 255, colors == null ? channel(color[1]) : colors[i * 4 + 1] & 255,
                         colors == null ? channel(color[2]) : colors[i * 4 + 2] & 255, colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255)
-                    .texture(2F * faceOf[i], 0F)
+                    .texture(uvs[i * 2] + 2F * faceOf[i], uvs[i * 2 + 1])
                     .overlay(OverlayTexture.DEFAULT_UV)
                     .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
                     .normal(0F, 1F, 0F);
@@ -276,13 +381,131 @@ public final class OutlineMobShells
             }
         }
 
+        /** The value of a channel of the four corners of a face (around it) at {@code s}, {@code t} between them. */
+        private static float bilerp(float[][] corners, int channel, float s, float t)
+        {
+            float bottom = corners[0][channel] + (corners[1][channel] - corners[0][channel]) * s;
+            float top = corners[3][channel] + (corners[2][channel] - corners[3][channel]) * s;
+
+            return bottom + (top - bottom) * t;
+        }
+
         private static int channel(float value)
         {
             return Math.max(0, Math.min(255, (int) (value * 255F + 0.5F)));
         }
     }
 
-    /** A cuboid with the matrix of the part that drew it, and its bounds in the units of the model (sixteenths of a block). */
-    private record Collected(Matrix4f matrix, float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
-    {}
+    /**
+     * A cuboid with the matrix of the part that drew it, its box in the units of the model (sixteenths of a block) and the UV of the four corners of each of the six faces of the
+     * shell, as the shell shows them (those of the opposite face), or {@code null} when the cuboid has no quads to read.
+     */
+    private record Collected(Matrix4f matrix, float[] box, float[][][] uv, RenderLayer layer)
+    {
+        /** The faces of the shell as {@code OutlineShellBuilder} orders them: the axis their normal is along and whether they stand at the maximum. */
+        private static final int[][] FACES = {{2, 0}, {0, 1}, {2, 1}, {0, 0}, {1, 1}, {1, 0}};
+        /** The face on the other side. */
+        private static final int[] OPPOSITE = {2, 3, 0, 1, 5, 4};
+        private static final float EPSILON = 1.0E-3F;
+
+        static Collected of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer)
+        {
+            ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
+            float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
+
+            if (quads == null || quads.length == 0)
+            {
+                return new Collected(matrix, box, null, layer);
+            }
+
+            /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
+            box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+            for (ModelPart.Quad quad : quads)
+            {
+                for (ModelPart.Vertex vertex : quad.vertices)
+                {
+                    box[0] = Math.min(box[0], vertex.pos.x);
+                    box[1] = Math.min(box[1], vertex.pos.y);
+                    box[2] = Math.min(box[2], vertex.pos.z);
+                    box[3] = Math.max(box[3], vertex.pos.x);
+                    box[4] = Math.max(box[4], vertex.pos.y);
+                    box[5] = Math.max(box[5], vertex.pos.z);
+                }
+            }
+
+            /* The quad of each face, found by where its vertices stand and not by the direction the game gives it (the axes of the model are flipped) */
+            ModelPart.Quad[] byFace = new ModelPart.Quad[FACES.length];
+
+            for (ModelPart.Quad quad : quads)
+            {
+                for (int face = 0; face < FACES.length; face++)
+                {
+                    int axis = FACES[face][0];
+                    float at = FACES[face][1] == 1 ? box[3 + axis] : box[axis];
+                    boolean all = true;
+
+                    for (ModelPart.Vertex vertex : quad.vertices)
+                    {
+                        all &= Math.abs(component(vertex.pos, axis) - at) < EPSILON;
+                    }
+
+                    if (all)
+                    {
+                        byFace[face] = quad;
+                    }
+                }
+            }
+
+            float[][][] uv = new float[FACES.length][4][2];
+
+            for (int face = 0; face < FACES.length; face++)
+            {
+                ModelPart.Quad behind = byFace[OPPOSITE[face]];
+
+                if (behind == null)
+                {
+                    continue;
+                }
+
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    int[] pick = OutlineShellBuilder.CORNERS[face][corner];
+                    ModelPart.Vertex match = null;
+
+                    /* The vertex of the face behind that stands at the same place seen along the normal: the same two coordinates */
+                    for (ModelPart.Vertex vertex : behind.vertices)
+                    {
+                        boolean same = true;
+
+                        for (int axis = 0; axis < 3; axis++)
+                        {
+                            if (axis != FACES[face][0])
+                            {
+                                same &= Math.abs(component(vertex.pos, axis) - (pick[axis] == 0 ? box[axis] : box[3 + axis])) < EPSILON;
+                            }
+                        }
+
+                        if (same)
+                        {
+                            match = vertex;
+                        }
+                    }
+
+                    if (match != null)
+                    {
+                        uv[face][corner][0] = match.u;
+                        uv[face][corner][1] = match.v;
+                    }
+                }
+            }
+
+            return new Collected(matrix, box, uv, layer);
+        }
+
+        private static float component(Vector3f vector, int axis)
+        {
+            return axis == 0 ? vector.x : axis == 1 ? vector.y : vector.z;
+        }
+    }
 }

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 
 import net.minecraft.client.render.RenderLayer;
@@ -26,6 +27,7 @@ import java.util.function.Function;
 public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immediate
 {
     private static final ThreadLocal<Consumer<RenderLayer>> RUNNABLES = new ThreadLocal<>();
+    private static RenderLayer lastLayer;
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private Function<RenderLayer, RenderLayer> layerSubstitute;
@@ -39,6 +41,15 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         {
             runnable.accept(layer);
         }
+
+        /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
+        OutlineMobShells.noteTexture(layer, RenderSystem.getShaderTexture(0));
+    }
+
+    /** @return the layer the last buffer was asked for, which the cuboid that is about to be drawn goes into */
+    public static RenderLayer lastLayer()
+    {
+        return lastLayer;
     }
 
     public static void hijackVertexFormat(Consumer<RenderLayer> runnable)
@@ -108,6 +119,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
             renderLayer = mapped;
         }
+
+        lastLayer = renderLayer;
 
         VertexConsumer buffer = super.getBuffer(renderLayer);
 

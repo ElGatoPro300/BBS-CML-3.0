@@ -36,6 +36,7 @@
         "CreeperAnimationAccessor",
         "EntityWaterAccessor",
         "ModelPartMixin",
+        "ModelPartCuboidAccessor",
         "iris.SystemTimeUniformsTimerMixin",
         "InGameHudMixin",
         "KeyboardMixin",

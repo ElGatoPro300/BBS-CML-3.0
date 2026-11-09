@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
@@ -110,7 +111,7 @@ public class ModelPartMixin implements MobModelPart
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
         /* The Outline (Geometry) of the mob keeps the cuboid, with the matrix it is drawn with, to draw its shell when the mob is done */
-        OutlineMobShells.collect(cuboid, entry);
+        OutlineMobShells.collect(cuboid, entry, CustomVertexConsumerProvider.lastLayer());
 
         MobCapture.cuboidStart((ModelPart) (Object) this);
 
