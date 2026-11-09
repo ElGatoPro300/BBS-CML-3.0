@@ -19,8 +19,9 @@ out vec4 fragColor;
 
 void main()
 {
-    /* The colour effects act on the glyph texture before the colour of the text and the light, as on a model */
-    vec4 color = bbsApplyColorMask(texture(Sampler0, texCoord0)) * vertexColor * ColorModulator;
+    /* The colour effects act on the colour of the glyphs (the texture times the colour of the text), before the light: the glyph texture alone is white, which a grade cannot
+       make any whiter or a hue or saturation change, and an outline in a colour would take the effect only through its multiplication */
+    vec4 color = bbsApplyColorMask(texture(Sampler0, texCoord0) * vertexColor) * ColorModulator;
 
     if (color.a < 0.1)
     {

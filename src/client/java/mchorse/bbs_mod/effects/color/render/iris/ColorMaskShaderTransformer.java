@@ -9,6 +9,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import io.github.douira.glsl_transformer.ast.node.declaration.DeclarationMember;
@@ -74,7 +76,28 @@ public final class ColorMaskShaderTransformer
         }
     }
 
+    /**
+     * The same patch for the program of the text layers: the effects act on the whole color of the glyphs (the sample times the color of the text), as the own program of the text
+     * does, and not on the sample alone, which is white and which a grade, a hue or a saturation cannot change.
+     */
+    public static Sources transformText(String vertex, String fragment) throws IOException
+    {
+        try
+        {
+            return transform(vertex, fragment, false, true);
+        }
+        catch (IllegalArgumentException unrecognizedColorLayout)
+        {
+            return transform(vertex, fragment, true, true);
+        }
+    }
+
     public static Sources transform(String vertex, String fragment, boolean albedoLayout) throws IOException
+    {
+        return transform(vertex, fragment, albedoLayout, false);
+    }
+
+    private static Sources transform(String vertex, String fragment, boolean albedoLayout, boolean wholeColor) throws IOException
     {
         SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
         String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_surface_color.glsl")
@@ -143,6 +166,11 @@ public final class ColorMaskShaderTransformer
         });
 
         String patchedFragment = fragmentParser.transform(fragment);
+
+        if (wholeColor)
+        {
+            patchedFragment = afterVertexColor(patchedFragment);
+        }
         SingleASTTransformer<?> vertexParser = new SingleASTTransformer<>();
 
         vertexParser.setTransformation((unit, root) ->
@@ -157,6 +185,29 @@ public final class ColorMaskShaderTransformer
         });
 
         return new Sources(vertexParser.transform(vertex), patchedFragment);
+    }
+
+    /** The declaration of the color as the (patched) sample followed by a statement that multiplies it by the color of the vertices: {@code color = fx(sample); color *= glColor;}. */
+    private static final Pattern SAMPLE_THEN_VERTEX_COLOR = Pattern.compile("\\b(color|albedo)(\\s*=\\s*)bbsApplyColorMask\\(((?:[^;]|;(?!\\s*\\1\\s*\\*=))*?)\\)(\\s*;\\s*)\\1\\s*\\*=\\s*([^;]+);");
+
+    /**
+     * For the program of the text, whose texture is white and whose color is the one of the vertices: the effects go after the multiplication, on the color of the glyphs
+     * ({@code color = sample; color = fx(color * glColor);}), and not on the sample alone, which a grade cannot change. A fragment that has no such pair keeps the effect on
+     * the sample.
+     */
+    static String afterVertexColor(String fragment)
+    {
+        Matcher matcher = SAMPLE_THEN_VERTEX_COLOR.matcher(fragment);
+
+        if (!matcher.find())
+        {
+            return fragment;
+        }
+
+        String name = matcher.group(1);
+
+        return fragment.substring(0, matcher.start()) + name + matcher.group(2) + matcher.group(3) + matcher.group(4) + name + " = bbsApplyColorMask(" + name + " * (" + matcher.group(5).trim() + "));"
+            + fragment.substring(matcher.end());
     }
 
     private static boolean isAlbedoSample(FunctionCallExpression sample, boolean albedoLayout, boolean gradient)

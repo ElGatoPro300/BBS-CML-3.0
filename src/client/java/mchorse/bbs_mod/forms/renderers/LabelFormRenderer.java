@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -46,6 +47,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
+
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -172,6 +176,14 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
         int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
+        /* With a pack the luminous paints are not drawn with its program (it would light the flat color again): they are drawn after the pack composed the frame */
+        ColorPassPlan afterPack = VanillaFormColorPass.luminousAfterPack(colorPlan, bounds);
+
+        if (!afterPack.isEmpty())
+        {
+            this.deferLuminous(context, root, bounds, afterPack, color, draw);
+        }
+
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
@@ -181,10 +193,19 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 if (effect != null)
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                    {
+                        RenderSystem.setShader(() -> effect);
+                        diagDraw(effect, layer);
+                    });
                 }
 
                 draw.draw(false, base);
+
+                if (effect != null)
+                {
+                    diagAfter(effect);
+                }
 
                 return;
             }
@@ -199,6 +220,89 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             int alpha = (int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24;
 
             redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
+        });
+    }
+
+    /* TEMP-DIAG text-pack: the state of the program when a text layer starts to draw under the effects (remove when fixed) */
+    private static long diagDrawTime;
+
+    private static long diagAfterTime;
+
+    /** The program that is bound once the text was drawn: the one that drew it. */
+    private static void diagAfter(ShaderProgram effect)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - diagAfterTime < 2000L)
+        {
+            return;
+        }
+
+        diagAfterTime = now;
+
+        int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int count = current == 0 ? -1 : GL20.glGetUniformLocation(current, "bbsFxCount");
+
+        LoggerFactory.getLogger("BBS/DiagText").info("after the text: effect={} ref={} boundProgram={} boundHasFxCount={} boundFxCount={}", effect.getName(), effect.getGlRef(), current, count >= 0,
+            count >= 0 ? GL20.glGetUniformi(current, count) : -1);
+    }
+
+    private static void diagDraw(ShaderProgram effect, RenderLayer layer)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - diagDrawTime < 2000L)
+        {
+            return;
+        }
+
+        diagDrawTime = now;
+
+        int ref = effect.getGlRef();
+        int count = GL20.glGetUniformLocation(ref, "bbsFxCount");
+        int enabled = GL20.glGetUniformLocation(ref, "bbsColorMaskEnabled");
+        ShaderProgram current = RenderSystem.getShader();
+
+        LoggerFactory.getLogger("BBS/DiagText").info("text layer {}: effect={} ref={} fxCount={} maskEnabled={} currentGlProgram={} renderSystemShader={}/{}",
+            layer, effect.getName(), ref, count < 0 ? -1 : GL20.glGetUniformi(ref, count), enabled < 0 ? -1 : GL20.glGetUniformi(ref, enabled),
+            GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), current == null ? "null" : current.getName(), current == null ? -1 : current.getGlRef());
+    }
+
+    /**
+     * Queues the luminous paints of the form to the queue that is drawn after the shader pack composed the frame: the text is drawn again, in the flat color of each paint, with the
+     * program of the mod (nothing of the pack is left to follow then). The stack of the draw is kept, as it is moved on when the form is done.
+     */
+    private void deferLuminous(FormRenderingContext context, MatrixStack root, ColorBounds bounds, ColorPassPlan plan, Color color, TextDraw draw)
+    {
+        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+        Color base = color.copy();
+
+        SoftFlatDraw.deferPostComposite(context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
+        {
+            context.stack.push();
+            context.stack.peek().getPositionMatrix().set(kept.peek().getPositionMatrix());
+            context.stack.peek().getNormalMatrix().set(kept.peek().getNormalMatrix());
+
+            try
+            {
+                VanillaFormColorPass.forcingNativePrograms(() -> ModelSurfaceColorPass.renderAddedPasses(plan, bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, base, (program, tint, illumination) ->
+                {
+                    ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+                    if (effect == null)
+                    {
+                        return;
+                    }
+
+                    int alpha = (int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24;
+
+                    redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
+                }));
+            }
+            finally
+            {
+                context.stack.pop();
+            }
         });
     }
 

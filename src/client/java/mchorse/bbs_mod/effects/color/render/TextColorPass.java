@@ -8,6 +8,8 @@ import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.slf4j.LoggerFactory;
+
 /**
  * The colour modifiers on the text of a Label form: the executor of the text layers of vanilla. Their glyph quads carry
  * no normal or overlay, so every program of the passes (the draw itself, the glow capture and the emission redraws) has
@@ -34,6 +36,41 @@ public final class TextColorPass
         return program != null && ColorMaskUniformScope.supports(program.getGlRef());
     }
 
+    /* TEMP-DIAG text-pack: why the shader effects of a label do not show under a pack (remove when fixed) */
+    private static long diagTime;
+    private static String diagSignature = "";
+    private static final java.util.Set<String> diagSeen = new java.util.HashSet<>();
+
+    private static void diag(ColorPassPlan formPlan, ColorPassPlan plan)
+    {
+        long now = System.currentTimeMillis();
+
+        String signature = formPlan.steps().stream().map((step) -> step.kind() + "/" + step.masks().size()).toList() + "->" + plan.steps().stream().map((step) -> step.kind().toString()).toList();
+
+        /* Every distinct combination once (several labels draw in a frame): a plan of steps with their values */
+        String values = plan.steps().stream().map((step) -> step.kind() + ":" + step.a() + "," + step.b() + "," + step.c() + "," + step.d() + "/" + step.masks().size()).toList().toString();
+
+        if (!VanillaFormColorPass.usesPack() || diagSeen.size() > 60 || !diagSeen.add(signature + values))
+        {
+            return;
+        }
+
+        diagTime = now;
+        diagSignature = signature;
+
+        ShaderProgram program = IrisTextProgram.get();
+        int ref = program == null ? -1 : program.getGlRef();
+
+        LoggerFactory.getLogger("BBS/DiagText").info("usesPack=true program={} ref={} maskSupports={} layerSupports={} formSteps={} formShaderSteps={} drawnSteps={} drawnShader={} takes={}",
+            program == null ? "null" : program.getName(), ref, program != null && ColorMaskUniformScope.supports(ref), program != null && ColorLayerUniformScope.supports(ref),
+            formPlan.steps().size(), formPlan.shaderSteps().steps().size(), plan.steps().size(), plan.shaderSteps().steps().size(), packTakesEffects());
+
+        for (ColorPassPlan.Step step : plan.steps())
+        {
+            LoggerFactory.getLogger("BBS/DiagText").info("step kind={} a={} b={} c={} d={} e={} mode={} masks={} limbs={}", step.kind(), step.a(), step.b(), step.c(), step.d(), step.e(), step.mode(), step.masks().size(), step.limbs());
+        }
+    }
+
     /**
      * @param scale the size of a text pixel in blocks
      * @return the box of the text in the space the form is placed in (before the pixels are scaled, so in blocks): the
@@ -53,6 +90,8 @@ public final class TextColorPass
     public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
         ColorPassPlan plan = packTakesEffects() ? formPlan.forLimb(null).visibleIn(bounds).withoutLuminous() : VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
+
+        diag(formPlan, plan);
 
         if (plan.isEmpty())
         {
