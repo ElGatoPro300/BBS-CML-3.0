@@ -415,6 +415,20 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* The bones that an Alpha modifier names have an opacity of their own: they are drawn apart from the rest, each opacity as a draw of its own */
         List<TintGroup> alphaGroups = picking ? List.of() : this.tintGroups(formPlan, tint, pose, this.form.poseOverlay.get());
 
+        /* The outline of a bone fades with it: what an Alpha modifier in the Limb scope and the pose do to a bone is in its opacity (as for a model form) */
+        if (!picking)
+        {
+            Pose overlayPose = this.form.poseOverlay.get();
+
+            OutlineMobShells.limbOpacity((bone) ->
+            {
+                PoseTransform own = pose.transforms.get(bone);
+                PoseTransform over = overlayPose.transforms.get(bone);
+
+                return formPlan.alphaOfLimb(LimbTarget.boneId(bone), tint.a * (own == null ? 1F : own.color.a) * (over == null ? 1F : over.color.a));
+            });
+        }
+
         /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
         if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
         {

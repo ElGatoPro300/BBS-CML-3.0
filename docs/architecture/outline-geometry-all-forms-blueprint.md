@@ -773,3 +773,13 @@ How the outline of a mob works today, from `OutlineMobShells`, `ModelPartMixin` 
 **Limits.** The modifier of a single bone with an Alpha modifier is not in the opacity (OM5). A queued mob replays through the same route, so its Limb layers follow its pieces; the order among layers of different bones that have the same inflate is the order of the stack.
 
 **Unverified in game:** a Limb-scope outline on one bone of a mob (an arm, the head) with the others bare; two modifiers, one Form and one Limb on the head, nesting as the cubic form does (the head wider); the armor and the wool following the bone of the same name; the Form scope alone unchanged.
+
+## 47. OM6b notes: the opacity of each bone on the mob outline (done, November 2026; compiled, the offline checks pass; not tested in game)
+
+**The gap.** The model form multiplies the opacity of the form by the color of each group (`group.color.a`, which holds a Color Alpha modifier in the Limb scope and the pose), so the outline of a limb fades with it. The mob drew all the shells of the live path at the opacity of the form. (A group queued apart already had its own: its replay scope takes `draw.tint().a`, OM5.)
+
+**The change.** `MobFormRenderer.renderMob` gives the open scope a function from the bone to its absolute opacity (`OutlineMobShells.limbOpacity`), the same formula as `tintGroups`: `plan.alphaOfLimb(boneId, alpha of the mob x alpha of the pose x alpha of the overlay)`. The scope groups the cuboids of a layer by texture **and** opacity, and every draw of the group (flat color, vertex colors, the gradient texture, the passes of OM3c, the sides) uses the opacity of the group, so the gradient is still measured over the whole mob. A bone with no opacity has no outline. The silhouette mask of the body (OM5) is on when the most transparent bone is below 1, not only the form.
+
+**Not done.** The glow (the redraw and the halo) keeps the opacity of the form; the opacity of a bone in the shell queued for a mob in pieces is the one the function gives at the close (right for the pieces, since it reads the pose of the frame).
+
+**Unverified in game:** a mob with a Color Alpha modifier in the Limb scope on one bone (the outline of that bone fades with it, the others do not), at 0 (no outline there), and with the pose color; a mob at 50 % with one bone at 100 %; the Form-scope outline without Alpha modifiers unchanged.

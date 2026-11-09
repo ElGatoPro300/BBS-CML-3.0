@@ -53,6 +53,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -142,6 +143,20 @@ public final class OutlineMobShells
         }
     }
 
+    /**
+     * Gives the scope that is open the opacity of each bone: what an Alpha modifier in the Limb scope and the color of the pose do to a bone, which the opacity of the form
+     * does not hold. The shells of a bone are drawn with its opacity (the outline of a bone that fades fades with it, and one that is invisible has none).
+     *
+     * @param opacity the absolute opacity of a bone (the opacity of the form already in it), or the one of the form for a part that is no bone
+     */
+    public static void limbOpacity(Function<String, Float> opacity)
+    {
+        if (active != null)
+        {
+            active.boneOpacity = opacity;
+        }
+    }
+
     /** Called when a layer of the game starts to draw: keeps the texture it is bound to, for the cuboids that were put in it. */
     public static void noteTexture(RenderLayer layer, int texture)
     {
@@ -168,6 +183,8 @@ public final class OutlineMobShells
         /** The box of every corner of every cuboid in the space of the form, or {@code null} until it is needed. */
         private float[] formBox;
 
+        /** The opacity of each bone, or {@code null} when every bone has the one of the form. */
+        private Function<String, Float> boneOpacity;
         /** Whether the mob was queued in pieces (see {@link #noteQueued}) and how far the farthest piece is. */
         private boolean queued;
         private double queuedDistance;
@@ -240,7 +257,7 @@ public final class OutlineMobShells
             boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
 
             /* A body that is not opaque does not hide the faces of the shell behind it: they are discarded where the silhouette of the body is */
-            if (this.opacity < 1F)
+            if (this.leastOpacity() < 1F)
             {
                 Mesh boxes = this.build(this.cuboids, 0F, new IdentityHashMap<>(), false, true);
 
@@ -261,6 +278,32 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
+        }
+
+        /** @return the opacity the shells of a cuboid are drawn with: the one of its bone */
+        private float opacityOf(OutlineMobCuboid cuboid)
+        {
+            if (this.boneOpacity == null || cuboid.bone == null)
+            {
+                return this.opacity;
+            }
+
+            Float bone = this.boneOpacity.apply(cuboid.bone);
+
+            return bone == null ? this.opacity : bone;
+        }
+
+        /** @return the opacity of the most transparent cuboid */
+        private float leastOpacity()
+        {
+            float least = this.opacity;
+
+            for (OutlineMobCuboid cuboid : this.cuboids)
+            {
+                least = Math.min(least, this.opacityOf(cuboid));
+            }
+
+            return least;
         }
 
         /** @return the cuboids a layer is made over: the ones of the bones that have it (all of them for a layer of the Form scope that every bone has) */
@@ -339,8 +382,8 @@ public final class OutlineMobShells
 
         private void drawLayer(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer)
         {
-            /* The cuboids are drawn by groups, one for each texture their layers were bound to */
-            Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
+            /* The cuboids are drawn by groups, one for each texture their layers were bound to and each opacity of their bones */
+            Map<Batch, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
             List<OutlineMobCuboid> mine = this.cuboidsOf(layer);
 
             if (mine.isEmpty())
@@ -350,7 +393,13 @@ public final class OutlineMobShells
 
             for (OutlineMobCuboid cuboid : mine)
             {
-                groups.computeIfAbsent(this.textures.getOrDefault(cuboid.layer, 0), (key) -> new ArrayList<>()).add(cuboid);
+                float alpha = this.opacityOf(cuboid);
+
+                /* A bone that is invisible has no outline */
+                if (alpha > 0F)
+                {
+                    groups.computeIfAbsent(new Batch(this.textures.getOrDefault(cuboid.layer, 0), alpha), (key) -> new ArrayList<>()).add(cuboid);
+                }
             }
 
             boolean pack = BBSRendering.useIrisWorldEntityShader(true);
@@ -383,9 +432,9 @@ public final class OutlineMobShells
 
             try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; PackBodyMask hidden = pack && this.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, this.bodyMask) : null)
             {
-                for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
+                for (Map.Entry<Batch, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
-                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey()), white, keep);
+                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey().texture()), white, keep, group.getKey().alpha());
                 }
             }
             finally
@@ -401,9 +450,16 @@ public final class OutlineMobShells
             }
         }
 
-        private void drawGroup(ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep)
+        private void drawGroup(ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
         {
             OutlineGeometryStyle style = layer.style();
+
+            /* The color of the layer comes with the opacity of the form: the one of these bones is in its place */
+            if (this.opacity > 0F && alpha != this.opacity)
+            {
+                color = new float[] {color[0], color[1], color[2], color[3] * alpha / this.opacity};
+            }
+
             boolean textured = image > 0 && style.textureMode() != OutlineTextureMode.REPLACE;
 
             /* The texture: the own program combines it by the mode and follows its transparency; the program of a pack multiplies it by the color of the vertices */
@@ -416,7 +472,7 @@ public final class OutlineMobShells
             {
                 RenderSystem.setShaderTexture(0, image);
 
-                color = OutlineGeometryPaint.flat(style, this.opacity, true);
+                color = OutlineGeometryPaint.flat(style, alpha, true);
 
                 if (color == null)
                 {
@@ -425,7 +481,7 @@ public final class OutlineMobShells
             }
 
             /* The Faces mode through the program of a pack: the color of each side is on the vertices */
-            float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, this.opacity, textured) : null;
+            float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, alpha, textured) : null;
 
             if (pack && style.mode() == OutlineGeometryColorMode.FACES && sideColors == null)
             {
@@ -471,14 +527,14 @@ public final class OutlineMobShells
             {
                 /* The positions are in the space of the form already, so the row of the gradient is taken with no matrix between */
                 Vector4f row = OutlineGradientPaint.row(spread, this.bounds(grow), new Matrix4f());
-                OutlineGradientPaint.Vertices paint = new OutlineGradientPaint.Vertices(spread, row, this.opacity, 1F, 1F, 1F, false, true);
+                OutlineGradientPaint.Vertices paint = new OutlineGradientPaint.Vertices(spread, row, alpha, 1F, 1F, 1F, false, true);
 
                 gradientUv = OutlineGradientPaint.vertexUv(paint, inForm);
             }
 
             if (twoPass)
             {
-                this.drawTwoPass(program, style, image, white, drawn, uvs, gradientUv, spread, faceOf, at, colors, color, normals, light);
+                this.drawTwoPass(program, style, image, white, drawn, uvs, gradientUv, spread, faceOf, at, colors, color, normals, light, alpha);
 
                 return;
             }
@@ -489,7 +545,7 @@ public final class OutlineMobShells
                 System.arraycopy(gradientUv, 0, uvs, 0, at * 2);
                 RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
 
-                color = new float[] {1F, 1F, 1F, this.opacity};
+                color = new float[] {1F, 1F, 1F, alpha};
             }
 
             submit(program, pack, drawn, uvs, faceOf, at, colors, color, normals, light);
@@ -643,6 +699,10 @@ public final class OutlineMobShells
         }
 
         /** The triangles of the shells of some cuboids: the positions as drawn, their UV, normals (pointing into the box) and sides, and the positions in the space of the form when asked. */
+        /** Cuboids drawn together: the texture of their layers and the opacity of their bones. */
+        private record Batch(int texture, float alpha)
+        {}
+
         private record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
         {}
 
@@ -752,10 +812,10 @@ public final class OutlineMobShells
          * multiplying it; Add, Screen and Mix are the color (the gradient, the sides or the solid color), then the image with the blending of the mode. The second draw
          * writes no depth and tests with the first draw's (the same program and the same vertices give the same depth), and the light is the maximum for it.
          */
-        private void drawTwoPass(ShaderProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light)
+        private void drawTwoPass(ShaderProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha)
         {
             OutlineTextureMode mode = style.textureMode();
-            float[] plain = {1F, 1F, 1F, this.opacity};
+            float[] plain = {1F, 1F, 1F, alpha};
             int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
             float[] blendColor = new float[4];
             boolean mask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
