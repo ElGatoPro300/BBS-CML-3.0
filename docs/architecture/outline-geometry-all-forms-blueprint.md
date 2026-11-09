@@ -1092,3 +1092,11 @@ The walls of a flat part (`drawWalls`) were drawn in plain color: not in the she
 **Not in this phase:** the glow of the flat pass and the walls in the glow redraw (the effects are not set on the capture program), a shader pack (CE3), luminous paints (CE3/CE4).
 
 **Unverified in game:** the tail of a camel (sheet and walls, both paths: with and without texture mode or glow on the layer) with a Tint, a Paint and a Grade, with a mask per limb and one relative to the form; that sheet and walls match the color of the shells next to them.
+
+## 75. CE3 notes: the shader effects over the outline of a mob under a pack (compiled; not tested in game)
+
+The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `drawLayer` and `drawFlat` ask for the plan of the bone in every case, and the scope (`OutlineMobEffects#open`) is opened on the program the layer is drawn with, which under a pack is the entity program of the pack (patched by `ColorMaskShaderTransformer`, as the body of the mob has it) and is the same object `PackEmission` and `PackBodyMask` already use there; for the flat cuboids that program is chosen as `OutlineImmediateLayers#run` chooses it. `open` returns nothing (and the draw goes on without the effect) when the program does not carry the uniforms, as a pack that is not patched. Walls and sheets go through the same scope (CE2).
+
+**Scope change:** the luminous paints and the glows with a mask are redraws, with no pack too, so they are not made here: they move to CE4 for both cases (the plan of section 71 had the luminous boost under CE3).
+
+**Unverified in game:** Tint, Paint and Grade with and without a mask on the shells, the sheet and the walls under Complementary 5.8.1 (and, if possible, another pack); that the outline is unchanged with a pack and no effect; whether the program of the pack reads the uniforms when they are set outside the pass of the layer (if the effect does not show, the next step is `MobPackColorPass#layer`, which sets them when the layer starts).

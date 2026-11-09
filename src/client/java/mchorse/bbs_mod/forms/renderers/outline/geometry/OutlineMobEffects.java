@@ -47,7 +47,7 @@ final class OutlineMobEffects
      */
     static Scope open(ShaderProgram program, ColorPassPlan steps, ColorBounds bounds, MatrixStack root)
     {
-        if (steps.isEmpty() || !ColorMaskUniformScope.supports(program.getGlRef()) || !ColorLayerUniformScope.supports(program.getGlRef()))
+        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.getGlRef()) || !ColorLayerUniformScope.supports(program.getGlRef()))
         {
             return null;
         }

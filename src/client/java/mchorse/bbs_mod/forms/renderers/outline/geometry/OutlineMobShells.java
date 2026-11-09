@@ -504,9 +504,10 @@ public final class OutlineMobShells
                 }
 
                 /* The tint, paint and grade of the form take the sheet and the walls of the part as they take its shells (the program of the flat pass is the own one) */
-                ColorPassPlan steps = BBSRendering.useIrisWorldEntityShader(true) ? ColorPassPlan.EMPTY : OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
+                ColorPassPlan steps = OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
+                ShaderProgram flatProgram = BBSRendering.useIrisWorldEntityShader(true) ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
-                try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(BBSShaders.getOutlineGeometry(), steps, this.mobBounds, this.root))
+                try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, this.mobBounds, this.root))
                 {
                     this.drawFlatCuboid(cuboid, image, mine, alpha);
                 }
@@ -744,8 +745,8 @@ public final class OutlineMobShells
                 /* A bone that is invisible has no outline */
                 if (alpha > 0F)
                 {
-                    /* The tint, paint and grade of the form take the shells of the bones they reach (not under a pack, whose program is another phase) */
-                    ColorPassPlan steps = BBSRendering.useIrisWorldEntityShader(true) ? ColorPassPlan.EMPTY : OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
+                    /* The tint, paint and grade of the form take the shells of the bones they reach (under a pack, in its program, when it is patched to take them) */
+                    ColorPassPlan steps = OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
 
                     groups.computeIfAbsent(new Batch(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, alpha, steps), (key) -> new ArrayList<>()).add(cuboid);
                 }
