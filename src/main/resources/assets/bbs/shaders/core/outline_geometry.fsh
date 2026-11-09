@@ -1,6 +1,9 @@
 #version 150
 
 #moj_import <fog.glsl>
+#moj_import <bbs:bbs_color_adjustments.glsl>
+#moj_import <bbs:bbs_surface_color.glsl>
+#moj_import <bbs:bbs_color_mask.glsl>
 
 uniform vec4 ColorModulator;
 uniform float FogStart;
@@ -196,6 +199,8 @@ void main()
         }
     }
 
+    /* The effects of the color modifiers (tint, paint, grade, with their masks) run before the lighting, as in the program of the model; none unless a draw sets them */
+    color = bbsApplyColorMask(color);
     color.rgb *= lightColor;
 
     if (color.a <= 0.0)

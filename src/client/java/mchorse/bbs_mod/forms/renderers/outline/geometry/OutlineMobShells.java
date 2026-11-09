@@ -101,10 +101,11 @@ public final class OutlineMobShells
      * @param stack   the stack the form is drawn with, before the renderer of the mob moves it: its matrix takes the space of the form to the one of the draw, and
      *                the gradient and the Rainbow are measured in the space of the form
      * @param light   the light the mob is drawn with, which a layer that is not luminous is lit by
-     * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer
+     * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer, and whose tint, paint and grade (with their masks) the shells take
+     * @param bounds   the box of the mob, where the masks that are relative to the form are measured (the one the body of the mob is drawn with)
      * @param glint    the glint of the modifiers of the form, which is drawn over the outline too, or {@code null}
      */
-    public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan, GlintTable glint)
+    public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint)
     {
         Scope previous = active;
 
@@ -118,9 +119,9 @@ public final class OutlineMobShells
         root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
         root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
 
-        active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root, glint);
+        active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
-        return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root, glint) : active;
+        return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds) : active;
     }
 
     /**
@@ -213,8 +214,11 @@ public final class OutlineMobShells
         final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
         final MatrixStack root;
+        /** The color plan of the form and the box of the mob its masks are measured in. */
+        private final ColorPassPlan plan;
+        private final ColorBounds mobBounds;
 
-        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint)
+        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint, ColorPassPlan plan, ColorBounds mobBounds)
         {
             this.previous = previous;
             this.set = set;
@@ -224,6 +228,8 @@ public final class OutlineMobShells
             this.light = light;
             this.root = root;
             this.glint = glint;
+            this.plan = plan;
+            this.mobBounds = mobBounds;
         }
 
         private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
@@ -726,7 +732,10 @@ public final class OutlineMobShells
                 /* A bone that is invisible has no outline */
                 if (alpha > 0F)
                 {
-                    groups.computeIfAbsent(new Batch(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, alpha), (key) -> new ArrayList<>()).add(cuboid);
+                    /* The tint, paint and grade of the form take the shells of the bones they reach (not under a pack, whose program is another phase) */
+                    ColorPassPlan steps = BBSRendering.useIrisWorldEntityShader(true) ? ColorPassPlan.EMPTY : OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
+
+                    groups.computeIfAbsent(new Batch(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, alpha, steps), (key) -> new ArrayList<>()).add(cuboid);
                 }
             }
 
@@ -762,7 +771,10 @@ public final class OutlineMobShells
             {
                 for (Map.Entry<Batch, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
-                    this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey().texture()), white, keep, group.getKey().alpha());
+                    try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, group.getKey().steps(), this.mobBounds, this.root))
+                    {
+                        this.drawGroup(program, pack, grow, color, layer, group.getValue(), imageOf(style, group.getKey().texture()), white, keep, group.getKey().alpha());
+                    }
                 }
             }
             finally
@@ -1068,8 +1080,13 @@ public final class OutlineMobShells
 
         /** The triangles of the shells of some cuboids: the positions as drawn, their UV, normals (pointing into the box) and sides, and the positions in the space of the form when asked. */
         /** Cuboids drawn together: the texture of their layers and the opacity of their bones. */
-        record Batch(int texture, float alpha)
-        {}
+        record Batch(int texture, float alpha, ColorPassPlan steps)
+        {
+            Batch(int texture, float alpha)
+            {
+                this(texture, alpha, ColorPassPlan.EMPTY);
+            }
+        }
 
         record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
         {}

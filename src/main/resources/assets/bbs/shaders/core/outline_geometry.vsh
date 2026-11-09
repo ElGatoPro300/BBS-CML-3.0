@@ -32,6 +32,8 @@ out vec2 texUv;
 out vec3 lightColor;
 out vec3 modelPosition;
 out float gradientT;
+/* Where the effects of the color modifiers measure their masks (see bbs_color_mask.glsl) */
+out vec3 bbsColorViewPosition;
 
 /* The shell of an outline: the geometry already carries its inflate, and the color is the one of the draw, not lit. The x of
    the UV carries twice the side of the cube the face belongs to (front, right, back, left, top, bottom) on top of the u of the
@@ -41,6 +43,7 @@ void main()
     vec3 viewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
     float side = floor((UV0.x + 0.5) * 0.5);
 
+    bbsColorViewPosition = viewPosition;
     gl_Position = ProjMat * vec4(viewPosition, 1.0);
     vertexDistance = bbsModelFogDistance(viewPosition, FogShape);
     vertexColor = Color;
