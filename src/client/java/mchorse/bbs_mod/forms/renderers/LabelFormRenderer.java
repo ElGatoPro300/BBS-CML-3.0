@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -16,8 +17,11 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -35,6 +39,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
@@ -458,6 +463,35 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         this.renderShadow(context, x, y, w, h);
     }
 
+    /** The lines of the outline the silhouette was made for, and the silhouette (made again when they change). */
+    private List<String> silhouetteKey;
+    private OutlineTextGrid silhouette;
+
+    /** @return the silhouette of the lines of the text, or {@code null} when it cannot be made (the copies are drawn then) */
+    private OutlineTextGrid silhouette(TextRenderer renderer, List<OutlineLine> lines)
+    {
+        List<String> key = new ArrayList<>();
+
+        for (OutlineLine line : lines)
+        {
+            key.add(line.text() + "@" + line.x() + "," + line.y());
+        }
+
+        if (!key.equals(this.silhouetteKey))
+        {
+            this.silhouetteKey = key;
+            this.silhouette = OutlineTextQuads.gridOf((provider) ->
+            {
+                for (OutlineLine line : lines)
+                {
+                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            });
+        }
+
+        return this.silhouette;
+    }
+
     /** A line of the text and where it starts, in pixels of the font. */
     private record OutlineLine(String text, int x, int y)
     {}
@@ -533,7 +567,30 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         };
 
-        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, copy, emit);
+        /* With the option "Walls in flat parts" a layer with no glow is made from the exact silhouette of the text, a sheet with walls; the rest (and a text whose silhouette cannot be
+         * read, or a draw under a shader pack, or a form with color effects, whose scopes the own program does not have yet) keep the copies */
+        OutlineTextPass.Geometry geometry = context.isPicking() || root == null || BBSRendering.useIrisWorldEntityShader(true) || formGlow == null || !formGlow.isEmpty() ? null : (layer, index, count) ->
+        {
+            if (!layer.style().walls() || layer.style().glow() != 0F)
+            {
+                return false;
+            }
+
+            OutlineTextGrid grid = this.silhouette(renderer, lines);
+
+            if (grid == null)
+            {
+                return false;
+            }
+
+            Matrix4f toForm = new Matrix4f(root.peek().getPositionMatrix()).invert();
+
+            OutlineTextGeometry.draw(grid, layer, index, count, new Matrix4f(context.stack.peek().getPositionMatrix()), toForm, glowBounds, opacity, light);
+
+            return true;
+        };
+
+        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, copy, emit, geometry);
 
         if (root == null || context.isPicking())
         {

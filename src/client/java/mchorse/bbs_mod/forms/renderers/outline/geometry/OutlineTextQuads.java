@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * (a glyph twice, shifted), the italic (a sheared quad), the formats and the lines are the ones of the renderer and none of it is done again here. The silhouette
  * ({@link OutlineTextGrid}) is then made from the quads and the alpha of the atlas texture each one is cut from.
  */
-final class OutlineTextQuads
+public final class OutlineTextQuads
 {
     /** A texel with this alpha or more is part of a glyph (the same threshold as the outline of a mob). */
     private static final int ALPHA_THRESHOLD = 26;
@@ -36,7 +36,7 @@ final class OutlineTextQuads
      * @param draw draws the text once into the provider it is given, with an identity matrix (so the positions are pixels of the font)
      * @return the grid of the silhouette of what was drawn, or {@code null} when nothing was or it is too large
      */
-    static OutlineTextGrid gridOf(Consumer<VertexConsumerProvider> draw)
+    public static OutlineTextGrid gridOf(Consumer<VertexConsumerProvider> draw)
     {
         Recorder recorder = new Recorder();
 

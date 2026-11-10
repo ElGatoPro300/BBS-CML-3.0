@@ -44,6 +44,17 @@ public final class OutlineTextPass
         void draw(float dx, float dy, float depth, int argb, int light);
     }
 
+    /** Draws a layer from the exact silhouette of the text instead of copies of it. */
+    @FunctionalInterface
+    public interface Geometry
+    {
+        /**
+         * @param index the place of the layer among {@code count}, 0 the outermost
+         * @return whether the layer was drawn (otherwise its copies are)
+         */
+        boolean draw(OutlineGeometryLayer layer, int index, int count);
+    }
+
     /** Draws what the copies of a layer wrote, with the emission the pack gives it (0 for none) and how far back the layer is (see {@link Copy}). */
     @FunctionalInterface
     public interface Flush
@@ -76,6 +87,12 @@ public final class OutlineTextPass
      */
     public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, Copy copy, Flush flush)
     {
+        draw(form, formPlan, opacity, inert, light, copy, flush, null);
+    }
+
+    /** @param geometry draws the layers it can from the silhouette of the text, or {@code null} for copies only */
+    public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, Copy copy, Flush flush, Geometry geometry)
+    {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
 
         if (layers.isEmpty() || opacity <= 0F)
@@ -93,6 +110,11 @@ public final class OutlineTextPass
             float[] color = OutlineGeometryPaint.flat(layer.style(), opacity);
 
             if (color == null || layer.inflate() <= 0F)
+            {
+                continue;
+            }
+
+            if (geometry != null && geometry.draw(layer, i, layers.size()))
             {
                 continue;
             }
