@@ -1611,8 +1611,6 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 
 **Unverified in game:** that every wall is seen from every point of view, the color it shows from each side, and the lighting normal of the outer surface (it is the same as the inner one's).
 
-## 129. FP fix: the Faces mode changes of the walls are only for the flat forms and the labels (compiled; the checks pass; not tested in game)
+## 130. FP: the Faces mode changes of the walls are shared again (compiled; the checks pass; not tested in game)
 
-**Why.** The changes of sections 126 to 128 were in code shared with the flat parts of a mob (`OutlineMobContour`, `OutlineMobWalls`), which already worked as they should.
-
-**Change.** They are opt-in now: `OutlineMobContour#boundary(..., outward)` and `OutlineMobWalls#shape(..., outward)` (the outward orientation of the segments, which is also part of the key of the cache of shapes), and `OutlineMobWalls#draw(..., viewColors)` (the two surfaces of each wall with the culling on in the Faces mode). `OutlineFlatWalls` (billboard, extruded) and the label ask for them; the flat parts of a mob call the old signatures, which keep the old segments and the old draw (both sides at once). The side of a wall taken with the position matrix (section 125) gives the same as before when no matrix for the normals is given, which is the case of a mob.
+The isolation of the Faces mode changes to the flat forms and the labels (which was section 129 and is not in this document) is not kept, on purpose: the outward segments and the two surfaces of each wall in the Faces mode are the default of `OutlineMobContour#boundary`, `OutlineMobWalls#shape` and `#draw` (the flags stay, as parameters of the long signatures), so the flat parts of a mob get the same behavior as the flat forms and the labels, which is the one that was approved. Unverified in game: the flat parts of a mob with walls and the Faces mode (colors from every point of view, none missing).

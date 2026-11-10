@@ -89,7 +89,7 @@ final class OutlineFlatWalls
 
             try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
             {
-                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, hollow, true);
+                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, hollow);
                 float[] sheetColor = tinted;
                 OutlineMobWalls.Uv along = null;
 
@@ -140,7 +140,7 @@ final class OutlineFlatWalls
                     }
                 }
 
-                OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals, true);
+                OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals);
 
                 if (along != null)
                 {
@@ -163,7 +163,7 @@ final class OutlineFlatWalls
      */
     static void redraw(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
-        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true, true);
+        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
         Matrix4f walled = walls(matrix, grow);
         int bound = RenderSystem.getShaderTexture(0);
@@ -227,7 +227,7 @@ final class OutlineFlatWalls
 
                 if (eligible(layer.style(), image, still))
                 {
-                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true, true);
+                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
                     /* Only the far layer of the sheet, the one the color shows: the other one is not seen, and the glint over it is what fought */
                     Matrix4f walled = walls(matrix, grow);
                     float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F, frontOf(matrix) ? 0 : 1);
