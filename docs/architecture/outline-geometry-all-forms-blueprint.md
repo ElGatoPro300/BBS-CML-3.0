@@ -1420,3 +1420,11 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Limits:** drawn after the composition, the glint is not lit or bloomed by the pack (a luminous paint of the label is the same); it is tested against the depth of the scene, so it is hidden by what is in front of the label.
 
 **Unverified in game:** under Complementary no fighting and the glint only on the letters; its place and size against the vanilla glint of the pack; that the queue draws it for a label in the world and not for one in the editor preview (which has no pack).
+
+## 107. LW13 notes: the Form mapping of a label glint stretches in the model block (decision: UV by default; compiled; the checks pass)
+
+**Finding.** With a shader pack, the glint of a label (text and outline) is stretched inside the model block menu and the editor preview, in a way that follows the cursor at the moment of entering, only with the Form mapping; the UV mapping does not have it. The logs showed the matrices and normals of the label coherent and the own program unable to depend on the view, so the cause was not found; the normal-matrix change in `GlintModelPass#own` and the `isScreen()` forcing were not the fix.
+
+**Decision.** The Form mapping of a label stays as it is. A glint modifier added to a label form in the stack panel starts with the UV mapping (`UIModifierStackPanel#addModifierType`); existing modifiers and other forms keep theirs. The temporary loggers were removed.
+
+**Not covered:** modifiers added through the timeline (body part) keep the Form default.

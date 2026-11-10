@@ -488,6 +488,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return this.silhouette;
     }
 
+    /** @return whether what is drawn goes to a screen (an orthographic projection: the preview of the editor, the menu of a model block), where a shader pack composes nothing */
+    private static boolean isScreen()
+    {
+        return Math.abs(RenderSystem.getProjectionMatrix().m33() - 1F) < 1.0E-4F;
+    }
+
     /** A line of the text and where it starts, in pixels of the font. */
     private record OutlineLine(String text, int x, int y)
     {}
@@ -633,7 +639,18 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         if (glinted != null)
         {
-            OutlineTextGeometry.glint(glint, glinted, this.form, root, new Matrix4f(context.stack.peek().getPositionMatrix()), opacity, light);
+            Matrix4f glintMatrix = new Matrix4f(context.stack.peek().getPositionMatrix());
+
+            /* On a screen (the preview of the editor, the menu of a model block) the glint program of a shader pack stretches the glint of the sheet and the walls (it reads their UV as they
+             * come and gets an orthographic projection), and no frame is composed there: the program of BBS draws it, as without a pack */
+            if (BBSRendering.useIrisWorldEntityShader(true) && isScreen())
+            {
+                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light)));
+            }
+            else
+            {
+                OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light);
+            }
         }
     }
 
@@ -679,9 +696,18 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
 
-        if (!BBSRendering.useIrisWorldEntityShader(true))
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+
+        if (!pack || isScreen())
         {
-            OutlineTextGlint.draw(table, this.glintQuads, root, matrix, opacity, light);
+            if (pack)
+            {
+                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGlint.draw(table, this.glintQuads, root, matrix, opacity, light)));
+            }
+            else
+            {
+                OutlineTextGlint.draw(table, this.glintQuads, root, matrix, opacity, light);
+            }
 
             return;
         }

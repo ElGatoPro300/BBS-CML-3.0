@@ -389,7 +389,9 @@ public final class GlintModelPass
 
             Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
 
-            Matrix3f rootNormal = viewToFormOverride != null ? new Matrix3f() : new Matrix3f(root.peek().getNormalMatrix());
+            /* The normal matrix of the stack can be stale (a camera that is put in the position matrix alone, as the preview of the editor does, leaves it as it was): the one of the position
+             * matrix is always right, and the normals of the meshes of the forms are made with it */
+            Matrix3f rootNormal = viewToFormOverride != null ? new Matrix3f() : new Matrix3f(root.peek().getPositionMatrix()).invert().transpose();
 
             /* The normals the program receives are in the space of the stack of the form (no view rotation) */
             rootNormal = Math.abs(rootNormal.determinant()) < 1.0E-8F ? new Matrix3f() : rootNormal.invert();
