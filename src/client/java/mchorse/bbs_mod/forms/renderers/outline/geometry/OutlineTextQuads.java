@@ -34,6 +34,19 @@ public final class OutlineTextQuads
 
     /**
      * @param draw draws the text once into the provider it is given, with an identity matrix (so the positions are pixels of the font)
+     * @return the glyph quads of what was drawn (their UV are in the atlas texture of {@link Quad#texture()}), empty when nothing was
+     */
+    public static List<Quad> quadsOf(Consumer<VertexConsumerProvider> draw)
+    {
+        Recorder recorder = new Recorder();
+
+        draw.accept(recorder);
+
+        return recorder.quads();
+    }
+
+    /**
+     * @param draw draws the text once into the provider it is given, with an identity matrix (so the positions are pixels of the font)
      * @return the grid of the silhouette of what was drawn, or {@code null} when nothing was or it is too large
      */
     public static OutlineTextGrid gridOf(Consumer<VertexConsumerProvider> draw)

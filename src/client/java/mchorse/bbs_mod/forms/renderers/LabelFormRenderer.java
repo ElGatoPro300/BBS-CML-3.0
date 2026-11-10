@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -11,12 +12,14 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.effects.color.render.TextPassState;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlint;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
@@ -52,14 +55,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL20;
-
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
@@ -450,29 +448,19 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             RenderSystem.enableDepthTest();
 
-            /* TEMP-DIAG label-glint */
-            diagGlint("text before");
             consumers.draw();
-            diagGlint("text after");
         });
 
-        this.drawGlint(context, consumers, color.a, light, () -> renderer.draw(
-            content,
-            x,
-            y,
-            0xFFFFFFFF, false,
-            context.stack.peek().getPositionMatrix(),
-            consumers,
-            TextRenderer.TextLayerType.NORMAL,
-            0,
-            light
-        ));
+        this.drawGlint(context, root, consumers, renderer, color.a, light, List.of(new OutlineLine(content, x, y)));
 
         this.renderShadow(context, x, y, w, h);
     }
 
     /** The lines of the outline the silhouette was made for, and the silhouette (made again when they change). */
     private List<String> silhouetteKey;
+    /** The lines the glyph quads of the glint were made for, and the quads. */
+    private List<String> glintKey;
+    private List<OutlineTextGrid.Quad> glintQuads = List.of();
     private OutlineTextGrid silhouette;
 
     /** @return the silhouette of the lines of the text, or {@code null} when it cannot be made (the copies are drawn then) */
@@ -498,28 +486,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         return this.silhouette;
-    }
-
-    /* TEMP-DIAG label-glint: the GL state the text and the glint of the text are drawn with, to compare (remove when the z-fighting of the glint is found) */
-    private static final Map<String, Long> DIAG_GLINT = new HashMap<>();
-
-    private static void diagGlint(String where)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - DIAG_GLINT.getOrDefault(where, 0L) < 3000L)
-        {
-            return;
-        }
-
-        DIAG_GLINT.put(where, now);
-
-        ShaderProgram shader = RenderSystem.getShader();
-
-        LoggerFactory.getLogger("BBS/DiagGlint").info("{}: depthFunc={} depthMask={} depthTest={} polygonOffset={} factor={} units={} cull={} blend={} glProgram={} renderSystemShader={}/{} offsetUnits={}", where,
-            GL11.glGetInteger(GL11.GL_DEPTH_FUNC), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glIsEnabled(GL11.GL_DEPTH_TEST), GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL),
-            GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR), GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS), GL11.glIsEnabled(GL11.GL_CULL_FACE), GL11.glIsEnabled(GL11.GL_BLEND),
-            GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), shader == null ? "null" : shader.getName(), shader == null ? -1 : shader.getGlRef(), offsetUnits);
     }
 
     /** A line of the text and where it starts, in pixels of the font. */
@@ -676,22 +642,71 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      * nor its plate). The glyph quads write depth only where the text shader keeps a pixel, so the glint lands on the
      * letters.
      */
-    private void drawGlint(FormRenderingContext context, CustomVertexConsumerProvider consumers, float opacity, int light, Runnable text)
+    private void drawGlint(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, float opacity, int light, List<OutlineLine> lines)
     {
         if (context.isPicking())
         {
             return;
         }
 
-        GlintVanillaPass.render(GlintModifierPlans.tableOf(this.form), opacity, GlintFamily.ITEM, false, () ->
-        {
-            text.run();
-            RenderSystem.enableDepthTest();
+        GlintTable table = GlintModifierPlans.tableOf(this.form);
 
-            /* TEMP-DIAG label-glint */
-            diagGlint("glint before");
+        if (table == null || table.isEmpty())
+        {
+            return;
+        }
+
+        /* The glint of BBS over the glyph quads of the text, which are made once for the lines: the vanilla glint layer stays on the letters only by an exact depth test, and its program
+         * (or the one of a shader pack, which replaces it) rounds a vertex differently from the one of the text, so it fought at random pixels */
+        List<String> key = new ArrayList<>();
+
+        for (OutlineLine line : lines)
+        {
+            key.add(line.text() + "@" + line.x() + "," + line.y());
+        }
+
+        if (!key.equals(this.glintKey))
+        {
+            this.glintKey = key;
+            this.glintQuads = OutlineTextQuads.quadsOf((provider) ->
+            {
+                for (OutlineLine line : lines)
+                {
+                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            });
+        }
+
+        Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
+
+        if (!BBSRendering.useIrisWorldEntityShader(true))
+        {
+            OutlineTextGlint.draw(table, this.glintQuads, root, matrix, opacity, light);
+
+            return;
+        }
+
+        /* With a shader pack the glint is drawn after the pack composed the frame, with the program of BBS (nothing of the pack is left to follow then, and the program has the coverage of
+         * the glyphs, so it does not need the exact depth): queued like the luminous paints of the form. When the queue is not available the glint of the pack is used */
+        List<OutlineTextGrid.Quad> quads = this.glintQuads;
+        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+        MatrixStack keptRoot = SoftFlatDraw.copyOf(root);
+
+        if (!quads.isEmpty() && SoftFlatDraw.deferPostComposite(context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
+            VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGlint.draw(table, quads, keptRoot, matrix, opacity, light)))))
+        {
+            return;
+        }
+
+        GlintVanillaPass.render(table, opacity, GlintFamily.ITEM, false, () ->
+        {
+            for (OutlineLine line : lines)
+            {
+                renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
+            }
+
+            RenderSystem.enableDepthTest();
             consumers.draw();
-            diagGlint("glint after");
         });
     }
 
@@ -811,29 +826,17 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             RenderSystem.enableDepthTest();
         });
 
-        this.drawGlint(context, consumers, cColor.a, light, () ->
+        List<OutlineLine> glintLines = new ArrayList<>();
+        int glintY = y;
+
+        for (String line : lines)
         {
-            int y2 = y;
+            glintLines.add(new OutlineLine(line, x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0), glintY));
 
-            for (String line : lines)
-            {
-                int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
+            glintY += 12;
+        }
 
-                renderer.draw(
-                    line,
-                    x2,
-                    y2,
-                    0xFFFFFFFF, false,
-                    context.stack.peek().getPositionMatrix(),
-                    consumers,
-                    TextRenderer.TextLayerType.NORMAL,
-                    0,
-                    light
-                );
-
-                y2 += 12;
-            }
-        });
+        this.drawGlint(context, root, consumers, renderer, cColor.a, light, glintLines);
 
         this.renderShadow(context, x, y, w, h);
     }
