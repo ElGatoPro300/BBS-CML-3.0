@@ -1454,3 +1454,13 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Phases.** FP1 walls in flat parts (option and geometry), FP2 masks and glow on the flat outline, FP3 remaining color effects and glint on the flat outline, FP4 cleanup and notes.
 
 **Unverified in game:** this audit comes from reading the code; which effects fail visibly (and with a pack) is to be confirmed in each phase.
+
+## 109. FP1 notes: "Walls in flat parts" in the flat forms (compiled; the checks pass; not tested in game)
+
+**Change.** `OutlineFlatWalls` (new) draws a layer from the exact shape of the image, as the flat part of a mob does (`OutlineMobShells#drawGeometry`): the sheet (`OutlineMobWalls#shape`, `drawSheet`) and the walls along its boundary (`OutlineMobWalls#draw`), with Faces, gradient/rainbow under a pack, texture modes, emission boost, luminous and light. `OutlineFlatPass#drawLayer` hands a layer to it when `OutlineFlatWalls#eligible`: the option on, an image and `still` (the image never changes: the shape is read from the texels once and kept). The layers without the option keep the shell as before.
+
+**Reaches.** Billboard and Extruded. Video and Framebuffer are not still: they keep the shell (reading their texels every frame would be costly and the kept shape would go stale); to be decided later.
+
+**Known limits (the next phases).** The glow of the flat pass still redraws the shell, not the sheet and the walls (FP2); no body mask (not needed outside a mob); tint, paint, grade, luminous and masks of the form do not reach the outline yet (FP2, FP3).
+
+**Unverified in game:** billboard and extruded form with an outline layer and the option on (with and without a pack), the edge of the walls from the sides, and a translucent form.

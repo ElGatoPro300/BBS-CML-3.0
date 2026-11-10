@@ -278,7 +278,7 @@ public final class OutlineFlatPass
     }
 
     /** The box of the rectangle grown by the width, with a little depth: what the coordinate of the gradient is measured in. */
-    private static ColorBounds gradientBounds(float[] quadXY, float grow)
+    static ColorBounds gradientBounds(float[] quadXY, float grow)
     {
         double minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6])) - grow;
         double maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6])) + grow;
@@ -362,6 +362,14 @@ public final class OutlineFlatPass
 
     private static void drawLayer(ShaderProgram program, boolean pack, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
     {
+        /* The option "Walls in flat parts": the sheet and the walls from the exact shape of the image, as the flat part of a mob has them */
+        if (OutlineFlatWalls.eligible(style, texture, still) && formSpace == null && sideMap == null)
+        {
+            OutlineFlatWalls.draw(program, pack, matrix, quadXY, uvXY, texture, light, style, opacity, grow, color);
+
+            return;
+        }
+
         boolean luminous = style.luminous();
         boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
 
