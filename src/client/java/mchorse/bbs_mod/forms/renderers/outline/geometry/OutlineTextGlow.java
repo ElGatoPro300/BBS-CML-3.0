@@ -69,7 +69,7 @@ public final class OutlineTextGlow
         {
             OutlineGeometryStyle style = layer.style();
 
-            if (style.glow() != 0F && layer.inflate() > 0F)
+            if (style.glow() != 0F && layer.inflate() > 0F && !(byGeometry && OutlineTextGeometry.eligible(layer)))
             {
                 keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
             }
@@ -86,7 +86,7 @@ public final class OutlineTextGlow
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
                 redraw.run(program, shade, false, (scaleR, scaleG, scaleB) ->
-                    copies(layers, (layer) -> layer.style().glow() == intensity && layer.style().glowRadius() == radius && layer.style().glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush, 0F)));
+                    copies(layers, (layer) -> layer.style().glow() == intensity && layer.style().glowRadius() == radius && layer.style().glowTint() == tint && !(byGeometry && OutlineTextGeometry.eligible(layer)), tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush, 0F)));
         }
 
         /* The glows of a color modifier that a mask or a limb restricts, and its luminous paints: each is a redraw of the layers with the program of the effect (which holds its

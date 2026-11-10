@@ -258,7 +258,7 @@ final class OutlineMobGlint
     }
 
     /** Draws a mesh with the program of the glint: position and UV when that is its format (the color is the one of the program), the format of the shells otherwise. */
-    private static void draw(ShaderProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
+    static void draw(ShaderProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
         boolean positionOnly = program.getFormat() == VertexFormats.POSITION_TEXTURE;
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, positionOnly ? VertexFormats.POSITION_TEXTURE : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);

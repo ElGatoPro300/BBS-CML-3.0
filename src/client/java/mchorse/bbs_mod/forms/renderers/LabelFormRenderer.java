@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -623,12 +624,20 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             redrawGlow(effect, tint, true, (r, g, b) -> copies.run(r, g, b));
         }, emit, geometry != null);
 
-        /* The redraws of the glows with a mask and of the luminous paints over the layers made from the silhouette */
-        OutlineTextGrid grid = geometry == null || !plan.steps().stream().anyMatch((step) -> step.kind() == ColorPassPlan.Kind.GLOW || step.kind() == ColorPassPlan.Kind.LUMINOUS) ? null : this.silhouette(renderer, lines);
+        /* The glow (of the layers, and the ones with a mask), the luminous paints and the glint over the layers made from the silhouette */
+        OutlineTextGrid grid = geometry == null || !OutlineTextGeometry.needsRedraw(this.form, plan) ? null : this.silhouette(renderer, lines);
 
         if (grid != null)
         {
-            OutlineTextGeometry.redraw(grid, this.form, plan, bounds, root, new Matrix4f(context.stack.peek().getPositionMatrix()), new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
+            OutlineTextGeometry.redraw(grid, this.form, plan, glowBounds, root, new Matrix4f(context.stack.peek().getPositionMatrix()), new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
+        }
+
+        GlintTable glint = geometry == null ? null : GlintModifierPlans.tableOf(this.form);
+        OutlineTextGrid glinted = glint == null || glint.isEmpty() ? null : this.silhouette(renderer, lines);
+
+        if (glinted != null)
+        {
+            OutlineTextGeometry.glint(glint, glinted, this.form, root, new Matrix4f(context.stack.peek().getPositionMatrix()), opacity, light);
         }
     }
 
