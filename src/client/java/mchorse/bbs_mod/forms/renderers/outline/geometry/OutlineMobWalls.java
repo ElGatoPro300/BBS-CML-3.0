@@ -136,6 +136,21 @@ final class OutlineMobWalls
             }
         }
 
+        /* A mapping that mirrors one axis (the texture runs against the rectangle in one) turns the segments around: they run the other way so the normal still points outward */
+        if (texelX * texelY < 0F)
+        {
+            for (int i = 0; i + 3 < segments.length; i += 4)
+            {
+                float x = segments[i];
+                float y = segments[i + 1];
+
+                segments[i] = segments[i + 2];
+                segments[i + 1] = segments[i + 3];
+                segments[i + 2] = x;
+                segments[i + 3] = y;
+            }
+        }
+
         Shape shape = new Shape(segments, rects);
 
         if (CONTOURS.size() >= KEPT_CONTOURS)
@@ -254,6 +269,7 @@ final class OutlineMobWalls
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
+        boolean mirrored = matrix.determinant() < 0F;
         int r = channel(color[0]);
         int g = channel(color[1]);
         int b = channel(color[2]);
@@ -275,23 +291,11 @@ final class OutlineMobWalls
                 normal.normalize();
             }
 
+            /* The side of the wall in the space of the form: top is up, the horizontal ones by where the normal points (as the shells of the cuboids). It is taken with the same matrix as the
+             * way back to the form (a normal matrix that lacks part of the matrix, as the one of a billboard does, would give the sides of another orientation) */
+            int side = faces ? sideOf(toForm, matrix.transformDirection(new Vector3f(normal)).normalize()) : 0;
+
             (normals == null ? matrix : normals).transformDirection(normal).normalize();
-
-            /* The side of the wall in the space of the form: top is up, the horizontal ones by where the normal points (as the shells of the cuboids) */
-            int side = faces ? sideOf(toForm, normal) : 0;
-            int wr = r;
-            int wg = g;
-            int wb = b;
-            int wa = a;
-
-            if (faces && sideColors != null)
-            {
-                wr = channel(sideColors[side * 4]);
-                wg = channel(sideColors[side * 4 + 1]);
-                wb = channel(sideColors[side * 4 + 2]);
-                wa = channel(sideColors[side * 4 + 3]);
-            }
-
             corners[0] = x0;
             corners[1] = y0;
             corners[2] = -depth;
@@ -305,18 +309,41 @@ final class OutlineMobWalls
             corners[10] = y0;
             corners[11] = depth;
 
-            /* Two triangles; both sides are drawn (the culling is off) */
-            for (int corner : new int[] {0, 1, 2, 0, 2, 3})
+            /* Two triangles for each side of the wall. In the Faces mode the culling is on and each side is its own surface: the inner one (seen from the other side of the part, as the faces of the
+             * box of a shell are) has the color of the side the wall is on, and the outer one (seen from outside, where a shell would show nothing) the color of the opposite side, which is what
+             * is behind it. So no wall disappears and the colors change with where the form is looked at. Otherwise both sides are one draw (the culling is off). */
+            for (int pass = 0; pass < (faces ? 2 : 1); pass++)
             {
-                position.set(corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]);
-                matrix.transformPosition(position);
+                int shown = pass == 0 ? side : opposite(side);
+                boolean inner = faces && pass == 0;
+                int wr = r;
+                int wg = g;
+                int wb = b;
+                int wa = a;
 
-                builder.vertex(position.x, position.y, position.z)
-                    .color(wr, wg, wb, wa)
-                    .texture((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
-                    .overlay(OverlayTexture.DEFAULT_UV)
-                    .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
-                    .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                if (faces && sideColors != null)
+                {
+                    wr = channel(sideColors[shown * 4]);
+                    wg = channel(sideColors[shown * 4 + 1]);
+                    wb = channel(sideColors[shown * 4 + 2]);
+                    wa = channel(sideColors[shown * 4 + 3]);
+                }
+
+                /* The front of a triangle is its outer side with the order 0, 1, 2 (when the matrix does not mirror), and its inner side with the other */
+                boolean reversed = faces && inner != mirrored;
+
+                for (int corner : reversed ? new int[] {0, 2, 1, 0, 3, 2} : new int[] {0, 1, 2, 0, 2, 3})
+                {
+                    position.set(corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]);
+                    matrix.transformPosition(position);
+
+                    builder.vertex(position.x, position.y, position.z)
+                        .color(wr, wg, wb, wa)
+                        .texture((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * shown : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
+                        .overlay(OverlayTexture.DEFAULT_UV)
+                        .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
+                        .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                }
             }
         }
 
@@ -328,7 +355,15 @@ final class OutlineMobWalls
         }
 
         RenderSystem.setShader(() -> program);
-        RenderSystem.disableCull();
+
+        if (faces)
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
+        }
 
         LightmapTextureManager manager = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
 
@@ -570,7 +605,8 @@ final class OutlineMobWalls
             /* The layer at -depth is the front face of the box (seen from the +Z side), the one at +depth the back */
             float z = layer == 0 ? -depth : depth;
             Vector3f outward = (normals == null ? matrix : normals).transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize();
-            int side = faces ? sideOf(toForm, outward) : 0;
+            /* The side with the same matrix as the way back to the form (see draw) */
+            int side = faces ? sideOf(toForm, matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize()) : 0;
             int r = channel(color[0]);
             int g = channel(color[1]);
             int b = channel(color[2]);
@@ -640,6 +676,12 @@ final class OutlineMobWalls
     }
 
     /** The side of the Faces mode a direction points to in the space of the form: front, right, back, left, top, bottom. */
+    /** @return the side across the part from a side (north and south, east and west, up and down) */
+    private static int opposite(int side)
+    {
+        return side == 0 ? 2 : side == 2 ? 0 : side == 1 ? 3 : side == 3 ? 1 : side == 4 ? 5 : 4;
+    }
+
     private static int sideOf(Matrix4f toForm, Vector3f direction)
     {
         Vector3f form = toForm.transformDirection(new Vector3f(direction));

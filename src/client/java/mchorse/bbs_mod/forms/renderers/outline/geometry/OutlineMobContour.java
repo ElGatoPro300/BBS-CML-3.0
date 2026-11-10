@@ -21,7 +21,8 @@ final class OutlineMobContour
      * @param opaque the texels of the region that are opaque, row by row ({@code width * height})
      * @param growX  the width, in texels along x
      * @param growY  the width, in texels along y
-     * @return the segments of the boundary of the grown shape as {@code x0, y0, x1, y1} in texels of the region (x to the right, y down), four floats each
+     * @return the segments of the boundary of the grown shape as {@code x0, y0, x1, y1} in texels of the region (x to the right, y down), four floats each, each one running so that its
+     *         normal {@code (y1 - y0, x0 - x1)} points out of the shape
      */
     static float[] boundary(boolean[] opaque, int width, int height, float growX, float growY)
     {
@@ -45,7 +46,15 @@ final class OutlineMobContour
             {
                 if (k < 0 ? occupied[0][m] : k == columns - 1 ? occupied[k][m] : occupied[k][m] != occupied[k + 1][m])
                 {
-                    add(segments, lines[k + 1], rows[m], lines[k + 1], rows[m + 1]);
+                    /* The segment goes down when the shape is on its left (the outside is to the right) and up when it is on its right, so the normal of the wall (see OutlineMobWalls) points outward */
+                    if (k >= 0 && occupied[k][m])
+                    {
+                        add(segments, lines[k + 1], rows[m], lines[k + 1], rows[m + 1]);
+                    }
+                    else
+                    {
+                        add(segments, lines[k + 1], rows[m + 1], lines[k + 1], rows[m]);
+                    }
                 }
             }
         }
@@ -56,7 +65,15 @@ final class OutlineMobContour
             {
                 if (m < 0 ? occupied[k][0] : m == count - 1 ? occupied[k][m] : occupied[k][m] != occupied[k][m + 1])
                 {
-                    add(segments, lines[k], rows[m + 1], lines[k + 1], rows[m + 1]);
+                    /* To the left when the shape is above the segment (the outside is below) and to the right when it is below */
+                    if (m >= 0 && occupied[k][m])
+                    {
+                        add(segments, lines[k + 1], rows[m + 1], lines[k], rows[m + 1]);
+                    }
+                    else
+                    {
+                        add(segments, lines[k], rows[m + 1], lines[k + 1], rows[m + 1]);
+                    }
                 }
             }
         }

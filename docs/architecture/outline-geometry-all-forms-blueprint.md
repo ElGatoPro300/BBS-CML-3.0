@@ -1578,3 +1578,35 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 ## 124. FP: the depth prepass of the soft billboard in Framebuffer and Extruded forms (compiled; the checks pass; not tested in game)
 
 `FramebufferFormRenderer` and `ExtrudedFormRenderer` queue, when they defer a soft draw under a pack, the same depth-only draw as `BillboardFormRenderer` (sections 119, 123): the face and its outline (`OutlineFlatPass#drawDepth`) in the post-composite queue with the farthest sort key, colors masked, so the glint of a label behind them is hidden. Extruded already deferred with depth write on, so its prepass may be redundant; it is added for safety. Unverified in game: a soft framebuffer and a soft extruded form in front of a label with glint under a pack, and that they look the same as before.
+
+## 125. FP fix: the sides of the Faces mode in the sheet and walls of the flat forms (compiled; the checks pass; not tested in game)
+
+**Bug.** The side of a wall or of a layer of the sheet was taken from a direction made with the matrix for the normals (the normal matrix of the stack, since section 114) and taken to the form with the inverse of the position matrix. A stack whose normal matrix lacks part of the position matrix (a billboard turns the position matrix to face the camera) gave the sides of another orientation, which changed with where the form was looked at.
+
+**Fix.** `OutlineMobWalls#draw` and `#drawSheet` take the side with the same matrix as the way back to the form (`matrix`); the normals of the vertices keep the matrix for the normals (the light). Mobs and labels do not give a normal matrix, so nothing changes for them.
+
+**Not found for labels.** The code of the label draws the Faces mode as the mob does (same functions, same way back to the form), so no cause was found there by reading; it needs a case in game (which colors are seen from the front, the back and the sides).
+
+## 126. FP fix: the sides of the walls of the Faces mode (compiled; the checks pass; not tested in game)
+
+**Bug.** `OutlineMobContour#boundary` gave every vertical segment from top to bottom and every horizontal one from left to right, whatever side of the shape it was on. The wall takes its normal from the segment (`(y1 - y0, x0 - x1)`), so the left and right walls had the same normal, and so did the top and bottom ones: the Faces mode gave each pair the same color (and their light normal was the same). It happened in every flat outline made of walls (label, billboard, extruded and the flat parts of a mob).
+
+**Fix.** The segments run so that their normal points out of the shape: down when the shape is on their left, up when it is on their right; to the left when the shape is above, to the right when it is below. `OutlineMobWalls#shape` turns them around when the mapping to the rectangle mirrors one axis (the texture runs against the rectangle in one), which a billboard and a mob part do and a label does not. The walls are drawn with the culling off, so only their normals (the side, the light) change. The unfolding of the pattern of the glint along a wall (`wallMesh`, planar) follows the normal too: it goes outward now on every wall.
+
+**Unverified in game:** the six colors of the Faces mode on the walls of a label and of a billboard seen from all sides, the light of the walls, and the glint over them.
+
+## 127. FP fix: the walls of the Faces mode seen from inside only (compiled; the checks pass; not tested in game)
+
+**Bug.** After section 126 each wall had the color of its side, but the walls were drawn from both sides (culling off), so the color depended on the place of the wall in the form and not on where it was looked at, unlike the faces of the shells of the other forms, which are an inverted box seen from inside only.
+
+**Fix.** In the Faces mode `OutlineMobWalls#draw` draws the walls with the culling on and the winding that makes the inner side the front (the normal order of the triangles when the matrix mirrors). A wall is then seen only from the other side of the part, as the far faces of a shell are, and the color seen changes with the point of view. The other modes keep both sides. It affects the walls of the flat parts of a mob in the Faces mode too, which now follow their shells.
+
+**Risk.** Seen from the outside the near walls of a concave shape are gone in the Faces mode (as the near faces of a shell are). Unverified in game: the colors of the walls of a label and of a billboard from several points of view, and the look of the flat parts of a mob.
+
+## 128. FP fix: no wall disappears in the Faces mode (compiled; the checks pass; not tested in game)
+
+**Bug.** With the walls seen from inside only (section 127) the walls that face the viewer from outside were culled and vanished.
+
+**Fix.** In the Faces mode each wall is two surfaces with the culling on: the inner one (seen from the other side of the part) with the color of the side the wall is on, and the outer one (seen from outside) with the color of the opposite side, which is what the wall would show if it were not there (`OutlineMobWalls#draw`, `opposite`). Both are in the same buffer, with the winding chosen for each (and reversed when the matrix mirrors). The other modes are unchanged (one draw, both sides, no culling).
+
+**Unverified in game:** that every wall is seen from every point of view, the color it shows from each side, and the lighting normal of the outer surface (it is the same as the inner one's).
