@@ -48,10 +48,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -283,9 +280,6 @@ public final class OutlineMobShells
 
             this.space = space;
 
-            /* TEMP-DIAG mob-outline */
-            diag(this.cuboids, this.textures);
-
             /* A draw replayed from a queue leaves depth to the order of the queue */
             boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
 
@@ -311,35 +305,6 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
-        }
-
-        /* TEMP-DIAG mob-outline: what was collected, the textures of its layers, the cuboids with no UV and the flat ones (remove with the other TEMP-DIAG lines) */
-        private static long diagTime;
-
-        private static void diag(List<OutlineMobCuboid> cuboids, Map<RenderLayer, Integer> textures)
-        {
-            long now = System.currentTimeMillis();
-
-            if (now - diagTime < 2000L)
-            {
-                return;
-            }
-
-            diagTime = now;
-
-            StringBuilder lines = new StringBuilder();
-            int noUv = 0;
-            int flat = 0;
-
-            for (OutlineMobCuboid cuboid : cuboids)
-            {
-                noUv += cuboid.uvComplete ? 0 : 1;
-                flat += cuboid.box[3] - cuboid.box[0] < 1.0E-3F || cuboid.box[4] - cuboid.box[1] < 1.0E-3F || cuboid.box[5] - cuboid.box[2] < 1.0E-3F ? 1 : 0;
-                lines.append("\n  bone=").append(cuboid.bone).append(" texture=").append(textures.getOrDefault(cuboid.layer, 0)).append(" uvComplete=").append(cuboid.uvComplete)
-                    .append(" box=").append(Arrays.toString(cuboid.box));
-            }
-
-            LoggerFactory.getLogger("BBS/DiagMob").info("cuboids={} noUv={} flat={}{}", cuboids.size(), noUv, flat, lines);
         }
 
         /** @return the texture of the silhouette of the body: the faces of the visible cuboids, with the texture they were drawn with */

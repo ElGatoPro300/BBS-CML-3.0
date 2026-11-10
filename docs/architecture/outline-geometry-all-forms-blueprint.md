@@ -1215,3 +1215,19 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Left:** the Grade under a pack was only shown to run (magenta): whether its colors now look right is to be confirmed in the world; the outline of a label has no luminous paint with a pack (the deferral draws the text alone); the `TEMP-DIAG text-pack` logs stay until the Grade and the Paint are confirmed.
 
 **Unverified in game:** a Paint (Color Paint) on a label in the world with a pack, with and without a mask (the masks are measured in the box of the text), its opacity and color; that it is drawn behind nearer geometry (depth test) and not through the world; a Grade on a label in the world with a pack; no effect in the editor preview and without a pack.
+
+## 87. LB7 notes: the temporary diagnostics are gone, and the glow of a label outline on front faces only (compiled; not tested in game)
+
+**Close of the label effects series (LB3 to LB6).** The Grade "that did not work" was a grade whose contrast and saturation had been left at 0 in earlier tests (a grade of `0, 0, 0, 0` turns every color mid gray); the log showed the stored values equal to the resolved ones. The work done on the way stays, as it was right: the effects act on the color of the glyphs (after the color of the vertices) in the own text program and, with a pack, in the text program of the pack (`ColorMaskShaderTransformer#afterVertexColor`), and the luminous Color Paint of a label is drawn after the pack composed the frame (`LabelFormRenderer#deferLuminous`). Removed: every `TEMP-DIAG` line and logger (`BBS/DiagText`, `BBS/DiagGrade`, `BBS/DiagMob`, `BBS/DiagGlint`, the debug stripes of the text shader), and the dead flat-pass branch of the glint of a mob that carried the last of them.
+
+**The z-fighting inside a masked color glow of a label outline under a pack.** `redrawGlow` (used for the halo and for the redraws of the glows that a mask or a limb restricts) now turns the culling on, back faces culled, as each layer of the text starts, so only the front faces of the copies of the outline are drawn. The layer of the game already asks for culling when it starts (`cull[true]`), so the change is a guarantee that nothing in the pass leaves it off. If the fighting remains, the cause is not the faces but the copies of a layer being coplanar and overlapping: the strict depth test (`GL_LESS`, used so overlapping copies add their light once) between copies whose depth differs by rounding, and the jitter of the temporal anti-aliasing of some packs would then be the next suspect.
+
+**Unverified in game:** a Glow color modifier with a mask over a label with an outline under a pack, from the front and at an angle, looking for the fighting inside the glow; the rest of the glows of labels unchanged.
+
+## 88. LB8 notes: the glow with a mask over a label outline no longer fights the glow of the layers (compiled; not tested in game)
+
+**Cause (from the user's clue).** Inside the area of a color mask the redraw of the masked glow (LB1) was drawn at exactly the depth of the glow of the layers, with the strict depth test (`GL_LESS`) and the depth write that make overlapping copies add their light once: where two passes meet at one depth the first drawn wins by rounding, so the two glows alternated pixel by pixel. The culling of LB7 was not the cause and is removed (`redrawGlow` as before).
+
+**Fix.** `OutlineTextGlow#glow` draws every restricted glow (and luminous paint) nearer than the glow of the layers and than the ones drawn before it (`REDRAW_NEAR` = 0.02 each, under the 0.1 between layers), so each passes the strict test and adds its light over the previous one instead of fighting it. `copies` takes the extra distance.
+
+**Unverified in game:** a masked color glow over a label whose outline layer has its own glow, with a pack: the area of the mask should show the sum with no flicker; two masked glows at once; the glow without a mask unchanged.

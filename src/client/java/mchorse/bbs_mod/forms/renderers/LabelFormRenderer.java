@@ -47,9 +47,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL20;
-
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -193,19 +190,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 if (effect != null)
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                    {
-                        RenderSystem.setShader(() -> effect);
-                        diagDraw(effect, layer);
-                    });
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
                 }
 
                 draw.draw(false, base);
-
-                if (effect != null)
-                {
-                    diagAfter(effect);
-                }
 
                 return;
             }
@@ -221,51 +209,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
         });
-    }
-
-    /* TEMP-DIAG text-pack: the state of the program when a text layer starts to draw under the effects (remove when fixed) */
-    private static long diagDrawTime;
-
-    private static long diagAfterTime;
-
-    /** The program that is bound once the text was drawn: the one that drew it. */
-    private static void diagAfter(ShaderProgram effect)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - diagAfterTime < 2000L)
-        {
-            return;
-        }
-
-        diagAfterTime = now;
-
-        int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int count = current == 0 ? -1 : GL20.glGetUniformLocation(current, "bbsFxCount");
-
-        LoggerFactory.getLogger("BBS/DiagText").info("after the text: effect={} ref={} boundProgram={} boundHasFxCount={} boundFxCount={}", effect.getName(), effect.getGlRef(), current, count >= 0,
-            count >= 0 ? GL20.glGetUniformi(current, count) : -1);
-    }
-
-    private static void diagDraw(ShaderProgram effect, RenderLayer layer)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - diagDrawTime < 2000L)
-        {
-            return;
-        }
-
-        diagDrawTime = now;
-
-        int ref = effect.getGlRef();
-        int count = GL20.glGetUniformLocation(ref, "bbsFxCount");
-        int enabled = GL20.glGetUniformLocation(ref, "bbsColorMaskEnabled");
-        ShaderProgram current = RenderSystem.getShader();
-
-        LoggerFactory.getLogger("BBS/DiagText").info("text layer {}: effect={} ref={} fxCount={} maskEnabled={} currentGlProgram={} renderSystemShader={}/{}",
-            layer, effect.getName(), ref, count < 0 ? -1 : GL20.glGetUniformi(ref, count), enabled < 0 ? -1 : GL20.glGetUniformi(ref, enabled),
-            GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), current == null ? "null" : current.getName(), current == null ? -1 : current.getGlRef());
     }
 
     /**

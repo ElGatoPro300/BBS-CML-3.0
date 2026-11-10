@@ -31,25 +31,6 @@ public final class IrisColorMaskAdapter
                         result.put(PatchShaderType.FRAGMENT, patched.fragment());
                         LoggerFactory.getLogger("BBS/ColorMask").info("Color effects applied to the text program");
 
-                        /* TEMP-DIAG text-pack: the lines of the patched fragment that carry the effect (remove when fixed) */
-                        int mainAt = patched.fragment().indexOf("void main");
-                        int uses = patched.fragment().split("bbsApplyColorMask", -1).length - 1;
-
-                        LoggerFactory.getLogger("BBS/DiagText").info("patched fragment: length={} bbsApplyColorMask occurrences={} mainAt={}", patched.fragment().length(), uses, mainAt);
-
-                        if (mainAt >= 0)
-                        {
-                            LoggerFactory.getLogger("BBS/DiagText").info("patched main: {}", patched.fragment().substring(mainAt, Math.min(patched.fragment().length(), mainAt + 700)).replace("\r", "").replace("\n", " | "));
-                        }
-
-                        for (String line : patched.fragment().split("\n"))
-                        {
-                            if (line.contains("bbsApplyColorMask(") && !line.contains("vec4 bbsApplyColorMask"))
-                            {
-                                LoggerFactory.getLogger("BBS/DiagText").info("patched line: {}", line.trim());
-                            }
-                        }
-
                         return result;
                     }
                 }

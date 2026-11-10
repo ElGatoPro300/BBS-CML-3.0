@@ -22,13 +22,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.system.MemoryUtil;
-
-import org.slf4j.LoggerFactory;
-
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -186,65 +179,6 @@ final class OutlineMobGlint
         }
     }
 
-    /* TEMP-DIAG glint-sheet: the size of a texture and the most alpha in it (the coverage the glint reads) */
-    static String coverage(int texture)
-    {
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-
-        int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-        int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-        ByteBuffer buffer = MemoryUtil.memAlloc(Math.max(4, width * height * 4));
-
-        try
-        {
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-
-            int most = 0;
-            int covered = 0;
-
-            for (int i = 0; i < width * height; i++)
-            {
-                int alpha = buffer.get(i * 4 + 3) & 255;
-
-                most = Math.max(most, alpha);
-                covered += alpha > 25 ? 1 : 0;
-            }
-
-            return "size=" + width + "x" + height + " maxAlpha=" + most + " covered=" + covered;
-        }
-        finally
-        {
-            MemoryUtil.memFree(buffer);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-        }
-    }
-
-    /* TEMP-DIAG glint-sheet: what reaches the sheets of the glint (remove with the other TEMP-DIAG lines) */
-    private static long diagTime;
-
-    private static void diag(OutlineMobShells.Scope scope, ShaderProgram program, int layer, String bone, boolean restricted)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - diagTime < 2000L)
-        {
-            return;
-        }
-
-        diagTime = now;
-
-        StringBuilder lines = new StringBuilder();
-
-        for (OutlineMobCuboid cuboid : scope.viaField)
-        {
-            lines.append("\n  flat bone=").append(cuboid.bone).append(" reach=").append(scope.set.reach(cuboid.bone)[layer]).append(" texture=").append(scope.textures.getOrDefault(cuboid.layer, 0)).append(" faces=").append(cuboid.flat.size());
-        }
-
-        LoggerFactory.getLogger("BBS/DiagGlint").info("flatSheets layer={} bone={} restricted={} viaField={} program={}{}", layer, bone, restricted, scope.viaField.size(), program.getName(), lines);
-    }
-
     /**
      * The flat parts that the pass of the flat forms outlines (a sheet, not a box): their sheet is drawn with the program of the glint too, its UV reading the silhouette of the part
      * grown by the width, which goes in the slot 1 so the glint stays inside the outline (and inside the texture of the part, where it is opaque).
@@ -260,9 +194,6 @@ final class OutlineMobGlint
 
         OutlineGeometryStyle style = layer.style();
         float grow = layer.inflate() / 16F;
-
-        /* TEMP-DIAG glint-sheet */
-        diag(scope, program, at, bone, restricted);
 
         for (OutlineMobCuboid cuboid : scope.viaField)
         {
@@ -317,18 +248,6 @@ final class OutlineMobGlint
                     }
 
                     continue;
-                }
-
-                for (OutlineMobCuboid.FlatFace face : cuboid.flat)
-                {
-                    OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(new Matrix4f(cuboid.matrix).mul(face.plane()), face.quadXY(), face.uvXY(), image, grow, alpha < 0.999F, false);
-
-                    /* TEMP-DIAG glint-sheet */
-                    LoggerFactory.getLogger("BBS/DiagGlint").info("sheet bone={} vertices={} coverageTexture={} {} blend={}/{}/{}/{} depthFunc={} mask={}", cuboid.bone, sheet.count(), sheet.texture(), coverage(sheet.texture()),
-                        GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA), GL11.glGetInteger(GL11.GL_DEPTH_FUNC), scope.bodyMask);
-
-                    RenderSystem.setShaderTexture(1, sheet.texture());
-                    draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
                 }
             }
             finally

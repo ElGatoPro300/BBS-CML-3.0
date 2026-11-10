@@ -45,6 +45,9 @@ public final class OutlineTextGlow
     /** How much nearer than the copies of the layer the copies of its glow are drawn, so they win the strict depth test once where they overlap. */
     private static final float GLOW_NEAR = 0.05F;
 
+    /** How much nearer each redraw of a glow with a mask is drawn than the one before it: less than the distance between layers ({@link OutlineTextPass#LAYER}), so none passes in front of the next layer. */
+    private static final float REDRAW_NEAR = 0.02F;
+
     private OutlineTextGlow()
     {}
 
@@ -83,11 +86,15 @@ public final class OutlineTextGlow
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
                 redraw.run(program, shade, false, (scaleR, scaleG, scaleB) ->
-                    copies(layers, (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush)));
+                    copies(layers, (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush, 0F)));
         }
 
         /* The glows of a color modifier that a mask or a limb restricts, and its luminous paints: each is a redraw of the layers with the program of the effect (which holds its
          * masks), over every layer. The plan of a draw under a pack has no luminous paint (the text leaves it out too: the pack would light it again) */
+        /* Each of them is drawn nearer than the glow of the layers and than the ones before it: they add their light over it, and at the same depth the strict test between
+         * their copies and the ones of the glow of the layers (the first drawn wins where the depth is equal) fought inside the area of a mask */
+        int redraws = 0;
+
         for (ColorPassPlan.Step step : formPlan == null ? List.<ColorPassPlan.Step>of() : formPlan.steps())
         {
             boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
@@ -97,14 +104,16 @@ public final class OutlineTextGlow
                 continue;
             }
 
+            float nearer = REDRAW_NEAR * ++redraws;
+
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
                 redraw.run(program, shade, true, (scaleR, scaleG, scaleB) ->
-                    copies(layers, (style) -> true, 0xFFFFFF, opacity, budget, scaleR, scaleG, scaleB, copy, flush)));
+                    copies(layers, (style) -> true, 0xFFFFFF, opacity, budget, scaleR, scaleG, scaleB, copy, flush, nearer)));
         }
     }
 
-    /** Draws the copies of the layers the filter picks, in the color of each times the tint and the factor, and flushes each layer apart (at the depth of the glow of that layer). */
-    private static void copies(List<OutlineGeometryLayer> layers, Predicate<OutlineGeometryStyle> pick, int tint, float opacity, int budget, float scaleR, float scaleG, float scaleB, OutlineTextPass.Copy copy, OutlineTextPass.Flush flush)
+    /** Draws the copies of the layers the filter picks, in the color of each times the tint and the factor, and flushes each layer apart (at the depth of the glow of that layer, {@code nearer} in front of it). */
+    private static void copies(List<OutlineGeometryLayer> layers, Predicate<OutlineGeometryStyle> pick, int tint, float opacity, int budget, float scaleR, float scaleG, float scaleB, OutlineTextPass.Copy copy, OutlineTextPass.Flush flush, float nearer)
     {
         for (int i = 0; i < layers.size(); i++)
         {
@@ -117,7 +126,7 @@ public final class OutlineTextGlow
             }
 
             int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * scaleR * (tint >> 16 & 255) + 0.5F) << 16) | ((int) (color[1] * scaleG * (tint >> 8 & 255) + 0.5F) << 8) | (int) (color[2] * scaleB * (tint & 255) + 0.5F);
-            float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR;
+            float depth = OutlineTextPass.BEHIND + OutlineTextPass.LAYER * (layers.size() - 1 - i) - GLOW_NEAR - nearer;
 
             for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
             {
