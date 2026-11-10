@@ -141,6 +141,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+                OutlineFlatPass.glint(glint, this.form, drawStack, quadXY, uvXY, image, true, opacity, light, ui || picking);
             };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */

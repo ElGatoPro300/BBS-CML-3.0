@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -187,14 +188,17 @@ public final class OutlineFlatPass
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
         List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
 
-        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null);
+        /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */
+        ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(gradientBounds(quadXY, 0F)).shaderSteps();
+
+        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null, steps);
         restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
     }
 
     /**
      * The same for the layers it is given (outermost first), and a texture of the game that has no {@link Texture} (the outline of a flat part of a mob).
      */
-    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
+    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap, ColorPassPlan steps)
     {
         if (opacity <= 0F || layers.isEmpty())
         {
@@ -227,7 +231,13 @@ public final class OutlineFlatPass
         /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
         OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) -> drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, rimAllowed, formSpace, sideMap));
+        OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) ->
+        {
+            try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, gradientBounds(quadXY, grow), drawStack))
+            {
+                drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, rimAllowed, formSpace, sideMap);
+            }
+        });
 
         glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, rimAllowed);
     }
@@ -510,6 +520,20 @@ public final class OutlineFlatPass
     }
 
     /**
+     * The glint of the modifiers over the outline of the form: the sheet and the walls of the layers drawn by the exact shape, and the sheet of the shell for the others, drawn with the
+     * program the glint hands them (see {@link OutlineFlatWalls#glint}).
+     */
+    public static void glint(GlintTable table, Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, float opacity, int light, boolean inert)
+    {
+        if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null)
+        {
+            return;
+        }
+
+        OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light);
+    }
+
+    /**
      * The luminous paints and the glows that a mask or a limb restricts, over the layers of the outline: each step of the plan is one pass of the modifier with the program of the effect, which
      * holds its masks (measured in the rectangle of the form), and the layers are drawn in it at full light. The unrestricted glow is already the glow of the layers ({@link #withFormGlow}).
      */
@@ -528,7 +552,8 @@ public final class OutlineFlatPass
         {
             boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
 
-            if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F)
+            /* A luminous paint under a pack would be lit again by it: the forms draw theirs after the frame */
+            if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F || pack && step.kind() == ColorPassPlan.Kind.LUMINOUS)
             {
                 continue;
             }

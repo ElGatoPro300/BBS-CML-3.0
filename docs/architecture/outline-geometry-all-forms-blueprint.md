@@ -1475,3 +1475,14 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Limits.** Layers not drawn by the exact shape (option off, video, framebuffer) redraw the shell, as before. Tint, paint, grade of the form on the outline and the glint over it are FP3.
 
 **Unverified in game:** a billboard and an extruded form with a masked glow and a masked Color Paint, with and without the option and with a pack; z-fighting of the redraw over the walls; no double draw of a luminous paint on a billboard (it has its own deferred pass).
+
+## 111. FP3 notes: tint, paint, grade and glint on the flat outline (compiled; the checks pass; not tested in game)
+
+**Changes.**
+- `OutlineFlatPass#draw` takes the shader steps of the plan of the form (`forLimb(null).visibleIn(rectangle).shaderSteps()`) and `drawLayers` opens `OutlineMobEffects#open` around each layer, with the masks measured in the rectangle of the form: the tint, paint and grade run in the program of the outline as they do on the shells of a mob. Billboard and Framebuffer now give `formPlan` (they gave the glow-only plan under a pack), so the steps reach the outline under a pack too.
+- A luminous paint is not redrawn on the outline under a pack (the pack would light it again; the forms draw theirs after the frame).
+- `OutlineFlatPass#glint` / `OutlineFlatWalls#glint` (new): the glint over the outline with the program the glint hands out. Layers drawn by the exact shape: the far layer of the sheet and the walls, with a white coverage; the others: the sheet of the shell (`OutlineFlatPass#sheet`) with its silhouette as coverage. Less-or-equal depth with the pull of the label glint. Called from the draw of Billboard, Framebuffer and Extruded after the glint of the form.
+
+**Limits.** The glint of the outline is not drawn in the branch after the pack composed the frame (the glint of the form is not either). Video and Framebuffer keep the shell (see FP1).
+
+**Unverified in game:** every effect (tint, paint, grade with masks, glint) on the outline of a billboard, a framebuffer and an extruded form, with and without the option and with a pack; the glint direction and z-fighting.

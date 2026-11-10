@@ -1,18 +1,29 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.color.render.PackEmission;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.List;
 
 /**
  * The outline of a flat form (a billboard, an image, an extruded one) made from the exact shape of its image, as the flat parts of a mob and the labels have it: the sheet (the area of the
@@ -167,5 +178,92 @@ final class OutlineFlatWalls
             RenderSystem.polygonOffset(0F, 0F);
             RenderSystem.setShaderTexture(0, bound);
         }
+    }
+
+    /**
+     * The glint over the layers: their meshes again with the program the glint hands out (its own, or the one of the game under a pack), the coverage of the slot 1 being white for the
+     * exact shape (which is all of it) and the silhouette of the shell for the others. It tests less or equal, pulled toward the viewer, as the one of a label.
+     */
+    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float opacity, int light)
+    {
+        Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+
+        GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
+            glintLayers(selected.get(), layers, matrix, quadXY, uvXY, image, still, tint.r, tint.g, tint.b, illumination, opacity)));
+    }
+
+    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    {
+        if (program == null)
+        {
+            return;
+        }
+
+        OutlineGlState saved = OutlineGlState.capture();
+        int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+
+        RenderSystem.disableCull();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+
+        try
+        {
+            for (OutlineGeometryLayer layer : layers)
+            {
+                float[] flat = OutlineGeometryPaint.flat(layer.style(), opacity);
+                float grow = layer.inflate() / 16F;
+
+                if (flat == null || layer.inflate() <= 0F)
+                {
+                    continue;
+                }
+
+                if (eligible(layer.style(), image, still))
+                {
+                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, opacity < 0.999F);
+                    /* Only the far layer of the sheet, the one the color shows: the other one is not seen, and the glint over it is what fought */
+                    float[][] sheet = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB, 1F, frontOf(matrix) ? 0 : 1);
+                    float[][] walls = OutlineMobWalls.wallMesh(matrix, shape.segments(), grow, 1F, true);
+
+                    RenderSystem.setShaderTexture(1, white);
+                    mesh(program, sheet, r, g, b, flat[3], light);
+                    mesh(program, walls, r, g, b, flat[3], light);
+                }
+                else if (image != null)
+                {
+                    OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, grow, opacity < 0.999F, false);
+
+                    RenderSystem.setShaderTexture(1, sheet.texture());
+                    OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
+                }
+            }
+        }
+        finally
+        {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.polygonOffset(0F, 0F);
+            saved.restore();
+        }
+    }
+
+    private static void mesh(ShaderProgram program, float[][] mesh, float r, float g, float b, float alpha, int light)
+    {
+        int count = mesh[0].length / 3;
+
+        if (count > 0)
+        {
+            OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, alpha, light);
+        }
+    }
+
+    /** @return whether the plane looks toward the viewer, in the space of the draw (the far layer of the sheet is the one at the back) */
+    private static boolean frontOf(Matrix4f matrix)
+    {
+        Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, 1F));
+        Vector3f origin = matrix.transformPosition(new Vector3f());
+
+        /* The viewer is the origin of the view space: the face is toward it when the normal points against the position */
+        return normal.dot(origin) < 0F;
     }
 }

@@ -231,9 +231,10 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
-            OutlineFlatPass.draw(this.form, plan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
+            OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+            OutlineFlatPass.glint(glint, this.form, drawStack, quadXY, uvXY, texture, this.isStill(), color.a, light, ui || picking);
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, ui, picking);
         };
 
