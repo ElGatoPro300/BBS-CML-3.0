@@ -1574,3 +1574,7 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Bug.** With a pack, the glint of a label showed over the outline of a soft billboard. The depth-only draw of the outline (section 120) is replayed from the post-composite queue, and `OutlineImmediateLayers#run` leaves the depth write off for a replayed draw (the depth waits for the order of the queue), so it wrote none.
 
 **Fix.** `OutlineFlatPass#drawLayers` asks for the depth write when it is the draw with no glow (`drawDepth`), even if it is replayed. Unverified in game: the glint of a label hidden by the outline of a soft billboard under a pack, and that the colors of the frame are not touched.
+
+## 124. FP: the depth prepass of the soft billboard in Framebuffer and Extruded forms (compiled; the checks pass; not tested in game)
+
+`FramebufferFormRenderer` and `ExtrudedFormRenderer` queue, when they defer a soft draw under a pack, the same depth-only draw as `BillboardFormRenderer` (sections 119, 123): the face and its outline (`OutlineFlatPass#drawDepth`) in the post-composite queue with the farthest sort key, colors masked, so the glint of a label behind them is hidden. Extruded already deferred with depth write on, so its prepass may be redundant; it is added for safety. Unverified in game: a soft framebuffer and a soft extruded form in front of a label with glint under a pack, and that they look the same as before.

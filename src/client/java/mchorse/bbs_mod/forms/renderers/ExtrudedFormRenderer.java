@@ -160,6 +160,27 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             {
                 draw.run();
             }
+            else if (BBSRendering.useIrisWorldEntityShader(true))
+            {
+            /* What is drawn after the pack composed the frame (the glint of a label) tests the depth of the scene, which a soft form did not write: the depth of the face and of its outline goes in
+             * first, so what stands behind them is hidden (the colors are not touched) */
+                SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
+                {
+                    RenderSystem.colorMask(false, false, false, false);
+                    RenderSystem.depthMask(true);
+
+                    try
+                    {
+                        OutlineFlatPass.drawDepth(this.form, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                        this.drawEffects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
+                    }
+                    finally
+                    {
+                        RenderSystem.colorMask(true, true, true, true);
+                        RenderSystem.depthMask(false);
+                    }
+                }));
+            }
         }
     }
 
