@@ -1464,3 +1464,14 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Known limits (the next phases).** The glow of the flat pass still redraws the shell, not the sheet and the walls (FP2); no body mask (not needed outside a mob); tint, paint, grade, luminous and masks of the form do not reach the outline yet (FP2, FP3).
 
 **Unverified in game:** billboard and extruded form with an outline layer and the option on (with and without a pack), the edge of the walls from the sides, and a translucent form.
+
+## 110. FP2 notes: masks and glow on the flat outline (compiled; the checks pass; not tested in game)
+
+**Changes.**
+- `OutlineFlatPass#restricted` (new): the luminous paints and the glows that a mask or a limb restricts are one pass of the modifier each (`ModelSurfaceColorPass#renderAddedPasses`), with the program of the effect, which holds the masks measured in the rectangle of the form (`gradientBounds`), and the layers are drawn in it at full light, as `OutlineTextGeometry#redraw` does for a label. Before, `withFormGlow` dropped any step with a mask, so a masked glow never reached the outline.
+- `glowLayer` takes the tint, and for a layer drawn by the exact shape (`OutlineFlatWalls#eligible`) the glow is the sheet and the walls (`OutlineFlatWalls#redraw`, with the polygon offset pull of the label redraws) instead of the shell, which does not hold them.
+- `ExtrudedFormRenderer` gives the plan of the form to the outline (it gave `null`), so the glow of the form and its masks reach its outline.
+
+**Limits.** Layers not drawn by the exact shape (option off, video, framebuffer) redraw the shell, as before. Tint, paint, grade of the form on the outline and the glint over it are FP3.
+
+**Unverified in game:** a billboard and an extruded form with a masked glow and a masked Color Paint, with and without the option and with a pack; z-fighting of the redraw over the walls; no double draw of a luminous paint on a billboard (it has its own deferred pass).

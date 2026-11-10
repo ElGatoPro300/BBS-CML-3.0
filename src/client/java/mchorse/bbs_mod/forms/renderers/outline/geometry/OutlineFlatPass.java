@@ -184,7 +184,11 @@ public final class OutlineFlatPass
             return;
         }
 
-        drawLayers(withFormGlow(OutlineImmediateLayers.layersOf(form, false), formPlan), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false, null, null);
+        OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
+        List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
+
+        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null);
+        restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
     }
 
     /**
@@ -506,6 +510,45 @@ public final class OutlineFlatPass
     }
 
     /**
+     * The luminous paints and the glows that a mask or a limb restricts, over the layers of the outline: each step of the plan is one pass of the modifier with the program of the effect, which
+     * holds its masks (measured in the rectangle of the form), and the layers are drawn in it at full light. The unrestricted glow is already the glow of the layers ({@link #withFormGlow}).
+     */
+    private static void restricted(List<OutlineGeometryLayer> layers, ColorPassPlan plan, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float opacity)
+    {
+        if (plan == null || layers.isEmpty())
+        {
+            return;
+        }
+
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
+        Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+
+        for (ColorPassPlan.Step step : plan.steps())
+        {
+            boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
+
+            if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F)
+            {
+                continue;
+            }
+
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(quadXY, 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
+            {
+                ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+
+                for (OutlineGeometryLayer layer : layers)
+                {
+                    if (layer.inflate() > 0F)
+                    {
+                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, layer.style(), opacity, layer.inflate() / 16F, shade, false, 0xFFFFFF);
+                    }
+                }
+            });
+        }
+    }
+
+    /**
      * The glow of the layers: every distinct pair of intensity, radius and tint some layer asks for is one pass of the glow of the mod (the halo, captured
      * and added at the end of the frame, and the redraw of the shell at full brightness, or the darkening for a negative intensity), with only the layers
      * that ask for it. With the bloom of the pack the positive glow is the boost of the layer (see {@link #drawLayer}) and only the darkening is a pass.
@@ -543,7 +586,7 @@ public final class OutlineFlatPass
 
                     if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                     {
-                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed);
+                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint());
                     }
                 }
             });
@@ -551,7 +594,7 @@ public final class OutlineFlatPass
     }
 
     /** One layer of a glow: its shell in the color of the layer times the tint of the glow and the brightness of the pass. */
-    private static void glowLayer(ShaderProgram program, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed)
+    private static void glowLayer(ShaderProgram program, MatrixStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed, int tint)
     {
         float[] base = OutlineGeometryPaint.flat(style, opacity);
 
@@ -561,9 +604,10 @@ public final class OutlineFlatPass
         }
 
         OutlineFlatShell.Mesh mesh = prepare(program, true, false, hollow(opacity), null, quadXY, uvXY, texture, still, grow, 1, rimAllowed, null).mesh();
-        float tr = (style.glowTint() >> 16 & 255) / 255F;
-        float tg = (style.glowTint() >> 8 & 255) / 255F;
-        float tb = (style.glowTint() & 255) / 255F;
+        float tr = (tint >> 16 & 255) / 255F;
+        float tg = (tint >> 8 & 255) / 255F;
+        float tb = (tint & 255) / 255F;
+        boolean exact = OutlineFlatWalls.eligible(style, texture, still);
 
         /* A glow asks for a color brighter than a vertex holds: the halo is captured in one draw with the brightness as the color of the program, and the
          * redraw (additive) in a pass for every unit of brightness */
@@ -585,7 +629,15 @@ public final class OutlineFlatPass
                 Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                emit(program, drawStack, matrix, mesh, null, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true);
+                if (exact)
+                {
+                    /* The sheet and the walls are not in the shell: the glow is drawn from the same exact shape as the layer */
+                    OutlineFlatWalls.redraw(program, matrix, quadXY, uvXY, texture, opacity, grow, color);
+                }
+                else
+                {
+                    emit(program, drawStack, matrix, mesh, null, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true);
+                }
             }
         }
         finally

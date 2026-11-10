@@ -138,7 +138,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             Runnable draw = () ->
             {
-                OutlineFlatPass.draw(this.form, null, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
             };
@@ -147,7 +147,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
                 () ->
                 {
-                    OutlineFlatPass.draw(this.form, null, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                    OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
                     this.drawEffects(plan, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
                 }))
             {

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.LightmapTextureManager;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -20,6 +21,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
  */
 final class OutlineFlatWalls
 {
+    /** The pull toward the viewer of a redraw, as polygon offset (as the one of the text of a label). */
+    private static final float PULL_UNITS = 128F;
+    private static final float PULL_SLOPE = 1F;
+
     private OutlineFlatWalls()
     {}
 
@@ -134,6 +139,33 @@ final class OutlineFlatWalls
             {
                 OutlineGeometryPaint.lit(program, false);
             }
+        }
+    }
+
+    /**
+     * The sheet and the walls of a layer for a glow or a redraw, in the color of a pass at full light and pulled a little toward the viewer: they share the plane of the layer, which they
+     * would fight with otherwise.
+     */
+    static void redraw(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
+    {
+        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, opacity < 0.999F);
+        Matrix4f toForm = new Matrix4f(matrix).invert();
+        int bound = RenderSystem.getShaderTexture(0);
+
+        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+
+        try
+        {
+            OutlineMobWalls.drawSheet(program, matrix, toForm, shape.rects(), OutlineMobShells.SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+            OutlineMobWalls.draw(program, matrix, toForm, shape.segments(), grow, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+        }
+        finally
+        {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.polygonOffset(0F, 0F);
+            RenderSystem.setShaderTexture(0, bound);
         }
     }
 }
