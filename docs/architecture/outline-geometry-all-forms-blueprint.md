@@ -1261,3 +1261,27 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Fix.** `LabelFormRenderer#drawOutline` places the masks of the glow of the outline in the box of the text (`glowBounds`, the one the base outline and the text use), so every kind of mask cuts text and outline at the same place. The bounds are only used to place the masks (`ModelGlowRenderer#capture` and `renderAddedPasses` pass them to the scopes of the masks), not to size the halo, so nothing else changes.
 
 **Unverified in game:** a Glow with a box mask, an ellipsoid mask and a mask relative to the world (they do not use the box) over a label with an outline of several widths: the cut of the outline and the one of the text at the same height; the halo unchanged.
+
+## 92. Plan: the option "Walls in flat parts" for label forms (LW0 to LW5; planned, nothing written)
+
+**What a label is today.** The outline of a label is the text drawn many times, shifted inside its plane (`OutlineTextPass#points`: points on squares of half-size 1..width), behind the text by an offset of depth (`BEHIND`, `LAYER`). It is a flat sheet with a soft, approximate edge, no thickness, and no geometry of its own: there is no silhouette, no contour and no wall to port. The option `flat_walls` already exists in the modifier (`OutlineGeometryStyle#walls`, default on) and is read by mobs only.
+
+**What can be reused.** `OutlineMobContour` (`boundary`, `rects`: pure Java from a boolean grid of opaque texels, with growth per axis), `OutlineMobWalls` (sheet and wall meshes, `uvOf`, `along`), the effect scopes of `OutlineMobEffects` (tint, paint, grade with masks on the own program), the glow machinery of CE1 to CE4, and the label side already done (masks in the box of the text, glow, luminous paint, `deferLuminous`). What does not exist: **the silhouette of the text as a grid of texels** (nothing in the mod reads the glyphs of the font: no `BakedGlyph`/`FontStorage` use).
+
+**Decisions to take (recommendation first).**
+1. *The silhouette.* Rasterize the text into a boolean grid in pixels of the font from the glyph atlas the game keeps (read the texels of each glyph by its UV in the atlas texture, as `OutlineMobWalls#alphaOf` reads a texture), cached by (text, font, bold/italic). Recommended; the alternative (render the text to an offscreen target and read it back) costs a readback per change.
+2. *Sheet and walls from the exact contour, copies as the fallback.* Recommended: with the option on the outline of a label is the exact sheet (`rects`) plus the walls (`boundary`), as for a mob (sharp edges, no 96 redraws, no z-fighting between copies, the glow by the same route); with the option off, or when the silhouette cannot be read (emoji, custom fonts without a readable atlas), the copies as now. The alternative (walls only, on top of the copies) mixes two geometries with different edges.
+3. *Thickness of a wall.* The depth of the layer is today an offset of depth, not a distance. Proposal: the wall spans from the plane of the text back by the layer's own width (inflate), in the space of the form, so a label seen from the side shows an extruded outline.
+4. *Which program draws it.* The own program (`outline_geometry`, entity format, as the mobs) without a pack and the entity program of the pack with one, through `OutlineImmediateLayers` in the space of the form; so the masks of every kind (box, ellipsoid, texture, world) are the scopes of CE1 with the box of the text, the same as the text and the copies.
+
+**Phases.**
+| Phase | Content | Done when |
+|---|---|---|
+| LW0 | Study the glyph atlas of the game (how a `GlyphRenderer` exposes its UV and texture; bold, shadow, colored glyphs, `§` formatting) and write the answer to decision 1 here; an offline check of the grid from a fake atlas. | Silhouette code understood, check written. |
+| LW1 | `OutlineTextSilhouette`: boolean grid of the text in pixels of the font, with the layout of `renderString`/`renderLimitedString` (lines, anchor), cached. Pure where possible (grid from glyph tiles given as data). | Check passes; the grid of "Hello, World!" is right. |
+| LW2 | Sheet and walls of the label from `OutlineMobContour` through `OutlineImmediateLayers` (own program, no pack): color, gradient, rainbow, Faces, opacity, depth order with the text. | The outline looks as the copies did, with sharp edges and walls. |
+| LW3 | With a pack (entity program of the pack, pack colors, gradient by texture as OM5j) and the silhouette mask not needed (a label has no body). | Same under Complementary. |
+| LW4 | Effects: tint, paint, grade with masks (scope on the program, box of the text), glow and luminous redraws (CE4 route for flat meshes), glint if the label has one. | Every kind of mask cuts text and outline at the same place. |
+| LW5 | The option in the UI for labels (it is the same flag), fallback to the copies, cleanup (the copies code stays only as the fallback), blueprint closure, localization check (no new strings expected). | Option off = today; on = exact geometry. |
+
+**Risks.** The font atlas of a pack of resources with unusual glyph providers; the cost of the grid for long or changing text (cache by content); the label is billboarded and seen from behind (the walls must cull like the sheet); `OutlineTextPass` is shared with the copies path.
