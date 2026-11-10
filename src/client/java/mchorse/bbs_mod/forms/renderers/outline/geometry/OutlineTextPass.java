@@ -85,11 +85,6 @@ public final class OutlineTextPass
      * program), and not made by a redraw of its copies, which overlap and would add their light, or darken, more than once.
      * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer
      */
-    public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, Copy copy, Flush flush)
-    {
-        draw(form, formPlan, opacity, inert, light, copy, flush, null);
-    }
-
     /** @param geometry draws the layers it can from the silhouette of the text, or {@code null} for copies only */
     public static void draw(Form form, ColorPassPlan formPlan, float opacity, boolean inert, int light, Copy copy, Flush flush, Geometry geometry)
     {

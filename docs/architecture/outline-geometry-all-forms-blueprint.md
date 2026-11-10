@@ -1346,3 +1346,15 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Not done / known limits.** With a pack a luminous paint over the outline is not drawn (the plan of a pack draw has none, as for the text); the negative glow with a mask over the sheet is the same as over the copies (it composites per layer); the glint of a label does not go over the outline (it did not before).
 
 **Unverified in game:** a label with outline and walls on with a Tint, a Paint and a Grade (no mask and with masks of every kind), with and without a pack: the outline colored like the text and cut at the same height; a Glow with a mask and a luminous Paint over it (positive and negative, with and without a pack): the glow on the sheet and the walls, no fighting with the layer, no doubling; that the layers with their own glow are unchanged.
+
+## 98. LW5 notes: close of the series "Walls in flat parts" for label forms (done; compiled; the checks pass; not tested in game)
+
+**The option.** It is the same flag of the modifier (`flat_walls`, `OutlineGeometryStyle#walls`, default on) in the same panel, so a label needed no new control: with it on, a layer with no glow of its own is made from the exact silhouette of the text (sheet and walls, LW1 to LW4); with it off, or when the silhouette cannot be made (no quads, too many cells) or the layer has a glow of its own, the copies of the text are drawn as before (the fallback stays, it is not dead code). The tooltip said "for now only on mob forms": it now says "the tail of a mob, the text of a label" (English and Spanish; the other languages do not have this key yet, as before: they fall back to English). Nothing hardcoded was added.
+
+**Cleanup.** The overload of `OutlineTextPass#draw` without the geometry is gone (the only caller passes it); no `TEMP-DIAG` line is left in the code; `OutlineTextGridCheck`, `OutlineShellCheck`, `OutlineGeometryCheck` and `ModifierTypeContractCheck` pass.
+
+**What the series gave.** A label with the option on has: the exact sheet and walls of its text (the silhouette from the quads the game draws, cached by content), at the side away from the viewer; the walls reaching half the width to each side of the sheet; color, gradient, rainbow, Faces, opacity and luminous layers with and without a pack; tint, paint and grade with masks of every kind in the box of the text; glows with a mask and luminous paints redrawn over the sheet and walls without fighting. Differences with the mobs kept on purpose: the wall thickness (half the width to each side for a label, `grow` to each side for a mob) and that a label has no body silhouette mask.
+
+**Left for later (not part of this series).** The glint over the outline of a label; a luminous paint over the outline under a pack; the other languages for the tooltip; moving the series' pieces that grew (`OutlineMobShells`, 1400 lines) into smaller classes.
+
+**Unverified in game (all of the series):** see the lists of sections 94 to 97.
