@@ -1486,3 +1486,11 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Limits.** The glint of the outline is not drawn in the branch after the pack composed the frame (the glint of the form is not either). Video and Framebuffer keep the shell (see FP1).
 
 **Unverified in game:** every effect (tint, paint, grade with masks, glint) on the outline of a billboard, a framebuffer and an extruded form, with and without the option and with a pack; the glint direction and z-fighting.
+
+## 112. FP4 notes: closing of the flat forms series (no behavior change)
+
+**State of the series.** FP0 audit (section 108) done; FP1 walls in flat parts (109), FP2 masks and glow (110) and FP3 tint, paint, grade and glint (111) are implemented and compiled, pending the tests in game that each section lists.
+
+**Review.** No temporary logger is left in the code; the new class `OutlineFlatWalls` has no unused import and no method over the limit; `OutlineFlatPass` is 676 lines (inside the soft limit). No user-facing text was added, so there is nothing to localize. The four checks (`check_outline_shell`, `check_outline_geometry`, `check_outline_text_grid`, `check_modifier_type_contract`) pass.
+
+**Open points (not part of the series).** Video and Framebuffer keep the shell instead of the exact shape (their image changes every frame); the glint of the outline is not drawn in the branch after the pack composed the frame; the Form mapping of the glint stretches inside the model block (section 107).
