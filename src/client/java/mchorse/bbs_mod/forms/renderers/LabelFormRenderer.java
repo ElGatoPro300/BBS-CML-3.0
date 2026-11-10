@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -568,8 +567,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         };
 
         /* With the option "Walls in flat parts" a layer with no glow is made from the exact silhouette of the text, a sheet with walls; the rest (and a text whose silhouette cannot be
-         * read, or a draw under a shader pack, or a form with color effects, whose scopes the own program does not have yet) keep the copies */
-        OutlineTextPass.Geometry geometry = context.isPicking() || root == null || BBSRendering.useIrisWorldEntityShader(true) || formGlow == null || !formGlow.isEmpty() ? null : (layer, index, count) ->
+         * read, or a form with color effects, whose scopes the own program does not have yet) keep the copies */
+        OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null || !formGlow.isEmpty() ? null : (layer, index, count) ->
         {
             if (!layer.style().walls() || layer.style().glow() != 0F)
             {

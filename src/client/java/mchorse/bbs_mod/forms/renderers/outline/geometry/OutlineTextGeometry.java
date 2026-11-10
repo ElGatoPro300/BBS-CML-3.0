@@ -1,11 +1,17 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.HashMap;
 import java.util.List;
@@ -53,7 +59,11 @@ public final class OutlineTextGeometry
             return;
         }
 
-        Matrix4f placed = new Matrix4f(matrix).translate(0F, 0F, -(BEHIND + LAYER * (count - 1 - index)));
+        /* Behind is away from the viewer: the outline is behind the text from the front and, seen from the back, on the other side of the plane (or it would cover the text) */
+        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
+        boolean front = view.transformDirection(new Vector3f(0F, 0F, 1F)).dot(view.transformPosition(new Vector3f())) < 0F;
+        Matrix4f placed = new Matrix4f(matrix).translate(0F, 0F, (front ? -1F : 1F) * (BEHIND + LAYER * (count - 1 - index)));
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
         OutlineImmediateLayers.Space space = new OutlineImmediateLayers.Space()
         {
             @Override
@@ -71,23 +81,63 @@ public final class OutlineTextGeometry
 
         OutlineImmediateLayers.run(List.of(layer), opacity, true, space, (program, grow, color, drawn) ->
         {
-            OutlineGeometryPaint.noTexture(program);
-            OutlineGeometryPaint.lit(program, !style.luminous());
+            if (!pack)
+            {
+                OutlineGeometryPaint.noTexture(program);
+                OutlineGeometryPaint.lit(program, !style.luminous());
+            }
 
             try
             {
                 boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+                float[] sideColors = faces && pack ? OutlineGeometryPaint.sides(style, opacity, false) : null;
 
-                OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, color, light, style.luminous(), faces, null);
-
-                if (style.walls())
+                if (faces && pack && sideColors == null)
                 {
-                    OutlineMobWalls.draw(program, placed, toForm, shape.segments(), width / 2F, color, light, style.luminous(), faces, null);
+                    return;
+                }
+
+                /* Under a pack whose program takes the emission boost the layer blooms in its own color, as for the flat parts of a mob */
+                float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+                boolean boosted = emission > 0F && PackEmission.supports(program);
+                float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
+
+                /* Under a pack the program reads the color of the vertices only: a gradient or a rainbow goes in as the texture of the gradient and the coordinate along it on each vertex */
+                OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
+                boolean gradient = spread != null && spread.isVisible() && sideColors == null;
+                OutlineMobWalls.Uv along = null;
+                int bound = RenderSystem.getShaderTexture(0);
+
+                if (gradient)
+                {
+                    along = OutlineMobWalls.along(OutlineGradientPaint.row(spread, space.bounds(grow), new Matrix4f(toForm).mul(placed)));
+                    tinted = new float[] {1F, 1F, 1F, color[3]};
+                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                }
+
+                try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+                {
+                    OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, tinted, light, style.luminous(), faces, sideColors, along);
+
+                    if (style.walls())
+                    {
+                        OutlineMobWalls.draw(program, placed, toForm, shape.segments(), width / 2F, tinted, light, style.luminous(), faces, sideColors, along);
+                    }
+                }
+                finally
+                {
+                    if (gradient)
+                    {
+                        RenderSystem.setShaderTexture(0, bound);
+                    }
                 }
             }
             finally
             {
-                OutlineGeometryPaint.lit(program, false);
+                if (!pack)
+                {
+                    OutlineGeometryPaint.lit(program, false);
+                }
             }
         });
     }
