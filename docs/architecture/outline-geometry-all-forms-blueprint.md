@@ -1251,3 +1251,13 @@ The gate of CE1/CE2 that left the groups with no plan under a pack is gone: `dra
 **Limits:** where the weight of the mask or the intensity of the glow is below 1 the copies that overlap still composite more than once (alpha `1 - (1 - a)^n`), so a soft edge of the mask and an intensity below 1 can show the shape of the copies faintly; the brightness inside the mask is the glow color, not outline + glow. A negative glow (darkening) with a mask over the outline has the same count dependence and is not changed here.
 
 **Unverified in game:** a masked color glow over the outline of a label, positive, with and without a pack, from the front and at an angle: no parallax, no squares, no fighting; the soft edge of a mask; an intensity below 1.
+
+## 91. LB11 notes: the masks cut the outline of a label at the height they cut the text (compiled; not tested in game)
+
+**Confirmed by the user:** the glow with a mask over the outline no longer fights, with and without a pack (LB10).
+
+**Cause of the cut at another height.** The masks that are relative to the form (a box, an ellipsoid placed by fractions of the form) are placed in the box they are given. The text was drawn with the box of the text (`TextColorPass#bounds(x, y, w, h)`), and the glow of the outline with that box **grown by the widest layer** (`x - grow`, `w + 2 grow`): a bigger box moves and stretches every mask, so the cut of the outline was lower than the one of the text, by an amount that depends on the width of the outline and on the type of mask.
+
+**Fix.** `LabelFormRenderer#drawOutline` places the masks of the glow of the outline in the box of the text (`glowBounds`, the one the base outline and the text use), so every kind of mask cuts text and outline at the same place. The bounds are only used to place the masks (`ModelGlowRenderer#capture` and `renderAddedPasses` pass them to the scopes of the masks), not to size the halo, so nothing else changes.
+
+**Unverified in game:** a Glow with a box mask, an ellipsoid mask and a mask relative to the world (they do not use the box) over a label with an outline of several widths: the cut of the outline and the one of the text at the same height; the halo unchanged.

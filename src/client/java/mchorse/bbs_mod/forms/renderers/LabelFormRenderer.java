@@ -540,9 +540,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             return;
         }
 
-        /* The glow of the layers (their own and the one of a color modifier): the box of the text grown by the widest layer */
-        int grow = (int) Math.ceil(OutlineTextPass.widest(this.form));
-        ColorBounds bounds = TextColorPass.bounds(SCALE, x - grow, y - grow, w + grow * 2, h + grow * 2);
+        /* The glow of the layers (their own and the one of a color modifier). The masks that are relative to the form are placed in the box of the text itself, the one the text is
+         * drawn with, and not in that box grown by the widest layer: in a bigger box the same mask cuts at another height in the outline than in the text */
+        ColorBounds bounds = glowBounds;
         ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), bounds);
 
         OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, restricted, copies) ->
