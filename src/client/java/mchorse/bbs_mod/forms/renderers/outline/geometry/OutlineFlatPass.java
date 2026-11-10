@@ -185,20 +185,36 @@ public final class OutlineFlatPass
             return;
         }
 
+        /* The world's light, whatever was set last (the previews of the forms list set theirs, turned by the cursor): the form, the shell and the sheet are lit with it */
+        BBSRendering.setupMatchingWorldDiffuseLighting();
+
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
         List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
 
         /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */
-        ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(gradientBounds(quadXY, 0F)).shaderSteps();
+        ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(quadXY)).shaderSteps();
 
-        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null, steps);
+        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null, steps, true);
         restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
+    }
+
+    /**
+     * The layers of the outline with no glow, for a draw that only writes the depth (the caller masks the colors): what is drawn after the frame is composed tests it, and a soft form wrote none.
+     */
+    public static void drawDepth(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, float opacity, boolean inert)
+    {
+        if (inert || opacity <= 0F)
+        {
+            return;
+        }
+
+        drawLayers(OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false, null, null, ColorPassPlan.EMPTY, false);
     }
 
     /**
      * The same for the layers it is given (outermost first), and a texture of the game that has no {@link Texture} (the outline of a flat part of a mob).
      */
-    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap, ColorPassPlan steps)
+    public static void drawLayers(List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap, ColorPassPlan steps, boolean glows)
     {
         if (opacity <= 0F || layers.isEmpty())
         {
@@ -233,13 +249,16 @@ public final class OutlineFlatPass
 
         OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) ->
         {
-            try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, gradientBounds(quadXY, grow), drawStack))
+            try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, effectBounds(quadXY, grow), drawStack))
             {
                 drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, rimAllowed, formSpace, sideMap);
             }
         });
 
-        glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, rimAllowed);
+        if (glows)
+        {
+            glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, rimAllowed);
+        }
     }
 
     /**
@@ -289,6 +308,20 @@ public final class OutlineFlatPass
         }
 
         return summed;
+    }
+
+    /**
+     * The box the masks of the color effects of the outline are measured in: the box of the form itself (so a mask cuts the outline where it cuts the form, and the fractions of the box
+     * are the ones the form has), with a depth that reaches the sheet and the walls, which stand behind the plane. Only the depth changes.
+     *
+     * @param grow the width of the layer, in the units of the rectangle
+     */
+    static ColorBounds effectBounds(float[] quadXY, float grow)
+    {
+        ColorBounds box = VanillaFormColorPass.quadBounds(quadXY);
+        double half = Math.max(Math.max(box.maxZ(), -box.minZ()), (2D * grow + OutlineMobShells.SLAB) * 1.25D);
+
+        return new ColorBounds(box.minX(), box.minY(), -half, box.maxX(), box.maxY(), half);
     }
 
     /** The box of the rectangle grown by the width, with a little depth: what the coordinate of the gradient is measured in. */
@@ -379,7 +412,8 @@ public final class OutlineFlatPass
         /* The option "Walls in flat parts": the sheet and the walls from the exact shape of the image, as the flat part of a mob has them */
         if (OutlineFlatWalls.eligible(style, texture, still) && formSpace == null && sideMap == null)
         {
-            OutlineFlatWalls.draw(program, pack, matrix, quadXY, uvXY, texture, light, style, opacity, grow, color);
+            /* The normals are lit with the normal matrix of the stack, as the form and the shell are: a stack that has the camera in its position matrix (the editor) has it out of the normals */
+            OutlineFlatWalls.draw(program, pack, matrix, new Matrix4f(drawStack.peek().getNormalMatrix()), quadXY, uvXY, texture, light, style, opacity, grow, color);
 
             return;
         }
@@ -548,6 +582,15 @@ public final class OutlineFlatPass
         Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
 
+        float reach = 0F;
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            reach = Math.max(reach, layer.inflate() / 16F);
+        }
+
+        ColorBounds box = effectBounds(quadXY, reach);
+
         for (ColorPassPlan.Step step : plan.steps())
         {
             boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
@@ -558,7 +601,7 @@ public final class OutlineFlatPass
                 continue;
             }
 
-            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(quadXY, 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), box, drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
             {
                 ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
 

@@ -74,6 +74,7 @@ public final class OutlineTextGlint
 
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
         RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);

@@ -1500,3 +1500,57 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Bug.** With "Walls in flat parts" on, the outline of a billboard hid the image: the sheet of the exact shape includes the texels of the form (a mob hides them with the body mask, a label places the sheet behind the text), and here its near layer is in front of the plane.
 
 **Fix.** `OutlineFlatWalls` asks for the hollow shape always (the ring around the image, without its texels) for the layer, the glow redraw and the glint. Unverified in game: the ring has no gap at the edge of the image, and a translucent form.
+
+## 114. FP fixes: masks, lighting and placement of the flat outline (compiled; the checks pass; not tested in game)
+
+**Masks.** The effects of the outline were measured in the rectangle grown by the width, so the fractions of a mask did not match the ones of the form. `OutlineFlatPass#effectBounds` is the box of the form (`quadBounds`) with a depth that reaches the sheet and the walls; it is used by the scope of tint, paint and grade, and by the restricted redraws. Cause not confirmed in game.
+
+**Lighting.** The sheet and the walls of the exact shape took their normals from the position matrix, which in the editor holds the camera, while the form and the shell are lit with the normal matrix of the stack (which does not): the shading moved with the camera. `OutlineMobWalls#draw` and `#drawSheet` take an optional matrix for the normals, and `OutlineFlatWalls` gives the normal matrix of the stack. The soft queue also keeps the light directions of the submit (`SoftDrawEntry`) and sets them while replaying, so a replay does not use whatever the previews of the forms list set last.
+
+**Placement.** The sheet and the walls were centered on the plane (the walls reach the width to each side), so the outline stood in front of the image. They are now behind the plane away from the viewer, as the label has them (`OutlineFlatWalls#placed`), for the layer, the glow redraw and the glint.
+
+**Glint of the label (theory of the rotating previews).** Not confirmed: the glint program does not use the light directions, so the lights cannot stretch it. The fix of the lighting above does not touch the glint of the label.
+
+## 115. FP fixes: the flat outline centered on the plane, with walls of half the width (compiled; the checks pass; not tested in game)
+
+**Placement.** The shift behind the plane of section 114 was undone: the sheet and the walls of a flat form are centered on its plane (`OutlineFlatWalls#placed` returns the matrix of the plane).
+
+**Walls.** The walls reached the whole width to each side of the plane (twice the thickness a label has: the ring is grown by the width and the walls reach half of it). They reach half the width now (`grow / 2`) in the layer, the glow redraw and the glint, so the outline does not stand forward of the image by the whole width.
+
+**Lighting.** The shading that followed the cursor is solved (confirmed in game, with and without the option; the cause was the normals of the sheet and walls and the lights of the soft replay, section 114). The temporary logger was removed.
+
+## 116. FP fix: the walls of the flat outline do not stand in front of the image (compiled; the checks pass; not tested in game)
+
+**Bug.** With the option on, the outline around the image stood forward of it and left gaps through which what is behind the image showed: the walls were centered on the plane, so they reached half the width in front of it.
+
+**Fix.** The sheet stays on the plane of the form (flush with the image), and the walls are moved away from the viewer by half the width (`OutlineFlatWalls#walls`), so they span from the plane to the width behind it. Applies to the layer, the glow redraw and the glint. Unverified in game: no gap between the ring and the image from any angle, and the look of the walls from the back.
+
+## 117. FP fix: the sheet of the flat outline as thin as it was meant (compiled; the checks pass; not tested in game)
+
+**Revert.** The move of the walls of section 116 is undone: the walls are centered on the plane again (half the width to each side), because it moved the walls and not the main outline (the sheet).
+
+**Cause (hypothesis) and fix.** The two layers of the sheet stood `SLAB = 1/256` from the plane; that constant is made for the units of a mob and a label (a sixteenth of a pixel there), and in a billboard the unit is the block, so the sheet was sixteen times thicker and its near layer stood in front of the image. `OutlineFlatWalls` uses `SHEET = SLAB / 16` for the layer, the glow redraw and the glint. Unverified in game: no step or gap between the ring and the image from a grazing angle.
+
+## 118. FP fixes: the sheet of the flat outline under the image, and the label glint over a billboard (compiled; the checks pass; not tested in game)
+
+**Gap.** The hollow ring left a seam at the edge of the image. With the option off the shell stands `1/256` behind the plane and runs under the image. `OutlineFlatWalls` does the same now: for an opaque form the sheet is not hollow and stands behind the plane (`OutlineFlatWalls#behind`, `SLAB - SHEET`), so the image hides what is under it; a translucent form keeps the ring (`opacity < 0.999`). The walls stay centered on the plane. Applies to the layer, the glow redraw and the glint.
+
+**Glint of the label over a billboard.** The glint of BBS of the text, of the outline geometry of a label and of a flat outline set the depth function but did not turn the depth test on, so where the state had it off they were drawn over what stands in front (billboards, with no shader pack). They turn it on now. With a pack the glint of the label is drawn after the frame, and a soft billboard writes no depth: it is still drawn over it (known limit, see below).
+
+**Limit.** With a pack, a soft form (translucent, no depth) in front of the glint of a label does not hide it: the glint is queued after the frame and the soft forms do not write the depth it tests. Not solved here.
+
+## 119. FP fixes: the light of the flat outline, and a soft billboard hiding the label glint under a pack (compiled; the checks pass; not tested in game)
+
+**Light.** `OutlineFlatPass#draw` sets the world light (`BBSRendering#setupMatchingWorldDiffuseLighting`) before the layers, so the outline is lit with it whatever was set last (the previews of the forms list set their own, turned by the cursor). It runs only when the outline is not inert (no preview of a list), and the world light is what every draw of the world and of the editor sets.
+
+**Soft billboard and the glint of a label (pack).** The glint of a label is drawn after the pack composed the frame, testing the scene depth, which a soft billboard did not write. `BillboardFormRenderer`, when it defers a soft draw under a pack, also queues a depth-only draw of its face in the post-composite queue with the farthest sort key, so it runs first and the glint behind the face is rejected (the colors are not touched). Billboard only: Framebuffer and Extruded do not have it yet. A translucent face hides what is behind it completely in that depth (not blended).
+
+**Unverified in game:** light of the flat outline while moving the cursor in the model block (with and without the option), a soft billboard in front of and behind a label with glint under a pack, and the extra draw not changing the look of the billboard.
+
+## 120. FP fixes: the glint over the shell of a flat outline, and the outline in the depth prepass (compiled; the checks pass; not tested in game)
+
+**Outline in front of the image (hypothesis).** The glint over the layers drawn as the shell (`OutlineFlatWalls#glintLayers`, FP3) drew the sheet of the shell with the culling off: both faces of the inverted box, so the near one stood in front of the image, as a ring in the glint over the outline. It draws with the culling on now, so only the far face is drawn, as the color of the layer is. That glint exists with the option off, which would explain that the front outline came apart from the image in both cases.
+
+**Label glint over the outline of a soft billboard (pack).** The depth-only draw of section 119 covered the face of the billboard and not its outline, so the glint behind showed over the ring. `OutlineFlatPass#drawDepth` (the layers with no glow, no colors) is part of that prepass now.
+
+**Unverified in game:** the ring of the outline touching the image with the option off and on, with and without a glint modifier on the billboard, and the label glint hidden by a soft billboard and its outline under a pack. If the ring still comes apart, the next suspects are the redraws of masked glows and luminous paints (`OutlineFlatPass#restricted`).

@@ -240,6 +240,12 @@ final class OutlineMobWalls
     /** @param uv the coordinates of the texture of each corner, or {@code null} for walls that read none */
     static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
+        draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, uv, null);
+    }
+
+    /** @param normals the matrix the normals are taken to the space of the draw with (the normal matrix of the stack, which is what lights the form), or {@code null} for {@code matrix} */
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    {
         if (segments.length == 0)
         {
             return;
@@ -269,7 +275,7 @@ final class OutlineMobWalls
                 normal.normalize();
             }
 
-            matrix.transformDirection(normal).normalize();
+            (normals == null ? matrix : normals).transformDirection(normal).normalize();
 
             /* The side of the wall in the space of the form: top is up, the horizontal ones by where the normal points (as the shells of the cuboids) */
             int side = faces ? sideOf(toForm, normal) : 0;
@@ -542,6 +548,12 @@ final class OutlineMobWalls
     /** @param uv the coordinates of the texture of each corner, or {@code null} for a sheet that reads none */
     static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
+        drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, uv, null);
+    }
+
+    /** @param normals as in {@link #draw} */
+    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    {
         if (rects.length == 0)
         {
             return;
@@ -557,7 +569,7 @@ final class OutlineMobWalls
         {
             /* The layer at -depth is the front face of the box (seen from the +Z side), the one at +depth the back */
             float z = layer == 0 ? -depth : depth;
-            Vector3f outward = matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize();
+            Vector3f outward = (normals == null ? matrix : normals).transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize();
             int side = faces ? sideOf(toForm, outward) : 0;
             int r = channel(color[0]);
             int g = channel(color[1]);
