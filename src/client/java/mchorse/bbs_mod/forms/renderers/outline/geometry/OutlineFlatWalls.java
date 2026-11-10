@@ -54,7 +54,8 @@ final class OutlineFlatWalls
      */
     static void draw(ShaderProgram program, boolean pack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
-        boolean hollow = opacity < 0.999F;
+        /* The sheet leaves out the texels of the form itself (only the ring around it): nothing hides it in front of the image, as the body of a mob does, so a sheet over the image would cover it */
+        boolean hollow = true;
         boolean luminous = style.luminous();
         boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
         float[] sideColors = faces && pack ? OutlineGeometryPaint.sides(style, opacity, false) : null;
@@ -159,7 +160,7 @@ final class OutlineFlatWalls
      */
     static void redraw(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
-        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, opacity < 0.999F);
+        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
         int bound = RenderSystem.getShaderTexture(0);
 
@@ -221,7 +222,7 @@ final class OutlineFlatWalls
 
                 if (eligible(layer.style(), image, still))
                 {
-                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, opacity < 0.999F);
+                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
                     /* Only the far layer of the sheet, the one the color shows: the other one is not seen, and the glint over it is what fought */
                     float[][] sheet = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB, 1F, frontOf(matrix) ? 0 : 1);
                     float[][] walls = OutlineMobWalls.wallMesh(matrix, shape.segments(), grow, 1F, true);

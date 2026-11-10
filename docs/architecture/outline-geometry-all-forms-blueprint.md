@@ -1494,3 +1494,9 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Review.** No temporary logger is left in the code; the new class `OutlineFlatWalls` has no unused import and no method over the limit; `OutlineFlatPass` is 676 lines (inside the soft limit). No user-facing text was added, so there is nothing to localize. The four checks (`check_outline_shell`, `check_outline_geometry`, `check_outline_text_grid`, `check_modifier_type_contract`) pass.
 
 **Open points (not part of the series).** Video and Framebuffer keep the shell instead of the exact shape (their image changes every frame); the glint of the outline is not drawn in the branch after the pack composed the frame; the Form mapping of the glint stretches inside the model block (section 107).
+
+## 113. FP1 fix: the sheet covered the image (compiled; the checks pass; not tested in game)
+
+**Bug.** With "Walls in flat parts" on, the outline of a billboard hid the image: the sheet of the exact shape includes the texels of the form (a mob hides them with the body mask, a label places the sheet behind the text), and here its near layer is in front of the plane.
+
+**Fix.** `OutlineFlatWalls` asks for the hollow shape always (the ring around the image, without its texels) for the layer, the glow redraw and the glint. Unverified in game: the ring has no gap at the edge of the image, and a translucent form.
