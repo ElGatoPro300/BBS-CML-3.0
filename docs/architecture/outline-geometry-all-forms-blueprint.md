@@ -1554,3 +1554,17 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Label glint over the outline of a soft billboard (pack).** The depth-only draw of section 119 covered the face of the billboard and not its outline, so the glint behind showed over the ring. `OutlineFlatPass#drawDepth` (the layers with no glow, no colors) is part of that prepass now.
 
 **Unverified in game:** the ring of the outline touching the image with the option off and on, with and without a glint modifier on the billboard, and the label glint hidden by a soft billboard and its outline under a pack. If the ring still comes apart, the next suspects are the redraws of masked glows and luminous paints (`OutlineFlatPass#restricted`).
+
+## 121. FP fix: the flat outline starts in the plane of the image (compiled; the checks pass; not tested in game)
+
+**Bug.** The outline stood behind the plane of the image (`1/256` the shell, the same minus the slab the sheet), and at a grazing angle that displacement showed as a gap through which the background was seen (it also happened with the option off).
+
+**Change.** The shell is a slab of `1/4096` (`SILHOUETTE_DEPTH`) and the sheet of the exact shape has its near layer in the plane and the far one `1/4096` behind (`OutlineFlatWalls#behind`). The two keep apart in the depth test by a polygon offset that pushes the outline behind the image (`PUSH_SLOPE`, `PUSH_UNITS` in `OutlineFlatPass`), around the main draw of the layers only (the redraws and the glint keep their own pull). The walls stay centered on the plane.
+
+**Unverified in game:** that the image always wins the depth test over the outline (no flicker at a distance), and the gap at a grazing angle with the option on and off. If the outline shows through the image, raise `PUSH_UNITS`.
+
+## 122. FP fix: the flat outline at distance 0, as a ring only (compiled; the checks pass; not tested in game)
+
+**Change.** The shell of the flat pass has no depth (`SILHOUETTE_DEPTH = 0`) and the outline of a flat form is only the ring around the image whatever its opacity (`OutlineFlatPass#hollow` and `OutlineFlatWalls`): with the outline in the plane of the image nothing of it may be under the image, or it would fight with it for the depth. The polygon offset of section 121 stays for the pixels where the ring and the image meet. The sheet of the exact shape keeps its near layer in the plane (`behind`).
+
+**Risk.** A ring that touches the image has no overlap to hide a seam: a one pixel line between the image and the ring is possible where the alpha cut of the image and the edge of the ring disagree. Unverified in game.

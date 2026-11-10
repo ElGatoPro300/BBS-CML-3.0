@@ -17,7 +17,6 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
-import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -59,8 +58,14 @@ import java.util.function.Supplier;
  */
 public final class OutlineFlatPass
 {
-    /** How far the shell stands behind the plane when it is cut by the silhouette of the image: a thin slab, so the alpha does not drift away from the image. */
-    private static final float SILHOUETTE_DEPTH = 1F / 256F;
+    /**
+     * How far the shell stands behind the plane when it is cut by the silhouette of the image: a thin slab, so the alpha does not drift away from the image and the outline starts where the
+     * image does (a slab that is farther shows a gap at a grazing angle). The depth test keeps the two apart by a polygon offset, not by distance.
+     */
+    private static final float SILHOUETTE_DEPTH = 0F;
+    /** The polygon offset that pushes the outline behind the image, which is in the same plane: slope and units. */
+    private static final float PUSH_SLOPE = 1F;
+    private static final float PUSH_UNITS = 2F;
 
     /** How many cells a side of a face is cut into when a gradient is given to the vertices. */
     private static final int GRADIENT_DIVISIONS = 16;
@@ -68,10 +73,13 @@ public final class OutlineFlatPass
     private OutlineFlatPass()
     {}
 
-    /** Whether the form is translucent enough to be drawn by the soft queue: its body does not hide an outline behind it, so the outline is only the ring. */
+    /**
+     * The outline of a flat form is only the ring around the image, whatever its opacity: it stands in the plane of the image (no distance), so nothing of it may be under the image, where it
+     * would fight with it for the depth.
+     */
     private static boolean hollow(float opacity)
     {
-        return opacity < SoftOpacityPolicy.LIVE_DEPTH_WRITE;
+        return true;
     }
 
     /** The sheet of a layer as triangles in the space of the draw (three floats and two UV a vertex) and the texture its UV read (the silhouette, or white). */
@@ -247,13 +255,25 @@ public final class OutlineFlatPass
         /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
         OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
 
-        OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) ->
+        /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
+
+        try
         {
-            try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, effectBounds(quadXY, grow), drawStack))
+            OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) ->
             {
-                drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, rimAllowed, formSpace, sideMap);
-            }
-        });
+                try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, effectBounds(quadXY, grow), drawStack))
+                {
+                    drawLayer(program, pack, drawStack, matrix, quadXY, uvXY, texture, still, light, layer.style(), opacity, grow, color, rimAllowed, formSpace, sideMap);
+                }
+            });
+        }
+        finally
+        {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.polygonOffset(0F, 0F);
+        }
 
         if (glows)
         {
