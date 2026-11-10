@@ -1568,3 +1568,9 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Change.** The shell of the flat pass has no depth (`SILHOUETTE_DEPTH = 0`) and the outline of a flat form is only the ring around the image whatever its opacity (`OutlineFlatPass#hollow` and `OutlineFlatWalls`): with the outline in the plane of the image nothing of it may be under the image, or it would fight with it for the depth. The polygon offset of section 121 stays for the pixels where the ring and the image meet. The sheet of the exact shape keeps its near layer in the plane (`behind`).
 
 **Risk.** A ring that touches the image has no overlap to hide a seam: a one pixel line between the image and the ring is possible where the alpha cut of the image and the edge of the ring disagree. Unverified in game.
+
+## 123. FP fix: the depth prepass of the outline of a soft billboard writes depth (compiled; the checks pass; not tested in game)
+
+**Bug.** With a pack, the glint of a label showed over the outline of a soft billboard. The depth-only draw of the outline (section 120) is replayed from the post-composite queue, and `OutlineImmediateLayers#run` leaves the depth write off for a replayed draw (the depth waits for the order of the queue), so it wrote none.
+
+**Fix.** `OutlineFlatPass#drawLayers` asks for the depth write when it is the draw with no glow (`drawDepth`), even if it is replayed. Unverified in game: the glint of a label hidden by the outline of a soft billboard under a pack, and that the colors of the frame are not touched.

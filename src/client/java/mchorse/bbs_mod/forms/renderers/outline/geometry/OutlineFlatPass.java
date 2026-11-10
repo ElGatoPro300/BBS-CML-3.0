@@ -261,7 +261,8 @@ public final class OutlineFlatPass
 
         try
         {
-            OutlineImmediateLayers.run(layers, opacity, !replay, measured, (program, grow, color, layer) ->
+            /* A replayed draw leaves the depth to the order of its queue, but the draw with no glow is the one that only writes the depth (see drawDepth): it writes it */
+            OutlineImmediateLayers.run(layers, opacity, !replay || !glows, measured, (program, grow, color, layer) ->
             {
                 try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, effectBounds(quadXY, grow), drawStack))
                 {
