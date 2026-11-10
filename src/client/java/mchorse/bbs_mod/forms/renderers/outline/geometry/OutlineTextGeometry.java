@@ -28,6 +28,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -50,6 +52,10 @@ public final class OutlineTextGeometry
     private static final float SLAB = 1F / 16F;
     /** How far in front of its layer a redraw is drawn, in pixels of the font: less than the distance between layers. */
     private static final float REDRAW_LIFT = 0.03F;
+    /** The units of polygon offset a redraw or a glint is pulled toward the viewer by: the walls cannot be lifted (they are perpendicular to the lift), so they win the depth test by this. */
+    private static final float PULL_UNITS = 128F;
+    /** The slope part of the same pull: a wall seen at a grazing angle has a depth that changes fast across a pixel, and the units alone are lost in it. */
+    private static final float PULL_SLOPE = 1F;
 
     /** The sheet and the walls of a grid grown by a width, in pixels of the font: four floats a rectangle or a segment. */
     private record Shape(float[] rects, float[] segments)
@@ -60,10 +66,13 @@ public final class OutlineTextGeometry
     private OutlineTextGeometry()
     {}
 
-    /** @return whether the layer is drawn from the silhouette (the option on): the others keep the copies. Its own glow is a redraw over it ({@link #redraw}) or the bloom of a pack. */
+    /**
+     * @return whether the layer is drawn from the silhouette: every layer with a width, the walls being what the option "Walls in flat parts" adds to the sheet. The copies are the fallback of a
+     *         text whose silhouette cannot be made. Its own glow is a redraw over it ({@link #redraw}) or the bloom of a pack, and the glint is drawn over it.
+     */
     public static boolean eligible(OutlineGeometryLayer layer)
     {
-        return layer.style().walls() && layer.inflate() > 0F;
+        return layer.inflate() > 0F;
     }
 
     /** @return whether the text is seen from its front (the normal of its plane points to the viewer) */
@@ -319,6 +328,19 @@ public final class OutlineTextGeometry
         }
     }
 
+    /** Pulls what is drawn next a little toward the viewer: the depth of a wall is the one of the wall under it (they share the plane, so no shift of the geometry separates them). */
+    private static void pull()
+    {
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+    }
+
+    private static void unpull()
+    {
+        RenderSystem.disablePolygonOffset();
+        RenderSystem.polygonOffset(0F, 0F);
+    }
+
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
     private static void redrawLayer(ShaderProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, Matrix4f toForm, float opacity, Color shade, int tint)
     {
@@ -348,6 +370,8 @@ public final class OutlineTextGeometry
             RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
         }
 
+        pull();
+
         try
         {
             for (int pass = 0; pass < passes; pass++)
@@ -356,11 +380,16 @@ public final class OutlineTextGeometry
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
                 OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
-                OutlineMobWalls.draw(program, placed, toForm, shape.segments(), layer.inflate() / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                if (style.walls())
+                {
+                    OutlineMobWalls.draw(program, placed, toForm, shape.segments(), layer.inflate() / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                }
             }
         }
         finally
         {
+            unpull();
+
             if (modulator > 1F)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
@@ -393,6 +422,11 @@ public final class OutlineTextGeometry
         OutlineGlState saved = OutlineGlState.capture();
         int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
 
+        /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
+         * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        pull();
+
         try
         {
             for (int i = 0; i < layers.size(); i++)
@@ -408,24 +442,27 @@ public final class OutlineTextGeometry
 
                 Matrix4f placed = placedOf(matrix, front, i, layers.size(), 0F);
                 float uvPerPixel = 1F / 16F;
-                float[][] sheet = OutlineMobWalls.sheetMesh(placed, shape.rects(), SLAB, uvPerPixel);
+                /* Only the far layer of the sheet, the one the color shows (from the front of the text, the one at -depth): the other one is not seen, and the glint over it is what fought */
+                float[][] sheet = OutlineMobWalls.sheetMesh(placed, shape.rects(), SLAB, uvPerPixel, front ? 0 : 1);
                 int count = sheet[0].length / 3;
 
-                /* Each layer of the sheet is seen from its inside only, as the color is: the glint shows on both sides without the layers fighting each other. The glint stays inside the
-                 * outline by the coverage of the slot 1: a white texture, which covers all of it */
-                RenderSystem.enableCull();
+                /* The glint stays inside the outline by the coverage of the slot 1: a white texture, which covers all of it */
+                RenderSystem.disableCull();
                 RenderSystem.setShaderTexture(1, white);
                 OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet[0], sheet[2], sheet[1], new int[count], null, count), r, g, b, flat[3], light);
-                RenderSystem.disableCull();
 
-                float[][] walls = OutlineMobWalls.wallMesh(placed, shape.segments(), layer.inflate() / 2F, uvPerPixel);
-                int vertices = walls[0].length / 3;
+                if (layer.style().walls())
+                {
+                    float[][] walls = OutlineMobWalls.wallMesh(placed, shape.segments(), layer.inflate() / 2F, uvPerPixel, true);
+                    int vertices = walls[0].length / 3;
 
-                OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                    OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                }
             }
         }
         finally
         {
+            unpull();
             saved.restore();
         }
     }

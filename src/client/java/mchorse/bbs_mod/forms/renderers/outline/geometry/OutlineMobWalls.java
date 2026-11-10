@@ -357,8 +357,17 @@ final class OutlineMobWalls
      */
     static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth, float uvPerBlock)
     {
+        return sheetMesh(matrix, rects, depth, uvPerBlock, -1);
+    }
+
+    /**
+     * @param only the one layer of the two to make (0 the one at {@code -depth}, 1 the one at {@code +depth}), or -1 for both: a glint over the far layer alone cannot show the one that is
+     *             not seen, whatever the culling does
+     */
+    static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth, float uvPerBlock, int only)
+    {
         int[] order = {0, 1, 2, 0, 2, 3};
-        float[] positions = new float[rects.length / 4 * order.length * 3 * 2];
+        float[] positions = new float[rects.length / 4 * order.length * 3 * (only < 0 ? 2 : 1)];
         float[] normals = new float[positions.length];
         float[] uvs = new float[positions.length / 3 * 2];
         Vector3f position = new Vector3f();
@@ -367,6 +376,11 @@ final class OutlineMobWalls
 
         for (int layer = 0; layer < 2; layer++)
         {
+            if (only >= 0 && layer != only)
+            {
+                continue;
+            }
+
             float z = layer == 0 ? -depth : depth;
             Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? 1F : -1F)).normalize();
             boolean reverse = (layer == 1) != mirrored;
@@ -404,6 +418,15 @@ final class OutlineMobWalls
      */
     static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth, float uvPerBlock)
     {
+        return wallMesh(matrix, segments, depth, uvPerBlock, false);
+    }
+
+    /**
+     * @param planar whether the UV are the position in the plane of the part (as the UV of its sheet), so a pattern that runs over the sheet goes on over the wall without a jump at
+     *               the edge; false: along the wall and across it (the depth)
+     */
+    static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth, float uvPerBlock, boolean planar)
+    {
         int[] order = {0, 1, 2, 0, 2, 3};
         float[] positions = new float[segments.length / 4 * order.length * 3];
         float[] normals = new float[positions.length];
@@ -427,6 +450,9 @@ final class OutlineMobWalls
                 normal.normalize();
             }
 
+            float planarX = normal.x;
+            float planarY = normal.y;
+
             matrix.transformDirection(normal).normalize();
 
             for (int corner : order)
@@ -440,8 +466,19 @@ final class OutlineMobWalls
                 normals[at * 3 + 2] = normal.z;
 
                 /* Along the wall (its x or its y, whichever it runs along) and across it (the depth) */
-                uvs[at * 2] = (corners[corner * 3] + corners[corner * 3 + 1]) * uvPerBlock;
-                uvs[at * 2 + 1] = corners[corner * 3 + 2] * uvPerBlock;
+                if (planar)
+                {
+                    /* The wall unfolded into the plane of the part: its edge is where the sheet is, and across its thickness it goes on over the edge (the normal of the segment times
+                     * the depth), so a pattern that runs over the sheet runs over the wall too */
+                    uvs[at * 2] = (corners[corner * 3] + planarX * corners[corner * 3 + 2]) * uvPerBlock;
+                    uvs[at * 2 + 1] = (corners[corner * 3 + 1] + planarY * corners[corner * 3 + 2]) * uvPerBlock;
+                }
+                else
+                {
+                    uvs[at * 2] = (corners[corner * 3] + corners[corner * 3 + 1]) * uvPerBlock;
+                    uvs[at * 2 + 1] = corners[corner * 3 + 2] * uvPerBlock;
+                }
+
                 at += 1;
             }
         }

@@ -52,9 +52,14 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
+
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
@@ -445,7 +450,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             RenderSystem.enableDepthTest();
 
+            /* TEMP-DIAG label-glint */
+            diagGlint("text before");
             consumers.draw();
+            diagGlint("text after");
         });
 
         this.drawGlint(context, consumers, color.a, light, () -> renderer.draw(
@@ -490,6 +498,28 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         return this.silhouette;
+    }
+
+    /* TEMP-DIAG label-glint: the GL state the text and the glint of the text are drawn with, to compare (remove when the z-fighting of the glint is found) */
+    private static final Map<String, Long> DIAG_GLINT = new HashMap<>();
+
+    private static void diagGlint(String where)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - DIAG_GLINT.getOrDefault(where, 0L) < 3000L)
+        {
+            return;
+        }
+
+        DIAG_GLINT.put(where, now);
+
+        ShaderProgram shader = RenderSystem.getShader();
+
+        LoggerFactory.getLogger("BBS/DiagGlint").info("{}: depthFunc={} depthMask={} depthTest={} polygonOffset={} factor={} units={} cull={} blend={} glProgram={} renderSystemShader={}/{} offsetUnits={}", where,
+            GL11.glGetInteger(GL11.GL_DEPTH_FUNC), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glIsEnabled(GL11.GL_DEPTH_TEST), GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL),
+            GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR), GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS), GL11.glIsEnabled(GL11.GL_CULL_FACE), GL11.glIsEnabled(GL11.GL_BLEND),
+            GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), shader == null ? "null" : shader.getName(), shader == null ? -1 : shader.getGlRef(), offsetUnits);
     }
 
     /** A line of the text and where it starts, in pixels of the font. */
@@ -657,7 +687,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             text.run();
             RenderSystem.enableDepthTest();
+
+            /* TEMP-DIAG label-glint */
+            diagGlint("glint before");
             consumers.draw();
+            diagGlint("glint after");
         });
     }
 
