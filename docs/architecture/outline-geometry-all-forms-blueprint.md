@@ -1428,3 +1428,29 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Decision.** The Form mapping of a label stays as it is. A glint modifier added to a label form in the stack panel starts with the UV mapping (`UIModifierStackPanel#addModifierType`); existing modifiers and other forms keep theirs. The temporary loggers were removed.
 
 **Not covered:** modifiers added through the timeline (body part) keep the Form default.
+
+## 108. FP0 notes: audit of the flat forms (outline, color effects, glint) - no code changed
+
+**Flat forms.** The forms that draw a rectangle and its outline through `OutlineFlatPass` are: `BillboardFormRenderer` (and `VideoFormRenderer`, which extends it), `FramebufferFormRenderer` and `ExtrudedFormRenderer`. Item, Block, Structure and Particle forms use the color passes and the glint but have no flat outline (not part of this series). The flat part of a mob already goes through `OutlineFlatPass#drawLayers` from `OutlineMobShells`.
+
+**What the flat outline is today.** `OutlineFlatPass#draw` makes a shell per layer: the inverted box of `OutlineFlatShell` (two big faces and four rim faces), cut to the silhouette of the image (`OutlineFlatField`) when it can be made. The forms call it with `rimAllowed = false` and no walls option: nothing like `OutlineMobWalls` (half-width walls each side of the sheet, placed away from the viewer) is used.
+
+| Capability | Billboard / Video | Framebuffer | Extruded |
+| --- | --- | --- | --- |
+| Color effects on the form itself (tint, paint, grade, glow, luminous, masks) | yes (`VanillaFormColorPass`) | yes | tint/paint/grade by `effectsOf`; no glow/luminous after pack |
+| Glow of the form on the outline | yes, `withFormGlow`: only unmasked, no-limb glow steps | same | none (`formPlan` is `null`) |
+| Tint / paint / grade / luminous / masks on the outline | no | no | no |
+| Glint over the outline | no (glint of the form only) | no | no |
+| "Walls in flat parts" option | no | no | no |
+| Soft/post-composite deferral of the outline | by the form | by the form | `tryDeferPostComposite` |
+
+**Gaps found (the series).**
+1. Walls: the exact geometry of the flat outline (sheet plus walls with the option) is not available to forms; the mob and label ports (`OutlineMobWalls`, `OutlineMobContour`) are the model (FP1).
+2. Masks: a masked glow of the form does not reach the outline, since `withFormGlow` drops steps with masks or limbs; masks are measured in the rectangle of the form, as the label's `TextColorPass.bounds` does (FP2).
+3. Other effects: tint, paint, grade and luminous never reach the outline of these forms; the mob (`OutlineMobEffects`) and the label (`OutlineTextGeometry`) draw them with the scopes of the color passes (FP3).
+4. Glint: the outline has no glint; `OutlineFlatPass#sheet` already gives the mesh of the sheet for it (FP3).
+5. Extruded passes no plan: it has no glow on the outline at all (FP2).
+
+**Phases.** FP1 walls in flat parts (option and geometry), FP2 masks and glow on the flat outline, FP3 remaining color effects and glint on the flat outline, FP4 cleanup and notes.
+
+**Unverified in game:** this audit comes from reading the code; which effects fail visibly (and with a pack) is to be confirmed in each phase.
