@@ -314,6 +314,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
+        boolean additive = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
         ShaderProgram pack = masked ? (PackEmission.supports(effect) ? effect : null) : !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO ? emissiveText() : null;
@@ -329,6 +330,14 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 RenderSystem.depthMask(true);
                 RenderSystem.depthFunc(GL11.GL_LESS);
+
+                /* The copies of a layer are one text shifted inside its plane: where they overlap they have the same depth but for rounding, so no depth test can make only one of them
+                 * draw. An additive redraw would then add its light a random number of times in the shape of the copies; drawn over, with the alpha of the glow, every copy that
+                 * passes writes the same color and the number of copies does not matter (as for the layers, whose glow is baked into their color) */
+                if (additive)
+                {
+                    RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                }
             }
 
             if (pack == null || masked)
