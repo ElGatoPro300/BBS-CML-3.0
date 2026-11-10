@@ -567,10 +567,10 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         };
 
         /* With the option "Walls in flat parts" a layer with no glow is made from the exact silhouette of the text, a sheet with walls; the rest (and a text whose silhouette cannot be
-         * read, or a form with color effects, whose scopes the own program does not have yet) keep the copies */
-        OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null || !formGlow.isEmpty() ? null : (layer, index, count) ->
+         * read) keep the copies. The tint, paint and grade of the form go in the scopes of the program that draws the layer; the glows with a mask and the luminous paints are redrawn after */
+        OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null ? null : (layer, index, count) ->
         {
-            if (!layer.style().walls() || layer.style().glow() != 0F)
+            if (!OutlineTextGeometry.eligible(layer))
             {
                 return false;
             }
@@ -584,7 +584,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             Matrix4f toForm = new Matrix4f(root.peek().getPositionMatrix()).invert();
 
-            OutlineTextGeometry.draw(grid, layer, index, count, new Matrix4f(context.stack.peek().getPositionMatrix()), toForm, glowBounds, opacity, light);
+            ColorPassPlan steps = ColorModifierPlans.planOf(this.form).forLimb(null).visibleIn(glowBounds).shaderSteps();
+
+            OutlineTextGeometry.draw(grid, layer, index, count, new Matrix4f(context.stack.peek().getPositionMatrix()), toForm, glowBounds, steps, root, opacity, light);
 
             return true;
         };
@@ -619,7 +621,15 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             /* The copies of a glow are drawn over the outline with the state of the pass, and where they overlap only the first adds its light */
             redrawGlow(effect, tint, true, (r, g, b) -> copies.run(r, g, b));
-        }, emit);
+        }, emit, geometry != null);
+
+        /* The redraws of the glows with a mask and of the luminous paints over the layers made from the silhouette */
+        OutlineTextGrid grid = geometry == null || !plan.steps().stream().anyMatch((step) -> step.kind() == ColorPassPlan.Kind.GLOW || step.kind() == ColorPassPlan.Kind.LUMINOUS) ? null : this.silhouette(renderer, lines);
+
+        if (grid != null)
+        {
+            OutlineTextGeometry.redraw(grid, this.form, plan, bounds, root, new Matrix4f(context.stack.peek().getPositionMatrix()), new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
+        }
     }
 
     /**

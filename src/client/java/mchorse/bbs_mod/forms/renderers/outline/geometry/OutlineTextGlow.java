@@ -60,7 +60,7 @@ public final class OutlineTextGlow
      * @param bounds the box of the text grown by the widest layer, where the masks and the halo are measured
      * @param root   the stack of the form where the bounds are measured
      */
-    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, OutlineTextPass.Flush flush)
+    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, OutlineTextPass.Flush flush, boolean byGeometry)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -86,7 +86,7 @@ public final class OutlineTextGlow
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
                 redraw.run(program, shade, false, (scaleR, scaleG, scaleB) ->
-                    copies(layers, (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush, 0F)));
+                    copies(layers, (layer) -> layer.style().glow() == intensity && layer.style().glowRadius() == radius && layer.style().glowTint() == tint, tint, opacity, budget, scaleR, scaleG, scaleB, copy, flush, 0F)));
         }
 
         /* The glows of a color modifier that a mask or a limb restricts, and its luminous paints: each is a redraw of the layers with the program of the effect (which holds its
@@ -108,19 +108,19 @@ public final class OutlineTextGlow
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, new Color().set(1F, 1F, 1F, 1F), (program, shade, light) ->
                 redraw.run(program, shade, true, (scaleR, scaleG, scaleB) ->
-                    copies(layers, (style) -> true, 0xFFFFFF, opacity, budget, scaleR, scaleG, scaleB, copy, flush, nearer)));
+                    copies(layers, (layer) -> !byGeometry || !OutlineTextGeometry.eligible(layer), 0xFFFFFF, opacity, budget, scaleR, scaleG, scaleB, copy, flush, nearer)));
         }
     }
 
     /** Draws the copies of the layers the filter picks, in the color of each times the tint and the factor, and flushes each layer apart (at the depth of the glow of that layer, {@code nearer} in front of it). */
-    private static void copies(List<OutlineGeometryLayer> layers, Predicate<OutlineGeometryStyle> pick, int tint, float opacity, int budget, float scaleR, float scaleG, float scaleB, OutlineTextPass.Copy copy, OutlineTextPass.Flush flush, float nearer)
+    private static void copies(List<OutlineGeometryLayer> layers, Predicate<OutlineGeometryLayer> pick, int tint, float opacity, int budget, float scaleR, float scaleG, float scaleB, OutlineTextPass.Copy copy, OutlineTextPass.Flush flush, float nearer)
     {
         for (int i = 0; i < layers.size(); i++)
         {
             OutlineGeometryStyle style = layers.get(i).style();
             float[] color = OutlineGeometryPaint.flat(style, opacity);
 
-            if (color == null || layers.get(i).inflate() <= 0F || !pick.test(style))
+            if (color == null || layers.get(i).inflate() <= 0F || !pick.test(layers.get(i)))
             {
                 continue;
             }
