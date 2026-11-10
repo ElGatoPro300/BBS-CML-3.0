@@ -26,6 +26,15 @@ final class OutlineMobContour
      */
     static float[] boundary(boolean[] opaque, int width, int height, float growX, float growY)
     {
+        return boundary(opaque, width, height, growX, growY, false);
+    }
+
+    /**
+     * @param outward whether each segment runs so that its normal {@code (y1 - y0, x0 - x1)} points out of the shape (the walls of a flat form and of a label take their side and their light
+     *                from it); off, the segments go down and to the right, as they always did (the flat parts of a mob)
+     */
+    static float[] boundary(boolean[] opaque, int width, int height, float growX, float growY, boolean outward)
+    {
         if (width <= 0 || height <= 0)
         {
             return new float[0];
@@ -47,7 +56,7 @@ final class OutlineMobContour
                 if (k < 0 ? occupied[0][m] : k == columns - 1 ? occupied[k][m] : occupied[k][m] != occupied[k + 1][m])
                 {
                     /* The segment goes down when the shape is on its left (the outside is to the right) and up when it is on its right, so the normal of the wall (see OutlineMobWalls) points outward */
-                    if (k >= 0 && occupied[k][m])
+                    if (!outward || k >= 0 && occupied[k][m])
                     {
                         add(segments, lines[k + 1], rows[m], lines[k + 1], rows[m + 1]);
                     }
@@ -66,7 +75,7 @@ final class OutlineMobContour
                 if (m < 0 ? occupied[k][0] : m == count - 1 ? occupied[k][m] : occupied[k][m] != occupied[k][m + 1])
                 {
                     /* To the left when the shape is above the segment (the outside is below) and to the right when it is below */
-                    if (m >= 0 && occupied[k][m])
+                    if (outward && m >= 0 && occupied[k][m])
                     {
                         add(segments, lines[k + 1], rows[m + 1], lines[k], rows[m + 1]);
                     }

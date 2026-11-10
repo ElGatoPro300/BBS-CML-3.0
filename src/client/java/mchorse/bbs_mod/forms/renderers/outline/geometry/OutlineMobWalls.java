@@ -69,6 +69,12 @@ final class OutlineMobWalls
     /** @param hollow whether the sheet leaves out the texels of the part themselves (a form that is translucent) */
     static Shape shape(OutlineFlatImage image, float[] quadXY, float[] uvXY, float grow, boolean hollow)
     {
+        return shape(image, quadXY, uvXY, grow, hollow, false);
+    }
+
+    /** @param outward whether the segments run so that their normal points out of the shape (see {@link OutlineMobContour#boundary}): the flat forms; a mob keeps them as they were */
+    static Shape shape(OutlineFlatImage image, float[] quadXY, float[] uvXY, float grow, boolean hollow, boolean outward)
+    {
         float du = uvXY[2] - uvXY[0];
         float dv = uvXY[5] - uvXY[1];
         float dx = quadXY[2] - quadXY[0];
@@ -80,7 +86,7 @@ final class OutlineMobWalls
             return Shape.EMPTY;
         }
 
-        List<Object> key = List.of(image.id, image.width, image.height, uvXY[0], uvXY[1], uvXY[2], uvXY[5], quadXY[0], quadXY[1], quadXY[2], quadXY[5], grow, hollow);
+        List<Object> key = List.of(image.id, image.width, image.height, uvXY[0], uvXY[1], uvXY[2], uvXY[5], quadXY[0], quadXY[1], quadXY[2], quadXY[5], grow, hollow, outward);
         Shape kept = CONTOURS.get(key);
 
         if (kept != null)
@@ -120,7 +126,7 @@ final class OutlineMobWalls
         /* A texel in the units of the rectangle, with the sign of the way the texture runs along each edge */
         float texelX = dx / (du * alpha.width());
         float texelY = dy / (dv * alpha.height());
-        float[] segments = OutlineMobContour.boundary(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY));
+        float[] segments = OutlineMobContour.boundary(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY), outward);
         float[] rects = OutlineMobContour.rects(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY), hollow);
 
         /* Texels of the region to the coordinates of the rectangle: the texel at u = x / W is at the first corner plus the way from its u */
@@ -137,7 +143,7 @@ final class OutlineMobWalls
         }
 
         /* A mapping that mirrors one axis (the texture runs against the rectangle in one) turns the segments around: they run the other way so the normal still points outward */
-        if (texelX * texelY < 0F)
+        if (outward && texelX * texelY < 0F)
         {
             for (int i = 0; i + 3 < segments.length; i += 4)
             {
@@ -261,6 +267,16 @@ final class OutlineMobWalls
     /** @param normals the matrix the normals are taken to the space of the draw with (the normal matrix of the stack, which is what lights the form), or {@code null} for {@code matrix} */
     static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
+        draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, uv, normals, false);
+    }
+
+    /**
+     * @param viewColors the Faces mode of a flat form or a label: each wall is two surfaces with the culling on, so its color changes with the point of view and none disappears (the flat parts
+     *                   of a mob draw both sides at once, as they always did)
+     */
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals, boolean viewColors)
+    {
+        boolean views = viewColors && faces;
         if (segments.length == 0)
         {
             return;
@@ -312,10 +328,10 @@ final class OutlineMobWalls
             /* Two triangles for each side of the wall. In the Faces mode the culling is on and each side is its own surface: the inner one (seen from the other side of the part, as the faces of the
              * box of a shell are) has the color of the side the wall is on, and the outer one (seen from outside, where a shell would show nothing) the color of the opposite side, which is what
              * is behind it. So no wall disappears and the colors change with where the form is looked at. Otherwise both sides are one draw (the culling is off). */
-            for (int pass = 0; pass < (faces ? 2 : 1); pass++)
+            for (int pass = 0; pass < (views ? 2 : 1); pass++)
             {
                 int shown = pass == 0 ? side : opposite(side);
-                boolean inner = faces && pass == 0;
+                boolean inner = views && pass == 0;
                 int wr = r;
                 int wg = g;
                 int wb = b;
@@ -330,7 +346,7 @@ final class OutlineMobWalls
                 }
 
                 /* The front of a triangle is its outer side with the order 0, 1, 2 (when the matrix does not mirror), and its inner side with the other */
-                boolean reversed = faces && inner != mirrored;
+                boolean reversed = views && inner != mirrored;
 
                 for (int corner : reversed ? new int[] {0, 2, 1, 0, 3, 2} : new int[] {0, 1, 2, 0, 2, 3})
                 {
@@ -356,7 +372,7 @@ final class OutlineMobWalls
 
         RenderSystem.setShader(() -> program);
 
-        if (faces)
+        if (views)
         {
             RenderSystem.enableCull();
         }

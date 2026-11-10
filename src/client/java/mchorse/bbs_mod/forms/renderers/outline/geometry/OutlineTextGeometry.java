@@ -186,7 +186,7 @@ public final class OutlineTextGeometry
 
                     if (style.walls())
                     {
-                        OutlineMobWalls.draw(program, placed, toForm, shape.segments(), width / 2F, tinted, light, style.luminous(), faces, sideColors, along);
+                        OutlineMobWalls.draw(program, placed, toForm, shape.segments(), width / 2F, tinted, light, style.luminous(), faces, sideColors, along, null, true);
                     }
                 }
                 finally
@@ -475,7 +475,7 @@ public final class OutlineTextGeometry
         {
             float grow = width / grid.cell;
             float[] rects = OutlineMobContour.rects(grid.cells(), grid.width, grid.height, grow, grow, false);
-            float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, grow, grow);
+            float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, grow, grow, true);
 
             toFont(grid, rects);
             toFont(grid, segments);

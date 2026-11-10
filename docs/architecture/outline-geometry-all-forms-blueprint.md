@@ -1610,3 +1610,9 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 **Fix.** In the Faces mode each wall is two surfaces with the culling on: the inner one (seen from the other side of the part) with the color of the side the wall is on, and the outer one (seen from outside) with the color of the opposite side, which is what the wall would show if it were not there (`OutlineMobWalls#draw`, `opposite`). Both are in the same buffer, with the winding chosen for each (and reversed when the matrix mirrors). The other modes are unchanged (one draw, both sides, no culling).
 
 **Unverified in game:** that every wall is seen from every point of view, the color it shows from each side, and the lighting normal of the outer surface (it is the same as the inner one's).
+
+## 129. FP fix: the Faces mode changes of the walls are only for the flat forms and the labels (compiled; the checks pass; not tested in game)
+
+**Why.** The changes of sections 126 to 128 were in code shared with the flat parts of a mob (`OutlineMobContour`, `OutlineMobWalls`), which already worked as they should.
+
+**Change.** They are opt-in now: `OutlineMobContour#boundary(..., outward)` and `OutlineMobWalls#shape(..., outward)` (the outward orientation of the segments, which is also part of the key of the cache of shapes), and `OutlineMobWalls#draw(..., viewColors)` (the two surfaces of each wall with the culling on in the Faces mode). `OutlineFlatWalls` (billboard, extruded) and the label ask for them; the flat parts of a mob call the old signatures, which keep the old segments and the old draw (both sides at once). The side of a wall taken with the position matrix (section 125) gives the same as before when no matrix for the normals is given, which is the case of a mob.
