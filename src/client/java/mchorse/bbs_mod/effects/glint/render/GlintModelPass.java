@@ -5,6 +5,8 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelCube;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -39,7 +41,10 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -60,6 +65,12 @@ public final class GlintModelPass
     private static boolean formUvSupported;
     private static boolean mirroringFormUv;
     private static Matrix4f viewToFormOverride;
+    /** Whether the glint being drawn is the one of a cubic model with flat bones. */
+    private static boolean modelRoute;
+    private static final Map<Model, Boolean> FLAT_MODELS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The pull toward the viewer of a glint drawn by the own program, as polygon offset: slope and units. */
+    private static final float OWN_PULL_SLOPE = 1F;
+    private static final float OWN_PULL_UNITS = 128F;
     private static boolean explicitUv;
     private static boolean layerOfGame;
     private static boolean ownForced;
@@ -251,24 +262,60 @@ public final class GlintModelPass
             return;
         }
 
-        for (GlintLayer layer : table.layers())
+        /* A model with flat bones has two faces in the plane of the depth the body wrote: the route of a pack tests less or equal for it, as the glint of a mob does. The other models keep the
+         * exact test, which leaves the glint on the texels the body drew */
+        modelRoute = hasFlatBones(model);
+
+        try
         {
-            GlintStyle faded = layer.style().faded(opacity);
+            for (GlintLayer layer : table.layers())
+            {
+                GlintStyle faded = layer.style().faded(opacity);
 
-            if (!faded.isVisible())
-            {
-                continue;
-            }
+                if (!faded.isVisible())
+                {
+                    continue;
+                }
 
-            if (layer.whole())
-            {
-                layer(faded, family, opacity, root, modelTexture, light, draw);
-            }
-            else
-            {
-                limbs(layer.limbs(), model, () -> layer(faded, family, opacity, root, modelTexture, light, draw));
+                if (layer.whole())
+                {
+                    layer(faded, family, opacity, root, modelTexture, light, draw);
+                }
+                else
+                {
+                    limbs(layer.limbs(), model, () -> layer(faded, family, opacity, root, modelTexture, light, draw));
+                }
             }
         }
+        finally
+        {
+            modelRoute = false;
+        }
+    }
+
+    /** @return whether a cubic model has a cube with no thickness (two coplanar faces); kept per model */
+    private static boolean hasFlatBones(Object model)
+    {
+        if (!(model instanceof Model cubic))
+        {
+            return false;
+        }
+
+        return FLAT_MODELS.computeIfAbsent(cubic, (key) ->
+        {
+            for (ModelGroup group : key.getAllGroups())
+            {
+                for (ModelCube cube : group.cubes)
+                {
+                    if (cube.size.x == 0F || cube.size.y == 0F || cube.size.z == 0F)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        });
     }
 
     /** Runs a draw restricted to the limbs a layer names: the groups of a cubic model, the bones of a BOBJ one. */
@@ -358,7 +405,7 @@ public final class GlintModelPass
         {
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            RenderSystem.depthFunc(beforeBody || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
+            RenderSystem.depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form;
@@ -414,12 +461,19 @@ public final class GlintModelPass
 
             ownExplicitUv = explicit;
 
+            /* The glint tests less or equal against the depth the body wrote with another program, which rounds a vertex differently: on a flat bone (two coplanar faces) that left the glint at
+             * random pixels, as a z-fighting. A little pull toward the viewer, as the glint of a label has, makes it pass where the body is */
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-OWN_PULL_SLOPE, -OWN_PULL_UNITS);
+
             try
             {
                 ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
             }
             finally
             {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
                 ownExplicitUv = false;
 
                 set(program, "ExplicitUv", 0);

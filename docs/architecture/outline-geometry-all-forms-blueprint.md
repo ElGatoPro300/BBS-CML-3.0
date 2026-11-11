@@ -1614,3 +1614,19 @@ Mappings checked in the Yarn jar of 1.21.1 (`javap`), not from memory.
 ## 130. FP: the Faces mode changes of the walls are shared again (compiled; the checks pass; not tested in game)
 
 The isolation of the Faces mode changes to the flat forms and the labels (which was section 129 and is not in this document) is not kept, on purpose: the outward segments and the two surfaces of each wall in the Faces mode are the default of `OutlineMobContour#boundary`, `OutlineMobWalls#shape` and `#draw` (the flags stay, as parameters of the long signatures), so the flat parts of a mob get the same behavior as the flat forms and the labels, which is the one that was approved. Unverified in game: the flat parts of a mob with walls and the Faces mode (colors from every point of view, none missing).
+
+## 131. Fix: z-fighting of the glint on the flat bones of a model form (compiled; the checks pass; not tested in game)
+
+**Bug (hypothesis).** The glint of the own program tests less or equal against the depth that the body wrote with another program, which rounds a vertex differently. On a flat bone (a cube with no thickness: two coplanar faces) the faces are at the depth of the body itself, so the glint passed at some pixels and failed at others, as a z-fighting between the glint of the two faces.
+
+**Fix.** `GlintModelPass#own` draws with a polygon offset that pulls toward the viewer (`OWN_PULL_SLOPE = 1`, `OWN_PULL_UNITS = 128`, the one of the glint of a label), so it passes where the body is. The route of a shader pack (equal depth test) is not touched. Unverified in game: a model form with flat bones and a glint, with and without the model mapping, from both sides of the bone; if it still fights, the culling of the glint (it draws both faces) is next.
+
+## 132. Fix: z-fighting of the glint on the flat bones of a model form with a shader pack (compiled; the checks pass; not tested in game)
+
+The route of a shader pack (`GlintModelPass#vanilla`) tested the depth for an equal value, which on the coplanar faces of a flat bone fails at the pixels where the body and the glint round differently. The glint of a mob uses the soft layer of the glint (less or equal) and works. `GlintModelPass#render` now marks the glint of a model (cubic or BOBJ: its `model` argument) and `vanilla` tests less or equal for it, as for a mob. Other forms keep the exact test. Risk: the glint of the pack has no mask by alpha, so on a model with cut-out texels it may show over them where the body wrote no depth, as the glint of a mob does. Unverified in game: a model form with flat bones and a glint under a pack.
+
+## 133. Fix: the less-or-equal glint under a pack only for the models with flat bones (compiled; the checks pass; not tested in game)
+
+**Change.** The less-or-equal test of section 132 leaked the glint over the cut-out texels of any model under a pack. `GlintModelPass#hasFlatBones` (a cubic model with a cube of size 0 in some axis, kept per model in a weak map) limits it to the models that need it; the others have the exact test again, which keeps the glint on the texels the body drew. BOBJ models and the flat forms keep the exact test.
+
+**Not solved.** On a model with flat bones and cut-out texels the glint of the pack still shows over the transparent texels (the program of the pack has no mask by alpha), and the glint of a mob has always had the same limit. A full fix is the route of the own program after the frame (as the label has): it has the coverage of the texture in the slot 1 and tests the scene depth with a pull; for a model or a mob it needs the pose of the model to be kept until the queue is flushed. Not done: it is a larger change in the draw pipeline of the model forms and of the mobs.
