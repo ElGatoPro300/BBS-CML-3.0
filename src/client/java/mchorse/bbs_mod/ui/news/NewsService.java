@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,6 +42,32 @@ public final class NewsService
     private int generation;
     private int revision;
     private long refreshAt;
+
+    private static List<String> candidates(String locale)
+    {
+        if (locale == null || locale.isBlank() || "en_us".equals(locale))
+        {
+            return List.of("");
+        }
+
+        List<String> list = new ArrayList<>();
+        list.add(locale);
+
+        int underscore = locale.indexOf('_');
+
+        if (underscore > 0)
+        {
+            String language = locale.substring(0, underscore);
+            String fallback = language + "_" + language;
+
+            if (!fallback.equals(locale))
+            {
+                list.add(fallback);
+            }
+        }
+
+        return list;
+    }
 
     public List<NewsArticle> entries()
     {
@@ -105,9 +132,16 @@ public final class NewsService
         List<NewsArticle> articles = "en_us".equals(locale) ? base : NewsCatalog.merge(base, this.read(locale, online));
         PriorityAnnouncement priority = this.readPriority("", online);
 
-        if (priority != null && !"en_us".equals(locale))
+        if (!"en_us".equals(locale))
         {
-            priority = priority.localize(this.readPriority(locale, online));
+            PriorityAnnouncement localized = this.readPriority(locale, online);
+
+            if (localized != null)
+            {
+                priority = priority != null && priority.id().equals(localized.id())
+                    ? priority.localize(localized)
+                    : localized;
+            }
         }
 
         return new Snapshot(articles, priority);
@@ -115,30 +149,66 @@ public final class NewsService
 
     private PriorityAnnouncement readPriority(String locale, boolean online)
     {
-        try
+        for (String candidate : candidates(locale))
         {
-            return this.source.readPriority(locale, online);
-        }
-        catch (Exception exception)
-        {
-            LOGGER.debug("Unable to load priority announcement for {} (online={})", locale, online, exception);
+            try
+            {
+                PriorityAnnouncement announcement = this.source.readPriority(candidate, online);
 
-            return online ? this.readPriority(locale, false) : null;
+                if (announcement != null)
+                {
+                    return announcement;
+                }
+            }
+            catch (Exception exception)
+            {
+                LOGGER.debug("Unable to load priority announcement for {} (online={})", candidate, online, exception);
+
+                if (online)
+                {
+                    PriorityAnnouncement cached = this.readPriority(candidate, false);
+
+                    if (cached != null)
+                    {
+                        return cached;
+                    }
+                }
+            }
         }
+
+        return null;
     }
 
     private List<NewsArticle> read(String locale, boolean online)
     {
-        try
+        for (String candidate : candidates(locale))
         {
-            return this.source.read(locale, online);
-        }
-        catch (Exception exception)
-        {
-            LOGGER.debug("Unable to load news feed for {} (online={})", locale, online, exception);
+            try
+            {
+                List<NewsArticle> articles = this.source.read(candidate, online);
 
-            return online ? this.read(locale, false) : List.of();
+                if (!articles.isEmpty())
+                {
+                    return articles;
+                }
+            }
+            catch (Exception exception)
+            {
+                LOGGER.debug("Unable to load news feed for {} (online={})", candidate, online, exception);
+
+                if (online)
+                {
+                    List<NewsArticle> cached = this.read(candidate, false);
+
+                    if (!cached.isEmpty())
+                    {
+                        return cached;
+                    }
+                }
+            }
         }
+
+        return List.of();
     }
 
     private void publish(int request, Snapshot loaded)
