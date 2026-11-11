@@ -1630,3 +1630,52 @@ The route of a shader pack (`GlintModelPass#vanilla`) tested the depth for an eq
 **Change.** The less-or-equal test of section 132 leaked the glint over the cut-out texels of any model under a pack. `GlintModelPass#hasFlatBones` (a cubic model with a cube of size 0 in some axis, kept per model in a weak map) limits it to the models that need it; the others have the exact test again, which keeps the glint on the texels the body drew. BOBJ models and the flat forms keep the exact test.
 
 **Not solved.** On a model with flat bones and cut-out texels the glint of the pack still shows over the transparent texels (the program of the pack has no mask by alpha), and the glint of a mob has always had the same limit. A full fix is the route of the own program after the frame (as the label has): it has the coverage of the texture in the slot 1 and tests the scene depth with a pull; for a model or a mob it needs the pose of the model to be kept until the queue is flushed. Not done: it is a larger change in the draw pipeline of the model forms and of the mobs.
+
+## 134. Plan (not started): mask by alpha for the glint of a shader pack, in models and mobs (phases GM0 to GM4)
+
+This plan replaces the one that was here before (the own program after the frame, phases GP0 to GP4): the investigation of section 135 found a way that keeps the glint of the pack, with its lighting, fog and bloom. The own program after the frame stays as a fallback, not planned.
+
+**Goal.** Under a shader pack the glint of a model form and of a mob is drawn with the glint program of the pack, which has no mask by alpha: with the test less or equal (needed for the flat bones, sections 132 and 133, and already the one of a mob) it leaks over the cut-out texels. The phase patches the glint program of the pack, as the entity program already is, so that it discards the texels the model texture leaves transparent.
+
+**Setting.** A boolean in `BBSSettings`, **on by default**, in the developer group next to `postCompositeDepth`: `glintAlphaMaskWithPack`. Strings `bbs.config.developer.glint_alpha_mask_with_pack` and `-comment` in every language (the localization rule of `AGENTS.md`; `python tools/organize_lang.py --parity`). Off: the program of the pack is not patched and the glint is as it is now. The patch is made when the program is compiled, so the setting is read then and a change needs the shaders reloaded (the comment says so).
+
+**Phases.**
+- **GM0 confirm, no behavior.** Log (`BBS/GlintMask`, a temporary logger) the name, the stages and the inputs and outputs of the glint programs that Iris hands to `IrisColorMaskAdapter#patch` for the packs the author uses (the names to look for are `armor_glint`, `entities_glint`, and whatever else comes), to know what has to be recognized. Output of the phase: a table of the programs seen, here.
+- **GM1 the patch.** An adapter for the glint programs in `iris/` (as `PackEmissionAdapter`, one entry per pack family, recognition by structure; a program that no entry recognizes is not touched): `uniform sampler2D bbsMask; uniform int bbsMaskOn;`, a varying that carries the texel from the vertex shader (the overlay, UV1, since UV0 can be the Form mapping coordinate, see below) and `if (bbsMaskOn != 0 && texture(bbsMask, coord).a < 0.1) discard;`. `GlintAlphaMask` (a scope like `PackEmission`: `supports(program)`, sets the uniform and the unit, puts them back).
+- **GM2 the texel in the overlay.** `GlintFormUvConsumer` (and the consumer of the model path) write the texel coordinate of the vertex in the overlay as a fixed point (as the own program reads `ExplicitUv`); `GlintModelPass#vanilla` binds the texture of the model on the unit of the mask and opens the scope when the setting is on and the program supports it; the depth test is then less or equal for the models with flat bones and for the mobs (it is the exact one when the program does not support the mask and the model has no flat bones).
+- **GM3 mobs.** `GlintVanillaPass` and `MobFormRenderer#drawGlint` do the same for the glint of a mob (the atlas texture of the mob).
+- **GM4 checks, notes, the setting in the UI.** The checks of the mod, the notes here, the in-game list: a flat bone with cut-out texels, a mob (dragon wings), the Form mapping and the UV mapping, a custom image, the pack families seen in GM0, and the setting off.
+
+**Limits known before starting.** It depends on recognizing the glint program of each pack family: where it is not recognized the glint leaks as it does now. The program of a pack can use UV1 for something of its own in the glint. The mask needs a free texture unit that the pack does not use. Bloom and lighting are those of the pack (they are not touched).
+
+**Depends on concrete shader patches.** This phase is one more item of the list of section 136.
+
+## 135. Investigation (no code): masking the transparent texels of the glint of a pack for models and mobs
+
+**Problem.** The glint of the pack has no mask by alpha. The exact depth test (equal) is the mask for what the body wrote, and it fails on the coplanar faces of a flat bone; the less-or-equal test (sections 132, 133, and the soft layer of a mob) fixes that and leaks over the cut-out texels. A way to keep the glint of the pack (its lighting, fog and bloom) and cut the texels is wanted.
+
+**Ways looked at.**
+1. **Patch the glint program of the pack to discard by alpha (the most promising).** `IrisColorMaskAdapter#patch(name, sources)` already receives the sources of the programs of Iris by name (`text`, `entities_*`) and `ColorMaskShaderTransformer` rewrites them by structure, with extra uniforms set from the mod (`PackEmission` sets `bbsEmission` with `glUniform`). The same can be done for the glint programs of the pack: a `sampler2D` for the model texture on a free unit, a flag uniform, the coordinate of the texel carried to the fragment shader, and `if (flag != 0 && texture(mask, coord).a < 0.1) discard;`. The glint stays the one of the pack (bloom included), with the test less or equal. Problems: (a) the UV0 of the glint is not always the texel (the Form mapping rewrites it, `GlintFormUvConsumer`): the texel has to travel in another channel, the overlay (UV1), as the own program does for an explicit UV (`ExplicitUv`), so the consumers of the mob and of the model have to write it; (b) the name and the structure of the glint program change between packs: where it is not recognized nothing is patched and the glint keeps the less-or-equal leak; (c) the name of the glint programs in Iris (`armor_glint`, `entities_glint`) and their inputs must be confirmed against the Iris of the project before coding; (d) a pack that does its own thing with UV1 for the glint.
+2. **Stencil.** Draw the body with the program of the mod (it discards the transparent texels) into the stencil, test it in the glint, clear it. The main framebuffer has no stencil unless it is asked for (`Framebuffer#enableStencil`, a reload) and the depth of a pack is not a depth-stencil one in general: fragile. Discarded.
+3. **A depth plane over the transparent texels (draw the inverse mask nearer, then the glint).** It leaves a plane in the depth buffer over the transparent texels that hides what is behind them for the rest of the frame, and the depth cannot be restored without a copy of the buffer. Discarded.
+4. **Alpha to coverage.** Needs a multisampled target. Discarded.
+5. **Culling one face with the exact test.** Each pixel has only one face of the pair to test, so it does not fight, but where the body wrote the depth of the other face (a different last bit) the glint has a hole: it trades the speckle for holes. Discarded.
+6. **The own program after the frame** (section 134): a full mask and the options of the own program, at the cost of the look of the pack. A fallback if 1 is not possible.
+7. **What is done now (sections 132, 133):** the less-or-equal test only for the cubic models with flat bones; the rest keep the exact test and the mask by depth.
+
+**Custom images.** The route of the pack already binds the custom image of the style (`bindGlintTexture`); what it lacks is the mask, the blend and the darkness, so with 1 the gain of the own program is smaller: the mask is the only thing that is really missing.
+
+**Decision.** Way 1 is planned in section 134 (phases GM0 to GM4), as an option with a setting, on by default; way 6 stays as a fallback, not planned. Nothing is implemented.
+
+## 136. What depends on concrete patches of shader packs
+
+The features that work only where a shader program is recognized (by structure, by name, or by the version of Iris), and fall back when it is not. Each has a fallback that keeps the form drawing without the feature.
+
+| Feature | Patch | Where | Fallback when not recognized |
+|---|---|---|---|
+| Color masks, tint, paint, grade of the color modifiers on the entity | the albedo, the position and the POM resampling of the entity program (`entities_*`) | `IrisColorMaskAdapter`, `ColorMaskShaderTransformer` | the effects are drawn as passes of the mod, or left out under a pack |
+| Color effects on the text of a label | the text program (`text`) | `ColorMaskShaderTransformer#transformText` | the emission alone (`emissionOnly`), no masks |
+| Pack emission boost (bloom of the outline and of the glows) | the `emission` of the lighting of the entity program | `PackEmission`, `PackEmissionAdapter` | no boost: the glow is a redraw of the mod, and a pack of 8 bit gbuffers cuts a color past 1 |
+| Body mask of the outline under a pack | a sampler of the silhouette of the body in the entity program | `PackBodyMask`, `OutlineBodyMask` | the outline is not hidden by the body mask |
+| Scene depth after the frame (No shading, post-composite draws, the depth prepass of the soft billboards) | the depth texture of the pack, copied back | `PostCompositeDepth`, `IrisDepthBridge` | the draws go without a depth test (the setting `postCompositeDepth` turns it off) |
+| **Mask by alpha of the glint of a pack (planned, section 134)** | the glint programs (`armor_glint`, `entities_glint`, to confirm in GM0) | `GlintAlphaMask`, an adapter in `iris/` | the glint of the pack with no mask: it leaks over the cut-out texels |
