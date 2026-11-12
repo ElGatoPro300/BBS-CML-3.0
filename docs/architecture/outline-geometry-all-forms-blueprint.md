@@ -1712,3 +1712,11 @@ This plan replaces the one that was here before (the own program after the frame
 8. Performance with many mobs with glint (a layer per texture is cached, and a mask is opened per layer).
 
 **Part C.** The BOBJ models were left out of this series on purpose; the phase OB5 (part C) takes them in.
+
+## 141. Fix: the mask by alpha did not reach the mobs, the layers are wrapped by Iris (compiled; the checks pass; not tested in game)
+
+**Found with the log `BBS/GlintMaskDiag`.** The layers a mob asks for under Iris are `iris_wrapped:RenderType[...]`: a wrapper of Iris that is not made of phases, so `GlintLayers#textureOf` found no texture (the accessor of section 139 did not apply to the wrapper) and the mob got the plain glint layer. `IrisLayerUnwrapper` (in `iris/`, the interface `WrappableRenderType` of Iris 1.8.8, `unwrap()`) gives the layer the game made, and `textureOf` uses it when Iris is loaded (`FabricLoader`), so the texture is read from it. Also `isVanillaGlint` no longer counts the masked layers.
+
+**Temporary logger kept until the author confirms:** `BBS/GlintMaskDiag` in `GlintLayers#maskedLayerOf` and `GlintAlphaMask#begin` (`TEMP-DIAG glint-mask-mob`). The modelforms were not affected (their glint does not go through layers).
+
+**Unverified in game:** a mob with transparent texels (the camel of the log, dragon wings, armor and eyes): the glint stays on the opaque texels, in the UV and the Form mapping; the log lines `begin family=ENTITY texture=... supports=true` appear.

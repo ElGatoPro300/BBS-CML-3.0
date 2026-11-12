@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
@@ -13,11 +16,15 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
 
+import org.slf4j.LoggerFactory;
+
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The glint as a render layer of its own, for what vanilla draws through vertex consumers (items, armor, the head item).
@@ -31,6 +38,7 @@ public final class GlintLayers
     private static final Map<GlintFamily, RenderLayer> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
     private static final Map<List<Object>, RenderLayer> MASKED = new HashMap<>();
     private static boolean masking;
+    private static final Set<String> DIAG = new HashSet<>();
 
     private GlintLayers()
     {}
@@ -53,7 +61,7 @@ public final class GlintLayers
     /** @return whether a layer is a glint layer of vanilla (or of soft armor), which a glint-only redraw leaves out */
     public static boolean isVanillaGlint(RenderLayer layer)
     {
-        return !LAYERS.containsValue(layer) && !SOFT_LAYERS.containsValue(layer) && String.valueOf(layer).toLowerCase().contains("glint");
+        return !LAYERS.containsValue(layer) && !SOFT_LAYERS.containsValue(layer) && !MASKED.containsValue(layer) && String.valueOf(layer).toLowerCase().contains("glint");
     }
 
     /**
@@ -104,6 +112,12 @@ public final class GlintLayers
     {
         Optional<Identifier> texture = textureOf(original);
 
+        /* TEMP-DIAG glint-mask-mob: what a layer of a mob asks for (remove when the mask of the mobs is found) */
+        if (DIAG.add(String.valueOf(original)))
+        {
+            LoggerFactory.getLogger("BBS/GlintMaskDiag").info("layer {} texture={} supports={} accessor={}", original, texture, GlintAlphaMask.supports(GlintAlphaMask.programOf(family)), (Object) original instanceof RenderLayerMultiPhaseAccessor);
+        }
+
         if (texture.isEmpty() || !GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
         {
             return layerOf(family, soft);
@@ -115,6 +129,12 @@ public final class GlintLayers
     /** @return the texture the layer binds, when it is a layer made of phases with one texture */
     private static Optional<Identifier> textureOf(RenderLayer layer)
     {
+        /* Iris wraps the layers of the entities: the texture is in the layer the game made */
+        if (FabricLoader.getInstance().isModLoaded("iris"))
+        {
+            layer = IrisLayerUnwrapper.unwrap(layer);
+        }
+
         if (!((Object) layer instanceof RenderLayerMultiPhaseAccessor layers))
         {
             return Optional.empty();
