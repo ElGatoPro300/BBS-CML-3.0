@@ -19,4 +19,12 @@ To fill from the log `BBS/GlintMask` (temporary logger in `IrisColorMaskAdapter#
 
 | Program | Stages | Inputs / outputs of interest |
 |---|---|---|
-| _(pending the log)_ | | |
+| `glint` (the only program with that name; the others are the standard set of Iris) | VERTEX, FRAGMENT (no geometry or tessellation) | See the reading below. |
+
+**The glint program of Complementary 5.8.1, as Iris hands it over (GM0 done; the temporary logger was removed).**
+- Vertex inputs: `iris_Position` and `iris_UV0` only. Uniforms: `iris_TextureMat`, `iris_ModelViewMat`, `iris_ProjMat`, `iris_GlintAlpha`, `iris_ColorModulator`, fog, and the settings and samplers of the pack.
+- Vertex `main`: `iris_FogFragCoord = 0.0f; gl_Position = ftransform(); texCoord = (iris_TextureMat * vec4(iris_UV0, 0.0f, 1.0f)).xy; glColor = vec4(iris_ColorModulator.rgb, iris_ColorModulator.a * iris_GlintAlpha);`
+- Fragment `main`: `vec4 color = texture(tex, texCoord); color *= glColor; color.rgb *= glColor.a; iris_FragData0 = color; if (!(iris_FragData0.a > iris_currentAlphaTest)) { discard; }`. One output, `tex` is the glint image.
+- So the program is as small as the vanilla one: no light, no normal, no overlay, no mask by alpha. The only coordinate of the model it receives is `iris_UV0`.
+
+**Reading for the mask.** The texel of the model texture is `iris_UV0` before `iris_TextureMat` (the UV mapping, and the cubic models under a pack, which only mirror the matrix). The patch is textual and short: in the vertex shader `out vec2 bbsTexel;` and `bbsTexel = iris_UV0;` after the `texCoord` line; in the fragment shader `in vec2 bbsTexel; uniform sampler2D bbsMask; uniform int bbsMaskOn;` and, first in `main`, `if (bbsMaskOn != 0 && texture(bbsMask, bbsTexel).a < 0.1) discard;`. In the Form mapping of a mob (and BOBJ) the mod rewrites UV0 as a coordinate of the form, so the texel is not there: no mask in that case.
