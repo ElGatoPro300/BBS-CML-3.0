@@ -401,7 +401,9 @@ public final class GlintModelPass
 
         Supplier<ShaderProgram> program = family == GlintFamily.ITEM ? GameRenderer::getRenderTypeGlintProgram : GameRenderer::getRenderTypeArmorEntityGlintProgram;
 
-        try (UniformScope scope = new UniformScope(style))
+        /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
+         * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
+        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute ? new GlintAlphaMask(program.get(), modelTexture) : null)
         {
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);

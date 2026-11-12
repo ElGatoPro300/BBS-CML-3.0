@@ -1676,3 +1676,11 @@ This plan replaces the one that was here before (the own program after the frame
 **Not done (GM2, GM3).** Nothing opens the scope yet, so the mask is off (`bbsMaskOn` is 0) and the glint is as it was. The setting is in GM4: until then the patch is made always (it is inert), and a change of the setting will need the shaders reloaded.
 
 **Unverified in game:** that Iris compiles the patched program (look for `Mask by alpha applied to the program glint` in the log and for shader errors), and that the pack renders the same with the mask off.
+
+## 138. GM2 notes: the mask by alpha in the glint of model forms (compiled; the checks pass; not tested in game)
+
+**Done.** `GlintModelPass#vanilla` opens a `GlintAlphaMask` with the texture of the model (`modelTexture`) when the glint is the one of a cubic model with flat bones (`modelRoute`, the case that tests less or equal), over the program of the pack (`program.get()`: with a pack the getters of the game give the program of Iris, as `PackEmission` already relies on). When the patch of section 137 reached the program, the glint discards the texels of the model texture whose alpha is under 0.1 (the texel is `iris_UV0`: the model UV, as the cubic models under a pack only mirror the matrix). When it did not, or the texture is unknown (`modelTexture` 0, the outline), the scope does nothing and the glint is as it was. The other models keep the exact depth test, which is the mask by depth.
+
+**Not done.** Mobs (GM3). The setting and the list of tests (GM4).
+
+**Unverified in game:** a model form with flat bones and cut-out texels under Complementary 5.8.1: the glint must stay on the opaque texels and the bones must not speckle; also that the unit chosen for the mask does not clash with a sampler of the pack (the symptom would be a glint that disappears or a wrong texture in the pack), and a model without flat bones (unchanged).
