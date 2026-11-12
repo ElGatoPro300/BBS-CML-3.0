@@ -11,7 +11,7 @@ The features of the mod that work only where a shader program is recognized (by 
 | Pack emission boost (bloom of the outline and of the glows) | the `emission` of the lighting of the entity program | `PackEmission`, `PackEmissionAdapter` | no boost: the glow is a redraw of the mod, and a pack of 8 bit gbuffers cuts a color past 1 |
 | Body mask of the outline under a pack | a sampler of the silhouette of the body in the entity program | `PackBodyMask`, `OutlineBodyMask` | the outline is not hidden by the body mask |
 | Scene depth after the frame (No shading, post-composite draws, the depth prepass of the soft billboards) | the depth texture of the pack, copied back | `PostCompositeDepth`, `IrisDepthBridge` | the draws go without a depth test (the setting `postCompositeDepth` turns it off) |
-| **Mask by alpha of the glint of a pack (section 134 of the outline blueprint; the patch is GM1, done; the draws that use it are GM2 for the models and GM3 for the mobs, with the Form mapping made by the patched program)** | the program `glint` (one in Complementary 5.8.1) | `GlintAlphaMaskAdapter` in `iris/`, `GlintAlphaMask` | the glint of the pack with no mask: on a model with flat bones or a mob it leaks over the cut-out texels |
+| **Mask by alpha of the glint of a pack (sections 134 to 140 of the outline blueprint, GM0 to GM4 done; setting `glintAlphaMaskWithPack`, on by default; BOBJ models are phase OB5 of part C)** | the program `glint` (one in Complementary 5.8.1) | `GlintAlphaMaskAdapter` in `iris/`, `GlintAlphaMask` | the glint of the pack with no mask: on a model with flat bones or a mob it leaks over the cut-out texels |
 
 ## Programs seen in Complementary 5.8.1 (GM0)
 

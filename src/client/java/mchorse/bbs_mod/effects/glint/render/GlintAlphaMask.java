@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -36,10 +37,10 @@ public final class GlintAlphaMask implements AutoCloseable
     private final int previousBinding;
     private final int previousUnit;
 
-    /** @return whether the program takes the mask */
+    /** @return whether the program takes the mask (the setting is on and the patch reached the program) */
     public static boolean supports(ShaderProgram shader)
     {
-        return shader != null && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMask") >= 0;
+        return (BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get()) && shader != null && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMask") >= 0;
     }
 
     /** @return the program of the pack that draws the glint of a family (the one of Iris with a pack) */

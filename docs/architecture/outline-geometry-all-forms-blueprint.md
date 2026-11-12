@@ -113,6 +113,7 @@ Phases marked with ✅ here are done and tested by the author; nothing is marked
 | **OB2b** | **Medium** | **BOBJ: paint parity under packs (D-OF17).** The hull already has the gradient and the Rainbow in model space and the textured modes without a pack; this brings the **vertex colors on the hull** (positions and colors in its VAO, as the cubic shell has them), the exact gradient texture with a pack, and the six paint modes with the same reductions as the model form. The Faces sides stay as they are (one side per mesh). | In game: a BOBJ with a solid color, a gradient and the Rainbow, in each of the six modes, **with and without a pack**. |
 | **OB3** | **High** | **BOBJ: translucent and soft queue.** The hull follows the soft replay of `BobjSoftDraw`, with the rules of section 52. **Also the opacity transition** (D-OF13): `BobjSoftDraw` has its own pieces and its own stamp, so the glow after the depth stamp (`4ca9a391`) is ported to it. | In game: a translucent BOBJ keeps the outline and the bloom; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**. |
 | **OB4** | **High** | **BOBJ: hull on the GPU (only if OB0 shows the cost).** | In game: the hull keeps its look and the cost drops (only if OB0 shows the need). |
+| **OB5** | **Medium** | **BOBJ: the mask by alpha of the glint under a pack** (asked by the author to be included in part C; the mask of the glint program of a pack, sections 134 to 140, left the BOBJ models out: their glint goes through `GlintModelPass#supportingFormUv`, with its own Form mapping that rewrites the UV). The same patch and scope (`GlintAlphaMaskAdapter`, `GlintAlphaMask`, the setting `glintAlphaMaskWithPack`): for a BOBJ model the texel has to stay in `iris_UV0` and the Form mapping is made by the patched program (`GlintAlphaMask#withFormMatrix`), as for the mobs. | In game: a BOBJ emoticon with cut-out texels under Complementary: the glint stays on the opaque texels, in both mappings. |
 
 **Part G — The transparency of the base forms (D-OF14), after F and before A**
 
@@ -1695,3 +1696,19 @@ This plan replaces the one that was here before (the own program after the frame
 **Not changed.** BOBJ models keep their own Form mapping route (`supportingFormUv`), without the mask: the glint of a BOBJ model has not been reported to leak and its route is a different one; if it does, it is the same patch with its consumer.
 
 **Unverified in game:** that the mixin accessors apply (a log error at startup would say), the mask on a mob with transparent texels (dragon wings, the layers of armor and eyes), the Form mapping of a mob with a pack against how it looked before (the same projection, to compare), the UV mapping, and that nothing changes with the pack that does not have the patched program.
+
+## 140. GM4 notes: the setting and the tests of the mask by alpha of the glint of a pack (compiled; the checks pass; not tested in game)
+
+**Done.** The setting `glintAlphaMaskWithPack` (`BBSSettings`, group `developer`, **on by default**; strings `bbs.config.developer.glint_alpha_mask_with_pack` and `-comment` in `en_us` and `es_es`, as the project does for the rest of the languages, which fall back to English). It is read in two places: `IrisColorMaskAdapter#patch` (the program `glint` is patched only with it on, when the shaders compile: turning it on needs the shaders reloaded, which the comment says) and `GlintAlphaMask#supports` (with it off the masks are not opened even if the program was patched, so turning it off acts at once). The other languages do not have the strings (`organize_lang.py --parity` already lists hundreds of missing keys: it was like this before).
+
+**Tests (in game, Complementary 5.8.1).**
+1. The log has `Mask by alpha applied to the program glint` and no shader or mixin errors at startup.
+2. A model form with flat bones and cut-out texels: the glint stays on the opaque texels and does not speckle, from both sides, with the UV and the Form mapping.
+3. A mob with transparent texels (dragon wings) and one with armor and eyes: no glint over the transparent texels, in both mappings; the Form mapping looks as it did before.
+4. A model without flat bones, a billboard and a label: unchanged.
+5. A custom glint image under the pack.
+6. The setting off and the shaders reloaded: the glint is as it was before section 137; the setting off without reloading: the masks stop at once.
+7. Another pack (or none): nothing changes where the program is not recognized (`BBS/GlintMask` says "not recognized").
+8. Performance with many mobs with glint (a layer per texture is cached, and a mask is opened per layer).
+
+**Part C.** The BOBJ models were left out of this series on purpose; the phase OB5 (part C) takes them in.

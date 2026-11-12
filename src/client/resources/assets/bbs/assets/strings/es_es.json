@@ -103,6 +103,8 @@
     "bbs.config.dc.tooltip": "Opciones relacionadas con el control de daños",
     "bbs.config.developer.dev_mode": "Modo desarrollador",
     "bbs.config.developer.dev_mode-comment": "Al activarlo, las herramientas de desarrollo, incluido el creador visual de interfaces, aparecen en la barra de tareas del panel principal",
+    "bbs.config.developer.glint_alpha_mask_with_pack": "Recortar el glint de los packs de shaders",
+    "bbs.config.developer.glint_alpha_mask_with_pack-comment": "Parchea el programa de glint del pack de shaders para que el glint de un modelo o un mob se salte los texels que su textura deja transparentes (huesos planos, texturas recortadas). Se aplica al compilar los shaders: recárgalos (o reinicia) tras cambiarlo. Desactívalo si el glint se ve mal con tu pack.",
     "bbs.config.developer.post_composite_depth": "Profundidad del sin sombreado",
     "bbs.config.developer.post_composite_depth-comment": "Dibuja las formas con Sin sombreado contra la profundidad de la escena del pack de shaders, para que el terreno y las formas delante las oculten. Desactívalo si se ven a través de las paredes o parpadean; entonces se dibujan sin prueba de profundidad.",
     "bbs.config.developer.title": "Desarrollo",

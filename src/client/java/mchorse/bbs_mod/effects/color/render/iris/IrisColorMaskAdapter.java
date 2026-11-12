@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.BBSSettings;
+
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
@@ -16,7 +18,8 @@ public final class IrisColorMaskAdapter
         /* The glint program of the pack: the mask by alpha of the glint of a model (off until a draw of ours turns it on) */
         if ("glint".equals(name))
         {
-            return GlintAlphaMaskAdapter.patch(name, sources);
+            /* The setting is read when the program is compiled: turning it on needs the shaders reloaded */
+            return BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get() ? GlintAlphaMaskAdapter.patch(name, sources) : sources;
         }
 
         if (sources != null && "text".equals(name) && sources.get(PatchShaderType.FRAGMENT) != null)

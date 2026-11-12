@@ -103,6 +103,8 @@
     "bbs.config.dc.tooltip": "Options related to damage control",
     "bbs.config.developer.dev_mode": "Developer mode",
     "bbs.config.developer.dev_mode-comment": "When enabled, developer tools including the visual UI Creator are displayed on the dashboard taskbar",
+    "bbs.config.developer.glint_alpha_mask_with_pack": "Mask the glint of shader packs",
+    "bbs.config.developer.glint_alpha_mask_with_pack-comment": "Patches the glint program of the shader pack so the glint of a model or a mob skips the texels its texture leaves transparent (flat bones, cut-out textures). It is applied when the shaders compile: reload them (or restart) after changing it. Turn it off if the glint looks wrong with your pack.",
     "bbs.config.developer.post_composite_depth": "No shading depth",
     "bbs.config.developer.post_composite_depth-comment": "Draws forms with No shading against the scene depth of the shader pack, so terrain and forms in front hide them. Turn it off if they show through walls or flicker; they are then drawn without a depth test.",
     "bbs.config.developer.title": "Developer",

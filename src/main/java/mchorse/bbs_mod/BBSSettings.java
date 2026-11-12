@@ -274,6 +274,8 @@ public class BBSSettings {
 	public static ValueBoolean devMode;
 	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
 	public static ValueBoolean postCompositeDepth;
+	/** Patches the glint program of a shader pack so the glint of a model or a mob skips the texels its texture leaves transparent; read when the shaders compile. */
+	public static ValueBoolean glintAlphaMaskWithPack;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -720,6 +722,7 @@ public class BBSSettings {
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);
 		postCompositeDepth = builder.getBoolean("post_composite_depth", true);
+		glintAlphaMaskWithPack = builder.getBoolean("glint_alpha_mask_with_pack", true);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;
