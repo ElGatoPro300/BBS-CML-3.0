@@ -1648,7 +1648,9 @@ This plan replaces the one that was here before (the own program after the frame
 
 **Limits known before starting.** It depends on recognizing the glint program of each pack family: where it is not recognized the glint leaks as it does now. The program of a pack can use UV1 for something of its own in the glint. The mask needs a free texture unit that the pack does not use. Bloom and lighting are those of the pack (they are not touched).
 
-**Depends on concrete shader patches.** This phase is one more item of the list of section 136.
+**Depends on concrete shader patches.** This phase is one more row of the list in [shader-pack-patches.md](shader-pack-patches.md) (moved there from this document).
+
+**Who needs it.** The billboards and the other flat forms do not: they have one face at the depth the body wrote, so the exact test keeps the glint on the texels they drew. It is for the models with flat bones (two coplanar faces) and the mobs, which use the less-or-equal test. The pack tested is Complementary 5.8.1.
 
 ## 135. Investigation (no code): masking the transparent texels of the glint of a pack for models and mobs
 
@@ -1666,16 +1668,3 @@ This plan replaces the one that was here before (the own program after the frame
 **Custom images.** The route of the pack already binds the custom image of the style (`bindGlintTexture`); what it lacks is the mask, the blend and the darkness, so with 1 the gain of the own program is smaller: the mask is the only thing that is really missing.
 
 **Decision.** Way 1 is planned in section 134 (phases GM0 to GM4), as an option with a setting, on by default; way 6 stays as a fallback, not planned. Nothing is implemented.
-
-## 136. What depends on concrete patches of shader packs
-
-The features that work only where a shader program is recognized (by structure, by name, or by the version of Iris), and fall back when it is not. Each has a fallback that keeps the form drawing without the feature.
-
-| Feature | Patch | Where | Fallback when not recognized |
-|---|---|---|---|
-| Color masks, tint, paint, grade of the color modifiers on the entity | the albedo, the position and the POM resampling of the entity program (`entities_*`) | `IrisColorMaskAdapter`, `ColorMaskShaderTransformer` | the effects are drawn as passes of the mod, or left out under a pack |
-| Color effects on the text of a label | the text program (`text`) | `ColorMaskShaderTransformer#transformText` | the emission alone (`emissionOnly`), no masks |
-| Pack emission boost (bloom of the outline and of the glows) | the `emission` of the lighting of the entity program | `PackEmission`, `PackEmissionAdapter` | no boost: the glow is a redraw of the mod, and a pack of 8 bit gbuffers cuts a color past 1 |
-| Body mask of the outline under a pack | a sampler of the silhouette of the body in the entity program | `PackBodyMask`, `OutlineBodyMask` | the outline is not hidden by the body mask |
-| Scene depth after the frame (No shading, post-composite draws, the depth prepass of the soft billboards) | the depth texture of the pack, copied back | `PostCompositeDepth`, `IrisDepthBridge` | the draws go without a depth test (the setting `postCompositeDepth` turns it off) |
-| **Mask by alpha of the glint of a pack (planned, section 134)** | the glint programs (`armor_glint`, `entities_glint`, to confirm in GM0) | `GlintAlphaMask`, an adapter in `iris/` | the glint of the pack with no mask: it leaks over the cut-out texels |
