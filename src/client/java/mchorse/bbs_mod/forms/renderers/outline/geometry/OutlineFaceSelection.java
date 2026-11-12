@@ -110,7 +110,7 @@ public final class OutlineFaceSelection
                 {
                     keep[i][face] = false;
                 }
-                else if (useMask && !hasOpaque(cube, face, alpha, textureWidth, textureHeight))
+                else if (useMask && !hasOpaque(cube, shownFace(cube, face), alpha, textureWidth, textureHeight))
                 {
                     keep[i][face] = false;
                 }
@@ -238,6 +238,23 @@ public final class OutlineFaceSelection
         return point.x > box[0][0] + margin && point.x < box[1][0] - margin
             && point.y > box[0][1] + margin && point.y < box[1][1] - margin
             && point.z > box[0][2] + margin && point.z < box[1][2] - margin;
+    }
+
+    /**
+     * The face of the cube whose texture a face of its shell shows. The shell is a box seen from inside, so the face that is seen is the one on the far side: in a cube with no thickness
+     * (a flat bone) the two faces of the axis are in one plane, and the body that is seen from a side is the face of that side, which is the opposite of the shell face that is seen. The
+     * other cubes show the texture of the face itself.
+     */
+    public static int shownFace(ModelCube cube, int face)
+    {
+        boolean flat = switch (face)
+        {
+            case 0, 2 -> cube.size.z == 0F;
+            case 1, 3 -> cube.size.x == 0F;
+            default -> cube.size.y == 0F;
+        };
+
+        return flat ? OPPOSITE[face] : face;
     }
 
     /** Whether the part of the texture of a face of a cube has some texel that the body draws. A face without UV is not drawn. */

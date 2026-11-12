@@ -97,6 +97,39 @@ public final class OutlineShellBuilder
         return match;
     }
 
+    /**
+     * The quad whose texture a face of the shell shows, with its corners in the order of the face: the quad of the face itself, except for a flat bone (a cube with no thickness), whose
+     * shell face that is seen is the far one and shows the face on the near side (see {@link OutlineFaceSelection#shownFace}), taken corner by corner to the place of the shell face.
+     */
+    private static ModelQuad shownQuad(ModelCube cube, int face)
+    {
+        int shown = OutlineFaceSelection.shownFace(cube, face);
+
+        if (shown == face)
+        {
+            return quadOf(cube, face);
+        }
+
+        ModelQuad source = quadOf(cube, shown);
+        ModelQuad own = quadOf(cube, face);
+
+        if (source == null || source.vertices.size() != 4)
+        {
+            return own;
+        }
+
+        ModelQuad matched = new ModelQuad();
+
+        matched.normal.set(NORMALS[face][0], NORMALS[face][1], NORMALS[face][2]);
+
+        for (int corner = 0; corner < 4; corner++)
+        {
+            matched.vertices.add(source.vertices.get(MATCH[face][corner]));
+        }
+
+        return matched;
+    }
+
     /** The quad the cube draws for a face (the faces without a UV have none), or {@code null}. */
     private static ModelQuad quadOf(ModelCube cube, int face)
     {
@@ -160,7 +193,7 @@ public final class OutlineShellBuilder
                     {
                         if (keep[i][face])
                         {
-                            rects[i][face] = filters.ownUv() && alpha != null ? OutlineShellClip.rects(quadOf(group.cubes.get(i), face), alpha) : null;
+                            rects[i][face] = filters.ownUv() && alpha != null ? OutlineShellClip.rects(shownQuad(group.cubes.get(i), face), alpha) : null;
                             count += (rects[i][face] == null ? 1 : rects[i][face].length) * VERTICES_PER_FACE;
                         }
                     }
@@ -286,7 +319,7 @@ public final class OutlineShellBuilder
             normal.set(-NORMALS[face][0], -NORMALS[face][1], -NORMALS[face][2]);
             matrix.transformDirection(normal);
 
-            ModelQuad ownQuad = quadOf(cube, face);
+            ModelQuad ownQuad = shownQuad(cube, face);
             /* The face behind gives the UV unless the shell shows its own texture (and has one); the other one is the fallback */
             ModelQuad behind = ownUv && ownQuad != null ? null : quadOf(cube, OPPOSITE[face]);
             ModelQuad own = behind == null ? ownQuad : null;

@@ -15,8 +15,6 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryStack;
 
-import org.slf4j.LoggerFactory;
-
 import java.nio.FloatBuffer;
 
 /**
@@ -31,7 +29,6 @@ public final class GlintAlphaMask implements AutoCloseable
     private static Matrix4f formMatrix;
     /** The scope of the layer that is being drawn, between the start and the end of its render phase. */
     private static GlintAlphaMask open;
-    private static long diagTime;
 
     private final int program;
     private final int unit;
@@ -73,13 +70,6 @@ public final class GlintAlphaMask implements AutoCloseable
     static void begin(GlintFamily family, int texture)
     {
         end();
-
-        /* TEMP-DIAG glint-mask-mob */
-        if (System.currentTimeMillis() - diagTime > 1000L)
-        {
-            diagTime = System.currentTimeMillis();
-            LoggerFactory.getLogger("BBS/GlintMaskDiag").info("begin family={} texture={} supports={} formMatrix={}", family, texture, supports(programOf(family)), formMatrix != null);
-        }
 
         open = new GlintAlphaMask(programOf(family), texture, formMatrix);
     }

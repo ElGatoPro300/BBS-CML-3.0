@@ -16,15 +16,11 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
 
-import org.slf4j.LoggerFactory;
-
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The glint as a render layer of its own, for what vanilla draws through vertex consumers (items, armor, the head item).
@@ -38,7 +34,6 @@ public final class GlintLayers
     private static final Map<GlintFamily, RenderLayer> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
     private static final Map<List<Object>, RenderLayer> MASKED = new HashMap<>();
     private static boolean masking;
-    private static final Set<String> DIAG = new HashSet<>();
 
     private GlintLayers()
     {}
@@ -111,12 +106,6 @@ public final class GlintLayers
     public static RenderLayer maskedLayerOf(GlintFamily family, boolean soft, RenderLayer original)
     {
         Optional<Identifier> texture = textureOf(original);
-
-        /* TEMP-DIAG glint-mask-mob: what a layer of a mob asks for (remove when the mask of the mobs is found) */
-        if (DIAG.add(String.valueOf(original)))
-        {
-            LoggerFactory.getLogger("BBS/GlintMaskDiag").info("layer {} texture={} supports={} accessor={}", original, texture, GlintAlphaMask.supports(GlintAlphaMask.programOf(family)), (Object) original instanceof RenderLayerMultiPhaseAccessor);
-        }
 
         if (texture.isEmpty() || !GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
         {
