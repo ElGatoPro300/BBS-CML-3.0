@@ -1668,3 +1668,11 @@ This plan replaces the one that was here before (the own program after the frame
 **Custom images.** The route of the pack already binds the custom image of the style (`bindGlintTexture`); what it lacks is the mask, the blend and the darkness, so with 1 the gain of the own program is smaller: the mask is the only thing that is really missing.
 
 **Decision.** Way 1 is planned in section 134 (phases GM0 to GM4), as an option with a setting, on by default; way 6 stays as a fallback, not planned. Nothing is implemented.
+
+## 137. GM1 notes: the patch of the glint program of a pack (compiled; the checks pass; not tested in game)
+
+**Done.** `GlintAlphaMaskAdapter` (in `iris/`): a textual patch of the program Iris names `glint`, hooked in `IrisColorMaskAdapter#patch` (`"glint".equals(name)`). The vertex shader gets `out vec2 bbsTexel;` before `main` and `bbsTexel = iris_UV0;` after the line that makes `texCoord`; the fragment shader gets `in vec2 bbsTexel; uniform sampler2D bbsMask; uniform int bbsMaskOn;` before `main` and `if (bbsMaskOn != 0 && texture(bbsMask, bbsTexel).a < 0.1) { discard; }` as the first statement. It recognizes by structure (the `texCoord` line made from `iris_TextureMat` and `iris_UV0` inside `main`, a fragment `main` that uses `texCoord`, no geometry or tessellation stage, not patched before); a program that does not fit is not touched and `BBS/GlintMask` says so. `GlintAlphaMask` (in `effects/glint/render/`): the scope that binds the texture of the model on the highest texture unit of the fragment stage, sets `bbsMask` and `bbsMaskOn` and puts everything back; with a program that does not have the uniforms it does nothing. `tools/check_glint_alpha_mask.py` (`GlintAlphaMaskCheck`) tests the patch on the program of Complementary 5.8.1 as the log gave it.
+
+**Not done (GM2, GM3).** Nothing opens the scope yet, so the mask is off (`bbsMaskOn` is 0) and the glint is as it was. The setting is in GM4: until then the patch is made always (it is inert), and a change of the setting will need the shaders reloaded.
+
+**Unverified in game:** that Iris compiles the patched program (look for `Mask by alpha applied to the program glint` in the log and for shader errors), and that the pack renders the same with the mask off.

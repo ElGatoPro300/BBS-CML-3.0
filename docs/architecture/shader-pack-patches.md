@@ -11,7 +11,7 @@ The features of the mod that work only where a shader program is recognized (by 
 | Pack emission boost (bloom of the outline and of the glows) | the `emission` of the lighting of the entity program | `PackEmission`, `PackEmissionAdapter` | no boost: the glow is a redraw of the mod, and a pack of 8 bit gbuffers cuts a color past 1 |
 | Body mask of the outline under a pack | a sampler of the silhouette of the body in the entity program | `PackBodyMask`, `OutlineBodyMask` | the outline is not hidden by the body mask |
 | Scene depth after the frame (No shading, post-composite draws, the depth prepass of the soft billboards) | the depth texture of the pack, copied back | `PostCompositeDepth`, `IrisDepthBridge` | the draws go without a depth test (the setting `postCompositeDepth` turns it off) |
-| **Mask by alpha of the glint of a pack (planned: section 134 of the outline blueprint, phases GM0 to GM4)** | the glint programs (`armor_glint`, `entities_glint`, to confirm in GM0) | `GlintAlphaMask`, an adapter in `iris/` | the glint of the pack with no mask: on a model with flat bones or a mob it leaks over the cut-out texels |
+| **Mask by alpha of the glint of a pack (section 134 of the outline blueprint; the patch is GM1, done; the draws that use it are GM2 and GM3)** | the program `glint` (one in Complementary 5.8.1) | `GlintAlphaMaskAdapter` in `iris/`, `GlintAlphaMask` | the glint of the pack with no mask: on a model with flat bones or a mob it leaks over the cut-out texels |
 
 ## Programs seen in Complementary 5.8.1 (GM0)
 

@@ -2,21 +2,23 @@ package mchorse.bbs_mod.effects.color.render.iris;
 
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
-import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Structural shader integration; failed recognition leaves the original program untouched. */
 public final class IrisColorMaskAdapter
 {
     public static Map<PatchShaderType, String> patch(String name, Map<PatchShaderType, String> sources)
     {
+        /* The glint program of the pack: the mask by alpha of the glint of a model (off until a draw of ours turns it on) */
+        if ("glint".equals(name))
+        {
+            return GlintAlphaMaskAdapter.patch(name, sources);
+        }
+
         if (sources != null && "text".equals(name) && sources.get(PatchShaderType.FRAGMENT) != null)
         {
             try
