@@ -16,6 +16,7 @@ import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
@@ -1434,28 +1435,35 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             normalToForm.invert();
         }
 
-        GlintVanillaPass.render(this.glintOf(draw), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), this::limited, () ->
+        /* The glint program of the pack, when the patch of GlintAlphaMask reached it, cuts the texels each layer of the mob leaves transparent (the glint layer that replaces it carries its
+         * texture) and makes the Form mapping itself, so the UV of the vertices stays the texel. Where it did not, the glint is the one of the pack, and the Form mapping is the UV the
+         * consumer writes */
+        GlintLayers.withMasks(() -> GlintVanillaPass.render(this.glintOf(draw), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true, (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer), this::limited, () ->
         {
             boolean form = invertible && GlintContext.isFormMapping();
+            boolean shader = form && GlintAlphaMask.supports(GlintAlphaMask.programOf(GlintFamily.ENTITY));
 
-            if (form)
+            if (form && !shader)
             {
                 consumers.setSubstitute((buffer) -> new GlintFormUvConsumer(buffer, toForm, normalToForm));
             }
 
             try
             {
-                this.renderEntity(draw, consumers);
-                consumers.draw();
+                GlintAlphaMask.withFormMatrix(shader ? toForm : null, () ->
+                {
+                    this.renderEntity(draw, consumers);
+                    consumers.draw();
+                });
             }
             finally
             {
-                if (form)
+                if (form && !shader)
                 {
                     consumers.setSubstitute(null);
                 }
             }
-        });
+        }));
     }
 
     /**

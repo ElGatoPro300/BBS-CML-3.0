@@ -1,15 +1,23 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
+import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
+import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.util.Identifier;
 
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The glint as a render layer of its own, for what vanilla draws through vertex consumers (items, armor, the head item).
@@ -21,6 +29,8 @@ public final class GlintLayers
 {
     private static final Map<GlintFamily, RenderLayer> LAYERS = new EnumMap<>(GlintFamily.class);
     private static final Map<GlintFamily, RenderLayer> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
+    private static final Map<List<Object>, RenderLayer> MASKED = new HashMap<>();
+    private static boolean masking;
 
     private GlintLayers()
     {}
@@ -62,10 +72,76 @@ public final class GlintLayers
         return name.contains("shadow") || name.startsWith("text") || name.startsWith("lines") || name.startsWith("leash") || name.startsWith("debug");
     }
 
+    /**
+     * Runs a draw whose glint layers carry the mask by alpha of a shader pack (see {@link #maskedLayerOf}): the glint of a form that replaces each layer of its geometry by the glint layer.
+     */
+    public static void withMasks(Runnable draw)
+    {
+        masking = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            masking = false;
+        }
+    }
+
+    /** @return whether the draw in progress asks for the masks (see {@link #withMasks}) */
+    public static boolean isMasking()
+    {
+        return masking;
+    }
+
+    /**
+     * @param original the layer of the geometry that the glint layer replaces: its texture is the mask by alpha of the glint
+     * @return the glint layer that opens the mask of the program of the pack with the texture of {@code original}, or the plain glint layer when the program has no mask or the layer has no
+     *         texture
+     */
+    public static RenderLayer maskedLayerOf(GlintFamily family, boolean soft, RenderLayer original)
+    {
+        Optional<Identifier> texture = textureOf(original);
+
+        if (texture.isEmpty() || !GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
+        {
+            return layerOf(family, soft);
+        }
+
+        return MASKED.computeIfAbsent(List.of(family, soft, texture.get()), (key) -> build(family, soft, texture.get()));
+    }
+
+    /** @return the texture the layer binds, when it is a layer made of phases with one texture */
+    private static Optional<Identifier> textureOf(RenderLayer layer)
+    {
+        if (!((Object) layer instanceof RenderLayerMultiPhaseAccessor layers))
+        {
+            return Optional.empty();
+        }
+
+        RenderLayer.MultiPhaseParameters phases = layers.bbs$phases();
+
+        if (phases == null)
+        {
+            return Optional.empty();
+        }
+
+        Object texture = ((RenderLayerParametersAccessor) (Object) phases).bbs$texture();
+
+        return texture instanceof RenderPhaseTextureInvoker invoker ? invoker.bbs$id() : Optional.empty();
+    }
+
     private static RenderLayer build(GlintFamily family, boolean soft)
     {
+        return build(family, soft, null);
+    }
+
+    /** @param mask the texture of the layer this one replaces, whose alpha cuts the glint, or {@code null} */
+    private static RenderLayer build(GlintFamily family, boolean soft, Identifier mask)
+    {
         boolean item = family == GlintFamily.ITEM;
-        String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "");
+        String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (mask == null ? "" : "_masked_" + mask);
         RenderLayer.MultiPhaseParameters.Builder builder = RenderLayer.MultiPhaseParameters.builder()
             .program(item ? RenderPhase.GLINT_PROGRAM : RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
             .texture(new RenderPhase.Texture(item ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
@@ -73,7 +149,19 @@ public final class GlintLayers
             .cull(RenderPhase.DISABLE_CULLING)
             .depthTest(soft ? RenderPhase.LEQUAL_DEPTH_TEST : RenderPhase.EQUAL_DEPTH_TEST)
             .transparency(RenderPhase.GLINT_TRANSPARENCY)
-            .texturing(new RenderPhase.Texturing(name + "_texturing", () -> GlintContext.begin(family), GlintContext::end));
+            .texturing(new RenderPhase.Texturing(name + "_texturing", () ->
+            {
+                GlintContext.begin(family);
+
+                if (mask != null)
+                {
+                    GlintAlphaMask.begin(family, MinecraftClient.getInstance().getTextureManager().getTexture(mask).getGlId());
+                }
+            }, () ->
+            {
+                GlintAlphaMask.end();
+                GlintContext.end();
+            }));
 
         if (!item)
         {

@@ -89,7 +89,7 @@ public final class GlintVanillaPass
 
         /* The state the first draw asked of each layer (a shader override, say) is not for the glint */
         CustomVertexConsumerProvider.clearRunnables();
-        provider.setLayerSubstitute((layer) -> drop.test(layer) ? null : glint);
+        provider.setLayerSubstitute((layer) -> drop.test(layer) ? null : GlintLayers.isMasking() ? GlintLayers.maskedLayerOf(family, soft, layer) : glint);
 
         try
         {
