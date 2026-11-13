@@ -39,6 +39,7 @@ public final class ScreenOverlayRenderer
 
         if (pov != null && pov.film() == film)
         {
+            PovScreenEffectRenderer.render(stack, batcher, pov);
             PovHudRenderer.render(stack, batcher, pov);
             PovVisualActionsRenderer.render(stack, batcher, pov, context);
         }

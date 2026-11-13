@@ -267,10 +267,15 @@ public final class PovWorldClientCheckGui
                 take.capture(0);
                 if (type.equals("inventory"))
                 {
-                    player.clearStatusEffects();
+                    player.setEffects(List.of());
                     player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 580, 1));
                 }
                 take.capture(20);
+                if (type.equals("inventory"))
+                {
+                    player.setEffects(List.of());
+                    take.capture(30);
+                }
                 take.merge(recorded);
                 PovGuiClip clip = recorded.pov.actions.getClips(PovGuiClip.class).getFirst();
                 PovWorldClientCheck.require(clip.slots.getList().size() == (handler == null ? 0 : handler.slots.size()), "Native slot capture lost GUI inventory cells: " + type);
@@ -385,6 +390,11 @@ public final class PovWorldClientCheckGui
             {
                 PovWorldClientCheck.require(renderer.getPlayer().hasStatusEffect(StatusEffects.SPEED) && !player.hasStatusEffect(StatusEffects.SPEED),
                     "Inventory status sidebar must use saved effects on the isolated GUI player only");
+                HudSurfaceRenderer.render(new MatrixStack(), rendering.batcher, link, clip.layout, clip.canvasWidth.get(), clip.canvasHeight.get(),
+                    context -> renderer.draw(context, clip, 30F));
+                PovWorldClientCheck.require(!renderer.getPlayer().hasStatusEffect(StatusEffects.SPEED), "GUI status effects survived a seek past their saved removal");
+                HudSurfaceRenderer.render(new MatrixStack(), rendering.batcher, link, clip.layout, clip.canvasWidth.get(), clip.canvasHeight.get(),
+                    context -> renderer.draw(context, clip, 20F));
             }
             if (handler instanceof MerchantScreenHandler merchant)
             {

@@ -237,15 +237,8 @@ public final class PovGuiMetadata
     public static void applyEffects(PovGuiPlayer player, String text)
     {
         NbtCompound data = decode(text);
-        player.clearStatusEffects();
-        if (data.contains("values"))
-        {
-            for (StatusEffectInstance effect : StatusEffectInstance.CODEC.listOf()
-                .parse(player.getWorld().getRegistryManager().getOps(NbtOps.INSTANCE), data.get("values")).result().orElseGet(List::of))
-            {
-                player.addStatusEffect(effect);
-            }
-        }
+        player.setEffects(data.contains("values") ? StatusEffectInstance.CODEC.listOf()
+            .parse(player.getWorld().getRegistryManager().getOps(NbtOps.INSTANCE), data.get("values")).result().orElseGet(List::of) : List.of());
     }
 
     private static List<TextFieldWidget> fields(ParentElement parent)

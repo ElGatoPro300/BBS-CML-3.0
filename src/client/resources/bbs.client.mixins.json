@@ -91,7 +91,15 @@
         "EntityRenderDispatcherMixin",
         "PovHorseScreenAccessor",
         "PovHorseInventoryAccessor",
-        "PovGameModeScreenAccessor"
+        "PovGameModeScreenAccessor",
+        "PovEffectCaptureAccessor",
+        "PovOverlayCaptureInvoker",
+        "PovLightmapMixin",
+        "PovFogMixin",
+        "PovGameEffectsMixin",
+        "PovWorldOverlayMixin",
+        "iris.PovEffectUniformsMixin",
+        "PovHudEffectAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

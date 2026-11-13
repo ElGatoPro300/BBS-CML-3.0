@@ -4,7 +4,6 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
-import mchorse.bbs_mod.film.replays.pov.actions.PovScreenClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualClip;
 import mchorse.bbs_mod.resources.Link;
@@ -20,7 +19,7 @@ public final class PovVisualActionsRenderer
     {
         return (frame.clip() == null || frame.clip().actions.get())
             && frame.replay().pov.actions.getClips((int) Math.floor(frame.tick())).stream()
-                .anyMatch(clip -> clip instanceof PovScreenClip screen && screen.enabled.get());
+                .anyMatch(clip -> (clip instanceof PovMenuClip || clip instanceof PovGuiClip) && clip.enabled.get());
     }
 
     public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame, ClipContext playback)

@@ -110,6 +110,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private boolean exportViewport;
     private final PovWorldClientCheckMenus menus = new PovWorldClientCheckMenus();
     private final PovWorldClientCheckGui guis = new PovWorldClientCheckGui();
+    private final PovWorldClientCheckEffects screenEffects = new PovWorldClientCheckEffects();
     private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
 
     @FunctionalInterface
@@ -172,7 +173,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         }
     }
 
-    private void prepare(MinecraftClient client)
+    private void prepare(MinecraftClient client) throws Exception
     {
         this.film = new Film();
         this.film.setId("pov-world-fixture");
@@ -198,6 +199,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         }
         this.menus.prepare(client, source);
         this.guis.prepare(source);
+        this.screenEffects.prepare(source);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -592,6 +594,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.hudSteps();
                 this.armSteps();
                 this.guis.steps(this.ticks, this::capture);
+                this.screenEffects.steps(this.ticks, this::capture);
                 this.menus.steps(this.ticks, this.source, this::capture);
                 if (this.ticks == 30)
                 {

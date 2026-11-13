@@ -77,6 +77,7 @@ public final class HudSurfaceRenderer
             context.draw();
             scope.restoreTarget();
             layout.overlay.texture = link;
+            layout.overlay.premultipliedTexture = true;
             UIImageRenderer.renderImage(stack, batcher, layout.overlay);
             batcher.flush();
         }

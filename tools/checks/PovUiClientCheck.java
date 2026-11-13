@@ -9,12 +9,14 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.pov.PovClientBlocks;
 import mchorse.bbs_mod.film.pov.PovMenuPresets;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -46,6 +48,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBlockSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIItemSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovChatHistoryKeyframeFactory;
@@ -56,6 +59,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gui.DrawContext;
@@ -424,6 +428,11 @@ public final class PovUiClientCheck implements BBSAddonMod
         {
             throw new AssertionError("Encoded items must open an item picker instead of a raw text editor");
         }
+        Keyframe<String> blockFrame = new Keyframe<>("0", KeyframeFactories.BLOCK_SNAPSHOT, 0F, PovClientBlocks.capture(Blocks.OAK_STAIRS.getDefaultState()));
+        if (!(UIKeyframeFactory.createPanel(blockFrame, null) instanceof UIBlockSnapshotKeyframeFactory))
+        {
+            throw new AssertionError("Block snapshots must open the native block-state editor");
+        }
 
         itemEditor.relative(menu.main).xy(20, 220).wh(270, 230);
         menu.main.add(itemEditor);
@@ -487,7 +496,10 @@ public final class PovUiClientCheck implements BBSAddonMod
             bookClip.type.set("minecraft:book_edit");
             bookClip.book.page(0).text.insert(0F, new PovText("", "Saved page"));
             bookClip.book.count.insert(0F, 1);
-            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip, bookClip))
+            PovScreenEffectClip effectClip = new PovScreenEffectClip();
+            effectClip.intensity.insert(0F, 1F);
+            effectClip.block.insert(0F, PovClientBlocks.capture(Blocks.STONE.getDefaultState()));
+            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip, bookClip, effectClip))
             {
                 UIClip<?> inspector = UIClip.createPanel(visual, delegate);
                 inspector.fillData();
@@ -508,7 +520,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 view.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
                 menu.main.add(view);
                 renderLocalized(menu, rendering, draw, framebuffer, output,
-                    visual == bookClip ? "book-" : visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
+                    visual == effectClip ? "effect-" : visual == bookClip ? "book-" : visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
                 view.removeFromParent();
             }
         }

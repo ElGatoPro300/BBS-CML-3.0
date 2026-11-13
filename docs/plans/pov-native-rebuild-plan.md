@@ -538,6 +538,53 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Screen-effect implementation blueprint
+
+Extend the native visual-action collection with `PovScreenEffectClip`: one typed
+effect per interval, source-local intensity/phase/scale/tint/item/offset tracks,
+and optional texture/block overrides. `PovScreenEffects` resolves an immutable
+sample at draw time, respecting the active POV camera, action toggle, envelope,
+perspective and replay offset. No active-effect global or live status mutation.
+
+`PovScreenEffectCapture` belongs to a take and records vanilla fire/frost/portal/
+pumpkin/spyglass/suffocation/underwater/vignette, floating-item presentation and
+nausea/night-vision/blindness/darkness. Close inactive intervals and use the existing
+bounded visual merge. Add a per-replay capture toggle. Existing standard clip,
+keyframe, item/color, resource and layout editors supply authored overrides.
+
+Draw screen overlays before the native HUD through `HudSurfaceRenderer` and its
+state guard. Sample existing BBS animated texture frames with film time rather
+than the texture manager's wall clock; retain resource-pack assets. Reuse native
+floating-item model rendering with pure deterministic motion, without changing the
+live renderer's pending item. Read-only accessors capture its native time/origin.
+Fog, lightmap and nausea projection changes belong to narrow vanilla/Iris adapters,
+not painted approximations or effects temporarily installed on the real player.
+Vanilla overlay paths driven by the live player must be suppressed only while the
+native POV frame owns presentation. Night vision, blindness and darkness require
+separate vanilla and Iris checks. Validate intervals/shift/copy/split/disabled capture,
+frozen and reverse seeks, resource overrides, scope restoration and real film draws.
+The addon is a behavioral reference only; no monolithic renderer is imported.
+
+Rendering findings extend the shared surface contract: faint vertex alpha can be
+discarded by vanilla's cutout shader, so effect opacity is applied through its color
+modulator after the cutout. Surface RGB is premultiplied by alpha; `ImageOverlay`
+marks those targets and the existing image shader converts them back before normal
+composition. Ordinary image/video sources keep their existing default. A GPU check
+composes 50% red over opaque blue and verifies both resulting channels, in vanilla
+and Iris. `HudRenderScope` also restores diffuse-light directions after item/portrait
+painting. GUI-only players replace their status-effect snapshots explicitly because
+vanilla `clearStatusEffects()` is a no-op on clients; test forward/backward removal.
+
+Screen-effect verification now includes actual live capture/expiration/selective
+recording; typed persistence, split/shift and independent copies; all nine painted
+overlay families; frozen fire/portal frames despite advancing the texture manager;
+real film composition of fire, nausea, blindness, night vision and darkness; actual
+world-lightmap brightness changes; native fog endpoints/darkness pulses; and Iris
+night-vision/blindness/darkness uniforms. Native UI inspectors and language switching
+pass, with the new capture/clip labels present in all 22 locales. The known Iris
+export-resize/compositor diagnostic remains visible in the combined world fixture;
+uniform/surface results do not sign off encoded F4 output or that separate issue.
+
 1. Select a replay and enable **Record POV** in its POV properties section.
 2. Record using the normal in-editor or outside recording workflow. POV samples
    merge when the take stops; manually authored pose/presentation tracks are retained.
