@@ -269,6 +269,11 @@ public class UIReplaysEditor extends UIElement {
 
     private void setCategory(ReplayCategory c) {
         this.category = c;
+        if (this.filmPanel.actionEditor != null)
+        {
+            this.filmPanel.actionEditor.setClips(this.replay == null ? null
+                : c == ReplayCategory.POV_ACTIONS ? this.replay.pov.actions : this.replay.actions);
+        }
         this.updateChannelsList();
     }
 
@@ -333,7 +338,8 @@ public class UIReplaysEditor extends UIElement {
         }
 
         this.replayProperties.setReplay(replay);
-        this.filmPanel.actionEditor.setClips(replay == null ? null : replay.actions);
+        this.filmPanel.actionEditor.setClips(replay == null ? null
+            : this.category == ReplayCategory.POV_ACTIONS ? replay.pov.actions : replay.actions);
         this.updateChannelsList();
 
         if (select && replay != null) {

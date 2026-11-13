@@ -14,6 +14,7 @@ public class PovCameraClip extends EntityClip
 {
     public final ValueBoolean hands = new ValueBoolean("hands", true);
     public final ValueBoolean hud = new ValueBoolean("hud", true);
+    public final ValueBoolean actions = new ValueBoolean("actions", true);
     public final ValueBoolean crosshair = new ValueBoolean("crosshair", true);
     public final ValueBoolean headLook = new ValueBoolean("head_look", true);
     public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
@@ -42,6 +43,7 @@ public class PovCameraClip extends EntityClip
     {
         this.add(this.hands);
         this.add(this.hud);
+        this.add(this.actions);
         this.add(this.crosshair);
         this.add(this.headLook);
         this.add(this.hardcoreLook);

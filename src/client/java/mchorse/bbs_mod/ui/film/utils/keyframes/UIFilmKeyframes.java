@@ -69,7 +69,7 @@ public class UIFilmKeyframes extends UIKeyframes
 
         if (keyframe != null)
         {
-            this.editor.setCursor((int) keyframe.getTick());
+            this.editor.setCursor((int) (keyframe.getTick() + this.getClipOffset()));
         }
     }
 

@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.film.replays.pov;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -20,10 +22,17 @@ public final class ReplayPov extends ValueGroup
     public final PovHandTracks hand = new PovHandTracks("hand");
     public final PovHudTracks hud = new PovHudTracks("hud");
     public final PovOverlayTracks overlays = new PovOverlayTracks("overlays");
+    public final Clips actions = new Clips("visual_actions", BBSMod.getFactoryPovClips());
+    public final ValueBoolean recordChat = new ValueBoolean("record_chat", true);
+    public final ValueBoolean recordToasts = new ValueBoolean("record_toasts", true);
 
     private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
     {
-        if (value instanceof KeyframeChannel<?> channel)
+        if (value instanceof Clips)
+        {
+            return false;
+        }
+        else if (value instanceof KeyframeChannel<?> channel)
         {
             return visitor.test(channel);
         }
@@ -53,11 +62,15 @@ public final class ReplayPov extends ValueGroup
         this.add(this.hand);
         this.add(this.hud);
         this.add(this.overlays);
+        this.add(this.actions);
+        this.add(this.recordChat);
+        this.add(this.recordToasts);
     }
 
     /** All POV channels use replay time; static form configuration is not shifted. */
     public void shift(float ticks)
     {
+        this.actions.shift(ticks);
         visitChannels(this, channel ->
         {
             for (Keyframe<?> keyframe : channel.getKeyframes())
@@ -71,7 +84,7 @@ public final class ReplayPov extends ValueGroup
 
     public boolean hasData()
     {
-        return this.hand.baseForm.get() != null || visitChannels(this, channel -> !channel.isEmpty());
+        return !this.actions.get().isEmpty() || this.hand.baseForm.get() != null || visitChannels(this, channel -> !channel.isEmpty());
     }
 
     @Override

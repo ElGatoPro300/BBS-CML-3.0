@@ -28,6 +28,7 @@ public final class PovCapture
     public final KeyframeChannel<String> hud = new KeyframeChannel<>(HotbarReplayCapture.TRACK, KeyframeFactories.STRING);
     private final Replay target;
     private final PovOverlayCapture overlays;
+    private final PovVisualCapture visuals;
     private int start = -1;
     private int end = -1;
 
@@ -35,6 +36,7 @@ public final class PovCapture
     {
         this.target = target;
         this.overlays = new PovOverlayCapture(target, this.data.overlays);
+        this.visuals = new PovVisualCapture(target, this.data.actions);
     }
 
     public void capture(int tick)
@@ -50,6 +52,7 @@ public final class PovCapture
         this.start = this.start < 0 ? tick : Math.min(this.start, tick);
         this.end = Math.max(this.end, tick);
         this.overlays.capture(client, tick);
+        this.visuals.capture(client, tick);
         PovHandTracks hand = this.data.hand;
         PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.firstPersonRenderer;
         boolean left = player.getMainArm() == Arm.LEFT;
@@ -127,10 +130,19 @@ public final class PovCapture
         }
 
         PovRecording.merge(replay.pov, this.data, this.start, this.end);
+        this.mergeVisuals(replay);
 
         if (replay.keyframes.get(HotbarReplayCapture.TRACK) instanceof KeyframeChannel<?> snapshot)
         {
             PovRecording.mergeChannel(snapshot, this.hud, this.start, this.end);
+        }
+    }
+
+    public void mergeVisuals(Replay replay)
+    {
+        if (this.start >= 0 && replay == this.target)
+        {
+            this.visuals.merge(replay, this.start, this.end);
         }
     }
 }

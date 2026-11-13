@@ -40,6 +40,7 @@ public final class ScreenOverlayRenderer
         if (pov != null && pov.film() == film)
         {
             PovHudRenderer.render(stack, batcher, pov);
+            PovVisualActionsRenderer.render(stack, batcher, pov);
         }
 
         List<HotbarClip.Frame> hud = HotbarClip.frames(context);

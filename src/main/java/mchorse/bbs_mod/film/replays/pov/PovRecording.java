@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.replays.pov;
 
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
+import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -28,6 +29,11 @@ public final class PovRecording
     /** Only channels with captured data replace the inclusive take range. Authored tracks stay intact. */
     public static void merge(BaseValueGroup target, BaseValueGroup capture, float start, float end)
     {
+        if (target instanceof Clips || capture instanceof Clips)
+        {
+            /* Visual clip families have their own interval merge, never numeric child-index matching. */
+            return;
+        }
         if (target instanceof PovOverlayTracks.Rows destination && capture instanceof PovOverlayTracks.Rows source)
         {
             destination.merge(source, start, end);

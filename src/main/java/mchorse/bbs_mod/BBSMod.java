@@ -32,6 +32,7 @@ import mchorse.bbs_mod.api.events.RegisterCameraClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterFormModifiersEvent;
 import mchorse.bbs_mod.api.events.RegisterFormsEvent;
 import mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent;
+import mchorse.bbs_mod.api.events.RegisterPovClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
@@ -75,6 +76,8 @@ import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.film.FilmManager;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.FormArchitect;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -245,6 +248,7 @@ public class BBSMod implements ModInitializer
 
     private static MapFactory<Clip, ClipFactoryData> factoryCameraClips;
     private static MapFactory<Clip, ClipFactoryData> factoryActionClips;
+    private static MapFactory<Clip, ClipFactoryData> factoryPovClips;
 
     public static final EntityType<ActorEntity> ACTOR_ENTITY = Registry.register(
         Registries.ENTITY_TYPE,
@@ -499,6 +503,11 @@ public class BBSMod implements ModInitializer
         return factoryActionClips;
     }
 
+    public static MapFactory<Clip, ClipFactoryData> getFactoryPovClips()
+    {
+        return factoryPovClips;
+    }
+
     @Override
     public void onInitialize()
     {
@@ -567,6 +576,9 @@ public class BBSMod implements ModInitializer
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
         /* Register camera clips */
+        factoryPovClips = new MapFactory<Clip, ClipFactoryData>()
+            .register(Link.bbs("pov_chat"), PovChatClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW))
+            .register(Link.bbs("pov_toast"), PovToastClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW));
         factoryCameraClips = new MapFactory<Clip, ClipFactoryData>()
             .register(Link.bbs("idle"), IdleClip.class, new ClipFactoryData(Icons.FRUSTUM, 0x159e64)
                 .withConverter(Link.bbs("dolly"), new IdleToDollyConverter())
@@ -625,6 +637,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("swipe"), SwipeActionClip.class, new ClipFactoryData(Icons.LIMB, Colors.ORANGE));
 
         events.post(new RegisterActionClipsEvent(factoryActionClips));
+        events.post(new RegisterPovClipsEvent(factoryPovClips));
 
         setupConfig(Icons.PROCESSOR, "bbs", new File(settingsFolder, "bbs.json"), BBSSettings::register);
         BBSSettings.migrateLegacyStencilColor();

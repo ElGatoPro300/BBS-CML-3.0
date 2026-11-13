@@ -16,6 +16,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
 {
     private UIToggle hands;
     private UIToggle hud;
+    private UIToggle actions;
     private UIToggle crosshair;
     private UIToggle headLook;
     private UIToggle cameraShake;
@@ -45,6 +46,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
         });
         this.hands = new UIToggle(UIKeys.POV_HANDS, button -> this.editor.editMultiple(this.clip.hands, value -> value.set(button.getValue())));
         this.hud = new UIToggle(UIKeys.HOTBAR.get("recorded_hud"), button -> this.editor.editMultiple(this.clip.hud, value -> value.set(button.getValue())));
+        this.actions = new UIToggle(UIKeys.FORMS_EDITORS_ACTIONS_TITLE, button -> this.editor.editMultiple(this.clip.actions, value -> value.set(button.getValue())));
         this.crosshair = new UIToggle(UIKeys.POV_CROSSHAIR, button -> this.editor.editMultiple(this.clip.crosshair, value -> value.set(button.getValue())));
         this.headLook = new UIToggle(UIKeys.POV.get("head_look"), button -> this.editor.editMultiple(this.clip.headLook, value -> value.set(button.getValue())));
         this.cameraShake = new UIToggle(UIKeys.POV.get("camera_shake"), button -> this.editor.editMultiple(this.clip.cameraShake, value -> value.set(button.getValue())));
@@ -64,7 +66,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.perspective, this.headLook,
-            this.hardcoreLook, this.cameraShake, this.hands, this.hud, this.crosshair, this.fov), this.offset);
+            this.hardcoreLook, this.cameraShake, this.hands, this.hud, this.actions, this.crosshair, this.fov), this.offset);
     }
 
     @Override
@@ -73,6 +75,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
         super.fillData();
         this.hands.setValue(this.clip.hands.get());
         this.hud.setValue(this.clip.hud.get());
+        this.actions.setValue(this.clip.actions.get());
         this.crosshair.setValue(this.clip.crosshair.get());
         this.headLook.setValue(this.clip.headLook.get());
         this.cameraShake.setValue(this.clip.cameraShake.get());

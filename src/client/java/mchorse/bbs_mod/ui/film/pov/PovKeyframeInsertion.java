@@ -68,6 +68,7 @@ public final class PovKeyframeInsertion
                 {
                     PovRecording.merge(replay.pov.camera, capture.data.camera, tick, tick);
                     PovRecording.merge(replay.pov.overlays, capture.data.overlays, tick, tick);
+                    capture.mergeVisuals(replay);
                 }
                 default -> capture.merge(replay);
             }

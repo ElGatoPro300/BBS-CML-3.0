@@ -615,6 +615,10 @@ public class UIClips extends UIElement
     public void setClips(Clips clips)
     {
         this.clips = clips;
+        if (clips != null)
+        {
+            this.factory = clips.getFactory();
+        }
         this.addPreview = null;
 
         this.vertical.scrollToEnd();

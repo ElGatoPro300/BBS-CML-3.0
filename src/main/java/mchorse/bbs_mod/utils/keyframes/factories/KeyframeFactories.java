@@ -19,6 +19,7 @@ public class KeyframeFactories
     public static final BooleanKeyframeFactory BOOLEAN = new BooleanKeyframeFactory();
     public static final StringKeyframeFactory STRING = new StringKeyframeFactory();
     public static final ItemSnapshotKeyframeFactory ITEM_SNAPSHOT = new ItemSnapshotKeyframeFactory();
+    public static final PovChatHistoryKeyframeFactory POV_CHAT_HISTORY = new PovChatHistoryKeyframeFactory();
     public static final FloatKeyframeFactory FLOAT = new FloatKeyframeFactory();
     public static final DoubleKeyframeFactory DOUBLE = new DoubleKeyframeFactory();
     public static final IntegerKeyframeFactory INTEGER = new IntegerKeyframeFactory();
@@ -59,6 +60,7 @@ public class KeyframeFactories
         FACTORIES.put("boolean", BOOLEAN);
         FACTORIES.put("string", STRING);
         FACTORIES.put("item_snapshot", ITEM_SNAPSHOT);
+        FACTORIES.put("pov_chat_history", POV_CHAT_HISTORY);
         FACTORIES.put("float", FLOAT);
         FACTORIES.put("double", DOUBLE);
         FACTORIES.put("integer", INTEGER);
