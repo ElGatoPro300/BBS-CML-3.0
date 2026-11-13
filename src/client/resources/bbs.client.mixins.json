@@ -36,6 +36,8 @@
         "PovRecipeBookAccessor",
         "PovHandledScreensInvoker",
         "PovMerchantScreenAccessor",
+        "PovBookScreenAccessor",
+        "PovBookEditAccessor",
         "MouseMixin",
         "MouseAccessor",
         "EntityRendererDispatcherInvoker",
@@ -86,7 +88,10 @@
         "BlockEntityRenderDispatcherMixin",
         "WorldMixin",
         "LivingEntityRendererInvoker",
-        "EntityRenderDispatcherMixin"
+        "EntityRenderDispatcherMixin",
+        "PovHorseScreenAccessor",
+        "PovHorseInventoryAccessor",
+        "PovGameModeScreenAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

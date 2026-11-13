@@ -483,9 +483,24 @@ public final class PovUiClientCheck implements BBSAddonMod
             PovGuiClip guiClip = new PovGuiClip();
             guiClip.slot(0).item.insert(0F, HotbarClientItems.encode(new ItemStack(Items.DIAMOND)));
             guiClip.property(0).value.insert(0F, 50);
-            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip))
+            PovGuiClip bookClip = new PovGuiClip();
+            bookClip.type.set("minecraft:book_edit");
+            bookClip.book.page(0).text.insert(0F, new PovText("", "Saved page"));
+            bookClip.book.count.insert(0F, 1);
+            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip, bookClip))
             {
                 UIClip<?> inspector = UIClip.createPanel(visual, delegate);
+                inspector.fillData();
+                if (visual == bookClip)
+                {
+                    UIButton addPage = inspector.getChildren(UIButton.class).stream()
+                        .filter(button -> button.label.get().equals(UIKeys.POV.get("book_add_page").get())).findFirst().orElseThrow();
+                    addPage.callback.accept(addPage);
+                    if (bookClip.book.pages.getList().size() != 2 || bookClip.book.state(0F).pages().size() != 2)
+                    {
+                        throw new AssertionError("Native add-page binding failed to create an editable typed page/count");
+                    }
+                }
                 UIButton edit = inspector.getChildren(UIButton.class).stream()
                     .filter(button -> button.label.get().equals(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES.get())).findFirst().orElseThrow();
                 edit.callback.accept(edit);
@@ -493,7 +508,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 view.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
                 menu.main.add(view);
                 renderLocalized(menu, rendering, draw, framebuffer, output,
-                    visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
+                    visual == bookClip ? "book-" : visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
                 view.removeFromParent();
             }
         }

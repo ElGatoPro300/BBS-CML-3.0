@@ -4,13 +4,21 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
+import mchorse.bbs_mod.mixin.client.PovGameModeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameModeSelectionScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.BookEditScreen;
+import net.minecraft.client.gui.screen.ingame.BookScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.HorseScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.screen.ingame.LecternScreen;
+import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.Property;
 import net.minecraft.screen.ScreenHandler;
@@ -22,11 +30,31 @@ import java.util.List;
 public final class PovGuiCapture
 {
     private final Clips data;
-    private HandledScreen<?> screen;
+    private Screen screen;
     private PovGuiClip clip;
 
-    public static String type(HandledScreen<?> screen)
+    public static String type(Screen screen)
     {
+        if (screen instanceof GameModeSelectionScreen)
+        {
+            return "minecraft:game_mode";
+        }
+        if (screen instanceof HorseScreen)
+        {
+            return "minecraft:horse";
+        }
+        if (screen instanceof LecternScreen)
+        {
+            return "minecraft:lectern";
+        }
+        if (screen instanceof BookScreen)
+        {
+            return "minecraft:book";
+        }
+        if (screen instanceof BookEditScreen)
+        {
+            return "minecraft:book_edit";
+        }
         if (screen instanceof CreativeInventoryScreen)
         {
             return "minecraft:creative_inventory";
@@ -37,7 +65,7 @@ public final class PovGuiCapture
         }
         try
         {
-            Identifier id = Registries.SCREEN_HANDLER.getId(screen.getScreenHandler().getType());
+            Identifier id = screen instanceof HandledScreen<?> handled ? Registries.SCREEN_HANDLER.getId(handled.getScreenHandler().getType()) : null;
             return id != null && id.getNamespace().equals("minecraft") ? id.toString() : null;
         }
         catch (UnsupportedOperationException ignored)
@@ -59,11 +87,7 @@ public final class PovGuiCapture
 
     public void capture(MinecraftClient client, int tick)
     {
-        if (!(client.currentScreen instanceof HandledScreen<?> screen))
-        {
-            this.reset();
-            return;
-        }
+        Screen screen = client.currentScreen;
         String type = type(screen);
         if (type == null)
         {
@@ -91,17 +115,25 @@ public final class PovGuiCapture
         PovRecording.write(this.clip.level, local, client.player.experienceLevel);
         PovRecording.write(this.clip.operator, local, client.player.hasPermissionLevel(2));
         PovRecording.write(this.clip.creative, local, client.player.getAbilities().creativeMode);
-        ScreenHandler handler = screen.getScreenHandler();
-        for (int i = 0; i < handler.slots.size(); i++)
+        if (screen instanceof ScreenHandlerProvider<?> provider)
         {
-            PovRecording.write(this.clip.slot(i).item, local, HotbarClientItems.encode(handler.getSlot(i).getStack()));
+            ScreenHandler handler = provider.getScreenHandler();
+            for (int i = 0; i < handler.slots.size(); i++)
+            {
+                PovRecording.write(this.clip.slot(i).item, local, HotbarClientItems.encode(handler.getSlot(i).getStack()));
+            }
+            List<Property> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
+            for (int i = 0; i < properties.size(); i++)
+            {
+                PovRecording.write(this.clip.property(i).value, local, properties.get(i).get());
+            }
+            PovRecording.write(this.clip.carried, local, HotbarClientItems.encode(handler.getCursorStack()));
         }
-        List<Property> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
-        for (int i = 0; i < properties.size(); i++)
+        PovGuiBookAdapter.capture(this.clip.book, screen, local);
+        if (screen instanceof GameModeSelectionScreen)
         {
-            PovRecording.write(this.clip.property(i).value, local, properties.get(i).get());
+            PovRecording.write(this.clip.mode, local, ((PovGameModeScreenAccessor) screen).bbs$getPovSelectedMode().ordinal());
         }
-        PovRecording.write(this.clip.carried, local, HotbarClientItems.encode(handler.getCursorStack()));
         PovRecording.write(this.clip.metadata, local, PovGuiMetadata.capture(client, screen));
         PovRecording.write(this.clip.effects, local, PovGuiMetadata.captureEffects(client));
         PovRecording.write(this.clip.animation, local, PovGuiMetadata.captureAnimation(screen));

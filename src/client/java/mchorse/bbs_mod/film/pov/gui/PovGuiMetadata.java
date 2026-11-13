@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
+import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
@@ -9,9 +11,10 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.ParentElement;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.BookEditScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.HorseScreen;
 import net.minecraft.client.gui.screen.ingame.MerchantScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -36,7 +39,7 @@ import java.util.Set;
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
 {
-    public static String capture(MinecraftClient client, HandledScreen<?> screen)
+    public static String capture(MinecraftClient client, Screen screen)
     {
         NbtCompound data = new NbtCompound();
         NbtCompound recipes = new NbtCompound();
@@ -78,6 +81,7 @@ public final class PovGuiMetadata
             data.putInt("trade", ((PovMerchantScreenAccessor) merchant).bbs$getPovTrade());
             data.putInt("trade_scroll", ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeScroll());
         }
+        PovGuiMountAdapter.capture(screen, data);
         return data.toString();
     }
 
@@ -111,7 +115,7 @@ public final class PovGuiMetadata
         player.getRecipeBook().reload(client.getNetworkHandler().getRecipeManager().values(), client.world.getRegistryManager());
     }
 
-    public static void apply(HandledScreen<?> screen, NbtCompound data)
+    public static void apply(Screen screen, NbtCompound data)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         if (screen instanceof CreativeInventoryScreen creative)
@@ -186,6 +190,10 @@ public final class PovGuiMetadata
     public static String captureAnimation(Screen screen)
     {
         NbtCompound data = new NbtCompound();
+        if (screen instanceof HorseScreen)
+        {
+            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age);
+        }
         if (screen instanceof EnchantmentScreen book)
         {
             data.putInt("ticks", book.ticks);
@@ -196,11 +204,19 @@ public final class PovGuiMetadata
             data.putFloat("next_page_turning_speed", book.nextPageTurningSpeed);
             data.putFloat("page_turning_speed", book.pageTurningSpeed);
         }
+        else if (screen instanceof BookEditScreen editor)
+        {
+            data.putInt("ticks", ((PovBookEditAccessor) editor).bbs$getPovBookTicks());
+        }
         return data.toString();
     }
 
     public static void applyAnimation(Screen screen, String text)
     {
+        if (screen instanceof HorseScreen)
+        {
+            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age = decode(text).getInt("ticks");
+        }
         if (screen instanceof EnchantmentScreen book)
         {
             NbtCompound data = decode(text);
@@ -211,6 +227,10 @@ public final class PovGuiMetadata
             book.pageRotationSpeed = data.getFloat("page_rotation_speed");
             book.nextPageTurningSpeed = data.getFloat("next_page_turning_speed");
             book.pageTurningSpeed = data.getFloat("page_turning_speed");
+        }
+        else if (screen instanceof BookEditScreen editor)
+        {
+            ((PovBookEditAccessor) editor).bbs$setPovBookTicks(decode(text).getInt("ticks"));
         }
     }
 

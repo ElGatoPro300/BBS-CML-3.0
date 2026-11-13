@@ -14,6 +14,7 @@ public final class PovGuiPlayer extends ClientPlayerEntity
     public PovGuiPlayer(MinecraftClient client)
     {
         super(client, client.world, client.getNetworkHandler(), new StatHandler(), new ClientRecipeBook(), false, false);
+        this.setSilent(true);
     }
 
     public void blockPacket()

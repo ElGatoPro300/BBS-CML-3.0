@@ -52,12 +52,15 @@ public final class PovGuiClip extends PovScreenClip
     public final KeyframeChannel<String> metadata = this.channel("metadata", KeyframeFactories.STRING);
     public final KeyframeChannel<String> effects = this.channel("effects", KeyframeFactories.STRING);
     public final KeyframeChannel<String> animation = this.channel("animation", KeyframeFactories.STRING);
+    public final KeyframeChannel<Integer> mode = this.channel("mode", KeyframeFactories.INTEGER);
+    public final PovGuiBooks book = new PovGuiBooks("book");
 
     public PovGuiClip()
     {
         super("minecraft:generic_9x3");
         this.add(this.slots);
         this.add(this.properties);
+        this.add(this.book);
     }
 
     public Slot slot(int index)

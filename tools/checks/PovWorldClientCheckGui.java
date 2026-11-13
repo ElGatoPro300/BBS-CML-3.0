@@ -9,8 +9,11 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
+import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
+import mchorse.bbs_mod.mixin.client.PovGameModeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovHandledScreensInvoker;
+import mchorse.bbs_mod.mixin.client.PovHorseInventoryAccessor;
 import mchorse.bbs_mod.mixin.client.PovInteractionModeAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
@@ -18,33 +21,45 @@ import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.GameModeSelectionScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.AnvilScreen;
+import net.minecraft.client.gui.screen.ingame.BookEditScreen;
+import net.minecraft.client.gui.screen.ingame.BookScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
 import net.minecraft.client.gui.screen.ingame.FurnaceScreen;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.gui.screen.ingame.HorseScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.screen.ingame.LecternScreen;
+import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.AnvilScreenHandler;
 import net.minecraft.screen.FurnaceScreenHandler;
 import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.HorseScreenHandler;
+import net.minecraft.screen.LecternScreenHandler;
 import net.minecraft.screen.MerchantScreenHandler;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.village.TradeOffer;
 import net.minecraft.village.TradeOfferList;
@@ -68,9 +83,25 @@ public final class PovWorldClientCheckGui
     private Replay target;
     private PovGuiClip avatar;
 
-    private static HandledScreen<?> source(String type, PovGuiPlayer player)
+    private static Screen source(String type, PovGuiPlayer player)
     {
         MinecraftClient client = MinecraftClient.getInstance();
+        if (type.startsWith("game_mode")) return new GameModeSelectionScreen();
+        if (type.equals("horse") || type.equals("donkey") || type.equals("llama"))
+        {
+            AbstractHorseEntity horse = (AbstractHorseEntity) Registries.ENTITY_TYPE.get(Identifier.ofVanilla(type)).create(client.world);
+            NbtCompound data = new NbtCompound();
+            data.putBoolean("Tame", true);
+            data.putBoolean("ChestedHorse", true);
+            data.putInt("Strength", 3);
+            horse.readCustomDataFromNbt(data);
+            int columns = type.equals("horse") ? 0 : type.equals("llama") ? 3 : 5;
+            HorseScreenHandler handler = new HorseScreenHandler(0, player.getInventory(), ((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage(), horse, columns);
+            return new HorseScreen(handler, player.getInventory(), horse, columns);
+        }
+        if (type.equals("book")) return new BookScreen(new BookScreen.Contents(List.of(Text.literal("Rich reader page").formatted(Formatting.DARK_RED, Formatting.BOLD), Text.literal("Second saved page"))));
+        if (type.startsWith("book_edit")) return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), Hand.MAIN_HAND);
+        if (type.equals("lectern")) return new LecternScreen(new LecternScreenHandler(0), player.getInventory(), Text.literal("Lectern fixture"));
         if (type.equals("inventory")) return new InventoryScreen(player);
         if (type.equals("creative_inventory")) return new CreativeInventoryScreen(player, client.world.getEnabledFeatures(), false);
         if (type.equals("generic_9x3")) return new GenericContainerScreen(GenericContainerScreenHandler.createGeneric9x3(0, player.getInventory()), player.getInventory(), Text.literal("Native chest fixture"));
@@ -82,8 +113,46 @@ public final class PovWorldClientCheckGui
         return (HandledScreen<?>) provider.create(handler, player.getInventory(), Text.literal(type));
     }
 
-    private static void configure(HandledScreen<?> screen, PovGuiPlayer player, String type)
+    private static void configure(Screen screen, PovGuiPlayer player, String type)
     {
+        if (screen instanceof GameModeSelectionScreen)
+        {
+            int mode = Integer.parseInt(type.substring("game_mode".length()));
+            try
+            {
+                Class<?> selection = Class.forName("net.minecraft.client.gui.screen.GameModeSelectionScreen$GameModeSelection");
+                PovGameModeScreenAccessor.class.getMethod("bbs$setPovSelectedMode", selection).invoke(screen, selection.getEnumConstants()[mode]);
+            }
+            catch (ReflectiveOperationException error)
+            {
+                throw new IllegalStateException(error);
+            }
+            return;
+        }
+        if (screen instanceof BookEditScreen editor)
+        {
+            PovBookEditAccessor book = (PovBookEditAccessor) editor;
+            book.bbs$getPovBookPages().clear();
+            book.bbs$getPovBookPages().addAll(List.of("Unsaved page one", "Selected unsaved text"));
+            book.bbs$setPovBookPage(1);
+            book.bbs$getPovPageSelection().setSelection(2, 8);
+            book.bbs$setPovBookTitle("Saved title");
+            book.bbs$getPovTitleSelection().setSelection(3, 7);
+            book.bbs$setPovSigning(type.equals("book_edit_signing"));
+            book.bbs$setPovBookTicks(15);
+            book.bbs$updatePovBookButtons();
+            book.bbs$invalidatePovBook();
+            return;
+        }
+        if (screen instanceof BookScreen reader)
+        {
+            if (screen instanceof LecternScreen)
+            {
+                reader.setPageProvider(new BookScreen.Contents(List.of(Text.literal("Lectern first page"), Text.literal("Lectern saved page").formatted(Formatting.DARK_BLUE))));
+            }
+            reader.setPage(1);
+            return;
+        }
         if (screen instanceof CreativeInventoryScreen creative)
         {
             PovCreativeScreenAccessor view = (PovCreativeScreenAccessor) creative;
@@ -94,7 +163,13 @@ public final class PovWorldClientCheckGui
             view.bbs$getPovSearch().setSelectionEnd(6);
             view.bbs$getPovSearch().setFocused(true);
         }
-        ScreenHandler handler = screen.getScreenHandler();
+        ScreenHandler handler = ((ScreenHandlerProvider<?>) screen).getScreenHandler();
+        if (screen instanceof HorseScreen)
+        {
+            handler.getSlot(0).setStack(new ItemStack(Items.SADDLE));
+            handler.getSlot(1).setStack(new ItemStack(type.equals("llama") ? Items.RED_CARPET : Items.DIAMOND_HORSE_ARMOR));
+            if (!type.equals("horse")) handler.getSlot(2).setStack(new ItemStack(Items.EMERALD, 12));
+        }
         if (handler instanceof MerchantScreenHandler merchant)
         {
             TradeOfferList offers = new TradeOfferList();
@@ -170,17 +245,18 @@ public final class PovWorldClientCheckGui
         ItemGroup previousTab = PovCreativeScreenAccessor.bbs$getPovTab();
         for (String type : List.of("inventory", "creative_inventory", "generic_9x3", "furnace", "anvil", "crafting", "merchant",
             "generic_9x6", "generic_3x3", "crafter_3x3", "beacon", "blast_furnace", "brewing_stand", "enchantment", "grindstone",
-            "hopper", "loom", "shulker_box", "smithing", "smoker", "cartography_table", "stonecutter"))
+            "hopper", "loom", "shulker_box", "smithing", "smoker", "cartography_table", "stonecutter", "book", "book_edit", "book_edit_signing", "lectern",
+            "horse", "donkey", "llama", "game_mode0", "game_mode1", "game_mode2", "game_mode3"))
         {
             PovGuiPlayer player = new PovGuiPlayer(client);
             try (PovGuiScope scope = new PovGuiScope(player, type.equals("creative_inventory")))
             {
                 player.experienceLevel = 27;
-                HandledScreen<?> screen = source(type, player);
-                player.currentScreenHandler = screen.getScreenHandler();
+                Screen screen = source(type, player);
+                ScreenHandler handler = screen instanceof ScreenHandlerProvider<?> provider ? provider.getScreenHandler() : null;
+                if (handler != null) player.currentScreenHandler = handler;
                 screen.init(client, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
                 configure(screen, player, type);
-                ScreenHandler handler = screen.getScreenHandler();
                 client.currentScreen = screen;
                 Replay recorded = new Replay("gui-source");
                 recorded.pov.enabled.set(true);
@@ -197,8 +273,28 @@ public final class PovWorldClientCheckGui
                 take.capture(20);
                 take.merge(recorded);
                 PovGuiClip clip = recorded.pov.actions.getClips(PovGuiClip.class).getFirst();
-                PovWorldClientCheck.require(clip.slots.getList().size() == handler.slots.size(), "Native slot capture lost GUI inventory cells: " + type);
+                PovWorldClientCheck.require(clip.slots.getList().size() == (handler == null ? 0 : handler.slots.size()), "Native slot capture lost GUI inventory cells: " + type);
+                if (screen instanceof BookScreen || screen instanceof BookEditScreen)
+                {
+                    PovWorldClientCheck.require(clip.book.state(20F).page() == 1 && clip.book.state(20F).pages().size() == 2,
+                        "Native book capture lost page contents/index: " + type);
+                    if (screen instanceof BookEditScreen)
+                    {
+                        PovWorldClientCheck.require(clip.book.state(20F).cursor() == 2 && clip.book.state(20F).selection() == 8
+                            && clip.book.state(20F).title().equals("Saved title") && clip.book.state(20F).signing() == type.equals("book_edit_signing"),
+                            "Unsaved book selection/title/signing must survive capture");
+                    }
+                    else
+                    {
+                        PovWorldClientCheck.require(!clip.book.state(20F).pages().getFirst().rich().isEmpty(), "Native reader pages must preserve rich text");
+                    }
+                }
                 PovWorldClientCheck.require(clip.level.interpolate(20F, 0) == 27, "Native GUI player context was not recorded");
+                if (screen instanceof GameModeSelectionScreen)
+                {
+                    PovWorldClientCheck.require(clip.mode.interpolate(20F, -1) == Integer.parseInt(type.substring("game_mode".length())),
+                        "Selected F3+F4 mode was not captured");
+                }
                 clip.duration.set(1000);
                 this.cases.put(type, clip);
                 long packets = player.getBlockedPackets();
@@ -274,7 +370,17 @@ public final class PovWorldClientCheckGui
                 && ((PovInteractionModeAccessor) client.interactionManager).bbs$getPovGameMode() == mode && PovCreativeScreenAccessor.bbs$getPovTab() == tab,
                 "Native GUI painting leaked live client state: " + entry.getKey());
             ScreenHandler handler = renderer.getPlayer().currentScreenHandler;
-            PovWorldClientCheck.require(handler.getSlot(handler.slots.size() - 1).getStack().isOf(Items.DIAMOND), "Saved native item did not reach the isolated GUI: " + entry.getKey());
+            if (!entry.getKey().startsWith("book") && !entry.getKey().equals("lectern") && !entry.getKey().startsWith("game_mode"))
+            {
+                PovWorldClientCheck.require(handler.getSlot(handler.slots.size() - 1).getStack().isOf(Items.DIAMOND), "Saved native item did not reach the isolated GUI: " + entry.getKey());
+            }
+            if (handler instanceof HorseScreenHandler)
+            {
+                PovWorldClientCheck.require(handler.getSlot(0).getStack().isOf(Items.SADDLE) && !handler.getSlot(1).getStack().isEmpty(),
+                    "Horse preview equipment lost its isolated native inventory");
+            }
+            PovWorldClientCheck.require(renderer.getPlayer().getBlockedPackets() == 0L && renderer.getPlayer().getBlockedScreens() == 0L,
+                "Drawing a native GUI must not try to sign a book, send packets or navigate: " + entry.getKey());
             if (entry.getKey().equals("inventory"))
             {
                 PovWorldClientCheck.require(renderer.getPlayer().hasStatusEffect(StatusEffects.SPEED) && !player.hasStatusEffect(StatusEffects.SPEED),

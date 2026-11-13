@@ -228,7 +228,8 @@ public final class PovReplayCheck implements BBSAddonMod
                 for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
                     "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
-                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score", "record_guis"})
+                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score", "record_guis",
+                    "book_page", "book_pages", "book_page_number", "book_signing", "book_byline", "book_add_page", "selection", "game_mode"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -449,6 +450,14 @@ public final class PovReplayCheck implements BBSAddonMod
         gui.metadata.insert(0F, "{native_snapshot:1}");
         gui.metadata.insert(20F, "{native_snapshot:2}");
         gui.creative.insert(0F, true);
+        gui.book.page(0).text.insert(0F, new PovText("", "First page"));
+        gui.book.page(1).text.insert(0F, new PovText("", "Unsaved page"));
+        gui.book.count.insert(0F, 1);
+        gui.book.count.insert(20F, 2);
+        gui.book.pageIndex.insert(0F, 0);
+        gui.book.pageIndex.insert(20F, 1);
+        gui.book.signing.insert(0F, false);
+        gui.book.signing.insert(20F, true);
         replay.pov.actions.addClip(gui);
         Replay loaded = new Replay("loaded");
         loaded.fromData(replay.toData());
@@ -456,6 +465,11 @@ public final class PovReplayCheck implements BBSAddonMod
         require(copy.slot(5).item.getFactory() == KeyframeFactories.ITEM_SNAPSHOT && copy.slot(5).item.interpolate(0F).equals(item)
             && copy.creative.interpolate(0F, false), "Native GUI slots/player context must survive typed clip serialization");
         copy.slot(5).item.insert(0F, "");
+        require(copy.book.state(19.5F).pages().size() == 1 && copy.book.state(19.5F).page() == 0 && !copy.book.state(19.5F).signing()
+            && copy.book.state(20F).pages().size() == 2 && copy.book.state(20F).page() == 1 && copy.book.state(20F).signing(),
+            "Book page/count/signing must use discrete source-local samples after serialization");
+        copy.book.page(1).text.insert(0F, PovText.empty());
+        require(gui.book.state(20F).pages().get(1).plain().equals("Unsaved page"), "Book page rows must not alias copies");
         require(gui.slot(5).item.interpolate(0F).equals(item), "Copied GUI item rows must not alias the source");
         PovGuiClip suffix = (PovGuiClip) gui.breakDown(10);
         suffix.tick.set(22);

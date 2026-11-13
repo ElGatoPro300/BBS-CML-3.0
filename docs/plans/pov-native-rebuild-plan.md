@@ -499,6 +499,38 @@ surface draw context fixes widget scissor/tooltip bounds independently of the re
 window. These GUI checks do not resolve the earlier Iris export resize diagnostic
 or sign off encoded F4 output. Book/mount/game-mode adapters are the next GUI step.
 
+Additional GUI blueprint after inspecting the vanilla implementations:
+
+- `PovGuiBooks` owns editable rich page tracks, discrete page/count/signing state,
+  title/byline and text selection. `PovGuiBookAdapter` captures native readers/editors
+  and reconstructs native book screens from saved contents. Book blink counters use
+  the separate animation track. Book page text remains in the typed text editor.
+- Generalize the GUI view to `Screen` with an optional isolated handler, retaining
+  the same sandbox, canvas, pointer and cache. Rebuild book views on sampled book
+  state changes; never finalize a book or send its update packet during playback.
+- `PovGuiMountAdapter` uses a detached horse-family entity reconstructed from saved
+  NBT and native horse handlers/inventory columns. Keep storage and body equipment
+  linked to the isolated entity; do not add it to the world or tick it.
+- Capture the game-mode selector's chosen enum through an explicit access widener.
+  Paint its native sprites/icons/text in a dedicated inert screen. Never invoke the
+  vanilla selector's render/checkForClose/apply path, which can execute a command.
+  The existing access-widener resource is extended; Gradle configuration is unchanged.
+- Native defaults/headers use Minecraft translation components; added editor page
+  controls are translated in all supported BBS locales. Verify rich pages, unsaved
+  edits/signing/selection, mount equipment/storage, and mode selection without live
+  screen, packet, inventory or world-entity changes, in vanilla and Iris.
+
+Book/mount/mode validation: actual capture and surface rendering now cover 33 GUI
+variants in vanilla and Iris, including rich readers, unsaved editing/signing and
+selection, lecterns, horse/donkey/llama storage and equipment, and all four F3+F4
+selections. Render scopes restore the real client; painting emits no packet or
+navigation attempts. The inert mode view never runs the command-capable vanilla
+render method. GUI item codecs are cached by serialized snapshot/world, with fresh
+stack copies assigned to isolated handlers. Book pages/counts use held samples.
+Editor page controls have translations in all 22 locales; the UI fixture exercises
+English/Spanish/Chinese switching and page insertion. This closes the listed
+book/mount/mode step, not the remaining effects, particles or encoded-export checks.
+
 Risks: paused screen capture, read-only accessor mappings, deep copy of dynamic
 buttons, rich text persistence, sleep wake tail, disabled death buttons, resize and
 offscreen state with Iris. Verify data plus actual client rendering/editor controls,

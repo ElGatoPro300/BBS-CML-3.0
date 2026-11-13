@@ -8,7 +8,6 @@ import mchorse.bbs_mod.mixin.client.PovHandledScreensInvoker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.registry.Registries;
@@ -19,9 +18,21 @@ import net.minecraft.util.Identifier;
 /** Reuse vanilla registered providers with GUI-owned handlers; never call HandledScreens.open. */
 public final class PovGuiScreens
 {
-    public static HandledScreen<?> create(PovGuiClip clip, PovGuiPlayer player, float tick)
+    public static Screen create(PovGuiClip clip, PovGuiPlayer player, float tick)
     {
         MinecraftClient client = MinecraftClient.getInstance();
+        if (clip.type.get().equals("minecraft:game_mode"))
+        {
+            return new PovGuiModeScreen();
+        }
+        if (clip.type.get().equals("minecraft:horse"))
+        {
+            return PovGuiMountAdapter.create(player, PovGuiMetadata.decode(clip.metadata.interpolate(tick, "")));
+        }
+        if (clip.type.get().equals("minecraft:book") || clip.type.get().equals("minecraft:book_edit"))
+        {
+            return PovGuiBookAdapter.create(clip.book.state(tick), player, clip.type.get().equals("minecraft:book_edit"));
+        }
         if (clip.type.get().equals("minecraft:inventory"))
         {
             player.currentScreenHandler = player.playerScreenHandler;
@@ -44,8 +55,7 @@ public final class PovGuiScreens
         }
         ScreenHandler handler = type.create(0, player.getInventory());
         player.currentScreenHandler = handler;
-        Screen screen = provider.create(handler, player.getInventory(), PovClientText.resolve(clip.heading.interpolate(tick, PovText.empty())));
-        return screen instanceof HandledScreen<?> handled ? handled : null;
+        return provider.create(handler, player.getInventory(), PovClientText.resolve(clip.heading.interpolate(tick, PovText.empty())));
     }
 
     private PovGuiScreens()
