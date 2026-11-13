@@ -411,7 +411,8 @@ public final class ModelFormDrawPipeline
             /* The second pass (the near faces) of a soft BOBJ model: the surfaces and their glint only. The first pass (the far faces) did the rest (the outline, its glow and its depth), once */
             if (SoftReplay.isSurfacesOnly())
             {
-                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) -> ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
+                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
+                    ModelSurfaceColorPass.render(SoftReplay.isLuminousDeferred() ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, draw, draw));
 
                 if (glintTable != null)
                 {
@@ -619,6 +620,11 @@ public final class ModelFormDrawPipeline
             {
                 ColorPassPlan luminous = afterPack ? plan.luminousOnly() : ColorPassPlan.EMPTY;
                 boolean deferred = !luminous.isEmpty() && this.deferLuminous(model, newStack, program, color, overlay, colorBounds, luminous, shapeKeys, textures, originalMaterials, shells, shellTexture);
+
+                if (deferred)
+                {
+                    SoftReplay.markLuminousDeferred();
+                }
 
                 /* The glows and luminous paints of the color modifiers on the outline, before the body */
                 if (shellFirst)
