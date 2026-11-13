@@ -60,6 +60,7 @@ import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -175,10 +176,23 @@ public final class ModelFormDrawPipeline
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), program, BBSShaders::getModel,
+            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
-            shelled && colorPlan.shaderSteps().isEmpty() ? () -> this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials, glintTable) : null);
+            /* The outline of a form drawn in pieces goes after the depth stamp: its color, and its glow (the halo), which the pieces cannot have in their own draw; the silhouette of the body hides both */
+            shelled && colorPlan.shaderSteps().isEmpty() ? () ->
+                {
+                    int[] hidden = {0};
+
+                    this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials, glintTable, hidden);
+                    OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program, hidden[0]);
+                }
+                : shelled ? () ->
+                {
+                    int hidden = this.shellEffects(model, newStack, shells, colorPlan, colorBounds, program, color, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials);
+
+                    OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program, hidden);
+                } : null);
 
         boolean queued = this.softDraw.submit(request);
 
@@ -260,6 +274,91 @@ public final class ModelFormDrawPipeline
         return step.kind() == ColorPassPlan.Kind.GLOW && step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty();
     }
 
+    /**
+     * The outline of a form with color effects (tint, paint, grade) that is drawn after the depth stamp of a soft form made of pieces, which cannot have it inside the draw of each piece (they
+     * leave depth alone): the outline of the first draw, through the effects, with nothing of the body. With the front surfaces of the form in the depth buffer only its rim shows.
+     */
+    private int shellEffects(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        /* The body is translucent: it cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part), so they are discarded where the silhouette of the
+         * body is, as the outline of a form with no color effect does (see shellColor). The model program reads it; the program of a pack does not (nothing is hidden there) */
+        int mask = bodySilhouette(model, stack, overlay, keys, textures, originalMaterials);
+        ModelSurfaceColorPass.Draw first = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
+            OutlineGeometryRenderer.redraw(model, stack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, texture, OutlineGeometryRenderer.Redraw.FIRST, null, mask));
+        ModelSurfaceColorPass.Draw added = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
+            OutlineGeometryRenderer.redraw(model, stack, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT, null, mask));
+
+        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(plan, color.a), (limbs) -> ModelSurfaceColorPass.render(limbs, bounds, false, stack, program, color, light, first, added));
+
+        return mask;
+    }
+
+    /**
+     * The silhouette of the body (flat white, the matrices of the draw) for the outline of a translucent form, or 0 when it cannot be made. With a pack the body goes through the native programs, with
+     * the lightmap and the overlay that their programs multiply by bound for the draw (the slots are put back), as in {@link #shellColor}.
+     */
+    private static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        int[] silhouette = {0};
+        Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
+            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials)));
+
+        if (!VanillaFormColorPass.usesPack())
+        {
+            draw.run();
+
+            return silhouette[0];
+        }
+
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        int overlaySlot = RenderSystem.getShaderTexture(1);
+        int lightmapSlot = RenderSystem.getShaderTexture(2);
+
+        gameRenderer.getLightmapTextureManager().enable();
+        gameRenderer.getOverlayTexture().setupOverlayColor();
+
+        try
+        {
+            VanillaFormColorPass.forcingNativePrograms(draw);
+        }
+        finally
+        {
+            RenderSystem.setShaderTexture(1, overlaySlot);
+            RenderSystem.setShaderTexture(2, lightmapSlot);
+        }
+
+        return silhouette[0];
+    }
+
+    /** Runs a draw of the outline with the silhouette of the body set in the program it is given (when that program reads one), and puts it back. */
+    private static void withBodyMask(Supplier<ShaderProgram> selected, int mask, Runnable draw)
+    {
+        ShaderProgram program = mask != 0 ? selected.get() : null;
+        GlUniform uniform = program == null ? null : program.getUniform("UseBodyMask");
+
+        if (uniform == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        int previous = RenderSystem.getShaderTexture(3);
+
+        RenderSystem.setShaderTexture(3, mask);
+        uniform.set(1);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            uniform.set(0);
+            RenderSystem.setShaderTexture(3, previous);
+        }
+    }
+
     /** The draw of the mesh, with the textures of the bones known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
     private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture)
     {
@@ -285,7 +384,10 @@ public final class ModelFormDrawPipeline
             /* The texture the form was bound with: the glint is limited to its opaque texels */
             int modelTexture = RenderSystem.getShaderTexture(0);
 
-            ModelSurfaceColorPass.Draw draw = (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run();
+            ModelSurfaceColorPass.Draw draw = (selected, tint, illumination) -> geometry.apply(() ->
+            {
+                model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+            }).run();
 
             /* Picking and the shadow pass run no effect, so they need no split of the limbs either */
             if (stencilMap != null || BBSRendering.isIrisShadowPass())
@@ -296,6 +398,29 @@ public final class ModelFormDrawPipeline
             }
 
             /* The entry that only adds the brightness of a form drawn in pieces: its surfaces were drawn by the pieces */
+            /* The second pass (the near faces) of a soft BOBJ model: the surfaces and their glint only. The first pass (the far faces) did the rest (the outline, its glow and its depth), once */
+            if (SoftReplay.isSurfacesOnly())
+            {
+                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) -> ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
+
+                if (glintTable != null)
+                {
+                    Runnable nearGlint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+
+                    if (model.model instanceof BOBJModel)
+                    {
+                        GlintModelPass.supportingFormUv(nearGlint);
+                    }
+                    else
+                    {
+                        GlintModelPass.mirroringFormUv(nearGlint);
+                    }
+                }
+
+                return;
+            }
+
             if (SoftTransparencyBrightness.isOnly())
             {
                 ColorPassPlan glows = SoftTransparencyBrightness.isOnlyGlow() ? colorPlan.glowOnly() : ColorPassPlan.EMPTY;
@@ -305,11 +430,37 @@ public final class ModelFormDrawPipeline
                 return;
             }
 
+            /* The entry that draws only the glint over the outline of a form drawn in pieces, after their depth is stamped: with the front surfaces in the depth buffer only the rim of the shell passes */
+            if (SoftGlintDefer.isOnly())
+            {
+                /* The shells are inverted boxes drawn with the culling of the draw, not of the passes of the faces */
+                if (outlineTable != null)
+                {
+                    /* The body is translucent: the faces of the outline that must stay hidden (the ones in front of another part) pass the depth of the stamp, and their color is hidden by the
+                     * silhouette of the body (see shellColor): so is their glint. The own program of the glint discards where it is set, and so does the glint program of a pack that was patched (the
+                     * draw of the outline sets it through the mask it is given) */
+                    int hidden = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
+                    Runnable onOutline = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, null, hidden));
+
+                    if (hidden != 0 && !VanillaFormColorPass.usesPack())
+                    {
+                        GlintModelPass.withBodyMask(hidden, () -> GlintModelPass.mirroringFormUv(onOutline));
+                    }
+                    else
+                    {
+                        GlintModelPass.mirroringFormUv(onOutline);
+                    }
+                }
+
+                return;
+            }
+
             /* The luminous paints and the glows redraw the outline (Geometry) too, as part of the form. A replay of the soft queue does not
              * (the outline of a soft form is drawn at once, not sorted). */
             /* The outline that is drawn before the body also takes these redraws before the body (see below): after it, the body cannot paint over
              * the faces of the outline that sit in front of another part (under the head), and the glow showed them */
-            boolean shellFirst = outlineTable != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && !SoftReplay.isReplaying();
+            boolean shellFirst = outlineTable != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && SoftReplay.drawsLive();
 
             /* A glow of a color modifier that reaches the whole form is made by the outline with its own glow (the same halo, the same bloom of
              * a shader pack, the same hidden faces) and not by a redraw: the intensity and the radius are added to the glow of every layer */
@@ -330,7 +481,7 @@ public final class ModelFormDrawPipeline
             }
 
             OutlineGeometryTable shells = glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
-            ModelSurfaceColorPass.Draw added = shells == null || SoftReplay.isReplaying() ? draw : shellFirst ? (selected, tint, illumination) ->
+            ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst ? (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run()
                 : (selected, tint, illumination) ->
                 geometry.apply(() ->
@@ -346,16 +497,20 @@ public final class ModelFormDrawPipeline
              * It is the route of a shader pack: one color per layer, the image or a white one. */
             /* The glint over the outline in the first draw of a color effect: it goes right after the color of the outline and before the body, once (see below) */
             AtomicReference<Runnable> glintFirst = new AtomicReference<>();
+            /* The silhouette of a translucent body (see below), which hides the outline of this draw where the body is */
+            int[] firstMask = {0};
             ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() || !SoftReplay.drawsShell() ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
                      * is left. After the body the depth test left the faces that stand in front of it (the ones between the limbs) */
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST);
+                    withBodyMask(selected, firstMask[0], () ->
+                        OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST, null, firstMask[0]));
 
                     /* The glint over it goes the same way: drawn after the body, tested against the depth of the outline, it showed on the faces that stand in front of another part
-                     * (their color is painted over by the body, but their depth is not) */
-                    Runnable overOutline = glintFirst.getAndSet(null);
+                     * (their color is painted over by the body, but their depth is not). Every time the outline is drawn, not once: a soft form runs this draw twice (the far faces and then
+                     * the near ones) and the outline of the second pass is drawn over the glint of the first */
+                    Runnable overOutline = glintFirst.get();
 
                     if (overOutline != null)
                     {
@@ -369,10 +524,12 @@ public final class ModelFormDrawPipeline
              * redraws). A queue that is drawn after the shader pack composed the frame has no pack to follow. A body that leaves depth alone
              * has the outline drawn after the depth stamp instead (see ModelFormSoftDraw). */
             AtomicReference<Predicate<OutlineGeometryStyle>> liveLayers = new AtomicReference<>();
+            /* The silhouette of a translucent body, which hides the outline where the body is: the glint over the outline is hidden by it too */
+            int[] shellMask = {0};
 
             if (shells != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
             {
-                Runnable pass = () -> liveLayers.set(this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable));
+                Runnable pass = () -> liveLayers.set(this.shellColor(model, newStack, shells, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, shellMask));
 
                 if (SoftReplay.isPostComposite())
                 {
@@ -394,7 +551,7 @@ public final class ModelFormDrawPipeline
              * outline that sit in front of another part (under the head), as the glint did */
             if (shellFirst)
             {
-                OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
+                OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program, shellMask[0] != 0 ? shellMask[0] : firstMask[0]);
             }
 
             /* The glint over the outline is drawn before the body: in its own pass when the outline has one, and in the first draw of a color effect, after the color of the outline, when
@@ -403,8 +560,22 @@ public final class ModelFormDrawPipeline
 
             if (shellGlint)
             {
-                Runnable glintShell = () -> GlintModelPass.beforeBody(() -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, liveLayers.get())));
+                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, liveLayers.get(), shellMask[0] != 0 ? shellMask[0] : firstMask[0])));
+                Runnable glintShell = () ->
+                {
+                    /* Its own program discards where the mask is set, as the color of the outline does; the program of a pack has no mask (its outline is cut by the pack) */
+                    int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
+
+                    if (hidden != 0 && !VanillaFormColorPass.usesPack())
+                    {
+                        GlintModelPass.withBodyMask(hidden, glintOver);
+                    }
+                    else
+                    {
+                        glintOver.run();
+                    }
+                };
                 Runnable overOutline;
 
                 if (model.model instanceof BOBJModel)
@@ -425,6 +596,13 @@ public final class ModelFormDrawPipeline
                 {
                     glintFirst.set(overOutline);
                 }
+            }
+
+            /* A translucent body cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part): they showed through it by what it lets
+             * through, more as the form got more transparent. The silhouette of the body hides them, as it does for the outline of a form with no color effect (see shellColor) */
+            if (shells != null && !colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && color.a < 1F)
+            {
+                firstMask[0] = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
             }
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
@@ -450,12 +628,18 @@ public final class ModelFormDrawPipeline
              * order of the queue. */
             Runnable shellDepth = () ->
             {
-                if (shells != null && !SoftReplay.isReplaying())
+                if (shells != null && SoftReplay.drawsLive())
                 {
-                    OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                    /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
+                     * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
+                    if (!SoftReplay.isReplaying())
+                    {
+                        OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                    }
+
                     if (!shellFirst)
                     {
-                        OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
+                        OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program, shellMask[0] != 0 ? shellMask[0] : firstMask[0]);
                     }
                 }
             };
@@ -473,7 +657,7 @@ public final class ModelFormDrawPipeline
 
                     /* Every glint covers the outline (Geometry) too, as part of the form; the one drawn before the body already did, unless the
                      * outline is drawn in the first draw with color effects. A replay of the soft queue does not */
-                    if (shells != null && !SoftReplay.isReplaying() && !shellGlint)
+                    if (shells != null && SoftReplay.drawsLive() && !shellGlint)
                     {
                         OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN);
                     }
@@ -579,6 +763,12 @@ public final class ModelFormDrawPipeline
      */
     private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
+        return this.shellColor(model, stack, shells, opacity, light, texture, overlay, keys, textures, originalMaterials, glint, new int[1]);
+    }
+
+    /** @param maskOut receives the texture of the silhouette of the body that hides the outline (0 for none), for the glint over it */
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
+    {
         Predicate<OutlineGeometryStyle> now = null;
         /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
@@ -669,6 +859,7 @@ public final class ModelFormDrawPipeline
             }
 
             mask = silhouette[0];
+            maskOut[0] = mask;
         }
 
         try

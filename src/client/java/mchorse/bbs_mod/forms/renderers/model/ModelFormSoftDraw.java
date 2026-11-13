@@ -104,6 +104,7 @@ public final class ModelFormSoftDraw
         boolean formNoshading,
         boolean pieceSort,
         boolean glows,
+        boolean glints,
         Supplier<ShaderProgram> program,
         Supplier<ShaderProgram> bbsProgram,
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
@@ -174,7 +175,8 @@ public final class ModelFormSoftDraw
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft, boolean postComposite)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft).post(postComposite);
+        /* One entry that writes depth with its body, as a BOBJ model is: the draw does what the live path does (the glow of the outline before the body, its depth after it) */
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft).post(postComposite).asWhole();
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
 
@@ -308,6 +310,8 @@ public final class ModelFormSoftDraw
         SoftSortKey nearest = null;
         /* The pieces of a form with a glow leave depth alone, so the glow waits for the entry after the depth stamp: it reaches the nearest surface only */
         boolean deferGlow = trackRanges && request.glows() && SoftOpacityPolicy.needsDepthStamp(units.size());
+        /* The glint over the outline of the pieces waits for the entry after the outline: it is on its rim, and the depth stamp hides what is behind the nearest surface */
+        boolean deferGlint = trackRanges && request.glints() && SoftOpacityPolicy.needsDepthStamp(units.size());
 
         for (Unit unit : units)
         {
@@ -322,6 +326,7 @@ public final class ModelFormSoftDraw
             ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
             boolean writes = writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha);
+
             SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true, unit.inside()).depth(writes).post(!trackRanges);
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
@@ -358,6 +363,15 @@ public final class ModelFormSoftDraw
             Runnable shell = trackRanges ? request.shell() : () -> VanillaFormColorPass.forcingNativePrograms(request.shell());
 
             queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false), () -> all.during(() -> outline.runPlain(shell)));
+        }
+
+        if (deferGlint)
+        {
+            SoftReplay glint = SoftReplay.of(request.model(), request.stack(), true);
+            MeshDraw glintDraw = request.mesh().apply(program);
+
+            /* After the outline, so the glint over its rim goes on top of it: the faces behind the nearest surface fail the depth of the stamp */
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 4), false), () -> all.during(() -> SoftGlintDefer.only(() -> glint.run(glintDraw))));
         }
 
         if (brighten || deferGlow)

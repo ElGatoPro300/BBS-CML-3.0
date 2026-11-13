@@ -67,7 +67,7 @@ final class BobjSoftDraw
 
         /* An opaque no shading form goes first (lower render depth) so the soft ones are drawn over it. */
         SoftDrawSpec spec = soft ? SoftDrawSpec.forAlpha(alpha, SoftSortKey.of(0D, distance)) : new SoftDrawSpec(new SoftSortKey(-1D, distance, 0), true);
-        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft).asWhole();
         ModelFormSoftDraw.MeshDraw draw = request.mesh().apply(program);
         BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
 

@@ -28,3 +28,7 @@ To fill from the log `BBS/GlintMask` (temporary logger in `IrisColorMaskAdapter#
 - So the program is as small as the vanilla one: no light, no normal, no overlay, no mask by alpha. The only coordinate of the model it receives is `iris_UV0`.
 
 **Reading for the mask.** The texel of the model texture is `iris_UV0` before `iris_TextureMat` (the UV mapping, and the cubic models under a pack, which only mirror the matrix). The patch is textual and short: in the vertex shader `out vec2 bbsTexel;` and `bbsTexel = iris_UV0;` after the `texCoord` line; in the fragment shader `in vec2 bbsTexel; uniform sampler2D bbsMask; uniform int bbsMaskOn;` and, first in `main`, `if (bbsMaskOn != 0 && texture(bbsMask, bbsTexel).a < 0.1) discard;`. In the Form mapping of a mob (and BOBJ) the mod rewrites UV0 as a coordinate of the form, so the texel is not there: no mask in that case.
+
+## The silhouette of the body in the glint program (section 168 of the outline blueprint)
+
+`GlintAlphaMaskAdapter#fragment` also declares `uniform sampler2D bbsBodyMask; uniform int bbsUseMask;` in the fragment shader of the `glint` program and puts `if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }` after the line that makes `bbsCoord`: the same uniforms and the same test that `ColorMaskShaderTransformer` gives the entity programs, so `PackBodyMask` sets them for either. Off (0) it does nothing. Used by the glint over the outline of a translucent form, whose hidden faces have no glint.

@@ -35,6 +35,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.GameRenderer;
@@ -203,6 +204,12 @@ public final class OutlineGeometryRenderer
      */
     public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderProgram> program)
     {
+        glow(instance, stack, table, opacity, texture, program, 0);
+    }
+
+    /** @param mask the silhouette of a translucent body, which hides the faces of the outline (and of its halo) where it is set; 0 for none */
+    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderProgram> program, int mask)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -234,7 +241,7 @@ public final class OutlineGeometryRenderer
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
              * with the geometry of the shell alone instead of the form */
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
-                redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only));
+                redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only, mask));
         }
     }
 
@@ -290,7 +297,8 @@ public final class OutlineGeometryRenderer
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
-    private static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+    /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it (one of a pack that was patched) uses it */
+    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -310,12 +318,32 @@ public final class OutlineGeometryRenderer
 
         RenderSystem.enableCull();
 
+        /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
+         * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
+        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+
+        if (instance.model instanceof Model)
+        {
+            GL11.glCullFace(GL11.GL_BACK);
+        }
+
         if (redraw == Redraw.FIRST)
         {
             /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(false);
+        }
+
+        /* The silhouette of a translucent body, for a program of ours (the model, the capture of the halo, the emission): it discards where the body is, as the body does where it is opaque and is
+         * drawn over the outline. The programs of a pack read it through PackBodyMask (see ShellRenderer) */
+        GlUniform hidden = mask != 0 && !VanillaFormColorPass.usesPack() ? shader.getUniform("UseMask") != null ? shader.getUniform("UseMask") : shader.getUniform("UseBodyMask") : null;
+        int previousMask = RenderSystem.getShaderTexture(3);
+
+        if (hidden != null)
+        {
+            RenderSystem.setShaderTexture(3, mask);
+            hidden.set(1);
         }
 
         try
@@ -352,6 +380,13 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            if (hidden != null)
+            {
+                hidden.set(0);
+                RenderSystem.setShaderTexture(3, previousMask);
+            }
+
+            GL11.glCullFace(cullFace);
             RenderSystem.setShaderTexture(0, bound);
             saved.restore();
         }
