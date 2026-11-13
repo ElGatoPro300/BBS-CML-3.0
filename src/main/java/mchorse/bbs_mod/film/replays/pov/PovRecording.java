@@ -28,6 +28,11 @@ public final class PovRecording
     /** Only channels with captured data replace the inclusive take range. Authored tracks stay intact. */
     public static void merge(BaseValueGroup target, BaseValueGroup capture, float start, float end)
     {
+        if (target instanceof PovOverlayTracks.Rows destination && capture instanceof PovOverlayTracks.Rows source)
+        {
+            destination.merge(source, start, end);
+            return;
+        }
         for (BaseValue value : capture.getAll())
         {
             BaseValue destination = target.get(value.getId());

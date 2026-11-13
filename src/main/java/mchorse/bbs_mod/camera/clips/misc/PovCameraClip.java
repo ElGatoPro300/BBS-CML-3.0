@@ -16,6 +16,7 @@ public class PovCameraClip extends EntityClip
     public final ValueBoolean hud = new ValueBoolean("hud", true);
     public final ValueBoolean crosshair = new ValueBoolean("crosshair", true);
     public final ValueBoolean headLook = new ValueBoolean("head_look", true);
+    public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
     public final ValueBoolean cameraShake = new ValueBoolean("camera_shake", true);
     public final ValueInt perspective = new ValueInt("perspective", 0, 0, 2);
     public final ValueFloat fov = new ValueFloat("fov", 70F, 1F, 179F);
@@ -43,6 +44,7 @@ public class PovCameraClip extends EntityClip
         this.add(this.hud);
         this.add(this.crosshair);
         this.add(this.headLook);
+        this.add(this.hardcoreLook);
         this.add(this.cameraShake);
         this.add(this.perspective);
         this.add(this.fov);

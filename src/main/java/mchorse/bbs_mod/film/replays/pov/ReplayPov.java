@@ -19,6 +19,7 @@ public final class ReplayPov extends ValueGroup
     public final PovCameraTracks camera = new PovCameraTracks("camera");
     public final PovHandTracks hand = new PovHandTracks("hand");
     public final PovHudTracks hud = new PovHudTracks("hud");
+    public final PovOverlayTracks overlays = new PovOverlayTracks("overlays");
 
     private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
     {
@@ -51,6 +52,7 @@ public final class ReplayPov extends ValueGroup
         this.add(this.camera);
         this.add(this.hand);
         this.add(this.hud);
+        this.add(this.overlays);
     }
 
     /** All POV channels use replay time; static form configuration is not shifted. */

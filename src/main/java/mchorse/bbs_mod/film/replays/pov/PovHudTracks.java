@@ -18,6 +18,8 @@ public final class PovHudTracks extends PovTrackGroup
     public final HotbarContent content = new HotbarContent("content", KeyframeFactories.ITEM_SNAPSHOT);
     public final HotbarLayout surface = new HotbarLayout("surface");
     public final HudLayout crosshairSurface = new HudLayout("crosshair_surface", 16, 16);
+    public final HudLayout inventorySurface = new HudLayout("inventory_surface", 176, 90);
+    public final HudLayout cursorSurface = new HudLayout("cursor_surface", 32, 32);
     public final ValueStringKeys disabledTracks = new ValueStringKeys("disabled_tracks");
     public final KeyframeChannel<Boolean> visible = this.channel("visible", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Boolean> statusBarsVisible = this.channel("status_bars_visible", KeyframeFactories.BOOLEAN);
@@ -27,6 +29,8 @@ public final class PovHudTracks extends PovTrackGroup
     public final KeyframeChannel<Boolean> inventoryVisible = this.channel("inventory_visible", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Boolean> cursorVisible = this.channel("cursor_visible", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<String> cursorItem = this.channel("cursor_item", KeyframeFactories.ITEM_SNAPSHOT);
+    public final KeyframeChannel<Double> cursorX = this.channel("cursor_x", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> cursorY = this.channel("cursor_y", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Transform> layout = this.channel("layout", KeyframeFactories.TRANSFORM);
     public final KeyframeChannel<Transform> slotsLayout = this.channel("slots_layout", KeyframeFactories.TRANSFORM);
     public final KeyframeChannel<Transform> heartsLayout = this.channel("hearts_layout", KeyframeFactories.TRANSFORM);
@@ -47,6 +51,17 @@ public final class PovHudTracks extends PovTrackGroup
         this.crosshairSurface.uniform.windowY.set(0.5D);
         this.crosshairSurface.uniform.y.set(0D);
         this.add(this.crosshairSurface);
+        this.inventorySurface.useKeyframes.set(true);
+        this.inventorySurface.uniform.anchorY.set(0.5D);
+        this.inventorySurface.uniform.windowY.set(0.5D);
+        this.inventorySurface.uniform.y.set(0D);
+        this.add(this.inventorySurface);
+        this.cursorSurface.useKeyframes.set(true);
+        this.cursorSurface.uniform.anchorX.set(0D);
+        this.cursorSurface.uniform.anchorY.set(0D);
+        this.cursorSurface.uniform.windowY.set(0.5D);
+        this.cursorSurface.uniform.y.set(0D);
+        this.add(this.cursorSurface);
         this.add(this.disabledTracks);
 
         ValueGroup inventory = new ValueGroup("inventory");
