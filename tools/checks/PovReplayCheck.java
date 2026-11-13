@@ -22,6 +22,7 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
@@ -227,7 +228,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
                     "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
-                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score"})
+                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score", "record_guis"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -434,6 +435,41 @@ public final class PovReplayCheck implements BBSAddonMod
         System.out.println("PASS: native menu rich text, dynamic button persistence, independent copies, splits and wake fade");
     }
 
+    private static void verifyGuis()
+    {
+        Replay replay = new Replay("guis");
+        PovGuiClip gui = new PovGuiClip();
+        gui.tick.set(12);
+        gui.duration.set(50);
+        gui.type.set("minecraft:furnace");
+        String item = HotbarClientItems.encode(new ItemStack(Items.DIAMOND, 7));
+        gui.slot(5).item.insert(0F, item);
+        gui.property(2).value.insert(0F, 50);
+        gui.property(2).value.insert(20F, 150);
+        gui.metadata.insert(0F, "{native_snapshot:1}");
+        gui.metadata.insert(20F, "{native_snapshot:2}");
+        gui.creative.insert(0F, true);
+        replay.pov.actions.addClip(gui);
+        Replay loaded = new Replay("loaded");
+        loaded.fromData(replay.toData());
+        PovGuiClip copy = loaded.pov.actions.getClips(PovGuiClip.class).getFirst();
+        require(copy.slot(5).item.getFactory() == KeyframeFactories.ITEM_SNAPSHOT && copy.slot(5).item.interpolate(0F).equals(item)
+            && copy.creative.interpolate(0F, false), "Native GUI slots/player context must survive typed clip serialization");
+        copy.slot(5).item.insert(0F, "");
+        require(gui.slot(5).item.interpolate(0F).equals(item), "Copied GUI item rows must not alias the source");
+        PovGuiClip suffix = (PovGuiClip) gui.breakDown(10);
+        suffix.tick.set(22);
+        require(suffix.property(2).value.interpolate(suffix.sourceTick(32F), 0) == 150
+            && suffix.metadata.interpolate(19.5F).equals("{native_snapshot:1}"), "GUI splits and opaque metadata must retain source-local discrete sampling");
+        CameraClipContext context = new CameraClipContext();
+        Object runtime = context.runtimeData.get("fixture", Object::new);
+        context.clipData.clear();
+        require(context.runtimeData.get("fixture", Object::new) == runtime, "Per-frame collection cleanup must not discard GUI runtime caches");
+        context.shutdown();
+        require(context.runtimeData.get("fixture", Object::new) != runtime, "Camera shutdown must release context-owned GUI resources");
+        System.out.println("PASS: native GUI slots/properties, independent copies, source-local metadata and cache lifetime");
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -457,6 +493,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 verifyHudFeedback();
                 verifyVisualClips();
                 verifyMenus();
+                verifyGuis();
                 verifyLanguages();
                 result("PASS");
             }

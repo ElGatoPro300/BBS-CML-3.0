@@ -19,13 +19,13 @@ public final class PovInventoryRenderer
     {
         PovHudTracks hud = frame.replay().pov.hud;
         float tick = frame.tick();
-        if (hud.inventoryVisible.interpolate(tick, false))
+        if (hud.inventoryVisible.interpolate(tick, false) && !PovVisualActionsRenderer.hasScreen(frame))
         {
             hud.inventorySurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_inventory_surface"), hud.inventorySurface,
                 context -> inventory(context, frame));
         }
-        if (hud.cursorVisible.interpolate(tick, false) && !PovVisualActionsRenderer.hasMenu(frame))
+        if (hud.cursorVisible.interpolate(tick, false) && !PovVisualActionsRenderer.hasScreen(frame))
         {
             hud.cursorSurface.evaluate(tick, 1F);
             hud.cursorSurface.overlay.windowX = (float) Math.max(0D, Math.min(1D, hud.cursorX.interpolate(tick, 0.5D)));

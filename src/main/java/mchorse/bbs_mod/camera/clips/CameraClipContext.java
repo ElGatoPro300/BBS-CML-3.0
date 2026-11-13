@@ -93,17 +93,24 @@ public class CameraClipContext extends ClipContext<CameraClip, Position>
 
     public void shutdown()
     {
-        if (this.clips == null)
+        try
         {
-            return;
-        }
-
-        for (Clip clip : this.clips.get())
-        {
-            if (clip instanceof CameraClip cameraClip)
+            if (this.clips == null)
             {
-                cameraClip.shutdown(this);
+                return;
             }
+
+            for (Clip clip : this.clips.get())
+            {
+                if (clip instanceof CameraClip cameraClip)
+                {
+                    cameraClip.shutdown(this);
+                }
+            }
+        }
+        finally
+        {
+            this.runtimeData.clear();
         }
     }
 }

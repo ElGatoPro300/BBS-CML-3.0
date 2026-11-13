@@ -23,7 +23,12 @@ public abstract class UIPovVisualClip<T extends PovVisualClip> extends UIClip<T>
 
     protected final void sheet(KeyframeChannel<?> channel, IKey label)
     {
-        this.keyframes.view.addSheet(new UIKeyframeSheet(channel.getId(), label, 0x55CCFF, false, channel, null));
+        this.sheet(channel.getId(), channel, label);
+    }
+
+    protected final void sheet(String id, KeyframeChannel<?> channel, IKey label)
+    {
+        this.keyframes.view.addSheet(new UIKeyframeSheet(id, label, 0x55CCFF, false, channel, null));
     }
 
     @Override

@@ -2,25 +2,28 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovScreenClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualClip;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 
 import net.minecraft.client.util.math.MatrixStack;
 
 public final class PovVisualActionsRenderer
 {
-    public static boolean hasMenu(PovPlaybackFrame frame)
+    public static boolean hasScreen(PovPlaybackFrame frame)
     {
         return (frame.clip() == null || frame.clip().actions.get())
             && frame.replay().pov.actions.getClips((int) Math.floor(frame.tick())).stream()
-                .anyMatch(clip -> clip instanceof PovMenuClip menu && menu.opacity(frame.tick()) > 0F);
+                .anyMatch(clip -> clip instanceof PovScreenClip screen && screen.enabled.get());
     }
 
-    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
+    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame, ClipContext playback)
     {
         if (frame.clip() != null && !frame.clip().actions.get())
         {
@@ -53,6 +56,12 @@ public final class PovVisualActionsRenderer
             {
                 HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_menu_surface"), clip.layout,
                     menu.canvasWidth.get(), menu.canvasHeight.get(), context -> PovMenuRenderer.draw(context, menu, local));
+            }
+            else if (clip instanceof PovGuiClip gui)
+            {
+                PovGuiRenderer renderer = playback.runtimeData.get("pov_gui_renderer", PovGuiRenderer::new);
+                HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_gui_surface"), clip.layout,
+                    gui.canvasWidth.get(), gui.canvasHeight.get(), draw -> renderer.draw(draw, gui, local, frame.entity().getForm(), frame.tick()));
             }
         }
     }

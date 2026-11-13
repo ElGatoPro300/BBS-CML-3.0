@@ -77,6 +77,7 @@ import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.film.FilmManager;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.FormArchitect;
@@ -580,7 +581,8 @@ public class BBSMod implements ModInitializer
         factoryPovClips = new MapFactory<Clip, ClipFactoryData>()
             .register(Link.bbs("pov_chat"), PovChatClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW))
             .register(Link.bbs("pov_toast"), PovToastClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW))
-            .register(Link.bbs("pov_menu"), PovMenuClip.class, new ClipFactoryData(Icons.GEAR, Colors.YELLOW));
+            .register(Link.bbs("pov_menu"), PovMenuClip.class, new ClipFactoryData(Icons.GEAR, Colors.YELLOW))
+            .register(Link.bbs("pov_gui"), PovGuiClip.class, new ClipFactoryData(Icons.BLOCK, Colors.YELLOW));
         factoryCameraClips = new MapFactory<Clip, ClipFactoryData>()
             .register(Link.bbs("idle"), IdleClip.class, new ClipFactoryData(Icons.FRUSTUM, 0x159e64)
                 .withConverter(Link.bbs("dolly"), new IdleToDollyConverter())

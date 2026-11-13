@@ -182,8 +182,12 @@ This is a working native core, not a completed adaptation of the entire addon.
   particles, boss bars, status effects, toasts, chat and screen effects. Recorded
   hurt/death shake, boss bars and status HUD now have native replay tracks.
   The native visual-action clip lane now supports recorded/hand-authored chat and
-  notifications and pause/death/sleep menus in the shared action dock. GUI, particles and screen effects
-  remain open, as do advanced chat suggestions and notification preset parity.
+  notifications and pause/death/sleep menus in the shared action dock. GUI capture/
+  native rendering covers 22 inventory/creative/registered container types, including
+  merchant components, inventory effect sidebar, actor preview and enchanting-book
+  animation. Books, mounts, game-mode selection, additional GUI editor controls,
+  particles and screen effects remain open, as do advanced chat suggestions and
+  notification preset parity.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
@@ -441,6 +445,59 @@ snapshots and native presentation, never the real player's handler during playba
 Search native screen-provider/handler factories before introducing per-screen
 texture implementations. Creative/book/merchant/recipe state needs explicit capture,
 not guessed defaults or a generic inventory falsely counted as full GUI parity.
+
+GUI implementation contracts after vanilla source inspection:
+
+- `PovScreenClip` centralizes menu/GUI canvas and pointer fields; existing serialized
+  menu paths remain unchanged. `PovGuiClip` stores editable slot/property tracks,
+  carried item, level/permissions and opaque native metadata through Values.
+- `PovGuiPlayer` is an unticked, unspawned client player with its own inventory,
+  recipes and handlers. `PovGuiScope` temporarily supplies it to native widgets,
+  restoring the real player, interaction mode, creative tab and shared creative
+  preview slots even on rendering failure. No global active-GUI flags are introduced.
+- Native screen initializers can emit recipe/creative notifications. Client-thread
+  sends and screen navigation are suppressed only while this dedicated GUI player
+  is in scope. Network-thread traffic remains unaffected. Native world blur is
+  excluded from the offscreen surface. No click/keyboard callbacks are dispatched.
+- `HudDrawContext` gives native widgets surface-local tooltip/scissor dimensions;
+  vanilla's window-based scissor conversion is incorrect for a differently sized FBO.
+  Keep framebuffer restoration in `HudSurfaceRenderer`/`HudRenderScope`.
+- Reuse vanilla registered screen providers with isolated handlers, then replay
+  captured slots/properties/metadata. Inventory/creative, books, mounts and game-mode
+  selection require explicit adapters; game-mode screen rendering itself must not
+  be invoked because it can apply a command when Shift is released.
+- Runtime screens/caches belong to `ClipContext.runtimeData`, not to persistent clips
+  or a static map. The existing `clipData` is cleared per camera frame; GUI runtime
+  data must survive those clears and be released on work replacement/shutdown.
+  Rebuild when world/source/canvas/structure change. Status/animation channels remain
+  separate from structural metadata, avoiding recipe-list duplication every tick.
+
+Verify actual screen capture/rendering and failure restoration, blocked replay-side
+network/navigation, editable item/property snapshots, creative shared-state cleanup,
+and shader-off/on painting before marking GUI families implemented.
+
+The first GUI increment passed actual capture and vanilla/Iris painting for inventory,
+creative inventory, 3-/6-row chests, furnaces/blast furnaces/smokers, anvil, crafting,
+merchant, dispenser, crafter, beacon, brewing, enchanting, grindstone, hopper, loom,
+shulker, smithing, cartography and stonecutter screens. It preserves item components,
+property delegates, text-field selection, recipe settings/known IDs and merchant
+offers through native codecs. Nonempty trades, creative search, recorded effects
+on the isolated player's inventory sidebar and the replay actor's preview were
+exercised. Preview assignment does not execute morph hooks or restart animations.
+
+Client fixtures also exercise packet/navigation interception and exceptional scope
+cleanup, including player/mode, shared creative cells and entity-dispatcher rotation/
+shadows. Actual film screenshots verify GUI composition in vanilla and Iris, rather
+than counting standalone surfaces as playback. A test scheduling issue was fixed:
+expensive screenshot loops ran before the GUI activation window, allowing multiple
+client ticks to pass without rendering; surface existence is now asserted explicitly.
+
+The data fixture passed GUI copy/save/split behavior and runtime-cache lifetime;
+the UI fixture rendered native slot/property/layout inspectors in English, Spanish
+and Chinese. All 28 POV control labels resolve across all 22 locales. The shared
+surface draw context fixes widget scissor/tooltip bounds independently of the real
+window. These GUI checks do not resolve the earlier Iris export resize diagnostic
+or sign off encoded F4 output. Book/mount/game-mode adapters are the next GUI step.
 
 Risks: paused screen capture, read-only accessor mappings, deep copy of dynamic
 buttons, rich text persistence, sleep wake tail, disabled death buttons, resize and

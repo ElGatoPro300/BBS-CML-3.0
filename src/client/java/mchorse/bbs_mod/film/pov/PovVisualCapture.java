@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.film.pov.gui.PovGuiCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualClip;
@@ -33,6 +35,7 @@ public final class PovVisualCapture
     private final Clips data;
     private final PovToastCapture toasts;
     private final PovMenuCapture menus;
+    private final PovGuiCapture guis;
     private final Map<ChatHudLine, String> richText = new IdentityHashMap<>();
     private final Set<Class<? extends PovVisualClip>> families = new HashSet<>();
     private PovChatClip chat;
@@ -43,10 +46,20 @@ public final class PovVisualCapture
         this.data = data;
         this.toasts = new PovToastCapture(data);
         this.menus = new PovMenuCapture(data);
+        this.guis = new PovGuiCapture(data);
     }
 
     public void capture(MinecraftClient client, int tick)
     {
+        if (client.world != null && this.target.pov.recordGuis.get())
+        {
+            this.families.add(PovGuiClip.class);
+            this.guis.capture(client, tick);
+        }
+        else
+        {
+            this.guis.reset();
+        }
         if (client.world != null && this.target.pov.recordMenus.get())
         {
             this.families.add(PovMenuClip.class);

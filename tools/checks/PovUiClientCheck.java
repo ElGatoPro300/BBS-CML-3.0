@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.pov.PovMenuPresets;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
@@ -31,6 +32,7 @@ import mchorse.bbs_mod.ui.film.clips.UIPovCameraClip;
 import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.film.pov.UIPovChatClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovGuiClip;
 import mchorse.bbs_mod.ui.film.pov.UIPovMenuClip;
 import mchorse.bbs_mod.ui.film.pov.UIPovReplaySection;
 import mchorse.bbs_mod.ui.film.pov.UIPovToastClip;
@@ -287,7 +289,8 @@ public final class PovUiClientCheck implements BBSAddonMod
         if (chatKeys.getClipOffset() != 70 || chatKeys.getOffset() != -70
             || !(UIClip.createPanel(chat, delegate) instanceof UIPovChatClip)
             || !(UIClip.createPanel(new PovToastClip(), delegate) instanceof UIPovToastClip)
-            || !(UIClip.createPanel(new PovMenuClip(), delegate) instanceof UIPovMenuClip))
+            || !(UIClip.createPanel(new PovMenuClip(), delegate) instanceof UIPovMenuClip)
+            || !(UIClip.createPanel(new PovGuiClip(), delegate) instanceof UIPovGuiClip))
         {
             throw new AssertionError("Trimmed chat clips must keep source-local editing and a registered native inspector");
         }
@@ -477,7 +480,10 @@ public final class PovUiClientCheck implements BBSAddonMod
             {
                 throw new AssertionError("Exportable menu presets must retain native translation components even without a world");
             }
-            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip))
+            PovGuiClip guiClip = new PovGuiClip();
+            guiClip.slot(0).item.insert(0F, HotbarClientItems.encode(new ItemStack(Items.DIAMOND)));
+            guiClip.property(0).value.insert(0F, 50);
+            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip))
             {
                 UIClip<?> inspector = UIClip.createPanel(visual, delegate);
                 UIButton edit = inspector.getChildren(UIButton.class).stream()
@@ -487,7 +493,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 view.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
                 menu.main.add(view);
                 renderLocalized(menu, rendering, draw, framebuffer, output,
-                    visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : "toast-", width, height);
+                    visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
                 view.removeFromParent();
             }
         }

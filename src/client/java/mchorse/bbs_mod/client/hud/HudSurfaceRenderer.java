@@ -10,7 +10,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -59,9 +58,9 @@ public final class HudSurfaceRenderer
         try (HudRenderScope scope = new HudRenderScope())
         {
             Framebuffer framebuffer = surface(link);
-            if (framebuffer.getMainTexture().width != width * 2 || framebuffer.getMainTexture().height != height * 2)
+            if (framebuffer.getMainTexture().width != width * HudDrawContext.SCALE || framebuffer.getMainTexture().height != height * HudDrawContext.SCALE)
             {
-                framebuffer.resize(width * 2, height * 2);
+                framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
             RenderSystem.disableScissor();
             RenderSystem.depthMask(true);
@@ -73,7 +72,7 @@ public final class HudSurfaceRenderer
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            DrawContext context = new DrawContext(MinecraftClient.getInstance(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers());
+            DrawContext context = new HudDrawContext(width, height);
             painter.accept(context);
             context.draw();
             scope.restoreTarget();

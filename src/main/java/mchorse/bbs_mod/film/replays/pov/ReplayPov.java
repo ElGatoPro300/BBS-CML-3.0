@@ -26,6 +26,7 @@ public final class ReplayPov extends ValueGroup
     public final ValueBoolean recordChat = new ValueBoolean("record_chat", true);
     public final ValueBoolean recordToasts = new ValueBoolean("record_toasts", true);
     public final ValueBoolean recordMenus = new ValueBoolean("record_menus", true);
+    public final ValueBoolean recordGuis = new ValueBoolean("record_guis", true);
 
     private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
     {
@@ -67,6 +68,7 @@ public final class ReplayPov extends ValueGroup
         this.add(this.recordChat);
         this.add(this.recordToasts);
         this.add(this.recordMenus);
+        this.add(this.recordGuis);
     }
 
     /** All POV channels use replay time; static form configuration is not shifted. */
