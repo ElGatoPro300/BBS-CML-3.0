@@ -2,34 +2,53 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
+import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
+import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.pov.PovCameraRig;
 import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovCapture;
+import mchorse.bbs_mod.film.pov.PovHeadCamera;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.hud.ClientBossBar;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.resource.DataConfiguration;
+import net.minecraft.text.Text;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
@@ -47,6 +66,9 @@ import org.lwjgl.opengl.GL11;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /** A temporary world and source film; the test leaves existing films and worlds untouched. */
 public final class PovWorldClientCheck implements BBSAddonMod
@@ -127,6 +149,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     {
         this.film = new Film();
         this.film.setId("pov-world-fixture");
+        BBSModClient.getModels().getModel("emoticons/steve");
         Replay source = this.film.replays.addReplay();
         this.source = source;
         ModelForm form = new ModelForm();
@@ -140,8 +163,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         source.keyframes.headYaw.insert(0F, 0D);
         source.keyframes.pitch.insert(0F, 0D);
         PovCapture take = new PovCapture(source);
-        take.capture(0);
-        take.capture(20);
+        this.captureOverlays(client, take);
         take.merge(source);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
@@ -153,6 +175,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         source.pov.hand.leftMainArm.insert(0F, true);
 
         this.clip = new PovCameraClientClip();
+        this.clip.hardcoreLook.set(true);
         this.clip.selector.set(0);
         this.clip.duration.set(1000);
         this.film.camera.addClip(this.clip);
@@ -163,6 +186,27 @@ public final class PovWorldClientCheck implements BBSAddonMod
         client.player.setStackInHand(Hand.OFF_HAND, this.liveOff);
         this.liveArm = client.player.getMainArm();
         Films.playFilm(this.film, true);
+    }
+
+    private void captureOverlays(MinecraftClient client, PovCapture take)
+    {
+        UUID id = UUID.randomUUID();
+        Map<UUID, ClientBossBar> bars = ((PovBossBarAccessor) client.inGameHud.getBossBarHud()).bbs$getPovBossBars();
+        client.player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 600, 1, false, false, true));
+        bars.put(id, new ClientBossBar(id, Text.literal("POV fixture"), 0.75F,
+            BossBar.Color.PURPLE, BossBar.Style.NOTCHED_10, false, false, false));
+        try
+        {
+            take.capture(0);
+            take.capture(20);
+            require(take.data.overlays.effects.getList().size() == 1 && take.data.overlays.bosses.getList().size() == 1,
+                "Live overlay capture did not record native effects and boss bars");
+        }
+        finally
+        {
+            client.player.removeStatusEffect(StatusEffects.SPEED);
+            bars.remove(id);
+        }
     }
 
     private void captureExport(String name) throws Exception
@@ -229,6 +273,9 @@ public final class PovWorldClientCheck implements BBSAddonMod
         require(client.player.getMainArm() == this.liveArm, "Drawing POV leaked handedness");
         require(!client.player.isUsingItem(), "Drawing POV leaked item-use flags");
         require(client.player.getActiveItem().isEmpty(), "Drawing POV leaked the active item");
+        require(!client.player.hasStatusEffect(StatusEffects.SPEED)
+            && ((PovBossBarAccessor) client.inGameHud.getBossBarHud()).bbs$getPovBossBars().isEmpty(),
+            "Rendering recorded overlays changed real status effects or boss bars");
         ModelForm form = (ModelForm) this.source.form.get();
         require(form.color.getRuntimeValue() == null && form.pose.getRuntimeValue() == null,
             "POV arm drawing leaked runtime values into the source form");
@@ -258,6 +305,120 @@ public final class PovWorldClientCheck implements BBSAddonMod
         if (this.ticks == 101 || this.ticks == 171)
         {
             this.source.pov.camera.hurtTime.insert(PovPlaybackFrame.current(0F).tick(), 0);
+        }
+    }
+
+    private void verifyHeadCamera()
+    {
+        PovPlaybackFrame frame = PovPlaybackFrame.current(0F);
+        ModelForm form = (ModelForm) frame.entity().getForm();
+        Pose previous = form.pose.getRuntimeValue();
+        Position eye = new Position();
+        PovCameraRig.apply(eye, frame.entity(), 0F, 0, 0D, 0D, 0D, 70F);
+        Pose pose = new Pose();
+        PoseTransform head = new PoseTransform();
+        head.rotate.z = (float) Math.toRadians(20D);
+        pose.transforms.put("head", head);
+        form.pose.setRuntimeValue(pose);
+        try
+        {
+            CameraWorkCameraController camera = (CameraWorkCameraController) BBSModClient.getCameraController().getCurrent();
+            require(PovHeadCamera.apply(eye, frame.entity(), camera.getContext().entities, 0F),
+                "The configured player model did not expose its head bone");
+            require(Float.isFinite(eye.angle.roll) && Math.abs(eye.angle.roll) > 10F,
+                "The camera did not follow authored head rotation");
+            require(Double.isFinite(eye.point.x) && Double.isFinite(eye.point.y) && Double.isFinite(eye.point.z),
+                "Head tracking produced invalid coordinates");
+            System.out.println("PASS: posed native head-bone camera; roll=" + eye.angle.roll);
+        }
+        finally
+        {
+            form.pose.setRuntimeValue(previous);
+        }
+    }
+
+    private void hudSteps() throws Exception
+    {
+        if (this.ticks == 72 || this.ticks == 152)
+        {
+            this.verifyHeadCamera();
+            float tick = PovPlaybackFrame.current(0F).tick();
+            this.source.pov.hud.inventoryVisible.insert(tick, true);
+            this.source.pov.hud.cursorVisible.insert(tick, true);
+            this.source.pov.hud.cursorX.insert(tick, 0.7D);
+            this.source.pov.hud.cursorY.insert(tick, 0.4D);
+            this.source.pov.hud.cursorItem.insert(tick, HotbarClientItems.encode(new ItemStack(Items.DIAMOND)));
+            this.source.pov.hud.inventory.get(0).insert(tick, HotbarClientItems.encode(new ItemStack(Items.APPLE, 12)));
+            this.source.pov.hud.inventory.get(26).insert(tick, HotbarClientItems.encode(new ItemStack(Items.GLASS, 32)));
+            Transform hearts = new Transform();
+            hearts.translate.x = -15F;
+            hearts.translate.y = -12F;
+            this.source.pov.hud.heartsLayout.insert(tick, hearts);
+            this.clip.hardcoreLook.set(true);
+        }
+        if (this.ticks == 78 || this.ticks == 158)
+        {
+            this.capture(this.ticks == 78 ? "inventory-head-vanilla" : "inventory-head-iris");
+            System.out.println("PASS: recorded inventory, carried item, cursor and component HUD transforms");
+        }
+        if (this.ticks == 79 || this.ticks == 159)
+        {
+            float tick = PovPlaybackFrame.current(0F).tick();
+            this.source.pov.hud.inventoryVisible.insert(tick, false);
+            this.source.pov.hud.cursorVisible.insert(tick, false);
+            this.source.pov.hud.heartsLayout.insert(tick, new Transform());
+            this.clip.hardcoreLook.set(false);
+        }
+    }
+
+    private void armSteps() throws Exception
+    {
+        if (this.ticks == 82)
+        {
+            BodyPart part = new BodyPart("0");
+            BlockForm block = new BlockForm();
+            block.blockState.set(Blocks.DIAMOND_BLOCK.getDefaultState());
+            part.setForm(block);
+            part.bone.set("left_arm_item");
+            part.transform.get().scale.set(0.4F);
+            ((ModelForm) this.source.form.get()).parts.add(part);
+        }
+        if (this.ticks == 91 || this.ticks == 225)
+        {
+            if (this.ticks == 225)
+            {
+                this.capture("cubic-arm-iris");
+            }
+            ModelForm bobj = new ModelForm();
+            bobj.model.set("emoticons/steve");
+            this.source.pov.hand.baseForm.set(bobj);
+            this.source.pov.hand.mainItem.removeAll();
+            this.source.pov.hand.offItem.removeAll();
+            this.source.pov.hand.mainItem.insert(0F, "");
+            this.source.pov.hand.offItem.insert(0F, "");
+        }
+        if (this.ticks == 94 || this.ticks == 228)
+        {
+            ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.source.pov.hand.baseForm.get());
+            ModelInstance model = renderer.getModel();
+            require(model != null && model.fpMain != null, "The native BOBJ first-person slot did not load");
+            Map<BOBJBone, Float> alpha = new IdentityHashMap<>();
+            for (BOBJBone bone : model.getModel().getAllBOBJBones())
+            {
+                alpha.put(bone, bone.alpha);
+            }
+            try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), model.fpMain.group))
+            {
+                visibility.mask();
+                require(alpha.keySet().stream().anyMatch(bone -> bone.alpha == 0F), "The BOBJ arm mask did not hide body bones");
+            }
+            require(alpha.entrySet().stream().allMatch(entry -> entry.getKey().alpha == entry.getValue()),
+                "The BOBJ arm mask leaked alpha into shared model bones");
+            this.capture(this.ticks == 94 ? "bobj-arm-vanilla" : "bobj-arm-iris");
+            this.source.pov.hand.baseForm.set(null);
+            this.source.pov.hand.mainItem.fromData(this.recordedMain);
+            this.source.pov.hand.offItem.fromData(this.recordedOff);
+            System.out.println("PASS: native BOBJ first-person slots and scoped bone alpha");
         }
     }
 
@@ -355,6 +516,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.ticks++;
                 this.exportSteps();
                 this.cameraSteps();
+                this.hudSteps();
+                this.armSteps();
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);

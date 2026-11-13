@@ -8,16 +8,28 @@ import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.UIPovCameraClip;
+import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
+import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.film.pov.UIPovReplaySection;
+import mchorse.bbs_mod.ui.film.replays.UIReplayList;
+import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
+import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIItemSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -41,12 +53,39 @@ import com.mojang.blaze3d.systems.VertexSorter;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Native widgets and bindings, rendered after actual client startup resource loading. */
 public final class PovUiClientCheck implements BBSAddonMod
 {
     private boolean tested;
+
+    private static final class DashboardHost extends UIDashboard
+    {
+        @Override
+        protected void registerPanels()
+        {}
+
+        @Override
+        public void openWelcomeWizard()
+        {}
+    }
+
+    private static final class FilmHost extends UIFilmPanel
+    {
+        private FilmHost()
+        {
+            super(new DashboardHost());
+        }
+
+        @Override
+        public void fill(Film film)
+        {
+            this.data = film;
+        }
+    }
 
     private static final class Delegate implements IUIClipsDelegate
     {
@@ -158,6 +197,103 @@ public final class PovUiClientCheck implements BBSAddonMod
         {
             throw new AssertionError("Camera shake controls did not edit their clip/replay values");
         }
+        UIToggle head = section.getChildren(UIToggle.class).stream()
+            .filter(toggle -> toggle.label.get().equals(UIKeys.POV.get("head_bone").get())).findFirst().orElseThrow();
+        head.setValue(true);
+        head.callback.accept(head);
+        if (!replay.pov.hardcoreLook.get())
+        {
+            throw new AssertionError("Head-bone control did not edit the replay");
+        }
+    }
+
+    private static void verifyHandPalette()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Film film = new Film();
+        Replay first = film.replays.addReplay();
+        Replay second = film.replays.addReplay();
+        Form firstBody = new ModelForm();
+        Form secondBody = new ModelForm();
+        first.form.set(firstBody);
+        second.form.set(secondBody);
+        FilmHost host = new FilmHost();
+        host.fill(film);
+        UIBaseMenu menu = new UIBaseMenu() {};
+        menu.context.setup(new UIRenderingContext(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers())));
+        UIReplayList selection = new UIReplayList(selected -> {}, chosen -> {}, host)
+        {
+            @Override
+            public List<Replay> getSelectedReplays()
+            {
+                return List.of(first, second);
+            }
+        };
+        menu.main.add(selection);
+        menu.resize(1000, 700);
+        selection.openFormEditor(first.pov.hand.baseForm, false, chosen -> {}, replay -> replay.pov.hand.baseForm);
+        UIFormPalette palette = menu.getRoot().getChildren(UIFormPalette.class).getFirst();
+        palette.callback.accept(new BlockForm());
+        if (first.form.get() != firstBody || second.form.get() != secondBody
+            || !(first.pov.hand.baseForm.get() instanceof BlockForm) || !(second.pov.hand.baseForm.get() instanceof BlockForm)
+            || first.pov.hand.baseForm.get() == second.pov.hand.baseForm.get())
+        {
+            throw new AssertionError("The actual hand palette must preserve body forms and copy hands independently across selection");
+        }
+        palette.removeFromParent();
+        System.out.println("PASS: actual POV hand palette targets independent hand forms across selected replays");
+    }
+
+    private static void verifyPovSections()
+    {
+        Replay replay = new Replay("sections");
+        ModelForm hand = new ModelForm();
+        BodyPart part = new BodyPart("0");
+        BlockForm child = new BlockForm();
+        part.setForm(child);
+        hand.parts.add(part);
+        BodyPart modelPart = new BodyPart("1");
+        modelPart.setForm(new ModelForm());
+        hand.parts.add(modelPart);
+        replay.pov.hand.baseForm.set(hand);
+        replay.pov.hand.bodyPartTracks.registerChannel("1/pose.bones.head", KeyframeFactories.POSE_TRANSFORM);
+        replay.pov.overlays.bosses.getOrCreate("fixture-boss").visible.insert(0F, true);
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+        PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_HAND);
+        if (sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hand.mainItem)
+            || sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.hud.cursorX))
+        {
+            throw new AssertionError("The hands section mixed HUD tracks into its native timeline");
+        }
+        sheets.clear();
+        PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_BODY_PARTS);
+        if (sheets.stream().noneMatch(sheet -> sheet.property == child.transform))
+        {
+            throw new AssertionError("Bodypart channels did not retain their native transform editor binding");
+        }
+        child.transform.get().translate.x = 0.25F;
+        PovKeyframeInsertion.insert(replay, ReplayCategory.POV_BODY_PARTS, 7);
+        if (sheets.stream().filter(sheet -> sheet.property == child.transform)
+            .noneMatch(sheet -> sheet.channel.get(0).getTick() == 7F) || !replay.keyframes.x.isEmpty())
+        {
+            throw new AssertionError("Bodypart frame insertion fell through to player movement recording");
+        }
+        sheets.clear();
+        PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_HUD);
+        if (sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorX)
+            || sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.camera.hurtTime))
+        {
+            throw new AssertionError("The HUD section did not isolate its native presentation channels");
+        }
+        sheets.clear();
+        PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_ACTIONS);
+        if (sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.camera.hurtTime)
+            || sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.overlays.bosses.getList().getFirst().content.progress.track)
+            || sheets.stream().anyMatch(sheet -> sheet.title.get().contains("bbs.ui.")))
+        {
+            throw new AssertionError("The actions section did not expose localized native overlay and camera tracks");
+        }
+        System.out.println("PASS: native POV hands, HUD, bodyparts and actions sections");
     }
 
     private static void renderControls() throws Exception
@@ -184,7 +320,7 @@ public final class PovUiClientCheck implements BBSAddonMod
             throw new AssertionError("Encoded items must open an item picker instead of a raw text editor");
         }
 
-        itemEditor.relative(menu.main).xy(20, 170).wh(270, 280);
+        itemEditor.relative(menu.main).xy(20, 220).wh(270, 230);
         menu.main.add(itemEditor);
         UIToggle recording = section.getChildren(UIToggle.class).getFirst();
         recording.setValue(true);
@@ -298,6 +434,8 @@ public final class PovUiClientCheck implements BBSAddonMod
             try
             {
                 renderControls();
+                verifyHandPalette();
+                verifyPovSections();
             }
             catch (Throwable error)
             {

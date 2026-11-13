@@ -4,15 +4,20 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
+import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.camera.clips.hud.HotbarProperty;
 import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.camera.clips.misc.PovCameraClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.client.hud.HotbarAnimationSampler;
+import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
+import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -25,6 +30,8 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -210,7 +217,9 @@ public final class PovReplayCheck implements BBSAddonMod
             {
                 BBSModClient.reloadLanguage(locale);
                 for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
-                    "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time"})
+                    "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
+                    "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
+                    "heart_flash", "absorption_flash"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -267,6 +276,67 @@ public final class PovReplayCheck implements BBSAddonMod
         System.out.println("PASS: hurt/death camera math, fractional seeks, shifts, persistence and take merge");
     }
 
+    private static void verifyOverlays()
+    {
+        Replay target = new Replay("overlays");
+        PovOverlayTracks.Effect speed = target.pov.overlays.effects.getOrCreate("minecraft:speed");
+        speed.visible.insert(10F, true);
+        speed.duration.insert(10F, 20);
+        require(speed.expired(9.9F) && !speed.expired(10.5F) && speed.expired(30F),
+            "Effects must not anticipate their first key or outlive their timer");
+        speed.duration.insert(15F, -1);
+        require(!speed.expired(100F), "Infinite effects must remain active");
+        speed.visible.insert(20F, false);
+        require(speed.expired(20F), "Removal must clear an effect at its exact key");
+        target.pov.overlays.effects.getOrCreate("minecraft:poison").duration.insert(0F, 100);
+        ReplayPov take = new ReplayPov("pov");
+        PovOverlayTracks.Effect poison = take.overlays.effects.getOrCreate("minecraft:poison");
+        poison.visible.insert(12F, true);
+        poison.duration.insert(12F, 50);
+        take.overlays.effects.getOrCreate("minecraft:speed").visible.insert(12F, false);
+        PovRecording.merge(target.pov, take, 12F, 14F);
+        require(target.pov.overlays.effects.getList().getFirst().source.get().equals("minecraft:speed")
+            && target.pov.overlays.effects.getList().getFirst().expired(12F), "Overlay merge must match source identity rather than row index");
+        require(target.pov.overlays.effects.getList().get(1).duration.interpolate(12F, 0) == 50,
+            "Reordered captured rows must merge into the correct native entry");
+        PovOverlayTracks.Boss boss = target.pov.overlays.bosses.getOrCreate("boss-uuid");
+        boss.visible.insert(11F, true);
+        boss.content.progress.track.insert(11F, 0.75D);
+        boss.content.text.track.insert(11F, "Imported fixture title");
+        Replay loaded = new Replay("loaded");
+        loaded.fromData(target.toData());
+        require(loaded.pov.overlays.bosses.getList().getFirst().content.sample(11F, true).progress() == 0.75F,
+            "Dynamic boss content must survive native save/load");
+        loaded.pov.shift(0.5F);
+        require(!loaded.pov.overlays.bosses.getList().getFirst().active(11.49F)
+            && loaded.pov.overlays.bosses.getList().getFirst().active(11.5F), "Overlay visibility must shift at fractional exact keys");
+        loaded.pov.overlays.effects.getList().getFirst().visible.removeAll();
+        require(!speed.visible.isEmpty(), "Copied overlay rows must own independent channels");
+        System.out.println("PASS: overlay source identity, expiration, dynamic persistence, shift and take merge");
+    }
+
+    private static void verifyHudFeedback()
+    {
+        HotbarAnimationSampler animation = new HotbarAnimationSampler(10.5F, true, offset ->
+        {
+            MapType snapshot = new MapType();
+            snapshot.putDouble("health", offset < 2 ? 10D : 20D);
+            snapshot.putString("slot_0", HotbarClientItems.encode(new ItemStack(Items.STONE, offset == 0 ? 2 : 1)));
+            return snapshot;
+        });
+        HotbarMotion motion = animation.motion();
+        require(motion.previousHealth() == 20D && motion.healthAge() == 1 && motion.blinkDuration() == 20,
+            "POV HUD feedback must reconstruct damage from bounded history");
+        require(animation.state().getDouble("slot_bob_0") == 5D && motion.itemPulse(5D) == 4.5F,
+            "POV inventory pickup feedback must use recorded changes and fractional time");
+        HotbarClip clip = new HotbarClip();
+        clip.vanillaAnimations.set(false);
+        HotbarAnimationSampler authored = new HotbarAnimationSampler(new HotbarClip.Frame(clip, 0F, 0F, 0), null);
+        require(!authored.motion().enabled() && authored.state().getDouble("health") == 20D,
+            "The existing authored HUD constructor must preserve its state and animation switch");
+        System.out.println("PASS: shared native and POV HUD health/pickup feedback");
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -286,6 +356,8 @@ public final class PovReplayCheck implements BBSAddonMod
                 verifyCamera();
                 verifyTake();
                 verifyHurtCamera();
+                verifyOverlays();
+                verifyHudFeedback();
                 verifyLanguages();
                 result("PASS");
             }

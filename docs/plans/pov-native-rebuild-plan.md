@@ -180,14 +180,19 @@ This is a working native core, not a completed adaptation of the entire addon.
 
 - The current reference has nine visual action families: GUI, menu, camera shake,
   particles, boss bars, status effects, toasts, chat and screen effects. Recorded
-  hurt/death camera shake now has native replay tracks (see the increment below).
-  The other families and a dedicated editable visual-action clip lane remain open.
+  hurt/death shake, boss bars and status HUD now have native replay tracks.
+  GUI, menu, particles, toasts, chat, screen effects and a dedicated editable
+  visual-action clip lane remain open. The POV Actions category edits keyframes;
+  it is not yet the reference's action clip workspace.
   Existing native film overlays do not count as parity for these POV actions.
-- Hardcore/head-bone camera behavior, mob-specific arms, full attached-bodypart
-  rendering, hand-bone gizmos/picking and world/replay depth interaction remain open.
-- The dedicated four-section POV workspace, per-element HUD transforms, inventory
-  and cursor presentation/editing, bake configuration and original addon hotkeys
-  still require integration. Persisted scaffold fields alone are not implementations.
+- Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
+  are implemented. Hand-bone gizmos/picking, camera-space standalone bodyparts,
+  specialized MobForm arm behavior and world/replay depth interaction remain open.
+- Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
+  dock. HUD component transforms, inventory grid and cursor presentation/editing
+  are implemented. The reference's dedicated hand viewport/gizmos, full inventory/
+  container/creative GUI reconstruction, bake configuration and original addon
+  hotkeys still require integration. Scaffold fields alone are not implementations.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
   encoded F4 video/audio output remain to be exercised manually. Resolve the Iris
   resize/compositor observation above first. A scene/export
@@ -258,6 +263,101 @@ Verification on 2026-11-12:
   `hurt-vanilla.png` and `hurt-iris.png`; hands, scene tilt and native HUD render.
 - Imports, whitespace checks, JSON formatting and language parity passed. The
   existing export-resize diagnostic remains unresolved; this is not F4 sign-off.
+
+## Completion work: head camera and HUD presentation
+
+The developer requested completion of the port on 2026-11-12 under the same native
+format and reference decisions. Continue the existing blueprint in dependency order;
+the entire addon must not be declared finished merely because one increment passes.
+
+This increment connects previously persisted presentation tracks to native adapters:
+
+- `TrackerTransforms.resolve` centralizes the anchored bone-matrix sequence from
+  `TrackerClientClip`; both the existing tracker and POV use it. `PovHeadCamera`
+  samples the model's configured head bone, falls back deterministically to a named
+  head and leaves the eye camera intact while models load or have no head.
+- `PovCameraRig` shares positioning, perspective collision and offsets for the
+  timeline and editor. New clip/replay head-bone controls use standard undo paths.
+  The reference is behavioral only; do not merge its private tracker implementation.
+- `PovHudTracks` adds native inventory/cursor surfaces and normalized cursor position
+  tracks. `PovCapture` records inventory visibility, cursor/item/position and the
+  existing 27 slots, excluding the CML editor's own screen. Capture exclusions and
+  bounded merging still apply. This inventory presentation is not a substitute for
+  recreating the reference's crafting/container/creative GUI action family.
+- `PovInventoryRenderer` paints the recorded inventory grid/hotbar and pointer/carried
+  item through `HudSurfaceRenderer`, without opening screens or changing real slots.
+- `HotbarPainter` accepts an optional component pass; existing consumers retain the
+  default behavior. `PovHudTransforms` samples the global and component transform
+  channels inside scoped draw matrices. New surfaces use existing layout channels.
+- `PovTimelineSheets` exposes inventory item pickers, cursor coordinates/visibility,
+  component transforms and inventory surface tracks. Reuse existing labels; translate
+  six new labels in all 22 locales. No Gradle or private dock changes.
+
+Risks to verify: async model loading, transformed head orientation/scale/anchors,
+large world coordinates, cursor scaling in other resolutions, state restoration,
+native HUD rendering with shaders off/on, and editor bindings/language switching.
+Data fixtures, rendered UI and actual-world fixtures remain the verification path.
+
+The next part of the same authorized increment adds status/boss overlays:
+
+- `PovOverlayTracks` owns dynamic `ValueList` rows keyed by effect registry ID or
+  boss UUID. Row identity, visibility, status duration/amplifier/ambient/icon and
+  native `BossBarContent` animation serialize through Values; no manual runtime data
+  containers become persistent state. Layouts reuse native HUD surfaces.
+- `PovOverlayCapture` belongs to the existing take buffer. Capture switches preserve
+  authored tracks when a family is excluded. Absent previously recorded sources get
+  visibility-off samples. Merge matches source identity rather than mutable row order.
+- `PovTrackSampling` centralizes discrete sampling/timer math for hurt and status
+  effects. Empty/pre-roll/expired/removed effects are inactive; negative duration
+  means infinite. The frame cursor determines all sampling.
+- `PovOverlayRenderer` resolves vanilla status sprites and reuses the native boss
+  bar painter. Playback draws presentation only and never applies gameplay effects
+  or inserts boss bars into the real HUD. Recording uses a read-only boss-bar accessor.
+- The existing POV timeline exposes captured rows and surface channels; recording
+  toggles use standard replay undo and two new translated labels in all locales.
+
+This does not complete the dedicated visual action clip lane or the reference's
+status inventory sidebar. GUI/menu/chat/toast/particle/screen-effect families remain
+to be ported; no native overlay is counted as their implementation.
+
+Hands/editor continuation:
+
+- `ArmBoneVisibilityScope` owns Cubic visibility and skinned BOBJ alpha separately,
+  restoring both after the arm draw. Four built-in BOBJ model configurations gain
+  native first-person slots. No addon namespace, mixin callback or mutable global
+  active-arm hook is required.
+- The model renderer draws bodyparts anchored to the selected arm hierarchy through
+  its existing bodypart renderer. Other-arm/root parts are not drawn in that pass.
+  Scoped POV form properties also apply to child forms.
+- Fix the hand palette's target: the replay list's original picker always wrote
+  `Replay.form`, regardless of the supplied `ValueForm`. A target selector overload
+  now writes `pov.hand.baseForm`, preserving actor forms and copying hands separately
+  for each selected replay. Handle an already-open palette without dereferencing null.
+- Append four POV categories without changing existing category ordinals. They use
+  the shared tab strip and dock. `PovTimelineSheets` prepares editable native bodypart
+  property tracks; `PovKeyframeInsertion` keeps insertion within the chosen family,
+  preventing new categories from falling through to player movement recording.
+- `HotbarAnimationSampler` accepts a bounded history source while preserving its
+  existing authored-HUD constructor. POV now reuses native damage feedback and
+  pickup pulses, preserving recorded pulse metadata rather than discarding it.
+  Optional heart/absorption flash tracks override the corresponding heart rows;
+  their labels are translated in every supported language.
+
+Current verification on 2026-11-12:
+
+- Data fixture passed dynamic source-identity merging, status expiration/infinite
+  duration, removed/pre-roll effects, persistence, fractional shifts and independent
+  copies. All 21 translated POV control labels resolve in all 22 locales. Shared
+  HUD history checks cover damage age, previous health and sub-tick pickup pulses.
+- World fixture passed without shaders and with Complementary Reimagined on Iris:
+  posed head rotation, inventory/cursor/items, HUD component motion, captured status
+  icons/boss bars, Cubic arm attachments, BOBJ slots and restoration of bone alpha.
+  Live player effects/boss bars remain untouched. Images include `custom-arm.png`,
+  `bobj-arm-vanilla.png`, `bobj-arm-iris.png` and `inventory-head-*.png`.
+- UI fixture passed rendered English/Spanish/Chinese controls, the real palette
+  callback with multi-replay selection and four filtered POV categories. Bodypart
+  insertion retains native transform bindings and does not record player position.
+- The earlier Iris export-resolution diagnostic remains outside this sign-off.
 
 ## Current testing workflow
 
