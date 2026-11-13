@@ -69,6 +69,8 @@ public final class GlintModelPass
     private static boolean modelRoute;
     /* Whether the glint of a pack being drawn is cut by the alpha of the texture of the model even though the model has no flat bones: the hull of a BOBJ mesh, which is not cut to its texels */
     private static boolean maskedModel;
+    /* Whether the glint being drawn is the one of a cubic model: a soft one (translucent) tests less or equal, so the depth of the body no longer cuts it to the texels the skin draws */
+    private static boolean cubicModel;
     private static final Map<Model, Boolean> FLAT_MODELS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The pull toward the viewer of a glint drawn by the own program, as polygon offset: slope and units. */
     private static final float OWN_PULL_SLOPE = 1F;
@@ -285,6 +287,7 @@ public final class GlintModelPass
         /* A model with flat bones has two faces in the plane of the depth the body wrote: the route of a pack tests less or equal for it, as the glint of a mob does. The other models keep the
          * exact test, which leaves the glint on the texels the body drew */
         modelRoute = hasFlatBones(model);
+        cubicModel = model instanceof Model;
 
         try
         {
@@ -310,6 +313,7 @@ public final class GlintModelPass
         finally
         {
             modelRoute = false;
+            cubicModel = false;
         }
     }
 
@@ -423,7 +427,7 @@ public final class GlintModelPass
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
-        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel ? new GlintAlphaMask(program.get(), modelTexture) : null)
+        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture) : null)
         {
             facing();
             bindGlintTexture(style, family);
