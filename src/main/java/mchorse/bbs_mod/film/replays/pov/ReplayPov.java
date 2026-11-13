@@ -1,0 +1,79 @@
+package mchorse.bbs_mod.film.replays.pov;
+
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import java.util.function.Predicate;
+
+/** Persistent POV data. Runtime capture and rendering belong to client adapters. */
+public final class ReplayPov extends ValueGroup
+{
+    public final ValueBoolean enabled = new ValueBoolean("enabled", false);
+    public final ValueBoolean headLook = new ValueBoolean("head_look", true);
+    public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
+    public final ValueBoolean cameraShake = new ValueBoolean("camera_shake", true);
+    public final PovHandTracks hand = new PovHandTracks("hand");
+    public final PovHudTracks hud = new PovHudTracks("hud");
+
+    private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
+    {
+        if (value instanceof KeyframeChannel<?> channel)
+        {
+            return visitor.test(channel);
+        }
+        else if (value instanceof BaseValueGroup group)
+        {
+            for (BaseValue child : group.getAll())
+            {
+                if (visitChannels(child, visitor))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public ReplayPov(String id)
+    {
+        super(id);
+
+        this.add(this.enabled);
+        this.add(this.headLook);
+        this.add(this.hardcoreLook);
+        this.add(this.cameraShake);
+        this.add(this.hand);
+        this.add(this.hud);
+    }
+
+    /** All POV channels use replay time; static form configuration is not shifted. */
+    public void shift(float ticks)
+    {
+        visitChannels(this, channel ->
+        {
+            for (Keyframe<?> keyframe : channel.getKeyframes())
+            {
+                keyframe.setTick(keyframe.getTick() + ticks);
+            }
+
+            return false;
+        });
+    }
+
+    public boolean hasData()
+    {
+        return this.hand.baseForm.get() != null || visitChannels(this, channel -> !channel.isEmpty());
+    }
+
+    @Override
+    public void copy(BaseValueGroup group)
+    {
+        /* Dynamic form channels must be reconstructed even when the destination is empty. */
+        this.fromData(group.toData());
+    }
+}
