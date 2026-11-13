@@ -3,8 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The directions the vertices of a BOBJ mesh are pushed along to grow the mesh by an exact distance: every vertex goes where it stands at
@@ -45,6 +47,8 @@ public final class OutlineBobjMiter
     private final int[] backs;
     private final float[] faceNormals;
     private final boolean[] valid;
+    /** The open edges, one for each place that no face continues (a sheet and the other side of it share it): {@code triangle * 3 + edge}. */
+    private final int[] wallEdges;
     private final float[] groupDirections;
     private final float[] vector = new float[3];
 
@@ -105,6 +109,7 @@ public final class OutlineBobjMiter
         this.constraints = groups.toArray(new int[0][]);
         this.groupDirections = new float[this.constraints.length * 3];
         this.backs = this.backTriangles();
+        this.wallEdges = this.wallEdgesOf(position);
     }
 
     /** The bone that weighs most on each vertex (-1 for all of them when there is no skinning). */
@@ -366,6 +371,106 @@ public final class OutlineBobjMiter
         }
 
         return list.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** The open edges of the mesh, each once: the edge of a sheet and the one of its other side, at the same two positions, are one. */
+    private int[] wallEdgesOf(int[] position)
+    {
+        Set<Long> seen = new HashSet<>();
+        List<Integer> edges = new ArrayList<>();
+
+        for (int t = 0; t < this.triangles; t++)
+        {
+            for (int e = 0; e < 3 && this.valid[t]; e++)
+            {
+                if (!this.open[t * 3 + e])
+                {
+                    continue;
+                }
+
+                long a = position[t * 3 + e];
+                long b = position[t * 3 + (e + 1) % 3];
+
+                if (seen.add(Math.min(a, b) << 32 | Math.max(a, b)))
+                {
+                    edges.add(t * 3 + e);
+                }
+            }
+        }
+
+        return edges.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** @return the open edges, each as {@code triangle * 3 + edge}: the walls of the hull stand on them */
+    public int[] wallEdges()
+    {
+        return this.wallEdges;
+    }
+
+    /** @return whether the winding of the face of a wall is the opposite one of the outside of the mesh, so the wall is wound the other way */
+    public boolean wallFlipped(int wall)
+    {
+        return this.signs[this.wallEdges[wall] / 3] < 0F;
+    }
+
+    /**
+     * Makes the walls for a pose (call it after {@link #directions}): a wall closes the gap between the two copies of the hull of a sheet along an open edge. Its four corners are the ones of the
+     * edge at the top (the push of the face) and at the bottom (the same push with the part across the plane of the face reversed), in the order top of the first corner of the edge, top of the
+     * second, bottom of the second, bottom of the first.
+     *
+     * @param posed the vertices of the mesh in the pose
+     * @param dirs the push of every vertex, from {@link #directions}
+     * @param corners three floats for each of the four corners of each wall
+     * @param inward the unit direction into the mesh across each wall (for the light), three floats each
+     */
+    public void walls(float[] posed, float[] dirs, float[] corners, float[] inward)
+    {
+        float[] vector = this.vector;
+
+        for (int w = 0; w < this.wallEdges.length; w++)
+        {
+            int t = this.wallEdges[w] / 3;
+            int e = this.wallEdges[w] % 3;
+
+            if (!this.valid[t])
+            {
+                Arrays.fill(corners, w * 12, w * 12 + 12, 0F);
+                Arrays.fill(inward, w * 3, w * 3 + 3, 0F);
+
+                continue;
+            }
+
+            float nx = this.faceNormals[t * 3];
+            float ny = this.faceNormals[t * 3 + 1];
+            float nz = this.faceNormals[t * 3 + 2];
+
+            for (int k = 0; k < 4; k++)
+            {
+                int source = t * 3 + (k == 0 || k == 3 ? e : (e + 1) % 3);
+                float x = dirs[source * 3];
+                float y = dirs[source * 3 + 1];
+                float z = dirs[source * 3 + 2];
+
+                if (k >= 2)
+                {
+                    float along = x * nx + y * ny + z * nz;
+
+                    x -= 2F * along * nx;
+                    y -= 2F * along * ny;
+                    z -= 2F * along * nz;
+                }
+
+                corners[(w * 4 + k) * 3] = x;
+                corners[(w * 4 + k) * 3 + 1] = y;
+                corners[(w * 4 + k) * 3 + 2] = z;
+            }
+
+            boolean made = this.vectorOf(posed, t * 4 + 1 + e, vector);
+
+            inward[w * 3] = made ? -vector[0] : 0F;
+            inward[w * 3 + 1] = made ? -vector[1] : 0F;
+            inward[w * 3 + 2] = made ? -vector[2] : 0F;
+        }
     }
 
     /** @return the number of vertices (a multiple of three) the mesh has */

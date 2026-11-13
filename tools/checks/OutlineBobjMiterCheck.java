@@ -283,6 +283,74 @@ public class OutlineBobjMiterCheck
         check(reversed, "the copy of a sheet grows the other way across it" + (twoSides ? " (two sides)" : ""));
     }
 
+    /** The walls on the open edges of a sheet: one for each edge of its border (the two sides of a sheet share them), closing the gap between the two copies of its hull, wound toward the outside. */
+    private static void checkWalls(boolean twoSides)
+    {
+        Mesh mesh = new Mesh();
+
+        mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), p(0, 0, 1));
+
+        if (twoSides)
+        {
+            mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), p(0, 0, -1));
+        }
+
+        float[] rest = mesh.positions();
+        OutlineBobjMiter miter = new OutlineBobjMiter(rest, mesh.normals());
+        float[] dirs = new float[rest.length];
+
+        miter.directions(rest, dirs, new float[miter.backs().length * 9]);
+
+        int walls = miter.wallEdges().length;
+        float[] corners = new float[walls * 12];
+        float[] inward = new float[walls * 3];
+
+        miter.walls(rest, dirs, corners, inward);
+        check(walls == 4, "a sheet has a wall on each edge of its border, the two sides sharing them: " + walls);
+
+        boolean closes = true;
+        boolean outside = true;
+
+        for (int w = 0; w < walls; w++)
+        {
+            int t = miter.wallEdges()[w] / 3;
+            int e = miter.wallEdges()[w] % 3;
+            float[][] corner = new float[4][3];
+
+            for (int k = 0; k < 4; k++)
+            {
+                int source = t * 3 + (k == 0 || k == 3 ? e : (e + 1) % 3);
+
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    corner[k][axis] = rest[source * 3 + axis] + corners[(w * 4 + k) * 3 + axis];
+                }
+            }
+
+            /* The top and the bottom of a corner are one width on each side of the plane of the sheet and at the same place along it */
+            closes &= near(corner[0][2] - corner[3][2], 2F) && near(corner[1][2] - corner[2][2], 2F) && near(corner[0][0], corner[3][0]) && near(corner[0][1], corner[3][1]);
+
+            /* The faces of the wall (in the order the hull uses) look away from the middle of the sheet */
+            int[] order = miter.wallFlipped(w) ? new int[] {0, 1, 2, 0, 2, 3} : new int[] {0, 2, 1, 0, 3, 2};
+
+            for (int v = 0; v < 6; v += 3)
+            {
+                float[] a = corner[order[v]];
+                float[] b = corner[order[v + 1]];
+                float[] c = corner[order[v + 2]];
+                float[] u = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+                float[] q = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+                float[] normal = {u[1] * q[2] - u[2] * q[1], u[2] * q[0] - u[0] * q[2], u[0] * q[1] - u[1] * q[0]};
+                float away = normal[0] * (a[0] - 0.5F) + normal[1] * (a[1] - 0.5F);
+
+                outside &= away > 0F;
+            }
+        }
+
+        check(closes, "the corners of a wall are a width above and below the sheet" + (twoSides ? " (two sides)" : ""));
+        check(outside, "the faces of a wall look toward the outside" + (twoSides ? " (two sides)" : ""));
+    }
+
     private static void checkSharpLimit()
     {
         /* Two faces that meet in a very sharp edge: the push is no longer than the limit */
@@ -318,6 +386,8 @@ public class OutlineBobjMiterCheck
         checkTouchingParts();
         checkSheet(false);
         checkSheet(true);
+        checkWalls(false);
+        checkWalls(true);
         checkSharpLimit();
 
         if (failures > 0)

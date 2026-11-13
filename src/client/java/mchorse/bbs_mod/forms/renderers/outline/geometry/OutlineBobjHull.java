@@ -55,6 +55,13 @@ public final class OutlineBobjHull
     private final float[] normals;
     private final float[] directions;
     private final float[] backDirections;
+    /** The walls on the open edges: the vertex of the mesh each corner stands at, the corner of the wall it is, and the push and the normal of each wall for the pose. */
+    private final int[] wallSource;
+    private final int[] wallCorner;
+    private final float[] wallCorners;
+    private final float[] wallInward;
+    /** The first range of the walls (they come last, so a layer without them stops there). */
+    private final int firstWallRange;
     private final float[] inward;
     /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
     private final float[] extruded;
@@ -92,12 +99,18 @@ public final class OutlineBobjHull
         this.count = this.data.posData.length / 3;
 
         int[] backs = this.miter.backs();
+        int[] walls = this.miter.wallEdges();
+        int base = this.count + backs.length * 3;
 
-        this.total = this.count + backs.length * 3;
+        this.total = base + walls.length * 6;
         this.positions = new float[this.data.posData.length];
         this.normals = new float[this.data.normData.length];
         this.directions = new float[this.data.posData.length];
         this.backDirections = new float[backs.length * 9];
+        this.wallSource = new int[walls.length * 6];
+        this.wallCorner = new int[walls.length * 6];
+        this.wallCorners = new float[walls.length * 12];
+        this.wallInward = new float[walls.length * 3];
         this.inward = new float[this.total * 3];
         this.extruded = new float[this.total * 3];
         this.restPositions = new float[this.total * 3];
@@ -106,6 +119,8 @@ public final class OutlineBobjHull
 
         int[] bones = new int[backs.length * 12];
         float[] weights = new float[backs.length * 12];
+        int[] wallBones = new int[walls.length * 24];
+        float[] wallWeights = new float[walls.length * 24];
 
         System.arraycopy(this.data.posData, 0, this.restPositions, 0, this.count * 3);
         System.arraycopy(this.data.normData, 0, this.restNormals, 0, this.count * 3);
@@ -136,11 +151,56 @@ public final class OutlineBobjHull
             }
         }
 
+        /* The walls: six vertices an edge (two triangles of the four corners), the position and the UV of the vertex of the edge they stand at */
+        float[] restInward = new float[walls.length * 3];
+
+        this.miter.directions(this.data.posData, new float[this.count * 3], new float[backs.length * 9]);
+        this.miter.walls(this.data.posData, new float[this.count * 3], new float[walls.length * 12], restInward);
+
+        for (int w = 0; w < walls.length; w++)
+        {
+            int t = walls[w] / 3;
+            int e = walls[w] % 3;
+            int[] order = this.miter.wallFlipped(w) ? new int[] {0, 1, 2, 0, 2, 3} : new int[] {0, 2, 1, 0, 3, 2};
+
+            for (int v = 0; v < 6; v++)
+            {
+                int corner = order[v];
+                int source = t * 3 + (corner == 0 || corner == 3 ? e : (e + 1) % 3);
+                int to = base + w * 6 + v;
+
+                this.wallSource[w * 6 + v] = source;
+                this.wallCorner[w * 6 + v] = w * 4 + corner;
+                this.restPositions[to * 3] = this.data.posData[source * 3];
+                this.restPositions[to * 3 + 1] = this.data.posData[source * 3 + 1];
+                this.restPositions[to * 3 + 2] = this.data.posData[source * 3 + 2];
+                this.restNormals[to * 3] = -restInward[w * 3];
+                this.restNormals[to * 3 + 1] = -restInward[w * 3 + 1];
+                this.restNormals[to * 3 + 2] = -restInward[w * 3 + 2];
+
+                if (source * 2 + 1 < this.data.texData.length)
+                {
+                    this.restTexCoords[to * 2] = this.data.texData[source * 2];
+                    this.restTexCoords[to * 2 + 1] = this.data.texData[source * 2 + 1];
+                }
+
+                System.arraycopy(this.data.boneIndexData, source * 4, wallBones, (w * 6 + v) * 4, 4);
+                System.arraycopy(this.data.weightData, source * 4, wallWeights, (w * 6 + v) * 4, 4);
+            }
+        }
+
         List<BoneTextureRanges.Range> all = new ArrayList<>(BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData));
 
         for (BoneTextureRanges.Range range : BoneTextureRanges.compile(bones, weights))
         {
             all.add(new BoneTextureRanges.Range(range.first() + this.count, range.count(), range.bone()));
+        }
+
+        this.firstWallRange = all.size();
+
+        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(wallBones, wallWeights))
+        {
+            all.add(new BoneTextureRanges.Range(range.first() + base, range.count(), range.bone()));
         }
 
         this.ranges = List.copyOf(all);
@@ -205,7 +265,7 @@ public final class OutlineBobjHull
      * @param painted the gradient for a program that only reads the color of the vertices (a shader pack, an effect): the coordinate of each vertex along it as the UV (the texture of the gradient
      *                gives the exact color of each pixel) or its color, or {@code null}
      */
-    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted)
+    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls)
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
@@ -243,6 +303,12 @@ public final class OutlineBobjHull
             for (int i = 0; i < this.ranges.size(); i++)
             {
                 BoneTextureRanges.Range range = this.ranges.get(i);
+
+                /* The walls are the last ranges: a layer that does not ask for them is done */
+                if (!walls && i >= this.firstWallRange)
+                {
+                    break;
+                }
 
                 if (bones != null && !(range.bone() >= 0 && range.bone() < bones.length && bones[range.bone()]))
                 {
@@ -409,6 +475,7 @@ public final class OutlineBobjHull
             this.posed = true;
             this.skinning.deform(this.positions, this.normals);
             this.miter.directions(this.positions, this.directions, this.backDirections);
+            this.miter.walls(this.positions, this.directions, this.wallCorners, this.wallInward);
             this.light();
         }
 
@@ -479,6 +546,16 @@ public final class OutlineBobjHull
                 this.inward[to * 3 + 2] = -this.inward[source * 3 + 2];
             }
         }
+
+        /* The walls: the normal across the wall, into the mesh */
+        int base = this.count + backs.length * 3;
+
+        for (int i = 0; i < this.wallSource.length; i++)
+        {
+            this.inward[(base + i) * 3] = this.wallInward[i / 6 * 3];
+            this.inward[(base + i) * 3 + 1] = this.wallInward[i / 6 * 3 + 1];
+            this.inward[(base + i) * 3 + 2] = this.wallInward[i / 6 * 3 + 2];
+        }
     }
 
     /**
@@ -507,6 +584,17 @@ public final class OutlineBobjHull
                 {
                     extruded[to * 3 + axis] = this.positions[source * 3 + axis] + this.backDirections[(i * 3 + c) * 3 + axis] * distance;
                 }
+            }
+        }
+
+        /* The walls: each corner is the vertex of its edge pushed by the push of the corner (the top by the push of the face, the bottom by the same with the part across it reversed) */
+        int base = this.count + backs.length * 3;
+
+        for (int i = 0; i < this.wallSource.length; i++)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                extruded[(base + i) * 3 + axis] = this.positions[this.wallSource[i] * 3 + axis] + this.wallCorners[this.wallCorner[i] * 3 + axis] * distance;
             }
         }
 

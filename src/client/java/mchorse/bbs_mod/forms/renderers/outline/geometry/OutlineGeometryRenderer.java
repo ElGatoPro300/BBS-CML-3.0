@@ -583,7 +583,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.vertices : null), true, layer.style(), layer.inflate(), this.opacity);
+                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.vertices : null, layer.style().walls()), true, layer.style(), layer.inflate(), this.opacity);
             }
         }
 
