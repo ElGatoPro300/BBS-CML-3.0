@@ -77,7 +77,7 @@ public final class OutlineBobjHull
         this.model = model;
         this.data = model.getMeshData();
         this.skinning = new BOBJSkinning(this.data.posData, smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
-        this.miter = new OutlineBobjMiter(this.data.posData, this.data.normData);
+        this.miter = new OutlineBobjMiter(this.data.posData, this.data.normData, this.data.boneIndexData, this.data.weightData);
         this.count = this.data.posData.length / 3;
 
         int[] backs = this.miter.backs();

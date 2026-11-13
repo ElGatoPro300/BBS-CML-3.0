@@ -52,6 +52,18 @@ public final class OutlineBobjMiter
      */
     public OutlineBobjMiter(float[] positions, float[] normals)
     {
+        this(positions, normals, null, null);
+    }
+
+    /**
+     * @param bones the four bones that weigh on each vertex, or {@code null}
+     * @param weights their four weights
+     *
+     * <p>Two parts of a mesh that touch at rest (an arm against a body) have vertices at the same position: they are not one corner, since the parts
+     * leave each other when posed. A vertex belongs to the part of the bone that weighs most on it, and only the vertices of one part share a corner.</p>
+     */
+    public OutlineBobjMiter(float[] positions, float[] normals, int[] bones, float[] weights)
+    {
         this.vertices = positions.length / 3 / 3 * 3;
         this.triangles = this.vertices / 3;
         this.signs = new float[this.triangles];
@@ -60,7 +72,7 @@ public final class OutlineBobjMiter
         this.valid = new boolean[this.triangles];
 
         float[] rest = new float[this.triangles * 3];
-        int[] position = this.positionGroups(positions);
+        int[] position = this.positionGroups(positions, owners(bones, weights, this.vertices));
 
         for (int t = 0; t < this.triangles; t++)
         {
@@ -92,15 +104,54 @@ public final class OutlineBobjMiter
         this.backs = this.backTriangles();
     }
 
+    /** The bone that weighs most on each vertex (-1 for all of them when there is no skinning). */
+    private static int[] owners(int[] bones, float[] weights, int vertices)
+    {
+        int[] owners = new int[vertices];
+
+        Arrays.fill(owners, -1);
+
+        if (bones == null || weights == null || bones.length < vertices * 4 || weights.length < vertices * 4)
+        {
+            return owners;
+        }
+
+        for (int v = 0; v < vertices; v++)
+        {
+            float best = 0F;
+
+            for (int slot = 0; slot < 4; slot++)
+            {
+                float total = 0F;
+
+                for (int other = 0; other < 4; other++)
+                {
+                    if (bones[v * 4 + other] == bones[v * 4 + slot])
+                    {
+                        total += weights[v * 4 + other];
+                    }
+                }
+
+                if (total > best)
+                {
+                    best = total;
+                    owners[v] = bones[v * 4 + slot];
+                }
+            }
+        }
+
+        return owners;
+    }
+
     /** The positions rounded to a ten thousandth, each one numbered: the vertices at one corner share a number. */
-    private int[] positionGroups(float[] positions)
+    private int[] positionGroups(float[] positions, int[] owners)
     {
         Map<List<Integer>, Integer> numbers = new HashMap<>();
         int[] position = new int[this.vertices];
 
         for (int v = 0; v < this.vertices; v++)
         {
-            List<Integer> key = List.of(Math.round(positions[v * 3] * 10000F), Math.round(positions[v * 3 + 1] * 10000F), Math.round(positions[v * 3 + 2] * 10000F));
+            List<Integer> key = List.of(Math.round(positions[v * 3] * 10000F), Math.round(positions[v * 3 + 1] * 10000F), Math.round(positions[v * 3 + 2] * 10000F), owners[v]);
 
             position[v] = numbers.computeIfAbsent(key, (k) -> numbers.size());
         }

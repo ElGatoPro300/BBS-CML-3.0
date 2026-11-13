@@ -322,7 +322,13 @@ public final class OutlineGeometryRenderer
         {
             ShellRenderer renderer = new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask);
 
-            if (redraw == Redraw.PLAIN)
+            if (redraw == Redraw.PLAIN && instance.model instanceof BOBJModel)
+            {
+                /* The hull of a BOBJ mesh is not cut to the texels by its geometry (it is the whole mesh pushed out): the mask of the glint, the texture of the model, cuts it as it cuts the
+                 * color of the outline, or the glint would show over the layers the texture leaves empty (the hoods) */
+                walk(renderer, instance, stack);
+            }
+            else if (redraw == Redraw.PLAIN)
             {
                 /* The glint over the shell: the shell is cut to its texels by its own geometry, so the mask of the glint (the texture of the model, in the slot 1 of the own program and
                  * in the mask of a shader pack) must not cut it again: the ring that goes past the texels would lose its glint */

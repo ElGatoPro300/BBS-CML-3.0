@@ -149,6 +149,85 @@ public class OutlineBobjMiterCheck
         check(along, "a posed box keeps its corners sharp (the directions come from the pose)");
     }
 
+    /** The faces of a box that stands at an offset, as a mesh. */
+    private static void addBox(Mesh mesh, float x)
+    {
+        mesh.quad(p(x + 1, 0, 0), p(x + 1, 1, 0), p(x + 1, 1, 1), p(x + 1, 0, 1), p(1, 0, 0));
+        mesh.quad(p(x, 0, 0), p(x, 1, 0), p(x, 1, 1), p(x, 0, 1), p(-1, 0, 0));
+        mesh.quad(p(x, 1, 0), p(x + 1, 1, 0), p(x + 1, 1, 1), p(x, 1, 1), p(0, 1, 0));
+        mesh.quad(p(x, 0, 0), p(x + 1, 0, 0), p(x + 1, 0, 1), p(x, 0, 1), p(0, -1, 0));
+        mesh.quad(p(x, 0, 1), p(x + 1, 0, 1), p(x + 1, 1, 1), p(x, 1, 1), p(0, 0, 1));
+        mesh.quad(p(x, 0, 0), p(x + 1, 0, 0), p(x + 1, 1, 0), p(x, 1, 0), p(0, 0, -1));
+    }
+
+    /** An arm against a body: two boxes that touch at rest, the second turned around the edge they share when posed. */
+    private static void checkTouchingParts()
+    {
+        Mesh mesh = new Mesh();
+
+        addBox(mesh, 0F);
+        addBox(mesh, 1F);
+
+        float[] rest = mesh.positions();
+        int count = rest.length / 3;
+        int[] bones = new int[count * 4];
+        float[] weights = new float[count * 4];
+
+        for (int v = 0; v < count; v++)
+        {
+            bones[v * 4] = v < count / 2 ? 0 : 1;
+            weights[v * 4] = 1F;
+        }
+
+        double angle = Math.toRadians(40D);
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float[] posed = new float[rest.length];
+
+        for (int v = 0; v < count; v++)
+        {
+            float x = rest[v * 3];
+            float y = rest[v * 3 + 1];
+
+            if (v >= count / 2)
+            {
+                /* Turned around the line x = 1, y = 0 (along Z) */
+                float dx = x - 1F;
+
+                posed[v * 3] = 1F + dx * cos - y * sin;
+                posed[v * 3 + 1] = dx * sin + y * cos;
+            }
+            else
+            {
+                posed[v * 3] = x;
+                posed[v * 3 + 1] = y;
+            }
+
+            posed[v * 3 + 2] = rest[v * 3 + 2];
+        }
+
+        OutlineBobjMiter skinned = new OutlineBobjMiter(rest, mesh.normals(), bones, weights);
+        float[] out = new float[rest.length];
+
+        skinned.directions(posed, out, new float[0]);
+
+        boolean exact = true;
+
+        for (int v = 0; v < count; v++)
+        {
+            float[] n = mesh.normals.get(v);
+            boolean second = v >= count / 2;
+            float nx = second ? n[0] * cos - n[1] * sin : n[0];
+            float ny = second ? n[0] * sin + n[1] * cos : n[1];
+
+            /* One width from the plane of the face it belongs to, and no more than one along each of the three planes of the corner */
+            exact &= near(out[v * 3] * nx + out[v * 3 + 1] * ny + out[v * 3 + 2] * n[2], 1F);
+            exact &= near(Math.abs(out[v * 3 + 2]), 1F);
+        }
+
+        check(exact, "two parts that touch at rest keep their own corners when posed apart");
+    }
+
     private static void checkSheet(boolean twoSides)
     {
         Mesh mesh = new Mesh();
@@ -236,6 +315,7 @@ public class OutlineBobjMiterCheck
     {
         checkBox();
         checkBoxPosed();
+        checkTouchingParts();
         checkSheet(false);
         checkSheet(true);
         checkSharpLimit();
