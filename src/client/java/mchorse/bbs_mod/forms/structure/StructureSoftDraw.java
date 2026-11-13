@@ -46,8 +46,8 @@ public final class StructureSoftDraw
     }
 
     /**
-     * @param glint draws the glint of the modifiers over the blocks, last: the blocks of a soft structure write no depth while they are drawn, so the glint would come out on the faces
-     *              that are not seen (the far faces, the ones inside); after the depth stamp of the solid blocks it tests against what is really in front
+     * @param glint draws the glint of the modifiers over the blocks, or {@code null}: the blocks of a soft structure write no depth while they are drawn, so the glint would come out on
+     *              the faces that are not seen (the far faces, the ones inside); it is drawn over a depth of its own, which has the blocks as they are drawn (see below)
      */
     public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint)
     {
@@ -70,14 +70,24 @@ public final class StructureSoftDraw
             blockEntities.run();
             consumers.draw();
 
+            /* The depth the glint tests against: the blocks with the cutout layer of the entities, which leaves out the texels a leaf leaves transparent, so the faces that are seen through them
+             * (the leaves inside) get their glint. The depth stamp below is of the quads whole (the terrain layers have no cutout), and the glint over it would lose them. This depth is part of
+             * the one the stamp writes, so what is hidden afterwards is the same */
+            if (glint != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
+                RenderSystem.colorMask(false, false, false, false);
+                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, true);
+                consumers.draw();
+                RenderSystem.colorMask(true, true, true, true);
+                CustomVertexConsumerProvider.clearRunnables();
+                glint.run();
+            }
+
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             RenderSystem.colorMask(false, false, false, false);
             baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active());
             consumers.draw();
-
-            RenderSystem.colorMask(true, true, true, true);
-            CustomVertexConsumerProvider.clearRunnables();
-            glint.run();
         }
         finally
         {

@@ -66,6 +66,8 @@ final class OutlineLayerPaint
     private final int gameTexture;
     /** The matrix of the form: what the stack holds before the transform of any group. */
     private final Matrix4f base;
+    /** Whether the glow is the redraw of an effect of the form (the tint of the glow of the layer is not in it: the effect brings its own color). */
+    private boolean effect;
     /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
     private OutlineGradientPaint.Vertices vertices;
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
@@ -84,6 +86,20 @@ final class OutlineLayerPaint
         this.texture = texture;
         this.gameTexture = gameTexture;
         this.base = base;
+    }
+
+    /** @return this painter, for the redraw of an effect of the form (a glow or a luminous paint that a mask or a limb restricts) */
+    OutlineLayerPaint asEffect()
+    {
+        this.effect = true;
+
+        return this;
+    }
+
+    /** @return the silhouette of the atlas the glow is cut by when the layer asks for the transparency (a texture of the game with transparent texels), or 0 */
+    private int glowSilhouette(OutlineGeometryStyle style)
+    {
+        return style.alphaMask() && this.gameTexture > 0 && style.texture() == null ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
     }
 
     /** @return the gradient the geometry of the layer in course has to give its vertices, or {@code null} */
@@ -328,9 +344,12 @@ final class OutlineLayerPaint
          * white image: the glow of the outline is of the color of the outline */
         if (this.redraw == OutlineGeometryRenderer.Redraw.GLOW)
         {
-            float tr = this.tint.r * (style.glowTint() >> 16 & 255) / 255F;
-            float tg = this.tint.g * (style.glowTint() >> 8 & 255) / 255F;
-            float tb = this.tint.b * (style.glowTint() & 255) / 255F;
+            float tr = this.tint.r * (this.effect ? 1F : (style.glowTint() >> 16 & 255) / 255F);
+            float tg = this.tint.g * (this.effect ? 1F : (style.glowTint() >> 8 & 255) / 255F);
+            float tb = this.tint.b * (this.effect ? 1F : (style.glowTint() & 255) / 255F);
+            /* The glow leaves out the texels the texture leaves transparent, as the color does: the silhouette (white with the alpha of the atlas) is the image of the draw */
+            int cut = this.glowSilhouette(style);
+
             ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
@@ -341,9 +360,23 @@ final class OutlineLayerPaint
                 if (own != null)
                 {
                     OutlineGeometryPaint.noTexture(capture);
+
+                    if (cut != 0)
+                    {
+                        OutlineGeometryPaint.clip(capture);
+                    }
+
                     OutlineGeometryPaint.lit(capture, false);
                     OutlineGeometryPaint.capture(capture, true);
-                    RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+
+                    if (cut != 0)
+                    {
+                        RenderSystem.setShaderTexture(0, cut);
+                    }
+                    else
+                    {
+                        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                    }
 
                     try
                     {
@@ -373,7 +406,15 @@ final class OutlineLayerPaint
                     }
                 }
 
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                if (cut != 0)
+                {
+                    RenderSystem.setShaderTexture(0, cut);
+                }
+                else
+                {
+                    RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                }
+
                 shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * tr, (sides != null ? 1F : visible[1]) * tg, (sides != null ? 1F : visible[2]) * tb, sides != null ? opacity : visible[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, sides);
             }
 

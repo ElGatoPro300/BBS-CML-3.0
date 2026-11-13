@@ -156,6 +156,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
+    /** @return the draw of the glint for the replay of a soft structure, or {@code null} when the form has none (the replay then makes no depth for it) */
+    private Runnable glintOf(MatrixStack stack, BakedStructure baked, Color tintColor, int light, int tint)
+    {
+        GlintTable table = GlintModifierPlans.tableOf(this.form);
+
+        return table == null || table.isEmpty() ? null : () -> this.renderGlint(baked, stack, FormUtilsClient.getProvider(), table, tintColor.a, light, tint);
+    }
+
     /** The glint of the modifiers over the blocks: the structure drawn again as the glint layer alone (a style of the own program, or the layers of the game of a shader pack). */
     private void renderGlint(BakedStructure baked, MatrixStack stack, CustomVertexConsumerProvider consumers, GlintTable table, float opacity, int light, int tint)
     {
@@ -420,7 +428,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities, color, () -> this.renderGlint(baked, drawStack, FormUtilsClient.getProvider(), GlintModifierPlans.tableOf(this.form), tintColor.a, light, tint)));
+        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities, color, this.glintOf(drawStack, baked, tintColor, light, tint)));
     }
 
     @Override

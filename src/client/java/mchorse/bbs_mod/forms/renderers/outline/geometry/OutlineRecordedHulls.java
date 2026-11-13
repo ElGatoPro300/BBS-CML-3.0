@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -204,13 +205,13 @@ public final class OutlineRecordedHulls
         return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
     }
 
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> layers, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
         GlintTable glint = picking ? null : GlintModifierPlans.tableOf(form);
 
         if (handle.flat != null)
         {
-            drawFlat(handle.flat, layers, glint, stack, opacity, light);
+            drawFlat(handle.flat, own, glint, stack, opacity, light);
 
             return;
         }
@@ -219,6 +220,12 @@ public final class OutlineRecordedHulls
         {
             return;
         }
+
+        /* The color modifiers of the form: the glow that reaches the whole form is added to the glow of every layer (the outline is as bright as the form), and the tint, the paint and the
+         * grade with their masks are run by the program of the outline, measured in the box of the form (as the shells of a mob and the sheets of the flat forms take them) */
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form);
+        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
+        ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
         int mask = opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
@@ -234,10 +241,14 @@ public final class OutlineRecordedHulls
             {
                 OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base);
 
-                paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, grown(bounds, layer.inflate()), stack))
+                {
+                    paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                }
             });
 
-            glow(handle, layers, bounds, stack, opacity, light, mask, base);
+            glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
+            restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);
             glint(handle, layers, glint, stack, opacity, light, mask, writeDepth, atlas);
         }
         finally
@@ -249,6 +260,14 @@ public final class OutlineRecordedHulls
                 RenderSystem.setShaderTexture(3, 0);
             }
         }
+    }
+
+    /** @return the box of the form grown by the width of a layer (in blocks), where the masks of the effects are measured for it */
+    private static ColorBounds grown(ColorBounds bounds, float inflate)
+    {
+        double by = inflate / 16D;
+
+        return new ColorBounds(bounds.minX() - by, bounds.minY() - by, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + by, bounds.maxZ() + by);
     }
 
     /** The geometry of a layer for the painter: the hull at the width of the layer, with the colors or the coordinate of the gradient the painter asks the vertices to carry. */
@@ -294,10 +313,12 @@ public final class OutlineRecordedHulls
     }
 
     /**
-     * The halo of the outline: every distinct intensity, radius and tint of glow that some layer asks for is one capture of the glow of the mod (a halo target, blurred and added after the shader
-     * pack), with only the layers that ask for it, each in its own color; with the bloom of a pack the positive glow is the emission of the layer, drawn with it. Not the emission of the form.
+     * The halo of the outline: every distinct intensity, radius and tint of glow that some layer asks for (the one of the layer, and the one of the color modifiers of the form that reaches
+     * the whole form, which {@code OutlineFlatPass#withFormGlow} summed into it) is one capture of the glow of the mod (a halo target, blurred and added after the shader pack), with only the
+     * layers that ask for it, each in its own color and cut to the texels of the atlas when the layer asks for the transparency; with the bloom of a pack the positive glow is the emission of
+     * the layer, drawn with it. Not the emission of the form.
      */
-    private static void glow(Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int light, int mask, Matrix4f base)
+    private static void glow(Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         boolean packEmission = OutlineGeometryRenderer.packEmission();
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -308,11 +329,9 @@ public final class OutlineRecordedHulls
 
             if (style.glow() != 0F && layer.inflate() > 0F && !(packEmission && style.glow() > 0F))
             {
-                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
+                keys.add(List.of(style.glow(), haloOf(style, mask), style.glowTint()));
             }
         }
-
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
 
         for (List<Object> key : keys)
         {
@@ -321,60 +340,113 @@ public final class OutlineRecordedHulls
             int tint = (Integer) key.get(2);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
-            Supplier<ShaderProgram> programs = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
+            pass(handle, layers, ColorPassPlan.of(step), (style) -> style.glow() == intensity && haloOf(style, mask) == radius && style.glowTint() == tint, false, bounds, stack, opacity, mask, base, atlas);
+        }
+    }
 
-            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
+    /**
+     * @return the radius of the halo of a layer: its own, or 0 (no halo, only the brighter redraw) when the layer is cut to the texels over a form with a silhouette mask. The halo is a capture
+     *         that is blurred and added after the frame, and the blur spills past the texels over the holes of the leaves, where nothing hides it (the depth the composite compares it with
+     *         is the scene's, and a hole wrote none); with a pack the positive glow is the emission of the layer, cut, and there is no halo. The toggle off keeps the halo.
+     */
+    private static float haloOf(OutlineGeometryStyle style, int mask)
+    {
+        return mask != 0 && style.alphaMask() ? 0F : style.glowRadius();
+    }
+
+    /**
+     * The glows and the luminous paints of the color modifiers that a mask or a limb restricts, over the layers of the outline: each step of the plan is one pass of the modifier with the
+     * program of the effect, which holds its masks (measured in the box of the form), and the layers are drawn in it at full light. The glow that reaches the whole form is already in the
+     * glow of the layers ({@code OutlineFlatPass#withFormGlow}); under a pack a luminous paint would be lit again by it, and the forms draw theirs after the frame.
+     */
+    private static void restricted(Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
+    {
+        if (plan == null || plan.isEmpty() || layers.isEmpty())
+        {
+            return;
+        }
+
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+
+        for (ColorPassPlan.Step step : plan.steps())
+        {
+            boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
+
+            if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F || pack && step.kind() == ColorPassPlan.Kind.LUMINOUS)
             {
-                ShaderProgram shader = selected.get();
+                continue;
+            }
 
-                if (shader == null)
+            pass(handle, layers, ColorPassPlan.of(step), (style) -> true, true, bounds, stack, opacity, mask, base, atlas);
+        }
+    }
+
+    /**
+     * One pass of an effect that redraws the form: the program the effect chooses (the vanilla one of a pack, or the plain one of the mod), with the color and the light it gives, and the
+     * layers the predicate accepts drawn in it in the glow mode.
+     *
+     * @param effect whether the pass is the redraw of an effect of the form: its color is the one of the effect, with no tint of the glow of the layer
+     */
+    private static void pass(Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
+    {
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        Supplier<ShaderProgram> programs = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
+
+        ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
+        {
+            ShaderProgram shader = selected.get();
+
+            if (shader == null)
+            {
+                return;
+            }
+
+            OutlineGlState saved = OutlineGlState.capture();
+            int bound = RenderSystem.getShaderTexture(0);
+            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            GlUniform hidden = mask != 0 && !VanillaFormColorPass.usesPack() ? shader.getUniform("UseMask") != null ? shader.getUniform("UseMask") : shader.getUniform("UseBodyMask") : null;
+            int previousMask = RenderSystem.getShaderTexture(3);
+
+            RenderSystem.enableCull();
+            GL11.glCullFace(GL11.GL_FRONT);
+
+            /* The redraw of an effect (the halo capture, the brighter redraw of a glow, a luminous paint) runs in the state the pass of the effect left, which does not say the depth test is on:
+             * drawn by hand over the frame, the hull came out over the walls and the blocks in front of the form. It is on, less or equal (the depth of the hull came from other programs) */
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+            if (hidden != null)
+            {
+                RenderSystem.setShaderTexture(3, mask);
+                hidden.set(1);
+            }
+
+            try
+            {
+                for (OutlineGeometryLayer layer : layers)
                 {
-                    return;
+                    if (layer.inflate() > 0F && only.test(layer.style()))
+                    {
+                        OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, atlas, base);
+
+                        paint = effect ? paint.asEffect() : paint;
+                        paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                    }
                 }
-
-                OutlineGlState saved = OutlineGlState.capture();
-                int bound = RenderSystem.getShaderTexture(0);
-                int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-                GlUniform hidden = mask != 0 && !VanillaFormColorPass.usesPack() ? shader.getUniform("UseMask") != null ? shader.getUniform("UseMask") : shader.getUniform("UseBodyMask") : null;
-                int previousMask = RenderSystem.getShaderTexture(3);
-
-                RenderSystem.enableCull();
-                GL11.glCullFace(GL11.GL_FRONT);
-
+            }
+            finally
+            {
                 if (hidden != null)
                 {
-                    RenderSystem.setShaderTexture(3, mask);
-                    hidden.set(1);
+                    hidden.set(0);
+                    RenderSystem.setShaderTexture(3, previousMask);
                 }
 
-                try
-                {
-                    for (OutlineGeometryLayer layer : layers)
-                    {
-                        OutlineGeometryStyle style = layer.style();
-
-                        if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint && layer.inflate() > 0F)
-                        {
-                            OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, 0, base);
-
-                            paint.drawLayer(stack, shellDraw(handle, paint, layer), true, style, layer.inflate(), opacity);
-                        }
-                    }
-                }
-                finally
-                {
-                    if (hidden != null)
-                    {
-                        hidden.set(0);
-                        RenderSystem.setShaderTexture(3, previousMask);
-                    }
-
-                    GL11.glCullFace(cull);
-                    RenderSystem.setShaderTexture(0, bound);
-                    saved.restore();
-                }
-            });
-        }
+                GL11.glCullFace(cull);
+                RenderSystem.setShaderTexture(0, bound);
+                saved.restore();
+            }
+        });
     }
 
     /**
@@ -397,7 +469,10 @@ public final class OutlineRecordedHulls
             anyMask |= layer.style().alphaMask();
         }
 
-        int texture = anyMask ? atlas : 0;
+        /* The mask of the glint program of a pack samples the texture with the filter of the atlas, which has mipmaps: at a distance the texels a leaf leaves transparent average with the opaque
+         * ones and none is below the threshold, so the glint was not cut. The silhouette of the atlas (white with its alpha, one level, nearest) is the mask instead, as for the color */
+        int silhouette = anyMask ? OutlineSilhouette.ofGame(atlas) : 0;
+        int texture = anyMask ? (silhouette != 0 ? silhouette : atlas) : 0;
         int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
         Runnable draw = () -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, stack, texture, light, (selected, tint, lit) ->
         {
@@ -424,6 +499,7 @@ public final class OutlineRecordedHulls
              * the glint was on them. The own program reads the mask by the scope of the pass; the program of a pack, when the patch reached it, by this one (one unit under the mask by alpha).
              * A program that cannot hide them gets no glint over a form that is see-through: a glint on faces that are not seen is worse than none */
             boolean own = program == BBSShaders.getEnchantGlint();
+
 
             if (mask != 0 && !own && !PackBodyMask.supports(program))
             {
