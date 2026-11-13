@@ -945,7 +945,20 @@ public final class OutlineGeometryRenderer
                     }
                 }
 
-                shell.draw(this.program, stack, color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3], lit, OverlayTexture.DEFAULT_UV, faces);
+                float[] shown = {color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3]};
+
+                /* The program of the model lights what it draws (the shade of the side and the lightmap): a luminous layer is drawn in it without both, as in its own program */
+                /* (the flag of the shell says it is the one for a program that only reads the color of the vertices, which the redraws always ask for: whether there is a pack is the other question) */
+                if (style.luminous() && !VanillaFormColorPass.usesPack())
+                {
+                    float[] sides = faces;
+
+                    BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, sides));
+                }
+                else
+                {
+                    shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, faces);
+                }
 
                 return;
             }

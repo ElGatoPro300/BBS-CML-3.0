@@ -156,7 +156,6 @@ public final class ModelSurfaceColorPass
 
     /**
      * A luminous paint: a redraw of the form in one flat colour, with the opacity of its intensity, over what is lit.
-     * The native shader writes premultiplied colour; a shader pack's program does not.
      */
     private static void luminous(ColorPassPlan.Step step, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
@@ -170,7 +169,9 @@ public final class ModelSurfaceColorPass
             RenderSystem.enableBlend();
             RenderSystem.depthMask(false);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.blendFunc(pack ? GL11.GL_SRC_ALPHA : GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
+             * paint of 0.01 turned the form white */
+            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
                 selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
         }

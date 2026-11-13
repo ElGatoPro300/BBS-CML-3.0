@@ -130,7 +130,8 @@ vec4 bbsApplyEffects(vec4 source)
         {
             float strength = clamp(value.a, -1.0, 1.0);
 
-            result = strength >= 0.0 ? mix(rgb, value.rgb, strength) : rgb * mix(vec3(1.0), value.rgb, -strength);
+            /* A negative strength darkens (by the amount, and toward the color: a white paint only darkens) */
+            result = strength >= 0.0 ? mix(rgb, value.rgb, strength) : rgb * (1.0 + strength) * mix(vec3(1.0), value.rgb, -strength);
         }
 
         rgb = mix(rgb, result, bbsFxWeight(i));

@@ -6,7 +6,7 @@ vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight, float 
     {
         float strength = clamp(tint.a, -1.0, 1.0);
         vec3 painted = strength >= 0.0 ? mix(source.rgb, tint.rgb, strength)
-            : source.rgb * mix(vec3(1.0), tint.rgb, -strength);
+            : source.rgb * (1.0 + strength) * mix(vec3(1.0), tint.rgb, -strength);
         return vec4(mix(source.rgb, painted, weight), source.a);
     }
     /* A redraw that has no weight here draws nothing, so it does not write or blend at all */

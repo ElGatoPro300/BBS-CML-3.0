@@ -328,8 +328,10 @@ public final class ModelFormDrawPipeline
             ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() || !SoftReplay.drawsShell() ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
-                    model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                    /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
+                     * is left. After the body the depth test left the faces that stand in front of it (the ones between the limbs) */
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST);
+                    model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                 }).run();
 
             /* The color of the outline goes before the body, which covers what is not the rim (its depth goes after the body, before the

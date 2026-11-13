@@ -64,9 +64,10 @@ public final class ColorStepMath
                 }
                 else
                 {
-                    r *= mix(1F, step.a(), -strength);
-                    g *= mix(1F, step.b(), -strength);
-                    b *= mix(1F, step.c(), -strength);
+                    /* A negative strength darkens by the amount, toward the color (a white paint only darkens) */
+                    r *= (1F + strength) * mix(1F, step.a(), -strength);
+                    g *= (1F + strength) * mix(1F, step.b(), -strength);
+                    b *= (1F + strength) * mix(1F, step.c(), -strength);
                 }
 
                 break;

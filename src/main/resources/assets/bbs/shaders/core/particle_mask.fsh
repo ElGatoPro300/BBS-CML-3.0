@@ -52,7 +52,7 @@ vec3 particleEffects(vec3 rgb, float lift)
         {
             float strength = clamp(value.a, -1.0, 1.0);
 
-            result = strength >= 0.0 ? mix(rgb, value.rgb, strength) : rgb * mix(vec3(1.0), value.rgb, -strength);
+            result = strength >= 0.0 ? mix(rgb, value.rgb, strength) : rgb * (1.0 + strength) * mix(vec3(1.0), value.rgb, -strength);
         }
 
         rgb = mix(rgb, result, bbsFxWeight(i));
