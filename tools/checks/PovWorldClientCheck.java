@@ -1,0 +1,366 @@
+import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.Subscribe;
+import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.hud.HotbarClientItems;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.pov.PovCapture;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.utils.WorldExportWindowSession;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.resource.DataConfiguration;
+import net.minecraft.util.Arm;
+import net.minecraft.util.Hand;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.gen.GeneratorOptions;
+import net.minecraft.world.gen.WorldPresets;
+import net.minecraft.world.level.LevelInfo;
+
+import net.irisshaders.iris.Iris;
+
+import org.lwjgl.opengl.GL11;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** A temporary world and source film; the test leaves existing films and worlds untouched. */
+public final class PovWorldClientCheck implements BBSAddonMod
+{
+    private boolean started;
+    private boolean stopped;
+    private int ticks;
+    private String previousPack;
+    private boolean previousShaders;
+    private boolean previousPause;
+    private boolean previousHud;
+    private Film film;
+    private PovCameraClientClip clip;
+    private ItemStack liveMain;
+    private ItemStack liveOff;
+    private Arm liveArm;
+    private Replay source;
+    private BaseType recordedMain;
+    private BaseType recordedOff;
+    private boolean exportViewport;
+    private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
+
+    private static void require(boolean condition, String message)
+    {
+        if (!condition)
+        {
+            throw new AssertionError(message);
+        }
+    }
+
+    private void finish(boolean passed, Throwable error)
+    {
+        if (error != null)
+        {
+            System.err.println("FAIL: native POV world check");
+            error.printStackTrace();
+        }
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (this.exportViewport)
+        {
+            BBSRendering.setCustomSize(false);
+            this.exportViewport = false;
+        }
+        this.exportWindow.restore();
+        if (this.film != null)
+        {
+            Films.stopFilm(this.film.getId());
+        }
+        client.options.pauseOnLostFocus = this.previousPause;
+        client.options.hudHidden = this.previousHud;
+        Iris.getIrisConfig().setShaderPackName(this.previousPack);
+        Iris.getIrisConfig().setShadersEnabled(this.previousShaders);
+        this.stopped = true;
+
+        try
+        {
+            Files.writeString(Path.of(System.getenv("BBS_POV_CHECK_RESULT")), passed ? "PASS" : "FAIL");
+        }
+        catch (Exception failure)
+        {
+            throw new IllegalStateException(failure);
+        }
+
+        client.scheduleStop();
+    }
+
+    private void capture(String name) throws Exception
+    {
+        Path folder = Path.of(System.getenv("BBS_POV_CHECK_RESULT")).getParent();
+        try (NativeImage image = ScreenshotRecorder.takeScreenshot(MinecraftClient.getInstance().getFramebuffer()))
+        {
+            image.writeTo(folder.resolve(name + ".png"));
+        }
+    }
+
+    private void prepare(MinecraftClient client)
+    {
+        this.film = new Film();
+        this.film.setId("pov-world-fixture");
+        Replay source = this.film.replays.addReplay();
+        this.source = source;
+        ModelForm form = new ModelForm();
+        form.model.set("player/steve");
+        source.form.set(form);
+        source.pov.enabled.set(true);
+        source.keyframes.x.insert(0F, client.player.getX());
+        source.keyframes.y.insert(0F, client.player.getY());
+        source.keyframes.z.insert(0F, client.player.getZ());
+        source.keyframes.yaw.insert(0F, 0D);
+        source.keyframes.headYaw.insert(0F, 0D);
+        source.keyframes.pitch.insert(0F, 0D);
+        PovCapture take = new PovCapture(source);
+        take.capture(0);
+        take.capture(20);
+        take.merge(source);
+        source.pov.hand.activeHand.removeAll();
+        source.pov.hand.activeItem.removeAll();
+        source.pov.hand.useTime.removeAll();
+        source.pov.hand.leftMainArm.removeAll();
+        source.pov.hand.activeHand.insert(0F, 2);
+        source.pov.hand.activeItem.insert(0F, HotbarClientItems.encode(new ItemStack(Items.SHIELD)));
+        source.pov.hand.useTime.insert(0F, 10);
+        source.pov.hand.leftMainArm.insert(0F, true);
+
+        this.clip = new PovCameraClientClip();
+        this.clip.selector.set(0);
+        this.clip.duration.set(1000);
+        this.film.camera.addClip(this.clip);
+
+        this.liveMain = new ItemStack(Items.DIAMOND_SWORD);
+        this.liveOff = ItemStack.EMPTY;
+        client.player.setStackInHand(Hand.MAIN_HAND, this.liveMain);
+        client.player.setStackInHand(Hand.OFF_HAND, this.liveOff);
+        this.liveArm = client.player.getMainArm();
+        Films.playFilm(this.film, true);
+    }
+
+    private void captureExport(String name) throws Exception
+    {
+        Texture texture = BBSRendering.getTexture();
+        require(texture.width == 1280 && texture.height == 720, "POV export viewport did not render at the requested size");
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        try (NativeImage image = new NativeImage(texture.width, texture.height, false))
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.id);
+            image.loadFromTextureImage(0, false);
+            image.mirrorVertically();
+            int edge = image.getColor(texture.width - 1, 0);
+            boolean covered = false;
+            for (int y = 8; y < texture.height; y += 8)
+            {
+                covered |= image.getColor(texture.width - 1, y) != edge;
+            }
+            require(covered, "The export scene did not cover its right edge");
+            image.writeTo(Path.of(System.getenv("BBS_POV_CHECK_RESULT")).getParent().resolve(name + ".png"));
+        }
+        finally
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+        }
+
+        System.out.println("CAPTURED: 1280x720 export surface diagnostic " + name);
+    }
+
+    private void exportSteps() throws Exception
+    {
+        if (this.ticks == 200)
+        {
+            this.exportViewport = true;
+            this.exportWindow.begin(1280, 720);
+            BBSRendering.setCustomSize(true, 1280, 720);
+        }
+        if (this.ticks == 210)
+        {
+            this.captureExport("export-1280x720");
+            this.clip.hands.set(false);
+            this.clip.hud.set(false);
+            this.clip.crosshair.set(false);
+        }
+        if (this.ticks == 215)
+        {
+            this.captureExport("export-scene-only");
+            this.clip.hands.set(true);
+            this.clip.hud.set(true);
+            this.clip.crosshair.set(true);
+            BBSRendering.setCustomSize(false);
+            this.exportViewport = false;
+            this.exportWindow.restore();
+        }
+    }
+
+    private void verifyFrame(MinecraftClient client)
+    {
+        PovPlaybackFrame frame = PovPlaybackFrame.current(0F);
+        require(frame != null && frame.clip() == this.clip, "Playback did not resolve the native POV source");
+        require(client.player.getMainHandStack() == this.liveMain, "Drawing POV leaked the main-hand stack");
+        require(client.player.getOffHandStack() == this.liveOff, "Drawing POV leaked the offhand stack");
+        require(client.player.getMainArm() == this.liveArm, "Drawing POV leaked handedness");
+        require(!client.player.isUsingItem(), "Drawing POV leaked item-use flags");
+        require(client.player.getActiveItem().isEmpty(), "Drawing POV leaked the active item");
+        ModelForm form = (ModelForm) this.source.form.get();
+        require(form.color.getRuntimeValue() == null && form.pose.getRuntimeValue() == null,
+            "POV arm drawing leaked runtime values into the source form");
+        require(GL11.glGetError() == GL11.GL_NO_ERROR, "POV rendering left an OpenGL error");
+    }
+
+    @Subscribe
+    public void ready(BBSClientReadyEvent event)
+    {
+        ClientTickEvents.END_CLIENT_TICK.register(client ->
+        {
+            if (this.stopped)
+            {
+                return;
+            }
+            try
+            {
+                if (!this.started && client.getOverlay() == null)
+                {
+                    this.started = true;
+                    this.previousPause = client.options.pauseOnLostFocus;
+                    this.previousHud = client.options.hudHidden;
+                    this.previousPack = Iris.getIrisConfig().getShaderPackName().orElse(null);
+                    this.previousShaders = Iris.getIrisConfig().areShadersEnabled();
+                    client.options.pauseOnLostFocus = false;
+                    Iris.getIrisConfig().setShadersEnabled(false);
+                    Iris.getPipelineManager().destroyPipeline();
+                    Iris.loadShaderpack();
+                    client.createIntegratedServerLoader().createAndStart("pov-native-fixture-" + System.currentTimeMillis(),
+                        new LevelInfo("pov-native-fixture", GameMode.CREATIVE, false, Difficulty.PEACEFUL,
+                            true, new GameRules(), DataConfiguration.SAFE_MODE),
+                        new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                }
+                if (client.world == null || client.player == null)
+                {
+                    return;
+                }
+                this.ticks++;
+                this.exportSteps();
+                if (this.ticks == 30)
+                {
+                    client.setScreen(null);
+                    client.player.getAbilities().flying = true;
+                    client.player.setPosition(client.player.getX(), 180D, client.player.getZ());
+                    ItemStack recorded = new ItemStack(Items.COBBLESTONE);
+                    recorded.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+                    client.player.setStackInHand(Hand.MAIN_HAND, recorded);
+                    client.player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.SHIELD));
+                }
+                if (this.ticks == 60)
+                {
+                    this.prepare(client);
+                }
+                if (this.ticks > 65 && this.ticks < 230)
+                {
+                    this.verifyFrame(client);
+                }
+                if (this.ticks == 80)
+                {
+                    this.recordedMain = this.source.pov.hand.mainItem.toData();
+                    this.recordedOff = this.source.pov.hand.offItem.toData();
+                    this.source.pov.hand.mainItem.removeAll();
+                    this.source.pov.hand.offItem.removeAll();
+                    this.source.pov.hand.mainItem.insert(0F, "");
+                    this.source.pov.hand.offItem.insert(0F, "");
+                    this.source.pov.hand.color.insert(0F, new Color(1F, 0.2F, 0.2F, 1F));
+                }
+                if (this.ticks == 90)
+                {
+                    ModelFormRenderer arms =
+                        (ModelFormRenderer) FormUtilsClient.getRenderer(this.source.form.get());
+                    require(arms.getAnimator() != null, "The POV arm form did not initialize its animator");
+                    require(arms.getModel().fpMain != null && arms.getModel().fpOffhand != null, "The fixture model has no first-person arm slots");
+                    this.capture("custom-arm");
+                    this.source.pov.hand.mainItem.fromData(this.recordedMain);
+                    this.source.pov.hand.offItem.fromData(this.recordedOff);
+                }
+                if (this.ticks == 100)
+                {
+                    this.capture("vanilla");
+                    System.out.println("PASS: native POV camera, HUD, glint block and scoped item-use state without shaders");
+                    this.clip.hands.set(false);
+                }
+                if (this.ticks == 110)
+                {
+                    this.capture("hands-disabled");
+                    this.clip.hands.set(true);
+                    this.clip.perspective.set(1);
+                }
+                if (this.ticks == 120)
+                {
+                    this.capture("third-person");
+                    this.clip.perspective.set(0);
+                    Iris.getIrisConfig().setShaderPackName(System.getenv("BBS_POV_SHADER_PACK"));
+                    Iris.getIrisConfig().setShadersEnabled(true);
+                    Iris.getPipelineManager().destroyPipeline();
+                    Iris.loadShaderpack();
+                }
+                if (this.ticks == 220)
+                {
+                    require(Iris.getCurrentPack().isPresent() && !Iris.isFallback(), "Iris shader pack did not activate");
+                    this.capture("iris");
+                    System.out.println("PASS: native POV rendering with Iris and " + System.getenv("BBS_POV_SHADER_PACK"));
+                }
+                if (this.ticks == 222)
+                {
+                    this.source.pov.hand.mainItem.removeAll();
+                    this.source.pov.hand.offItem.removeAll();
+                    this.source.pov.hand.mainItem.insert(0F, "");
+                    this.source.pov.hand.offItem.insert(0F, "");
+                }
+                if (this.ticks == 228)
+                {
+                    this.capture("iris-custom-arm");
+                }
+                if (this.ticks == 170)
+                {
+                    this.capture("iris-opaque");
+                    ItemStack glass = new ItemStack(Items.GLASS);
+                    glass.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+                    this.source.pov.hand.mainItem.removeAll();
+                    this.source.pov.hand.mainItem.insert(0F, HotbarClientItems.encode(glass));
+                }
+                if (this.ticks == 230)
+                {
+                    Films.stopFilm(this.film.getId());
+                    require(PovPlaybackFrame.current(0F) == null, "Stopping a film leaked its POV source");
+                }
+                if (this.ticks == 240)
+                {
+                    this.capture("stopped");
+                    this.finish(true, null);
+                }
+            }
+            catch (Throwable error)
+            {
+                this.finish(false, error);
+            }
+        });
+    }
+}

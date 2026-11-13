@@ -1,0 +1,214 @@
+# Native POV rebuild
+
+## Authorization and reference
+
+Work branch: `feature/bbs-pov-again`.
+
+The developer authorized the native rebuild on 2026-11-12 and confirmed:
+
+- Use a new native save format; importing addon POV saves is not required.
+- Use `open-source/BBS-POV-1.0.1-cml3-src` as the functional reference.
+- Consult `feature/bbs-pov-native` for technical lessons, without merging its implementation wholesale.
+
+The addon manifest and Gradle properties identify the local reference as 1.0.1-cml3,
+targeting Minecraft 1.21.1 and BBS 3.0-beta-7. Its README retains older FS/version
+references, so behavior must be checked against source and in-game observations.
+The target currently uses Minecraft 1.21.1 and BBS 3.0-beta-8.
+
+## Phase 0: impact and boundaries
+
+This is Phase C feature work on existing replay, camera, HUD and recording systems,
+followed by Phase D verification. Rendering requires vanilla and Iris checks.
+
+Reuse `ValueGroup`, `KeyframeChannel`, `FormProperties`, `HotbarContent` and existing
+replay copying/serialization. Later extend `FilmPovController`, `FilmRecordingSession`,
+the camera registries and `FilmDockLayout`; do not add a second HUD or dock engine.
+
+The first increment affects more than five files including documentation and checks.
+Keep its runtime effect limited to a new replay data group and timeline shifting.
+Existing films load with empty POV tracks. Do not populate implicit tick-zero keys:
+constructing a recorder must not create authored animation.
+
+New data classes have no engine imports, recorders or renderer state. Item snapshots
+use strings, as the existing native HUD does; Minecraft item conversion belongs to
+adapters. Existing `Value` and keyframe infrastructure still has transitive engine
+dependencies; this increment does not claim to make that infrastructure standalone.
+
+## Blueprint and delivery order
+
+1. **Replay data foundation:** add `ReplayPov`, `PovHandTracks` and `PovHudTracks`
+   in `film.replays.pov`. Attach them through `Replay.pov`. Reuse native HUD content
+   for its property tracks; add POV presentation, cursor and inventory tracks.
+   Keep base hand forms and dynamic limb/bodypart properties in existing Value types.
+   `PovTrackGroup` centralizes channel construction/registration for the two groups.
+2. **Camera:** introduce the native camera clip and a shared camera source resolver.
+   Extend the existing editor first-person mode. Resolve missing/deleted sources
+   safely, overlapping clips deterministically, and restore normal camera state.
+3. **Hands:** record/sample hand state, render scoped hand passes, restore temporary
+   player/render state in `finally`, and verify vanilla/Iris depth interactions.
+4. **HUD and recording:** connect recorded HUD snapshots to editable overrides,
+   complete selective recording and timeline editing without duplicate channels.
+5. **POV editor:** mount Hotbar, Hand, Bodypart and Actions sections in the shared
+   dock; use native property editors, undo and localized labels in every locale.
+6. **Actions and extras:** inventory/GUI, chat, menus, effects, sounds and other
+   reference behavior. Inventory actual reference features before each subsystem.
+7. **Release verification:** complete client/export/shader regression checks and
+   remove experimental gates only after the relevant workflow is verified.
+
+First-increment public contracts:
+
+- `Replay.pov`: per-replay native persistent data, default inactive.
+- `ReplayPov(String id)`: owns camera defaults, hand and HUD groups.
+- `ReplayPov.shift(float ticks)`: shifts owned animation channels once, including
+  nested HUD property tracks and dynamic form properties; static values do not move.
+- `PovHandTracks(String id)` and `PovHudTracks(String id)`: constructors create
+  registered, empty channels. They do not record, draw, access Minecraft or set defaults
+  by inserting keys. Empty tracks mean the runtime uses its explicit fallback.
+
+Camera defaults preserve normal view unless POV is explicitly enabled. Hand arm
+visibility and item visibility remain separate concepts. Item snapshots are opaque
+serialized data, never natural-language UI defaults.
+
+## Risks and verification
+
+- Reordering/deleting replay sources: prefer stable replay IDs when implementing
+  camera selection; inspect existing source contracts before extending them.
+- Seeking/export: samples must derive from film time rather than wall time.
+- Replay copy/shift: ensure nested tracks neither alias nor shift twice.
+- Existing addon coexistence: do not claim support until tested; avoid shared IDs.
+- Preserve the author's attribution and MIT notice from the local reference.
+- No Gradle changes, mass branch cherry-picks or new mutable global render state.
+
+For increment 1, compile/build, organize every changed Java file and run a focused
+fixture for empty/default data, save round trips, deep copies and fractional shifts.
+Run the fixture in the Fabric client too, exercising real Replay construction and
+old-film loading. Compilation/fixture success is distinct from manual editor testing.
+No UI strings are introduced in this increment.
+
+## Continuing implementation contracts (2026-11-12)
+
+The developer requested continued implementation of all stages in this session.
+Camera, hand playback, capture and UI are authorized together; verify each compiled
+increment before extending the next. Preserve the current addon behavior as the reference.
+
+- `PovCameraClip` extends the existing `EntityClip`: its selector automatically
+  participates in `ReplayReferences.remap` on reorder/delete. This existing native
+  reference contract is preferable to introducing a second stable-ID mechanism.
+- `PovCameraClientClip` resolves camera math through `PovCameraRig`; only the highest
+  enabled overlapping POV clip affects the camera. Disabled/missing sources do nothing.
+- `PovPlaybackFrame` resolves film/replay/entity/time from the active camera context
+  or the editor's existing first-person mode. No persistent global active-frame slot.
+- `PovCapture` owns capture in a recorder/editor take. `PovRecording` merges only
+  recorded channel ranges and preserves authored form/presentation tracks.
+- `PovHandPlayback` executes scoped vanilla hand calls through an invoker; temporary
+  item-use/player state must be restored even if drawing fails. Existing vanilla/Iris
+  hand hooks remain the integration point. Custom model arms/depth require separate
+  verification before being declared implemented.
+- `UIPovReplaySection` mounts in existing replay properties. `UIPovCameraClip` uses
+  the native clip properties/undo path. All added labels must be translated in every locale.
+- `PovHudRenderer` uses the existing HUD surface/painter and replay snapshots;
+  avoid an independent hotbar implementation.
+- `ItemSnapshotKeyframeFactory` retains engine-independent item strings and discrete
+  interpolation while `UIItemSnapshotKeyframeFactory` presents the normal item picker.
+  The existing `HotbarContent` constructor retains its original behavior; a factory
+  overload lets POV use typed snapshots without changing existing HUD clip saves.
+
+Risk areas: actor-source visibility, temporary hand state, overlapping clip ordering,
+paused interpolation, capture range merging, shader/offscreen passes and localization.
+These require runtime checks, rather than treating a successful build as visual parity.
+
+## Progress
+
+- Planning: confirmed source and save compatibility decisions.
+- Increment 1: implemented and verified on 2026-11-12. `gradlew.bat build` passed.
+  `python tools/check_pov_replay.py` reported PASS inside the Fabric client with
+  Iris/Sodium loaded and shaders disabled. The fixture verified new replay defaults,
+  save/load, fractional interpolation, independent copies, nested/dynamic channel
+  shifting and old replay loading. The result marker is
+  `build/PovReplayCheck/result.txt`; the captured run is `build/pov-replay-check.log`.
+  A startup resource-loading shutdown race in the first fixture run was corrected
+  by waiting for the splash overlay to finish; the final client run exited cleanly.
+- Native camera clip: implemented, including first/back/front perspectives, offset,
+  FOV, head following and independent hand/HUD/crosshair flags. Reuses native index
+  remapping for replay reorder/delete. Highest enabled overlapping POV clip wins.
+- Hand playback/capture: implemented for vanilla items, swing/equip progress, use
+  animation, handedness and bobbing. Temporary inventory/use state is restored after
+  drawing. Iris classifies recorded items into solid/translucent passes.
+- Model arms: native configured first-person slots are reused, with authored pose,
+  texture, color and dynamic form-property sampling scoped to the draw. Initializing
+  the animator before an arm-only draw and restoring shared group visibility were
+  necessary to avoid silently falling back to vanilla arms or leaking visibility.
+- HUD: native recorded snapshots plus animated overrides, layout, visibility and
+  crosshair rendering. There is still one persistent `bbs:hud` recording track.
+- Recording: opt in through replay properties > POV > Record POV. Supports the
+  existing in-editor and outside recording paths. Only captured channels replace
+  their take interval. The editor commits movement and POV in one replay undo scope.
+- Editor: POV section in existing replay properties, a POV replay timeline category,
+  native clip inspector and item-picker inspectors. No second dock/layout system.
+  Empty old replays do not add POV sheets to the combined timeline. Turning capture
+  off does not disable preview of existing POV animation.
+- Localization: eight added keys in all 22 locales. Runtime resolution/language
+  switching passed in all locales; English, Spanish and Chinese controls were rendered
+  and inspected. Strings are translated rather than English fallback copies.
+
+Verification performed:
+
+- `gradlew.bat build`: passed after integrating the camera, capture, HUD, model-arm
+  adapter and typed item inspectors.
+- `python tools/check_pov_replay.py`: PASS for persistence, independent copies,
+  fractional shifts/sampling, legacy replay loading, clip overlap, source remapping,
+  recording-run reduction, bounded take merging and language switching.
+- `python tools/check_pov_ui.py`: PASS for control bindings, item-picker selection
+  and nonblank offscreen UI rendering. Images: `build/PovUiClientCheck/*.png`.
+- `python tools/check_pov_world.py`: PASS in an actual temporary world, without
+  shaders and with Complementary Reimagined r5.9.3 IRLights on Iris. Captured enchanted
+  opaque and translucent blocks, disabled hands, third-person actor visibility,
+  scoped player state, a tinted native model arm and returning to normal player hands.
+  Images: `build/PovWorldClientCheck/*.png`. The tinted model arm was also checked
+  with shaders (`iris-custom-arm.png`). Normal playback stop restores the real
+  player's sword/HUD (`stopped.png`).
+- A diagnostic 1280x720 surface was captured using the existing world-export window
+  session. Visual inspection found compositor artifacts after resizing with Iris,
+  also present in the scene-only probe with POV hands/HUD disabled. These captures
+  (`export-1280x720.png`, `export-scene-only.png`) are diagnostics, not export parity
+  passes. Resolution/temporal-target handling needs investigation before export sign-off.
+- Imports organized on every changed Java file; language parity passed.
+
+## Remaining feature parity
+
+This is a working native core, not a completed adaptation of the entire addon.
+
+- The current reference has nine visual action families: GUI, menu, camera shake,
+  particles, boss bars, status effects, toasts, chat and screen effects. Their capture,
+  editable action timeline and render adapters are not implemented in this rebuild.
+  Existing native film overlays do not count as parity for these POV actions.
+- Hardcore/head-bone camera behavior, mob-specific arms, full attached-bodypart
+  rendering, hand-bone gizmos/picking and world/replay depth interaction remain open.
+- The dedicated four-section POV workspace, per-element HUD transforms, inventory
+  and cursor presentation/editing, bake configuration and original addon hotkeys
+  still require integration. Persisted scaffold fields alone are not implementations.
+- Complete editor recording/undo interaction, long-take/seek regressions and final
+  encoded F4 video/audio output remain to be exercised manually. Resolve the Iris
+  resize/compositor observation above first. A scene/export
+  framebuffer check is not proof of encoder or audio synchronization correctness.
+- Addon coexistence and parity on other Minecraft branches are unverified. This
+  implementation targets the current 1.21.1 branch and does not import addon saves.
+
+Next work can proceed under the existing authorization: inventory each reference
+action's data and native overlap, implement capture/sample/render adapters by family,
+and verify them before declaring full addon parity.
+
+## Current testing workflow
+
+1. Select a replay and enable **Record POV** in its POV properties section.
+2. Record using the normal in-editor or outside recording workflow. POV samples
+   merge when the take stops; manually authored pose/presentation tracks are retained.
+3. Use the POV timeline category to edit swing/equip, selected items, pose/texture/color,
+   HUD values, layout and visibility. Item tracks open the native item picker.
+4. Add a **POV** camera clip and choose its actor. The existing first-person preview
+   button can preview a selected replay; the legacy replay `fp` flag is not required.
+5. Treat encoded F4 output and advanced actions as unfinished until the remaining
+   verification/parity items above are closed.
+
+Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.
+Other versioned JARs already present in that directory were not built or verified here.
