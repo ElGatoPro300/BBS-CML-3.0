@@ -153,7 +153,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
             /* A block the game draws with a block entity renderer (a chest, a bed, a sign): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
             boolean cuboids = OutlineBlockHulls.usesCuboids(state);
-            shells = cuboids ? OutlineMobShells.begin(this.form, false, tint.a, stack, light, VanillaFormColorPass.planOf(this.form), VanillaFormColorPass.BLOCK, glint) : null;
+            shells = cuboids ? OutlineMobShells.begin(this.form, false, tint.a, stack, light, VanillaFormColorPass.planOf(this.form), OutlineBlockHulls.CORNER, glint) : null;
 
             VanillaFormColorPass.run(plan, VanillaFormColorPass.BLOCK, root, tint, light, (program, color, illumination) ->
             {

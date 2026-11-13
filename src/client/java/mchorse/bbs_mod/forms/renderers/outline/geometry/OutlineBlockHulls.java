@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
@@ -18,6 +18,13 @@ import net.minecraft.client.util.math.MatrixStack;
  */
 public final class OutlineBlockHulls
 {
+    /**
+     * The box of a block in the space the outline is drawn in: the stack of the block is already moved to the corner of the block (the form centers it), so the block spans 0 to 1 there. The
+     * box the body is measured in ({@link VanillaFormColorPass#BLOCK}, centered) is for the stack before that move; with it the gradient, the rainbow and the masks of the effects were half
+     * a block off in x and z on the outline.
+     */
+    public static final ColorBounds CORNER = new ColorBounds(0D, 0D, 0D, 1D, 1D, 1D);
+
     private OutlineBlockHulls()
     {}
 
@@ -36,7 +43,7 @@ public final class OutlineBlockHulls
      */
     public static void draw(Form form, BlockState state, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
-        OutlineRecordedHulls.draw(form, state, () -> record(state), false, VanillaFormColorPass.BLOCK, stack, opacity, light, writeDepth, picking);
+        OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, light, writeDepth, picking);
     }
 
     /** @return what the game draws for a block, or {@code null} when its renderer needs a world the block does not have */

@@ -211,7 +211,7 @@ public final class OutlineRecordedHulls
 
         if (handle.flat != null)
         {
-            drawFlat(handle.flat, own, glint, stack, opacity, light);
+            drawFlat(handle.flat, own, glint, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form), stack, opacity, light);
 
             return;
         }
@@ -572,7 +572,7 @@ public final class OutlineRecordedHulls
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> layers, GlintTable glint, MatrixStack stack, float opacity, int light)
+    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> own, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
     {
         OutlineFlatImage image = OutlineFlatImage.of(atlas());
 
@@ -586,7 +586,12 @@ public final class OutlineRecordedHulls
 
         drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
         drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
-        OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, ColorPassPlan.EMPTY, true);
+        /* The color modifiers of the form, as the flat forms give them to their outline: the glow that reaches the whole form is in the glow of the layers, and the tint, paint and grade with
+         * their masks run in the program of the outline, measured in the rectangle of the sprite */
+        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
+        ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(flat.quadXY())).shaderSteps();
+
+        OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, steps, true);
 
         /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
         if (glint != null && !glint.isEmpty())
