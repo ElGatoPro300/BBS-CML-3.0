@@ -71,6 +71,8 @@ public final class GlintModelPass
     private static boolean maskedModel;
     /* Whether the glint being drawn is the one of a cubic model: a soft one (translucent) tests less or equal, so the depth of the body no longer cuts it to the texels the skin draws */
     private static boolean cubicModel;
+    /* Whether the glint being drawn is the one of a BOBJ model: with a pack its program cuts it by the alpha of the texture of the model and makes the Form mapping itself (see GlintAlphaMask) */
+    private static boolean bobjModel;
     private static final Map<Model, Boolean> FLAT_MODELS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The pull toward the viewer of a glint drawn by the own program, as polygon offset: slope and units. */
     private static final float OWN_PULL_SLOPE = 1F;
@@ -288,6 +290,7 @@ public final class GlintModelPass
          * exact test, which leaves the glint on the texels the body drew */
         modelRoute = hasFlatBones(model);
         cubicModel = model instanceof Model;
+        bobjModel = model instanceof BOBJModel;
 
         try
         {
@@ -314,6 +317,7 @@ public final class GlintModelPass
         {
             modelRoute = false;
             cubicModel = false;
+            bobjModel = false;
         }
     }
 
@@ -427,7 +431,11 @@ public final class GlintModelPass
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
-        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture) : null)
+        /* A BOBJ mesh: the texel of the vertices stays in the UV (the mask reads it) and the program makes the Form mapping itself, with the matrix that takes the positions of the mesh to the space of
+         * the form (the mesh is drawn turned half a turn around Y); where the program was not patched the UV is the position projected on its face, as before */
+        Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : null;
+
+        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
         {
             facing();
             bindGlintTexture(style, family);
@@ -435,7 +443,7 @@ public final class GlintModelPass
             RenderSystem.depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
             RenderSystem.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
-            formUv = form;
+            formUv = form && !(mask != null && mask.makesFormMapping());
             layerOfGame = true;
 
             try
