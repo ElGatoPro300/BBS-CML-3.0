@@ -19,6 +19,8 @@ import mchorse.bbs_mod.film.pov.PovHeadCamera;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -28,6 +30,7 @@ import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
+import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -35,10 +38,18 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
+import net.minecraft.advancement.Advancement;
+import net.minecraft.advancement.AdvancementFrame;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ClientBossBar;
+import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.toast.AdvancementToast;
+import net.minecraft.client.toast.RecipeToast;
+import net.minecraft.client.toast.SystemToast;
+import net.minecraft.client.toast.TutorialToast;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
@@ -47,10 +58,17 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.recipe.Ingredient;
+import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.recipe.ShapelessRecipe;
+import net.minecraft.recipe.book.CraftingRecipeCategory;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.text.Text;
 import net.minecraft.util.Arm;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
@@ -67,6 +85,7 @@ import org.lwjgl.opengl.GL11;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -165,6 +184,10 @@ public final class PovWorldClientCheck implements BBSAddonMod
         PovCapture take = new PovCapture(source);
         this.captureOverlays(client, take);
         take.merge(source);
+        for (Clip visual : source.pov.actions.get())
+        {
+            visual.duration.set(1000);
+        }
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -188,6 +211,24 @@ public final class PovWorldClientCheck implements BBSAddonMod
         Films.playFilm(this.film, true);
     }
 
+    private TutorialToast prepareNotifications(MinecraftClient client)
+    {
+        client.getToastManager().clear();
+        client.getToastManager().add(new SystemToast(SystemToast.Type.PERIODIC_NOTIFICATION,
+            Text.literal("POV system fixture"), Text.literal("Saved system content")));
+        TutorialToast tutorial = new TutorialToast(TutorialToast.Type.MOUSE,
+            Text.literal("POV tutorial fixture"), Text.literal("Saved tutorial content"), true);
+        client.getToastManager().add(tutorial);
+        client.getToastManager().add(new AdvancementToast(Advancement.Builder.create()
+            .display(new ItemStack(Items.EMERALD), Text.literal("POV advancement fixture"), Text.empty(), null,
+                AdvancementFrame.CHALLENGE, true, true, false)
+            .build(Identifier.of("bbs", "pov_fixture"))));
+        client.getToastManager().add(new RecipeToast(new RecipeEntry<>(Identifier.of("bbs", "pov_fixture"),
+            new ShapelessRecipe("", CraftingRecipeCategory.MISC, new ItemStack(Items.DIAMOND),
+                DefaultedList.copyOf(Ingredient.EMPTY, Ingredient.ofItems(Items.OAK_LOG))))));
+        return tutorial;
+    }
+
     private void captureOverlays(MinecraftClient client, PovCapture take)
     {
         UUID id = UUID.randomUUID();
@@ -195,17 +236,38 @@ public final class PovWorldClientCheck implements BBSAddonMod
         client.player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 600, 1, false, false, true));
         bars.put(id, new ClientBossBar(id, Text.literal("POV fixture"), 0.75F,
             BossBar.Color.PURPLE, BossBar.Style.NOTCHED_10, false, false, false));
+        Screen screen = client.currentScreen;
+        client.inGameHud.getChatHud().addMessage(Text.literal("POV chat fixture").formatted(Formatting.AQUA));
+        client.setScreen(new ChatScreen("/say visual-only fixture"));
+        TutorialToast tutorial = this.prepareNotifications(client);
         try
         {
             take.capture(0);
+            tutorial.setProgress(0.75F);
             take.capture(20);
             require(take.data.overlays.effects.getList().size() == 1 && take.data.overlays.bosses.getList().size() == 1,
                 "Live overlay capture did not record native effects and boss bars");
+            PovChatClip chat = take.data.actions.getClips(PovChatClip.class).getFirst();
+            require(chat.focused.interpolate(0F, false)
+                && chat.input.interpolate(0F, "").startsWith("/say") && !chat.history.interpolate(0F).lines().isEmpty(),
+                "Chat capture must preserve rich history and focused input without executing it");
+            List<PovToastClip> notifications = take.data.actions.getClips(PovToastClip.class);
+            require(notifications.size() == 4 && notifications.stream().map(clip -> clip.type.get()).distinct().count() == 4,
+                "Notification capture must preserve four distinct vanilla families without duplicate events");
+            require(notifications.stream().noneMatch(clip -> clip.layer.get().equals(chat.layer.get())),
+                "Simultaneous chat and notification clips must remain independently selectable on the native timeline");
+            require(notifications.stream().anyMatch(clip -> clip.type.get().equals("tutorial") && clip.progress.interpolate(20F, 0F) == 0.75F)
+                && notifications.stream().anyMatch(clip -> clip.type.get().equals("system") && clip.heading.interpolate(0F, "").equals("POV system fixture"))
+                && notifications.stream().anyMatch(clip -> clip.type.get().equals("recipe") && HotbarClientItems.decode(clip.item.interpolate(0F, "")).isOf(Items.DIAMOND)),
+                "Saved notification content, tutorial progress or registry-aware recipe item was replaced by a preset");
+            System.out.println("PASS: actual advancement, recipe, tutorial and system notification capture");
         }
         finally
         {
+            client.getToastManager().clear();
             client.player.removeStatusEffect(StatusEffects.SPEED);
             bars.remove(id);
+            client.setScreen(screen);
         }
     }
 

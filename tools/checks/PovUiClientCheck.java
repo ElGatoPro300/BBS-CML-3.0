@@ -1,5 +1,7 @@
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -8,6 +10,9 @@ import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -18,20 +23,26 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.clips.UIPovCameraClip;
 import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
+import mchorse.bbs_mod.ui.film.pov.UIPovChatClip;
 import mchorse.bbs_mod.ui.film.pov.UIPovReplaySection;
+import mchorse.bbs_mod.ui.film.pov.UIPovToastClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovVisualKeyframes;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIItemSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovChatHistoryKeyframeFactory;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -91,6 +102,8 @@ public final class PovUiClientCheck implements BBSAddonMod
     {
         private final Film film = new Film();
         private final PovCameraClientClip clip = new PovCameraClientClip();
+        private int cursor;
+        private UIElement embedded;
 
         @Override
         public Film getFilm()
@@ -151,6 +164,7 @@ public final class PovUiClientCheck implements BBSAddonMod
         @Override
         public void embedView(UIElement element)
         {
+            this.embedded = element;
         }
 
         @Override
@@ -161,12 +175,13 @@ public final class PovUiClientCheck implements BBSAddonMod
         @Override
         public int getCursor()
         {
-            return 0;
+            return this.cursor;
         }
 
         @Override
         public void setCursor(int tick)
         {
+            this.cursor = tick;
         }
 
         @Override
@@ -181,6 +196,19 @@ public final class PovUiClientCheck implements BBSAddonMod
             BaseValue.edit(value, edit);
         }
 
+    }
+
+    private static final class VisualKeys extends UIPovVisualKeyframes
+    {
+        private VisualKeys(PovChatClip clip, Delegate delegate)
+        {
+            super(clip, delegate, key -> {});
+        }
+
+        private void next()
+        {
+            this.selectNextKeyframe(1);
+        }
     }
 
     private static void verifyShakeControls(UIPovCameraClip clip, UIPovReplaySection section, PovCameraClientClip data, Replay replay)
@@ -246,6 +274,31 @@ public final class PovUiClientCheck implements BBSAddonMod
 
     private static void verifyPovSections()
     {
+        PovChatClip chat = new PovChatClip();
+        chat.tick.set(100);
+        chat.sourceOffset.set(30);
+        Delegate delegate = new Delegate();
+        VisualKeys chatKeys = new VisualKeys(chat, delegate);
+        if (chatKeys.getClipOffset() != 70 || chatKeys.getOffset() != -70
+            || !(UIClip.createPanel(chat, delegate) instanceof UIPovChatClip)
+            || !(UIClip.createPanel(new PovToastClip(), delegate) instanceof UIPovToastClip))
+        {
+            throw new AssertionError("Trimmed chat clips must keep source-local editing and a registered native inspector");
+        }
+        chat.focused.insert(30F, true);
+        chat.focused.insert(40F, false);
+        chatKeys.addSheet(new UIKeyframeSheet("focused", UIKeys.POV.get("chat_open"), 0x55CCFF, false, chat.focused, null));
+        chatKeys.getGraph().selectKeyframe(chat.focused.get(0));
+        chatKeys.next();
+        if (delegate.getCursor() != 110 || chatKeys.getOffset() != 40)
+        {
+            throw new AssertionError("Next-keyframe navigation must map source-local keys back to replay time after a trim");
+        }
+        Keyframe<PovChatHistory> history = new Keyframe<>("0", KeyframeFactories.POV_CHAT_HISTORY, 0F, new PovChatHistory(List.of()));
+        if (!(UIKeyframeFactory.createPanel(history, null) instanceof UIPovChatHistoryKeyframeFactory))
+        {
+            throw new AssertionError("Chat history must open a normal message editor rather than expose serialized JSON");
+        }
         Replay replay = new Replay("sections");
         ModelForm hand = new ModelForm();
         BodyPart part = new BodyPart("0");
@@ -294,6 +347,44 @@ public final class PovUiClientCheck implements BBSAddonMod
             throw new AssertionError("The actions section did not expose localized native overlay and camera tracks");
         }
         System.out.println("PASS: native POV hands, HUD, bodyparts and actions sections");
+    }
+
+    private static void verifyVisualTimeline()
+    {
+        FilmHost host = new FilmHost();
+        Film film = new Film();
+        host.fill(film);
+        Replay replay = film.replays.addReplay();
+        UIBaseMenu menu = new UIBaseMenu() {};
+        MinecraftClient client = MinecraftClient.getInstance();
+        menu.context.setup(new UIRenderingContext(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers())));
+        menu.main.add(host);
+        host.actionEditor.setClips(replay.actions);
+        ChatActionClip action = new ChatActionClip();
+        replay.actions.addClip(action);
+        host.actionEditor.pickClip(action);
+        if (host.actionEditor.getClip() != action)
+        {
+            throw new AssertionError("The live native action inspector did not open");
+        }
+        host.actionEditor.setClips(replay.pov.actions);
+        if (host.actionEditor.getClip() != null || host.actionEditor.clips.getFactory() != BBSMod.getFactoryPovClips())
+        {
+            throw new AssertionError("Switching action families must clear the old inspector and replace the add-menu factory");
+        }
+        PovToastClip toast = new PovToastClip();
+        replay.pov.actions.addClip(toast);
+        host.actionEditor.pickClip(toast);
+        if (host.actionEditor.getClip() != toast)
+        {
+            throw new AssertionError("The live POV notification inspector did not open in the shared action dock");
+        }
+        host.actionEditor.setClips(replay.actions);
+        if (host.actionEditor.clips.getFactory() != BBSMod.getFactoryActionClips() || host.actionEditor.getClip() != null)
+        {
+            throw new AssertionError("Returning to gameplay actions retained the visual action factory or inspector");
+        }
+        System.out.println("PASS: actual shared action dock switches factories and clears stale gameplay/visual inspectors");
     }
 
     private static void renderControls() throws Exception
@@ -365,45 +456,21 @@ public final class PovUiClientCheck implements BBSAddonMod
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), VertexSorter.BY_Z);
 
-            for (String locale : new String[] {"en_us", "es_es", "zh_cn"})
+            renderLocalized(menu, rendering, draw, framebuffer, output, "", width, height);
+            section.setVisible(false);
+            clip.setVisible(false);
+            itemEditor.setVisible(false);
+            for (Clip visual : List.of(new PovChatClip(), new PovToastClip()))
             {
-                BBSModClient.reloadLanguage(locale);
-                menu.resize(width, height);
-                framebuffer.beginWrite(true);
-                framebuffer.setClearColor(0.05F, 0.07F, 0.1F, 1F);
-                framebuffer.clear(false);
-                framebuffer.beginWrite(true);
-                RenderSystem.disableScissor();
-                RenderSystem.disableDepthTest();
-                RenderSystem.colorMask(true, true, true, true);
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                menu.renderMenu(rendering, -100, -100);
-                rendering.executeRunnables();
-                draw.draw();
-                try (NativeImage image = ScreenshotRecorder.takeScreenshot(framebuffer))
-                {
-                    image.writeTo(output.resolve(locale + ".png"));
-                    int changed = 0;
-                    int background = image.getColor(0, 0);
-                    for (int y = 0; y < height; y += 8)
-                    {
-                        for (int x = 0; x < width; x += 8)
-                        {
-                            if (image.getColor(x, y) != background)
-                            {
-                                changed++;
-                            }
-                        }
-                    }
-                    if (changed < 20)
-                    {
-                        throw new AssertionError("POV UI screenshot is blank: " + locale + "; root=" + menu.getRoot().area
-                            + "; section=" + section.area + "; clip=" + clip.area);
-                    }
-                    image.writeTo(output.resolve(locale + ".png"));
-                }
+                UIClip<?> inspector = UIClip.createPanel(visual, delegate);
+                UIButton edit = inspector.getChildren(UIButton.class).stream()
+                    .filter(button -> button.label.get().equals(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES.get())).findFirst().orElseThrow();
+                edit.callback.accept(edit);
+                UIElement view = delegate.embedded;
+                view.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
+                menu.main.add(view);
+                renderLocalized(menu, rendering, draw, framebuffer, output, visual instanceof PovChatClip ? "chat-" : "toast-", width, height);
+                view.removeFromParent();
             }
         }
         finally
@@ -418,6 +485,48 @@ public final class PovUiClientCheck implements BBSAddonMod
             client.getFramebuffer().beginWrite(true);
         }
         System.out.println("PASS: native POV control bindings and English/Spanish/Chinese UI rendering");
+    }
+
+    private static void renderLocalized(UIBaseMenu menu, UIRenderingContext rendering, DrawContext draw,
+        SimpleFramebuffer framebuffer, Path output, String prefix, int width, int height) throws Exception
+    {
+        for (String locale : new String[] {"en_us", "es_es", "zh_cn"})
+        {
+            BBSModClient.reloadLanguage(locale);
+            menu.resize(width, height);
+            framebuffer.setClearColor(0.05F, 0.07F, 0.1F, 1F);
+            framebuffer.clear(false);
+            framebuffer.beginWrite(true);
+            RenderSystem.disableScissor();
+            RenderSystem.disableDepthTest();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            menu.renderMenu(rendering, -100, -100);
+            rendering.executeRunnables();
+            draw.draw();
+            try (NativeImage image = ScreenshotRecorder.takeScreenshot(framebuffer))
+            {
+                int changed = 0;
+                int background = image.getColor(0, 0);
+                for (int y = 0; y < height; y += 8)
+                {
+                    for (int x = 0; x < width; x += 8)
+                    {
+                        if (image.getColor(x, y) != background)
+                        {
+                            changed++;
+                        }
+                    }
+                }
+                if (changed < 20)
+                {
+                    throw new AssertionError("POV UI screenshot is blank: " + prefix + locale);
+                }
+                image.writeTo(output.resolve(prefix + locale + ".png"));
+            }
+        }
     }
 
     @Subscribe
@@ -436,6 +545,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 renderControls();
                 verifyHandPalette();
                 verifyPovSections();
+                verifyVisualTimeline();
             }
             catch (Throwable error)
             {
@@ -453,4 +563,6 @@ public final class PovUiClientCheck implements BBSAddonMod
             client.scheduleStop();
         });
     }
+
+
 }

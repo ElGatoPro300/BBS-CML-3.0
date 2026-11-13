@@ -20,6 +20,10 @@ import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovVisualMerge;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -36,6 +40,8 @@ import net.minecraft.item.Items;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 
 /** Runs after BBS startup so the real Value factories and replay constructor are exercised. */
 public final class PovReplayCheck implements BBSAddonMod
@@ -219,7 +225,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
                     "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
-                    "heart_flash", "absorption_flash"})
+                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -337,6 +343,66 @@ public final class PovReplayCheck implements BBSAddonMod
         System.out.println("PASS: shared native and POV HUD health/pickup feedback");
     }
 
+    private static void verifyVisualClips()
+    {
+        Replay replay = new Replay("visuals");
+        PovChatClip chat = new PovChatClip();
+        chat.tick.set(10);
+        chat.duration.set(50);
+        chat.recorded.set(true);
+        PovChatHistory history = new PovChatHistory(List.of(new PovChatHistory.Line("{imported}", "Fixture text", 0F)));
+        chat.history.insert(0F, history);
+        replay.pov.actions.addClip(chat);
+        require(replay.pov.actions.findFreeLayer(chat) == chat.layer.get(),
+            "Refreshing a recorded clip interval must not treat the clip itself as a layer collision");
+        require(replay.pov.hasData() && chat.opacity(9.9F) == 0F && chat.opacity(60F) == 0F,
+            "Visual clips must use bounded native timeline activation");
+        PovChatClip suffix = (PovChatClip) chat.breakDown(15);
+        suffix.tick.set(25);
+        require(suffix.sourceTick(26.5F) == chat.sourceTick(26.5F), "Splitting must preserve source-local content time");
+        PovChatClip trimmed = (PovChatClip) chat.copy();
+        trimmed.shiftLeft(14, false);
+        trimmed.tick.set(14);
+        require(trimmed.sourceTick(16F) == chat.sourceTick(16F), "Trimming must preserve source-local content time");
+        Replay loaded = new Replay("loaded");
+        loaded.fromData(replay.toData());
+        PovChatClip copy = (PovChatClip) loaded.pov.actions.get(0);
+        require(copy.history.getFactory() == KeyframeFactories.POV_CHAT_HISTORY && copy.history.interpolate(0F).equals(history),
+            "Rich chat history must survive native clip and typed keyframe serialization");
+        loaded.pov.shift(7F);
+        require(copy.tick.get() == 17 && copy.history.get(0).getTick() == 0F,
+            "Replay shifts must move clips once while preserving source-local keys");
+        PovChatClip authored = new PovChatClip();
+        authored.tick.set(20);
+        replay.pov.actions.addClip(authored);
+        ReplayPov take = new ReplayPov("pov");
+        PovChatClip captured = new PovChatClip();
+        captured.recorded.set(true);
+        captured.tick.set(20);
+        captured.duration.set(5);
+        take.actions.addClip(captured);
+        PovVisualMerge.merge(replay.pov.actions, take.actions, 20, 24, Set.of(PovChatClip.class));
+        require(replay.pov.actions.get().size() == 4 && replay.pov.actions.get().contains(authored),
+            "Visual take merge must preserve authored clips and both outside fragments");
+        PovVisualMerge.merge(replay.pov.actions, take.actions, 20, 24, Set.of(PovChatClip.class));
+        require(replay.pov.actions.get().size() == 4, "Applying a visual take twice must not duplicate clips");
+        PovToastClip notification = new PovToastClip();
+        notification.tick.set(18);
+        notification.heading.insert(0F, "Captured title");
+        notification.message.insert(0F, "Captured message");
+        notification.recorded.set(true);
+        ReplayPov toastTake = new ReplayPov("toast_take");
+        toastTake.actions.addClip(notification);
+        PovVisualMerge.merge(replay.pov.actions, toastTake.actions, 20, 24, Set.of(PovToastClip.class));
+        PovToastClip toast = replay.pov.actions.getClips(PovToastClip.class).getFirst();
+        require(toast.tick.get() == 20 && toast.duration.get() == 5 && toast.sourceTick(20F) == 2F,
+            "Notification capture must be clipped to both ends of its take without shifting source keys");
+        loaded.fromData(replay.toData());
+        require(loaded.pov.actions.getClips(PovToastClip.class).getFirst().heading.interpolate(2F).equals("Captured title"),
+            "Native notification content did not survive film serialization");
+        System.out.println("PASS: native visual clip persistence, activation, split/trim, shifts and bounded take merge");
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -358,6 +424,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 verifyHurtCamera();
                 verifyOverlays();
                 verifyHudFeedback();
+                verifyVisualClips();
                 verifyLanguages();
                 result("PASS");
             }

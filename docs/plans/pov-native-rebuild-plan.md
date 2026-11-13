@@ -181,9 +181,10 @@ This is a working native core, not a completed adaptation of the entire addon.
 - The current reference has nine visual action families: GUI, menu, camera shake,
   particles, boss bars, status effects, toasts, chat and screen effects. Recorded
   hurt/death shake, boss bars and status HUD now have native replay tracks.
-  GUI, menu, particles, toasts, chat, screen effects and a dedicated editable
-  visual-action clip lane remain open. The POV Actions category edits keyframes;
-  it is not yet the reference's action clip workspace.
+  The native visual-action clip lane now supports recorded/hand-authored chat and
+  notifications in the shared action dock. GUI, menu, particles and screen effects
+  remain open, as do advanced chat suggestions and notification preset parity.
+  Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
   are implemented. Hand-bone gizmos/picking, camera-space standalone bodyparts,
@@ -316,9 +317,9 @@ The next part of the same authorized increment adds status/boss overlays:
 - The existing POV timeline exposes captured rows and surface channels; recording
   toggles use standard replay undo and two new translated labels in all locales.
 
-This does not complete the dedicated visual action clip lane or the reference's
-status inventory sidebar. GUI/menu/chat/toast/particle/screen-effect families remain
-to be ported; no native overlay is counted as their implementation.
+This overlay increment did not implement the reference's status inventory sidebar.
+The later visual clip increment below adds chat/notifications; GUI, menus, particles
+and screen effects remain open. No native HUD overlay is counted as their implementation.
 
 Hands/editor continuation:
 
@@ -359,6 +360,51 @@ Current verification on 2026-11-12:
   insertion retains native transform bindings and does not record player position.
 - The earlier Iris export-resolution diagnostic remains outside this sign-off.
 
+## Native visual clip lane and chat (2026-11-13)
+
+The authorized actions stage now uses `ReplayPov.actions`, a separate native
+`Clips` collection with an extensible registry. These clips describe presentation;
+they do not execute gameplay actions. Reuse the existing action dock and inspector
+instead of building a parallel timeline. Switching replay category must switch the
+collection and factory together.
+
+`PovVisualClip.sourceTick(float)` maps replay time to source-local channels.
+Moving a clip moves only its interval; trimming/splitting adjust `sourceOffset`.
+The shared keyframe editor must use the same mapping, including key navigation.
+`PovVisualMerge.merge` replaces recorded families only inside the take, preserving
+authored clips and outside fragments. Generic channel merging skips clip collections.
+
+`PovChatClip` stores immutable rich message snapshots, input, focus, cursor,
+selection and scrolling. A take-owned capture reads the real HUD through accessors.
+Its renderer uses replay time for fading and the caret, without opening a chat screen
+or sending messages/commands. A typed message editor preserves unchanged rich lines.
+Native HUD layout/envelopes provide composition. Data, actual world and UI checks
+passed; rendered captures show the recorded input/history in vanilla and Iris.
+Suggestion popups and exact vanilla chat configuration parity remain open.
+
+The notification increment uses the same clip contract:
+
+- `PovToastClip`: pure native channels for title, description, item and progress,
+  plus serialized vanilla texture/type identifiers and native HUD layout.
+- `PovToastCapture`: take-owned polling of visible/queued notifications through
+  read-only accessors; no global event queue or playback calls to live ToastManager.
+  Capture advancement, recipe, tutorial and system content rather than substituting
+  invented presets. Preserve component-bearing item snapshots with the native codec.
+- `PovToastRenderer`: draw the saved notification with vanilla sprites/item rendering
+  and replay-time slide animation; no unlocks, sounds or real notification insertion.
+- Reuse a common native visual keyframe inspector for layout and content sheets.
+  Capture exclusions and bounded merging apply to notifications independently.
+
+Verification passed native save/copy/trim/merge checks, actual capture of all four
+notification families and vanilla/Iris rendering with saved text, recipe icons and
+tutorial progress. UI checks render both visual clip timelines in English, Spanish
+and Chinese and exercise the real shared action dock's factory/inspector switching.
+All 25 POV control labels resolve in all 22 locales. Notify presentation currently
+uses the compact vanilla card; long system text, rich notification styling, queued
+notification timing and the addon's preset gallery require further parity work.
+The addon is a functional reference only; none of its reflective recorder or
+monolithic renderer is copied. The prior Iris resize diagnostic is still unresolved.
+
 ## Current testing workflow
 
 1. Select a replay and enable **Record POV** in its POV properties section.
@@ -371,7 +417,11 @@ Current verification on 2026-11-12:
 5. Use **Damage camera shake** in the replay properties or POV clip to mute recorded
    hurt/death tilt. The POV timeline exposes remaining/max hurt ticks, hit direction
    and death ticks. Recording those inputs uses the same **Record POV** opt-in.
-6. Treat encoded F4 output and advanced actions as unfinished until the remaining
+6. Select the POV Actions category and open the existing Actions dock to add or edit
+   native chat/notification clips. The category switches the dock's clip collection
+   and add-menu factory; returning to other replay categories restores gameplay
+   actions. Each visual clip's **Edit keyframes** button opens content/layout tracks.
+7. Treat encoded F4 output and advanced actions as unfinished until the remaining
    verification/parity items above are closed.
 
 Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.
