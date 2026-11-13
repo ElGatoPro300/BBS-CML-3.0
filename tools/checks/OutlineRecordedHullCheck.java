@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatQuad;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineCornerRecorder;
@@ -288,6 +289,60 @@ public class OutlineRecordedHullCheck
         check(triangles.vertexCount() == 3, "a triangle is kept once, however many times the draw is finished");
     }
 
+    /** A rectangle of the sprite, wound as the game winds the front (+z) or the back (-z) of a generated item, at a depth. */
+    private static void sprite(OutlineRecordedMesh mesh, float width, float height, float z, boolean front, float u0, float v0, float u1, float v1)
+    {
+        float[] n = {0F, 0F, front ? 1F : -1F};
+        float[][] c = front
+            ? new float[][] {corner(0, height, z, n, u0, v0), corner(0, 0, z, n, u0, v1), corner(width, 0, z, n, u1, v1), corner(width, height, z, n, u1, v0)}
+            : new float[][] {corner(0, height, z, n, u0, v0), corner(width, height, z, n, u1, v0), corner(width, 0, z, n, u1, v1), corner(0, 0, z, n, u0, v1)};
+        float[] corners = new float[OutlineRecordedMesh.CORNER * 4];
+
+        for (int i = 0; i < 4; i++)
+        {
+            System.arraycopy(c[i], 0, corners, i * OutlineRecordedMesh.CORNER, OutlineRecordedMesh.CORNER);
+        }
+
+        mesh.quad(corners);
+    }
+
+    private static void checkFlatSprite()
+    {
+        /* A generated item: the sprite on the front and the back of a slab a sixteenth thick, and a strip on one edge */
+        OutlineRecordedMesh slab = new OutlineRecordedMesh();
+
+        sprite(slab, 1F, 1F, 0.53125F, true, 0.25F, 0.5F, 0.3125F, 0.5625F);
+        sprite(slab, 1F, 1F, 0.46875F, false, 0.25F, 0.5F, 0.3125F, 0.5625F);
+        quad(slab, p(0, 0, 0.46875F), p(0, 0, 0.53125F), p(0, 1, 0.53125F), p(0, 1, 0.46875F), p(-1, 0, 0));
+
+        OutlineFlatQuad flat = OutlineFlatQuad.of(slab);
+
+        check(flat != null, "a thin slab with a rectangle on each side is a flat sprite");
+
+        if (flat != null)
+        {
+            float[] xy = flat.quadXY();
+            float[] uv = flat.uvXY();
+            float[] plane = flat.plane();
+
+            check(near(xy[0], 0F) && near(xy[1], 1F) && near(xy[2], 1F) && near(xy[3], 1F) && near(xy[4], 0F) && near(xy[5], 0F) && near(xy[6], 1F) && near(xy[7], 0F), "the rectangle is one block, top left first");
+            check(near(uv[0], 0.25F) && near(uv[1], 0.5F) && near(uv[2], 0.3125F) && near(uv[3], 0.5F) && near(uv[4], 0.25F) && near(uv[5], 0.5625F) && near(uv[6], 0.3125F) && near(uv[7], 0.5625F), "the UV follow the corners: the top of the sprite is the lowest v");
+            check(near(plane[0], 1F) && near(plane[5], 1F) && near(Math.abs(plane[10]), 1F), "the plane takes x along the right edge, y along the up edge and z along the normal");
+            check(near(plane[14], 0.5F), "the plane is in the middle of the thickness");
+        }
+
+        OutlineRecordedMesh cube = new OutlineRecordedMesh();
+
+        box(cube, 0F, 1F, 1F, 1F, true, true);
+        check(OutlineFlatQuad.of(cube) == null, "a cube is not a flat sprite");
+
+        OutlineRecordedMesh sheet = new OutlineRecordedMesh();
+
+        sprite(sheet, 1F, 1F, 0F, true, 0F, 0F, 1F, 1F);
+        check(OutlineFlatQuad.of(sheet) == null, "a sheet with no back is not a slab");
+        check(OutlineFlatQuad.of(new OutlineRecordedMesh()) == null, "an empty mesh is not a sprite");
+    }
+
     public static void main(String[] args)
     {
         checkCube();
@@ -295,6 +350,7 @@ public class OutlineRecordedHullCheck
         checkClosedPair();
         checkWelding();
         checkRecorder();
+        checkFlatSprite();
 
         if (failures > 0)
         {

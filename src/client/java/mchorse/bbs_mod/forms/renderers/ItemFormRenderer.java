@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -183,6 +184,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 consumers.draw();
                 consumers.setSubstitute(null);
             });
+
+            /* The Outline (Geometry): the outline of the item, after it; a queued draw leaves the depth to the queue */
+            OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, light, !drawMode.queued(), false);
 
             /* The glint of the modifier, over the item: the item drawn again as the glint layer alone. With No shading the
              * item is drawn after the pack composed the frame, where the glint of the pack has nothing to draw on. */

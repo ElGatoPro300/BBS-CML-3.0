@@ -1,0 +1,81 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.texture.SpriteAtlasTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+
+/**
+ * The Outline (Geometry) of an item form (see {@link OutlineRecordedHulls}). The item is drawn once through {@code ItemRenderer#renderItem} into a consumer that keeps its triangles, with an
+ * identity stack, in the space the form draws it in (the transformation of how it is held is in the triangles), and it is kept by the model the stack resolves to (what its overrides
+ * pick: a bow at each pull is another model) and how it is held. A generated item (a flat sprite) is outlined by the flat pass from the silhouette of its sprite, a model with volume by the hull of
+ * its triangles. The glint layers of the game are left out of the recording. An item with a built-in model (a shield, a trident, a banner, a chest, a head: the game draws it with a block
+ * entity renderer that depends on the stack) has no outline yet: those are the cuboids of the next phase.
+ */
+public final class OutlineItemHulls
+{
+    private OutlineItemHulls()
+    {}
+
+    /** What an item mesh is kept by: the model and how it is held. */
+    private record Key(BakedModel model, ModelTransformationMode mode)
+    {}
+
+    /**
+     * Draws the outline of an item form, after the item.
+     *
+     * @param stack      the stack the item is drawn with
+     * @param writeDepth whether the outline writes depth (a draw replayed from a queue leaves it to the queue)
+     * @param picking    whether the draw is a picking pass: nothing is drawn
+     */
+    public static void draw(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    {
+        if (picking || item.isEmpty())
+        {
+            return;
+        }
+
+        BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModel(item, world, null, 0);
+
+        if (model == null || model.isBuiltin())
+        {
+            return;
+        }
+
+        int atlas = MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
+
+        OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), atlas, stack, opacity, light, writeDepth, false);
+    }
+
+    /** @return what the game draws for the item, or {@code null} when its renderer fails */
+    private static OutlineRecordedMesh record(ItemStack item, ModelTransformationMode mode, World world)
+    {
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+        OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
+
+        /* The glint writes the item again into its own layers: those are not the item */
+        VertexConsumerProvider provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.INSTANCE : recorder;
+
+        try
+        {
+            MinecraftClient.getInstance().getItemRenderer().renderItem(item, mode, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, new MatrixStack(), provider, world, 0);
+        }
+        catch (RuntimeException e)
+        {
+            return null;
+        }
+
+        recorder.finish();
+
+        return mesh;
+    }
+}
