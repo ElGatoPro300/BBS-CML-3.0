@@ -81,6 +81,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -695,19 +696,43 @@ public final class ModelFormDrawPipeline
      *
      * @return whether they were queued; otherwise the caller draws them now, with the program of the pack
      */
+    /**
+     * The pose a draw made later (the queue after the shader pack) has to put back before it draws, as a function that runs the draw with it: the groups of a cubic model, the bones of a
+     * BOBJ one (the armature is shared by every form that uses the model); {@code null} for another kind of model.
+     */
+    private static Consumer<Runnable> poseOf(ModelInstance model)
+    {
+        if (model.model instanceof Model cubic)
+        {
+            ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+
+            return pose::during;
+        }
+
+        if (model.model instanceof BOBJModel bobj)
+        {
+            BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
+
+            return pose::during;
+        }
+
+        return null;
+    }
+
     private boolean deferLuminous(ModelInstance model, MatrixStack stack, Supplier<ShaderProgram> program, Color color, int overlay, ColorBounds bounds, ColorPassPlan luminous, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable shells, Link shellTexture)
     {
-        if (!(model.model instanceof Model cubic) || !canDrawAfterPack())
+        Consumer<Runnable> pose = poseOf(model);
+
+        if (pose == null || !canDrawAfterPack())
         {
             return false;
         }
 
         MatrixStack copy = SoftFlatDraw.copyOf(stack);
-        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         Color tint = color.copy();
         ShapeKeys frozen = keys.copy();
 
-        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.during(() -> VanillaFormColorPass.forcingNativePrograms(() ->
+        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() ->
         {
             GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
             ModelSurfaceColorPass.Draw draw = (selected, shade, illumination) ->
@@ -787,13 +812,14 @@ public final class ModelFormDrawPipeline
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = deferAll ? (style) -> true : OutlineGeometryStyle::luminous;
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && model.model instanceof Model cubic && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
+        Consumer<Runnable> pose = poseOf(model);
+
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
-            ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
             ShapeKeys frozen = keys.copy();
 
-            if (SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.during(() -> VanillaFormColorPass.forcingNativePrograms(() ->
+            if (SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
                 GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
