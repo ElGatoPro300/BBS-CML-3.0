@@ -114,7 +114,7 @@ Phases marked with ✅ here are done and tested by the author; nothing is marked
 | **OB2** | **Medium** | **BOBJ: glow/halo/bloom and hidden faces under packs.** Check the halo and the silhouette mask with the BOBJ hull; `PackEmission`. | In game: a BOBJ halo and silhouette mask under a pack. |
 | **OB2b** | **Medium** | **BOBJ: paint parity under packs (D-OF17).** The hull already has the gradient and the Rainbow in model space and the textured modes without a pack; this brings the **vertex colors on the hull** (positions and colors in its VAO, as the cubic shell has them), the exact gradient texture with a pack, and the six paint modes with the same reductions as the model form. The Faces sides stay as they are (one side per mesh). | In game: a BOBJ with a solid color, a gradient and the Rainbow, in each of the six modes, **with and without a pack**. |
 | **OB3** | **High** | **BOBJ: translucent and soft queue.** The hull follows the soft replay of `BobjSoftDraw`, with the rules of section 52. **Also the opacity transition** (D-OF13): `BobjSoftDraw` has its own pieces and its own stamp, so the glow after the depth stamp (`4ca9a391`) is ported to it. | In game: a translucent BOBJ keeps the outline and the bloom; **a sweep 100 / 99 / 90 / 50 % with the outline, with a color glow and with both**. |
-| **OB4** | **High** | **BOBJ: the cost of the outline (the author saw a massive drop of fps with one emoticon, worse with shaders).** A profile first (the CPU skinning and the upload, the draws per range and layer, the extra passes of a pack); then the cheapest fix that the profile asks for, the hull on the GPU if it is the CPU. | In game: the fps of an emoticon with an outline are near the ones without it, with and without shaders. |
+| **OB4** ✅ | **High** | **BOBJ: the cost of the outline (the author saw a massive drop of fps with one emoticon, worse with shaders).** A profile first (the CPU skinning and the upload, the draws per range and layer, the extra passes of a pack); then the cheapest fix that the profile asks for, the hull on the GPU if it is the CPU. | In game: the fps of an emoticon with an outline are near the ones without it, with and without shaders. |
 | **OB5** | **Medium** | **BOBJ: the mask by alpha of the glint under a pack** (asked by the author to be included in part C; the mask of the glint program of a pack, sections 134 to 140, left the BOBJ models out: their glint goes through `GlintModelPass#supportingFormUv`, with its own Form mapping that rewrites the UV). The same patch and scope (`GlintAlphaMaskAdapter`, `GlintAlphaMask`, the setting `glintAlphaMaskWithPack`): for a BOBJ model the texel has to stay in `iris_UV0` and the Form mapping is made by the patched program (`GlintAlphaMask#withFormMatrix`), as for the mobs. | In game: a BOBJ emoticon with cut-out texels under Complementary: the glint stays on the opaque texels, in both mappings. |
 
 **Part G — The transparency of the base forms (D-OF14), after F and before A**
@@ -1889,3 +1889,37 @@ Read in `OutlineBobjHull`, `OutlineGeometryRenderer#renderBobj`, `BobjSoftDraw`,
 - No check without a graphics context was added: the change is the binding of textures in the draw.
 
 **Unverified in game:** an emoticon with a bone with a texture of its own and the outline in the Texture mode (and in Multiply, Add, Screen and Mix), with and without a pack; a hood bone with a transparent texture: no outline over it; the glint over the outline of that bone.
+
+## 157. OB4: the cost of the outline of a BOBJ model (compiled; the checks pass; not tested in game; the fps are to be measured by the author)
+
+**The study (code, no measurement).** The author saw a massive drop of fps with one emoticon with an outline, with and without shaders, and asked that the outline cost no more than one more draw of the form. What the hull did per frame:
+- **One draw per range of triangles, per pass, per layer.** The emoticon of the tests has 1026 ranges (runs of triangles by dominant bone). `ModelVAORenderer#render` does, on every call: two `glGetInteger` (the VAO and the element buffer bound: queries that make the driver wait), twelve `"Sampler" + i` strings with their `addSampler`, the matrices of the program, `bind` and `unbind` of the program, and the binding of the VAO. The passes of one frame draw the hull several times (color, depth, glow, glint, the redraws of the effects): thousands of draws, each with those queries. The body is one `glDrawArrays`. This is what is far from "one more draw of the form", and it explains that the drop is there with and without a pack.
+- Per pose (not per frame when it does not move): the CPU skinning, the directions of OB1b, the upload of the VAO; the arrays were new in every pose.
+- A smaller cost, kept: `renderBobj` builds the layers of the bones (a string and a list per bone) at each pass.
+
+**The fix.**
+- `OutlineBobjHull#draw` joins the ranges that follow one another and are drawn alike (the same alpha of their bone, the same texture of the bone of OB1) into one draw. A filtered bone or a bone with no alpha breaks the run, so the result is the same image. An emoticon with no translucent bone and no textures per bone is one draw per pass (two with the copies of an open sheet, if they are contiguous, one).
+- `ModelVAO#renderRange` and `ModelVAORenderer#renderRange` draw a run of vertices; `render(piece)` calls it (the rest of the forms are as they were).
+- The arrays of the positions of a width and of the directions are kept between poses instead of new ones.
+
+**What this does not do (OB4 stays open until measured).** The skinning, the directions and the upload per pose are as they were (they happen only when the pose changes, and the directions cost one pass over the faces); if the author still sees a drop, the next candidate is moving the growth to a vertex shader on the already skinned mesh, which the first fix does not need. The number of passes of the outline per frame (color, depth, glow, glint) is that of every form.
+
+**To measure (author):** one emoticon with an outline, with and without shaders, with and without the outline: the fps of the four cases before and after; and a moving pose (the cost per pose) against a still one.
+
+**Measured by the author (the same emoticon: 14 280 vertices, 4 760 triangles, 1 026 ranges; about 75 frames a second; timers of the CPU and timestamps of the GPU, removed afterwards).**
+
+| What | CPU, per second | GPU, per second |
+|------|-----------------|-----------------|
+| The hull in the whole walk of the outline, without a pack | 31 to 35 ms | 5 ms |
+| The whole form, without a pack, with the outline | 42 ms | 21 ms |
+| The whole form, without a pack, without the outline | 8.5 ms | 21 ms |
+| The whole form, with a pack, with the outline | 200 to 220 ms | 90 ms |
+| The hull in the whole walk, with a pack | 32 ms | 16 ms |
+| The whole form, with a pack, without the outline | 170 to 180 ms | 35 to 105 ms (it varies) |
+
+- **The draws:** 3 hull draws a frame (3 passes), one draw each: the join of ranges does what it was made for (1026 ranges per pass before).
+- **The steps of the CPU of the hull** (a rebuild of the pose a frame, 75 a second): the skinning 11.6 ms, the directions 7.1 ms, the fill and upload 7 to 9 ms, the light 1.6 ms: **about 0.4 ms a frame**, 3 % of the frame.
+- **The verdict:** the outline adds about 0.45 ms of CPU and 0.07 to 0.2 ms of GPU a frame, a fifth of what the form itself costs on the CPU and less than that on the GPU: **below one more draw of the form**, which was the goal of the author. The skinning on the GPU would save about 0.3 ms a frame: not worth the risk of a second skinning path. Not done, on purpose.
+- The large part of the cost of a form with a pack (2 to 3 ms of CPU a frame, with and without the outline) is not the outline.
+
+**Removed:** `BobjHullDiag` and its calls (the `TEMP-DIAG`).

@@ -443,6 +443,19 @@ public class ModelVAO implements IModelVAO
     /** @param piece the piece to draw, or -1 for the whole limb */
     public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int piece)
     {
+        if (piece >= 0 && piece < this.pieceFirst.length)
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, this.pieceFirst[piece], this.pieceCount[piece]);
+        }
+        else
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, 0, this.count);
+        }
+    }
+
+    /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
+    public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
         boolean hasShaders = isShadersEnabled();
         /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
         boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
@@ -471,14 +484,7 @@ public class ModelVAO implements IModelVAO
         if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
-        if (piece >= 0 && piece < this.pieceFirst.length)
-        {
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, this.pieceFirst[piece], this.pieceCount[piece]);
-        }
-        else
-        {
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
-        }
+        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
 
         GL30.glBindVertexArray(0);
     }

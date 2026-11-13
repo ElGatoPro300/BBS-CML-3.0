@@ -52,6 +52,29 @@ public class ModelVAORenderer
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
+    /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
+    public static void renderRange(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+
+        setupUniforms(stack, shader);
+
+        shader.bind();
+
+        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+        if (OutlineBodyMask.drawing())
+        {
+            GL11.glColorMask(true, true, true, true);
+        }
+
+        limb.renderRange(shader.getFormat(), r, g, b, a, light, overlay, first, count);
+        shader.unbind();
+
+        GL30.glBindVertexArray(currentVAO);
+        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+    }
+
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
         for (int i = 0; i < 12; i++)

@@ -56,6 +56,8 @@ public final class OutlineBobjHull
     private final float[] directions;
     private final float[] backDirections;
     private final float[] inward;
+    /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
+    private final float[] extruded;
     /** The rest pose of the vertices and the copies: positions, normals, UV. */
     private final float[] restPositions;
     private final float[] restNormals;
@@ -94,6 +96,7 @@ public final class OutlineBobjHull
         this.directions = new float[this.data.posData.length];
         this.backDirections = new float[backs.length * 9];
         this.inward = new float[this.total * 3];
+        this.extruded = new float[this.total * 3];
         this.restPositions = new float[this.total * 3];
         this.restNormals = new float[this.total * 3];
         this.restTexCoords = new float[this.total * 2];
@@ -212,6 +215,13 @@ public final class OutlineBobjHull
 
         BoneImages images = BoneImages.of(OutlineBoneTextures.bones(), OutlineBoneTextures.base());
 
+        /* The ranges that follow one another and are drawn alike (the same alpha, the same texture) are one draw: a hull of a thousand ranges was a thousand draws a pass, each with its uniforms */
+        int first = -1;
+        int count = 0;
+        float runAlpha = 0F;
+        Link runTexture = null;
+        String runBone = null;
+
         try
         {
             for (int i = 0; i < this.ranges.size(); i++)
@@ -223,17 +233,39 @@ public final class OutlineBobjHull
                     continue;
                 }
 
-                float alpha = a * (range.bone() >= 0 && range.bone() < armature.size() ? armature.get(range.bone()).alpha : 1F);
+                boolean known = range.bone() >= 0 && range.bone() < armature.size();
+                float alpha = a * (known ? armature.get(range.bone()).alpha : 1F);
 
-                if (alpha > 0F)
+                if (alpha <= 0F)
                 {
-                    if (images != null)
-                    {
-                        images.bind(range.bone() >= 0 && range.bone() < armature.size() ? armature.get(range.bone()).name : null);
-                    }
-
-                    ModelVAORenderer.render(program, shell.vao, stack, r, g, b, alpha, light, overlay, i);
+                    continue;
                 }
+
+                String bone = known ? armature.get(range.bone()).name : null;
+                Link texture = images == null ? null : images.textureOf(bone);
+
+                if (count > 0 && first + count == range.first() && runAlpha == alpha && Objects.equals(runTexture, texture))
+                {
+                    count += range.count();
+
+                    continue;
+                }
+
+                if (count > 0)
+                {
+                    this.drawRun(program, shell, stack, images, runBone, r, g, b, runAlpha, light, overlay, first, count);
+                }
+
+                first = range.first();
+                count = range.count();
+                runAlpha = alpha;
+                runTexture = texture;
+                runBone = bone;
+            }
+
+            if (count > 0)
+            {
+                this.drawRun(program, shell, stack, images, runBone, r, g, b, runAlpha, light, overlay, first, count);
             }
         }
         finally
@@ -250,6 +282,16 @@ public final class OutlineBobjHull
 
             GL11.glCullFace(cull);
         }
+    }
+
+    private void drawRun(ShaderProgram program, Shell shell, MatrixStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    {
+        if (images != null)
+        {
+            images.bind(bone);
+        }
+
+        ModelVAORenderer.renderRange(program, shell.vao, stack, r, g, b, alpha, light, overlay, first, count);
     }
 
     /**
@@ -281,6 +323,12 @@ public final class OutlineBobjHull
             }
 
             return new BoneImages(textures, base);
+        }
+
+        /** @return the texture of its own a bone has, or {@code null} */
+        Link textureOf(String bone)
+        {
+            return bone == null ? null : this.textures.get(bone);
         }
 
         void bind(String bone)
@@ -413,7 +461,7 @@ public final class OutlineBobjHull
      */
     private void fill(Shell shell, float distance)
     {
-        float[] extruded = new float[this.total * 3];
+        float[] extruded = this.extruded;
 
         for (int i = 0; i < this.count * 3; i++)
         {

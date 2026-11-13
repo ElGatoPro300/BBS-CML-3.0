@@ -45,6 +45,8 @@ public final class OutlineBobjMiter
     private final int[] backs;
     private final float[] faceNormals;
     private final boolean[] valid;
+    private final float[] groupDirections;
+    private final float[] vector = new float[3];
 
     /**
      * @param positions the vertices of the triangles at rest, three floats each
@@ -101,6 +103,7 @@ public final class OutlineBobjMiter
         List<int[]> groups = this.groups(position, rest);
 
         this.constraints = groups.toArray(new int[0][]);
+        this.groupDirections = new float[this.constraints.length * 3];
         this.backs = this.backTriangles();
     }
 
@@ -398,8 +401,11 @@ public final class OutlineBobjMiter
             }
         }
 
-        float[] groupDirections = new float[this.constraints.length * 3];
-        float[] vector = new float[3];
+        float[] groupDirections = this.groupDirections;
+        float[] vector = this.vector;
+
+        /* A group with no solution keeps no direction: the arrays are reused, so they are cleared */
+        Arrays.fill(groupDirections, 0F);
 
         for (int g = 0; g < this.constraints.length; g++)
         {
