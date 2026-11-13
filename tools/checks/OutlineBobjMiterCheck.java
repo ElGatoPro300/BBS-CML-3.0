@@ -1,0 +1,251 @@
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjMiter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Checks the directions the hull of a BOBJ mesh grows along, without a graphics context: a box keeps its corners sharp and its faces at the
+ * distance asked, a sheet gets a rim all around it, and a sheet with two sides grows each side away from the other.
+ */
+public class OutlineBobjMiterCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static boolean near(float a, float b)
+    {
+        return Math.abs(a - b) < 0.01F;
+    }
+
+    /** The triangles and the vertex normals of a mesh, built face by face. */
+    private static class Mesh
+    {
+        final List<float[]> positions = new ArrayList<>();
+        final List<float[]> normals = new ArrayList<>();
+
+        /** A quad given in any order around it; its winding is turned to look at {@code outward}. */
+        void quad(float[] a, float[] b, float[] c, float[] d, float[] outward)
+        {
+            float[] u = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+            float[] v = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+            float[] cross = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
+            boolean flip = cross[0] * outward[0] + cross[1] * outward[1] + cross[2] * outward[2] < 0F;
+            float[][] corners = flip ? new float[][] {a, c, b, a, d, c} : new float[][] {a, b, c, a, c, d};
+
+            for (float[] corner : corners)
+            {
+                this.positions.add(corner);
+                this.normals.add(outward);
+            }
+        }
+
+        float[] positions()
+        {
+            float[] out = new float[this.positions.size() * 3];
+
+            for (int i = 0; i < this.positions.size(); i++)
+            {
+                System.arraycopy(this.positions.get(i), 0, out, i * 3, 3);
+            }
+
+            return out;
+        }
+
+        float[] normals()
+        {
+            float[] out = new float[this.normals.size() * 3];
+
+            for (int i = 0; i < this.normals.size(); i++)
+            {
+                System.arraycopy(this.normals.get(i), 0, out, i * 3, 3);
+            }
+
+            return out;
+        }
+    }
+
+    private static float[] p(float x, float y, float z)
+    {
+        return new float[] {x, y, z};
+    }
+
+    private static Mesh box()
+    {
+        Mesh mesh = new Mesh();
+
+        mesh.quad(p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), p(1, 0, 1), p(1, 0, 0));
+        mesh.quad(p(0, 0, 0), p(0, 1, 0), p(0, 1, 1), p(0, 0, 1), p(-1, 0, 0));
+        mesh.quad(p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1), p(0, 1, 0));
+        mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1), p(0, -1, 0));
+        mesh.quad(p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1), p(0, 0, 1));
+        mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), p(0, 0, -1));
+
+        return mesh;
+    }
+
+    private static void checkBox()
+    {
+        Mesh mesh = box();
+        float[] rest = mesh.positions();
+        OutlineBobjMiter miter = new OutlineBobjMiter(rest, mesh.normals());
+        float[] out = new float[rest.length];
+
+        miter.directions(rest, out, new float[0]);
+        check(miter.backs().length == 0, "a closed box has no open edge");
+
+        boolean sharp = true;
+        boolean distance = true;
+
+        for (int v = 0; v < rest.length / 3; v++)
+        {
+            /* A corner of the box goes by one width along each of the three axes, away from the box */
+            sharp &= near(Math.abs(out[v * 3]), 1F) && near(Math.abs(out[v * 3 + 1]), 1F) && near(Math.abs(out[v * 3 + 2]), 1F);
+            sharp &= (rest[v * 3] > 0.5F) == (out[v * 3] > 0F) && (rest[v * 3 + 1] > 0.5F) == (out[v * 3 + 1] > 0F) && (rest[v * 3 + 2] > 0.5F) == (out[v * 3 + 2] > 0F);
+
+            /* The vertex stands one width from the plane of the face it belongs to */
+            float[] n = mesh.normals.get(v);
+
+            distance &= near(out[v * 3] * n[0] + out[v * 3 + 1] * n[1] + out[v * 3 + 2] * n[2], 1F);
+        }
+
+        check(sharp, "the corners of a box grow along the diagonal, by one width on each axis");
+        check(distance, "every vertex of a box is one width from its own face");
+    }
+
+    private static void checkBoxPosed()
+    {
+        /* The box turned a quarter turn around Y and stretched: the directions follow the pose, not the rest */
+        Mesh mesh = box();
+        float[] rest = mesh.positions();
+        float[] posed = new float[rest.length];
+
+        for (int v = 0; v < rest.length / 3; v++)
+        {
+            posed[v * 3] = rest[v * 3 + 2] * 3F;
+            posed[v * 3 + 1] = rest[v * 3 + 1];
+            posed[v * 3 + 2] = -rest[v * 3] * 0.5F;
+        }
+
+        OutlineBobjMiter miter = new OutlineBobjMiter(rest, mesh.normals());
+        float[] out = new float[rest.length];
+
+        miter.directions(posed, out, new float[0]);
+
+        boolean along = true;
+
+        for (int v = 0; v < rest.length / 3; v++)
+        {
+            along &= near(Math.abs(out[v * 3]), 1F) && near(Math.abs(out[v * 3 + 1]), 1F) && near(Math.abs(out[v * 3 + 2]), 1F);
+        }
+
+        check(along, "a posed box keeps its corners sharp (the directions come from the pose)");
+    }
+
+    private static void checkSheet(boolean twoSides)
+    {
+        Mesh mesh = new Mesh();
+
+        mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), p(0, 0, 1));
+
+        if (twoSides)
+        {
+            mesh.quad(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), p(0, 0, -1));
+        }
+
+        float[] rest = mesh.positions();
+        OutlineBobjMiter miter = new OutlineBobjMiter(rest, mesh.normals());
+        int backs = miter.backs().length;
+        float[] out = new float[rest.length];
+        float[] back = new float[backs * 9];
+
+        miter.directions(rest, out, back);
+        check(backs == rest.length / 9, "every face of a sheet gets a copy: " + backs);
+
+        boolean rim = true;
+        boolean across = true;
+
+        for (int v = 0; v < rest.length / 3; v++)
+        {
+            float[] n = mesh.normals.get(v);
+
+            /* The corner of the sheet leaves it in both directions of its plane, by one width each, and one width across it */
+            rim &= near(Math.abs(out[v * 3]), 1F) && near(Math.abs(out[v * 3 + 1]), 1F);
+            rim &= (rest[v * 3] > 0.5F) == (out[v * 3] > 0F) && (rest[v * 3 + 1] > 0.5F) == (out[v * 3 + 1] > 0F);
+            across &= near(out[v * 3 + 2] * n[2], 1F);
+        }
+
+        check(rim, "the border of a sheet grows in its own plane" + (twoSides ? " (two sides)" : ""));
+        check(across, "a side of a sheet grows away from it" + (twoSides ? " (two sides)" : ""));
+
+        boolean reversed = true;
+
+        for (int i = 0; i < backs; i++)
+        {
+            int t = miter.backs()[i];
+
+            for (int c = 0; c < 3; c++)
+            {
+                float z = back[(i * 3 + c) * 3 + 2];
+                float side = mesh.normals.get(t * 3)[2];
+
+                /* The copy pushes the other way across the plane */
+                reversed &= near(z * side, -1F);
+            }
+        }
+
+        check(reversed, "the copy of a sheet grows the other way across it" + (twoSides ? " (two sides)" : ""));
+    }
+
+    private static void checkSharpLimit()
+    {
+        /* Two faces that meet in a very sharp edge: the push is no longer than the limit */
+        Mesh mesh = new Mesh();
+        float[] a = p(0, 0, 0);
+        float[] b = p(1, 0, 0);
+
+        mesh.quad(a, b, p(1, 1, 0.05F), p(0, 1, 0.05F), p(0, 0.05F, 1));
+        mesh.quad(a, b, p(1, 1, -0.05F), p(0, 1, -0.05F), p(0, 0.05F, -1));
+
+        float[] rest = mesh.positions();
+        OutlineBobjMiter miter = new OutlineBobjMiter(rest, mesh.normals());
+        float[] out = new float[rest.length];
+
+        miter.directions(rest, out, new float[miter.backs().length * 9]);
+
+        boolean limited = true;
+
+        for (int v = 0; v < rest.length / 3; v++)
+        {
+            float length = (float) Math.sqrt(out[v * 3] * out[v * 3] + out[v * 3 + 1] * out[v * 3 + 1] + out[v * 3 + 2] * out[v * 3 + 2]);
+
+            limited &= length <= OutlineBobjMiter.MITER_LIMIT + 0.001F;
+        }
+
+        check(limited, "the push of a sharp corner is limited");
+    }
+
+    public static void main(String[] args)
+    {
+        checkBox();
+        checkBoxPosed();
+        checkSheet(false);
+        checkSheet(true);
+        checkSharpLimit();
+
+        if (failures > 0)
+        {
+            System.out.println(failures + " failures");
+            System.exit(1);
+        }
+
+        System.out.println("OutlineBobjMiterCheck ok");
+    }
+}
