@@ -297,6 +297,15 @@ public final class ModelFormDrawPipeline
      * The silhouette of the body (flat white, the matrices of the draw) for the outline of a translucent form, or 0 when it cannot be made. With a pack the body goes through the native programs, with
      * the lightmap and the overlay that their programs multiply by bound for the draw (the slots are put back), as in {@link #shellColor}.
      */
+    /**
+     * Whether a BOBJ model has a bone that is translucent while the form is not (the alpha of a bone of the pose): the form is then drawn in the soft queue (see BobjSoftDraw, whose gate multiplies
+     * the alpha of the form by the lowest one of the bones), and its body does not paint over the faces of the outline that must stay hidden, as a translucent form does not.
+     */
+    private static boolean translucentBones(ModelInstance model)
+    {
+        return model.model instanceof BOBJModel bobj && bobj.getVao() != null && bobj.getVao().updateVertexAlpha() < 1F;
+    }
+
     private static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         int[] silhouette = {0};
@@ -600,7 +609,7 @@ public final class ModelFormDrawPipeline
 
             /* A translucent body cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part): they showed through it by what it lets
              * through, more as the form got more transparent. The silhouette of the body hides them, as it does for the outline of a form with no color effect (see shellColor) */
-            if (shells != null && !colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && color.a < 1F)
+            if (shells != null && !colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && (color.a < 1F || translucentBones(model)))
             {
                 firstMask[0] = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
             }
@@ -772,7 +781,7 @@ public final class ModelFormDrawPipeline
         Predicate<OutlineGeometryStyle> now = null;
         /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
-        boolean translucent = opacity < 1F;
+        boolean translucent = opacity < 1F || translucentBones(model);
         /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
         boolean inPassMask = translucent && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
