@@ -897,6 +897,8 @@ public class UIKeys
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_TRANSFORM = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_transform.^");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.gradient_row.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_LUMINOUS = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.luminous");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_NOTICE_STRUCTURE_FACES = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.notice_structure_faces");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_NOTICE_STRUCTURE_BLOCK_ENTITIES = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.notice_structure_block_entities");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FILTERS_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.filters_section");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MIN_BLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.min_block");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.omit_inner");

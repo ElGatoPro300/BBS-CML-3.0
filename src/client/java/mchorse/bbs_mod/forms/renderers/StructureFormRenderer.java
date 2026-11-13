@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -9,6 +10,9 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureColor;
 import mchorse.bbs_mod.forms.structure.StructureManager;
@@ -76,6 +80,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
     private final Vector3f offset = new Vector3f();
     private final StructureSoftDraw softDraw = new StructureSoftDraw();
+    private final OutlineStructureHull outlineHull = new OutlineStructureHull();
 
     public StructureFormRenderer(StructureForm form)
     {
@@ -120,6 +125,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         this.data = null;
         this.world = null;
         this.baked = null;
+        this.outlineHull.delete();
         this.blockEntities = null;
         this.structureWorld = null;
         this.erroredBlockEntities.clear();
@@ -149,7 +155,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint)
+    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert)
     {
         if (blockEntityDepth >= 2 || this.data == null)
         {
@@ -160,7 +166,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         try
         {
-            this.doRenderBlockEntities(matrices, consumers, light, overlay, tint);
+            this.doRenderBlockEntities(matrices, consumers, light, overlay, tint, inert);
         }
         finally
         {
@@ -168,7 +174,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    private void doRenderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint)
+    private void doRenderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert)
     {
         if (this.blockEntities == null)
         {
@@ -218,6 +224,16 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         }
 
+        /* The Outline (Geometry): the cuboids the renderers of the block entities draw are collected as a mob's are (with the pose of each one: a lid that opens), and their shells are
+         * drawn when all of them are drawn; the preview, picking and the shadow map are inert */
+        Vec3i size = this.data.size;
+        OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, inert, tint == null ? 1F : tint.a, matrices, light, inert ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form),
+            new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ()), inert ? null : GlintModifierPlans.tableOf(this.form));
+
+        int max = BBSSettings.outlineStructureBlockEntities.get();
+        int index = 0;
+        OutlineMobShells.Scope skipped = null;
+
         for (BlockEntity blockEntity : this.blockEntities)
         {
             BlockPos pos = blockEntity.getPos();
@@ -226,6 +242,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             {
                 continue;
             }
+
+            /* Past the limit the block entities are drawn with a scope that collects nothing, so they have no outline */
+            if (index == max && shells.hasLayers())
+            {
+                skipped = OutlineMobShells.begin(this.form, true, 1F, matrices, light, ColorPassPlan.EMPTY, ColorBounds.UNIT, null);
+            }
+
+            index += 1;
 
             if (targetWorld != null)
             {
@@ -251,6 +275,24 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             consumers.setSubstitute(null);
         }
+
+        if (skipped != null)
+        {
+            skipped.close();
+        }
+
+        if (shells.hasLayers())
+        {
+            OutlineStructureNotices.blockEntitiesOver(this.form, index > max ? max : -1);
+        }
+
+        /* The shells come after what the renderers drew, which waits in the provider until it is flushed */
+        if (shells.hasCuboids())
+        {
+            consumers.draw();
+        }
+
+        shells.close();
     }
 
     @Override
@@ -298,12 +340,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         if (opacity == SoftClass.SOFT)
         {
             this.softDraw.draw(this.baked, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
-                () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set));
+                () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true));
         }
         else if (opacity == SoftClass.OPAQUE)
         {
             this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
-            this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
+            this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true);
             consumers.draw();
         }
 
@@ -324,18 +366,22 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         Vec3i size = this.data.size;
         BakedStructure baked = this.baked;
         int overlay = OverlayTexture.DEFAULT_UV;
-        Runnable blockEntities = () -> this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor);
+        Runnable blockEntities = () ->
+        {
+            this.outlineHull.draw(this.form, baked, drawStack, tintColor.a, light, false, false);
+            this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false);
+        };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
         /* With No shading the blocks are drawn after the shader pack composed the frame, whatever the opacity.
          * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
          * they stay on the live path, lit by the pack. */
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {}, color)))
+            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> this.outlineHull.draw(this.form, baked, drawStack, tintColor.a, light, false, false), color)))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor);
+            this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor, false);
             consumers.draw();
 
             return true;
@@ -437,6 +483,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 }
             });
 
+            /* The Outline (Geometry): the hull of the surface of the structure, after its blocks */
+            this.outlineHull.draw(this.form, this.baked, context.stack, tintColor.a, light, true, isPicking);
+
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
             int glintLight = light;
 
@@ -460,7 +509,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 }
             });
 
-            this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor);
+            this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor, isPicking);
 
             consumers.draw();
         }

@@ -19,7 +19,7 @@ import net.minecraft.world.World;
  * identity stack, in the space the form draws it in (the transformation of how it is held is in the triangles), and it is kept by the model the stack resolves to (what its overrides
  * pick: a bow at each pull is another model) and how it is held. A generated item (a flat sprite) is outlined by the flat pass from the silhouette of its sprite, a model with volume by the hull of
  * its triangles. The glint layers of the game are left out of the recording. An item with a built-in model (a shield, a trident, a banner, a chest, a head: the game draws it with a block
- * entity renderer that depends on the stack) has no outline yet: those are the cuboids of the next phase.
+ * entity renderer that depends on the stack) is outlined by the cuboids that renderer draws ({@link OutlineMobShells}), not by this.
  */
 public final class OutlineItemHulls
 {
@@ -29,6 +29,19 @@ public final class OutlineItemHulls
     /** What an item mesh is kept by: the model and how it is held. */
     private record Key(BakedModel model, ModelTransformationMode mode)
     {}
+
+    /** @return whether the game draws this item with a built-in model (a shield, a trident, a banner, a chest, a head), whose cuboids the outline of a mob collects as it draws */
+    public static boolean usesCuboids(ItemStack item, World world)
+    {
+        if (item.isEmpty())
+        {
+            return false;
+        }
+
+        BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModel(item, world, null, 0);
+
+        return model != null && model.isBuiltin();
+    }
 
     /**
      * Draws the outline of an item form, after the item.

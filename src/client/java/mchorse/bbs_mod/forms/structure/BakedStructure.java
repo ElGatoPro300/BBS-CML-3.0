@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
@@ -90,6 +91,61 @@ public class BakedStructure
     public static void invalidateAll()
     {
         globalGeneration += 1;
+    }
+
+    /** @return the number of quads of the layers that are made of quads: the faces of the surface of the structure (the faces between two blocks are not baked) */
+    public int quadCount()
+    {
+        int quads = 0;
+
+        for (BakedLayer baked : this.layers)
+        {
+            if (baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS)
+            {
+                quads += baked.vertexCount() / 4;
+            }
+        }
+
+        return quads;
+    }
+
+    /** @return the faces of the surface as the triangles the hull of the outline is made from, in the space of the structure */
+    public OutlineRecordedMesh surface()
+    {
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+        float[] corners = new float[OutlineRecordedMesh.CORNER * 4];
+
+        for (BakedLayer baked : this.layers)
+        {
+            if (baked.layer().getDrawMode() != VertexFormat.DrawMode.QUADS)
+            {
+                continue;
+            }
+
+            ByteBuffer buf = baked.data();
+
+            for (int quad = 0; quad < baked.vertexCount() / 4; quad++)
+            {
+                for (int v = 0; v < 4; v++)
+                {
+                    int base = (quad * 4 + v) * BakedBuffer.STRIDE;
+                    int at = v * OutlineRecordedMesh.CORNER;
+
+                    corners[at] = buf.getFloat(base);
+                    corners[at + 1] = buf.getFloat(base + 4);
+                    corners[at + 2] = buf.getFloat(base + 8);
+                    corners[at + 3] = buf.get(base + 28) / 127F;
+                    corners[at + 4] = buf.get(base + 29) / 127F;
+                    corners[at + 5] = buf.get(base + 30) / 127F;
+                    corners[at + 6] = buf.getFloat(base + 16);
+                    corners[at + 7] = buf.getFloat(base + 20);
+                }
+
+                mesh.quad(corners);
+            }
+        }
+
+        return mesh;
     }
 
     public boolean isValidFor(StructureRenderWorld world)

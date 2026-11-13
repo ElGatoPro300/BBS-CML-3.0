@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.forms.Form;
 
+import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -18,6 +19,12 @@ public final class OutlineBlockHulls
 {
     private OutlineBlockHulls()
     {}
+
+    /** @return whether the game draws this block with a block entity renderer (a chest, a bed, a sign...), whose cuboids the outline of a mob collects as it draws */
+    public static boolean usesCuboids(BlockState state)
+    {
+        return state.getRenderType() == BlockRenderType.ENTITYBLOCK_ANIMATED;
+    }
 
     /**
      * Draws the outline of a block form, after the block.

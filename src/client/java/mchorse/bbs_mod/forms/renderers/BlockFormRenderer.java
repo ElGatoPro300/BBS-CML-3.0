@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -131,6 +132,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        OutlineMobShells.Scope shells = null;
 
         try
         {
@@ -148,6 +150,10 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
                 return;
             }
+
+            /* A block the game draws with a block entity renderer (a chest, a bed, a sign): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
+            boolean cuboids = OutlineBlockHulls.usesCuboids(state);
+            shells = cuboids ? OutlineMobShells.begin(this.form, false, tint.a, stack, light, VanillaFormColorPass.planOf(this.form), VanillaFormColorPass.BLOCK, glint) : null;
 
             VanillaFormColorPass.run(plan, VanillaFormColorPass.BLOCK, root, tint, light, (program, color, illumination) ->
             {
@@ -181,8 +187,18 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 consumers.setSubstitute(null);
             });
 
-            /* The Outline (Geometry): the hull of the block, after it; a queued draw leaves the depth to the queue */
-            OutlineBlockHulls.draw(this.form, state, stack, tint.a, light, !mode.queued(), false);
+            /* The Outline (Geometry): the shells of the cuboids, or the hull of the block when it drew none, after it; a queued draw leaves the depth to the queue */
+            boolean collected = shells != null && shells.hasCuboids();
+
+            if (shells != null)
+            {
+                shells.close();
+            }
+
+            if (!collected)
+            {
+                OutlineBlockHulls.draw(this.form, state, stack, tint.a, light, !mode.queued(), false);
+            }
 
             /* The glint of the modifier, over the block: the block drawn again as the glint layer alone (vanilla has no
              * glint on a block, so there is nothing of its own to mix with). Not with No shading, as for the item. */
@@ -204,6 +220,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
         finally
         {
+            if (shells != null)
+            {
+                shells.close();
+            }
+
             consumers.setSubstitute(null);
             CustomVertexConsumerProvider.clearRunnables();
         }

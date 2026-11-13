@@ -68,6 +68,8 @@ public class BBSSettings {
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
 	public static ValueInt outlineClipRects;
+	public static ValueInt outlineStructureFaces;
+	public static ValueInt outlineStructureBlockEntities;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -667,6 +669,8 @@ public class BBSSettings {
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
+		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
+		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 64, 0, 4096);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

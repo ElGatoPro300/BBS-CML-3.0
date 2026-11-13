@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -135,6 +136,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        OutlineMobShells.Scope shells = null;
 
         try
         {
@@ -152,6 +154,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
                 return;
             }
+
+            /* An item the game draws with a built-in model (a shield, a trident, a banner): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
+            shells = OutlineItemHulls.usesCuboids(stack, world) ? OutlineMobShells.begin(this.form, false, tint.a, matrices, light, VanillaFormColorPass.planOf(this.form), VanillaFormColorPass.ITEM, glint) : null;
 
             VanillaFormColorPass.run(plan, VanillaFormColorPass.ITEM, root, tint, light, (program, color, illumination) ->
             {
@@ -185,7 +190,12 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 consumers.setSubstitute(null);
             });
 
-            /* The Outline (Geometry): the outline of the item, after it; a queued draw leaves the depth to the queue */
+            /* The Outline (Geometry): the shells of the cuboids of a built-in model, or the outline of the item, after it; a queued draw leaves the depth to the queue */
+            if (shells != null)
+            {
+                shells.close();
+            }
+
             OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, light, !drawMode.queued(), false);
 
             /* The glint of the modifier, over the item: the item drawn again as the glint layer alone. With No shading the
@@ -201,6 +211,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         }
         finally
         {
+            if (shells != null)
+            {
+                shells.close();
+            }
+
             consumers.setSubstitute(null);
             CustomVertexConsumerProvider.clearRunnables();
         }

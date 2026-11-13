@@ -169,8 +169,9 @@ public final class OutlineMobShells
     {
         if (active != null)
         {
-            /* The first draw of the layer tells its texture: a glint that draws the same layer again binds the image of the glint */
-            active.textures.putIfAbsent(layer, texture);
+            /* The first draw of the layer tells its texture: a glint that draws the same layer again binds the image of the glint. An atlas of the game (a chest, a bed, a sign,
+             * a banner) holds the sprite of the model, whose UV the cuboid does not know: such a layer has no texture to follow, and its cuboids are outlined whole */
+            active.textures.putIfAbsent(layer, OutlineAtlases.isAtlas(texture) ? 0 : texture);
         }
     }
 
@@ -229,6 +230,18 @@ public final class OutlineMobShells
             this.mobBounds = mobBounds;
         }
 
+        /** @return whether the scope has layers to draw: it has none while the draw is inert (picking, the shadow map, the preview) or the form has no outline */
+        public boolean hasLayers()
+        {
+            return !this.layers.isEmpty();
+        }
+
+        /** @return whether any cuboid was collected: a form that draws none (a block entity with a custom renderer) has nothing for this scope to outline */
+        public boolean hasCuboids()
+        {
+            return !this.cuboids.isEmpty();
+        }
+
         private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
@@ -237,9 +250,18 @@ public final class OutlineMobShells
             }
         }
 
+        /** Whether the scope was closed: it is closed once, however many places close it (a draw that failed leaves it to the {@code finally} of the form). */
+        private boolean closed;
+
         @Override
         public void close()
         {
+            if (this.closed)
+            {
+                return;
+            }
+
+            this.closed = true;
             active = this.previous;
 
             if (this.cuboids.isEmpty() || this.layers.isEmpty())

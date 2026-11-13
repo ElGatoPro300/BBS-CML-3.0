@@ -1,0 +1,73 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.structure.BakedStructure;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+/**
+ * The Outline (Geometry) of the blocks of a structure form. The structure is already one static mesh ({@link BakedStructure}: the faces on its surface, the faces between two blocks are not
+ * baked), so its hull is made from those faces once, when the mesh is baked, and kept by the renderer that owns it (see {@link OutlineRecordedHulls#own}); drawing it is the same as for a block.
+ * A structure with more faces than the limit of the settings is drawn without outline and says so to the panel ({@link OutlineStructureNotices}). The block entities are the scope of
+ * {@link OutlineMobShells}, not this. Render thread only.
+ */
+public final class OutlineStructureHull
+{
+    private BakedStructure source;
+    private int limit;
+    private OutlineRecordedHulls.Handle handle;
+
+    /**
+     * Draws the outline of the blocks of a structure, after them.
+     *
+     * @param baked      the mesh the structure is drawn from
+     * @param stack      the stack the structure is drawn with
+     * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
+     * @param picking    whether the draw is a picking pass: nothing is drawn
+     */
+    public void draw(Form form, BakedStructure baked, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    {
+        if (baked == null || opacity <= 0F || OutlineImmediateLayers.layersOf(form, picking).isEmpty())
+        {
+            return;
+        }
+
+        int max = BBSSettings.outlineStructureFaces.get();
+
+        if (baked != this.source || max != this.limit)
+        {
+            this.rebuild(form, baked, max);
+        }
+
+        if (this.handle != null)
+        {
+            OutlineRecordedHulls.draw(form, this.handle, stack, opacity, light, writeDepth, false);
+        }
+    }
+
+    private void rebuild(Form form, BakedStructure baked, int max)
+    {
+        this.delete();
+        this.source = baked;
+        this.limit = max;
+
+        int faces = baked.quadCount();
+        boolean over = faces > max;
+
+        this.handle = over || faces == 0 ? null : OutlineRecordedHulls.own(baked.surface());
+        OutlineStructureNotices.facesOver(form, over ? max : 0);
+    }
+
+    /** Frees the hull (the structure was baked again, or the form is not drawn any more). */
+    public void delete()
+    {
+        if (this.handle != null)
+        {
+            this.handle.delete();
+            this.handle = null;
+        }
+
+        this.source = null;
+    }
+}

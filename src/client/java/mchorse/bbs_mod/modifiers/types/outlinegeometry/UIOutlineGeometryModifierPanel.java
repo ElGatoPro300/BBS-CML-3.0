@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.modifiers.types.outlinegeometry;
 
+import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -12,6 +15,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -20,9 +24,11 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -57,6 +63,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private final UIElement textureRow = new UIElement().h(20);
     private final UIOutlineGradientEditor gradient;
     private final UIOutlineTransformGrid rainbowGrid;
+
+    /** What the outline of a structure form could not do (see {@link OutlineStructureNotices}); in the column only while it is so. */
+    private final UIText structureFaces = new UIText().color(Colors.ORANGE, true);
+    private final UIText structureBlockEntities = new UIText().color(Colors.ORANGE, true);
 
     private OutlineGeometryModifier outline;
     private boolean suppressSync;
@@ -356,6 +366,51 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.alphaMask,
             this.flatWalls
         ));
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.syncStructureNotices();
+        super.render(context);
+    }
+
+    /** Says what the outline of a structure form left out (too many faces, too many block entities), and takes the notice away when it is so no more. */
+    private void syncStructureNotices()
+    {
+        boolean structure = this.form instanceof StructureForm;
+        int faces = structure ? OutlineStructureNotices.facesLimit(this.form) : 0;
+        int entities = structure ? OutlineStructureNotices.blockEntitiesLimit(this.form) : -1;
+        boolean changed = this.syncNotice(this.structureFaces, faces > 0 ? UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_NOTICE_STRUCTURE_FACES.format(faces) : null);
+
+        changed |= this.syncNotice(this.structureBlockEntities, entities >= 0 ? UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_NOTICE_STRUCTURE_BLOCK_ENTITIES.format(entities) : null);
+
+        if (changed)
+        {
+            this.relayout();
+        }
+    }
+
+    /** @return whether the notice was put in the column or taken out of it */
+    private boolean syncNotice(UIText text, IKey key)
+    {
+        boolean mounted = text.getParent() == this;
+
+        if (key == null)
+        {
+            text.removeFromParent();
+
+            return mounted;
+        }
+
+        text.text(key);
+
+        if (!mounted)
+        {
+            this.prepend(text);
+        }
+
+        return !mounted;
     }
 
     @Override

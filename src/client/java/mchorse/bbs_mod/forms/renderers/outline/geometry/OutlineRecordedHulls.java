@@ -16,10 +16,13 @@ import org.joml.Matrix4f;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -37,20 +40,22 @@ public final class OutlineRecordedHulls
     private static final int MAX_WIDTHS = 4;
     private static final float STEP = 64F;
 
-    private static final Map<Object, Entry> ENTRIES = new LinkedHashMap<>(16, 0.75F, true);
+    private static final Map<Object, Handle> ENTRIES = new LinkedHashMap<>(16, 0.75F, true);
+    /** The hulls that the forms keep themselves (see {@link #own}), so a resource reload frees their VAOs too. */
+    private static final Set<Handle> OWNED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private OutlineRecordedHulls()
     {}
 
     /** The hull of a state (or none, when the block draws nothing) and its VAO for each width. */
-    private static final class Entry
+    public static final class Handle
     {
         /** The hull, or {@code null} for a flat sprite or for a form that draws nothing. */
         private final OutlineRecordedHull hull;
         private final OutlineFlatQuad flat;
         private final LinkedHashMap<Integer, ModelVAO> vaos = new LinkedHashMap<>(4, 0.75F, true);
 
-        private Entry(OutlineRecordedHull hull, OutlineFlatQuad flat)
+        private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
             this.hull = hull;
             this.flat = flat;
@@ -92,7 +97,8 @@ public final class OutlineRecordedHulls
             }
         }
 
-        private void delete()
+        /** Frees the VAOs; they are made again if the hull is drawn again. */
+        public void delete()
         {
             for (ModelVAO vao : this.vaos.values())
             {
@@ -124,8 +130,38 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        Entry entry = entryOf(key, source, atlas > 0);
+        drawHandle(entryOf(key, source, atlas > 0), layers, atlas, stack, opacity, light, writeDepth);
+    }
 
+    /**
+     * A hull that the form keeps itself, for a mesh too big to share the cache with the others (a structure): the form frees it with {@link Handle#delete} when it is not needed.
+     *
+     * @return the hull of the mesh, which is not a flat sprite
+     */
+    public static Handle own(OutlineRecordedMesh mesh)
+    {
+        Handle handle = new Handle(new OutlineRecordedHull(mesh), null);
+
+        OWNED.add(handle);
+
+        return handle;
+    }
+
+    /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
+    public static void draw(Form form, Handle handle, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    {
+        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
+
+        if (layers.isEmpty() || opacity <= 0F)
+        {
+            return;
+        }
+
+        drawHandle(handle, layers, 0, stack, opacity, light, writeDepth);
+    }
+
+    private static void drawHandle(Handle entry, List<OutlineGeometryLayer> layers, int atlas, MatrixStack stack, float opacity, int light, boolean writeDepth)
+    {
         if (entry.flat != null)
         {
             drawFlat(entry.flat, atlas, layers, stack, opacity, light);
@@ -170,7 +206,7 @@ public final class OutlineRecordedHulls
         OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, ColorPassPlan.EMPTY, true);
     }
 
-    private static void drawLayer(Entry entry, ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer, MatrixStack stack, int light)
+    private static void drawLayer(Handle entry, ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer, MatrixStack stack, int light)
     {
         boolean luminous = layer.style().luminous();
         ModelVAO vao = entry.vao(grow * 16F);
@@ -181,9 +217,9 @@ public final class OutlineRecordedHulls
         OutlineGeometryPaint.lit(program, false);
     }
 
-    private static Entry entryOf(Object key, Supplier<OutlineRecordedMesh> source, boolean flat)
+    private static Handle entryOf(Object key, Supplier<OutlineRecordedMesh> source, boolean flat)
     {
-        Entry entry = ENTRIES.get(key);
+        Handle entry = ENTRIES.get(key);
 
         if (entry == null)
         {
@@ -191,7 +227,7 @@ public final class OutlineRecordedHulls
             boolean empty = mesh == null || mesh.isEmpty();
             OutlineFlatQuad sprite = empty || !flat ? null : OutlineFlatQuad.of(mesh);
 
-            entry = new Entry(empty || sprite != null ? null : new OutlineRecordedHull(mesh), sprite);
+            entry = new Handle(empty || sprite != null ? null : new OutlineRecordedHull(mesh), sprite);
             ENTRIES.put(key, entry);
             trim(entry);
         }
@@ -199,13 +235,13 @@ public final class OutlineRecordedHulls
         return entry;
     }
 
-    private static void trim(Entry keep)
+    private static void trim(Handle keep)
     {
-        Iterator<Entry> iterator = ENTRIES.values().iterator();
+        Iterator<Handle> iterator = ENTRIES.values().iterator();
 
         while (ENTRIES.size() > MAX_STATES && iterator.hasNext())
         {
-            Entry eldest = iterator.next();
+            Handle eldest = iterator.next();
 
             if (eldest == keep)
             {
@@ -220,11 +256,16 @@ public final class OutlineRecordedHulls
     /** Frees every hull (a resource reload or the end of the session); they are made again when a form asks. */
     public static void release()
     {
-        for (Entry entry : ENTRIES.values())
+        for (Handle entry : ENTRIES.values())
         {
             entry.delete();
         }
 
         ENTRIES.clear();
+
+        for (Handle handle : OWNED)
+        {
+            handle.delete();
+        }
     }
 }
