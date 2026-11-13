@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 
 import net.minecraft.block.BlockRenderType;
@@ -35,7 +36,7 @@ public final class OutlineBlockHulls
      */
     public static void draw(Form form, BlockState state, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
-        OutlineRecordedHulls.draw(form, state, () -> record(state), 0, stack, opacity, light, writeDepth, picking);
+        OutlineRecordedHulls.draw(form, state, () -> record(state), false, VanillaFormColorPass.BLOCK, stack, opacity, light, writeDepth, picking);
     }
 
     /** @return what the game draws for a block, or {@code null} when its renderer needs a world the block does not have */

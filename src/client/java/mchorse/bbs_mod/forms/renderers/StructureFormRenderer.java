@@ -155,6 +155,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
+    /** @return the box of the structure, in its own space */
+    private ColorBounds surfaceBounds()
+    {
+        Vec3i size = this.data.size;
+
+        return new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
+    }
+
     private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert)
     {
         if (blockEntityDepth >= 2 || this.data == null)
@@ -368,7 +376,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         int overlay = OverlayTexture.DEFAULT_UV;
         Runnable blockEntities = () ->
         {
-            this.outlineHull.draw(this.form, baked, drawStack, tintColor.a, light, false, false);
+            this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false);
             this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false);
         };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
@@ -377,7 +385,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
          * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
          * they stay on the live path, lit by the pack. */
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> this.outlineHull.draw(this.form, baked, drawStack, tintColor.a, light, false, false), color)))
+            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false), color)))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -484,7 +492,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             });
 
             /* The Outline (Geometry): the hull of the surface of the structure, after its blocks */
-            this.outlineHull.draw(this.form, this.baked, context.stack, tintColor.a, light, true, isPicking);
+            this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, light, true, isPicking);
 
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
             int glintLight = light;

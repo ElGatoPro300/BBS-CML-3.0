@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 
@@ -9,7 +10,6 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -64,9 +64,7 @@ public final class OutlineItemHulls
             return;
         }
 
-        int atlas = MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
-
-        OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), atlas, stack, opacity, light, writeDepth, false);
+        OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, light, writeDepth, false);
     }
 
     /** @return what the game draws for the item, or {@code null} when its renderer fails */

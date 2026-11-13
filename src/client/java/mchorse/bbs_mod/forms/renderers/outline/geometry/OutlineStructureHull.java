@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -22,11 +23,12 @@ public final class OutlineStructureHull
      * Draws the outline of the blocks of a structure, after them.
      *
      * @param baked      the mesh the structure is drawn from
+     * @param bounds     the box of the structure, where the gradient and the rainbow are measured
      * @param stack      the stack the structure is drawn with
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public void draw(Form form, BakedStructure baked, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public void draw(Form form, BakedStructure baked, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
         if (baked == null || opacity <= 0F || OutlineImmediateLayers.layersOf(form, picking).isEmpty())
         {
@@ -42,7 +44,7 @@ public final class OutlineStructureHull
 
         if (this.handle != null)
         {
-            OutlineRecordedHulls.draw(form, this.handle, stack, opacity, light, writeDepth, false);
+            OutlineRecordedHulls.draw(form, this.handle, bounds, stack, opacity, light, writeDepth, false);
         }
     }
 

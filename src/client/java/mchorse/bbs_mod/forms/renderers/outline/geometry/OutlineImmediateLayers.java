@@ -55,6 +55,16 @@ public final class OutlineImmediateLayers
         ColorBounds bounds(float grow);
     }
 
+    /** Draws one layer with its own painting (see {@link OutlineLayerPaint}): the program is set up, the color is not. */
+    @FunctionalInterface
+    public interface Painted
+    {
+        /**
+         * @param pack whether the program is the vanilla one of a shader pack, which only reads the color of the vertices
+         */
+        void draw(ShaderProgram program, boolean pack, OutlineGeometryLayer layer);
+    }
+
     private OutlineImmediateLayers()
     {}
 
@@ -162,6 +172,71 @@ public final class OutlineImmediateLayers
                 RenderSystem.setShaderTexture(0, bound);
             }
 
+            saved.restore();
+
+            if (previousShader != null)
+            {
+                RenderSystem.setShader(() -> previousShader);
+            }
+        }
+    }
+
+    /**
+     * The same state and program as {@link #run}, for a geometry that paints its layers itself ({@link OutlineLayerPaint}): the color, the image, the gradient and the glow of each layer
+     * are the painter's, and the first texture and the flags of the own program are put back when it is done.
+     *
+     * @param writeDepth whether the shell writes depth (a draw that is replayed from a queue leaves it alone: the depth waits for the order of the queue)
+     */
+    public static void runPainted(List<OutlineGeometryLayer> layers, boolean writeDepth, Painted painted)
+    {
+        if (layers.isEmpty())
+        {
+            return;
+        }
+
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return;
+        }
+
+        int bound = RenderSystem.getShaderTexture(0);
+        OutlineGlState saved = OutlineGlState.capture();
+        ShaderProgram previousShader = RenderSystem.getShader();
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(writeDepth);
+        RenderSystem.enableCull();
+
+        try
+        {
+            GlUniform view = program.getUniform("ViewRotationMat");
+
+            if (!pack && view != null)
+            {
+                view.set(InverseView.get());
+            }
+
+            for (OutlineGeometryLayer layer : layers)
+            {
+                painted.draw(program, pack, layer);
+            }
+        }
+        finally
+        {
+            if (!pack)
+            {
+                OutlineGeometryPaint.noTexture(program);
+                OutlineGeometryPaint.lit(program, false);
+                OutlineGeometryPaint.mask(program, false);
+            }
+
+            RenderSystem.setShaderTexture(0, bound);
             saved.restore();
 
             if (previousShader != null)

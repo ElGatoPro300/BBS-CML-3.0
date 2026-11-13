@@ -1,24 +1,38 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +53,8 @@ public final class OutlineRecordedHulls
     private static final int MAX_STATES = 128;
     private static final int MAX_WIDTHS = 4;
     private static final float STEP = 64F;
+    /** The opacity from which a form hides the far faces of its own hull by itself (the policy of the soft queue: it writes depth). */
+    private static final float OPAQUE = 0.999F;
 
     private static final Map<Object, Handle> ENTRIES = new LinkedHashMap<>(16, 0.75F, true);
     /** The hulls that the forms keep themselves (see {@link #own}), so a resource reload frees their VAOs too. */
@@ -53,7 +69,9 @@ public final class OutlineRecordedHulls
         /** The hull, or {@code null} for a flat sprite or for a form that draws nothing. */
         private final OutlineRecordedHull hull;
         private final OutlineFlatQuad flat;
-        private final LinkedHashMap<Integer, ModelVAO> vaos = new LinkedHashMap<>(4, 0.75F, true);
+        private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(4, 0.75F, true);
+        /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal: the Faces mode paints by it. */
+        private byte[] sides;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -61,31 +79,40 @@ public final class OutlineRecordedHulls
             this.flat = flat;
         }
 
-        private ModelVAO vao(float width)
+        private Shell shell(float width)
         {
             int key = Math.round(width * STEP);
-            ModelVAO vao = this.vaos.get(key);
+            Shell shell = this.shells.get(key);
 
-            if (vao == null)
+            if (shell == null)
             {
                 int total = this.hull.vertexCount();
 
-                vao = new ModelVAO(new ModelVAOData(this.hull.restPositions().clone(), this.hull.normals().clone(), new float[total * 4], this.hull.texCoords().clone()));
-                vao.updateGeometry(this.hull.extrude(key / STEP / 16F), this.hull.inward());
-                this.vaos.put(key, vao);
-                this.trim(vao);
+                if (this.sides == null)
+                {
+                    this.sides = OutlineFaceSelection.sidesOf(this.hull.normals());
+                }
+
+                ModelVAO vao = new ModelVAO(new ModelVAOData(this.hull.restPositions().clone(), this.hull.normals().clone(), new float[total * 4], this.hull.texCoords().clone()));
+                float[] positions = this.hull.extrude(key / STEP / 16F);
+
+                vao.updateGeometry(positions, this.hull.inward());
+                vao.setSides(this.sides);
+                shell = new Shell(vao, positions);
+                this.shells.put(key, shell);
+                this.trim(shell);
             }
 
-            return vao;
+            return shell;
         }
 
-        private void trim(ModelVAO keep)
+        private void trim(Shell keep)
         {
-            Iterator<ModelVAO> iterator = this.vaos.values().iterator();
+            Iterator<Shell> iterator = this.shells.values().iterator();
 
-            while (this.vaos.size() > MAX_WIDTHS && iterator.hasNext())
+            while (this.shells.size() > MAX_WIDTHS && iterator.hasNext())
             {
-                ModelVAO eldest = iterator.next();
+                Shell eldest = iterator.next();
 
                 if (eldest == keep)
                 {
@@ -93,35 +120,40 @@ public final class OutlineRecordedHulls
                 }
 
                 iterator.remove();
-                eldest.delete();
+                eldest.vao.delete();
             }
         }
 
         /** Frees the VAOs; they are made again if the hull is drawn again. */
         public void delete()
         {
-            for (ModelVAO vao : this.vaos.values())
+            for (Shell shell : this.shells.values())
             {
-                vao.delete();
+                shell.vao.delete();
             }
 
-            this.vaos.clear();
+            this.shells.clear();
         }
     }
+
+    /** The hull at one width: its VAO and the positions it was given, which the colors of a gradient are measured at. */
+    private record Shell(ModelVAO vao, float[] positions)
+    {}
 
     /**
      * Draws the outline of a form, after it.
      *
      * @param key        what the mesh is kept by (it needs {@code equals} and {@code hashCode}): the same key must be the same mesh
      * @param source     records what the form draws (called once for a key), in the space of the stack
-     * @param atlas      the GL id of the texture a flat sprite is cut from, or 0 when the form has no flat sprites; the mesh is a sprite when it is one and this is given
+     * @param sprites    whether a mesh that is a flat sprite (a generated item) is outlined by the flat pass, from the silhouette of its texels
+     * @param bounds     the box of the form in the space of the mesh, where the gradient and the rainbow are measured
      * @param stack      the stack the form is drawn with
      * @param opacity    the opacity the form is drawn with
      * @param light      the light the form is drawn with
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, int atlas, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
 
@@ -130,7 +162,7 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        drawHandle(entryOf(key, source, atlas > 0), layers, atlas, stack, opacity, light, writeDepth);
+        drawHandle(entryOf(key, source, sprites), layers, bounds, stack, opacity, light, writeDepth);
     }
 
     /**
@@ -148,7 +180,7 @@ public final class OutlineRecordedHulls
     }
 
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
-    public static void draw(Form form, Handle handle, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
 
@@ -157,41 +189,211 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        drawHandle(handle, layers, 0, stack, opacity, light, writeDepth);
+        drawHandle(handle, layers, bounds, stack, opacity, light, writeDepth);
     }
 
-    private static void drawHandle(Handle entry, List<OutlineGeometryLayer> layers, int atlas, MatrixStack stack, float opacity, int light, boolean writeDepth)
+    /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
+    private static int atlas()
     {
-        if (entry.flat != null)
+        return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
+    }
+
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth)
+    {
+        if (handle.flat != null)
         {
-            drawFlat(entry.flat, atlas, layers, stack, opacity, light);
+            drawFlat(handle.flat, layers, stack, opacity, light);
 
             return;
         }
 
-        if (entry.hull == null)
+        if (handle.hull == null)
         {
             return;
         }
 
+        /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
+        int mask = opacity < OPAQUE ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
+        int atlas = atlas();
 
         GL11.glCullFace(GL11.GL_FRONT);
 
         try
         {
-            OutlineImmediateLayers.run(layers, opacity, writeDepth, null, (program, grow, color, layer) -> drawLayer(entry, program, grow, color, layer, stack, light));
+            OutlineImmediateLayers.runPainted(layers, writeDepth, (program, pack, layer) ->
+            {
+                OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base);
+
+                paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+            });
+
+            glow(handle, layers, bounds, stack, opacity, light, mask, base);
         }
         finally
         {
             GL11.glCullFace(cull);
+
+            if (mask != 0)
+            {
+                RenderSystem.setShaderTexture(3, 0);
+            }
         }
     }
 
-    /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(OutlineFlatQuad flat, int atlas, List<OutlineGeometryLayer> layers, MatrixStack stack, float opacity, int light)
+    /** The geometry of a layer for the painter: the hull at the width of the layer, with the colors or the coordinate of the gradient the painter asks the vertices to carry. */
+    private static OutlineLayerPaint.ShellDraw shellDraw(Handle handle, OutlineLayerPaint paint, OutlineGeometryLayer layer)
     {
-        OutlineFlatImage image = OutlineFlatImage.of(atlas);
+        Shell shell = handle.shell(layer.inflate());
+        int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+
+        return (program, matrices, r, g, b, a, light, overlay, faces) ->
+        {
+            OutlineGradientPaint.Vertices painted = faces == null ? paint.vertices() : null;
+            boolean byUv = painted != null && painted.byTexture();
+
+            if (faces != null)
+            {
+                shell.vao().useFaceColors(faces);
+            }
+            else if (byUv)
+            {
+                shell.vao().useVertexUv(OutlineGradientPaint.vertexUv(painted, shell.positions()));
+            }
+            else if (painted != null)
+            {
+                shell.vao().useVertexColors(OutlineGradientPaint.vertexColors(painted, shell.positions()));
+            }
+
+            try
+            {
+                ModelVAORenderer.renderRange(program, shell.vao(), matrices, r, g, b, a, light, overlay, 0, count);
+            }
+            finally
+            {
+                if (byUv)
+                {
+                    shell.vao().clearVertexUv();
+                }
+                else if (faces != null || painted != null)
+                {
+                    shell.vao().clearFaceColors();
+                }
+            }
+        };
+    }
+
+    /**
+     * The halo of the outline: every distinct intensity, radius and tint of glow that some layer asks for is one capture of the glow of the mod (a halo target, blurred and added after the shader
+     * pack), with only the layers that ask for it, each in its own color; with the bloom of a pack the positive glow is the emission of the layer, drawn with it. Not the emission of the form.
+     */
+    private static void glow(Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int light, int mask, Matrix4f base)
+    {
+        boolean packEmission = OutlineGeometryRenderer.packEmission();
+        Set<List<Object>> keys = new LinkedHashSet<>();
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            OutlineGeometryStyle style = layer.style();
+
+            if (style.glow() != 0F && layer.inflate() > 0F && !(packEmission && style.glow() > 0F))
+            {
+                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
+            }
+        }
+
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+
+        for (List<Object> key : keys)
+        {
+            float intensity = (Float) key.get(0);
+            float radius = (Float) key.get(1);
+            int tint = (Integer) key.get(2);
+            ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
+
+            Supplier<ShaderProgram> programs = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
+
+            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
+            {
+                ShaderProgram shader = selected.get();
+
+                if (shader == null)
+                {
+                    return;
+                }
+
+                OutlineGlState saved = OutlineGlState.capture();
+                int bound = RenderSystem.getShaderTexture(0);
+                int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                GlUniform hidden = mask != 0 && !VanillaFormColorPass.usesPack() ? shader.getUniform("UseMask") != null ? shader.getUniform("UseMask") : shader.getUniform("UseBodyMask") : null;
+                int previousMask = RenderSystem.getShaderTexture(3);
+
+                RenderSystem.enableCull();
+                GL11.glCullFace(GL11.GL_FRONT);
+
+                if (hidden != null)
+                {
+                    RenderSystem.setShaderTexture(3, mask);
+                    hidden.set(1);
+                }
+
+                try
+                {
+                    for (OutlineGeometryLayer layer : layers)
+                    {
+                        OutlineGeometryStyle style = layer.style();
+
+                        if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint && layer.inflate() > 0F)
+                        {
+                            OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, 0, base);
+
+                            paint.drawLayer(stack, shellDraw(handle, paint, layer), true, style, layer.inflate(), opacity);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (hidden != null)
+                    {
+                        hidden.set(0);
+                        RenderSystem.setShaderTexture(3, previousMask);
+                    }
+
+                    GL11.glCullFace(cull);
+                    RenderSystem.setShaderTexture(0, bound);
+                    saved.restore();
+                }
+            });
+        }
+    }
+
+    /** @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made */
+    private static int maskOf(Handle handle, MatrixStack stack)
+    {
+        OutlineRecordedHull hull = handle.hull;
+        int count = hull.meshVertices();
+        float[] rest = hull.restPositions();
+        float[] uv = hull.texCoords();
+        float[] drawn = new float[count * 3];
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Vector3f point = new Vector3f();
+
+        for (int i = 0; i < count; i++)
+        {
+            matrix.transformPosition(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], point);
+            drawn[i * 3] = point.x;
+            drawn[i * 3 + 1] = point.y;
+            drawn[i * 3 + 2] = point.z;
+        }
+
+        return OutlineMobMask.render(List.of(new OutlineMobMask.Part(atlas(), drawn, Arrays.copyOf(uv, count * 2), new int[count], count)));
+    }
+
+    /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
+    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> layers, MatrixStack stack, float opacity, int light)
+    {
+        OutlineFlatImage image = OutlineFlatImage.of(atlas());
 
         if (image == null)
         {
@@ -204,17 +406,6 @@ public final class OutlineRecordedHulls
         drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
         drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
         OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, ColorPassPlan.EMPTY, true);
-    }
-
-    private static void drawLayer(Handle entry, ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer, MatrixStack stack, int light)
-    {
-        boolean luminous = layer.style().luminous();
-        ModelVAO vao = entry.vao(grow * 16F);
-
-        /* A layer that is not luminous is lit like the form: the light it is drawn with and its normals; a luminous one ignores both. The walls come last: a layer that does not ask for them stops before them */
-        OutlineGeometryPaint.lit(program, !luminous);
-        ModelVAORenderer.renderRange(program, vao, stack, color[0], color[1], color[2], color[3], luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, OutlineImmediateLayers.OVERLAY, 0, layer.style().walls() ? entry.hull.vertexCount() : entry.hull.firstWall());
-        OutlineGeometryPaint.lit(program, false);
     }
 
     private static Handle entryOf(Object key, Supplier<OutlineRecordedMesh> source, boolean flat)
