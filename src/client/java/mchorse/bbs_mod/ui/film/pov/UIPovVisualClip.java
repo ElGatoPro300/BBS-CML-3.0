@@ -29,6 +29,11 @@ public abstract class UIPovVisualClip<T extends PovVisualClip> extends UIClip<T>
     @Override
     protected void registerUI()
     {
+        this.resetKeyframes();
+    }
+
+    protected final void resetKeyframes()
+    {
         this.keyframes = new UIKeyframeEditor(consumer -> new UIPovVisualKeyframes(this.clip, this.editor, consumer));
         this.keyframes.setUndoId("pov_visual_keyframes");
         this.keyframes.view.duration(() -> Math.max(1, this.clip.duration.get() + this.clip.sourceOffset.get()));

@@ -70,6 +70,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.ITEM_STACK, UIItemStackKeyframeFactory::new);
         register(KeyframeFactories.ITEM_SNAPSHOT, UIItemSnapshotKeyframeFactory::new);
         register(KeyframeFactories.POV_CHAT_HISTORY, UIPovChatHistoryKeyframeFactory::new);
+        register(KeyframeFactories.POV_TEXT, UIPovTextKeyframeFactory::new);
         register(KeyframeFactories.ACTIONS_CONFIG, UIActionsConfigKeyframeFactory::new);
         register(KeyframeFactories.SHAPE_KEYS, UIShapeKeysKeyframeFactory::new);
         register(KeyframeFactories.PARTICLE_SETTINGS, UIParticleSettingsKeyframeFactory::new);

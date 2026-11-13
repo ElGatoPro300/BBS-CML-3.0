@@ -22,6 +22,8 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualMerge;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -225,7 +227,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
                     "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
-                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll"})
+                    "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -403,6 +405,35 @@ public final class PovReplayCheck implements BBSAddonMod
         System.out.println("PASS: native visual clip persistence, activation, split/trim, shifts and bounded take merge");
     }
 
+    private static void verifyMenus()
+    {
+        Replay replay = new Replay("menus");
+        PovMenuClip menu = new PovMenuClip();
+        menu.tick.set(10);
+        menu.duration.set(40);
+        PovText text = new PovText("{\"translate\":\"menu.game\"}", "Imported title");
+        menu.heading.insert(0F, text);
+        menu.button(0).text.insert(0F, text);
+        menu.button(0).active.insert(0F, false);
+        menu.button(0).active.insert(20F, true);
+        replay.pov.actions.addClip(menu);
+        Replay loaded = new Replay("loaded");
+        loaded.fromData(replay.toData());
+        PovMenuClip copy = loaded.pov.actions.getClips(PovMenuClip.class).getFirst();
+        require(copy.heading.interpolate(0F).equals(text) && copy.button(0).text.interpolate(0F).rich().contains("translate"),
+            "Menu templates must preserve rich translation components through native saves");
+        copy.button(0).text.insert(0F, new PovText("", "Edited"));
+        require(menu.button(0).text.interpolate(0F).equals(text), "Copied menu button tracks must not alias their source");
+        PovMenuClip suffix = (PovMenuClip) menu.breakDown(15);
+        suffix.tick.set(25);
+        require(!suffix.button(0).active.interpolate(suffix.sourceTick(29F), true)
+            && suffix.button(0).active.interpolate(suffix.sourceTick(30F), false), "Split menus must retain button activation time");
+        require(PovMenuClip.sleepOpacity(0) == 0F && PovMenuClip.sleepOpacity(100) == 1F
+            && PovMenuClip.sleepOpacity(105) == 0.5F && PovMenuClip.sleepOpacity(110) == 0F,
+            "Sleep overlay must retain vanilla wake-tail fading at replay time");
+        System.out.println("PASS: native menu rich text, dynamic button persistence, independent copies, splits and wake fade");
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -425,6 +456,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 verifyOverlays();
                 verifyHudFeedback();
                 verifyVisualClips();
+                verifyMenus();
                 verifyLanguages();
                 result("PASS");
             }

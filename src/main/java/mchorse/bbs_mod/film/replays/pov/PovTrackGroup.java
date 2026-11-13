@@ -5,7 +5,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
 /** Registers a POV channel at creation so persistence and timeline traversal share ownership. */
-abstract class PovTrackGroup extends ValueGroup
+public abstract class PovTrackGroup extends ValueGroup
 {
     protected PovTrackGroup(String id)
     {

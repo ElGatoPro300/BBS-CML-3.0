@@ -182,7 +182,7 @@ This is a working native core, not a completed adaptation of the entire addon.
   particles, boss bars, status effects, toasts, chat and screen effects. Recorded
   hurt/death shake, boss bars and status HUD now have native replay tracks.
   The native visual-action clip lane now supports recorded/hand-authored chat and
-  notifications in the shared action dock. GUI, menu, particles and screen effects
+  notifications and pause/death/sleep menus in the shared action dock. GUI, particles and screen effects
   remain open, as do advanced chat suggestions and notification preset parity.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
@@ -318,7 +318,7 @@ The next part of the same authorized increment adds status/boss overlays:
   toggles use standard replay undo and two new translated labels in all locales.
 
 This overlay increment did not implement the reference's status inventory sidebar.
-The later visual clip increment below adds chat/notifications; GUI, menus, particles
+The later visual clip increments below add chat/notifications/menus; GUI, particles
 and screen effects remain open. No native HUD overlay is counted as their implementation.
 
 Hands/editor continuation:
@@ -404,6 +404,48 @@ uses the compact vanilla card; long system text, rich notification styling, queu
 notification timing and the addon's preset gallery require further parity work.
 The addon is a functional reference only; none of its reflective recorder or
 monolithic renderer is copied. The prior Iris resize diagnostic is still unresolved.
+
+## Menu and GUI continuation blueprint (2026-11-13)
+
+The developer again authorized completion of the remaining port. The local addon
+defines three recorded menu types: game menu, death and sleep; nested options are
+excluded. Reuse `PovVisualClip`, its source-local timeline, bounded take merge and
+the shared native action inspector. Do not open a real menu during playback.
+
+- `PovText` and its typed factory/editor preserve native rich/translatable components
+  as opaque data, with readable plain text for editing. A client text adapter owns
+  Minecraft serialization/resolution and is shared with chat rendering.
+- `PovMenuClip` owns menu type, recorded canvas size, title/death message/score,
+  sleep/background opacity, normalized cursor and a native list of button tracks.
+  Buttons preserve saved geometry, text and enabled state. No callback is serialized.
+- `PovMenuCapture` belongs to the take. Read actual vanilla screen widgets and death
+  fields through read-only accessors. Closing/changing/resizing a menu closes its
+  clip; sleep fading may continue after its screen closes. Capture exclusions must
+  leave authored menu clips intact. All capture remains behind Record POV.
+- `PovMenuRenderer` uses native button painting with inert callbacks and saved text,
+  without setting `currentScreen`, changing game mode, respawning or disconnecting.
+  Native HUD surfaces gain an explicit paint-size overload to preserve recorded GUI
+  coordinates without duplicating framebuffer/state restoration.
+- The native clip inspector exposes button/content/layout channels and localized
+  recording controls. Presets preserve Minecraft translation components.
+
+Menu validation passed native serialization/deep copies of dynamic buttons,
+source-local splits, sleep wake fading and all 27 POV labels in 22 locales.
+Actual client fixtures captured pause/death/sleep screens, verified delayed death
+button activation, rendered each menu with vanilla/Iris and confirmed that playback
+never installs a real screen. Native menu keyframe controls rendered in English,
+Spanish and Chinese. These results do not sign off GUI or encoded F4 output.
+
+GUI work follows the same boundaries: saved screen type, isolated item/property
+snapshots and native presentation, never the real player's handler during playback.
+Search native screen-provider/handler factories before introducing per-screen
+texture implementations. Creative/book/merchant/recipe state needs explicit capture,
+not guessed defaults or a generic inventory falsely counted as full GUI parity.
+
+Risks: paused screen capture, read-only accessor mappings, deep copy of dynamic
+buttons, rich text persistence, sleep wake tail, disabled death buttons, resize and
+offscreen state with Iris. Verify data plus actual client rendering/editor controls,
+with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
 

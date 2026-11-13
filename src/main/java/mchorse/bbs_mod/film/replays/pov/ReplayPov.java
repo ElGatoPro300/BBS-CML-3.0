@@ -25,6 +25,7 @@ public final class ReplayPov extends ValueGroup
     public final Clips actions = new Clips("visual_actions", BBSMod.getFactoryPovClips());
     public final ValueBoolean recordChat = new ValueBoolean("record_chat", true);
     public final ValueBoolean recordToasts = new ValueBoolean("record_toasts", true);
+    public final ValueBoolean recordMenus = new ValueBoolean("record_menus", true);
 
     private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
     {
@@ -65,6 +66,7 @@ public final class ReplayPov extends ValueGroup
         this.add(this.actions);
         this.add(this.recordChat);
         this.add(this.recordToasts);
+        this.add(this.recordMenus);
     }
 
     /** All POV channels use replay time; static form configuration is not shifted. */

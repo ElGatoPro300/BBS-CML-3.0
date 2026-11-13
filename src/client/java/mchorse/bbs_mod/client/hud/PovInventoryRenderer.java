@@ -25,7 +25,7 @@ public final class PovInventoryRenderer
             HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_inventory_surface"), hud.inventorySurface,
                 context -> inventory(context, frame));
         }
-        if (hud.cursorVisible.interpolate(tick, false))
+        if (hud.cursorVisible.interpolate(tick, false) && !PovVisualActionsRenderer.hasMenu(frame))
         {
             hud.cursorSurface.evaluate(tick, 1F);
             hud.cursorSurface.overlay.windowX = (float) Math.max(0D, Math.min(1D, hud.cursorX.interpolate(tick, 0.5D)));
@@ -54,16 +54,21 @@ public final class PovInventoryRenderer
 
     private static void cursor(DrawContext context, PovHudTracks hud, float tick)
     {
+        drawPointer(context, 0, 0);
+        item(context, hud.cursorItem.interpolate(tick, ""), 10, 10);
+    }
+
+    public static void drawPointer(DrawContext context, int x, int top)
+    {
         for (int y = 0; y < 12; y++)
         {
             int width = Math.min(y + 1, 8);
-            context.fill(0, y, width, y + 1, 0xFF000000);
+            context.fill(x, top + y, x + width, top + y + 1, 0xFF000000);
             if (y > 0 && width > 2)
             {
-                context.fill(1, y, width - 1, y + 1, 0xFFFFFFFF);
+                context.fill(x + 1, top + y, x + width - 1, top + y + 1, 0xFFFFFFFF);
             }
         }
-        item(context, hud.cursorItem.interpolate(tick, ""), 10, 10);
     }
 
     private static void item(DrawContext context, String snapshot, int x, int y)

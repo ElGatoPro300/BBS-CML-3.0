@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
 
@@ -30,7 +31,7 @@ public final class PovChatRenderer
             }
             float alpha = focused ? 1F : Math.min(1F, (1F - age / 200F) * 10F);
             alpha *= alpha;
-            Text text = component(client, line);
+            Text text = PovClientText.resolve(line.richText(), line.text());
             List<OrderedText> wrapped = client.textRenderer.wrapLines(text, width);
             for (int i = wrapped.size() - 1; i >= 0; i--)
             {
@@ -56,24 +57,6 @@ public final class PovChatRenderer
         {
             input(context, clip, tick);
         }
-    }
-
-    private static Text component(MinecraftClient client, PovChatHistory.Line line)
-    {
-        if (!line.richText().isEmpty() && client.world != null)
-        {
-            try
-            {
-                Text text = Text.Serialization.fromJson(line.richText(), client.world.getRegistryManager());
-                if (text != null)
-                {
-                    return text;
-                }
-            }
-            catch (RuntimeException ignored)
-            {}
-        }
-        return Text.literal(line.text());
     }
 
     private static void input(DrawContext context, PovChatClip clip, float tick)

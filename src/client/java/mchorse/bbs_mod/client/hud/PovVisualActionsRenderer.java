@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualClip;
 import mchorse.bbs_mod.resources.Link;
@@ -12,6 +13,13 @@ import net.minecraft.client.util.math.MatrixStack;
 
 public final class PovVisualActionsRenderer
 {
+    public static boolean hasMenu(PovPlaybackFrame frame)
+    {
+        return (frame.clip() == null || frame.clip().actions.get())
+            && frame.replay().pov.actions.getClips((int) Math.floor(frame.tick())).stream()
+                .anyMatch(clip -> clip instanceof PovMenuClip menu && menu.opacity(frame.tick()) > 0F);
+    }
+
     public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
     {
         if (frame.clip() != null && !frame.clip().actions.get())
@@ -40,6 +48,11 @@ public final class PovVisualActionsRenderer
             {
                 HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_toast_surface"), clip.layout,
                     context -> PovToastRenderer.draw(context, toast, local));
+            }
+            else if (clip instanceof PovMenuClip menu)
+            {
+                HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_menu_surface"), clip.layout,
+                    menu.canvasWidth.get(), menu.canvasHeight.get(), context -> PovMenuRenderer.draw(context, menu, local));
             }
         }
     }

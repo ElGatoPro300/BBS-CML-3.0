@@ -20,6 +20,7 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -44,7 +45,10 @@ import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ClientBossBar;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.DeathScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.SleepingChatScreen;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.toast.AdvancementToast;
 import net.minecraft.client.toast.RecipeToast;
@@ -188,6 +192,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         {
             visual.duration.set(1000);
         }
+        this.prepareMenus(client);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -271,6 +276,84 @@ public final class PovWorldClientCheck implements BBSAddonMod
         }
     }
 
+    private void prepareMenus(MinecraftClient client)
+    {
+        Replay recorded = new Replay("menu-capture");
+        recorded.pov.enabled.set(true);
+        recorded.pov.recordChat.set(false);
+        recorded.pov.recordToasts.set(false);
+        PovCapture take = new PovCapture(recorded);
+        Screen previous = client.currentScreen;
+        try
+        {
+            client.setScreen(new GameMenuScreen(true));
+            take.capture(0);
+            DeathScreen death = new DeathScreen(Text.literal("POV death fixture"), false);
+            client.setScreen(death);
+            take.capture(1);
+            for (int i = 0; i < 20; i++)
+            {
+                death.tick();
+            }
+            take.capture(21);
+            client.setScreen(new SleepingChatScreen());
+            take.capture(22);
+            client.setScreen(null);
+            take.capture(23);
+            take.merge(recorded);
+            List<PovMenuClip> menus = recorded.pov.actions.getClips(PovMenuClip.class);
+            require(menus.size() == 3 && !menus.getFirst().buttons.getList().isEmpty(), "Actual pause/death/sleep screens were not captured");
+            require(!menus.get(1).button(0).active.interpolate(0F, true) && menus.get(1).button(0).active.interpolate(20F, false),
+                "Death button activation must be saved instead of depending on the live player's death state");
+            require(menus.get(2).buttons.getList().size() == 1, "Sleep menus must not turn the chat input field into a button");
+            for (PovMenuClip menu : menus)
+            {
+                menu.tick.set(0);
+                menu.duration.set(1000);
+                menu.enabled.set(false);
+                menu.layer.set(this.source.pov.actions.findFreeLayer(menu));
+                if (menu.type.get().equals("sleep"))
+                {
+                    menu.shade.removeAll();
+                    menu.shade.insert(0F, 0.8F);
+                    menu.button(0).visible.removeAll();
+                    menu.button(0).visible.insert(0F, true);
+                }
+                this.source.pov.actions.addClip(menu);
+            }
+            System.out.println("PASS: actual pause/death/sleep capture, rich widgets and delayed death buttons");
+        }
+        finally
+        {
+            client.setScreen(previous);
+        }
+    }
+
+    private void menuSteps() throws Exception
+    {
+        boolean iris = this.ticks >= 180 && this.ticks <= 186;
+        if (!iris && (this.ticks < 103 || this.ticks > 109))
+        {
+            return;
+        }
+        int step = this.ticks - (iris ? 180 : 103);
+        List<PovMenuClip> menus = this.source.pov.actions.getClips(PovMenuClip.class);
+        if (step == 0)
+        {
+            menus.getFirst().enabled.set(true);
+        }
+        else if (step % 2 == 0)
+        {
+            int index = step / 2 - 1;
+            this.capture("menu-" + menus.get(index).type.get() + (iris ? "-iris" : "-vanilla"));
+            menus.get(index).enabled.set(false);
+            if (index < 2)
+            {
+                menus.get(index + 1).enabled.set(true);
+            }
+        }
+    }
+
     private void captureExport(String name) throws Exception
     {
         Texture texture = BBSRendering.getTexture();
@@ -330,6 +413,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     {
         PovPlaybackFrame frame = PovPlaybackFrame.current(0F);
         require(frame != null && frame.clip() == this.clip, "Playback did not resolve the native POV source");
+        require(client.currentScreen == null, "Visual playback must never install or interact with a real menu");
         require(client.player.getMainHandStack() == this.liveMain, "Drawing POV leaked the main-hand stack");
         require(client.player.getOffHandStack() == this.liveOff, "Drawing POV leaked the offhand stack");
         require(client.player.getMainArm() == this.liveArm, "Drawing POV leaked handedness");
@@ -580,6 +664,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.cameraSteps();
                 this.hudSteps();
                 this.armSteps();
+                this.menuSteps();
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);

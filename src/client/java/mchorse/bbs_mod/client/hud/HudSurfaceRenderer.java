@@ -45,25 +45,30 @@ public final class HudSurfaceRenderer
 
     public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
     {
-        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
+        render(stack, batcher, link, layout, layout.nativeWidth, layout.nativeHeight, painter);
     }
 
-    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
+    {
+        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, width, height, painter));
+    }
+
+    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
             Framebuffer framebuffer = surface(link);
-            if (framebuffer.getMainTexture().width != layout.nativeWidth * 2 || framebuffer.getMainTexture().height != layout.nativeHeight * 2)
+            if (framebuffer.getMainTexture().width != width * 2 || framebuffer.getMainTexture().height != height * 2)
             {
-                framebuffer.resize(layout.nativeWidth * 2, layout.nativeHeight * 2);
+                framebuffer.resize(width * 2, height * 2);
             }
             RenderSystem.disableScissor();
             RenderSystem.depthMask(true);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F), VertexSorter.BY_Z);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
