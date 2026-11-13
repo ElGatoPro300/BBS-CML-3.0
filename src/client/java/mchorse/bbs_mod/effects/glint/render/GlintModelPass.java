@@ -67,6 +67,8 @@ public final class GlintModelPass
     private static Matrix4f viewToFormOverride;
     /** Whether the glint being drawn is the one of a cubic model with flat bones. */
     private static boolean modelRoute;
+    /* Whether the glint of a pack being drawn is cut by the alpha of the texture of the model even though the model has no flat bones: the hull of a BOBJ mesh, which is not cut to its texels */
+    private static boolean maskedModel;
     private static final Map<Model, Boolean> FLAT_MODELS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The pull toward the viewer of a glint drawn by the own program, as polygon offset: slope and units. */
     private static final float OWN_PULL_SLOPE = 1F;
@@ -100,6 +102,24 @@ public final class GlintModelPass
         finally
         {
             bodyMask = previous;
+        }
+    }
+
+    /**
+     * Runs a glint whose layer of a shader pack is cut by the alpha of the texture of the model (the mask of {@link GlintAlphaMask}, where the program of the pack has it): the glint over
+     * the hull of a BOBJ mesh, whose geometry is the whole mesh, so it would show over the layers the texture leaves empty.
+     */
+    public static void withModelMask(Runnable draw)
+    {
+        maskedModel = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            maskedModel = false;
         }
     }
 
@@ -403,7 +423,7 @@ public final class GlintModelPass
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
-        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute ? new GlintAlphaMask(program.get(), modelTexture) : null)
+        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel ? new GlintAlphaMask(program.get(), modelTexture) : null)
         {
             facing();
             bindGlintTexture(style, family);

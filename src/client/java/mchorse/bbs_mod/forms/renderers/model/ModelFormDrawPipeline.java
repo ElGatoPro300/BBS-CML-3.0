@@ -344,12 +344,24 @@ public final class ModelFormDrawPipeline
             /* The color effects that run in the first draw (tint, paint, grade, with their masks) work in the program of the model, which the
              * own program of the outline does not have: while one is on, the outline is part of that draw instead of having its own pass.
              * It is the route of a shader pack: one color per layer, the image or a white one. */
+            /* The glint over the outline in the first draw of a color effect: it goes right after the color of the outline and before the body, once (see below) */
+            AtomicReference<Runnable> glintFirst = new AtomicReference<>();
             ModelSurfaceColorPass.Draw first = shells == null || colorPlan.shaderSteps().isEmpty() || !SoftReplay.drawsShell() ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
                      * is left. After the body the depth test left the faces that stand in front of it (the ones between the limbs) */
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST);
+
+                    /* The glint over it goes the same way: drawn after the body, tested against the depth of the outline, it showed on the faces that stand in front of another part
+                     * (their color is painted over by the body, but their depth is not) */
+                    Runnable overOutline = glintFirst.getAndSet(null);
+
+                    if (overOutline != null)
+                    {
+                        overOutline.run();
+                    }
+
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                 }).run();
 
@@ -385,20 +397,33 @@ public final class ModelFormDrawPipeline
                 OutlineGeometryRenderer.glow(model, newStack, shells, color.a, shellTexture, program);
             }
 
-            boolean shellGlint = shells != null && glintTable != null && colorPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell();
+            /* The glint over the outline is drawn before the body: in its own pass when the outline has one, and in the first draw of a color effect, after the color of the outline, when
+             * the outline is part of that draw */
+            boolean shellGlint = shells != null && glintTable != null && SoftReplay.drawsShell();
 
             if (shellGlint)
             {
                 Runnable glintShell = () -> GlintModelPass.beforeBody(() -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, liveLayers.get())));
+                Runnable overOutline;
 
                 if (model.model instanceof BOBJModel)
                 {
-                    GlintModelPass.supportingFormUv(glintShell);
+                    /* The hull of a BOBJ mesh is the whole mesh pushed out: with a pack the glint is cut by the texture of the model where its program has the mask */
+                    overOutline = () -> GlintModelPass.supportingFormUv(() -> GlintModelPass.withModelMask(glintShell));
                 }
                 else
                 {
-                    GlintModelPass.mirroringFormUv(glintShell);
+                    overOutline = () -> GlintModelPass.mirroringFormUv(glintShell);
+                }
+
+                if (colorPlan.shaderSteps().isEmpty())
+                {
+                    overOutline.run();
+                }
+                else
+                {
+                    glintFirst.set(overOutline);
                 }
             }
 

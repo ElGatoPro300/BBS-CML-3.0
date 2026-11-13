@@ -3,6 +3,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -40,6 +43,18 @@ final class OutlineGradientTexture
         if (!gradient.stops().equals(shown))
         {
             ByteBuffer pixels = MemoryUtil.memAlloc(WIDTH * 4);
+            /* The state of the upload that another piece of code (a shader pack, a mod) may have left set: a buffer bound as the source of the pixels would read the pointer as an
+             * offset into it, and a row length or a skip would read past the 2 KB written; the driver then faults (a crash of the JVM, as when a shader pack is switched) */
+            int unpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+            int[] unpack = {GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT), GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS),
+                GL11.glGetInteger(GL12.GL_UNPACK_IMAGE_HEIGHT), GL11.glGetInteger(GL12.GL_UNPACK_SKIP_IMAGES)};
+
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, 0);
+            GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, 0);
 
             try
             {
@@ -57,6 +72,13 @@ final class OutlineGradientTexture
             finally
             {
                 MemoryUtil.memFree(pixels);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, unpack[0]);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, unpack[1]);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, unpack[2]);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, unpack[3]);
+                GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, unpack[4]);
+                GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, unpack[5]);
+                GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
             }
 
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
