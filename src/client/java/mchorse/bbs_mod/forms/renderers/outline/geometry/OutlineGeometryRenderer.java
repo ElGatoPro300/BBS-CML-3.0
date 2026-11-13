@@ -583,7 +583,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces), true, layer.style(), layer.inflate(), this.opacity);
+                this.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.vertices : null), true, layer.style(), layer.inflate(), this.opacity);
             }
         }
 
@@ -696,7 +696,7 @@ public final class OutlineGeometryRenderer
             /* A program of a shader pack that reads the silhouette of the body leaves out the fragments the body covers */
             try (PackBodyMask body = this.pack && this.mask != 0 && PackBodyMask.supports(this.program) ? new PackBodyMask(this.program, this.mask) : null)
             {
-                if (this.multipliesTexture(meshed, style))
+                if (this.multipliesTexture(style))
                 {
                     this.drawMultiplied(stack, shell, meshed, style, inflate, opacity);
                 }
@@ -720,9 +720,9 @@ public final class OutlineGeometryRenderer
          * @return whether the layer is a gradient that multiplies the texture of an outline through a program that reads one texture (the vanilla
          *         one of a shader pack, an effect): the gradient has no texture left to be drawn exactly, so it is drawn in a pass of its own
          */
-        private boolean multipliesTexture(boolean meshed, OutlineGeometryStyle style)
+        private boolean multipliesTexture(OutlineGeometryStyle style)
         {
-            return this.color && !meshed && (this.pack || this.tint != null) && this.redraw != Redraw.PLAIN && this.redraw != Redraw.GLOW
+            return this.color && (this.pack || this.tint != null) && this.redraw != Redraw.PLAIN && this.redraw != Redraw.GLOW
                 && style.textureMode() == OutlineTextureMode.MULTIPLY && this.imageOf(style) != null
                 && style.asGradient(OutlineGeometryPaint.clock(style)) != null;
         }
@@ -813,15 +813,15 @@ public final class OutlineGeometryRenderer
 
         /**
          * The Gradient mode through a program that only reads the color of the vertices (a shader pack, an effect): the vertices of a cube
-         * shell carry the color of their place along the gradient. A mesh, a mob and anything the vertices cannot show take the first color.
+         * shell, and the ones of the hull of a BOBJ mesh, carry the color of their place along the gradient. A mob and anything the vertices cannot show take the first color.
          *
          * @return the colors to give, or {@code null} when the layer does not take this route
          */
-        private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
+        private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
         {
             OutlineGradient spread = style.asGradient(OutlineGeometryPaint.clock(style));
 
-            if (!this.color || meshed || spread == null || !(this.pack || this.tint != null))
+            if (!this.color || spread == null || !(this.pack || this.tint != null))
             {
                 return null;
             }
@@ -924,7 +924,7 @@ public final class OutlineGeometryRenderer
             }
 
             this.bindImage(style);
-            this.vertices = this.gradientVertices(stack, meshed, style, inflate, opacity, image);
+            this.vertices = this.gradientVertices(stack, style, inflate, opacity, image);
 
             /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
             if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))

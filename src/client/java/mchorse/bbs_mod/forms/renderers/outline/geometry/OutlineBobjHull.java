@@ -72,11 +72,14 @@ public final class OutlineBobjHull
     private static final class Shell
     {
         private final ModelVAO vao;
+        /** The positions the hull has at this width and pose (the ones its VAO was given), for the colors and the coordinate of a gradient. */
+        private final float[] positions;
         private int pose = -1;
 
-        private Shell(ModelVAO vao)
+        private Shell(ModelVAO vao, int count)
         {
             this.vao = vao;
+            this.positions = new float[count * 3];
         }
     }
 
@@ -199,8 +202,10 @@ public final class OutlineBobjHull
      * @param width the distance from the mesh, in model pixels
      * @param bones the bones that are drawn, indexed by bone; {@code null} draws all of them
      * @param faces the color of each side (four floats a side) to give the vertices, or {@code null} for the one color of the draw
+     * @param painted the gradient for a program that only reads the color of the vertices (a shader pack, an effect): the coordinate of each vertex along it as the UV (the texture of the gradient
+     *                gives the exact color of each pixel) or its color, or {@code null}
      */
-    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces)
+    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted)
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
@@ -208,9 +213,19 @@ public final class OutlineBobjHull
 
         GL11.glCullFace(GL11.GL_FRONT);
 
+        boolean byUv = painted != null && faces == null && painted.byTexture();
+
         if (faces != null)
         {
             shell.vao.useFaceColors(faces);
+        }
+        else if (byUv)
+        {
+            shell.vao.useVertexUv(OutlineGradientPaint.vertexUv(painted, shell.positions));
+        }
+        else if (painted != null)
+        {
+            shell.vao.useVertexColors(OutlineGradientPaint.vertexColors(painted, shell.positions));
         }
 
         BoneImages images = BoneImages.of(OutlineBoneTextures.bones(), OutlineBoneTextures.base());
@@ -275,7 +290,11 @@ public final class OutlineBobjHull
                 images.restore();
             }
 
-            if (faces != null)
+            if (byUv)
+            {
+                shell.vao.clearVertexUv();
+            }
+            else if (faces != null || painted != null)
             {
                 shell.vao.clearFaceColors();
             }
@@ -391,7 +410,7 @@ public final class OutlineBobjHull
 
         if (shell == null)
         {
-            shell = new Shell(this.create());
+            shell = new Shell(this.create(), this.total);
             this.shells.put(key, shell);
             this.trim(shell);
         }
@@ -484,6 +503,7 @@ public final class OutlineBobjHull
             }
         }
 
+        System.arraycopy(extruded, 0, shell.positions, 0, extruded.length);
         shell.vao.updateGeometry(extruded, this.inward);
     }
 
