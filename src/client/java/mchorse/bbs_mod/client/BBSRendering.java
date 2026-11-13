@@ -15,6 +15,7 @@ import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatField;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -116,6 +117,7 @@ public class BBSRendering
     public static void deleteEffects()
     {
         OutlineFlatField.release();
+        OutlineBlockHulls.release();
         effectsRenderer.delete();
     }
 

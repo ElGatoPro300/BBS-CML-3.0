@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -179,6 +180,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 consumers.draw();
                 consumers.setSubstitute(null);
             });
+
+            /* The Outline (Geometry): the hull of the block, after it; a queued draw leaves the depth to the queue */
+            OutlineBlockHulls.draw(this.form, state, stack, tint.a, light, !mode.queued(), false);
 
             /* The glint of the modifier, over the block: the block drawn again as the glint layer alone (vanilla has no
              * glint on a block, so there is nothing of its own to mix with). Not with No shading, as for the item. */

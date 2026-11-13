@@ -20,7 +20,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,35 +39,18 @@ public final class OutlineBobjHull
     /** The widths kept at once; a width that is animated replaces the oldest. */
     private static final int MAX_WIDTHS = 6;
     private static final float STEP = 64F;
-    /** The corners of a copy of a face, in the order that turns its winding around. */
-    private static final int[] BACK_ORDER = {0, 2, 1};
-
     private final BOBJModel model;
     private final BOBJLoader.CompiledData data;
     private final BOBJSkinning skinning;
-    private final OutlineBobjMiter miter;
+    /** The vertices of the hull and how they are made (see {@link OutlineHullLayout}): the mesh, the copies of the sheets with an open edge and the walls. */
+    private final OutlineHullLayout layout;
     private final List<BoneTextureRanges.Range> ranges;
-    /** The vertices of the mesh, then the corners of the copies of the sheets with an open edge (see {@link OutlineBobjMiter}). */
-    private final int count;
-    private final int total;
     private final float[] positions;
     private final float[] normals;
-    private final float[] directions;
-    private final float[] backDirections;
-    /** The walls on the open edges: the vertex of the mesh each corner stands at, the corner of the wall it is, and the push and the normal of each wall for the pose. */
-    private final int[] wallSource;
-    private final int[] wallCorner;
-    private final float[] wallCorners;
-    private final float[] wallInward;
     /** The first range of the walls (they come last, so a layer without them stops there). */
     private final int firstWallRange;
-    private final float[] inward;
     /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
     private final float[] extruded;
-    /** The rest pose of the vertices and the copies: positions, normals, UV. */
-    private final float[] restPositions;
-    private final float[] restNormals;
-    private final float[] restTexCoords;
     /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
     private final byte[] sides;
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
@@ -94,165 +76,28 @@ public final class OutlineBobjHull
     {
         this.model = model;
         this.data = model.getMeshData();
-        this.skinning = new BOBJSkinning(this.data.posData, smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
-        this.miter = new OutlineBobjMiter(this.data.posData, this.data.normData, this.data.boneIndexData, this.data.weightData);
-        this.count = this.data.posData.length / 3;
-
-        int[] backs = this.miter.backs();
-        int[] walls = this.miter.wallEdges();
-        int base = this.count + backs.length * 3;
-
-        this.total = base + walls.length * 6;
+        this.skinning = new BOBJSkinning(this.data.posData, OutlineWeld.smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
+        this.layout = new OutlineHullLayout(this.data.posData, this.data.normData, this.data.texData, this.data.boneIndexData, this.data.weightData);
         this.positions = new float[this.data.posData.length];
         this.normals = new float[this.data.normData.length];
-        this.directions = new float[this.data.posData.length];
-        this.backDirections = new float[backs.length * 9];
-        this.wallSource = new int[walls.length * 6];
-        this.wallCorner = new int[walls.length * 6];
-        this.wallCorners = new float[walls.length * 12];
-        this.wallInward = new float[walls.length * 3];
-        this.inward = new float[this.total * 3];
-        this.extruded = new float[this.total * 3];
-        this.restPositions = new float[this.total * 3];
-        this.restNormals = new float[this.total * 3];
-        this.restTexCoords = new float[this.total * 2];
-
-        int[] bones = new int[backs.length * 12];
-        float[] weights = new float[backs.length * 12];
-        int[] wallBones = new int[walls.length * 24];
-        float[] wallWeights = new float[walls.length * 24];
-
-        System.arraycopy(this.data.posData, 0, this.restPositions, 0, this.count * 3);
-        System.arraycopy(this.data.normData, 0, this.restNormals, 0, this.count * 3);
-        System.arraycopy(this.data.texData, 0, this.restTexCoords, 0, Math.min(this.count * 2, this.data.texData.length));
-
-        for (int i = 0; i < backs.length; i++)
-        {
-            for (int c = 0; c < 3; c++)
-            {
-                int source = backs[i] * 3 + BACK_ORDER[c];
-                int to = this.count + i * 3 + c;
-
-                this.restPositions[to * 3] = this.data.posData[source * 3];
-                this.restPositions[to * 3 + 1] = this.data.posData[source * 3 + 1];
-                this.restPositions[to * 3 + 2] = this.data.posData[source * 3 + 2];
-                this.restNormals[to * 3] = -this.data.normData[source * 3];
-                this.restNormals[to * 3 + 1] = -this.data.normData[source * 3 + 1];
-                this.restNormals[to * 3 + 2] = -this.data.normData[source * 3 + 2];
-
-                if (source * 2 + 1 < this.data.texData.length)
-                {
-                    this.restTexCoords[to * 2] = this.data.texData[source * 2];
-                    this.restTexCoords[to * 2 + 1] = this.data.texData[source * 2 + 1];
-                }
-
-                System.arraycopy(this.data.boneIndexData, source * 4, bones, (i * 3 + c) * 4, 4);
-                System.arraycopy(this.data.weightData, source * 4, weights, (i * 3 + c) * 4, 4);
-            }
-        }
-
-        /* The walls: six vertices an edge (two triangles of the four corners), the position and the UV of the vertex of the edge they stand at */
-        float[] restInward = new float[walls.length * 3];
-
-        this.miter.directions(this.data.posData, new float[this.count * 3], new float[backs.length * 9]);
-        this.miter.walls(this.data.posData, new float[this.count * 3], new float[walls.length * 12], restInward);
-
-        for (int w = 0; w < walls.length; w++)
-        {
-            int t = walls[w] / 3;
-            int e = walls[w] % 3;
-            int[] order = this.miter.wallFlipped(w) ? new int[] {0, 1, 2, 0, 2, 3} : new int[] {0, 2, 1, 0, 3, 2};
-
-            for (int v = 0; v < 6; v++)
-            {
-                int corner = order[v];
-                int source = t * 3 + (corner == 0 || corner == 3 ? e : (e + 1) % 3);
-                int to = base + w * 6 + v;
-
-                this.wallSource[w * 6 + v] = source;
-                this.wallCorner[w * 6 + v] = w * 4 + corner;
-                this.restPositions[to * 3] = this.data.posData[source * 3];
-                this.restPositions[to * 3 + 1] = this.data.posData[source * 3 + 1];
-                this.restPositions[to * 3 + 2] = this.data.posData[source * 3 + 2];
-                this.restNormals[to * 3] = -restInward[w * 3];
-                this.restNormals[to * 3 + 1] = -restInward[w * 3 + 1];
-                this.restNormals[to * 3 + 2] = -restInward[w * 3 + 2];
-
-                if (source * 2 + 1 < this.data.texData.length)
-                {
-                    this.restTexCoords[to * 2] = this.data.texData[source * 2];
-                    this.restTexCoords[to * 2 + 1] = this.data.texData[source * 2 + 1];
-                }
-
-                System.arraycopy(this.data.boneIndexData, source * 4, wallBones, (w * 6 + v) * 4, 4);
-                System.arraycopy(this.data.weightData, source * 4, wallWeights, (w * 6 + v) * 4, 4);
-            }
-        }
+        this.extruded = new float[this.layout.total() * 3];
 
         List<BoneTextureRanges.Range> all = new ArrayList<>(BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData));
 
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(bones, weights))
+        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(this.layout.backBones(), this.layout.backWeights()))
         {
-            all.add(new BoneTextureRanges.Range(range.first() + this.count, range.count(), range.bone()));
+            all.add(new BoneTextureRanges.Range(range.first() + this.layout.count(), range.count(), range.bone()));
         }
 
         this.firstWallRange = all.size();
 
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(wallBones, wallWeights))
+        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(this.layout.wallBones(), this.layout.wallWeights()))
         {
-            all.add(new BoneTextureRanges.Range(range.first() + base, range.count(), range.bone()));
+            all.add(new BoneTextureRanges.Range(range.first() + this.layout.base(), range.count(), range.bone()));
         }
 
         this.ranges = List.copyOf(all);
-        this.sides = OutlineFaceSelection.sidesOf(this.restNormals);
-    }
-
-    /**
-     * The normal of every vertex replaced by the average of the normals of the vertices at the same position, so the hull moves as one
-     * piece where the mesh has hard edges. A vertex with no usable normal keeps its own.
-     */
-    static float[] smooth(float[] positions, float[] normals)
-    {
-        Map<List<Integer>, float[]> sums = new HashMap<>();
-        int count = positions.length / 3;
-
-        for (int i = 0; i < count; i++)
-        {
-            float[] sum = sums.computeIfAbsent(key(positions, i), (key) -> new float[3]);
-
-            sum[0] += normals[i * 3];
-            sum[1] += normals[i * 3 + 1];
-            sum[2] += normals[i * 3 + 2];
-        }
-
-        float[] smooth = new float[normals.length];
-
-        for (int i = 0; i < count; i++)
-        {
-            float[] sum = sums.get(key(positions, i));
-            float length = (float) Math.sqrt(sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]);
-
-            if (length > 1.0E-6F)
-            {
-                smooth[i * 3] = sum[0] / length;
-                smooth[i * 3 + 1] = sum[1] / length;
-                smooth[i * 3 + 2] = sum[2] / length;
-            }
-            else
-            {
-                smooth[i * 3] = normals[i * 3];
-                smooth[i * 3 + 1] = normals[i * 3 + 1];
-                smooth[i * 3 + 2] = normals[i * 3 + 2];
-            }
-        }
-
-        return smooth;
-    }
-
-    /** The position of a vertex rounded to a ten thousandth of a block, so the vertices at one corner share a key. */
-    private static List<Integer> key(float[] positions, int vertex)
-    {
-        return List.of(Math.round(positions[vertex * 3] * 10000F), Math.round(positions[vertex * 3 + 1] * 10000F), Math.round(positions[vertex * 3 + 2] * 10000F));
+        this.sides = OutlineFaceSelection.sidesOf(this.layout.restNormals());
     }
 
     /**
@@ -474,9 +319,8 @@ public final class OutlineBobjHull
             this.pose++;
             this.posed = true;
             this.skinning.deform(this.positions, this.normals);
-            this.miter.directions(this.positions, this.directions, this.backDirections);
-            this.miter.walls(this.positions, this.directions, this.wallCorners, this.wallInward);
-            this.light();
+            this.layout.pose(this.positions);
+            this.layout.light(this.normals);
         }
 
         int key = Math.round(width * STEP);
@@ -484,7 +328,7 @@ public final class OutlineBobjHull
 
         if (shell == null)
         {
-            shell = new Shell(this.create(), this.total);
+            shell = new Shell(this.create(), this.layout.total());
             this.shells.put(key, shell);
             this.trim(shell);
         }
@@ -500,7 +344,7 @@ public final class OutlineBobjHull
 
     private ModelVAO create()
     {
-        ModelVAO vao = new ModelVAO(new ModelVAOData(this.restPositions.clone(), this.restNormals.clone(), new float[this.total * 4], this.restTexCoords.clone()));
+        ModelVAO vao = new ModelVAO(new ModelVAOData(this.layout.restPositions().clone(), this.layout.restNormals().clone(), new float[this.layout.total() * 4], this.layout.restTexCoords().clone()));
         int[] first = new int[this.ranges.size()];
         int[] size = new int[this.ranges.size()];
 
@@ -516,90 +360,12 @@ public final class OutlineBobjHull
         return vao;
     }
 
-    /** The normals that point into the mesh, for the light: the same for every width, made once for each pose. */
-    private void light()
-    {
-        for (int i = 0; i < this.count; i++)
-        {
-            float x = this.normals[i * 3];
-            float y = this.normals[i * 3 + 1];
-            float z = this.normals[i * 3 + 2];
-            float length = (float) Math.sqrt(x * x + y * y + z * z);
-            float scale = length > 1.0E-6F ? 1F / length : 0F;
-
-            this.inward[i * 3] = -x * scale;
-            this.inward[i * 3 + 1] = -y * scale;
-            this.inward[i * 3 + 2] = -z * scale;
-        }
-
-        int[] backs = this.miter.backs();
-
-        for (int i = 0; i < backs.length; i++)
-        {
-            for (int c = 0; c < 3; c++)
-            {
-                int source = backs[i] * 3 + BACK_ORDER[c];
-                int to = this.count + i * 3 + c;
-
-                this.inward[to * 3] = -this.inward[source * 3];
-                this.inward[to * 3 + 1] = -this.inward[source * 3 + 1];
-                this.inward[to * 3 + 2] = -this.inward[source * 3 + 2];
-            }
-        }
-
-        /* The walls: the normal across the wall, into the mesh */
-        int base = this.count + backs.length * 3;
-
-        for (int i = 0; i < this.wallSource.length; i++)
-        {
-            this.inward[(base + i) * 3] = this.wallInward[i / 6 * 3];
-            this.inward[(base + i) * 3 + 1] = this.wallInward[i / 6 * 3 + 1];
-            this.inward[(base + i) * 3 + 2] = this.wallInward[i / 6 * 3 + 2];
-        }
-    }
-
-    /**
-     * Pushes every vertex out by a distance in blocks, along the direction that keeps it at that distance from the faces it touches (see
-     * {@link OutlineBobjMiter}); the copies of the sheets with an open edge go the other way across their plane.
-     */
+    /** Pushes every vertex out by a distance in blocks (see {@link OutlineHullLayout#extrude}) and gives the VAO the result. */
     private void fill(Shell shell, float distance)
     {
-        float[] extruded = this.extruded;
-
-        for (int i = 0; i < this.count * 3; i++)
-        {
-            extruded[i] = this.positions[i] + this.directions[i] * distance;
-        }
-
-        int[] backs = this.miter.backs();
-
-        for (int i = 0; i < backs.length; i++)
-        {
-            for (int c = 0; c < 3; c++)
-            {
-                int source = backs[i] * 3 + BACK_ORDER[c];
-                int to = this.count + i * 3 + c;
-
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    extruded[to * 3 + axis] = this.positions[source * 3 + axis] + this.backDirections[(i * 3 + c) * 3 + axis] * distance;
-                }
-            }
-        }
-
-        /* The walls: each corner is the vertex of its edge pushed by the push of the corner (the top by the push of the face, the bottom by the same with the part across it reversed) */
-        int base = this.count + backs.length * 3;
-
-        for (int i = 0; i < this.wallSource.length; i++)
-        {
-            for (int axis = 0; axis < 3; axis++)
-            {
-                extruded[(base + i) * 3 + axis] = this.positions[this.wallSource[i] * 3 + axis] + this.wallCorners[this.wallCorner[i] * 3 + axis] * distance;
-            }
-        }
-
-        System.arraycopy(extruded, 0, shell.positions, 0, extruded.length);
-        shell.vao.updateGeometry(extruded, this.inward);
+        this.layout.extrude(this.positions, distance, this.extruded);
+        System.arraycopy(this.extruded, 0, shell.positions, 0, this.extruded.length);
+        shell.vao.updateGeometry(this.extruded, this.layout.inward());
     }
 
     /** Deletes the widths that are not the newest ones. */

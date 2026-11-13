@@ -151,20 +151,10 @@ public final class OutlineBobjMiter
         return owners;
     }
 
-    /** The positions rounded to a ten thousandth, each one numbered: the vertices at one corner share a number. */
+    /** The positions rounded to a ten thousandth, each one numbered: the vertices at one corner share a number (see {@link OutlineWeld}). */
     private int[] positionGroups(float[] positions, int[] owners)
     {
-        Map<List<Integer>, Integer> numbers = new HashMap<>();
-        int[] position = new int[this.vertices];
-
-        for (int v = 0; v < this.vertices; v++)
-        {
-            List<Integer> key = List.of(Math.round(positions[v * 3] * 10000F), Math.round(positions[v * 3 + 1] * 10000F), Math.round(positions[v * 3 + 2] * 10000F), owners[v]);
-
-            position[v] = numbers.computeIfAbsent(key, (k) -> numbers.size());
-        }
-
-        return position;
+        return OutlineWeld.number(positions, owners, this.vertices);
     }
 
     /** The unit normal of a triangle (not signed) written at {@code at}, or {@code null} when it has no area. */
