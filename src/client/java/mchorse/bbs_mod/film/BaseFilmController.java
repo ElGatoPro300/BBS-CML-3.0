@@ -2,11 +2,13 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
@@ -865,6 +867,14 @@ public abstract class BaseFilmController
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
+        PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
+
+        if (pov != null && pov.film() == this.film && pov.hides(replay)
+            && !BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
         if (!replay.actor.get())
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);

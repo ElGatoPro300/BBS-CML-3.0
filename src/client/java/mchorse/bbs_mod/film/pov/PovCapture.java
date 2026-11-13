@@ -1,0 +1,101 @@
+package mchorse.bbs_mod.film.pov;
+
+import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
+import mchorse.bbs_mod.client.hud.HotbarClientItems;
+import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
+import mchorse.bbs_mod.film.replays.pov.PovRecording;
+import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.Arm;
+import net.minecraft.util.Hand;
+
+/** One take buffer. Constructing it never changes the destination replay. */
+public final class PovCapture
+{
+    public final ReplayPov data = new ReplayPov("pov");
+    public final KeyframeChannel<String> hud = new KeyframeChannel<>(HotbarReplayCapture.TRACK, KeyframeFactories.STRING);
+    private final Replay target;
+    private int start = -1;
+    private int end = -1;
+
+    public PovCapture(Replay target)
+    {
+        this.target = target;
+    }
+
+    public void capture(int tick)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayerEntity player = client.player;
+
+        if (player == null || this.target == null || !this.target.pov.enabled.get() || tick < 0)
+        {
+            return;
+        }
+
+        this.start = this.start < 0 ? tick : Math.min(this.start, tick);
+        this.end = Math.max(this.end, tick);
+        PovHandTracks hand = this.data.hand;
+        PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.firstPersonRenderer;
+        boolean left = player.getMainArm() == Arm.LEFT;
+        boolean swingLeft = (player.preferredHand == Hand.OFF_HAND) != left;
+        float swing = player.handSwingProgress;
+
+        this.write(hand.rightSwingProgress, tick, swingLeft ? 0F : swing);
+        this.write(hand.leftSwingProgress, tick, swingLeft ? swing : 0F);
+        this.write(hand.mainEquipProgress, tick, 1F - held.bbs$getPovMainEquip());
+        this.write(hand.offEquipProgress, tick, 1F - held.bbs$getPovOffEquip());
+        this.write(hand.mainItem, tick, HotbarClientItems.encode(held.bbs$getPovMainItem()));
+        this.write(hand.offItem, tick, HotbarClientItems.encode(held.bbs$getPovOffItem()));
+        this.write(hand.activeHand, tick, player.isUsingItem() ? player.getActiveHand() == Hand.OFF_HAND ? 2 : 1 : 0);
+        this.write(hand.activeItem, tick, HotbarClientItems.encode(player.getActiveItem()));
+        this.write(hand.useTime, tick, player.getItemUseTime());
+        this.write(hand.leftMainArm, tick, left);
+        this.write(hand.renderYaw, tick, player.renderYaw);
+        this.write(hand.renderPitch, tick, player.renderPitch);
+        this.write(hand.bobPhase, tick, player.horizontalSpeed);
+        this.write(hand.bobStrength, tick, player.strideDistance);
+
+        PovRecording.write(this.hud, tick, DataToString.toString(HotbarReplayCapture.capture(player), false));
+
+        for (int i = 0; i < this.data.hud.inventory.size(); i++)
+        {
+            KeyframeChannel<String> channel = this.data.hud.inventory.get(i);
+
+            if (!this.target.pov.hud.disabledTracks.get().contains(channel.getId()))
+            {
+                PovRecording.write(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
+            }
+        }
+    }
+
+    private <T> void write(KeyframeChannel<T> channel, int tick, T value)
+    {
+        if (!this.target.pov.hand.disabledTracks.get().contains(channel.getId()))
+        {
+            PovRecording.write(channel, tick, value);
+        }
+    }
+
+    public void merge(Replay replay)
+    {
+        if (this.start < 0 || replay == null || replay != this.target)
+        {
+            return;
+        }
+
+        PovRecording.merge(replay.pov, this.data, this.start, this.end);
+
+        if (replay.keyframes.get(HotbarReplayCapture.TRACK) instanceof KeyframeChannel<?> snapshot)
+        {
+            PovRecording.mergeChannel(snapshot, this.hud, this.start, this.end);
+        }
+    }
+}

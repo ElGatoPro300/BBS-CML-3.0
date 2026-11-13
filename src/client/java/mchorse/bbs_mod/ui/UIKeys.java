@@ -1856,6 +1856,9 @@ public class UIKeys
     public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
 
     public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");
+    public static final KeyCollection POV = new KeyCollection("bbs.ui.pov.^");
+    public static final IKey POV_HANDS = L10n.lang("bbs.ui.film.replays.action_group.hands");
+    public static final IKey POV_CROSSHAIR = L10n.lang("bbs.config.editor.crosshair");
     public static final IKey TEX_BRUSH = L10n.lang("bbs.ui.textures.editor.brush");
     public static final IKey TEX_ERASER = L10n.lang("bbs.ui.textures.editor.eraser");
     public static final IKey TEX_PICK = L10n.lang("bbs.ui.textures.editor.pick");

@@ -18,6 +18,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -184,6 +185,11 @@ public final class ReplayChannelSheetBuilder
         if (lastForm != null)
         {
             flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
+        }
+
+        if (category == UIReplaysEditor.ReplayCategory.POV || (!tabsEnabled && (replay.pov.enabled.get() || replay.pov.hasData())))
+        {
+            PovTimelineSheets.add(replay, sheets);
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);

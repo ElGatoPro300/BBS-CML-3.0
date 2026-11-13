@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -514,6 +515,14 @@ public class UIFilmController extends UIElement
         if (category == UIReplaysEditor.ReplayCategory.POSE)
         {
             UIReplaysEditorUtils.insertPoseKeyframesAtTick(replay, this.getTick());
+            return;
+        }
+
+        if (category == UIReplaysEditor.ReplayCategory.POV)
+        {
+            PovCapture capture = new PovCapture(replay);
+            capture.capture(this.getTick());
+            BaseValue.edit(replay, target -> capture.merge(replay));
             return;
         }
 

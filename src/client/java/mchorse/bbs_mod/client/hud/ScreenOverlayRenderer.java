@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.Subtitle;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -29,6 +30,18 @@ public final class ScreenOverlayRenderer
 
     public static void render(MatrixStack stack, Batcher2D batcher, ClipContext context, Film film)
     {
+        PovPlaybackFrame pov = PovPlaybackFrame.fromContext(context, film);
+
+        if (pov == null)
+        {
+            pov = PovPlaybackFrame.current(context.transition);
+        }
+
+        if (pov != null && pov.film() == film)
+        {
+            PovHudRenderer.render(stack, batcher, pov);
+        }
+
         List<HotbarClip.Frame> hud = HotbarClip.frames(context);
         List<BossBarClip.Frame> bosses = BossBarClip.frames(context);
         if (hud.isEmpty() && bosses.isEmpty() && SubtitleClip.getSubtitles(context).isEmpty())

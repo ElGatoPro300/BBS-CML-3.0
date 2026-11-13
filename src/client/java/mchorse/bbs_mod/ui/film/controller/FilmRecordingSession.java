@@ -6,9 +6,11 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -58,6 +60,7 @@ public class FilmRecordingSession
     private List<String> recordingGroups;
     private BaseType recordingOld;
     private boolean keyframesPrepared;
+    private PovCapture povCapture;
 
     public FilmRecordingSession(Host host)
     {
@@ -139,6 +142,7 @@ public class FilmRecordingSession
         this.recordingGroups = groups;
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
+        this.povCapture = new PovCapture(replay);
         this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();
@@ -209,6 +213,7 @@ public class FilmRecordingSession
 
         if (this.recordingCountdown > 0)
         {
+            this.povCapture = null;
             return;
         }
 
@@ -228,11 +233,18 @@ public class FilmRecordingSession
             BaseType newData = replay.keyframes.toData();
 
             replay.keyframes.fromData(this.recordingOld);
-            replay.keyframes.preNotify();
-            replay.keyframes.fromData(newData);
-            replay.keyframes.postNotify();
+            BaseValue.edit(replay, target ->
+            {
+                replay.keyframes.fromData(newData);
+
+                if (this.povCapture != null)
+                {
+                    this.povCapture.merge(replay);
+                }
+            });
 
             this.recordingOld = null;
+            this.povCapture = null;
         }
 
         actorControl.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
@@ -261,6 +273,10 @@ public class FilmRecordingSession
         if (this.recordingCountdown <= 0)
         {
             this.prepareKeyframes();
+            if (this.povCapture != null)
+            {
+                this.povCapture.capture(panel.getCursor());
+            }
 
             boolean stopped = !runner.isRunning();
 

@@ -15,6 +15,7 @@
         "SoundListenerMixin",
         "GameRendererMixin",
         "HeldItemRendererMixin",
+        "PovHeldItemAccessor",
         "MouseMixin",
         "MouseAccessor",
         "EntityRendererDispatcherInvoker",

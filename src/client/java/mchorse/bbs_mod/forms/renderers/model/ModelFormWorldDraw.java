@@ -28,6 +28,8 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -98,6 +100,7 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
     {
+        this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
         IAnimator animator = this.host.getAnimator();
 
@@ -115,49 +118,61 @@ public final class ModelFormWorldDraw
             Link texture = link == null ? model.texture : link;
             Color color = form.color.get().copy();
 
+            Map<ModelGroup, Boolean> visibility = new IdentityHashMap<>();
+
             for (ModelGroup group : model.getModel().getAllGroups())
             {
-                ModelGroup g = group;
-                boolean visible = false;
-
-                while (g != null)
-                {
-                    if (g.id.equals(slot.group))
-                    {
-                        visible = true;
-
-                        break;
-                    }
-
-                    g = g.parent;
-                }
-
-                group.visible = visible;
+                visibility.put(group, group.visible);
             }
-
-            model.model.resetPose();
 
             matrices.push();
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            MatrixStackUtils.applyTransform(matrices, slot.transform);
-
-            BBSModClient.getTextures().bindTexture(texture);
-
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? GameRenderer::getRenderTypeEntityTranslucentCullProgram
-                : BBSShaders::getModel;
-
-            RenderSystem.enableDepthTest();
-            RenderSystem.enableBlend();
-
-            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
-
-            for (ModelGroup group : model.getModel().getAllGroups())
+            try
             {
-                group.visible = true;
-            }
+                model.model.resetPose();
+                model.model.applyPose(this.host.getPose());
 
-            matrices.pop();
+                for (ModelGroup group : model.getModel().getAllGroups())
+                {
+                    ModelGroup parent = group;
+                    boolean visible = false;
+
+                    while (parent != null)
+                    {
+                        if (parent.id.equals(slot.group))
+                        {
+                            visible = true;
+                            break;
+                        }
+
+                        parent = parent.parent;
+                    }
+
+                    group.visible = group.visible && visible;
+                }
+
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                MatrixStackUtils.applyTransform(matrices, slot.transform);
+
+                BBSModClient.getTextures().bindTexture(texture);
+
+                Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                    ? GameRenderer::getRenderTypeEntityTranslucentCullProgram
+                    : BBSShaders::getModel;
+
+                RenderSystem.enableDepthTest();
+                RenderSystem.enableBlend();
+
+                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
+            }
+            finally
+            {
+                for (Map.Entry<ModelGroup, Boolean> entry : visibility.entrySet())
+                {
+                    entry.getKey().visible = entry.getValue();
+                }
+
+                matrices.pop();
+            }
 
             return true;
         }

@@ -58,7 +58,7 @@ public final class HotbarReplaySource
         return sampled;
     }
 
-    private static MapType snapshot(Film film, String id, float tick, Map<String, MapType> snapshots)
+    public static MapType snapshot(Film film, String id, float tick, Map<String, MapType> snapshots)
     {
         Replay replay = film.replays.getList().stream().filter(entry -> entry.getId().equals(id)).findFirst().orElse(null);
         if (replay == null || !replay.enabled.get())

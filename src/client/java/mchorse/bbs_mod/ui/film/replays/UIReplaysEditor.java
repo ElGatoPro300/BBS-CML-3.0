@@ -122,7 +122,8 @@ public class UIReplaysEditor extends UIElement {
                 Icons.POSE,
                 L10n.lang("bbs.ui.film.replays.category.pose"),
                 L10n.lang("bbs.ui.film.replays.category.pose.tooltip")
-        );
+        ),
+        POV(Icons.VISIBLE, UIKeys.POV.get("title"), UIKeys.POV.get("title"));
 
         public final Icon icon;
         public final IKey label;

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarRecording;
+import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -55,6 +56,7 @@ public class Recorder extends WorldFilmController
 
     public int countdown;
     public final int initialTick;
+    public final PovCapture pov;
 
     public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack)
     {
@@ -120,6 +122,7 @@ public class Recorder extends WorldFilmController
         this.tick = tick;
         this.countdown = TimeUtils.toTick(BBSSettings.recordingCountdown.get());
         this.initialTick = tick;
+        this.pov = new PovCapture(replayId >= 0 && replayId < film.replays.getList().size() ? film.replays.getList().get(replayId) : null);
     }
 
     public boolean hasNotStarted()
@@ -156,6 +159,7 @@ public class Recorder extends WorldFilmController
 
             this.keyframes.record(this.tick, morph.entity, null);
             HotbarRecording.recordJump(this.keyframes, this.tick, player.getMountJumpStrength());
+            this.pov.capture(this.tick);
         }
 
         super.update();
