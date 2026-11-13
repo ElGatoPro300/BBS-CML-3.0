@@ -124,7 +124,7 @@ final class OutlineLayerPaint
         else if (this.pack)
         {
             /* White, or the silhouette of the image (white with its alpha) so the color is not drawn where the image is transparent */
-            int silhouette = style.alphaMask() ? OutlineSilhouette.of(image) : 0;
+            int silhouette = !style.alphaMask() ? 0 : image != null ? OutlineSilhouette.of(image) : style.texture() == null ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
 
             if (silhouette != 0)
             {
@@ -283,6 +283,13 @@ final class OutlineLayerPaint
         /* The gradient as the texture takes the place of the image: the transparent texels are left out by the geometry of the shell, which is
          * not made over them (see OutlineShellClip), so the texture does not need to discard them */
         boolean byTexture = !(image && style.textureMode() != OutlineTextureMode.REPLACE);
+
+        /* The gradient as the texture would take the place of the silhouette of the atlas, which is what a shader pack cuts the outline to the texels by: the geometry of a hull is not cut
+         * (a shell of cubes is), so the gradient goes by the color of the vertices there and the silhouette stays bound */
+        if (byTexture && this.pack && this.gameTexture > 0 && style.alphaMask() && style.texture() == null && OutlineSilhouette.ofGame(this.gameTexture) != 0)
+        {
+            byTexture = false;
+        }
 
         return new OutlineGradientPaint.Vertices(spread, row, opacity, this.tint == null ? 1F : this.tint.r, this.tint == null ? 1F : this.tint.g, this.tint == null ? 1F : this.tint.b, imageOnly, byTexture);
     }

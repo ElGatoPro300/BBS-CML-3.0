@@ -42,6 +42,15 @@ public final class StructureSoftDraw
 
     public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color)
     {
+        this.draw(baked, stack, light, tint, noshading, blockEntities, color, () -> {});
+    }
+
+    /**
+     * @param glint draws the glint of the modifiers over the blocks, last: the blocks of a soft structure write no depth while they are drawn, so the glint would come out on the faces
+     *              that are not seen (the far faces, the ones inside); after the depth stamp of the solid blocks it tests against what is really in front
+     */
+    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint)
+    {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
@@ -65,6 +74,10 @@ public final class StructureSoftDraw
             RenderSystem.colorMask(false, false, false, false);
             baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active());
             consumers.draw();
+
+            RenderSystem.colorMask(true, true, true, true);
+            CustomVertexConsumerProvider.clearRunnables();
+            glint.run();
         }
         finally
         {

@@ -10,6 +10,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,8 +29,101 @@ final class OutlineSilhouette
     /* Render thread only. The texture of a silhouette (0: the texture has none) by the texture it was made from; a texture that is gone takes its entry along. */
     private static final Map<Texture, Integer> CACHE = new WeakHashMap<>();
 
+    /* The silhouettes of the textures of the game (an atlas), by the id of the texture and its size: a texture that is read again after a reload has another size or is freed by {@link #release}. */
+    private static final Map<List<Integer>, Integer> GAME = new HashMap<>();
+
     private OutlineSilhouette()
     {}
+
+    /**
+     * @return the id of the silhouette of a texture of the game (an atlas of the blocks), read back once, or 0 when it has no transparent texel or cannot be read; the sprites of an
+     *         atlas that are animated keep the shape of their first frame, as every sprite of the outline
+     */
+    static int ofGame(int texture)
+    {
+        if (texture <= 0)
+        {
+            return 0;
+        }
+
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+
+        int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+        int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+        List<Integer> key = List.of(texture, width, height);
+        Integer cached = GAME.get(key);
+
+        if (cached == null)
+        {
+            cached = width > 0 && height > 0 ? makeGame(width, height) : 0;
+            GAME.put(key, cached);
+        }
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+
+        return cached;
+    }
+
+    /** Reads the texels of the texture bound now, and makes the white texture with their alpha. */
+    private static int makeGame(int width, int height)
+    {
+        ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
+
+        try
+        {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
+
+            boolean transparent = false;
+
+            for (int i = 0; i < width * height; i++)
+            {
+                int alpha = data.get(i * 4 + 3) & 255;
+
+                transparent |= alpha < THRESHOLD * 255F;
+                data.put(i * 4, (byte) 255).put(i * 4 + 1, (byte) 255).put(i * 4 + 2, (byte) 255);
+            }
+
+            return transparent ? upload(data, width, height) : 0;
+        }
+        finally
+        {
+            MemoryUtil.memFree(data);
+        }
+    }
+
+    /** Frees the silhouettes of the textures of the game (a resource reload): they are made again when a form asks. */
+    static void release()
+    {
+        for (int id : GAME.values())
+        {
+            if (id != 0)
+            {
+                GL11.glDeleteTextures(id);
+            }
+        }
+
+        GAME.clear();
+    }
+
+    private static int upload(ByteBuffer data, int width, int height)
+    {
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int id = GL11.glGenTextures();
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+
+        return id;
+    }
 
     /** @return the id of the silhouette of the image, or 0 when it has no transparent texel (or cannot be read) and the white texture does the same */
     static int of(Link image)

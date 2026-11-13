@@ -1,14 +1,20 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -162,7 +168,7 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        drawHandle(entryOf(key, source, sprites), layers, bounds, stack, opacity, light, writeDepth);
+        drawHandle(entryOf(key, source, sprites), layers, form, bounds, stack, opacity, light, writeDepth, picking);
     }
 
     /**
@@ -189,7 +195,7 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        drawHandle(handle, layers, bounds, stack, opacity, light, writeDepth);
+        drawHandle(handle, layers, form, bounds, stack, opacity, light, writeDepth, picking);
     }
 
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
@@ -198,11 +204,13 @@ public final class OutlineRecordedHulls
         return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
     }
 
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> layers, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
     {
+        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(form);
+
         if (handle.flat != null)
         {
-            drawFlat(handle.flat, layers, stack, opacity, light);
+            drawFlat(handle.flat, layers, glint, stack, opacity, light);
 
             return;
         }
@@ -213,7 +221,7 @@ public final class OutlineRecordedHulls
         }
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int mask = opacity < OPAQUE ? maskOf(handle, stack) : 0;
+        int mask = opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();
@@ -230,6 +238,7 @@ public final class OutlineRecordedHulls
             });
 
             glow(handle, layers, bounds, stack, opacity, light, mask, base);
+            glint(handle, layers, glint, stack, opacity, light, mask, writeDepth, atlas);
         }
         finally
         {
@@ -368,6 +377,101 @@ public final class OutlineRecordedHulls
         }
     }
 
+    /**
+     * The glint of the modifiers of the form over its outline, as the model form gives it to its shells: the hull again with the program the glint hands it (the own program of the glint,
+     * or the one of the game with a shader pack), at the width of each layer, in white with the opacity of the layer, over the same geometry, so the glint covers the outline as part of the
+     * form. It tests less or equal (the hull was drawn with other programs, which round a vertex differently), shows the same faces as the color (the far ones, the near ones culled),
+     * stays inside the silhouette mask where there is one, and is limited to the opaque texels of the atlas by the layers that ask for the transparency (the toggle of the outline).
+     */
+    private static void glint(Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, MatrixStack stack, float opacity, int light, int mask, boolean writeDepth, int atlas)
+    {
+        if (table == null || table.isEmpty())
+        {
+            return;
+        }
+
+        boolean anyMask = false;
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            anyMask |= layer.style().alphaMask();
+        }
+
+        int texture = anyMask ? atlas : 0;
+        int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+        Runnable draw = () -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, stack, texture, light, (selected, tint, lit) ->
+        {
+            ShaderProgram program = selected.get();
+
+            if (program == null)
+            {
+                return;
+            }
+
+            OutlineGlState saved = OutlineGlState.capture();
+            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+
+            RenderSystem.enableCull();
+            GL11.glCullFace(GL11.GL_FRONT);
+
+            /* The layers of the game set the depth test themselves when they start (a render phase); the draw by hand of the hull does not, and the glint of a shader pack came out over
+             * everything the hull has in front of it, as if the test were off: it is on, less or equal (the depth the hull wrote came from other programs), and writes nothing */
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(false);
+
+            /* The silhouette of the form hides the glint where it hides the outline: the far faces of the hull are not faces the form shows, and through the texels of a leaf that are transparent
+             * the glint was on them. The own program reads the mask by the scope of the pass; the program of a pack, when the patch reached it, by this one (one unit under the mask by alpha).
+             * A program that cannot hide them gets no glint over a form that is see-through: a glint on faces that are not seen is worse than none */
+            boolean own = program == BBSShaders.getEnchantGlint();
+
+            if (mask != 0 && !own && !PackBodyMask.supports(program))
+            {
+                saved.restore();
+                GL11.glCullFace(cull);
+
+                return;
+            }
+
+            PackBodyMask hidden = mask != 0 && !own ? new PackBodyMask(program, mask, 1) : null;
+
+            try
+            {
+                for (OutlineGeometryLayer layer : layers)
+                {
+                    float[] flat = OutlineGeometryPaint.flat(layer.style(), opacity);
+
+                    if (flat == null || layer.inflate() <= 0F)
+                    {
+                        continue;
+                    }
+
+                    Shell shell = handle.shell(layer.inflate());
+                    int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+
+                    /* The own program limits the glint to the texels of the slot 1; the program of a pack does it by the mask of the glint */
+                    RenderSystem.setShaderTexture(1, layer.style().alphaMask() ? atlas : white);
+                    ModelVAORenderer.renderRange(program, shell.vao(), stack, tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
+                }
+            }
+            finally
+            {
+                if (hidden != null)
+                {
+                    hidden.close();
+                }
+
+                GL11.glCullFace(cull);
+                saved.restore();
+            }
+        });
+
+        /* The depth the hull wrote came from other programs (or from none, in a replay of the queue): the glint tests less or equal */
+        Runnable behind = () -> GlintModelPass.beforeBody(draw);
+
+        GlintModelPass.withBodyMask(mask, () -> GlintModelPass.withRecordedHull(behind));
+    }
+
     /** @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made */
     private static int maskOf(Handle handle, MatrixStack stack)
     {
@@ -387,11 +491,12 @@ public final class OutlineRecordedHulls
             drawn[i * 3 + 2] = point.z;
         }
 
-        return OutlineMobMask.render(List.of(new OutlineMobMask.Part(atlas(), drawn, Arrays.copyOf(uv, count * 2), new int[count], count)));
+        /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
+        return OutlineMobMask.render(List.of(new OutlineMobMask.Part(handle.hull.isSeeThrough() ? 0 : atlas(), drawn, Arrays.copyOf(uv, count * 2), new int[count], count)));
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> layers, MatrixStack stack, float opacity, int light)
+    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> layers, GlintTable glint, MatrixStack stack, float opacity, int light)
     {
         OutlineFlatImage image = OutlineFlatImage.of(atlas());
 
@@ -406,6 +511,12 @@ public final class OutlineRecordedHulls
         drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
         drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
         OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, ColorPassPlan.EMPTY, true);
+
+        /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
+        if (glint != null && !glint.isEmpty())
+        {
+            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, opacity, light);
+        }
     }
 
     private static Handle entryOf(Object key, Supplier<OutlineRecordedMesh> source, boolean flat)
@@ -453,6 +564,7 @@ public final class OutlineRecordedHulls
         }
 
         ENTRIES.clear();
+        OutlineSilhouette.release();
 
         for (Handle handle : OWNED)
         {

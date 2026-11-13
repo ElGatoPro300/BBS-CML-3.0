@@ -56,6 +56,7 @@ public final class OutlineBlockHulls
         }
 
         recorder.finish();
+        mesh.seeThrough(!state.isOpaque());
 
         return mesh;
     }

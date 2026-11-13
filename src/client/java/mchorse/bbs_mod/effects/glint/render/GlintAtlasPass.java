@@ -86,9 +86,14 @@ public final class GlintAtlasPass
      */
     private static void redrawVanilla(CustomVertexConsumerProvider provider, GlintStyle style, int atlas, MatrixStack root, Runnable vanilla)
     {
+        /* The glint program of the pack, when the patch of GlintAlphaMask reached it, cuts the texels the atlas leaves transparent (the glint layer that replaces each layer of the blocks
+         * carries its texture, and draws the faces that look at the viewer only) and makes the Form mapping itself, so the UV of the vertices stays the texel. Where it did not, the
+         * glint is the one of the pack, and the Form mapping is the UV the consumer writes */
+        boolean shader = GlintAlphaMask.supports(GlintAlphaMask.programOf(GlintFamily.ENTITY));
+
         if (style.mapping() != GlintMapping.FORM)
         {
-            GlintContext.run(uvScaled(style, atlas), () -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla));
+            GlintContext.run(uvScaled(style, atlas), () -> GlintLayers.withMasks(() -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla)));
 
             return;
         }
@@ -98,7 +103,7 @@ public final class GlintAtlasPass
 
         if (Math.abs(toForm.determinant()) < 1.0E-8F || Math.abs(normalToForm.determinant()) < 1.0E-8F)
         {
-            GlintContext.run(uvScaled(style, atlas), () -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla));
+            GlintContext.run(uvScaled(style, atlas), () -> GlintLayers.withMasks(() -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla)));
 
             return;
         }
@@ -106,15 +111,21 @@ public final class GlintAtlasPass
         toForm.invert();
         normalToForm.invert();
 
-        provider.setSubstitute((buffer) -> new GlintFormUvConsumer(buffer, toForm, normalToForm));
+        if (!shader)
+        {
+            provider.setSubstitute((buffer) -> new GlintFormUvConsumer(buffer, toForm, normalToForm));
+        }
 
         try
         {
-            GlintContext.run(style, () -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla));
+            GlintContext.run(style, () -> GlintLayers.withMasks(() -> GlintAlphaMask.withFormMatrix(shader ? toForm : null, () -> GlintVanillaPass.redraw(provider, GlintFamily.ENTITY, true, vanilla))));
         }
         finally
         {
-            provider.setSubstitute(null);
+            if (!shader)
+            {
+                provider.setSubstitute(null);
+            }
         }
     }
 
@@ -204,8 +215,10 @@ public final class GlintAtlasPass
         GlintModelPass.blend(style.blend(), false);
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        /* Back faces are culled as in the first draw (the layer set its own culling when it started, and it is left as it is: a layer that draws both faces, like the
-         * cutout layers of a mob, would lose the back face of a flat part, a tail or a wing, if culling were forced on here) */
+        /* Back faces are culled as in the first draw: the glint layer draws both faces, and the far face of a block (a leaf cube, seen through the texels its near face leaves
+         * transparent) is no face the blocks show, so the glint came out on it. The blocks and the structure have no flat part that is drawn from one side only (a cross of a plant
+         * is two quads), so nothing is lost */
+        RenderSystem.enableCull();
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-1F, -5F);

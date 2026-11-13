@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * The triangles of a mesh that something drew once (a block, an item, a structure): the position, the normal and the UV of every vertex, three vertices to a triangle. The source of the
@@ -16,6 +20,8 @@ public final class OutlineRecordedMesh
     private float[] normals = new float[256 * 3];
     private float[] texCoords = new float[256 * 2];
     private int vertices;
+    /** Whether the form lets what is behind it be seen where it is drawn (leaves, glass): its silhouette is the one of its boxes, not of its texels. */
+    private boolean seeThrough;
 
     private void reserve(int more)
     {
@@ -65,6 +71,95 @@ public final class OutlineRecordedMesh
         this.corner(corners, 0);
         this.corner(corners, 2);
         this.corner(corners, 3);
+    }
+
+    /** @param seeThrough whether the form draws cutout or translucent faces */
+    public void seeThrough(boolean seeThrough)
+    {
+        this.seeThrough = seeThrough;
+    }
+
+    public boolean isSeeThrough()
+    {
+        return this.seeThrough;
+    }
+
+    /** The faces of a quad as a sorted key: two quads with the same corners are the same face. */
+    private record FaceKey(long a, long b, long c, long d)
+    {}
+
+    /**
+     * @return the mesh without the faces that two quads share: a face of one block against the face of the block next to it (the same four corners, looking at each other) is not on
+     *         the surface of the whole, and the outline of the whole has no lines there. The mesh must be quads (six vertices each); another one is returned as it is.
+     */
+    public OutlineRecordedMesh withoutSharedFaces()
+    {
+        if (this.vertices == 0 || this.vertices % 6 != 0)
+        {
+            return this;
+        }
+
+        int quads = this.vertices / 6;
+        Map<FaceKey, List<Integer>> faces = new HashMap<>();
+
+        for (int q = 0; q < quads; q++)
+        {
+            long[] keys = {OutlineWeld.key(this.positions, q * 6), OutlineWeld.key(this.positions, q * 6 + 1), OutlineWeld.key(this.positions, q * 6 + 2), OutlineWeld.key(this.positions, q * 6 + 5)};
+
+            Arrays.sort(keys);
+            faces.computeIfAbsent(new FaceKey(keys[0], keys[1], keys[2], keys[3]), (key) -> new ArrayList<>(2)).add(q);
+        }
+
+        boolean[] dropped = new boolean[quads];
+        int kept = quads;
+
+        for (List<Integer> same : faces.values())
+        {
+            for (int i = 0; i < same.size(); i++)
+            {
+                for (int j = i + 1; j < same.size() && !dropped[same.get(i)]; j++)
+                {
+                    if (!dropped[same.get(j)] && this.facing(same.get(i), same.get(j)) < -0.5F)
+                    {
+                        dropped[same.get(i)] = true;
+                        dropped[same.get(j)] = true;
+                        kept -= 2;
+                    }
+                }
+            }
+        }
+
+        if (kept == quads)
+        {
+            return this;
+        }
+
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+
+        mesh.seeThrough = this.seeThrough;
+        mesh.reserve(kept * 6);
+
+        for (int q = 0; q < quads; q++)
+        {
+            if (!dropped[q])
+            {
+                System.arraycopy(this.positions, q * 18, mesh.positions, mesh.vertices * 3, 18);
+                System.arraycopy(this.normals, q * 18, mesh.normals, mesh.vertices * 3, 18);
+                System.arraycopy(this.texCoords, q * 12, mesh.texCoords, mesh.vertices * 2, 12);
+                mesh.vertices += 6;
+            }
+        }
+
+        return mesh;
+    }
+
+    /** @return the dot product of the normals of the first vertices of two quads: -1 for faces that look at each other */
+    private float facing(int first, int second)
+    {
+        int a = first * 6 * 3;
+        int b = second * 6 * 3;
+
+        return this.normals[a] * this.normals[b] + this.normals[a + 1] * this.normals[b + 1] + this.normals[a + 2] * this.normals[b + 2];
     }
 
     /** @return the number of vertices, a multiple of three */

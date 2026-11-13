@@ -29,17 +29,26 @@ public final class PackBodyMask implements AutoCloseable
     }
 
     /** The texture unit of the mask: one of the last, which the units a pack hands out one after another do not reach. */
-    private static int unit()
+    private static int unit(int below)
     {
-        return Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1);
+        return Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1 - below);
     }
 
     public PackBodyMask(ShaderProgram shader, int texture)
     {
+        this(shader, texture, 0);
+    }
+
+    /**
+     * @param below how many units under the last one the mask goes: the glint program of a pack has the mask by alpha ({@code GlintAlphaMask}) in the last one, so the silhouette goes in the one
+     *              before
+     */
+    public PackBodyMask(ShaderProgram shader, int texture, int below)
+    {
         this.program = shader.getGlRef();
         this.useLocation = GL20.glGetUniformLocation(this.program, "bbsUseMask");
         this.samplerLocation = GL20.glGetUniformLocation(this.program, "bbsBodyMask");
-        this.unit = unit();
+        this.unit = unit(below);
         this.previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);

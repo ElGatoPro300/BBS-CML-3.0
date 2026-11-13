@@ -10,11 +10,13 @@ public final class OutlineRecordedHull
 {
     private final OutlineHullLayout layout;
     private final float[] positions;
+    private final boolean seeThrough;
 
     /** @param mesh the triangles, with the normals that say which side of each one is outside */
     public OutlineRecordedHull(OutlineRecordedMesh mesh)
     {
         this.positions = mesh.positions();
+        this.seeThrough = mesh.isSeeThrough();
         this.layout = new OutlineHullLayout(this.positions, mesh.normals(), mesh.texCoords(), null, null);
         this.layout.pose(this.positions);
         this.layout.light(OutlineWeld.smooth(this.positions, mesh.normals()));
@@ -31,6 +33,12 @@ public final class OutlineRecordedHull
         this.layout.extrude(this.positions, distance, out);
 
         return out;
+    }
+
+    /** @return whether the form lets what is behind it be seen where it is drawn (see {@link OutlineRecordedMesh#seeThrough}) */
+    public boolean isSeeThrough()
+    {
+        return this.seeThrough;
     }
 
     /** @return the number of vertices of the hull; the first {@link #meshVertices()} are the mesh itself */

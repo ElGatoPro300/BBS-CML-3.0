@@ -122,6 +122,12 @@ public class BakedStructure
                 continue;
             }
 
+            /* Leaves and glass let the background be seen */
+            if (baked.layer() != RenderLayer.getSolid() && baked.vertexCount() > 0)
+            {
+                mesh.seeThrough(true);
+            }
+
             ByteBuffer buf = baked.data();
 
             for (int quad = 0; quad < baked.vertexCount() / 4; quad++)
@@ -145,7 +151,8 @@ public class BakedStructure
             }
         }
 
-        return mesh;
+        /* The faces that two blocks share (a leaf against a leaf, a trunk against a leaf) are not on the surface of the whole: the outline has no lines there */
+        return mesh.withoutSharedFaces();
     }
 
     public boolean isValidFor(StructureRenderWorld world)

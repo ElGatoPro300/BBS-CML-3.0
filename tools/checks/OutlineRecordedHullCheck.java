@@ -177,6 +177,35 @@ public class OutlineRecordedHullCheck
         check(smooth, "a corner on the line where two faces of a surface join stays on that line");
     }
 
+    private static void checkSharedFaces()
+    {
+        /* Two blocks side by side with every face written (leaves are not culled against each other): the faces they share are not on the surface of the whole */
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+
+        box(mesh, 0F, 1F, 1F, 1F, true, true);
+        box(mesh, 1F, 1F, 1F, 1F, true, true);
+
+        OutlineRecordedMesh surface = mesh.withoutSharedFaces();
+
+        check(mesh.vertexCount() == 72, "two blocks with all their faces are twelve quads");
+        check(surface.vertexCount() == 60, "the two faces they share are left out: ten quads");
+
+        OutlineRecordedHull hull = new OutlineRecordedHull(surface);
+
+        check(hull.vertexCount() == surface.vertexCount(), "the surface of the pair is closed: no copy, no wall");
+
+        OutlineRecordedMesh single = new OutlineRecordedMesh();
+
+        box(single, 0F, 1F, 1F, 1F, true, true);
+        check(single.withoutSharedFaces() == single, "a block alone keeps its faces");
+
+        OutlineRecordedMesh apart = new OutlineRecordedMesh();
+
+        box(apart, 0F, 1F, 1F, 1F, true, true);
+        box(apart, 3F, 1F, 1F, 1F, true, true);
+        check(apart.withoutSharedFaces().vertexCount() == 72, "two blocks that do not touch keep all their faces");
+    }
+
     private static void checkWelding()
     {
         Random random = new Random(7L);
@@ -348,6 +377,7 @@ public class OutlineRecordedHullCheck
         checkCube();
         checkSlab();
         checkClosedPair();
+        checkSharedFaces();
         checkWelding();
         checkRecorder();
         checkFlatSprite();

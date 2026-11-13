@@ -73,6 +73,9 @@ public final class GlintModelPass
     private static boolean cubicModel;
     /* Whether the glint being drawn is the one of a BOBJ model: with a pack its program cuts it by the alpha of the texture of the model and makes the Form mapping itself (see GlintAlphaMask) */
     private static boolean bobjModel;
+    /* Whether the glint being drawn is the one over the hull of a recorded mesh (a block, an item, a structure): the UV of its vertices is the texel of the atlas, which the program of a pack
+     * cuts the glint by, and the mesh is in the space of the form already, so the program makes the Form mapping with no matrix of its own */
+    private static boolean recordedHull;
     private static final Map<Model, Boolean> FLAT_MODELS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The pull toward the viewer of a glint drawn by the own program, as polygon offset: slope and units. */
     private static final float OWN_PULL_SLOPE = 1F;
@@ -124,6 +127,21 @@ public final class GlintModelPass
         finally
         {
             maskedModel = false;
+        }
+    }
+
+    /** Runs the glint over the hull of a recorded mesh (see {@link #recordedHull}): the draw that follows has to be one of the layers of the outline. */
+    public static void withRecordedHull(Runnable draw)
+    {
+        recordedHull = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            recordedHull = false;
         }
     }
 
@@ -433,9 +451,9 @@ public final class GlintModelPass
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
         /* A BOBJ mesh: the texel of the vertices stays in the UV (the mask reads it) and the program makes the Form mapping itself, with the matrix that takes the positions of the mesh to the space of
          * the form (the mesh is drawn turned half a turn around Y); where the program was not patched the UV is the position projected on its face, as before */
-        Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : null;
+        Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : recordedHull && form ? new Matrix4f() : null;
 
-        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
+        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || recordedHull || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
         {
             facing();
             bindGlintTexture(style, family);

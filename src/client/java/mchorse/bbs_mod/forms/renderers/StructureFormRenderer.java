@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.forms.structure.StructureWorld;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -153,6 +154,30 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             this.baked = BakedStructure.bake(this.data, this.world, this.form.renderFluid.get());
         }
+    }
+
+    /** The glint of the modifiers over the blocks: the structure drawn again as the glint layer alone (a style of the own program, or the layers of the game of a shader pack). */
+    private void renderGlint(BakedStructure baked, MatrixStack stack, CustomVertexConsumerProvider consumers, GlintTable table, float opacity, int light, int tint)
+    {
+        GlintAtlasPass.render(table, opacity, stack, false, light, () ->
+        {
+            baked.render(stack.peek(), consumers, light, tint, false, true);
+            consumers.draw();
+        }, (program, style, glint, mask) ->
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glint, mask));
+
+            try
+            {
+                baked.render(stack.peek(), consumers, light, tint, false, true);
+                consumers.draw();
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+                GlintAtlasPass.finish();
+            }
+        });
     }
 
     /** @return the box of the structure, in its own space */
@@ -395,7 +420,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities, color));
+        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities, color, () -> this.renderGlint(baked, drawStack, FormUtilsClient.getProvider(), GlintModifierPlans.tableOf(this.form), tintColor.a, light, tint)));
     }
 
     @Override
@@ -495,27 +520,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, light, true, isPicking);
 
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
-            int glintLight = light;
-
-            GlintAtlasPass.render(isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, context.stack, false, glintLight, () ->
-            {
-                this.baked.render(context.stack.peek(), consumers, glintLight, tint, false, true);
-                consumers.draw();
-            }, (program, style, glint, mask) ->
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glint, mask));
-
-                try
-                {
-                    this.baked.render(context.stack.peek(), consumers, glintLight, tint, false, true);
-                    consumers.draw();
-                }
-                finally
-                {
-                    CustomVertexConsumerProvider.clearRunnables();
-                    GlintAtlasPass.finish();
-                }
-            });
+            this.renderGlint(this.baked, context.stack, consumers, isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, light, tint);
 
             this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor, isPicking);
 

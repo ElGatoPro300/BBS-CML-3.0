@@ -57,7 +57,9 @@ public final class OutlineStructureHull
         int faces = baked.quadCount();
         boolean over = faces > max;
 
-        this.handle = over || faces == 0 ? null : OutlineRecordedHulls.own(baked.surface());
+        OutlineRecordedMesh surface = over || faces == 0 ? null : baked.surface();
+
+        this.handle = surface == null ? null : OutlineRecordedHulls.own(surface);
         OutlineStructureNotices.facesOver(form, over ? max : 0);
     }
 
