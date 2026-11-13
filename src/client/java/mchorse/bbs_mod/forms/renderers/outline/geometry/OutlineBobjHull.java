@@ -228,6 +228,7 @@ public final class OutlineBobjHull
             shell.vao.useVertexColors(OutlineGradientPaint.vertexColors(painted, shell.positions));
         }
 
+        boolean[] active = this.model.getVao() == null ? null : this.model.getVao().getBoneFilter();
         BoneImages images = BoneImages.of(OutlineBoneTextures.bones(), OutlineBoneTextures.base());
 
         /* The ranges that follow one another and are drawn alike (the same alpha, the same texture) are one draw: a hull of a thousand ranges was a thousand draws a pass, each with its uniforms */
@@ -244,6 +245,12 @@ public final class OutlineBobjHull
                 BoneTextureRanges.Range range = this.ranges.get(i);
 
                 if (bones != null && !(range.bone() >= 0 && range.bone() < bones.length && bones[range.bone()]))
+                {
+                    continue;
+                }
+
+                /* The bones the body is restricted to at this moment (the limbs with the same color effects, a Limb layer of the glint, the limbs the camera is inside of) */
+                if (active != null && !(range.bone() >= 0 && range.bone() < active.length && active[range.bone()]))
                 {
                     continue;
                 }

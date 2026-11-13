@@ -2188,3 +2188,19 @@ Read in `ModelFormDrawPipeline#shellColor`, `OutlineGeometryRenderer`, `SoftFlus
 **Limits.** The mask is the texture of the form: a bone with a texture of its own (OB1) is cut by the one of the form with a pack (without one the own program cuts by each bone). The pattern of the Form mapping made by the program is the one of the mobs: it should be the one that the UV buffer gave, but the size and the orientation per face are not compared.
 
 **Unverified in game:** an emoticon with a Glint modifier under Complementary, in both mappings, opaque and soft (99 %, 50 %): the glint on the opaque texels only (no glint over the hoods); the Form mapping with a pattern like the one without shaders; the glint over the outline with the same pattern; `BBS/GlintMask` says the mask was applied to the program `glint`.
+
+## 176. Review of the BOBJ outline: color masks, the glow and the bloom of a pack, the gradient (November 2026; one fix, compiled; the checks pass; not tested in game)
+
+**Read:** `ColorLimbDraw`, `ModelColorBounds`, `OutlineBobjHull`, `OutlineGeometryRenderer` (BOBJ route), `BobjSoftDraw`, `ModelInstance` (the life of the hull), the routes of the pack.
+
+**Fine as it is (read, not a gap):** the limbs and the box of a BOBJ model for the color effects (`ColorLimbDraw`, `ColorLimbAlpha`, `ModelColorBounds` have a BOBJ branch); the life of the hull (made on demand, deleted with the model); the emission boost and the halo of a pack on the hull (`PackEmission`, `glow` through `limbsOf`, which names the bones); the gradient, the Rainbow and the six paint modes under a pack or with a color effect (sections 154 and 174); the hidden faces under a pack (the silhouette, sections 168 and 171).
+
+**Fixed.** The outline of the first draw (a color effect) is drawn once for each **set of limbs with the same effects** (`ColorLimbDraw`: it restricts the body with `BOBJModelVAO#setBoneFilter`), and the hull drew **all** its bones each time: with two limb plans (a tint on one limb and another effect on the rest) the second pass painted the whole outline over the first (the colors of the first limb were lost, and the alpha of a translucent outline added up). `OutlineBobjHull#draw` now draws only the bones the body is restricted to at that moment (the same filter: the limbs with the same effects, a Limb layer of the glint, the limbs the camera is inside of in a soft form), as the cubic shells do by the visibility of the groups.
+
+**Candidates, not touched (to test or decide):**
+1. **A BOBJ model translucent by its bones only** (the form at 100 %, a bone with an alpha): `BobjSoftDraw` queues it (the gate multiplies the form alpha by the lowest alpha of the bones), but the pipeline decides what is translucent by the alpha of the **form** (`color.a < 1`): the silhouette of the body for the hidden faces, the glint `isSoft`, the translucent rules of `shellColor`. The hidden faces of the outline could show through a translucent bone. Needs a test with a bone alpha and the form opaque.
+2. **The hull fades by the alpha of the dominant bone of each triangle** (`BoneTextureRanges`), the body per vertex by the weights (`BOBJVertexAlpha`): at the joints of a translucent bone the two can differ.
+3. **The scope of a Limb layer is by the dominant bone of each triangle**: a triangle shared by two bones goes whole to one of them (the edge of the scope is a triangle wide, not exact).
+4. **The Walls option** (flat bones with walls of the cubic route) has no BOBJ equivalent: the open edges of a sheet have a rim (section 154), a closed mesh needs none.
+5. **With a pack the mask by alpha of the glint is the texture of the form** (a bone with a texture of its own is cut by it, section 175).
+6. **The luminous layers of a translucent form are not drawn after the pack** (`deferLuminous` and the queue after the pack are for cubic models): with a pack they go through the pass of the pack with the boost, as an opaque BOBJ model does.
