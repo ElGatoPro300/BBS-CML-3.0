@@ -155,7 +155,8 @@ public final class GlintLayers
             .program(item ? RenderPhase.GLINT_PROGRAM : RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
             .texture(new RenderPhase.Texture(item ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
             .writeMaskState(RenderPhase.COLOR_MASK)
-            .cull(RenderPhase.DISABLE_CULLING)
+            /* The layers that replace the ones of a mob (they carry the mask) draw the faces that look at the viewer only: the two faces of a flat limb are in one plane, and the far one showed as a ghost */
+            .cull(mask == null ? RenderPhase.DISABLE_CULLING : RenderPhase.ENABLE_CULLING)
             .depthTest(soft ? RenderPhase.LEQUAL_DEPTH_TEST : RenderPhase.EQUAL_DEPTH_TEST)
             .transparency(RenderPhase.GLINT_TRANSPARENCY)
             .texturing(new RenderPhase.Texturing(name + "_texturing", () ->

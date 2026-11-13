@@ -405,6 +405,7 @@ public final class GlintModelPass
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
         try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute ? new GlintAlphaMask(program.get(), modelTexture) : null)
         {
+            facing();
             bindGlintTexture(style, family);
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             RenderSystem.depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
@@ -425,11 +426,24 @@ public final class GlintModelPass
         }
     }
 
+    /**
+     * A flat bone has two faces in one plane, turned opposite ways: the glint draws both (the culling is off for it) and the one of the far side, whose texture is another part of the skin
+     * (turned or mirrored), showed through the near one as a ghost. With the culling on only the face that looks at the viewer is drawn, as the closed cubes show their near faces.
+     */
+    private static void facing()
+    {
+        if (modelRoute)
+        {
+            RenderSystem.enableCull();
+        }
+    }
+
     /** The own program: limited to the opaque texels of the skin by its alpha, so the depth test only has to hide what is behind. */
     private static void own(GlintStyle style, GlintFamily family, MatrixStack root, int modelTexture, int light, ShaderProgram program, ModelSurfaceColorPass.Draw draw)
     {
         try (UniformScope scope = new UniformScope(style))
         {
+            facing();
             bindGlintTexture(style, family);
             RenderSystem.setShaderTexture(1, modelTexture);
             blend(style.blend(), true);

@@ -21,6 +21,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -33,6 +34,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.GameRenderer;
@@ -42,6 +44,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -317,7 +320,29 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            walk(new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask), instance, stack);
+            ShellRenderer renderer = new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask);
+
+            if (redraw == Redraw.PLAIN)
+            {
+                /* The glint over the shell: the shell is cut to its texels by its own geometry, so the mask of the glint (the texture of the model, in the slot 1 of the own program and
+                 * in the mask of a shader pack) must not cut it again: the ring that goes past the texels would lose its glint */
+                int slot = RenderSystem.getShaderTexture(1);
+
+                RenderSystem.setShaderTexture(1, MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
+
+                try
+                {
+                    GlintAlphaMask.withoutMask(() -> walk(renderer, instance, stack));
+                }
+                finally
+                {
+                    RenderSystem.setShaderTexture(1, slot);
+                }
+            }
+            else
+            {
+                walk(renderer, instance, stack);
+            }
         }
         finally
         {
@@ -464,6 +489,7 @@ public final class OutlineGeometryRenderer
                         try
                         {
                             ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
+                            this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
                         }
                         finally
                         {
@@ -520,11 +546,69 @@ public final class OutlineGeometryRenderer
             }
         }
 
+        /**
+         * The walls of the flat bones of a shell: each set of walls follows the silhouette of the texture on one side of its bone, so only the sets whose side the viewer is on are drawn (a
+         * piece of the VAO each, with the plane of its face), with whatever program the draw has (the color of the outline, or the glint over it).
+         */
+        private void drawWalls(ShaderProgram program, ModelVAO walls, MatrixStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
+        {
+            if (walls == null || walls.getPlanes() == null || walls.getPositions() == null || walls.getPieceCount() == 0)
+            {
+                return;
+            }
+
+            float[] planes = walls.getPlanes();
+            Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+            Vector3f camera = new Vector3f();
+
+            if (Math.abs(view.determinant()) > 1.0E-12F)
+            {
+                view.invert().transformPosition(camera.zero());
+            }
+
+            if (faces != null)
+            {
+                walls.useFaceColors(faces);
+            }
+            else if (byUv)
+            {
+                walls.useVertexUv(OutlineGradientPaint.vertexUv(painted, walls.getPositions()));
+            }
+            else if (painted != null)
+            {
+                walls.useVertexColors(OutlineGradientPaint.vertexColors(painted, walls.getPositions()));
+            }
+
+            try
+            {
+                for (int piece = 0; piece < walls.getPieceCount(); piece++)
+                {
+                    /* Seen from the side across the face: the viewer is behind the plane of the face (its normal points away from the viewer: the far face of the shell is the one seen) */
+                    if (planes[piece * 4] * camera.x + planes[piece * 4 + 1] * camera.y + planes[piece * 4 + 2] * camera.z - planes[piece * 4 + 3] < 0F)
+                    {
+                        ModelVAORenderer.render(program, walls, stack, r, g, b, a, light, overlay, piece);
+                    }
+                }
+            }
+            finally
+            {
+                if (byUv)
+                {
+                    walls.clearVertexUv();
+                }
+                else if (faces != null || painted != null)
+                {
+                    walls.clearFaceColors();
+                }
+            }
+        }
+
         /** The faces that the style asks to leave out, with the texture the form is drawn with for its transparency. */
         private OutlineShellFilters filtersOf(OutlineGeometryStyle style)
         {
             /* Every side of the outline has the UV of its own face: its texture, and its transparency */
-            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack, true);
+            /* The glint reads the UV as the coordinate of its pattern: it does not get the UV of an opaque texel on the ring of a flat bone, which the color under a pack needs */
+            return new OutlineShellFilters(style.minBlock(), style.omitInner(), style.alphaMask() ? this.texture : null, this.pack, true, style.walls(), this.pack && this.redraw != Redraw.PLAIN);
         }
 
         /** The image the outline of a style reads: the one it names, or else the texture of the form; {@code null} when there is none. */

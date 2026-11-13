@@ -104,9 +104,16 @@ public final class OutlineFaceSelection
                 continue;
             }
 
+            int flatAxis = flatAxis(cube);
+
             for (int face = 0; face < 6; face++)
             {
-                if (omitInner && buried(cubes, matrices, inverses, empty, i, face, inflate))
+                /* A flat bone has no sides: the faces around its edge would stand as lines along it, so only the two faces of its plane are made */
+                if (flatAxis >= 0 && axisOf(face) != flatAxis)
+                {
+                    keep[i][face] = false;
+                }
+                else if (omitInner && buried(cubes, matrices, inverses, empty, i, face, inflate))
                 {
                     keep[i][face] = false;
                 }
@@ -238,6 +245,35 @@ public final class OutlineFaceSelection
         return point.x > box[0][0] + margin && point.x < box[1][0] - margin
             && point.y > box[0][1] + margin && point.y < box[1][1] - margin
             && point.z > box[0][2] + margin && point.z < box[1][2] - margin;
+    }
+
+    /** @return the axis (0 x, 1 y, 2 z) along which the cube has no thickness, or -1 when it is not flat in exactly one axis */
+    public static int flatAxis(ModelCube cube)
+    {
+        int axis = -1;
+
+        for (int i = 0; i < 3; i++)
+        {
+            float size = i == 0 ? cube.size.x : i == 1 ? cube.size.y : cube.size.z;
+
+            if (size == 0F)
+            {
+                if (axis >= 0)
+                {
+                    return -1;
+                }
+
+                axis = i;
+            }
+        }
+
+        return axis;
+    }
+
+    /** @return the axis a face looks along (0 x, 1 y, 2 z) */
+    private static int axisOf(int face)
+    {
+        return face == 0 || face == 2 ? 2 : face == 1 || face == 3 ? 0 : 1;
     }
 
     /**

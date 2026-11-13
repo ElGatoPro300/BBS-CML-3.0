@@ -34,6 +34,9 @@ public class ModelVAO implements IModelVAO
     private float[] colorFaces;
     /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
     private float[] positions;
+    /** The walls of a shell (a flat bone), drawn after it with the visibility of each wall by the side it is seen from; see {@link #getPlanes()}. */
+    private ModelVAO walls;
+    private float[] planes;
     private byte[] vertexColorKey;
     private int uvBuffer;
     private float[] uvKey;
@@ -49,6 +52,12 @@ public class ModelVAO implements IModelVAO
 
     public void delete()
     {
+        if (this.walls != null)
+        {
+            this.walls.delete();
+            this.walls = null;
+        }
+
         if (this.vao != 0)
         {
             GL30.glDeleteVertexArrays(this.vao);
@@ -162,6 +171,37 @@ public class ModelVAO implements IModelVAO
         return this;
     }
 
+    /** Gives the shell its walls: a VAO of its own, made of pieces (see {@link #setPieces}), each with a plane (see {@link #setPlanes}). */
+    public ModelVAO setWalls(ModelVAO walls)
+    {
+        this.walls = walls;
+
+        return this;
+    }
+
+    /** @return the walls of the shell, or {@code null} */
+    public ModelVAO getWalls()
+    {
+        return this.walls;
+    }
+
+    /**
+     * Gives every piece of the walls the plane of the face of the flat bone it was made for, four floats each ({@code n . x = d}): a wall is seen from the side across that face (the
+     * silhouette it follows is the one of the texture on that side), so the piece is drawn only while the viewer is on that side.
+     */
+    public ModelVAO setPlanes(float[] planes)
+    {
+        this.planes = planes;
+
+        return this;
+    }
+
+    /** @return the planes of the pieces, or {@code null} */
+    public float[] getPlanes()
+    {
+        return this.planes;
+    }
+
     /** @return the positions the VAO was made from, or {@code null} when it keeps none */
     public float[] getPositions()
     {
@@ -209,6 +249,12 @@ public class ModelVAO implements IModelVAO
         GL30.glEnableVertexAttribArray(Attributes.COLOR);
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
         GL30.glBindVertexArray(previousVao);
+    }
+
+    /** @return the side of every vertex, or {@code null} */
+    public byte[] getSides()
+    {
+        return this.sides;
     }
 
     /** Tells which side (0 to 5, the order of the faces of a cube) every vertex belongs to, one entry per vertex. */

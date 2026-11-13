@@ -29,6 +29,8 @@ public final class GlintAlphaMask implements AutoCloseable
     private static Matrix4f formMatrix;
     /** The scope of the layer that is being drawn, between the start and the end of its render phase. */
     private static GlintAlphaMask open;
+    /** The scope of the draw that is in progress (the innermost one), see {@link #withoutMask}. */
+    private static GlintAlphaMask scoped;
 
     private final int program;
     private final int unit;
@@ -36,6 +38,8 @@ public final class GlintAlphaMask implements AutoCloseable
     private final boolean form;
     private final int previousBinding;
     private final int previousUnit;
+    private final Matrix4f toFormMatrix;
+    private final GlintAlphaMask outer;
 
     /** @return whether the program takes the mask (the setting is on and the patch reached the program) */
     public static boolean supports(ShaderProgram shader)
@@ -63,6 +67,33 @@ public final class GlintAlphaMask implements AutoCloseable
         finally
         {
             formMatrix = null;
+        }
+    }
+
+    /**
+     * Runs a draw with the mask of the draw in progress turned off: the shell of the outline that the glint covers is already cut to its texels (and goes past them by the width, over
+     * texels the texture leaves transparent), so the mask must not cut it again.
+     */
+    public static void withoutMask(Runnable draw)
+    {
+        GlintAlphaMask target = scoped;
+
+        if (target == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        target.set(0, null);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            target.set(1, target.toFormMatrix);
         }
     }
 
@@ -101,6 +132,8 @@ public final class GlintAlphaMask implements AutoCloseable
         /* The highest unit the fragment stage has: the packs use the lowest ones for their own samplers */
         this.unit = Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1);
         this.previousUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        this.toFormMatrix = toForm;
+        this.outer = scoped;
 
         if (!this.active)
         {
@@ -114,6 +147,7 @@ public final class GlintAlphaMask implements AutoCloseable
         GlStateManager._bindTexture(texture);
         GlStateManager._activeTexture(this.previousUnit);
         this.set(1, toForm);
+        scoped = this;
     }
 
     /** @return whether the program makes the Form mapping itself for this scope */
@@ -156,6 +190,7 @@ public final class GlintAlphaMask implements AutoCloseable
         }
 
         this.set(0, null);
+        scoped = this.outer;
         GlStateManager._activeTexture(GL13.GL_TEXTURE0 + this.unit);
         GlStateManager._bindTexture(this.previousBinding);
         GlStateManager._activeTexture(this.previousUnit);

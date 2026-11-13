@@ -28,6 +28,8 @@ uniform vec3 Light1_Direction;
 out float vertexDistance;
 out vec4 vertexColor;
 flat out float faceIndex;
+/* 1 for a face that is made exactly over the edge of the texels (a flat bone): the texture neither cuts nor colors it */
+flat out float exactSurface;
 out vec2 texUv;
 out vec3 lightColor;
 out vec3 modelPosition;
@@ -41,14 +43,18 @@ out vec3 bbsColorViewPosition;
 void main()
 {
     vec3 viewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
-    float side = floor((UV0.x + 0.5) * 0.5);
+    float code = floor((UV0.x + 0.5) * 0.5);
+    /* The side of the cube is the code up to 7, and 8 more when the face is exact */
+    float exactFace = code >= 8.0 ? 1.0 : 0.0;
+    float side = code - 8.0 * exactFace;
 
     bbsColorViewPosition = viewPosition;
     gl_Position = ProjMat * vec4(viewPosition, 1.0);
     vertexDistance = bbsModelFogDistance(viewPosition, FogShape);
     vertexColor = Color;
     faceIndex = side;
-    texUv = vec2(UV0.x - 2.0 * side, UV0.y);
+    exactSurface = exactFace;
+    texUv = vec2(UV0.x - 2.0 * code, UV0.y);
     modelPosition = (GroupToModel * vec4(Position, 1.0)).xyz;
     gradientT = dot(GradientRow, vec4(Position, 1.0));
 

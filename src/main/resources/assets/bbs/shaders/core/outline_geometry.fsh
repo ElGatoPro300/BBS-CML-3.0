@@ -55,6 +55,7 @@ uniform int TextureAlpha;
 in float vertexDistance;
 in vec4 vertexColor;
 flat in float faceIndex;
+flat in float exactSurface;
 in vec2 texUv;
 in vec3 lightColor;
 in vec3 modelPosition;
@@ -162,7 +163,7 @@ void main()
 
     vec4 color = base * vertexColor * ColorModulator;
 
-    if (TextureMode > 0 || TextureAlpha != 0)
+    if ((TextureMode > 0 || TextureAlpha != 0) && exactSurface < 0.5)
     {
         vec4 texel = texture(Sampler0, texUv);
 
