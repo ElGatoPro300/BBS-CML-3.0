@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
@@ -7,10 +8,14 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -20,6 +25,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The outline of a BOBJ model (an emoticon, a skinned mesh): the mesh pushed outwards along its normals by the width, drawn with the
@@ -204,6 +210,8 @@ public final class OutlineBobjHull
             shell.vao.useFaceColors(faces);
         }
 
+        BoneImages images = BoneImages.of(OutlineBoneTextures.bones(), OutlineBoneTextures.base());
+
         try
         {
             for (int i = 0; i < this.ranges.size(); i++)
@@ -219,18 +227,100 @@ public final class OutlineBobjHull
 
                 if (alpha > 0F)
                 {
+                    if (images != null)
+                    {
+                        images.bind(range.bone() >= 0 && range.bone() < armature.size() ? armature.get(range.bone()).name : null);
+                    }
+
                     ModelVAORenderer.render(program, shell.vao, stack, r, g, b, alpha, light, overlay, i);
                 }
             }
         }
         finally
         {
+            if (images != null)
+            {
+                images.restore();
+            }
+
             if (faces != null)
             {
                 shell.vao.clearFaceColors();
             }
 
             GL11.glCullFace(cull);
+        }
+    }
+
+    /**
+     * The image each bone of the hull is drawn with. The slots that hold the texture of the form (the first one, where the program of the outline or of
+     * a pack reads the image it cuts and paints by, or its silhouette; the second one, the mask of the glint) get the texture of the bone instead, and
+     * only those: a slot that holds anything else (the pattern of the glint, a white image, a gradient) is left as it is.
+     */
+    private static final class BoneImages
+    {
+        private final Map<String, Link> textures;
+        private final int[] original = {RenderSystem.getShaderTexture(0), RenderSystem.getShaderTexture(1)};
+        private final int base;
+        private final int silhouette;
+        private String bound;
+
+        private BoneImages(Map<String, Link> textures, Link base)
+        {
+            this.textures = textures;
+            this.base = BBSModClient.getTextures().getTexture(base).id;
+            this.silhouette = OutlineSilhouette.of(base);
+        }
+
+        /** @return the images, or {@code null} when no bone has a texture of its own or the texture of the form is not known */
+        static BoneImages of(Map<String, Link> textures, Link base)
+        {
+            if (textures.isEmpty() || base == null || BBSModClient.getTextures().getTexture(base) == null)
+            {
+                return null;
+            }
+
+            return new BoneImages(textures, base);
+        }
+
+        void bind(String bone)
+        {
+            if (Objects.equals(bone, this.bound))
+            {
+                return;
+            }
+
+            this.bound = bone;
+
+            Link texture = bone == null ? null : this.textures.get(bone);
+            Texture image = texture == null ? null : BBSModClient.getTextures().getTexture(texture);
+
+            if (image == null)
+            {
+                this.restore();
+
+                return;
+            }
+
+            if (this.original[0] == this.base)
+            {
+                RenderSystem.setShaderTexture(0, image.id);
+            }
+            else if (this.silhouette != 0 && this.original[0] == this.silhouette)
+            {
+                RenderSystem.setShaderTexture(0, OutlineSilhouette.of(texture));
+            }
+
+            if (this.original[1] == this.base)
+            {
+                RenderSystem.setShaderTexture(1, image.id);
+            }
+        }
+
+        void restore()
+        {
+            RenderSystem.setShaderTexture(0, this.original[0]);
+            RenderSystem.setShaderTexture(1, this.original[1]);
         }
     }
 
