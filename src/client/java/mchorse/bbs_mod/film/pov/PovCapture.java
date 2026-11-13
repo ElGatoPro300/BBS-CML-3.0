@@ -8,11 +8,16 @@ import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 
@@ -22,12 +27,14 @@ public final class PovCapture
     public final ReplayPov data = new ReplayPov("pov");
     public final KeyframeChannel<String> hud = new KeyframeChannel<>(HotbarReplayCapture.TRACK, KeyframeFactories.STRING);
     private final Replay target;
+    private final PovOverlayCapture overlays;
     private int start = -1;
     private int end = -1;
 
     public PovCapture(Replay target)
     {
         this.target = target;
+        this.overlays = new PovOverlayCapture(target, this.data.overlays);
     }
 
     public void capture(int tick)
@@ -42,6 +49,7 @@ public final class PovCapture
 
         this.start = this.start < 0 ? tick : Math.min(this.start, tick);
         this.end = Math.max(this.end, tick);
+        this.overlays.capture(client, tick);
         PovHandTracks hand = this.data.hand;
         PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.firstPersonRenderer;
         boolean left = player.getMainArm() == Arm.LEFT;
@@ -70,14 +78,20 @@ public final class PovCapture
 
         PovRecording.write(this.hud, tick, DataToString.toString(HotbarReplayCapture.capture(player), false));
 
+        boolean cursor = client.currentScreen != null && !(client.currentScreen instanceof UIScreen);
+        this.writeHud(this.data.hud.inventoryVisible, tick, client.currentScreen instanceof InventoryScreen
+            || client.currentScreen instanceof CreativeInventoryScreen);
+        this.writeHud(this.data.hud.cursorVisible, tick, cursor);
+        this.writeHud(this.data.hud.cursorX, tick, client.mouse.getX() / Math.max(1, client.getWindow().getWidth()));
+        this.writeHud(this.data.hud.cursorY, tick, client.mouse.getY() / Math.max(1, client.getWindow().getHeight()));
+        this.writeHud(this.data.hud.cursorItem, tick, HotbarClientItems.encode(client.currentScreen instanceof HandledScreen<?>
+            ? player.currentScreenHandler.getCursorStack() : ItemStack.EMPTY));
+
         for (int i = 0; i < this.data.hud.inventory.size(); i++)
         {
             KeyframeChannel<String> channel = this.data.hud.inventory.get(i);
 
-            if (!this.target.pov.hud.disabledTracks.get().contains(channel.getId()))
-            {
-                PovRecording.write(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
-            }
+            this.writeHud(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
         }
     }
 
@@ -92,6 +106,14 @@ public final class PovCapture
     private <T> void writeCamera(KeyframeChannel<T> channel, int tick, T value)
     {
         if (!this.target.pov.camera.disabledTracks.get().contains(channel.getId()))
+        {
+            PovRecording.write(channel, tick, value);
+        }
+    }
+
+    private <T> void writeHud(KeyframeChannel<T> channel, int tick, T value)
+    {
+        if (!this.target.pov.hud.disabledTracks.get().contains(channel.getId()))
         {
             PovRecording.write(channel, tick, value);
         }

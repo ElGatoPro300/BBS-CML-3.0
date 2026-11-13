@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
@@ -8,6 +9,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /** Reuses the native HUD snapshot, painter and offscreen surface pipeline. */
 public final class PovHudRenderer
@@ -30,13 +34,19 @@ public final class PovHudRenderer
         if (frame.hud())
         {
             renderHotbar(stack, batcher, frame);
+            PovOverlayRenderer.render(stack, batcher, frame);
         }
 
-        if (hud.crosshair.interpolate(tick, true) && (frame.clip() == null || frame.clip().crosshair.get()))
+        if (!hud.inventoryVisible.interpolate(tick, false) && hud.crosshair.interpolate(tick, true)
+            && (frame.clip() == null || frame.clip().crosshair.get()))
         {
             hud.crosshairSurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_crosshair_surface"), hud.crosshairSurface,
                 context -> context.drawGuiTexture(Identifier.ofVanilla("hud/crosshair"), 0, 0, 15, 15));
+        }
+        if (frame.hud())
+        {
+            PovInventoryRenderer.render(stack, batcher, frame);
         }
     }
 
@@ -44,8 +54,15 @@ public final class PovHudRenderer
     {
         PovHudTracks hud = frame.replay().pov.hud;
         float tick = frame.tick();
-        MapType source = HotbarReplaySource.snapshot(frame.film(), frame.replay().getId(), tick, null);
-        MapType state = hud.content.sample(tick, true, source);
+        Map<String, MapType> snapshots = new HashMap<>();
+        HotbarAnimationSampler animation = new HotbarAnimationSampler(tick, true, offset ->
+        {
+            float sampleTick = offset == 0 ? tick : Math.max(0F, (float) Math.floor(tick) - offset);
+            MapType source = HotbarReplaySource.snapshot(frame.film(), frame.replay().getId(), sampleTick, snapshots);
+            return HotbarReplaySource.sampleContent(hud.content, sampleTick, true, source);
+        });
+        MapType state = animation.state();
+        HotbarMotion motion = animation.motion();
 
         if (!hud.statusBarsVisible.interpolate(tick, true))
         {
@@ -57,7 +74,11 @@ public final class PovHudRenderer
 
         hud.surface.evaluate(tick, 1F);
         HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_hud_surface"), hud.surface,
-            context -> new HotbarPainter(context, state, tick).draw());
+            context -> PovHudTransforms.draw(context, hud.layout.interpolate(tick), () ->
+                new HotbarPainter(context, state, tick, motion,
+                    (component, draw) -> PovHudTransforms.component(context, hud, component, tick, draw),
+                    hud.heartFlash.isEmpty() ? null : hud.heartFlash.interpolate(tick, false),
+                    hud.absorptionFlash.isEmpty() ? null : hud.absorptionFlash.interpolate(tick, false)).draw()));
     }
 
     private PovHudRenderer()

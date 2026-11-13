@@ -16,6 +16,9 @@ public final class UIPovReplaySection extends UISection
 {
     private final UIToggle recording;
     private final UIToggle cameraShake;
+    private final UIToggle hardcoreLook;
+    private final UIToggle recordEffects;
+    private final UIToggle recordBosses;
     public final UINestedEdit handForm;
 
     public UIPovReplaySection(Runnable previewAction, Consumer<Consumer<Replay>> edit, Consumer<Boolean> editForm)
@@ -26,13 +29,19 @@ public final class UIPovReplaySection extends UISection
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.enabled.set(button.getValue()))));
         this.cameraShake = new UIToggle(UIKeys.POV.get("camera_shake"), button ->
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.cameraShake.set(button.getValue()))));
+        this.hardcoreLook = new UIToggle(UIKeys.POV.get("head_bone"), button ->
+            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.hardcoreLook.set(button.getValue()))));
+        this.recordEffects = new UIToggle(UIKeys.POV.get("record_effects"), button ->
+            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.overlays.recordEffects.set(button.getValue()))));
+        this.recordBosses = new UIToggle(UIKeys.POV.get("record_bosses"), button ->
+            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.overlays.recordBosses.set(button.getValue()))));
         UIButton preview = new UIButton(UIKeys.FILM_REPLAY_ORBIT_FIRST_PERSON, button ->
             previewAction.run());
         this.handForm = new UINestedEdit(editForm);
         this.handForm.pick.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PICK_FORM);
         this.handForm.edit.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_EDIT_FORM);
 
-        this.addFields(this.recording, this.cameraShake, preview,
+        this.addFields(this.recording, this.recordEffects, this.recordBosses, this.cameraShake, this.hardcoreLook, preview,
             UI.label(UIKeys.POV_HANDS), this.handForm);
         this.stateId("pov");
     }
@@ -41,6 +50,9 @@ public final class UIPovReplaySection extends UISection
     {
         this.recording.setValue(replay != null && replay.pov.enabled.get());
         this.cameraShake.setValue(replay != null && replay.pov.cameraShake.get());
+        this.hardcoreLook.setValue(replay != null && replay.pov.hardcoreLook.get());
+        this.recordEffects.setValue(replay != null && replay.pov.overlays.recordEffects.get());
+        this.recordBosses.setValue(replay != null && replay.pov.overlays.recordBosses.get());
         this.handForm.setForm(replay == null ? null : replay.pov.hand.baseForm.get());
     }
 }

@@ -175,7 +175,7 @@ public class UIReplayPropertiesPanel extends UIElement
 
         if (replay != null)
         {
-            this.list.openFormEditor(replay.pov.hand.baseForm, editing, this.pov.handForm::setForm);
+            this.list.openFormEditor(replay.pov.hand.baseForm, editing, this.pov.handForm::setForm, selected -> selected.pov.hand.baseForm);
         }
     }
 

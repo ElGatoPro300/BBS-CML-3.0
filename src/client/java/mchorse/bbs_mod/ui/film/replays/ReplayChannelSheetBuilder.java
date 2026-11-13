@@ -187,9 +187,9 @@ public final class ReplayChannelSheetBuilder
             flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
         }
 
-        if (category == UIReplaysEditor.ReplayCategory.POV || (!tabsEnabled && (replay.pov.enabled.get() || replay.pov.hasData())))
+        if (category.name().startsWith("POV") || (!tabsEnabled && (replay.pov.enabled.get() || replay.pov.hasData())))
         {
-            PovTimelineSheets.add(replay, sheets);
+            PovTimelineSheets.add(replay, sheets, tabsEnabled ? category : UIReplaysEditor.ReplayCategory.POV);
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);

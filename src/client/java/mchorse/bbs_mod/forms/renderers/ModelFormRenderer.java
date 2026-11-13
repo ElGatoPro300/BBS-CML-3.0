@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
@@ -377,6 +378,29 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         this.bones.clear();
     }
 
+    private void renderArmParts(FormRenderingContext context, String root)
+    {
+        ModelInstance model = this.getModel();
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+            if (matrix == null || !ArmBoneVisibilityScope.belongs(model.getModel().getBone(part.bone.get()), root))
+            {
+                continue;
+            }
+            context.stack.push();
+            try
+            {
+                MatrixStackUtils.multiply(context.stack, matrix);
+                this.renderBodyPart(part, context);
+            }
+            finally
+            {
+                context.stack.pop();
+            }
+        }
+    }
+
     @Override
     public void tick(IEntity entity)
     {
@@ -447,6 +471,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
+        @Override
+        public void renderArmParts(FormRenderingContext context, String root)
+        {
+            ModelFormRenderer.this.renderArmParts(context, root);
+        }
         @Override
         public void ensureAnimator(float transition)
         {

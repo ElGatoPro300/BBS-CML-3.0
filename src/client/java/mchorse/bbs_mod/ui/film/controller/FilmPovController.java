@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.pov.PovCameraRig;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -152,7 +153,16 @@ public class FilmPovController
             Position pov = new Position();
             float delta = this.host.panel().getRunner().isRunning() || this.host.actorControl().isControlling() ? transition : 0F;
 
-            PovCameraRig.apply(pov, controller, delta, 0, 0D, 0D, 0D, MathUtils.toDeg(BBSSettings.getFov()));
+            PovPlaybackFrame frame = PovPlaybackFrame.current(delta);
+            if (frame == null)
+            {
+                PovCameraRig.apply(pov, controller, delta, 0, 0D, 0D, 0D, MathUtils.toDeg(BBSSettings.getFov()));
+            }
+            else
+            {
+                PovCameraRig.apply(pov, frame, this.host.panel().getController().getEntities(), delta,
+                    0, 0D, 0D, 0D, MathUtils.toDeg(BBSSettings.getFov()));
+            }
             pov.apply(camera);
 
             return;

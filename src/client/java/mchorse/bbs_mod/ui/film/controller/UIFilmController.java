@@ -7,7 +7,6 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
-import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -19,6 +18,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -518,11 +518,9 @@ public class UIFilmController extends UIElement
             return;
         }
 
-        if (category == UIReplaysEditor.ReplayCategory.POV)
+        if (category.name().startsWith("POV"))
         {
-            PovCapture capture = new PovCapture(replay);
-            capture.capture(this.getTick());
-            BaseValue.edit(replay, target -> capture.merge(replay));
+            PovKeyframeInsertion.insert(replay, category, this.getTick());
             return;
         }
 

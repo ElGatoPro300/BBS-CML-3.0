@@ -11,6 +11,12 @@ public final class BossBarTracks
     private BossBarTracks()
     {}
 
+    public static String labelKey(String id)
+    {
+        return id.equals("text_size") ? "bbs.ui.camera.panels.subtitle.size"
+            : id.equals("shadow") ? "bbs.ui.camera.panels.subtitle.text_shadow" : "bbs.ui.boss_bar." + id;
+    }
+
     public static void register(TrackPresentationRegistry registry)
     {
         int order = HotbarTracks.registerLayout(registry, "boss");
@@ -18,8 +24,7 @@ public final class BossBarTracks
         {
             String id = property.getId();
             boolean text = id.equals("text") || id.startsWith("text_") || id.equals("shadow");
-            String label = id.equals("text_size") ? "bbs.ui.camera.panels.subtitle.size"
-                : id.equals("shadow") ? "bbs.ui.camera.panels.subtitle.text_shadow" : "bbs.ui.boss_bar." + id;
+            String label = labelKey(id);
             int color = id.equals("progress") ? 0xEE5577 : id.equals("tint") ? 0xFFAA33
                 : id.equals("palette") ? 0xBB88FF : text ? 0xDDDDFF : 0x55CCAA;
             String group = text ? "text" : "bar";

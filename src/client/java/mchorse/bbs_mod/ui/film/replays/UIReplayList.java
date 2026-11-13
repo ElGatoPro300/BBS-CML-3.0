@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * This GUI is responsible for drawing replays available in the director thing
@@ -835,6 +836,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer)
     {
+        this.openFormEditor(form, editing, consumer, replay -> replay.form);
+    }
+
+    public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    {
         UIElement target = this.panel;
 
         if (this.getRoot() != null)
@@ -846,7 +852,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             for (Replay replay : this.getSelectedReplays())
             {
-                replay.form.set(FormUtils.copy(f));
+                targetForm.apply(replay).set(FormUtils.copy(f));
             }
 
             this.updateFilmEditor();
@@ -861,7 +867,10 @@ public class UIReplayList extends UIList<ReplayListEntry>
             }
         });
 
-        palette.updatable();
+        if (palette != null)
+        {
+            palette.updatable();
+        }
     }
 
     public void addReplay()

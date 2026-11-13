@@ -5,12 +5,12 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
-import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -28,8 +28,6 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -52,6 +50,8 @@ public final class ModelFormWorldDraw
         Pose getPose();
 
         ModelFormDrawPipeline getDrawPipeline();
+
+        void renderArmParts(FormRenderingContext context, String root);
 
         Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
     }
@@ -118,37 +118,12 @@ public final class ModelFormWorldDraw
             Link texture = link == null ? model.texture : link;
             Color color = form.color.get().copy();
 
-            Map<ModelGroup, Boolean> visibility = new IdentityHashMap<>();
-
-            for (ModelGroup group : model.getModel().getAllGroups())
-            {
-                visibility.put(group, group.visible);
-            }
-
             matrices.push();
-            try
+            try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))
             {
                 model.model.resetPose();
                 model.model.applyPose(this.host.getPose());
-
-                for (ModelGroup group : model.getModel().getAllGroups())
-                {
-                    ModelGroup parent = group;
-                    boolean visible = false;
-
-                    while (parent != null)
-                    {
-                        if (parent.id.equals(slot.group))
-                        {
-                            visible = true;
-                            break;
-                        }
-
-                        parent = parent.parent;
-                    }
-
-                    group.visible = group.visible && visible;
-                }
+                visibility.mask();
 
                 matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
                 MatrixStackUtils.applyTransform(matrices, slot.transform);
@@ -163,14 +138,11 @@ public final class ModelFormWorldDraw
                 RenderSystem.enableBlend();
 
                 this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
+                this.host.renderArmParts(new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
+                    matrices, light, OverlayTexture.DEFAULT_UV, 0F), slot.group);
             }
             finally
             {
-                for (Map.Entry<ModelGroup, Boolean> entry : visibility.entrySet())
-                {
-                    entry.getKey().visible = entry.getValue();
-                }
-
                 matrices.pop();
             }
 

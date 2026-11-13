@@ -16,6 +16,7 @@
         "GameRendererMixin",
         "HeldItemRendererMixin",
         "PovHeldItemAccessor",
+        "PovBossBarAccessor",
         "MouseMixin",
         "MouseAccessor",
         "EntityRendererDispatcherInvoker",

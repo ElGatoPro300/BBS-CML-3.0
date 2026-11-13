@@ -23,7 +23,7 @@ public final class PovCameraClientClip extends PovCameraClip
 
         if (frame != null && frame.clip() == this)
         {
-            PovCameraRig.apply(position, frame.entity(), context.transition, this.perspective.get(),
+            PovCameraRig.apply(position, frame, camera.entities, context.transition, this.perspective.get(),
                 this.offset.get().x, this.offset.get().y, this.offset.get().z, this.fov.get());
         }
     }
