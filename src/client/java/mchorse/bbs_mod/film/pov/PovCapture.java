@@ -63,6 +63,11 @@ public final class PovCapture
         this.write(hand.bobPhase, tick, player.horizontalSpeed);
         this.write(hand.bobStrength, tick, player.strideDistance);
 
+        this.writeCamera(this.data.camera.hurtTime, tick, player.hurtTime);
+        this.writeCamera(this.data.camera.maxHurtTime, tick, player.maxHurtTime);
+        this.writeCamera(this.data.camera.damageYaw, tick, player.getDamageTiltYaw());
+        this.writeCamera(this.data.camera.deathTime, tick, player.isDead() ? player.deathTime : 0);
+
         PovRecording.write(this.hud, tick, DataToString.toString(HotbarReplayCapture.capture(player), false));
 
         for (int i = 0; i < this.data.hud.inventory.size(); i++)
@@ -79,6 +84,14 @@ public final class PovCapture
     private <T> void write(KeyframeChannel<T> channel, int tick, T value)
     {
         if (!this.target.pov.hand.disabledTracks.get().contains(channel.getId()))
+        {
+            PovRecording.write(channel, tick, value);
+        }
+    }
+
+    private <T> void writeCamera(KeyframeChannel<T> channel, int tick, T value)
+    {
+        if (!this.target.pov.camera.disabledTracks.get().contains(channel.getId()))
         {
             PovRecording.write(channel, tick, value);
         }

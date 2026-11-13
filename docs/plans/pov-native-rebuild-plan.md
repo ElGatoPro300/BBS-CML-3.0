@@ -179,8 +179,9 @@ Verification performed:
 This is a working native core, not a completed adaptation of the entire addon.
 
 - The current reference has nine visual action families: GUI, menu, camera shake,
-  particles, boss bars, status effects, toasts, chat and screen effects. Their capture,
-  editable action timeline and render adapters are not implemented in this rebuild.
+  particles, boss bars, status effects, toasts, chat and screen effects. Recorded
+  hurt/death camera shake now has native replay tracks (see the increment below).
+  The other families and a dedicated editable visual-action clip lane remain open.
   Existing native film overlays do not count as parity for these POV actions.
 - Hardcore/head-bone camera behavior, mob-specific arms, full attached-bodypart
   rendering, hand-bone gizmos/picking and world/replay depth interaction remain open.
@@ -198,6 +199,66 @@ Next work can proceed under the existing authorization: inventory each reference
 action's data and native overlap, implement capture/sample/render adapters by family,
 and verify them before declaring full addon parity.
 
+## Hurt/death camera increment
+
+Scope: continue the authorized camera/action work with recorded damage tilt. The
+reference `CameraShakeRecorder` captures hurt time, maximum hurt time, hit yaw and
+death time; `CameraShakeApplier` applies vanilla hurt/death rotations. The existing
+native `GameRendererMixin` already repeats the live-entity formula but has no
+recorded inputs. The earlier Iris hand hook clears the entire matrix, which would
+also erase recorded tilt. Reuse the existing camera hooks and take merge rather
+than introducing a second camera or a gameplay damage action.
+
+Contracts and boundaries:
+
+- `ReplayPov.camera` owns `PovCameraTracks` with four empty-by-default native channels
+  and selective-capture exclusions. The existing walker handles copy, save and shift.
+- `PovCameraTracks.sample(float tick)` returns an immutable `PovHurtSample` using
+  discrete timer inputs and elapsed replay time. No look-ahead damage interpolation,
+  wall-clock accumulator, retained sample cache or game imports. Exact fractional
+  keys and shifts must work. Hurt timers decay to zero; death tilt caps at twenty ticks.
+- `PovHurtSample.hurtRoll(float strength)` / `deathRoll()` centralize the math;
+  `PovCameraShake` applies the resulting rotations to client matrices. The existing
+  live-camera fallback uses the same math. Recorded POV always suppresses the real
+  player's hurt tilt, including when playback shake is muted.
+- `PovCapture` records the four inputs into the existing take buffer and respects
+  `camera.disabled_tracks`. Existing bounded merging and replay undo scopes apply.
+- `PovCameraClip.cameraShake` and the existing replay toggle independently mute
+  playback. Both have standard localized inspector controls; four tracks appear
+  in the existing POV keyframe category. No new dock or private editor is added.
+- `GameRendererMixin` resolves the current replay frame in the vanilla hurt hook.
+  Iris uses that same hook. Remove the obsolete unconditional hand matrix reset;
+  suppress live bobbing at its original hook while native hand bobbing remains scoped.
+  Damage-shake switches do not mute locomotion bobbing, matching the reference's
+  separation of baked damage shake from walking movement.
+
+Affected areas: two pure camera data classes, one matrix adapter, replay/clip data,
+capture, two renderer mixins, existing replay/clip/timeline inspectors, five labels
+in all 22 languages, and the three existing client fixtures. No Gradle changes.
+
+Verification target: empty/legacy defaults, deterministic sub-tick sampling and
+seeks, fractional shifts, save/copy independence, take merge, live capture exclusions,
+native inspector bindings, all-language resolution, and actual GameRenderer hurt
+matrices with shaders off/on. The dedicated addon-style action clips and the prior
+Iris export-resolution issue remain outside this increment's completion claim.
+
+Verification on 2026-11-12:
+
+- `gradlew.bat build`: passed; the current 1.21.1 JAR includes this increment.
+- `check_pov_replay.py`: PASS, including hurt/death math, no pre-roll, fractional
+  exact-key sampling and shifts, deterministic seeks, save/load independence and
+  bounded camera-track merging. All eleven POV labels resolve in all 22 locales.
+- `check_pov_ui.py`: PASS for replay and clip shake bindings. Rendered and inspected
+  English, Spanish and Chinese controls, including the new toggles.
+- `check_pov_world.py`: PASS with shaders disabled and enabled using Complementary
+  Reimagined r5.9.3 IRLights. Calls the actual mixed-in GameRenderer hurt hook and
+  checks its matrix against recorded input while the real player has different hurt
+  state. Checks both mute switches, cursor-based rather than live-delta sampling,
+  capture of live hurt inputs and a disabled camera recording track. Inspected
+  `hurt-vanilla.png` and `hurt-iris.png`; hands, scene tilt and native HUD render.
+- Imports, whitespace checks, JSON formatting and language parity passed. The
+  existing export-resize diagnostic remains unresolved; this is not F4 sign-off.
+
 ## Current testing workflow
 
 1. Select a replay and enable **Record POV** in its POV properties section.
@@ -207,7 +268,10 @@ and verify them before declaring full addon parity.
    HUD values, layout and visibility. Item tracks open the native item picker.
 4. Add a **POV** camera clip and choose its actor. The existing first-person preview
    button can preview a selected replay; the legacy replay `fp` flag is not required.
-5. Treat encoded F4 output and advanced actions as unfinished until the remaining
+5. Use **Damage camera shake** in the replay properties or POV clip to mute recorded
+   hurt/death tilt. The POV timeline exposes remaining/max hurt ticks, hit direction
+   and death ticks. Recording those inputs uses the same **Record POV** opt-in.
+6. Treat encoded F4 output and advanced actions as unfinished until the remaining
    verification/parity items above are closed.
 
 Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.

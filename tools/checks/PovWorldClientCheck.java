@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -7,9 +8,11 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -22,12 +25,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.GameRules;
@@ -36,6 +41,7 @@ import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
 
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.mixin.GameRendererAccessor;
 
 import org.lwjgl.opengl.GL11;
 
@@ -229,6 +235,92 @@ public final class PovWorldClientCheck implements BBSAddonMod
         require(GL11.glGetError() == GL11.GL_NO_ERROR, "POV rendering left an OpenGL error");
     }
 
+    private MatrixStack hurtMatrix(MinecraftClient client, float delta)
+    {
+        MatrixStack actual = new MatrixStack();
+        ((GameRendererAccessor) client.gameRenderer).invokeBobHurt(actual, delta);
+        return actual;
+    }
+
+    private void cameraSteps() throws Exception
+    {
+        if (this.ticks == 96 || this.ticks == 166)
+        {
+            float tick = PovPlaybackFrame.current(0F).tick();
+            this.source.pov.camera.hurtTime.insert(tick, 10);
+            this.source.pov.camera.maxHurtTime.insert(tick, 10);
+            this.source.pov.camera.damageYaw.insert(tick, 0F);
+        }
+        if (this.ticks == 100 || this.ticks == 170)
+        {
+            this.capture(this.ticks == 100 ? "hurt-vanilla" : "hurt-iris");
+        }
+        if (this.ticks == 101 || this.ticks == 171)
+        {
+            this.source.pov.camera.hurtTime.insert(PovPlaybackFrame.current(0F).tick(), 0);
+        }
+    }
+
+    private void verifyHurtCamera(MinecraftClient client)
+    {
+        BaseType saved = this.source.pov.camera.toData();
+        int hurt = client.player.hurtTime;
+        int maximum = client.player.maxHurtTime;
+        float start = PovPlaybackFrame.current(0F).tick() - 0.5F;
+        float strength = client.options.getDamageTiltStrength().getValue().floatValue();
+
+        try
+        {
+            client.player.hurtTime = 8;
+            client.player.maxHurtTime = 10;
+            this.source.pov.camera.hurtTime.removeAll();
+            this.source.pov.camera.maxHurtTime.removeAll();
+            this.source.pov.camera.damageYaw.removeAll();
+            this.source.pov.camera.deathTime.removeAll();
+            this.source.pov.camera.hurtTime.insert(start, 5);
+            this.source.pov.camera.maxHurtTime.insert(start, 10);
+            this.source.pov.camera.damageYaw.insert(start, 90F);
+            this.source.pov.camera.deathTime.insert(start, 1);
+            MatrixStack expected = new MatrixStack();
+            expected.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(BBSModClient.getCameraController().getRoll()));
+            PovCameraShake.apply(expected, new PovHurtSample(4.5F, 10, 90F, 1.5F), strength);
+            require(this.hurtMatrix(client, 0F).peek().getPositionMatrix().equals(expected.peek().getPositionMatrix(), 0.00001F),
+                "The real GameRenderer hook did not use recorded hurt/death inputs");
+            require(this.hurtMatrix(client, 0.9F).peek().getPositionMatrix().equals(expected.peek().getPositionMatrix(), 0.00001F),
+                "Render delta must not advance a camera sample independently of its film cursor");
+            MatrixStack neutral = new MatrixStack();
+            neutral.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(BBSModClient.getCameraController().getRoll()));
+            this.clip.cameraShake.set(false);
+            require(this.hurtMatrix(client, 0F).peek().getPositionMatrix().equals(neutral.peek().getPositionMatrix(), 0.00001F),
+                "Disabling clip shake must suppress recorded and real-player tilt");
+            this.clip.cameraShake.set(true);
+            this.source.pov.cameraShake.set(false);
+            require(this.hurtMatrix(client, 0F).peek().getPositionMatrix().equals(neutral.peek().getPositionMatrix(), 0.00001F),
+                "Disabling replay shake must suppress recorded and real-player tilt");
+            this.source.pov.cameraShake.set(true);
+
+            Replay captureTarget = new Replay("hurt-capture");
+            captureTarget.pov.enabled.set(true);
+            captureTarget.pov.camera.disabledTracks.get().add("death_time");
+            PovCapture take = new PovCapture(captureTarget);
+            take.capture(42);
+            take.merge(captureTarget);
+            require(captureTarget.pov.camera.hurtTime.interpolate(42F, 0) == 8
+                && captureTarget.pov.camera.maxHurtTime.interpolate(42F, 0) == 10
+                && captureTarget.pov.camera.deathTime.isEmpty(), "Live camera capture ignored its inputs or selective recording");
+            System.out.println("PASS: recorded hurt/death hook, frozen sampling, clip/replay toggles and selective capture; shaders="
+                + BBSRendering.isIrisShadersEnabled());
+        }
+        finally
+        {
+            this.source.pov.camera.fromData(saved);
+            this.source.pov.cameraShake.set(true);
+            this.clip.cameraShake.set(true);
+            client.player.hurtTime = hurt;
+            client.player.maxHurtTime = maximum;
+        }
+    }
+
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
@@ -262,6 +354,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 }
                 this.ticks++;
                 this.exportSteps();
+                this.cameraSteps();
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);
@@ -308,6 +401,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 }
                 if (this.ticks == 110)
                 {
+                    this.verifyHurtCamera(client);
                     this.capture("hands-disabled");
                     this.clip.hands.set(true);
                     this.clip.perspective.set(1);
@@ -323,6 +417,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 }
                 if (this.ticks == 220)
                 {
+                    this.verifyHurtCamera(client);
                     require(Iris.getCurrentPack().isPresent() && !Iris.isFallback(), "Iris shader pack did not activate");
                     this.capture("iris");
                     System.out.println("PASS: native POV rendering with Iris and " + System.getenv("BBS_POV_SHADER_PACK"));

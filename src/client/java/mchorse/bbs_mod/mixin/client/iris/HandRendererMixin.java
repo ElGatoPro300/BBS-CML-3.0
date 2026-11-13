@@ -10,7 +10,6 @@ import mchorse.bbs_mod.utils.iris.IrisUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 
 import net.irisshaders.iris.pathways.HandRenderer;
@@ -19,8 +18,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import org.joml.Matrix4fc;
 
 @Mixin(HandRenderer.class)
 public class HandRendererMixin
@@ -60,12 +57,4 @@ public class HandRendererMixin
         }
     }
 
-    @Inject(method = "setupGlState", at = @At("TAIL"), remap = false)
-    private void bbs$povMatrices(GameRenderer renderer, Camera camera, Matrix4fc model, float delta, CallbackInfoReturnable<MatrixStack> info)
-    {
-        if (PovPlaybackFrame.current(delta) != null)
-        {
-            info.getReturnValue().loadIdentity();
-        }
-    }
 }

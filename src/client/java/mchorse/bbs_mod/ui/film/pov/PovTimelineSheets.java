@@ -27,6 +27,10 @@ public final class PovTimelineSheets
 
     public static void add(Replay replay, List<UIKeyframeSheet> sheets)
     {
+        add(sheets, replay.pov.camera.hurtTime, UIKeys.POV.get("hurt_time"));
+        add(sheets, replay.pov.camera.maxHurtTime, UIKeys.POV.get("max_hurt_time"));
+        add(sheets, replay.pov.camera.damageYaw, UIKeys.POV.get("damage_direction"));
+        add(sheets, replay.pov.camera.deathTime, UIKeys.POV.get("death_time"));
         add(sheets, replay.pov.hand.visible, UIKeys.CAMERA_PANELS_ENABLED);
         add(sheets, replay.pov.hand.rightSwingProgress, UIKeys.POV.get("right_swing"));
         add(sheets, replay.pov.hand.leftSwingProgress, UIKeys.POV.get("left_swing"));

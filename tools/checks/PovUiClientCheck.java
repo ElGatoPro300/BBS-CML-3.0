@@ -144,6 +144,22 @@ public final class PovUiClientCheck implements BBSAddonMod
 
     }
 
+    private static void verifyShakeControls(UIPovCameraClip clip, UIPovReplaySection section, PovCameraClientClip data, Replay replay)
+    {
+        UIToggle shake = clip.getChildren(UIToggle.class).stream()
+            .filter(toggle -> toggle.label.get().equals(UIKeys.POV.get("camera_shake").get())).findFirst().orElseThrow();
+        shake.setValue(false);
+        shake.callback.accept(shake);
+        UIToggle replayShake = section.getChildren(UIToggle.class).stream()
+            .filter(toggle -> toggle.label.get().equals(UIKeys.POV.get("camera_shake").get())).findFirst().orElseThrow();
+        replayShake.setValue(false);
+        replayShake.callback.accept(replayShake);
+        if (data.cameraShake.get() || replay.pov.cameraShake.get())
+        {
+            throw new AssertionError("Camera shake controls did not edit their clip/replay values");
+        }
+    }
+
     private static void renderControls() throws Exception
     {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -168,7 +184,7 @@ public final class PovUiClientCheck implements BBSAddonMod
             throw new AssertionError("Encoded items must open an item picker instead of a raw text editor");
         }
 
-        itemEditor.relative(menu.main).xy(20, 130).wh(270, 280);
+        itemEditor.relative(menu.main).xy(20, 170).wh(270, 280);
         menu.main.add(itemEditor);
         UIToggle recording = section.getChildren(UIToggle.class).getFirst();
         recording.setValue(true);
@@ -188,6 +204,8 @@ public final class PovUiClientCheck implements BBSAddonMod
         {
             throw new AssertionError("Clip control did not use the native edit binding");
         }
+
+        verifyShakeControls(clip, section, delegate.clip, replay);
 
         int width = client.getWindow().getFramebufferWidth();
         int height = client.getWindow().getFramebufferHeight();

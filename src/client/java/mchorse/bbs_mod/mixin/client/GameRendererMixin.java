@@ -7,7 +7,9 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
+import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
 
@@ -16,7 +18,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -80,6 +81,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     public void onBob(CallbackInfo ci)
     {
         if (BBSModClient.getCameraController().getCurrent() != null
+            || PovPlaybackFrame.current(0F) != null
             || FirstPersonHandBobbing.find(MinecraftClient.getInstance().player, 0F) != null)
         {
             ci.cancel();
@@ -148,47 +150,35 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     /**
-     * This injection replaces the camera roll when camera controller takes over. The vanilla
-     * hurt and death tilt of the camera entity stays on top of it, so the damage shake is not
-     * lost in first person playback.
+     * Camera roll and recorded hurt tilt share the normal vanilla/Iris view hook.
      */
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(MatrixStack matrices, float tickDelta, CallbackInfo info)
     {
         CameraController controller = BBSModClient.getCameraController();
+        PovPlaybackFrame frame = PovPlaybackFrame.current(tickDelta);
 
-        if (controller.getCurrent() == null || BBSRendering.isIrisShadowPass())
+        if (BBSRendering.isIrisShadowPass() || controller.getCurrent() == null && frame == null)
         {
             return;
         }
 
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
+        if (controller.getCurrent() != null)
+        {
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
+        }
 
         MinecraftClient client = MinecraftClient.getInstance();
+        float strength = client.options.getDamageTiltStrength().getValue().floatValue();
 
-        if (client.getCameraEntity() instanceof LivingEntity living)
+        if (frame != null)
         {
-            float hurt = living.hurtTime - tickDelta;
-
-            if (living.isDead())
-            {
-                float deathTilt = Math.min(living.deathTime + tickDelta, 20F);
-
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(40F - 8000F / (deathTilt + 200F)));
-            }
-
-            if (hurt >= 0F && living.maxHurtTime > 0)
-            {
-                hurt /= living.maxHurtTime;
-                hurt = MathHelper.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
-
-                float yaw = living.getDamageTiltYaw();
-                float strength = (float) (-hurt * 14D * client.options.getDamageTiltStrength().getValue());
-
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(strength));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
-            }
+            PovCameraShake.apply(matrices, frame, strength);
+        }
+        else if (client.getCameraEntity() instanceof LivingEntity living)
+        {
+            PovCameraShake.apply(matrices, new PovHurtSample(living.hurtTime - tickDelta,
+                living.maxHurtTime, living.getDamageTiltYaw(), living.isDead() ? living.deathTime + tickDelta : 0F), strength);
         }
 
         info.cancel();

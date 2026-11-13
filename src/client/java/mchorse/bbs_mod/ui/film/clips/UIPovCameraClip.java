@@ -18,6 +18,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     private UIToggle hud;
     private UIToggle crosshair;
     private UIToggle headLook;
+    private UIToggle cameraShake;
     private UITrackpad fov;
     private UIButton perspective;
     private UIButton source;
@@ -45,6 +46,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
         this.hud = new UIToggle(UIKeys.HOTBAR.get("recorded_hud"), button -> this.editor.editMultiple(this.clip.hud, value -> value.set(button.getValue())));
         this.crosshair = new UIToggle(UIKeys.POV_CROSSHAIR, button -> this.editor.editMultiple(this.clip.crosshair, value -> value.set(button.getValue())));
         this.headLook = new UIToggle(UIKeys.POV.get("head_look"), button -> this.editor.editMultiple(this.clip.headLook, value -> value.set(button.getValue())));
+        this.cameraShake = new UIToggle(UIKeys.POV.get("camera_shake"), button -> this.editor.editMultiple(this.clip.cameraShake, value -> value.set(button.getValue())));
         this.fov = new UITrackpad(value -> this.editor.editMultiple(this.clip.fov, target -> target.set(value.floatValue())));
         this.fov.limit(1D, 179D).tooltip(UIKeys.CAMERA_PANELS_FOV);
         this.perspective = new UIButton(UIKeys.FILM_REPLAY_ORBIT_FIRST_PERSON, button ->
@@ -60,7 +62,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.perspective, this.headLook,
-            this.hands, this.hud, this.crosshair, this.fov), this.offset);
+            this.cameraShake, this.hands, this.hud, this.crosshair, this.fov), this.offset);
     }
 
     @Override
@@ -71,6 +73,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
         this.hud.setValue(this.clip.hud.get());
         this.crosshair.setValue(this.clip.crosshair.get());
         this.headLook.setValue(this.clip.headLook.get());
+        this.cameraShake.setValue(this.clip.cameraShake.get());
         this.fov.setValue(this.clip.fov.get());
         this.offset.fill(this.clip.offset);
         this.perspective.label = switch (this.clip.perspective.get())

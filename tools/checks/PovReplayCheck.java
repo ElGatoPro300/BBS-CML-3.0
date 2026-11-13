@@ -12,6 +12,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -208,7 +209,8 @@ public final class PovReplayCheck implements BBSAddonMod
             for (String locale : locales)
             {
                 BBSModClient.reloadLanguage(locale);
-                for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip"})
+                for (String key : new String[] {"record", "head_look", "right_swing", "left_swing", "main_equip", "off_equip",
+                    "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -221,6 +223,48 @@ public final class PovReplayCheck implements BBSAddonMod
             BBSModClient.reloadLanguage(original);
         }
         System.out.println("PASS: POV labels switch in all 22 languages");
+    }
+
+    private static void verifyHurtCamera()
+    {
+        Replay replay = new Replay("hurt");
+        require(replay.pov.camera.sample(100F).hurtRoll(1F) == 0F, "Empty camera tracks must remain neutral");
+        replay.pov.camera.hurtTime.insert(10F, 10);
+        replay.pov.camera.hurtTime.insert(11F, 9);
+        replay.pov.camera.hurtTime.insert(20F, 0);
+        replay.pov.camera.maxHurtTime.insert(10F, 10);
+        replay.pov.camera.damageYaw.insert(10F, 90F);
+        replay.pov.camera.deathTime.insert(25F, 1);
+        require(replay.pov.camera.sample(9.99F).hurtTime() == 0F, "Damage must not leak before its first key");
+        PovHurtSample fractional = replay.pov.camera.sample(10.5F);
+        require(fractional.hurtTime() == 9.5F && fractional.damageYaw() == 90F,
+            "Recorded timers must advance continuously from discrete inputs");
+        require(Math.abs(fractional.hurtRoll(1F) + Math.sin(Math.pow(0.95D, 4D) * Math.PI) * 14D) < 0.00001D,
+            "Hurt tilt must match the vanilla fourth-power sine curve");
+        require(replay.pov.camera.sample(10.5F).equals(fractional), "Seeking must not retain a previous shake sample");
+        require(replay.pov.camera.sample(20F).hurtRoll(1F) == 0F, "The end key must clear damage immediately");
+        require(fractional.hurtRoll(0F) == 0F, "Accessibility strength must suppress hurt tilt");
+        require(Float.isFinite(new PovHurtSample(5F, 0, 0F, 0F).hurtRoll(1F)), "Invalid maximums must not divide by zero");
+        require(replay.pov.camera.sample(24.99F).deathRoll() == 0F, "Death must not leak before its key");
+        require(Math.abs(replay.pov.camera.sample(25.5F).deathRoll() - (40F - 8000F / 201.5F)) < 0.00001F,
+            "Death roll must advance at fractional replay time");
+        require(replay.pov.camera.sample(100F).deathRoll() == new PovHurtSample(0F, 10, 0F, 20F).deathRoll(),
+            "Death tilt must stop at twenty ticks");
+        Replay loaded = new Replay("loaded");
+        loaded.fromData(replay.toData());
+        loaded.pov.shift(0.5F);
+        require(loaded.pov.camera.sample(11F).equals(fractional), "Fractional shifts must preserve camera samples");
+        require(loaded.pov.camera.sample(11.5F).hurtTime() == 9F, "Fractional exact keys must select the new input");
+        loaded.pov.camera.hurtTime.get(0).setValue(2);
+        require(replay.pov.camera.hurtTime.get(0).getValue() == 10, "Loaded camera channels must own their values");
+        ReplayPov take = new ReplayPov("pov");
+        PovRecording.write(take.camera.hurtTime, 12F, 7);
+        PovRecording.merge(replay.pov, take, 12F, 15F);
+        require(replay.pov.camera.sample(12.5F).hurtTime() == 6.5F
+            && replay.pov.camera.hurtTime.get(0).getTick() == 10F
+            && replay.pov.camera.hurtTime.get(replay.pov.camera.hurtTime.getKeyframes().size() - 1).getTick() == 20F,
+            "Camera take merges must preserve surrounding keys and timer semantics");
+        System.out.println("PASS: hurt/death camera math, fractional seeks, shifts, persistence and take merge");
     }
 
     @Subscribe
@@ -241,6 +285,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 verify();
                 verifyCamera();
                 verifyTake();
+                verifyHurtCamera();
                 verifyLanguages();
                 result("PASS");
             }

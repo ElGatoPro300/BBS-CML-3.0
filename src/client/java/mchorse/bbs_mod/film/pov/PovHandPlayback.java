@@ -47,11 +47,8 @@ public final class PovHandPlayback
         {
             scope.apply(tracks, frame.tick(), main, off);
 
-            if (frame.replay().pov.cameraShake.get())
-            {
-                int tick = (int) Math.floor(frame.tick());
-                FirstPersonHandBobbing.apply(new FirstPersonHandBobbing.Sample(frame.replay(), tick, frame.tick() - tick), matrices);
-            }
+            int tick = (int) Math.floor(frame.tick());
+            FirstPersonHandBobbing.apply(new FirstPersonHandBobbing.Sample(frame.replay(), tick, frame.tick() - tick), matrices);
 
             float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
             float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
