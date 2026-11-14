@@ -62,17 +62,18 @@ public final class ReplayChannelSheetBuilder
         }
     }
 
-    public static Result build(Replay replay, UIReplaysEditor.ReplayCategory category, boolean tabsEnabled)
+    public static Result build(Replay replay, UIReplaysEditor.ReplayCategory category)
     {
+        boolean all = category == UIReplaysEditor.ReplayCategory.ALL;
         List<UIKeyframeSheet> sheets = new ArrayList<>();
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
-        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.PLAYER)
+        if (all || category == UIReplaysEditor.ReplayCategory.PLAYER)
         {
             for (String key : ReplayKeyframes.CURATED_CHANNELS)
             {
-                if (tabsEnabled && (key.equals("sneaking") || key.equals("sprinting")))
+                if (!all && (key.equals("sneaking") || key.equals("sprinting")))
                 {
                     continue;
                 }
@@ -88,11 +89,11 @@ public final class ReplayChannelSheetBuilder
             }
         }
 
-        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        if (all || category == UIReplaysEditor.ReplayCategory.ACTIONS)
         {
             for (String key : ReplayKeyframes.ACTION_CHANNELS)
             {
-                if (!tabsEnabled && ReplayKeyframes.CURATED_CHANNELS.contains(key))
+                if (all && ReplayKeyframes.CURATED_CHANNELS.contains(key))
                 {
                     continue;
                 }
@@ -108,7 +109,7 @@ public final class ReplayChannelSheetBuilder
         {
             boolean player = track.category() == ReplayTrack.Category.PLAYER;
 
-            if (!tabsEnabled || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
+            if (all || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
             {
                 if (track.id().equals(ActorInvulnerabilityTrack.TRACK) && !replay.actor.get())
                 {
@@ -148,7 +149,7 @@ public final class ReplayChannelSheetBuilder
                 || name.startsWith("shape_keys");
 
             if (property != null
-                && (!tabsEnabled
+                && (all
                 || (category == UIReplaysEditor.ReplayCategory.MODEL && !isPose)
                 || (category == UIReplaysEditor.ReplayCategory.POSE && isPose)))
             {
@@ -160,7 +161,7 @@ public final class ReplayChannelSheetBuilder
                 {
                     if (lastForm != null)
                     {
-                        flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
+                        flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
                     }
 
                     lastForm = form;
@@ -183,7 +184,7 @@ public final class ReplayChannelSheetBuilder
 
         if (lastForm != null)
         {
-            flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
+            flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
@@ -246,19 +247,19 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> sheets,
         List<UIKeyframeSheet> formSheets,
         Form form,
-        boolean tabsEnabled,
         UIReplaysEditor.ReplayCategory category,
         Replay replay,
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs,
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas
     )
     {
+        boolean all = category == UIReplaysEditor.ReplayCategory.ALL;
         List<UIKeyframeSheet> ordered = new ArrayList<>(formSheets);
         formSheets.clear();
         for (UIKeyframeSheet sheet : ordered)
         {
             sheets.add(sheet);
-            if ((!tabsEnabled || category == UIReplaysEditor.ReplayCategory.POSE)
+            if ((all || category == UIReplaysEditor.ReplayCategory.POSE)
                 && form instanceof IPosedForm && sheet.channel.getFactory() == KeyframeFactories.POSE
                 && PerLimbService.isPoseName(StringUtils.fileName(sheet.id)))
             {
