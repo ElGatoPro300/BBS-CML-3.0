@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -18,6 +17,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlint;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
@@ -148,25 +148,45 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         probe.mul(context.color);
 
+        float alpha = this.alpha(context, probe.a);
         MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
-        FormRenderingContext copy = new FormRenderingContext().set(context.type, null, kept, context.light, context.overlay, context.transition);
+        FormRenderingContext copy = this.copyOf(context, kept, context.light);
+        Runnable draw = () -> this.replay(kept, copy);
+
+        /* No shading: with a shader pack the label is drawn after the pack composed the frame, so the lighting and shadows of the pack do not touch it; it keeps the light of the world, as
+         * without a pack, and its layers (the outline and its walls) use the program of BBS and not the one of the pack. The draw is flat, so it does not test against the depth the pack
+         * captured (as the billboard) */
+        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.replay(kept, copy)))))
+        {
+            return true;
+        }
+
+        return SoftFlatDraw.tryDefer(alpha, context.ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), draw);
+    }
+
+    /** @return a context of its own with the values the draw of the label reads, so it can be replayed after the caller moved on */
+    private FormRenderingContext copyOf(FormRenderingContext context, MatrixStack stack, int light)
+    {
+        FormRenderingContext copy = new FormRenderingContext().set(context.type, null, stack, light, context.overlay, context.transition);
 
         copy.ui = context.ui;
         copy.color = context.color;
 
-        return SoftFlatDraw.tryDefer(this.alpha(context, probe.a), context.ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
-        {
-            kept.push();
+        return copy;
+    }
 
-            try
-            {
-                this.drawLabel(copy);
-            }
-            finally
-            {
-                kept.pop();
-            }
-        });
+    private void replay(MatrixStack stack, FormRenderingContext context)
+    {
+        stack.push();
+
+        try
+        {
+            this.drawLabel(context);
+        }
+        finally
+        {
+            stack.pop();
+        }
     }
 
     /** Draws the text, its shadow, its background and its effects, in the space of the label (the billboard already applied). */
@@ -695,7 +715,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             /* On a screen (the preview of the editor, the menu of a model block) the glint program of a shader pack stretches the glint of the sheet and the walls (it reads their UV as they
              * come and gets an orthographic projection), and no frame is composed there: the program of BBS draws it, as without a pack */
-            if (BBSRendering.useIrisWorldEntityShader(true) && isScreen())
+            if (OutlineAfterComposite.usesPackProgram() && isScreen())
             {
                 VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light)));
             }
@@ -748,7 +768,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = OutlineAfterComposite.usesPackProgram();
 
         if (!pack || isScreen())
         {

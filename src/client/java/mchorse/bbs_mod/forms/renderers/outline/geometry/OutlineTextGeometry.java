@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -128,7 +127,7 @@ public final class OutlineTextGeometry
 
         /* Behind is away from the viewer: the outline is behind the text from the front and, seen from the back, on the other side of the plane (or it would cover the text) */
         Matrix4f placed = placedOf(matrix, frontOf(matrix), index, count, 0F);
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = OutlineAfterComposite.usesPackProgram();
         OutlineImmediateLayers.Space space = new OutlineImmediateLayers.Space()
         {
             @Override
@@ -238,7 +237,7 @@ public final class OutlineTextGeometry
     public static void redraw(OutlineTextGrid grid, Form form, ColorPassPlan plan, ColorBounds box, MatrixStack root, Matrix4f matrix, Matrix4f toForm, float opacity)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean emitted = pack && PackEmission.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
         boolean front = frontOf(matrix);

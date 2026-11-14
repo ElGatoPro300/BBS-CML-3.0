@@ -114,7 +114,7 @@ public final class OutlineImmediateLayers
         }
 
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = OutlineAfterComposite.usesPackProgram();
         ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
         if (program == null)
@@ -194,7 +194,7 @@ public final class OutlineImmediateLayers
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = OutlineAfterComposite.usesPackProgram();
         ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
         if (program == null)
