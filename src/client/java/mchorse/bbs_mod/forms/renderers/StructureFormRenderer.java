@@ -222,7 +222,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
                     if (effect != null)
                     {
-                        CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                /* The layer of a solid or cutout block turns the blend off when it starts: the redraw of a glow adds, and a darkening one multiplies, over what is there, so it is on (the block form does the same) */
+                RenderSystem.enableBlend();
+                RenderSystem.setShader(() -> effect);
+            });
                     }
 
                     baked.render(drawStack.peek(), consumers, illumination, shade.getARGBColor(), false, true);
@@ -247,7 +252,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     {
         if (effect != null)
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                /* The layer of a solid or cutout block turns the blend off when it starts: the redraw of a glow adds, and a darkening one multiplies, over what is there, so it is on (the block form does the same) */
+                RenderSystem.enableBlend();
+                RenderSystem.setShader(() -> effect);
+            });
         }
         else if (hook != null)
         {

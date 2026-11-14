@@ -2574,3 +2574,9 @@ Section 205 made the color and the glow use the silhouette of the atlas, and the
 ## 207. Closing the silhouette bug (November 2026)
 
 The author confirmed section 206: the outline of the blocks of a structure form is cut by the right silhouette (the trunk without gaps, the leaves along their real holes, the glow respecting the transparency). The loggers `HullDraw`, `HullGlow` and `Silhouette` and the helper `OutlineDiag` are removed; no `TEMP-DIAG` is left in the code. Kept: the polygon offset of section 203 (its cause turned out not to be the z-fighting; it is harmless and can go if the author wants).
+
+## 208. The negative color glow on the body of a structure (November 2026; compiled; not tested in game)
+
+A negative color glow (the darkening one) made the body of a structure bright. The redraw of a glow sets its blend (`ModelSurfaceColorPass#glow`: a glow adds, a darkening one multiplies by what is left), but the layer of a solid or cutout block turns the blend **off** when it starts to draw, and the hook of the structure (`StructureFormRenderer#drawBlocks`, and the luminous paint) only set the program: the redraw replaced the blocks with the emission color instead of darkening them. The block and the item forms turn the blend on in their hook (`drawLayers`); the structure now does too, in both places. The outline was right because it draws its own geometry with its own state.
+
+**To test in game:** a structure with a color glow of negative intensity (it darkens), a positive one and a luminous paint, without and with a pack; the block and the item the same.
