@@ -22,7 +22,8 @@ public final class PovChatHistoryKeyframeFactory implements IKeyframeFactory<Pov
                 if (entry.isMap())
                 {
                     MapType line = entry.asMap();
-                    lines.add(new PovChatHistory.Line(line.getString("rich_text"), line.getString("text"), line.getFloat("created")));
+                    lines.add(new PovChatHistory.Line(line.getString("rich_text"), line.getString("text"), line.getFloat("created"),
+                        line.has("indicator_color") ? line.getInt("indicator_color") : -1));
                 }
             }
         }
@@ -39,6 +40,7 @@ public final class PovChatHistoryKeyframeFactory implements IKeyframeFactory<Pov
             entry.putString("rich_text", line.richText());
             entry.putString("text", line.text());
             entry.putFloat("created", line.created());
+            entry.putInt("indicator_color", line.indicatorColor());
             list.add(entry);
         }
         return list;

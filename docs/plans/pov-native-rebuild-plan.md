@@ -190,7 +190,7 @@ This is a working native core, not a completed adaptation of the entire addon.
   all 43 reference templates, rich source text, native preset selection and wrapped
   cards. Command completion capture/playback now includes the actual native rows,
   selection, scroll, ghost suffix, syntax colors, tooltips and usage/error messages.
-  Exact chat option/layout capture still needs its final parity pass.
+  History respects chat width, height and opacity options, clamps wrapped-line scrolling and preserves native message indicators.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
@@ -204,7 +204,7 @@ This is a working native core, not a completed adaptation of the entire addon.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented, as is full inventory/container/creative GUI reconstruction.
-  Held-item editing in the dedicated hand viewport and the bake configuration audit
+  Held-item editing in the dedicated hand viewport and the remaining editor checks
   still require integration. The reference uses BBS's existing playback/video/
   perspective bindings. Native input locking and remapped bindings already pass.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
@@ -547,6 +547,28 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Native capture-family configuration blueprint
+
+Complete the reference bake-family controls through replay-owned capture options.
+Add a damage-shake recording switch, independent of its existing playback switch,
+and a single native toggle for all action families. ReplayPov owns the option list,
+bulk update and aggregate state. The existing property-section edit callback provides
+multi-replay updates and one native undo group. Camera capture obeys the new switch
+and existing per-channel masks. Disabling capture preserves earlier authored data.
+Translate both labels in all supported locales. Verify bulk/individual UI state,
+undo/redo, persistence, selective live capture and unaffected playback controls.
+
+### Native chat history verification blueprint
+
+The final history parity pass reuses the current Minecraft chat width, focused/
+unfocused height, text opacity and text-background opacity, as the reference does.
+Extract history painting from the chat orchestrator into a focused renderer with
+wrapped-line scroll clamping, maximum visible rows and the dual-tone scrollbar.
+Capture each native message indicator's color in the pure history line value.
+Existing native three-argument line construction and saved rows default to no tag.
+Verify indicator persistence and GPU width/height/scrollbar bounds in vanilla/Iris,
+restoring all changed test options afterward. Layout continues through HudLayout.
 
 ### Native chat assistance blueprint
 

@@ -133,5 +133,6 @@ public final class PovWorldClientCheckChat
         }
         PovWorldClientCheck.require(client.currentScreen == null, "Chat playback installed a live screen");
         System.out.println("PASS: actual detached command popup, tooltip and syntax GPU composition; shaders=" + iris);
+        PovWorldClientCheckChatHistory.verify(iris);
     }
 }

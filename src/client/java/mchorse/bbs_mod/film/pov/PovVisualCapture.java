@@ -131,7 +131,8 @@ public final class PovVisualCapture
         {
             String encoded = this.richText.computeIfAbsent(message,
                 line -> Text.Serialization.toJsonString(line.content(), client.world.getRegistryManager()));
-            lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.creationTick())));
+            lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.creationTick()),
+                message.indicator() == null ? -1 : message.indicator().indicatorColor()));
         }
         PovRecording.write(this.chat.history, local, new PovChatHistory(lines));
         PovRecording.write(this.chat.focused, local, focused);
