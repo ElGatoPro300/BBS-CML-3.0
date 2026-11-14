@@ -127,8 +127,18 @@ public final class ColorMaskShaderTransformer
             FunctionCallExpression call = samples.getFirst();
 
             String original = ASTPrinter.printSimple(call);
+            String whole = ASTPrinter.printSimple(initializer.getExpression());
 
-            root.replaceExpressions(fragmentParser, Stream.of(call), "bbsApplyColorMask(" + original + ")");
+            /* The effects run on the sample (before the color of the vertices, which carries the light of the form), or, while bbsFxLate is on (the outline of a form, whose color is the
+             * color of the vertices), on the whole color: the same order as the program of BBS has them, so a paint, an add or a replace on the outline gives the same color with a pack */
+            if (wholeColor || whole.equals(original) || !whole.contains(original))
+            {
+                root.replaceExpressions(fragmentParser, Stream.of(call), "bbsApplyColorMask(" + original + ")");
+            }
+            else
+            {
+                root.replaceExpressions(fragmentParser, Stream.of(initializer.getExpression()), "(bbsFxLate != 0 ? bbsApplyColorMask(" + whole + ") : " + whole.replace(original, "bbsApplyColorMask(" + original + ")") + ")");
+            }
 
             /* POM can replace albedo in GetCustomMaterials; preserve its gradient sampling. */
             List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
@@ -158,7 +168,7 @@ public final class ColorMaskShaderTransformer
 
             /* The silhouette of the body, which a draw of ours turns on (a translucent form that leaves its outline hidden where the body is): the
              * fragments it covers are left out. Off (0) it does nothing */
-            String mask = "\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\n";
+            String mask = "\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\nuniform int bbsFxLate;\n";
 
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
                 new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission + mask).getChildren()));
@@ -170,6 +180,10 @@ public final class ColorMaskShaderTransformer
         if (wholeColor)
         {
             patchedFragment = afterVertexColor(patchedFragment);
+        }
+        else
+        {
+            patchedFragment = lateVertexColor(patchedFragment);
         }
         SingleASTTransformer<?> vertexParser = new SingleASTTransformer<>();
 
@@ -208,6 +222,27 @@ public final class ColorMaskShaderTransformer
 
         return fragment.substring(0, matcher.start()) + name + matcher.group(2) + matcher.group(3) + matcher.group(4) + name + " = bbsApplyColorMask(" + name + " * (" + matcher.group(5).trim() + "));"
             + fragment.substring(matcher.end());
+    }
+
+    /**
+     * For the program of an entity: where the sample is followed by a statement that multiplies it by the color of the vertices ({@code color = fx(sample); color *= glColor;}), the effect also
+     * runs after that multiplication while {@code bbsFxLate} is on, and not on the sample: the outline of a form, whose color is the one of the vertices, gets the effects on its color as
+     * the program of BBS does. Off (the body of a form) it is what it was. A fragment with no such pair keeps the effect on the sample .
+     */
+    static String lateVertexColor(String fragment)
+    {
+        Matcher matcher = SAMPLE_THEN_VERTEX_COLOR.matcher(fragment);
+
+        if (!matcher.find())
+        {
+            return fragment;
+        }
+
+        String name = matcher.group(1);
+        String sample = matcher.group(3);
+
+        return fragment.substring(0, matcher.start()) + name + matcher.group(2) + "(bbsFxLate != 0 ? " + sample + " : bbsApplyColorMask(" + sample + "))" + matcher.group(4) + name + " *= " + matcher.group(5).trim() + ";"
+            + " if (bbsFxLate != 0) { " + name + " = bbsApplyColorMask(" + name + "); }" + fragment.substring(matcher.end());
     }
 
     private static boolean isAlbedoSample(FunctionCallExpression sample, boolean albedoLayout, boolean gradient)
