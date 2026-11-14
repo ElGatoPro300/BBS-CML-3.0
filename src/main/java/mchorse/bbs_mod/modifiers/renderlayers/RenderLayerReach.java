@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.modifiers.renderlayers;
 
 /**
- * What an effect reaches by render layer: the layers it is included in and the ones it excludes. An element (the base form,
- * a shell, ...) is reached when it shares a layer with {@code included} and has no layer in {@code excluded}; the exclusion
- * wins per element, not per layer. Pure Java.
+ * What an effect reaches by render layer: the layers it is included in and the ones it excludes. The excluded layers are taken away from the
+ * included ones, and an element (the base form, a shell, ...) is reached when it shares a layer with what is left: an element that is also in
+ * another included layer is still reached through that one. Pure Java.
  *
  * @param included the layers the modifier belongs to and acts on
- * @param excluded the layers whose elements it never reaches
+ * @param excluded the layers taken away from the included ones
  */
 public record RenderLayerReach(RenderLayerSet included, RenderLayerSet excluded)
 {
@@ -24,6 +24,6 @@ public record RenderLayerReach(RenderLayerSet included, RenderLayerSet excluded)
      */
     public boolean reaches(RenderLayerSet element)
     {
-        return element.intersects(this.included) && !element.intersects(this.excluded);
+        return element.intersects(this.included.minus(this.excluded));
     }
 }

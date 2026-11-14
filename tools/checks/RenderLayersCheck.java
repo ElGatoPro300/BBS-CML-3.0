@@ -85,7 +85,7 @@ public class RenderLayersCheck
         check(alonePlan.forElement(shell).isEmpty(), "a plan no step reaches is empty");
         check(plan.forElement(RenderLayerSet.of(0, 1)).steps().size() == 3, "an element in {0,1} is reached by the three");
 
-        /* Excluded: the exclusion wins per element */
+        /* Excluded: taken away from the included layers */
         ColorTintModifier excluding = tint("e", 1F);
 
         excluding.renderLayers.included.set(RenderLayerSet.of(0, 1));
@@ -96,7 +96,7 @@ public class RenderLayersCheck
         excluding.contributeColor(new ColorTarget(null, excludingTable, ""), env);
 
         check(excludingTable.plan().forElement(base).isEmpty() && !excludingTable.plan().forElement(shell).isEmpty(), "an excluded 0 leaves the base out and keeps the shell");
-        check(excludingTable.plan().forElement(RenderLayerSet.of(0, 1)).isEmpty(), "an element in {0,1} is out when 0 is excluded");
+        check(!excludingTable.plan().forElement(RenderLayerSet.of(0, 1)).isEmpty(), "an element in {0,1} is still reached through 1 when 0 is excluded");
 
         /* Masks: where a mask does not reach, the effect is drawn in full */
         ColorTintModifier masked = tint("m", 1F);

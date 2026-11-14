@@ -26,6 +26,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -40,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -250,7 +252,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
      * Adds the shells of an outline (Geometry) to the silhouette the contour of the Visual outlines that reach them by render layer is made from, by the same rule as every effect
      * (the layer 0 included: a shell in the layer 0 is in the contour of an outline that includes the layer 0, which is the default).
      */
-    public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light)
+    public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light, IntSupplier bodyMask)
     {
         Group group = this.active;
 
@@ -259,10 +261,29 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
+        /* The walls of the inverted boxes of the shells stand in front of the body along the edges of every cube (the limbs of a form touch each other): the color of the outline paints the body
+         * over them, but the mask has no body drawn over, so they came out as lines inside the form. The silhouette of the body leaves them out, as it does for a translucent body */
+        boolean reached = false;
+
+        for (RenderLayerSet membership : shells.memberships())
+        {
+            for (Entry entry : group.entries)
+            {
+                reached |= entry.reach.reaches(membership);
+            }
+        }
+
+        if (!reached)
+        {
+            return;
+        }
+
+        int hidden = bodyMask.getAsInt();
+
         for (RenderLayerSet membership : shells.memberships())
         {
             Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
-            Runnable draw = () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only);
+            Runnable draw = () -> this.withBodyMask(hidden, () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only, 0));
 
             for (Entry entry : group.entries)
             {
@@ -271,6 +292,38 @@ public final class ModelOutlineRenderer implements AutoCloseable
                     this.capture(group, entry, entry.idOf(membership, group), () -> this.restricted(model, entry, draw));
                 }
             }
+        }
+    }
+
+    /**
+     * Runs a draw into the mask that leaves out what the silhouette of the body covers. The mask program is the mod's own, so it does this with a shader pack too, with nothing patched
+     * (the redraw of a shell only sets it for a program that is not a pack's, which this is not).
+     */
+    private void withBodyMask(int silhouette, Runnable draw)
+    {
+        ShaderProgram mask = BBSShaders.getOutlineMask();
+        GlUniform uniform = silhouette != 0 && mask != null ? mask.getUniform("UseMask") : null;
+
+        if (uniform == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        int previous = RenderSystem.getShaderTexture(3);
+
+        RenderSystem.setShaderTexture(3, silhouette);
+        uniform.set(1);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            uniform.set(0);
+            RenderSystem.setShaderTexture(3, previous);
         }
     }
 

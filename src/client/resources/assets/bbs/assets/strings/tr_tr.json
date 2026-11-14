@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "Bir render katmanı ekler: bu yığında zaten kullanılan biri veya sonraki boş numara.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "Dahil edilen katman yok: bu değiştirici hiçbir şeye ulaşmaz ve hiçbir şey ona ulaşmaz.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "Dahil edilen katman yok: hiçbir efekt bu öğeye ulaşmaz.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Bu değiştiricinin hiçbir zaman ulaşmadığı render katmanları. Bunlardan herhangi birindeki öğe, dahil edilen bir katmanda da olsa dışarıda bırakılır.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Dahil edilen katmanlardan çıkarılan render katmanları. Dahil edilen başka bir katmanda da bulunan öğeye yine o katman üzerinden ulaşılır.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "Bu değiştiricinin ait olduğu ve etkilediği render katmanları. Bir efekt, bunlardan en az birini paylaşan bir öğeye ulaşır. Temel Form 0. katmandır.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "Bu öğenin ait olduğu render katmanları. Bunlardan birini içeren bir efekt, üzerine çizilir. Temel Form 0. katmandır.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Bu render katmanını listeden kaldırır.",

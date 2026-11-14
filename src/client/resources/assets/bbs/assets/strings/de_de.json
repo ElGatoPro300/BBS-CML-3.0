@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "Fügt eine Render-Ebene hinzu: eine, die in diesem Stapel schon verwendet wird, oder die nächste freie Nummer.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "Keine eingeschlossenen Ebenen: Dieser Modifikator erreicht nichts, und nichts erreicht ihn.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "Keine eingeschlossenen Ebenen: Kein Effekt erreicht dieses Element.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Die Render-Ebenen, die dieser Modifikator nie erreicht. Ein Element in einer davon wird ausgelassen, auch wenn es zusätzlich in einer eingeschlossenen Ebene liegt.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Die Render-Ebenen, die von den eingeschlossenen abgezogen werden. Ein Element, das auch in einer anderen eingeschlossenen Ebene liegt, wird über diese weiterhin erreicht.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "Die Render-Ebenen, zu denen dieser Modifikator gehört und auf die er wirkt. Ein Effekt erreicht ein Element, das mindestens eine davon teilt. Die Basis-Form ist Ebene 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "Die Render-Ebenen, zu denen dieses Element gehört. Ein Effekt, der eine davon einschließt, wird darauf gezeichnet. Die Basis-Form ist Ebene 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Entfernt diese Render-Ebene aus der Liste.",

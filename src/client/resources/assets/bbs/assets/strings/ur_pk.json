@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "ایک رینڈر پرت شامل کرتا ہے: اس اسٹیک میں پہلے سے استعمال ہونے والی، یا اگلا خالی نمبر۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "کوئی شامل پرت نہیں: یہ موڈیفائر کسی چیز تک نہیں پہنچتا اور کوئی چیز اس تک نہیں پہنچتی۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "کوئی شامل پرت نہیں: کوئی ایفیکٹ اس عنصر تک نہیں پہنچتا۔",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "وہ رینڈر پرتیں جن تک یہ موڈیفائر کبھی نہیں پہنچتا۔ ان میں سے کسی میں موجود عنصر چھوڑ دیا جاتا ہے، چاہے وہ کسی شامل پرت میں بھی ہو۔",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "وہ رینڈر پرتیں جو شامل پرتوں سے منہا کی جاتی ہیں۔ جو عنصر کسی دوسری شامل پرت میں بھی ہو وہ اسی پرت کے ذریعے پھر بھی متاثر ہوتا ہے۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "وہ رینڈر پرتیں جن سے یہ موڈیفائر تعلق رکھتا ہے اور جن پر اثر ڈالتا ہے۔ ایفیکٹ اس عنصر تک پہنچتا ہے جو ان میں سے کسی ایک میں شریک ہو۔ بنیادی فارم پرت 0 ہے۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "وہ رینڈر پرتیں جن سے یہ عنصر تعلق رکھتا ہے۔ جو ایفیکٹ ان میں سے کسی کو شامل کرے وہ اس پر بنایا جاتا ہے۔ بنیادی فارم پرت 0 ہے۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "اس رینڈر پرت کو فہرست سے ہٹاتا ہے۔",

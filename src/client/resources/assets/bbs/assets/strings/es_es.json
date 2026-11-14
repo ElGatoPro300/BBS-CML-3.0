@@ -1815,7 +1815,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "Añade una capa de render: una ya usada en esta pila o el siguiente número libre.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "Sin capas incluidas: este modificador no alcanza nada y nada lo alcanza.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "Sin capas incluidas: ningún efecto alcanza este elemento.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Las capas de render que este modificador nunca alcanza. Un elemento que esté en alguna de ellas queda fuera, aunque también esté en una capa incluida.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Las capas de render que se quitan de las incluidas. Un elemento que esté también en otra capa incluida sigue alcanzado por esa otra.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "Las capas de render a las que pertenece este modificador y sobre las que actúa. Un efecto alcanza un elemento que comparte alguna de ellas. La forma base es la capa 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "Las capas de render a las que pertenece este elemento. Un efecto que incluya alguna de ellas se dibuja sobre él. La forma base es la capa 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Quita esta capa de render de la lista.",

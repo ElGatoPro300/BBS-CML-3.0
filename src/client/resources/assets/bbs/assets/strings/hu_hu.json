@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "Hozzáad egy renderelési réteget: egy már használtat ebben a veremben, vagy a következő szabad számot.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "Nincs belefoglalt réteg: ez a módosító semmit sem ér el, és semmi sem éri el őt.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "Nincs belefoglalt réteg: egyetlen effekt sem éri el ezt az elemet.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "Azok a renderelési rétegek, amelyeket ez a módosító sosem ér el. Az az elem, amely bármelyikben benne van, kimarad, akkor is, ha egy belefoglalt rétegben is szerepel.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "A belefoglalt rétegekből kivont renderelési rétegek. Az az elem, amely egy másik belefoglalt rétegben is szerepel, azon keresztül továbbra is elérhető.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "Azok a renderelési rétegek, amelyekhez ez a módosító tartozik és amelyekre hat. Egy effekt azt az elemet éri el, amely legalább az egyiken osztozik. Az alap Form a 0. réteg.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "Azok a renderelési rétegek, amelyekhez ez az elem tartozik. Az az effekt, amely tartalmazza valamelyiket, rá van rajzolva. Az alap Form a 0. réteg.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Eltávolítja ezt a renderelési réteget a listából.",

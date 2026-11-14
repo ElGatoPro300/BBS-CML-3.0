@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "렌더 레이어를 추가합니다. 이 스택에서 이미 사용 중인 번호이거나 다음 빈 번호입니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "포함된 레이어가 없습니다. 이 수정자는 아무것도 대상으로 하지 않으며 어떤 것도 이 수정자를 대상으로 하지 않습니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "포함된 레이어가 없습니다. 어떤 효과도 이 요소에 적용되지 않습니다.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "이 수정자가 절대 영향을 주지 않는 렌더 레이어입니다. 이 중 하나에 속한 요소는 포함된 레이어에도 속해 있더라도 제외됩니다.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "포함된 레이어에서 제외하는 렌더 레이어입니다. 포함된 다른 레이어에도 속한 요소는 그 레이어를 통해 계속 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "이 수정자가 속하고 영향을 주는 렌더 레이어입니다. 효과는 이 중 하나라도 공유하는 요소에 적용됩니다. 기본 폼은 레이어 0입니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "이 요소가 속한 렌더 레이어입니다. 이 중 하나를 포함하는 효과가 이 요소 위에 그려집니다. 기본 폼은 레이어 0입니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "목록에서 이 렌더 레이어를 제거합니다.",

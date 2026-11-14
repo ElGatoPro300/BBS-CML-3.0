@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "添加一个渲染层：本堆栈中已使用的层，或下一个空闲编号。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "没有包含的层：此修改器不作用于任何元素，也没有任何效果作用于它。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "没有包含的层：没有任何效果作用于此元素。",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "此修改器永远不会作用的渲染层。位于其中任一层的元素会被排除，即使它同时也在某个包含的层中。",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "从包含的层中扣除的渲染层。同时位于另一个包含层中的元素，仍会通过那一层被作用到。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "此修改器所属并作用的渲染层。效果会作用于与其中任一层重叠的元素。基础形态为第 0 层。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "此元素所属的渲染层。包含其中任一层的效果会绘制在它上面。基础形态为第 0 层。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "从列表中移除此渲染层。",

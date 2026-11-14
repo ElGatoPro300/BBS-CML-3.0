@@ -111,6 +111,16 @@ public final class RenderLayerSet
         return copy.isEmpty() ? EMPTY : new RenderLayerSet(copy);
     }
 
+    /** @return the layers of this set that are not in the other one */
+    public RenderLayerSet minus(RenderLayerSet other)
+    {
+        BitSet copy = (BitSet) this.bits.clone();
+
+        copy.andNot(other.bits);
+
+        return copy.isEmpty() ? EMPTY : new RenderLayerSet(copy);
+    }
+
     /** @return the layers in ascending order */
     public List<Integer> toList()
     {

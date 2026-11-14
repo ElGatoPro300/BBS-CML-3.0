@@ -186,6 +186,7 @@ public final class ModelFormDrawPipeline
 
         /* The effects of the colour modifiers on the body and on the shells (render layers). An effect whose masks cannot reach the element costs nothing */
         ColorElementPlans elements = ColorElementPlans.of(formPlan, colorBounds, shelled ? shells : null, formOpacity, color.a, poseAlphas);
+
         ColorPassPlan colorPlan = elements.body();
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
@@ -209,7 +210,7 @@ public final class ModelFormDrawPipeline
         {
             ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials);
             /* The shells of the outline (Geometry) in other render layers, in the silhouette of the Visual outlines that reach them */
-            ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light);
+            ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light, () -> bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials));
         }
 
         if (stencilMap == null && this.form != null && model.model != null)
@@ -739,6 +740,7 @@ public final class ModelFormDrawPipeline
                     /* Its own program discards where the mask is set, as the color of the outline does; the program of a pack has no mask (its outline is cut by the pack) */
                     int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
 
+
                     if (hidden != 0 && !VanillaFormColorPass.usesPack())
                     {
                         GlintModelPass.withBodyMask(hidden, glintOver);
@@ -898,8 +900,12 @@ public final class ModelFormDrawPipeline
                     GlintModelPass.render(views.base(), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
 
-                    views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                        geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
+                    /* The shells only when this draw is the one that makes their glint (not when it was made before the body): with none, the views have no groups and would give the whole table */
+                    if (shellInGlint)
+                    {
+                        views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                            geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
+                    }
                 };
 
             /* A BOBJ mesh (an emoticon) can give the Form mapping to the glint of a shader pack as the UV of its rest pose */

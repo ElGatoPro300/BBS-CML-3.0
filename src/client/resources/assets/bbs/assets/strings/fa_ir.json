@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "یک لایهٔ رندر اضافه می‌کند: لایه‌ای که در این پشته قبلاً استفاده شده یا شمارهٔ آزاد بعدی.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "هیچ لایهٔ شاملی وجود ندارد: این اصلاح‌گر به چیزی نمی‌رسد و چیزی هم به آن نمی‌رسد.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "هیچ لایهٔ شاملی وجود ندارد: هیچ افکتی به این عنصر نمی‌رسد.",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "لایه‌های رندری که این اصلاح‌گر هرگز به آن‌ها نمی‌رسد. عنصری که در هر یک از آن‌ها باشد کنار گذاشته می‌شود، حتی اگر در یک لایهٔ شامل نیز باشد.",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "لایه‌های رندری که از لایه‌های شامل کم می‌شوند. عنصری که در لایهٔ شامل دیگری نیز باشد، همچنان از طریق آن لایه تحت تأثیر قرار می‌گیرد.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "لایه‌های رندری که این اصلاح‌گر به آن‌ها تعلق دارد و روی آن‌ها اثر می‌گذارد. یک افکت به عنصری می‌رسد که دست‌کم یکی از آن‌ها را مشترک داشته باشد. فرم پایه لایهٔ 0 است.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "لایه‌های رندری که این عنصر به آن‌ها تعلق دارد. افکتی که یکی از آن‌ها را شامل شود روی آن کشیده می‌شود. فرم پایه لایهٔ 0 است.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "این لایهٔ رندر را از فهرست حذف می‌کند.",

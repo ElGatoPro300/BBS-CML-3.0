@@ -479,7 +479,7 @@ A modifier that does not draw or add anything but **changes the time something i
 
 > **Status:** implemented (RL1 to RL8, none of it seen in game yet). This section is the contract to design and implement against.
 
-**Rule.** A modifier that draws or repaints something decides, with the design of the type, its **render layer role** and answers the checklist below. The base form is always in render layer `0`. A render layer is a **free integer** (0 to 255, no registry): a modifier stores an **included** list and an **excluded** list, a new modifier starts with included `{0}` and excluded `{}`, and an effect reaches an **element** that shares a layer with its included list and has **no layer in its excluded list** (the exclusion wins per element). The default behaves exactly as before, so **no new modifier changes existing forms or films**.
+**Rule.** A modifier that draws or repaints something decides, with the design of the type, its **render layer role** and answers the checklist below. The base form is always in render layer `0`. A render layer is a **free integer** (0 to 255, no registry): a modifier stores an **included** list and an **excluded** list, a new modifier starts with included `{0}` and excluded `{}`, and an effect reaches an **element** that shares a layer with its **included list minus its excluded list** (an element that is also in another included layer is still reached through it). The default behaves exactly as before, so **no new modifier changes existing forms or films**.
 
 **Words.** Always say **render layer**, never "layer" alone (`GlintLayer`, `OutlineGeometryLayer`, the nesting layer of the outline table and the vanilla `RenderLayer` already exist). In code: `RenderLayerSet`, `RenderLayerReach`, `ValueRenderLayers`.
 

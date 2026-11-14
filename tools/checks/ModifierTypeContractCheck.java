@@ -38,7 +38,7 @@ public class ModifierTypeContractCheck
         }
     }
 
-    /** The rule of the render layers (section 8 of the blueprint): shares an included layer and has no excluded one. */
+    /** The rule of the render layers (section 8 of the blueprint): shares a layer with the included ones minus the excluded ones. */
     private static void checkRenderLayerRule()
     {
         RenderLayerSet base = RenderLayerSet.BASE;
@@ -50,7 +50,7 @@ public class ModifierTypeContractCheck
         check(!new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(shell), "render layers: {0,1} excluding 0 reaches only the shell");
         check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(base) && !new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(shell), "render layers: {0,1} excluding 1 reaches only the base");
         check(!new RenderLayerReach(RenderLayerSet.EMPTY, RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
-        check(!new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)), "render layers: the exclusion wins per element (an element in {0,1} is out when 0 is excluded)");
+        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)) && !new RenderLayerReach(RenderLayerSet.of(0), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)), "render layers: the excluded layers are taken away from the included ones (an element in {0,1} is still reached through 1 when 0 is excluded, and not when 0 is all that was included)");
         check(RenderLayerSet.of(-1, 256, 5).toList().equals(List.of(5)), "render layers: numbers out of range are ignored");
     }
 

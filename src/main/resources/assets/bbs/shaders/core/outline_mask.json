@@ -12,6 +12,9 @@
     "samplers": [
         {
             "name": "Sampler0"
+        },
+        {
+            "name": "Sampler3"
         }
     ],
     "uniforms": [
@@ -76,6 +79,14 @@
                 1,
                 1,
                 1
+            ]
+        },
+        {
+            "name": "UseMask",
+            "type": "int",
+            "count": 1,
+            "values": [
+                0
             ]
         },
         {

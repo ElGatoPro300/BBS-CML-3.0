@@ -1665,7 +1665,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.add": "เพิ่มเลเยอร์เรนเดอร์: เลเยอร์ที่ใช้อยู่แล้วในสแตกนี้ หรือหมายเลขว่างถัดไป",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty": "ไม่มีเลเยอร์ที่รวม: ตัวปรับแต่งนี้ไม่มีผลกับสิ่งใด และไม่มีสิ่งใดมีผลกับมัน",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.empty_source": "ไม่มีเลเยอร์ที่รวม: ไม่มีเอฟเฟกต์ใดมีผลกับองค์ประกอบนี้",
-    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "เลเยอร์เรนเดอร์ที่ตัวปรับแต่งนี้ไม่มีผลเลย องค์ประกอบที่อยู่ในเลเยอร์เหล่านี้เลเยอร์ใดก็ตามจะถูกข้าม แม้จะอยู่ในเลเยอร์ที่รวมด้วยก็ตาม",
+    "bbs.ui.forms.editors.modifiers.render_layers.tip.excluded": "เลเยอร์เรนเดอร์ที่ถูกหักออกจากเลเยอร์ที่รวมไว้ องค์ประกอบที่อยู่ในเลเยอร์ที่รวมอีกเลเยอร์หนึ่งด้วยจะยังได้รับผลผ่านเลเยอร์นั้น",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included": "เลเยอร์เรนเดอร์ที่ตัวปรับแต่งนี้สังกัดและมีผลกับมัน เอฟเฟกต์จะมีผลกับองค์ประกอบที่อยู่ในเลเยอร์ใดเลเยอร์หนึ่งร่วมกัน ฟอร์มพื้นฐานคือเลเยอร์ 0",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.included_source": "เลเยอร์เรนเดอร์ที่องค์ประกอบนี้สังกัด เอฟเฟกต์ที่รวมเลเยอร์ใดเลเยอร์หนึ่งไว้จะถูกวาดทับบนองค์ประกอบนี้ ฟอร์มพื้นฐานคือเลเยอร์ 0",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "ลบเลเยอร์เรนเดอร์นี้ออกจากรายการ",
