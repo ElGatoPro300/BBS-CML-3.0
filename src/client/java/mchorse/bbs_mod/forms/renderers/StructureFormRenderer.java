@@ -196,8 +196,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     /**
      * The luminous paints of the form with a shader pack: flat color over the blocks, drawn after the pack composed the frame with the programs of the mod (the pack would light a paint
      * again), with the depth of the scene, pulled a little toward the camera.
+     *
+     * @param blocks   whether the blocks get the paints (a draw that already painted them, the one with No shading, passes {@code false})
+     * @param entities whether the block entities get them: the pack draws them live, so their paints are drawn here too
      */
-    private void deferLuminous(BakedStructure baked, MatrixStack stack, Color tintColor, ColorPassPlan luminous, ColorBounds bounds, MatrixStack root)
+    private void deferLuminous(BakedStructure baked, MatrixStack stack, Color tintColor, ColorPassPlan luminous, ColorBounds bounds, MatrixStack root, boolean blocks, boolean entities)
     {
         if (luminous.isEmpty() || root == null || this.data == null)
         {
@@ -222,22 +225,30 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 {
                     ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
-                    if (effect != null)
+                    if (blocks)
                     {
-                        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-            {
-                /* The layer of a solid or cutout block turns the blend off when it starts: the redraw of a glow adds, and a darkening one multiplies, over what is there, so it is on (the block form does the same) */
-                RenderSystem.enableBlend();
-                RenderSystem.setShader(() -> effect);
-            });
+                        if (effect != null)
+                        {
+                            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                            {
+                                /* The layer of a solid or cutout block turns the blend off when it starts: the redraw of a glow adds, and a darkening one multiplies, over what is there, so it is on (the block form does the same) */
+                                RenderSystem.enableBlend();
+                                RenderSystem.setShader(() -> effect);
+                            });
+                        }
+
+                        baked.render(drawStack.peek(), consumers, illumination, shade.getARGBColor(), false, true);
+                        consumers.draw();
+
+                        if (effect != null)
+                        {
+                            CustomVertexConsumerProvider.clearRunnables();
+                        }
                     }
 
-                    baked.render(drawStack.peek(), consumers, illumination, shade.getARGBColor(), false, true);
-                    consumers.draw();
-
-                    if (effect != null)
+                    if (entities && effect != null)
                     {
-                        CustomVertexConsumerProvider.clearRunnables();
+                        this.paintBlockEntities(drawStack, consumers, shade, effect);
                     }
                 });
             }
@@ -247,6 +258,43 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 RenderSystem.polygonOffset(0F, 0F);
             }
         }));
+    }
+
+    /**
+     * The block entities drawn once with the program of a paint and its color. Only the layers that have the format of that program take it: a layer of text, of a beam or of lines
+     * keeps its own program and its color, as in the passes of the effects. No outline scope is open, so nothing is collected.
+     */
+    private void paintBlockEntities(MatrixStack stack, CustomVertexConsumerProvider consumers, Color shade, ShaderProgram effect)
+    {
+        if (this.blockEntities == null || this.data == null || blockEntityDepth >= 2)
+        {
+            return;
+        }
+
+        World targetWorld = this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world;
+
+        blockEntityDepth += 1;
+        consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        {
+            if (layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL)
+            {
+                RenderSystem.enableBlend();
+                RenderSystem.setShader(() -> effect);
+            }
+        });
+
+        try
+        {
+            this.drawBlockEntities(stack, consumers, targetWorld, MinecraftClient.getInstance().getBlockEntityRenderDispatcher(), null, Integer.MAX_VALUE, LightmapTextureManager.MAX_LIGHT_COORDINATE, false);
+        }
+        finally
+        {
+            consumers.draw();
+            CustomVertexConsumerProvider.clearRunnables();
+            consumers.setSubstitute(null);
+            blockEntityDepth -= 1;
+        }
     }
 
     /** The blocks of the structure drawn once, with the program an effect chose ({@code effect}), or with the layers of the pack and the pass {@code hook} puts its effects into. */
@@ -585,7 +633,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         Runnable blockEntities = () ->
         {
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false);
-            this.deferLuminous(baked, drawStack, tintColor, luminous, color.bounds(), color.root());
+            this.deferLuminous(baked, drawStack, tintColor, luminous, color.bounds(), color.root(), true, true);
             this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false, color);
         };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
@@ -600,6 +648,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor, false, color);
             consumers.draw();
+            /* The blocks were painted by this draw (the native programs have every effect); the block entities, drawn live by the pack, get their paints after the frame */
+            this.deferLuminous(baked, drawStack, tintColor, luminous, color.bounds(), color.root(), false, true);
 
             return true;
         }
@@ -694,7 +744,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             if (!isPicking)
             {
-                this.deferLuminous(this.baked, context.stack, tintColor, luminous, bounds, colorRoot);
+                this.deferLuminous(this.baked, context.stack, tintColor, luminous, bounds, colorRoot, true, true);
             }
 
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
