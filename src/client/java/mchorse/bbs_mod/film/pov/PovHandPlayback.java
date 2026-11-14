@@ -63,6 +63,7 @@ public final class PovHandPlayback
 
             renderHand(frame, held, player, matrices, consumers, light, Hand.MAIN_HAND, main);
             renderHand(frame, held, player, matrices, consumers, light, Hand.OFF_HAND, off);
+            PovBodyPartPlayback.render(frame, matrices, light);
             if (!BBSRendering.isIrisShadersEnabled())
             {
                 consumers.draw();

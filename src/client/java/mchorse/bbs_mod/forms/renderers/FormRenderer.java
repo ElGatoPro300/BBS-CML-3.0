@@ -246,23 +246,31 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
-    protected void renderBodyPart(BodyPart part, FormRenderingContext context)
+    public void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
         IEntity oldEntity = context.entity;
 
-        context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
-
-        if (part.getForm() != null)
+        try
         {
-            context.stack.push();
-            MatrixStackUtils.applyTransform(context.stack, part.transform.get());
-
-            FormUtilsClient.render(part.getForm(), context);
-
-            context.stack.pop();
+            context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
+            if (part.getForm() != null)
+            {
+                context.stack.push();
+                try
+                {
+                    MatrixStackUtils.applyTransform(context.stack, part.transform.get());
+                    FormUtilsClient.render(part.getForm(), context);
+                }
+                finally
+                {
+                    context.stack.pop();
+                }
+            }
         }
-
-        context.entity = oldEntity;
+        finally
+        {
+            context.entity = oldEntity;
+        }
     }
 
     public MatrixCache collectMatrices(IEntity entity, float transition)

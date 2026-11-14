@@ -191,8 +191,9 @@ This is a working native core, not a completed adaptation of the entire addon.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
-  are implemented. Hand-bone gizmos/picking, camera-space standalone bodyparts,
-  specialized MobForm arm behavior and world/replay depth interaction remain open.
+  are implemented, as are root camera-space standalone bodyparts. Hand-bone
+  gizmos/picking, specialized MobForm arm behavior and world/replay depth interaction
+  remain open.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented, as is full inventory/container/creative GUI reconstruction.
@@ -538,6 +539,39 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Camera-attached bodypart blueprint
+
+The reference gives root bodyparts with an empty bone a camera attachment at
+`(0, -0.75, -1.2)`, facing the camera. Native arm rendering currently visits only
+bodyparts belonging to the rendered arm bone, so an unbound accessory disappears
+when no arm/item is drawn. Retain ordinary bone attachments and add one explicit
+post-hands camera-attachment pass.
+
+`PovBodyPartPlayback` samples the same root form and authored property scope as the
+arms, filters only empty-bone parts, and calls the existing native bodypart renderer
+with an ITEM_FP context after both hand draws. Expose `FormRenderer.renderBodyPart`
+as the shared adapter contract instead of duplicating its transform/entity logic;
+restore its temporary entity/stack in finally. Use a separate local matrix/context
+and a GL state guard. With Iris, run once in the solid hand phase; existing form
+material/transparency rendering remains responsible for child forms. No new save
+fields, global caches, editor layout or translations are required.
+
+Verify visible standalone block/model attachments with both arm visibility tracks
+disabled and empty item tracks, in vanilla and Iris; confirm hidden/removed parts
+stop drawing and the parent form's runtime pose/property values remain unchanged.
+This step does not implement hand gizmos, picking or world-depth interaction flags.
+
+Actual-world verification passes for standalone native block and BOBJ-model
+attachments in vanilla and Iris with both arm-visibility tracks off and empty held
+items. The fixture waits for a real world render and checks redstone pixels in the
+scene, plus unchanged parent persistent/runtime pose state. The screenshots were
+visually checked (`camera-parts-vanilla.png`, `camera-parts-iris.png`). Restoring the
+temporary hand root/tracks leaves subsequent native-hand/GUI/effect tests passing.
+The export-depth restoration assertion now runs after normal world frames resume;
+checking at a fixed tick immediately after costly capture could precede the next
+render. Log: `build/pov-camera-parts-world-final.log`. Translucent/no-shading child
+materials and picking still need dedicated verification before broader parity claims.
 
 ### Export depth-target correction blueprint
 
