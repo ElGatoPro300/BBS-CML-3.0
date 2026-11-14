@@ -367,6 +367,7 @@ UI-only work does not change domain `evaluate()` semantics.
 
 ### Render (if the effect needs its own draw pass)
 
+- [ ] Render layer role decided (`NONE`, `EFFECT`, `SOURCE`, `BOTH`) and the checklist of *Render layers* answered; the effect reads its filtered table per element.
 - [ ] Renderer registered; tested shaders on/off.
 - [ ] No mutable static render state; parameters via context/state objects.
 
@@ -474,10 +475,42 @@ A modifier that does not draw or add anything but **changes the time something i
 
 **A form made of points of colour (no texture or geometry of its own).** The particle form shows what the parity rule asks of it by other means, all in `particle-modifiers-blueprint.md`: colour effects run on the CPU per particle (`ColorStepMath` is a port of the shader maths: keep both in step), a mask is read at the centre of the particle or, without a shader pack, inside it by a program of ours, a Glint redraws the particles with the world as its space, and a Step holds a copy of the particles between steps. Its limits are in that blueprint.
 
+## Render layers: decide which elements a modifier reaches and where it lives (design: render-layers-blueprint.md)
+
+> **Status:** the design is signed off; the code lands phase by phase (RL1 onwards). Until RL1 is in, this section is the contract to **design** against; from RL1 on it is the contract to **implement** against.
+
+**Rule.** A modifier that draws or repaints something decides, with the design of the type, its **render layer role** and answers the checklist below. The base form is always in render layer `0`. A render layer is a **free integer** (0 to 255, no registry): a modifier stores an **included** list and an **excluded** list, a new modifier starts with included `{0}` and excluded `{}`, and an effect reaches an **element** that shares a layer with its included list and has **no layer in its excluded list** (the exclusion wins per element). The default behaves exactly as before, so **no new modifier changes existing forms or films**.
+
+**Words.** Always say **render layer**, never "layer" alone (`GlintLayer`, `OutlineGeometryLayer`, the nesting layer of the outline table and the vanilla `RenderLayer` already exist). In code: `RenderLayerSet`, `RenderLayerReach`, `ValueRenderLayers`.
+
+**Role of a type** (`IModifierType#getRenderLayerRole()`):
+
+| Role | Meaning | Shows | Example |
+|---|---|---|---|
+| `NONE` (default) | Nothing is drawn or repainted | No section | Shake, Step, Overlays, Variables, Trail, Array, colour masks |
+| `EFFECT` | It acts on elements already drawn | Included and excluded | Glint, tint, paint, grade, glow, alpha |
+| `SOURCE` | It produces an element that effects can reach | Included only (the layers the element belongs to) | Outline (Geometry) |
+| `BOTH` | Both at once | Included and excluded | Rare: justify it in the blueprint |
+
+**Checklist for a new type that draws or repaints** (answer each in the PR):
+
+1. **Role.** `EFFECT`, `SOURCE` or `BOTH`, and why. A type that draws nothing of its own and changes no pixels stays `NONE`.
+2. **Where the effect is applied.** Which draws of which renderer run the effect, and which **element** each one draws (the base `{0}`, a shell, the recorded hulls). The effect reads its **filtered table** for that element (`forElement`), never the whole table, so a new draw path cannot forget the rule. A draw that is **queued** (soft, No shading) takes the filtered view at submit, as it takes the table.
+3. **Every route.** Form parity applies: the render layers must work the same on every form type, and each form that cannot is a row of the table of limits of the type (see the form parity rule above).
+4. **Defaults.** Created with included `{0}`, excluded `{}`; the stored data **omits** the field while it is the default (an old build reads the new data and an old file reads as the default).
+5. **Not a variable, not animatable.** Render layers are structural, like the scope button. `check_modifier_type_contract.py` has an explicit exemption; do not add a variable or a keyframe track for them.
+6. **Panel.** The section is `UIModifierSections.section("renderlayers", ...)` with two lists of numbers, an add icon and a remove icon per list, a numeric chooser that **suggests** the numbers already used in the same stack, a tip on every control and a small notice when the included list is empty.
+7. **Strings.** Every label, tip and notice in the 22 languages, reviewed in each language (the localization rule of `AGENTS.md`).
+8. **What it must not do.** Nothing crosses a form: a body part has its own tables and its own `{0}`. A copy of a Trail or Array is the whole form again, with its own tables.
+9. **Verification list.** Add the cases of section 10 of the blueprint (the combinations of an effect with a shell, an old form, a Soft form, a shader pack) to the verification list of the type.
+
+**Anti-patterns.** Reading the included list of another modifier from an effect (it only reads the **filtered table**); a renderer that decides a render layer rule on its own; giving a type the section with a role that does nothing (an excluded list on a `SOURCE`); a draw path that reads the whole table "because it is the same today" (it will break the day a layer is set).
+
 ## Related
 
 | Doc | Use |
 |---|---|
+| [render-layers-blueprint.md](render-layers-blueprint.md) | Render layers: signed-off decisions, the rule, the phases and the difficulty of each for an implementing agent |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Full system design |
 | [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) | Instance context, exposed variables, Variables modifier, Trail (F0–D0) |
 | [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) | Trail, Variables, rules and exposed variables guide |
@@ -666,3 +699,4 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 
 An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`GlintPlayback#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
 | 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |
+| 2026-11-14 | Render layers: the role of a type, the rule (included / excluded integers, the base form is `0`), the checklist and the anti-patterns; design in `render-layers-blueprint.md` |
