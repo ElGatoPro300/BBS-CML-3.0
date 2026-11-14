@@ -74,6 +74,7 @@ public final class PovCapture
         this.write(hand.offItem, tick, HotbarClientItems.encode(held.bbs$getPovOffItem()));
         this.write(hand.activeHand, tick, player.isUsingItem() ? player.getActiveHand() == Hand.OFF_HAND ? 2 : 1 : 0);
         this.write(hand.activeItem, tick, HotbarClientItems.encode(player.getActiveItem()));
+        this.write(hand.showUseParticles, tick, player.isUsingItem());
         this.write(hand.useTime, tick, player.getItemUseTime());
         this.write(hand.leftMainArm, tick, left);
         this.write(hand.renderYaw, tick, player.renderYaw);

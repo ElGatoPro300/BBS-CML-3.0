@@ -91,6 +91,7 @@ public final class PovWorldClientCheckParticles
     {
         this.capture();
         this.simulation();
+        PovWorldClientCheckItemParticles.verify();
         this.world = clip("{\"particle\":\"minecraft:dust\",\"args\":\"{\\\"color\\\":[1.0,0.2,0.1],\\\"scale\\\":1.0}\"}", "world");
         this.view = clip("{\"particle\":\"minecraft:crit\",\"args\":\"\"}", "view");
         this.world.enabled.set(false);

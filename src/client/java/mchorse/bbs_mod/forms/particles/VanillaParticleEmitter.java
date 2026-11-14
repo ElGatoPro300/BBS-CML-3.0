@@ -20,6 +20,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.IntPredicate;
 
 /** Owns emission and film time while Minecraft keeps its particle render pipeline. */
 public final class VanillaParticleEmitter
@@ -51,6 +52,7 @@ public final class VanillaParticleEmitter
     private final Vector3f velocityOverride = new Vector3f();
     private boolean explicitVelocity;
     private boolean collision;
+    private IntPredicate emissionFilter;
 
     public VanillaParticleEmitter(VanillaParticleForm form)
     {
@@ -109,6 +111,11 @@ public final class VanillaParticleEmitter
             this.clear();
             this.collision = collision;
         }
+    }
+
+    public void setEmissionFilter(IntPredicate filter)
+    {
+        this.emissionFilter = filter;
     }
 
     private void synchronizeInternal(Vector3d position, Matrix3f rotation, float tick, float transition)
@@ -193,7 +200,7 @@ public final class VanillaParticleEmitter
     {
         if (!this.timeline && this.world != null && this.lastRender != 0L)
         {
-            this.emit();
+            this.emit(0);
         }
     }
 
@@ -261,7 +268,7 @@ public final class VanillaParticleEmitter
             {
                 this.random.setSeed(this.seed ^ (long) tick * 0x9E3779B97F4A7C15L);
             }
-            this.emit();
+            this.emit(tick);
         }
     }
 
@@ -286,7 +293,7 @@ public final class VanillaParticleEmitter
         });
     }
 
-    private void emit()
+    private void emit(int tick)
     {
         if (this.world == null || this.effect == null || this.form.paused.get())
         {
@@ -295,6 +302,12 @@ public final class VanillaParticleEmitter
 
         if (this.countdown-- > 0)
         {
+            return;
+        }
+
+        if (this.emissionFilter != null && !this.emissionFilter.test(tick))
+        {
+            this.countdown = Math.max(1, this.form.frequency.get()) - 1;
             return;
         }
 

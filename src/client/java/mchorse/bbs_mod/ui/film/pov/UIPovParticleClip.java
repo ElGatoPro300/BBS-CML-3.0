@@ -16,6 +16,7 @@ public final class UIPovParticleClip extends UIPovVisualClip<PovParticleClip>
 {
     private UIToggle burst;
     private UIToggle collision;
+    private UIToggle itemUse;
     private UITrackpad seed;
 
     public UIPovParticleClip(PovParticleClip clip, IUIClipsDelegate editor)
@@ -43,9 +44,10 @@ public final class UIPovParticleClip extends UIPovVisualClip<PovParticleClip>
         super.registerPanels();
         this.burst = new UIToggle(UIKeys.SNOWSTORM_RATE_INSTANT, button -> this.editor.editMultiple(this.clip.burst, value -> value.set(button.getValue())));
         this.collision = new UIToggle(UIKeys.SNOWSTORM_COLLISION_ENABLED, button -> this.editor.editMultiple(this.clip.collision, value -> value.set(button.getValue())));
+        this.itemUse = new UIToggle(UIKeys.POV.get("show_use_particles"), button -> this.editor.editMultiple(this.clip.itemUse, value -> value.set(button.getValue())));
         this.seed = new UITrackpad(value -> this.editor.editMultiple(this.clip.seed, value.intValue())).integer();
         this.seed.tooltip(UIKeys.CAMERA_PANELS_EFFECTS_SEED);
-        this.panels.add(new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EMISSION, this.burst, this.seed),
+        this.panels.add(new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EMISSION, this.burst, this.itemUse, this.seed),
             new UISection(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_COLLISIONS, this.collision),
             new UISection(UIKeys.SNOWSTORM_SPACE_TITLE, new UIButton(UIKeys.SNOWSTORM_SPACE_TITLE, button ->
                 this.getContext().replaceContextMenu(menu ->
@@ -70,6 +72,7 @@ public final class UIPovParticleClip extends UIPovVisualClip<PovParticleClip>
         super.fillData();
         this.burst.setValue(this.clip.burst.get());
         this.collision.setValue(this.clip.collision.get());
+        this.itemUse.setValue(this.clip.itemUse.get());
         this.seed.setValue(this.clip.seed.get());
     }
 }

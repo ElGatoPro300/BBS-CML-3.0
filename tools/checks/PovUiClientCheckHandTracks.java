@@ -1,0 +1,101 @@
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
+import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
+import mchorse.bbs_mod.ui.forms.editors.UIFormUndoHandler;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIModelKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovActiveHandKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovItemPoseKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.pose.Pose;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Every direct native hand channel is editable, with model and held-item pose inspectors. */
+public final class PovUiClientCheckHandTracks
+{
+    public static UIElement prepare(UIBaseMenu menu)
+    {
+        Replay replay = new Replay("hand-tracks");
+        ModelForm source = new ModelForm();
+        source.model.set("player/steve");
+        replay.form.set(source);
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+        PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_HAND);
+        for (BaseValue value : replay.pov.hand.getAll())
+        {
+            if (value instanceof KeyframeChannel<?> channel && sheets.stream().noneMatch(sheet -> sheet.channel == channel))
+            {
+                throw new AssertionError("A native hand channel has no editable timeline sheet: " + channel.getId());
+            }
+        }
+        Pose pose = new Pose();
+        pose.get("main");
+        pose.get("off");
+        replay.pov.hand.itemPose.insert(0F, pose);
+        replay.pov.hand.model.insert(0F, "player/steve");
+        replay.pov.hand.activeHand.insert(0F, 0);
+        UIKeyframes keys = new UIKeyframes(key -> {});
+        for (UIKeyframeSheet sheet : sheets) keys.addSheet(sheet);
+        keys.getGraph().selectKeyframe(replay.pov.hand.itemPose.get(0));
+        UIKeyframeFactory<?> factory = UIKeyframeFactory.createPanel(replay.pov.hand.itemPose.get(0), keys);
+        if (!(factory instanceof UIPovItemPoseKeyframeFactory items)
+            || !items.poseEditor.groups.getList().containsAll(List.of("main", "off")))
+        {
+            throw new AssertionError("Held-item poses did not open their two stable native item roots");
+        }
+        UIFormUndoHandler undo = new UIFormUndoHandler(menu.main);
+        replay.preCallback(undo::handlePreValues);
+        items.poseEditor.selectBone("main");
+        items.poseEditor.transform.setT(Axis.X, 0.5D, 0D, 0D);
+        if (replay.pov.hand.itemPose.get(0).getValue().get("main").translate.x != 0.5F
+            || replay.pov.hand.itemPose.get(0).getValue().get("off").translate.x != 0F)
+        {
+            throw new AssertionError("Native item-pose editing changed the wrong held item");
+        }
+        undo.submitUndo();
+        undo.getUndoManager().undo(replay);
+        if (replay.pov.hand.itemPose.get(0).getValue().get("main").translate.x != 0F) throw new AssertionError("Held-item pose undo failed");
+        undo.getUndoManager().redo(replay);
+        if (replay.pov.hand.itemPose.get(0).getValue().get("main").translate.x != 0.5F) throw new AssertionError("Held-item pose redo failed");
+        keys.getGraph().selectKeyframe(replay.pov.hand.model.get(0));
+        UIKeyframeFactory<?> model = UIKeyframeFactory.createPanel(replay.pov.hand.model.get(0), keys);
+        if (!(model instanceof UIModelKeyframeFactory)) throw new AssertionError("The hand model keyframe did not expose a native model picker");
+        menu.main.add(model);
+        UIButton picker = model.getChildren(UIButton.class).stream().filter(button -> button.label.get().equals(UIKeys.FORMS_EDITOR_MODEL_PICK_MODEL.get())).findFirst().orElseThrow();
+        picker.callback.accept(picker);
+        UIListOverlayPanel overlay = menu.getRoot().getChildren(UIListOverlayPanel.class).getFirst();
+        overlay.list.list.callback.accept(List.of("emoticons/steve"));
+        if (!replay.pov.hand.model.get(0).getValue().equals("emoticons/steve") || !source.model.get().equals("player/steve"))
+        {
+            throw new AssertionError("Picking a keyframed hand model changed the shared source form");
+        }
+        overlay.close();
+        model.removeFromParent();
+        keys.getGraph().selectKeyframe(replay.pov.hand.activeHand.get(0));
+        if (!(UIKeyframeFactory.createPanel(replay.pov.hand.activeHand.get(0), keys) instanceof UIPovActiveHandKeyframeFactory))
+        {
+            throw new AssertionError("Item-use hand state has no localized native choice control");
+        }
+        keys.getGraph().selectKeyframe(replay.pov.hand.itemPose.get(0));
+        UIElement view = new UIElement();
+        keys.relative(view).w(0.6F).h(1F);
+        UIKeyframeFactory<?> inspector = UIKeyframeFactory.createPanel(replay.pov.hand.itemPose.get(0), keys);
+        inspector.relative(view).x(0.6F).w(0.4F).h(1F);
+        view.add(keys, inspector);
+        menu.main.add(view);
+        System.out.println("PASS: complete native hand sheet coverage, model picker, held-item pose edits and undo/redo");
+        return view;
+    }
+}

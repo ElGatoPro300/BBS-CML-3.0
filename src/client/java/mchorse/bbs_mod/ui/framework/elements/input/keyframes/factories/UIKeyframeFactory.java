@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.effects.color.ui.UIColorEffectsKeyframeFactory;
+import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -82,12 +83,33 @@ public abstract class UIKeyframeFactory <T> extends UIElement
 
         /* The colour track of a form carries the no shading flag. */
         registerProperty("color", UIKeyframeFactory::createFormColor);
+        registerProperty("model", UIKeyframeFactory::createModel);
+        registerProperty("item_pose", UIKeyframeFactory::createItemPose);
+        registerProperty("active_hand", UIKeyframeFactory::createActiveHand);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static UIKeyframeFactory createFormColor(Keyframe keyframe, UIKeyframes editor)
     {
         return keyframe.getFactory() == KeyframeFactories.COLOR ? new UIFormColorKeyframeFactory(keyframe, editor) : null;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createModel(Keyframe keyframe, UIKeyframes editor)
+    {
+        return keyframe.getFactory() == KeyframeFactories.STRING ? new UIModelKeyframeFactory(keyframe, editor) : null;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createItemPose(Keyframe keyframe, UIKeyframes editor)
+    {
+        return keyframe.getFactory() == KeyframeFactories.POSE ? new UIPovItemPoseKeyframeFactory(keyframe, editor) : null;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createActiveHand(Keyframe keyframe, UIKeyframes editor)
+    {
+        return keyframe.getFactory() == KeyframeFactories.INTEGER ? new UIPovActiveHandKeyframeFactory(keyframe, editor) : null;
     }
 
     public static <T> void register(IKeyframeFactory<T> clazz, IUIKeyframeFactoryFactory<T> factory)
@@ -138,10 +160,17 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         IUIKeyframeGraph graph = editor == null ? null : editor.getGraph();
         UIKeyframeSheet sheet = graph == null ? null : graph.getSheet(keyframe);
 
-        if (sheet == null || sheet.property == null || sheet.isBoneTrack)
+        if (sheet == null || sheet.isBoneTrack)
         {
             return null;
         }
+
+        boolean handSlot = sheet.channel.getParent() instanceof PovHandTracks && switch (sheet.channel.getId())
+        {
+            case "item_pose", "active_hand", "model" -> true;
+            default -> false;
+        };
+        if (sheet.property == null && !handSlot) return null;
 
         return PROPERTIES.get(StringUtils.fileName(sheet.channel.getId()));
     }

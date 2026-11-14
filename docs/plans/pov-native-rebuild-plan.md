@@ -548,6 +548,37 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Complete native hand-track editing blueprint
+
+Audit every direct PovHandTracks channel against the existing Hands sheet catalog.
+Expose omitted model, paint, item pose, visibility, arm transforms, item-use state,
+bobbing, render angles, handedness and depth controls in that same editor. Reuse
+existing labels where their meaning matches and translate the additional labels in
+every locale. Native property factories provide the model picker and the two stable
+serialized item-pose roots, main/off, through the existing pose inspector and undo.
+Apply the paint channel through ModelForm's immutable ColorEffects/SurfaceColor,
+preserving its masks, glow and unrelated settings and restoring scoped runtime state.
+Verify complete sheet coverage, native picker/pose edits and undo, persisted values,
+painted Cubic/BOBJ GPU output and runtime restoration in vanilla/Iris. This block
+does not sign off held-item mesh picking/gizmos in the dedicated hand viewport.
+
+The audit also found the item-use particle switch had no runtime consumer. Capture
+it with the hand-use state and tag consumption particle bursts separately from
+unrelated nearby particles. The existing isolated emitter gains an optional birth-
+tick predicate. Playback evaluates the replay's switch at each emission's birth,
+preserving already emitted particles and deterministic reverse seeks. Expose the
+same tagged-emission setting in the native particle inspector. Default ordinary
+form emitters retain their current behavior. Verify capture classification,
+switching, surviving older particles, unrelated emissions, seeks and paused edits.
+
+The native UI check now passes complete sheet coverage, typed main/off item-pose
+editing, model selection and grouped undo/redo. Actual client rendering passes
+Cubic paint, BOBJ paint and BOBJ no-shading color metadata with Iris, restoring
+the shared form after each draw. Capture distinguishes consumption from unrelated
+item particles. Forward playback, reverse seek, paused edits and frequency phase
+checks pass. All 22 locale files have matching keys and placeholders, with native
+English, Spanish and Chinese client switching checked.
+
 ### Native capture-family configuration blueprint
 
 Complete the reference bake-family controls through replay-owned capture options.

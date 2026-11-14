@@ -20,6 +20,7 @@ public final class PovParticleClip extends PovVisualClip
     public final ValueString space = new ValueString("space", "actor");
     public final ValueBoolean burst = new ValueBoolean("burst", false);
     public final ValueBoolean collision = new ValueBoolean("collision", true);
+    public final ValueBoolean itemUse = new ValueBoolean("item_use", false);
     public final ValueInt seed = new ValueInt("seed", 0);
     public final KeyframeChannel<String> settings = this.channel("settings", KeyframeFactories.PARTICLE_SNAPSHOT);
     public final KeyframeChannel<Transform> transform = this.channel("transform", KeyframeFactories.TRANSFORM);
@@ -59,6 +60,7 @@ public final class PovParticleClip extends PovVisualClip
         this.add(this.space);
         this.add(this.burst);
         this.add(this.collision);
+        this.add(this.itemUse);
         this.add(this.seed);
         this.duration.set(40);
         this.layout.uniform.width.set(100D);

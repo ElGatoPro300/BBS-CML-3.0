@@ -6,6 +6,8 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 
 import org.joml.Vector3f;
@@ -18,8 +20,11 @@ public final class PovParticleCapture
 {
     private static final int MAX_SPAWNS_PER_TICK = 128;
     private final Clips data;
-    private final Map<String, Burst> pending = new LinkedHashMap<>();
+    private final Map<Emission, Burst> pending = new LinkedHashMap<>();
     private int queued;
+
+    private record Emission(String settings, boolean itemUse)
+    {}
 
     public PovParticleCapture(Clips data)
     {
@@ -46,7 +51,9 @@ public final class PovParticleCapture
             float yaw = (float) Math.toRadians(client.player.getYaw());
             Vector3f position = new Vector3f((float) (x - client.player.getX()), (float) (y - client.player.getY()), (float) (z - client.player.getZ())).rotateY(yaw);
             Vector3f velocity = new Vector3f((float) vx, (float) vy, (float) vz).rotateY(yaw);
-            this.pending.computeIfAbsent(settings, key -> new Burst()).add(position, velocity, particle.getMaxAge());
+            boolean itemUse = client.player.isUsingItem() && effect instanceof ItemStackParticleEffect item
+                && ItemStack.areItemsAndComponentsEqual(item.getItemStack(), client.player.getActiveItem());
+            this.pending.computeIfAbsent(new Emission(settings, itemUse), key -> new Burst()).add(position, velocity, particle.getMaxAge());
             this.queued++;
         }
         catch (RuntimeException ignored)
@@ -55,16 +62,17 @@ public final class PovParticleCapture
 
     public void capture(int tick)
     {
-        for (Map.Entry<String, Burst> entry : this.pending.entrySet())
+        for (Map.Entry<Emission, Burst> entry : this.pending.entrySet())
         {
             Burst burst = entry.getValue();
             PovParticleClip clip = new PovParticleClip();
             clip.recorded.set(true);
             clip.burst.set(true);
+            clip.itemUse.set(entry.getKey().itemUse());
             clip.tick.set(tick);
             clip.duration.set(Math.max(1, Math.min(2000, burst.lifetime)) + 1);
             clip.seed.set(tick * 31 ^ entry.getKey().hashCode());
-            clip.settings.insert(0F, entry.getKey());
+            clip.settings.insert(0F, entry.getKey().settings());
             clip.count.insert(0F, burst.count);
             clip.lifetime.insert(0F, Math.max(1, Math.min(2000, burst.lifetime)));
             Transform transform = new Transform();

@@ -33,6 +33,11 @@ public class FormProperties extends ValueGroup
 {
     public final Map<String, KeyframeChannel> properties = new HashMap<>();
 
+    public static void applyColorMetadata(Form form, KeyframeSegment<?> segment)
+    {
+        form.noshadingOpacity.setRuntimeValue(segment == null ? null : segment.getClosest().isNoshadingOpacity());
+    }
+
     public FormProperties(String id)
     {
         super(id);
@@ -229,7 +234,7 @@ public class FormProperties extends ValueGroup
             /* Always sync true and false from the colour keyframe, so toggling it off does not leave the runtime on. */
             if (colorTrack)
             {
-                form.noshadingOpacity.setRuntimeValue(segment.getClosest().isNoshadingOpacity());
+                applyColorMetadata(form, segment);
             }
 
             Object interpolated = this.interpolateValue(value, property.get(), segment, blend);
@@ -239,7 +244,7 @@ public class FormProperties extends ValueGroup
         {
             if (colorTrack)
             {
-                form.noshadingOpacity.setRuntimeValue(null);
+                applyColorMetadata(form, null);
             }
 
             property.setRuntimeValue(null);

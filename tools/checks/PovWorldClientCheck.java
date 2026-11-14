@@ -125,6 +125,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
     private final PovWorldClientCheckToasts toasts = new PovWorldClientCheckToasts();
     private final PovWorldClientCheckChat chat = new PovWorldClientCheckChat();
+    private final PovWorldClientCheckHandPaint handPaint = new PovWorldClientCheckHandPaint();
     private final PovWorldClientCheckDepth depth = new PovWorldClientCheckDepth();
     private final PovWorldClientCheckDepthOcclusion depthOcclusion = new PovWorldClientCheckDepthOcclusion();
 
@@ -657,6 +658,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.cameraSteps();
                 this.hudSteps();
                 this.armSteps();
+                this.handPaint.steps(this.ticks, this.source);
                 this.cameraParts.steps(this.ticks, this.source, this::capture);
                 this.guis.steps(this.ticks, this::capture);
                 this.screenEffects.steps(this.ticks, this::capture);

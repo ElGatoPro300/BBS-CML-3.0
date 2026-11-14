@@ -92,15 +92,31 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.hand.mainItem, UIKeys.ACTIONS_ITEM_MAIN_HAND);
         add(sheets, replay.pov.hand.offItem, UIKeys.HOTBAR.get("offhand"));
         add(sheets, replay.pov.hand.cameraOffset, UIKeys.CAMERA_PANELS_OFFSET);
+        add(sheets, replay.pov.hand.itemPose, UIKeys.POV.get("item_pose"));
+        add(sheets, replay.pov.hand.rightHandVisible, UIKeys.POV.get("right_hand_visible"));
+        add(sheets, replay.pov.hand.leftHandVisible, UIKeys.POV.get("left_hand_visible"));
+        add(sheets, replay.pov.hand.rightPose, UIKeys.MODELS_RIGHT_ARM);
+        add(sheets, replay.pov.hand.leftPose, UIKeys.MODELS_LEFT_ARM);
+        add(sheets, replay.pov.hand.activeHand, UIKeys.POV.get("active_hand"));
+        add(sheets, replay.pov.hand.activeItem, UIKeys.POV.get("active_item"));
+        add(sheets, replay.pov.hand.showUseParticles, UIKeys.POV.get("show_use_particles"));
+        add(sheets, replay.pov.hand.useTime, UIKeys.POV.get("use_time"));
+        add(sheets, replay.pov.hand.bobPhase, UIKeys.POV.get("bob_phase"));
+        add(sheets, replay.pov.hand.bobStrength, UIKeys.POV.get("bob_strength"));
+        add(sheets, replay.pov.hand.renderYaw, UIKeys.CAMERA_PANELS_YAW);
+        add(sheets, replay.pov.hand.renderPitch, UIKeys.CAMERA_PANELS_PITCH);
+        add(sheets, replay.pov.hand.leftMainArm, UIKeys.POV.get("left_main_arm"));
+        add(sheets, replay.pov.hand.worldInteraction, UIKeys.POV.get("world_interaction"));
+        add(sheets, replay.pov.hand.replayInteraction, UIKeys.POV.get("replay_interaction"));
+        add(sheets, replay.pov.hand.colorOverlay, UIKeys.MODEL_COLOR_PAINT);
         Form source = replay.pov.hand.baseForm.get();
         source = source == null ? replay.form.get() : source;
 
-        if (source instanceof ModelForm model)
-        {
-            add(sheets, replay.pov.hand.pose, UIKeys.FILM_GIZMO_POSE, model.pose);
-            add(sheets, replay.pov.hand.texture, UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, model.texture);
-            add(sheets, replay.pov.hand.color, UIKeys.CAMERA_PANELS_IMAGE_COLOR, model.color);
-        }
+        ModelForm model = source instanceof ModelForm value ? value : null;
+        add(sheets, replay.pov.hand.model, UIKeys.FORMS_EDITORS_MODEL_TITLE, model == null ? null : model.model);
+        add(sheets, replay.pov.hand.pose, UIKeys.FILM_GIZMO_POSE, model == null ? null : model.pose);
+        add(sheets, replay.pov.hand.texture, UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, model == null ? null : model.texture);
+        add(sheets, replay.pov.hand.color, UIKeys.CAMERA_PANELS_IMAGE_COLOR, model == null ? null : model.color);
         properties(replay.pov.hand.poseTracks, source, sheets);
         properties(replay.pov.hand.bodyPartTracks, source, sheets);
 

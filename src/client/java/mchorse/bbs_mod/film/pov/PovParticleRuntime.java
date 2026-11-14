@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.particle.Particle;
@@ -28,6 +29,17 @@ public final class PovParticleRuntime
     private String settings;
     private String configuration;
     private float localTick = Float.NaN;
+
+    private static int itemUseSignature(Replay replay)
+    {
+        int hash = 1;
+        for (Keyframe<Boolean> key : replay.pov.hand.showUseParticles.getKeyframes())
+        {
+            hash = 31 * hash + Float.floatToIntBits(key.getTick());
+            hash = 31 * hash + (key.getValue() ? 1 : 0);
+        }
+        return hash;
+    }
 
     public List<Particle> sample(PovParticleClip clip, Replay replay, IEntity actor, float replayTick)
     {
@@ -71,6 +83,7 @@ public final class PovParticleRuntime
             origin.z -= 1D;
         }
         String configuration = settings + count + "/" + frequency + "/" + spread + "/" + velocity + "/" + origin + "/" + rotation;
+        if (clip.itemUse.get()) configuration += "/item-use/" + itemUseSignature(replay);
         if (local == this.localTick && !Objects.equals(configuration, this.configuration))
         {
             this.emitter.clear();
@@ -86,6 +99,8 @@ public final class PovParticleRuntime
         this.emitter.configure(clip.seed.get(), clip.burst.get(), scale, Math.max(0, Math.min(2000, PovTrackSampling.held(clip.lifetime, local, 0))));
         this.emitter.setVelocity(velocity);
         this.emitter.setCollision(!clip.space.get().equals("view") && clip.collision.get());
+        this.emitter.setEmissionFilter(clip.itemUse.get()
+            ? birth -> replay.pov.hand.showUseParticles.interpolate(birth + clip.tick.get() - clip.sourceOffset.get(), true) : null);
         this.emitter.synchronize(origin, rotation, local, local - (float) Math.floor(local));
         Color tint = clip.tint.interpolate(local, Color.white());
         for (Particle particle : this.emitter.getParticles())
@@ -98,7 +113,9 @@ public final class PovParticleRuntime
     public void clear()
     {
         this.emitter.clear();
+        this.emitter.setEmissionFilter(null);
         this.configuration = null;
         this.localTick = Float.NaN;
     }
+
 }

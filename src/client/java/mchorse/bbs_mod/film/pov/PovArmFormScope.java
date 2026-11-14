@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
@@ -9,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.IdentityHashMap;
@@ -74,7 +77,22 @@ final class PovArmFormScope implements AutoCloseable
             this.apply(model.model, tracks.model, tick);
             this.apply(model.texture, tracks.texture, tick);
             this.apply(model.color, tracks.color, tick);
+            if (!tracks.color.isEmpty())
+            {
+                this.remember(model.noshadingOpacity);
+                FormProperties.applyColorMetadata(model, tracks.color.find(tick));
+            }
             this.apply(model.pose, tracks.pose, tick);
+            if (!tracks.colorOverlay.isEmpty())
+            {
+                this.remember(model.colorEffects);
+                ColorEffects effects = model.colorEffects.get();
+                Color paint = tracks.colorOverlay.interpolate(tick);
+                SurfaceColor previous = effects.paint();
+                SurfaceColor sampled = new SurfaceColor(paint.r, paint.g, paint.b, paint.a, previous.mask(), previous.radius());
+                model.colorEffects.setRuntimeValue(new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(),
+                    effects.saturation(), effects.mask(), sampled, effects.glow()));
+            }
         }
 
         this.apply(form, tracks.poseTracks, tick);
