@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -56,7 +58,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 /**
@@ -94,17 +96,34 @@ public final class OutlineMobShells
     /**
      * Begins collecting the cuboids drawn for a form until the scope is closed, when their shells are drawn.
      *
-     * @param opacity the opacity the form is drawn with, which the alpha of every style is multiplied by
+     * @param opacity the opacity of the form <b>before</b> the Color Alpha modifiers: each group of shells (the ones that belong to the same render layers) takes the alphas that reach it
      * @param stack   the stack the form is drawn with, before the renderer of the mob moves it: its matrix takes the space of the form to the one of the draw, and
      *                the gradient and the Rainbow are measured in the space of the form
      * @param light   the light the mob is drawn with, which a layer that is not luminous is lit by
-     * @param formPlan the color plan of the form, whose glow that reaches the whole form is added to the glow of every layer, and whose tint, paint and grade (with their masks) the shells take
+     * @param formPlan the color plan of the form, whatever render layers each effect reaches: the glow that reaches the whole form is added to the glow of every layer, and the tint, paint and grade (with their masks) the shells take; each group of shells takes the effects that reach it
      * @param bounds   the box of the mob, where the masks that are relative to the form are measured (the one the body of the mob is drawn with)
-     * @param glint    the glint of the modifiers of the form, which is drawn over the outline too, or {@code null}
+     * @param glint    the glint of the modifiers of the form, whatever render layers each reaches, which is drawn over the outline too (each group of shells takes the glints that reach it), or {@code null}
      */
     public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint)
     {
         Scope previous = active;
+
+        /* The groups of shells the render layers separate: when every effect reaches the body and every group alike (the default) it is one draw, as it always was */
+        OutlineGeometryTable table = picking ? null : OutlineGeometryModifiers.wholeTableOf(form);
+        float bodyOpacity = ColorElementPlans.bodyOf(formPlan).alphaOfForm(opacity);
+        ColorElementPlans elements = ColorElementPlans.of(formPlan, null, table, opacity, bodyOpacity, null);
+
+        if (table != null && !table.isEmpty() && !ShellGroupPasses.isWhole(elements, table, glint))
+        {
+            Scope grouped = beginGroups(form, picking, stack, light, formPlan, bounds, glint, elements, previous);
+
+            if (grouped != null)
+            {
+                return grouped;
+            }
+        }
+
+        opacity = bodyOpacity;
 
         /* While a scope is inert (picking, the shadow map) nothing is collected, not even for the one around it. The layers are those of the Form scope and of the Limb
          * scope; the glow of a color modifier that reaches the whole form is added to the glow of every layer, so the outline is as bright as the mob */
@@ -119,6 +138,47 @@ public final class OutlineMobShells
         active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
         return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds) : active;
+    }
+
+    /** What a group of shells is drawn with: its layers, and the opacity, effects and glints that reach it. */
+    private record GroupPass(OutlineMobLayers set, float opacity, GlintTable glint, ColorPassPlan plan)
+    {}
+
+    /** @return the scope of a form whose groups of shells differ, or {@code null} when none has a layer to draw */
+    private static Scope beginGroups(Form form, boolean picking, MatrixStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint, ColorElementPlans elements, Scope previous)
+    {
+        List<GroupPass> passes = new ArrayList<>();
+
+        for (ColorElementPlans.Group group : elements.groups())
+        {
+            OutlineGeometryModifiers.onlyMembership(group.membership(), () ->
+            {
+                OutlineMobLayers set = OutlineMobLayers.of(form, picking, group.plan());
+
+                if (!set.isEmpty())
+                {
+                    passes.add(new GroupPass(set, group.opacity(), glint == null ? null : glint.forElement(group.membership()), group.plan()));
+                }
+            });
+        }
+
+        if (passes.isEmpty())
+        {
+            return null;
+        }
+
+        Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
+        MatrixStack root = new MatrixStack();
+
+        root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+
+        GroupPass first = passes.get(0);
+
+        active = new Scope(previous, first.set(), first.opacity(), toForm, light, root, first.glint(), first.plan(), bounds);
+        active.others = List.copyOf(passes.subList(1, passes.size()));
+
+        return active;
     }
 
     /**
@@ -154,9 +214,10 @@ public final class OutlineMobShells
      * Gives the scope that is open the opacity of each bone: what an Alpha modifier in the Limb scope and the color of the pose do to a bone, which the opacity of the form
      * does not hold. The shells of a bone are drawn with its opacity (the outline of a bone that fades fades with it, and one that is invisible has none).
      *
-     * @param opacity the absolute opacity of a bone (the opacity of the form already in it), or the one of the form for a part that is no bone
+     * @param opacity the absolute opacity of a bone (the opacity of the form already in it) given the colour plan of the group of shells that is drawn (the alphas
+     *                that reach it), or the one of the form for a part that is no bone
      */
-    public static void limbOpacity(Function<String, Float> opacity)
+    public static void limbOpacity(BiFunction<String, ColorPassPlan, Float> opacity)
     {
         if (active != null)
         {
@@ -178,9 +239,9 @@ public final class OutlineMobShells
     public static final class Scope implements AutoCloseable
     {
         private final Scope previous;
-        final OutlineMobLayers set;
-        final List<OutlineGeometryLayer> layers;
-        final float opacity;
+        OutlineMobLayers set;
+        List<OutlineGeometryLayer> layers;
+        float opacity;
         final List<OutlineMobCuboid> cuboids = new ArrayList<>();
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
         private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
@@ -200,21 +261,23 @@ public final class OutlineMobShells
         final Set<OutlineMobCuboid> geometry = Collections.newSetFromMap(new IdentityHashMap<>());
         final Set<OutlineMobCuboid> viaField = Collections.newSetFromMap(new IdentityHashMap<>());
         /** The opacity of each bone, or {@code null} when every bone has the one of the form. */
-        private Function<String, Float> boneOpacity;
+        private BiFunction<String, ColorPassPlan, Float> boneOpacity;
         /** Whether the mob was queued in pieces (see {@link #noteQueued}) and how far the farthest piece is. */
         private boolean queued;
         private double queuedDistance;
         /** The texture of the silhouette of the body while the shells are drawn, or 0 (a mob that is not opaque). */
         int bodyMask;
         /** The glint of the modifiers of the form, or {@code null}: it is drawn over the outline too. */
-        final GlintTable glint;
+        GlintTable glint;
         /** The light the mob is drawn with. */
         final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
         final MatrixStack root;
         /** The color plan of the form and the box of the mob its masks are measured in. */
-        private final ColorPassPlan plan;
+        private ColorPassPlan plan;
         private final ColorBounds mobBounds;
+        /** The groups of shells after the first one, when the render layers give them other effects or opacity: each is drawn with its own (see {@link #draw}). */
+        private List<GroupPass> others = List.of();
 
         private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint, ColorPassPlan plan, ColorBounds mobBounds)
         {
@@ -279,8 +342,48 @@ public final class OutlineMobShells
             this.draw();
         }
 
-        /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
+        /** Draws the shells of each group (render layers) with the layers, opacity, effects and glints that reach it: the first is what the scope was made with. */
         private void draw()
+        {
+            if (this.others.isEmpty())
+            {
+                this.drawGroup();
+
+                return;
+            }
+
+            OutlineMobLayers firstSet = this.set;
+            List<OutlineGeometryLayer> firstLayers = this.layers;
+            float firstOpacity = this.opacity;
+            GlintTable firstGlint = this.glint;
+            ColorPassPlan firstPlan = this.plan;
+
+            try
+            {
+                this.drawGroup();
+
+                for (GroupPass other : this.others)
+                {
+                    this.set = other.set();
+                    this.layers = other.set().layers;
+                    this.opacity = other.opacity();
+                    this.glint = other.glint();
+                    this.plan = other.plan();
+                    this.drawGroup();
+                }
+            }
+            finally
+            {
+                this.set = firstSet;
+                this.layers = firstLayers;
+                this.opacity = firstOpacity;
+                this.glint = firstGlint;
+                this.plan = firstPlan;
+            }
+        }
+
+        /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
+        private void drawGroup()
         {
             /* The gradient and the Rainbow are measured over the box of all the cuboids, in the space of the form */
             this.replaying = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
@@ -401,7 +504,7 @@ public final class OutlineMobShells
                 return this.opacity;
             }
 
-            Float bone = this.boneOpacity.apply(cuboid.bone);
+            Float bone = this.boneOpacity.apply(cuboid.bone, this.plan);
 
             return bone == null ? this.opacity : bone;
         }

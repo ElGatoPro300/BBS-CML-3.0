@@ -28,7 +28,7 @@ public final class OutlineStructureHull
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public void draw(Form form, BakedStructure baked, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public void draw(Form form, BakedStructure baked, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         if (baked == null || opacity <= 0F || OutlineImmediateLayers.layersOf(form, picking).isEmpty())
         {
@@ -44,7 +44,7 @@ public final class OutlineStructureHull
 
         if (this.handle != null)
         {
-            OutlineRecordedHulls.draw(form, this.handle, bounds, stack, opacity, light, writeDepth, false);
+            OutlineRecordedHulls.draw(form, this.handle, bounds, stack, opacity, formOpacity, light, writeDepth, false);
         }
     }
 

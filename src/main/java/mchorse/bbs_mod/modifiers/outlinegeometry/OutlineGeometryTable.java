@@ -50,7 +50,7 @@ public final class OutlineGeometryTable
             return;
         }
 
-        this.contributions.add(new Contribution(style, reached, form, membership));
+        this.contributions.add(new Contribution(style, reached, form, membership, false));
     }
 
     /** @return the distinct sets of render layers the shells belong to, in the order of the stack */
@@ -60,7 +60,7 @@ public final class OutlineGeometryTable
 
         for (Contribution contribution : this.contributions)
         {
-            if (!sets.contains(contribution.membership))
+            if (!contribution.hidden && !sets.contains(contribution.membership))
             {
                 sets.add(contribution.membership);
             }
@@ -94,7 +94,7 @@ public final class OutlineGeometryTable
     {
         for (Contribution contribution : this.contributions)
         {
-            if (contribution.style.luminous())
+            if (!contribution.hidden && contribution.style.luminous())
             {
                 return true;
             }
@@ -109,19 +109,53 @@ public final class OutlineGeometryTable
      */
     public OutlineGeometryTable withExtraGlow(float intensity, float radius, int tint)
     {
+        return this.withExtraGlow(intensity, radius, tint, null);
+    }
+
+    /** @param only the render layers whose shells get the glow, or {@code null} for all; the others are kept as they are */
+    public OutlineGeometryTable withExtraGlow(float intensity, float radius, int tint, RenderLayerSet only)
+    {
         OutlineGeometryTable table = new OutlineGeometryTable();
 
         for (Contribution contribution : this.contributions)
         {
-            table.contributions.add(new Contribution(contribution.style.withExtraGlow(intensity, radius, tint), contribution.limbs, contribution.form, contribution.membership));
+            boolean glows = only == null || only.equals(contribution.membership);
+
+            table.contributions.add(new Contribution(glows ? contribution.style.withExtraGlow(intensity, radius, tint) : contribution.style, contribution.limbs, contribution.form, contribution.membership, contribution.hidden));
         }
 
         return table;
     }
 
+    /** @return whether no shell is drawn (a shell hidden by {@link #onlyMembership} is not) */
     public boolean isEmpty()
     {
-        return this.contributions.isEmpty();
+        for (Contribution contribution : this.contributions)
+        {
+            if (!contribution.hidden)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return a table where only the shells that belong to exactly this set of render layers are drawn: the others are hidden but still
+     *         count in the distance of the shells that wrap them, so the shells that stay are where they are in the whole table
+     */
+    public OutlineGeometryTable onlyMembership(RenderLayerSet membership)
+    {
+        OutlineGeometryTable table = new OutlineGeometryTable();
+
+        for (Contribution contribution : this.contributions)
+        {
+            table.contributions.add(new Contribution(contribution.style, contribution.limbs, contribution.form, contribution.membership,
+                contribution.hidden || !contribution.membership.equals(membership)));
+        }
+
+        return table;
     }
 
     public void clear()
@@ -134,7 +168,7 @@ public final class OutlineGeometryTable
     {
         for (Contribution contribution : this.contributions)
         {
-            if (contribution.form)
+            if (!contribution.hidden && contribution.form)
             {
                 return true;
             }
@@ -150,7 +184,10 @@ public final class OutlineGeometryTable
 
         for (Contribution contribution : this.contributions)
         {
-            limbs.addAll(contribution.limbs);
+            if (!contribution.hidden)
+            {
+                limbs.addAll(contribution.limbs);
+            }
         }
 
         return limbs;
@@ -171,7 +208,11 @@ public final class OutlineGeometryTable
             if (contribution.form || contribution.limbs.contains(limb))
             {
                 inflate += contribution.style.width();
-                layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
+
+                if (!contribution.hidden)
+                {
+                    layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
+                }
             }
         }
 
@@ -189,7 +230,11 @@ public final class OutlineGeometryTable
             if (contribution.form)
             {
                 inflate += contribution.style.width();
-                layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
+
+                if (!contribution.hidden)
+                {
+                    layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
+                }
             }
         }
 
@@ -210,6 +255,6 @@ public final class OutlineGeometryTable
     }
 
     /** One modifier's style with what it reaches, in the order the stack gave it. */
-    private record Contribution(OutlineGeometryStyle style, Set<String> limbs, boolean form, RenderLayerSet membership)
+    private record Contribution(OutlineGeometryStyle style, Set<String> limbs, boolean form, RenderLayerSet membership, boolean hidden)
     {}
 }

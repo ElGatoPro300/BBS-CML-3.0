@@ -41,9 +41,9 @@ public final class OutlineBlockHulls
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, BlockState state, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, BlockState state, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
-        OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, light, writeDepth, picking);
+        OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, formOpacity, light, writeDepth, picking);
     }
 
     /** @return what the game draws for a block, or {@code null} when its renderer needs a world the block does not have */

@@ -42,6 +42,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -80,10 +81,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -114,11 +117,14 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        this.renderModel(target, program, stack, model, light, overlay, color, color.a, ui, stencilMap, transition);
+        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition);
     }
 
-    /** @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers) */
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, boolean ui, StencilMap stencilMap, float transition)
+    /**
+     * @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers)
+     * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
+     */
+    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         try
@@ -131,7 +137,7 @@ public final class ModelFormDrawPipeline
             {
                 RenderSystem.disableCull();
             }
-            this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, ui, stencilMap, transition);
+            this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition);
         }
         finally
         {
@@ -146,7 +152,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, boolean ui, StencilMap stencilMap, float transition)
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -179,13 +185,8 @@ public final class ModelFormDrawPipeline
         Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
 
         /* The effects of the colour modifiers on the body and on the shells (render layers). An effect whose masks cannot reach the element costs nothing */
-        ColorElementPlans elements = ColorElementPlans.of(formPlan, colorBounds, shelled ? shells : null, formOpacity, color.a);
+        ColorElementPlans elements = ColorElementPlans.of(formPlan, colorBounds, shelled ? shells : null, formOpacity, color.a, poseAlphas);
         ColorPassPlan colorPlan = elements.body();
-        ColorPassPlan shellPlan = elements.shell();
-        float shellAlpha = elements.shellOpacity();
-        Color shellTint = shellAlpha == color.a ? color : color.copy();
-
-        shellTint.a = shellAlpha;
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
@@ -195,19 +196,7 @@ public final class ModelFormDrawPipeline
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture, elements),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
             /* The outline of a form drawn in pieces goes after the depth stamp: its color, and its glow (the halo), which the pieces cannot have in their own draw; the silhouette of the body hides both */
-            shelled && shellPlan.shaderSteps().isEmpty() ? () ->
-                {
-                    int[] hidden = {0};
-
-                    this.shellColor(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials, glintTable, hidden);
-                    OutlineGeometryRenderer.glow(model, newStack, shells, shellAlpha, shellTexture, program, hidden[0]);
-                }
-                : shelled ? () ->
-                {
-                    int hidden = this.shellEffects(model, newStack, shells, shellPlan, colorBounds, program, shellTint, light, shellTexture, overlay, shapeKeys.copy(), textures, originalMaterials);
-
-                    OutlineGeometryRenderer.glow(model, newStack, shells, shellAlpha, shellTexture, program, hidden);
-                } : null);
+            shelled ? this.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null);
 
         boolean queued = this.softDraw.submit(request);
 
@@ -290,18 +279,113 @@ public final class ModelFormDrawPipeline
     }
 
     /**
+     * The outline of a form drawn in pieces: its color, and its glow. When the render layers give the groups of shells other effects or
+     * opacities than the body's, each group is drawn with its own.
+     */
+    private Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    {
+        Runnable draw = () ->
+        {
+            if (elements.isWhole())
+            {
+                if (elements.body().shaderSteps().isEmpty())
+                {
+                    int[] hidden = {0};
+
+                    this.shellColor(model, stack, shells, color.a, light, texture, overlay, keys.copy(), textures, originalMaterials, glint, hidden);
+                    OutlineGeometryRenderer.glow(model, stack, shells, color.a, texture, program, hidden[0]);
+                }
+                else
+                {
+                    int hidden = this.shellEffects(model, stack, shells, elements.body(), bounds, program, color, light, texture, overlay, keys.copy(), textures, originalMaterials, null);
+
+                    OutlineGeometryRenderer.glow(model, stack, shells, color.a, texture, program, hidden);
+                }
+
+                return;
+            }
+
+            int[] hidden = {0};
+
+            for (ColorElementPlans.Group group : elements.groups())
+            {
+                Predicate<OutlineGeometryStyle> only = shells.stylesOf(group.membership());
+
+                if (group.plan().shaderSteps().isEmpty())
+                {
+                    int[] mask = {0};
+
+                    this.shellColor(model, stack, shells, group.opacity(), light, texture, overlay, keys.copy(), textures, originalMaterials, glint, mask, only);
+                    hidden[0] = mask[0] != 0 ? mask[0] : hidden[0];
+                }
+                else
+                {
+                    Color tint = color.copy();
+
+                    tint.a = group.opacity();
+
+                    int mask = this.shellEffects(model, stack, shells, group.plan(), bounds, program, tint, light, texture, overlay, keys.copy(), textures, originalMaterials, only);
+
+                    hidden[0] = mask != 0 ? mask : hidden[0];
+                }
+            }
+
+            OutlineGeometryRenderer.glow(model, stack, shells, elements.lowestShellOpacity(color.a), texture, program, hidden[0]);
+        };
+
+        return elements.isWhole() ? draw : () -> ShellOpacity.with(elements.shellOpacities(), draw);
+    }
+
+    /** The glow of the color modifiers that reach the whole form, which a group of shells makes with the glow of its own layers (see the draw of the mesh): added to each group whose plan has no effect of the shader. */
+    private static OutlineGeometryTable groupGlows(OutlineGeometryTable table, List<ColorElementPlans.Group> groups)
+    {
+        OutlineGeometryTable result = table;
+
+        for (ColorElementPlans.Group group : groups)
+        {
+            if (!group.plan().shaderSteps().isEmpty())
+            {
+                continue;
+            }
+
+            float intensity = 0F;
+            float radius = 0F;
+            float[] glowColor = new float[3];
+
+            for (ColorPassPlan.Step step : group.plan().passes(ColorPassPlan.Kind.GLOW))
+            {
+                if (isWholeGlow(step))
+                {
+                    intensity += step.d();
+                    radius = Math.max(radius, step.e());
+                    glowColor[0] += step.a() * step.d();
+                    glowColor[1] += step.b() * step.d();
+                    glowColor[2] += step.c() * step.d();
+                }
+            }
+
+            if (intensity > 0F)
+            {
+                result = result.withExtraGlow(intensity, radius, packTint(glowColor, intensity), group.membership());
+            }
+        }
+
+        return result;
+    }
+
+    /**
      * The outline of a form with color effects (tint, paint, grade) that is drawn after the depth stamp of a soft form made of pieces, which cannot have it inside the draw of each piece (they
      * leave depth alone): the outline of the first draw, through the effects, with nothing of the body. With the front surfaces of the form in the depth buffer only its rim shows.
      */
-    private int shellEffects(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    private int shellEffects(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Predicate<OutlineGeometryStyle> limit)
     {
         /* The body is translucent: it cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part), so they are discarded where the silhouette of the
          * body is, as the outline of a form with no color effect does (see shellColor). The model program reads it; the program of a pack does not (nothing is hidden there) */
         int mask = bodySilhouette(model, stack, overlay, keys, textures, originalMaterials);
         ModelSurfaceColorPass.Draw first = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
-            OutlineGeometryRenderer.redraw(model, stack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, texture, OutlineGeometryRenderer.Redraw.FIRST, null, mask));
+            OutlineGeometryRenderer.redraw(model, stack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, texture, OutlineGeometryRenderer.Redraw.FIRST, limit, mask));
         ModelSurfaceColorPass.Draw added = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
-            OutlineGeometryRenderer.redraw(model, stack, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT, null, mask));
+            OutlineGeometryRenderer.redraw(model, stack, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT, limit, mask));
 
         ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(plan, color.a), (limbs) -> ModelSurfaceColorPass.render(limbs, bounds, false, stack, program, color, light, first, added));
 
@@ -403,15 +487,17 @@ public final class ModelFormDrawPipeline
 
     private ModelFormSoftDraw.MeshDraw meshDrawBody(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements)
     {
-        /* What the shells are drawn with when it is not what the body is (render layers): another plan and another opacity */
-        ColorPassPlan shellPlan = elements.shell();
-        float shellAlpha = elements.shellOpacity();
+        /* What the shells are drawn with when it is not what the body is (render layers): each group of shells has its own plan and opacity */
+        List<ColorElementPlans.Group> groups = elements.groups();
         boolean splitColor = outlineTable != null && !elements.isWhole();
-        Color shellTint = shellAlpha == color.a ? color : color.copy();
+        float shellAlpha = elements.lowestShellOpacity(color.a);
+        boolean anyColoured = groups.stream().anyMatch((group) -> !group.plan().shaderSteps().isEmpty());
+        boolean anyPlain = groups.stream().anyMatch((group) -> group.plan().shaderSteps().isEmpty());
 
-        shellTint.a = shellAlpha;
+        /* Whether no shell has an effect that needs the program of the model (every group, when they differ) */
+        boolean shellPlain = splitColor ? !anyColoured : colorPlan.shaderSteps().isEmpty();
 
-        return (geometry) -> () ->
+        ModelFormSoftDraw.MeshDraw whole = (geometry) -> () ->
         {
             /* The texture the form was bound with: the glint is limited to its opaque texels */
             int modelTexture = RenderSystem.getShaderTexture(0);
@@ -475,7 +561,7 @@ public final class ModelFormDrawPipeline
                     int hidden = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
                     /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                     GlintElementViews onShells = GlintElementViews.of(glintTable, outlineTable);
-                    Runnable onOutline = () -> onShells.eachShellGroup((view, layers) -> GlintModelPass.render(view, shellAlpha, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers, hidden)));
 
                     if (hidden != 0 && !VanillaFormColorPass.usesPack())
@@ -495,7 +581,7 @@ public final class ModelFormDrawPipeline
              * (the outline of a soft form is drawn at once, not sorted). */
             /* The outline that is drawn before the body also takes these redraws before the body (see below): after it, the body cannot paint over
              * the faces of the outline that sit in front of another part (under the head), and the glow showed them */
-            boolean shellFirst = outlineTable != null && shellPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && SoftReplay.drawsLive();
+            boolean shellFirst = outlineTable != null && shellPlain && SoftReplay.drawsShell() && SoftReplay.drawsLive();
 
             /* A glow of a color modifier that reaches the whole form is made by the outline with its own glow (the same halo, the same bloom of
              * a shader pack, the same hidden faces) and not by a redraw: the intensity and the radius are added to the glow of every layer */
@@ -503,7 +589,7 @@ public final class ModelFormDrawPipeline
             float glowRadius = 0F;
             float[] glowColor = new float[3];
 
-            for (ColorPassPlan.Step step : shellFirst ? shellPlan.passes(ColorPassPlan.Kind.GLOW) : List.<ColorPassPlan.Step>of())
+            for (ColorPassPlan.Step step : shellFirst && !splitColor ? colorPlan.passes(ColorPassPlan.Kind.GLOW) : List.<ColorPassPlan.Step>of())
             {
                 if (isWholeGlow(step))
                 {
@@ -515,7 +601,8 @@ public final class ModelFormDrawPipeline
                 }
             }
 
-            OutlineGeometryTable shells = glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
+            OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
+                : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
             ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? (selected, tint, illumination) ->
                 geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials)).run()
                 : (selected, tint, illumination) ->
@@ -534,7 +621,7 @@ public final class ModelFormDrawPipeline
             AtomicReference<Runnable> glintFirst = new AtomicReference<>();
             /* The silhouette of a translucent body (see below), which hides the outline of this draw where the body is */
             int[] firstMask = {0};
-            ModelSurfaceColorPass.Draw first = shells == null || shellPlan.shaderSteps().isEmpty() || !SoftReplay.drawsShell() || splitColor ? draw : (selected, tint, illumination) ->
+            ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
@@ -555,10 +642,13 @@ public final class ModelFormDrawPipeline
                     model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                 }).run();
 
-            /* The shell of the first draw with nothing of the body, for the colour pass the shells have of their own when the render layers give them another plan or opacity */
-            ModelSurfaceColorPass.Draw shellFirstDraw = (selected, tint, illumination) ->
+            /* The shell of the first draw with nothing of the body, for the colour pass a group of shells has of its own when the render layers give it another plan or opacity */
+            Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellFirstDraw = (group) -> (selected, tint, illumination) ->
                 geometry.apply(() -> withBodyMask(selected, firstMask[0], () ->
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST, null, firstMask[0]))).run();
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST, shells.stylesOf(group.membership()), firstMask[0]))).run();
+            /* The glows and luminous paints of a group of shells: only its layers */
+            Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellOnlyDraw = (group) -> (selected, tint, illumination) ->
+                geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, shells.stylesOf(group.membership()))).run();
 
             /* The color of the outline goes before the body, which covers what is not the rim (its depth goes after the body, before the
              * redraws). A queue that is drawn after the shader pack composed the frame has no pack to follow. A body that leaves depth alone
@@ -567,9 +657,47 @@ public final class ModelFormDrawPipeline
             /* The silhouette of a translucent body, which hides the outline where the body is: the glint over the outline is hidden by it too */
             int[] shellMask = {0};
 
-            if (shells != null && shellPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
+            if (shells != null && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
             {
-                Runnable pass = () -> liveLayers.set(this.shellColor(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, shellMask));
+                Runnable pass = () ->
+                {
+                    if (!splitColor)
+                    {
+                        liveLayers.set(this.shellColor(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, shellMask));
+
+                        return;
+                    }
+
+                    /* Each group of shells without an effect of the shader has its own pass, with its opacity */
+                    List<Predicate<OutlineGeometryStyle>> limits = new ArrayList<>();
+                    List<Predicate<OutlineGeometryStyle>> lives = new ArrayList<>();
+
+                    for (ColorElementPlans.Group group : groups)
+                    {
+                        if (group.plan().shaderSteps().isEmpty())
+                        {
+                            Predicate<OutlineGeometryStyle> only = shells.stylesOf(group.membership());
+                            int[] mask = {0};
+
+                            limits.add(only);
+                            lives.add(this.shellColor(model, newStack, shells, group.opacity(), light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, mask, only));
+                            shellMask[0] = mask[0] != 0 ? mask[0] : shellMask[0];
+                        }
+                    }
+
+                    liveLayers.set((style) ->
+                    {
+                        for (int i = 0; i < limits.size(); i++)
+                        {
+                            if (limits.get(i).test(style))
+                            {
+                                return lives.get(i).test(style);
+                            }
+                        }
+
+                        return true;
+                    });
+                };
 
                 if (SoftReplay.isPostComposite())
                 {
@@ -602,7 +730,7 @@ public final class ModelFormDrawPipeline
             {
                 /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                 GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
-                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers) -> GlintModelPass.render(view, shellAlpha, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), shellMask[0] != 0 ? shellMask[0] : firstMask[0]))));
                 Runnable glintShell = () ->
                 {
@@ -630,7 +758,7 @@ public final class ModelFormDrawPipeline
                     overOutline = () -> GlintModelPass.mirroringFormUv(glintShell);
                 }
 
-                if (shellPlan.shaderSteps().isEmpty())
+                if (!splitColor && shellPlain)
                 {
                     overOutline.run();
                 }
@@ -642,26 +770,36 @@ public final class ModelFormDrawPipeline
 
             /* A translucent body cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part): they showed through it by what it lets
              * through, more as the form got more transparent. The silhouette of the body hides them, as it does for the outline of a form with no color effect (see shellColor) */
-            if (shells != null && !shellPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell() && (shellAlpha < 1F || translucentBones(model)))
+            if (shells != null && !shellPlain && SoftReplay.drawsShell() && (shellAlpha < 1F || translucentBones(model)))
             {
                 firstMask[0] = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
             }
 
-            /* The render layers gave the shells another plan or opacity: they have their own colour pass, before the body as the first draw puts them */
+            /* The render layers gave the shells other plans or opacities than the body's: each group of shells has its own colour pass, before the body as the first draw puts them */
             if (splitColor)
             {
-                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(shellPlan, shellAlpha), (plan) ->
+                for (ColorElementPlans.Group group : groups)
                 {
-                    if (!shellPlan.shaderSteps().isEmpty() && SoftReplay.drawsShell())
-                    {
-                        ModelSurfaceColorPass.render(plan.shaderSteps(), colorBounds, false, newStack, program, shellTint, light, shellFirstDraw, shellFirstDraw);
-                    }
+                    Color groupTint = color.copy();
 
-                    if (shellFirst)
+                    groupTint.a = group.opacity();
+
+                    boolean coloured = !group.plan().shaderSteps().isEmpty();
+
+                    ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
                     {
-                        ModelSurfaceColorPass.renderAddedPasses(new ColorPassPlan(plan.steps().stream().filter((step) -> !isWholeGlow(step)).toList()), colorBounds, newStack, program, shellTint, shellOnly);
-                    }
-                });
+                        if (coloured && SoftReplay.drawsShell())
+                        {
+                            ModelSurfaceColorPass.render(plan.shaderSteps(), colorBounds, false, newStack, program, groupTint, light, shellFirstDraw.apply(group), shellFirstDraw.apply(group));
+                        }
+
+                        /* The glows and luminous paints of a group with no effect of the shader go before the body, as the outline of the own pass does */
+                        if (!coloured && SoftReplay.drawsShell() && SoftReplay.drawsLive())
+                        {
+                            ModelSurfaceColorPass.renderAddedPasses(new ColorPassPlan(plan.steps().stream().filter((step) -> !isWholeGlow(step)).toList()), colorBounds, newStack, program, groupTint, shellOnlyDraw.apply(group));
+                        }
+                    });
+                }
 
                 Runnable overShell = glintFirst.get();
 
@@ -692,11 +830,21 @@ public final class ModelFormDrawPipeline
                 ModelSurfaceColorPass.render(deferred ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, first, added);
             });
 
-            /* The glows and luminous paints that reach the shells, over the body as the added draw does when one plan has both */
-            if (splitColor && !shellFirst && shells != null && SoftReplay.drawsLive())
+            /* The glows and luminous paints of the groups of shells that have an effect of the shader, over the body as the added draw does when one plan has both */
+            if (splitColor && shells != null && SoftReplay.drawsLive())
             {
-                ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(shellPlan, shellAlpha), (plan) ->
-                    ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, shellTint, shellOnly));
+                for (ColorElementPlans.Group group : groups)
+                {
+                    if (!group.plan().shaderSteps().isEmpty())
+                    {
+                        Color groupTint = color.copy();
+
+                        groupTint.a = group.opacity();
+
+                        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
+                            ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, groupTint, shellOnlyDraw.apply(group)));
+                    }
+                }
             }
 
             /* The depth of the outline (Geometry) goes right after the body, before the glint when the glint of the outline is drawn after
@@ -748,7 +896,7 @@ public final class ModelFormDrawPipeline
                     GlintModelPass.render(views.base(), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
 
-                    views.eachShellGroup((view, layers) -> GlintModelPass.render(view, shellAlpha, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
                 };
 
@@ -766,6 +914,19 @@ public final class ModelFormDrawPipeline
             {
                 shellDepth.run();
             }
+        };
+
+        if (!splitColor)
+        {
+            return whole;
+        }
+
+        /* The shells are drawn with the opacity each group has (the alphas that reach its render layers) */
+        return (geometry) ->
+        {
+            Runnable draw = whole.wrap(geometry);
+
+            return () -> ShellOpacity.with(elements.shellOpacities(), draw);
         };
     }
 
@@ -882,6 +1043,12 @@ public final class ModelFormDrawPipeline
     /** @param maskOut receives the texture of the silhouette of the body that hides the outline (0 for none), for the glint over it */
     private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
     {
+        return this.shellColor(model, stack, shells, opacity, light, texture, overlay, keys, textures, originalMaterials, glint, maskOut, null);
+    }
+
+    /** @param limit the layers this call draws (the ones of a group of shells), or {@code null} for all */
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut, Predicate<OutlineGeometryStyle> limit)
+    {
         Predicate<OutlineGeometryStyle> now = null;
         /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
@@ -889,7 +1056,7 @@ public final class ModelFormDrawPipeline
         /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
         boolean inPassMask = translucent && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
-        Predicate<OutlineGeometryStyle> later = deferAll ? (style) -> true : OutlineGeometryStyle::luminous;
+        Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
 
         Consumer<Runnable> pose = poseOf(model);
 
@@ -979,6 +1146,7 @@ public final class ModelFormDrawPipeline
 
         try
         {
+            now = GlintElementViews.both(now, limit);
             OutlineGeometryRenderer.drawColor(model, stack, shells, opacity, light, texture, now, mask);
         }
         finally

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
@@ -196,7 +197,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 }
 
                 /* The colour modifiers of the form change the colour of every particle on the CPU (a picking draw is left as it is) */
-                ColorPassPlan colors = context.isPicking() ? ColorPassPlan.EMPTY : ColorModifierPlans.planOf(this.form);
+                ColorPassPlan colors = context.isPicking() ? ColorPassPlan.EMPTY : ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form));
 
                 float half = this.form.hitboxWidth.get() / 2F;
                 ColorBounds bounds = new ColorBounds(-half, 0D, -half, half, this.form.hitboxHeight.get(), half);
@@ -234,7 +235,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none).
                      * Under a shader pack it is drawn after the pack composed the frame, with the own program of the glint, whose Form
                      * mapping blends the three planes of the world and so does not change with the camera or stretch */
-                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.tableOf(this.form);
+                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.bodyTableOf(this.form);
 
                     if (glint != null)
                     {

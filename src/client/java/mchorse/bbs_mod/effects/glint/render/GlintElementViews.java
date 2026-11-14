@@ -21,8 +21,20 @@ import java.util.function.Predicate;
 public final class GlintElementViews
 {
     /** The glints that reach a group of shells, and the filter that limits a redraw of the shells to that group. */
-    private record ShellGroup(GlintTable table, Predicate<OutlineGeometryStyle> layers)
+    private record ShellGroup(RenderLayerSet membership, GlintTable table, Predicate<OutlineGeometryStyle> layers)
     {}
+
+    /** A draw of the shells of a group. */
+    @FunctionalInterface
+    public interface ShellDraw
+    {
+        /**
+         * @param view       the glints that reach the group
+         * @param layers     the filter for the layers of the group, or {@code null} for all the shells
+         * @param membership the render layers of the group, or {@code null} when every shell is drawn at once
+         */
+        void draw(GlintTable view, Predicate<OutlineGeometryStyle> layers, RenderLayerSet membership);
+    }
 
     private final GlintTable table;
     private final GlintTable base;
@@ -63,7 +75,7 @@ public final class GlintElementViews
 
                 if (!view.isEmpty())
                 {
-                    groups.add(new ShellGroup(view, shells.stylesOf(membership)));
+                    groups.add(new ShellGroup(membership, view, shells.stylesOf(membership)));
                 }
             }
         }
@@ -89,6 +101,12 @@ public final class GlintElementViews
      */
     public void eachShellGroup(BiConsumer<GlintTable, Predicate<OutlineGeometryStyle>> draw)
     {
+        this.eachShellGroup((view, layers, membership) -> draw.accept(view, layers));
+    }
+
+    /** The same, telling each draw the render layers of the group it draws (so it can fade it by the alphas that reach it). */
+    public void eachShellGroup(ShellDraw draw)
+    {
         if (this.table == null)
         {
             return;
@@ -96,14 +114,14 @@ public final class GlintElementViews
 
         if (this.shellsWhole)
         {
-            draw.accept(this.table, null);
+            draw.draw(this.table, null, null);
 
             return;
         }
 
         for (ShellGroup group : this.groups)
         {
-            draw.accept(group.table(), group.layers());
+            draw.draw(group.table(), group.layers(), group.membership());
         }
     }
 

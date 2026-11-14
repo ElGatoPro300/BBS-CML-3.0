@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
@@ -16,9 +17,11 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -205,7 +208,7 @@ public class RenderLayersCheck
         check(GlintElementViews.of(null, twoShells).base() == null && GlintElementViews.of(wide, null).isWhole(), "no glints, or no shells, are handled");
         check(GlintElementViews.both(null, null) == null, "no filter and no filter is no filter");
 
-        /* RL5: the plans of the body and of the shells, and the opacity of each */
+        /* RL5/RL6: the plans of the body and of each group of shells, and the opacity of each */
         ColorTintModifier tintBase = tint("t0", 1F);
         ColorTintModifier tintShell = tint("t1", 0.5F);
         ColorTintModifier tintBoth = tint("t2", 0.25F);
@@ -217,15 +220,16 @@ public class RenderLayersCheck
         ColorPassPlan tintShellPlan = onePlan(tintShell, env);
         ColorPassPlan tintBothPlan = onePlan(tintBoth, env);
 
-        ColorElementPlans defaultPlans = ColorElementPlans.of(tintBasePlan, null, twoShells, 1F, 1F);
-        ColorElementPlans splitPlans = ColorElementPlans.of(tintShellPlan, null, twoShells, 1F, 1F);
-        ColorElementPlans bothPlans = ColorElementPlans.of(tintBothPlan, null, twoShells, 1F, 1F);
+        ColorElementPlans defaultPlans = ColorElementPlans.of(tintBasePlan, null, twoShells, 1F, 1F, null);
+        ColorElementPlans splitPlans = ColorElementPlans.of(tintShellPlan, null, twoShells, 1F, 1F, null);
+        ColorElementPlans bothPlans = ColorElementPlans.of(tintBothPlan, null, twoShells, 1F, 1F, null);
 
-        check(!defaultPlans.isWhole() && defaultPlans.body().steps().size() == 1 && defaultPlans.shell().isEmpty(), "a tint in {0}: the body has it and the shells (first group {1}) do not, so the plans split");
-        check(!splitPlans.isWhole() && splitPlans.body().isEmpty() && splitPlans.shell().steps().size() == 1, "a tint in {1}: the body has none, the shells have it");
-        check(bothPlans.isWhole() && bothPlans.body().steps().size() == 1 && bothPlans.shell().steps().size() == 1, "a tint in {0,1} reaches the body and every group: the plans are whole");
-        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F).isWhole(), "with no shells the body plan is the only one");
-        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F).body().steps().size() == 1 && ColorElementPlans.of(tintShellPlan, null, null, 1F, 1F).body().isEmpty(), "with no shells a tint in {1} still does not reach the body");
+        check(!defaultPlans.isWhole() && defaultPlans.body().steps().size() == 1 && defaultPlans.groups().size() == 2, "a tint in {0}: the body has it and the groups of shells ({1} and {0}) differ, so the plans split");
+        check(defaultPlans.groups().get(0).plan().isEmpty() && defaultPlans.groups().get(1).plan().steps().size() == 1, "each group has its own plan: the one in {1} has none, the one in {0} has the tint");
+        check(!splitPlans.isWhole() && splitPlans.body().isEmpty() && splitPlans.groups().get(0).plan().steps().size() == 1 && splitPlans.groups().get(1).plan().isEmpty(), "a tint in {1}: the body and the shells in {0} have none, the shells in {1} have it");
+        check(bothPlans.isWhole() && bothPlans.body().steps().size() == 1, "a tint in {0,1} reaches the body and every group: the plans are whole");
+        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F, null).isWhole(), "with no shells the body plan is the only one");
+        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F, null).body().steps().size() == 1 && ColorElementPlans.of(tintShellPlan, null, null, 1F, 1F, null).body().isEmpty(), "with no shells a tint in {1} still does not reach the body");
 
         ColorAlphaModifier fade = new ColorAlphaModifier();
 
@@ -233,19 +237,35 @@ public class RenderLayersCheck
         fade.renderLayers.included.set(shell);
 
         ColorPassPlan fadePlan = alphaPlan(fade, env);
-        ColorElementPlans faded = ColorElementPlans.of(fadePlan, null, twoShells, 0.8F, 0.8F);
+        ColorElementPlans faded = ColorElementPlans.of(fadePlan, null, twoShells, 0.8F, 0.8F, null);
 
-        check(near(faded.shellOpacity(), 0.4F) && !faded.isWhole(), "an alpha in {1} fades only the shells (0.8 x 0.5)");
+        check(near(faded.groups().get(0).opacity(), 0.4F) && near(faded.groups().get(1).opacity(), 0.8F) && !faded.isWhole(), "an alpha in {1} fades only the shells of {1} (0.8 x 0.5); the shells in {0} keep the opacity of the form");
+        check(near(faded.lowestShellOpacity(0.8F), 0.4F), "the lowest opacity of the shells decides if they are translucent");
         check(ColorElementPlans.bodyOf(fadePlan).alphaOfForm(0.8F) == 0.8F, "the body does not take an alpha that reaches only {1}");
+        check(near(faded.shellOpacities().of(shell, "", 1F), 0.4F) && near(faded.shellOpacities().of(base, "", 1F), 0.8F), "the opacity of a shell is the one of the alphas that reach its render layers");
 
         ColorAlphaModifier everywhereFade = new ColorAlphaModifier();
 
         everywhereFade.alpha.set(0.5F);
         everywhereFade.renderLayers.included.set(RenderLayerSet.of(0, 1));
 
-        ColorElementPlans everywherePlans = ColorElementPlans.of(alphaPlan(everywhereFade, env), null, twoShells, 0.8F, 0.4F);
+        ColorElementPlans everywherePlans = ColorElementPlans.of(alphaPlan(everywhereFade, env), null, twoShells, 0.8F, 0.4F, null);
 
-        check(everywherePlans.isWhole() && near(everywherePlans.shellOpacity(), 0.4F), "an alpha that reaches bothPlans leaves the shells with the opacity of the body");
+        check(everywherePlans.isWhole() && near(everywherePlans.groups().get(0).opacity(), 0.4F), "an alpha that reaches both leaves the shells with the opacity of the body");
+
+        /* A limb alpha: the shells compute theirs from the pose alpha the body had before the alphas that reach it were written */
+        ColorAlphaModifier armFade = new ColorAlphaModifier();
+
+        armFade.alpha.set(0.5F);
+        armFade.targetFilter.scope.set(ModifierScope.LIMB.id);
+        armFade.targetFilter.targets.set(Set.of("limb/arm"));
+        armFade.renderLayers.included.set(shell);
+
+        ColorPassPlan armPlan = alphaPlan(armFade, env);
+        ColorElementPlans armElements = ColorElementPlans.of(armPlan, null, twoShells, 1F, 1F, Map.of("limb/arm", 0.8F));
+
+        check(near(armElements.shellOpacities().of(shell, "limb/arm", 0.8F), 0.4F) && near(armElements.shellOpacities().of(shell, "limb/leg", 1F), 1F), "a limb alpha that reaches {1} fades the shells of that limb from the original pose alpha");
+        check(near(armElements.shellOpacities().of(base, "limb/arm", 0.8F), 0.8F), "a limb alpha that does not reach {0} leaves the shells of {0} with the pose alpha");
 
         /* A mask that reaches only the shell: on the body the tint is drawn in full, on the shell it is restricted */
         ColorTintModifier maskedTint = tint("mt", 1F);
@@ -261,9 +281,24 @@ public class RenderLayersCheck
         maskedTint.contributeColor(new ColorTarget(null, maskedTable, ""), env);
         shellMask.contributeColor(new ColorTarget(null, maskedTable, ""), env);
 
-        ColorElementPlans maskedElements = ColorElementPlans.of(maskedTable.plan(), null, twoShells, 1F, 1F);
+        ColorElementPlans maskedElements = ColorElementPlans.of(maskedTable.plan(), null, twoShells, 1F, 1F, null);
 
-        check(!maskedElements.isWhole() && maskedElements.body().steps().get(0).masks().isEmpty() && maskedElements.shell().steps().get(0).masks().size() == 1, "the mask restricts the tint on the shells and leaves it in full on the body");
+        check(!maskedElements.isWhole() && maskedElements.body().steps().get(0).masks().isEmpty() && maskedElements.groups().get(0).plan().steps().get(0).masks().size() == 1, "the mask restricts the tint on the shells and leaves it in full on the body");
+
+        /* Per membership glow on the shells */
+        OutlineGeometryTable glowing = twoShells.withExtraGlow(1F, 2F, 0xFFFFFF, shell);
+        List<OutlineGeometryLayer> glowLayers = glowing.formLayers();
+
+        check(glowLayers.get(0).style().glow() > twoShells.formLayers().get(0).style().glow() && glowLayers.get(1).style().glow() == twoShells.formLayers().get(1).style().glow(), "an extra glow for one membership leaves the shells of the others as they are");
+
+        /* RL6: one group of shells at a time, and the opacity of the form from the one of the body */
+        OutlineGeometryTable groupOnlyBase = twoShells.onlyMembership(base);
+        List<OutlineGeometryLayer> kept = groupOnlyBase.formLayers();
+
+        check(kept.size() == 1 && kept.get(0).membership().equals(base) && near(kept.get(0).inflate(), twoShells.formLayers().get(1).inflate()), "a table with one group keeps the shells of that group where they are in the whole table (the hidden ones still count in the distance)");
+        check(!groupOnlyBase.isEmpty() && twoShells.onlyMembership(RenderLayerSet.of(7)).isEmpty() && groupOnlyBase.memberships().equals(List.of(base)), "a table with a group that has no shell is empty, and the groups of a filtered table are the ones it draws");
+        check(near(ShellGroupPasses.formOpacityOf(alphaPlan(everywhereFade, env), 0.4F), 0.8F), "the opacity before the alphas is recovered from the one of the body when the alphas multiply");
+        check(near(ShellGroupPasses.formOpacityOf(ColorPassPlan.EMPTY, 0.6F), 0.6F), "with no alpha the opacity of the body is the one of the form");
 
         if (failures > 0)
         {

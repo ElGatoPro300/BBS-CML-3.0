@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -251,7 +253,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
-        ColorPassPlan colorPlan = ColorModifierPlans.planOf(this.form);
+        ColorPassPlan colorPlan = ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form));
         int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
         /* With a pack the luminous paints are not drawn with its program (it would light the flat color again): they are drawn after the pack composed the frame */
@@ -475,7 +477,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     /** The colour modifiers of the form: the opacity reaches the text, its shadow and its background. */
     private float alpha(FormRenderingContext context, float alpha)
     {
-        return context.isPicking() ? alpha : ColorModifierPlans.planOf(this.form).alphaOfForm(alpha);
+        return context.isPicking() ? alpha : ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form)).alphaOfForm(alpha);
     }
 
     private void renderString(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
@@ -591,9 +593,20 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      */
     private void drawOutline(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines, int x, int y, int w, int h)
     {
+        ColorPassPlan wholePlan = context.isPicking() ? ColorPassPlan.EMPTY : ColorModifierPlans.planOf(this.form);
+        GlintTable wholeGlint = context.isPicking() ? null : GlintModifierPlans.tableOf(this.form);
+
+        /* Each group of shells (the render layers) is drawn with the effects, the opacity and the glints that reach it; one draw when they are all alike */
+        ShellGroupPasses.each(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
+            this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+    }
+
+    /** The outline of the text for one group of shells: its effects ({@code wholePlan}) and glints ({@code shellGlint}). */
+    private void drawOutlineGroup(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light, float opacity, List<OutlineLine> lines, int x, int y, int w, int h, ColorPassPlan wholePlan, GlintTable shellGlint)
+    {
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(SCALE, x, y, w, h);
-        ColorPassPlan formGlow = glowing ? VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), glowBounds) : null;
+        ColorPassPlan formGlow = glowing ? VanillaFormColorPass.glowEffectsOf(wholePlan, glowBounds) : null;
         ShaderProgram emissiveProgram = glowing ? emissiveText() : null;
         /* The copies are in the plane of the text: how far back the outline is is an offset of depth of its draw (a shift along Z is only behind from the front) */
         OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
@@ -674,7 +687,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             Matrix4f toForm = new Matrix4f(root.peek().getPositionMatrix()).invert();
 
-            ColorPassPlan steps = ColorModifierPlans.planOf(this.form).forLimb(null).visibleIn(glowBounds).shaderSteps();
+            ColorPassPlan steps = wholePlan.forLimb(null).visibleIn(glowBounds).shaderSteps();
 
             OutlineTextGeometry.draw(grid, layer, index, count, new Matrix4f(context.stack.peek().getPositionMatrix()), toForm, glowBounds, steps, root, opacity, light);
 
@@ -691,7 +704,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         /* The glow of the layers (their own and the one of a color modifier). The masks that are relative to the form are placed in the box of the text itself, the one the text is
          * drawn with, and not in that box grown by the widest layer: in a bigger box the same mask cuts at another height in the outline than in the text */
         ColorBounds bounds = glowBounds;
-        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(ColorModifierPlans.planOf(this.form), bounds);
+        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(wholePlan, bounds);
 
         OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, restricted, copies) ->
         {
@@ -721,7 +734,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             OutlineTextGeometry.redraw(grid, this.form, plan, glowBounds, root, new Matrix4f(context.stack.peek().getPositionMatrix()), new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
         }
 
-        GlintTable glint = geometry == null ? null : GlintModifierPlans.tableOf(this.form);
+        GlintTable glint = geometry == null ? null : shellGlint;
         OutlineTextGrid glinted = glint == null || glint.isEmpty() ? null : this.silhouette(renderer, lines);
 
         if (glinted != null)
@@ -753,7 +766,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             return;
         }
 
-        GlintTable table = GlintModifierPlans.tableOf(this.form);
+        GlintTable table = GlintModifierPlans.bodyTableOf(this.form);
 
         if (table == null || table.isEmpty())
         {

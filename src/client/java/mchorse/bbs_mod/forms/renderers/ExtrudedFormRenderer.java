@@ -6,12 +6,14 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -114,7 +116,10 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             float a = color.a * formColor.a;
 
             /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the form */
-            ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+            ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+            /* The body takes the effects that reach the render layer 0; the outline takes the ones that reach it (see ShellGroupPasses) */
+            ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+            float formOpacity = a;
 
             a = formPlan.alphaOfForm(a);
 
@@ -125,7 +130,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
             ColorPassPlan plan = VanillaFormColorPass.usesPack() && VanillaFormColorPass.canDrawAfterPack() ? all.withoutLuminous() : all;
             Color tint = new Color().set(r, g, b, a);
-            GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
+            GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+            GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
             float opacity = a;
 
             BBSModClient.getTextures().bindTexture(texture);
@@ -143,10 +149,10 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             Runnable draw = () ->
             {
-                OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking));
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
-                OutlineFlatPass.glint(glint, this.form, drawStack, quadXY, uvXY, image, true, opacity, light, ui || picking);
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking));
                 this.deferLuminous(luminous, bounds, data, drawStack, tint, light, overlay, ui, picking);
             };
 
@@ -154,7 +160,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
                 () ->
                 {
-                    OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                    ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking));
 
                     /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
                     VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(all, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay));

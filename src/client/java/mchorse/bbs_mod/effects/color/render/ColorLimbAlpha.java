@@ -7,6 +7,9 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Writes the opacity the Color Alpha modifiers give to some limbs into the pose of the model, after it was solved: the
  * alpha of a group of a cubic model, of a bone of a BOBJ one. From there it travels like the opacity a pose gives a
@@ -17,26 +20,40 @@ public final class ColorLimbAlpha
     private ColorLimbAlpha()
     {}
 
-    public static void apply(Object model, ColorPassPlan plan)
+    /**
+     * @return the opacity the pose gave each limb ({@code limb/<bone>}) before this wrote the alphas of the plan, or {@code null} when
+     *         the plan has no limb alpha and nothing was written; the shells of the outline compute their own from it
+     */
+    public static Map<String, Float> apply(Object model, ColorPassPlan plan)
     {
         if (!plan.hasLimbAlpha())
         {
-            return;
+            return null;
         }
+
+        Map<String, Float> originals = new HashMap<>();
 
         if (model instanceof Model cubic)
         {
             for (ModelGroup group : cubic.getAllGroups())
             {
-                group.color.a = plan.alphaOfLimb(LimbTarget.boneId(group.id), group.color.a);
+                String limb = LimbTarget.boneId(group.id);
+
+                originals.put(limb, group.color.a);
+                group.color.a = plan.alphaOfLimb(limb, group.color.a);
             }
         }
         else if (model instanceof BOBJModel bobj)
         {
             for (BOBJBone bone : bobj.getAllBOBJBones())
             {
-                bone.alpha = plan.alphaOfLimb(LimbTarget.boneId(bone.name), bone.alpha);
+                String limb = LimbTarget.boneId(bone.name);
+
+                originals.put(limb, bone.alpha);
+                bone.alpha = plan.alphaOfLimb(limb, bone.alpha);
             }
         }
+
+        return originals;
     }
 }

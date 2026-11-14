@@ -475,14 +475,6 @@ public final class OutlineGeometryRenderer
                 return false;
             }
 
-            /* The opacity of this limb alone (a Color Alpha modifier on a limb, a pose) fades its outline too; an invisible limb has none */
-            float opacity = this.opacity * group.color.a;
-
-            if (opacity <= 0F)
-            {
-                return false;
-            }
-
             String limb = LimbTarget.boneId(group.id);
             /* The depth too is written by every layer, the nearest winning per pixel: an effect that tests against it reaches each ring */
             List<OutlineGeometryLayer> layers = this.table.drawOrder(limb);
@@ -490,6 +482,15 @@ public final class OutlineGeometryRenderer
             for (OutlineGeometryLayer layer : layers)
             {
                 if (this.only != null && !this.only.test(layer.style()))
+                {
+                    continue;
+                }
+
+                /* The opacity of this limb alone (a Color Alpha modifier on a limb, a pose) fades its outline too; an invisible limb has none. Each shell has the opacity the
+                 * alphas that reach its render layers give it (see ShellOpacity) */
+                float opacity = ShellOpacity.of(layer.membership(), limb, this.opacity, group.color.a);
+
+                if (opacity <= 0F)
                 {
                     continue;
                 }
@@ -573,7 +574,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls()), true, layer.style(), layer.inflate(), this.opacity);
+                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls()), true, layer.style(), layer.inflate(), ShellOpacity.of(layer.membership(), this.opacity));
             }
         }
 

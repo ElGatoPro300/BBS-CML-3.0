@@ -50,7 +50,7 @@ public final class OutlineItemHulls
      * @param writeDepth whether the outline writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         if (picking || item.isEmpty())
         {
@@ -64,7 +64,7 @@ public final class OutlineItemHulls
             return;
         }
 
-        OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, light, writeDepth, false);
+        OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, formOpacity, light, writeDepth, false);
     }
 
     /** @return what the game draws for the item, or {@code null} when its renderer fails */

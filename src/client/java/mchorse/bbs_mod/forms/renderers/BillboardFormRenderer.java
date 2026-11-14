@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -219,22 +221,26 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
         /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the quad */
-        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+        ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+        /* The body takes the effects that reach the render layer 0; the outline takes the ones that reach it (see ShellGroupPasses) */
+        ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+        float formOpacity = color.a;
 
         color.a = formPlan.alphaOfForm(color.a);
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
         ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
         ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
-        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
+        GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+        GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
 
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
-            OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
+            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, this.isStill(), light, pass.opacity(), ui || picking));
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
-            OutlineFlatPass.glint(glint, this.form, drawStack, quadXY, uvXY, texture, this.isStill(), color.a, light, ui || picking);
+            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, this.isStill(), pass.opacity(), light, ui || picking));
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, ui, picking);
         };
 
@@ -243,7 +249,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
             () ->
             {
-                OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, texture, this.isStill(), light, color.a, ui || picking);
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, this.isStill(), light, pass.opacity(), ui || picking));
 
                 /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
                 VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap));

@@ -85,8 +85,14 @@ public final class VanillaFormColorPass
         return new ColorBounds(minX, minY, -SLAB, maxX, maxY, SLAB);
     }
 
-    /** @return the colour plan of the form this frame, with the opacity steps still in it */
+    /** @return the colour plan of the body of the form this frame (the effects that reach the render layer 0), with the opacity steps still in it */
     public static ColorPassPlan planOf(Form form)
+    {
+        return ColorElementPlans.bodyOf(ColorModifierPlans.planOf(form));
+    }
+
+    /** @return the colour plan of the form this frame, whatever render layers each effect reaches: for the draws that tell the elements apart (the shells of the outline) */
+    public static ColorPassPlan wholePlanOf(Form form)
     {
         return ColorModifierPlans.planOf(form);
     }

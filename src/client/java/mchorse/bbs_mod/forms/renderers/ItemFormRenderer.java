@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -89,14 +90,18 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         tint.mul(this.form.color.get());
 
         /* The colour modifiers: the opacity goes to the tint, the effects are drawn as passes of the item */
-        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+        ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+        /* The item takes the effects that reach the render layer 0; the outline takes the ones that reach it */
+        ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+        float formOpacity = tint.a;
 
         tint.a = formPlan.alphaOfForm(tint.a);
 
         /* With a shader pack the effects go through the layers of the pack (see PackColorPasses), the luminous paints after the frame is composed (deferLuminous) */
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.ITEM);
         ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, VanillaFormColorPass.ITEM);
-        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
+        GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+        GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
         MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
         context.stack.push();
@@ -113,7 +118,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
              * later, back to front, sorted by its origin, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, ColorPassPlan.EMPTY))))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, ColorPassPlan.EMPTY, formOpacity))))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -121,9 +126,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, luminous)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, luminous, formOpacity)))
             {
-                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, luminous);
+                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, luminous, formOpacity);
             }
         }
 
@@ -213,6 +218,12 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
      */
     private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint, ColorPassPlan luminous)
     {
+        this.drawItem(stack, mode, world, matrices, tint, light, overlay, picking, drawMode, plan, root, glint, luminous, tint.a);
+    }
+
+    /** @param formOpacity the opacity of the form before the Color Alpha modifiers, which the outline takes the alphas that reach it from (render layers) */
+    private void drawItem(ItemStack stack, ModelTransformationMode mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint, ColorPassPlan luminous, float formOpacity)
+    {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         OutlineMobShells.Scope shells = null;
 
@@ -234,7 +245,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             }
 
             /* An item the game draws with a built-in model (a shield, a trident, a banner): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
-            shells = OutlineItemHulls.usesCuboids(stack, world) ? OutlineMobShells.begin(this.form, false, tint.a, matrices, light, VanillaFormColorPass.planOf(this.form), VanillaFormColorPass.ITEM, glint) : null;
+            shells = OutlineItemHulls.usesCuboids(stack, world) ? OutlineMobShells.begin(this.form, false, formOpacity, matrices, light, VanillaFormColorPass.wholePlanOf(this.form), VanillaFormColorPass.ITEM, glint == null ? null : GlintModifierPlans.tableOf(this.form)) : null;
 
             PackColorPasses.run(plan, VanillaFormColorPass.ITEM, root, tint, light,
                 (color, illumination, hook) -> this.drawLayers(stack, mode, world, matrices, color, illumination, overlay, null, drawMode, hook),
@@ -246,7 +257,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 shells.close();
             }
 
-            OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, light, !drawMode.queued(), false);
+            OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, formOpacity, light, !drawMode.queued(), false);
 
             if (drawMode != SoftDrawMode.NOSHADING)
             {

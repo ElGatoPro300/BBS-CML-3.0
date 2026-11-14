@@ -169,20 +169,30 @@ public final class OutlineRecordedHulls
      * @param bounds     the box of the form in the space of the mesh, where the gradient and the rainbow are measured
      * @param stack      the stack the form is drawn with
      * @param opacity    the opacity the form is drawn with
+     * @param formOpacity the opacity of the form before the Color Alpha modifiers, which the hull of each group of shells (render layers) takes its alphas from
      * @param light      the light the form is drawn with
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
-        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
+        drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> entryOf(key, source, sprites));
+    }
 
-        if (layers.isEmpty() || opacity <= 0F)
+    /** Draws the hull of the form once for each group of shells the render layers separate (once, when they do not), each with the effects and the opacity that reach it. */
+    private static void drawGroups(Form form, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking, Supplier<Handle> handle)
+    {
+        ShellGroupPasses.each(form, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form), formOpacity, opacity, picking ? null : GlintModifierPlans.tableOf(form), (pass) ->
         {
-            return;
-        }
+            List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
 
-        drawHandle(entryOf(key, source, sprites), layers, form, bounds, stack, opacity, light, writeDepth, picking);
+            if (layers.isEmpty() || pass.opacity() <= 0F)
+            {
+                return;
+            }
+
+            drawHandle(handle.get(), layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint());
+        });
     }
 
     /**
@@ -200,16 +210,9 @@ public final class OutlineRecordedHulls
     }
 
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
-    public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
-        List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
-
-        if (layers.isEmpty() || opacity <= 0F)
-        {
-            return;
-        }
-
-        drawHandle(handle, layers, form, bounds, stack, opacity, light, writeDepth, picking);
+        drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> handle);
     }
 
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
@@ -218,13 +221,11 @@ public final class OutlineRecordedHulls
         return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
     }
 
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint)
     {
-        GlintTable glint = picking ? null : GlintModifierPlans.tableOf(form);
-
         if (handle.flat != null)
         {
-            drawFlat(handle, own, glint, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form), stack, opacity, light);
+            drawFlat(handle, own, glint, formPlan, stack, opacity, light);
 
             return;
         }
@@ -236,7 +237,6 @@ public final class OutlineRecordedHulls
 
         /* The color modifiers of the form: the glow that reaches the whole form is added to the glow of every layer (the outline is as bright as the form), and the tint, the paint and the
          * grade with their masks are run by the program of the outline, measured in the box of the form (as the shells of a mob and the sheets of the flat forms take them) */
-        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form);
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 

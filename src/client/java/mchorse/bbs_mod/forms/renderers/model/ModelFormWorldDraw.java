@@ -37,6 +37,7 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -158,6 +159,7 @@ public final class ModelFormWorldDraw
             ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
             /* The opacity before the alphas: the shells of the outline take the alphas that reach them from it (render layers) */
             float formOpacity = color.a;
+            Map<String, Float> poseAlphas = null;
 
             if (!colorPlan.isEmpty())
             {
@@ -165,7 +167,7 @@ public final class ModelFormWorldDraw
                 ColorPassPlan bodyPlan = ColorElementPlans.bodyOf(colorPlan);
 
                 color.a = bodyPlan.alphaOfForm(color.a);
-                ColorLimbAlpha.apply(model.model, bodyPlan);
+                poseAlphas = ColorLimbAlpha.apply(model.model, bodyPlan);
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
@@ -177,7 +179,7 @@ public final class ModelFormWorldDraw
                 : BBSShaders::getModel;
             Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, context.ui, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition());
         }
     }
 
