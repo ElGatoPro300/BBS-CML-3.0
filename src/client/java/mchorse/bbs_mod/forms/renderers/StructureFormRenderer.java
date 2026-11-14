@@ -38,6 +38,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
@@ -301,7 +302,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         return new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
     }
 
-    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert)
+    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert, StructureColor effects)
     {
         if (blockEntityDepth >= 2 || this.data == null)
         {
@@ -312,7 +313,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         try
         {
-            this.doRenderBlockEntities(matrices, consumers, light, overlay, tint, inert);
+            this.doRenderBlockEntities(matrices, consumers, light, overlay, tint, inert, effects);
         }
         finally
         {
@@ -320,7 +321,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
-    private void doRenderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert)
+    private void doRenderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay, Color tint, boolean inert, StructureColor effects)
     {
         if (this.blockEntities == null)
         {
@@ -365,11 +366,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         World targetWorld = this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world;
         BlockEntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
 
-        if (this.form.tintBlockEntities.get() && tint != null)
-        {
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-        }
-
         /* The Outline (Geometry): the cuboids the renderers of the block entities draw are collected as a mob's are (with the pose of each one: a lid that opens), and their shells are
          * drawn when all of them are drawn; the preview, picking and the shadow map are inert */
         Vec3i size = this.data.size;
@@ -377,6 +373,96 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ()), inert ? null : GlintModifierPlans.tableOf(this.form));
 
         int max = BBSSettings.outlineStructureBlockEntities.get();
+        int[] drawn = {0};
+        boolean tinted = this.form.tintBlockEntities.get() && tint != null;
+        Color base = tint == null ? Color.white() : tint;
+
+        /* One pass of the block entities: the colors of the effect (or the tint of the form), and the program an effect chose or the hook of a pass of a shader pack */
+        BlockEntityPass pass = (shade, effect, hook) ->
+        {
+            boolean own = shade != base && (shade.r != base.r || shade.g != base.g || shade.b != base.b || shade.a != base.a);
+
+            if (tinted || own)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            }
+
+            if (effect != null)
+            {
+                /* Only the layers that have the format of the program of the effects take it: a layer of text, of a beam or of lines keeps its own (and has no effect) */
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    if (layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL)
+                    {
+                        RenderSystem.enableBlend();
+                        RenderSystem.setShader(() -> effect);
+                    }
+                });
+            }
+            else if (hook != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat(hook);
+            }
+
+            try
+            {
+                drawn[0] = this.drawBlockEntities(matrices, consumers, targetWorld, dispatcher, shells, max, light, inert);
+            }
+            finally
+            {
+                if (effect != null || hook != null)
+                {
+                    consumers.draw();
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
+
+                if (tinted || own)
+                {
+                    consumers.setSubstitute(null);
+                }
+            }
+        };
+
+        /* The color effects of the form on the block entities, as on its blocks: through the layers of the pack, or with the program of the mod without one */
+        if (effects != null && effects.active() && !inert)
+        {
+            PackColorPasses.run(effects.plan(), effects.bounds(), effects.root(), base, light, (shade, illumination, hook) -> pass.run(shade, null, hook), (effect, shade, illumination) -> pass.run(shade, effect, null));
+        }
+        else
+        {
+            pass.run(base, null, null);
+        }
+
+        int index = drawn[0];
+
+        if (shells.hasLayers())
+        {
+            OutlineStructureNotices.blockEntitiesOver(this.form, index > max ? max : -1);
+        }
+
+        /* The shells come after what the renderers drew, which waits in the provider until it is flushed */
+        if (shells.hasCuboids())
+        {
+            consumers.draw();
+        }
+
+        shells.close();
+    }
+
+    /** One pass of the block entities of the structure. */
+    @FunctionalInterface
+    private interface BlockEntityPass
+    {
+        void run(Color shade, ShaderProgram effect, Consumer<RenderLayer> hook);
+    }
+
+    /**
+     * Draws the block entities once with the dispatcher; the ones past the limit of the outline are drawn inside a scope that collects nothing, so they have no outline.
+     *
+     * @return the number of block entities drawn
+     */
+    private int drawBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, World targetWorld, BlockEntityRenderDispatcher dispatcher, OutlineMobShells.Scope shells, int max, int light, boolean inert)
+    {
         int index = 0;
         OutlineMobShells.Scope skipped = null;
 
@@ -417,28 +503,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             matrices.pop();
         }
 
-        if (this.form.tintBlockEntities.get() && tint != null)
-        {
-            consumers.setSubstitute(null);
-        }
-
         if (skipped != null)
         {
             skipped.close();
         }
 
-        if (shells.hasLayers())
-        {
-            OutlineStructureNotices.blockEntitiesOver(this.form, index > max ? max : -1);
-        }
-
-        /* The shells come after what the renderers drew, which waits in the provider until it is flushed */
-        if (shells.hasCuboids())
-        {
-            consumers.draw();
-        }
-
-        shells.close();
+        return index;
     }
 
     @Override
@@ -486,12 +556,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         if (opacity == SoftClass.SOFT)
         {
             this.softDraw.draw(this.baked, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
-                () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true));
+                () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true, null));
         }
         else if (opacity == SoftClass.OPAQUE)
         {
             this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
-            this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true);
+            this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set, true, null);
             consumers.draw();
         }
 
@@ -516,7 +586,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false);
             this.deferLuminous(baked, drawStack, tintColor, luminous, color.bounds(), color.root());
-            this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false);
+            this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false, color);
         };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
@@ -528,7 +598,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor, false);
+            this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor, false, color);
             consumers.draw();
 
             return true;
@@ -630,7 +700,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
             this.renderGlint(this.baked, context.stack, consumers, isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, light, tint);
 
-            this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor, isPicking);
+            this.renderBlockEntities(context.stack, consumers, light, OverlayTexture.DEFAULT_UV, tintColor, isPicking, isPicking ? null : color);
 
             consumers.draw();
         }
