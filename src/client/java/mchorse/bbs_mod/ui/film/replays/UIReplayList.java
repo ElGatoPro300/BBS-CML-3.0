@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovHandFormEditor;
 import mchorse.bbs_mod.ui.film.replays.process.ProcessReplaysHost;
 import mchorse.bbs_mod.ui.film.replays.process.UIProcessReplaysPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -841,6 +842,19 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
     {
+        this.openFormEditor(form.get(), editing, consumer, targetForm);
+    }
+
+    public void openPovHandEditor(Replay replay, boolean editing, Consumer<Form> consumer)
+    {
+        Form initial = replay.pov.hand.baseForm.get();
+        UIFormPalette palette = this.openFormEditor(initial == null ? replay.form.get() : initial, editing, consumer,
+            selected -> selected.pov.hand.baseForm);
+        if (palette != null) PovHandFormEditor.configure(palette);
+    }
+
+    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    {
         UIElement target = this.panel;
 
         if (this.getRoot() != null)
@@ -848,7 +862,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
             target = this.getParentContainer();
         }
 
-        UIFormPalette palette = UIFormPalette.open(target, editing, form.get(), (f) ->
+        UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
             for (Replay replay : this.getSelectedReplays())
             {
@@ -871,6 +885,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             palette.updatable();
         }
+        return palette;
     }
 
     public void addReplay()

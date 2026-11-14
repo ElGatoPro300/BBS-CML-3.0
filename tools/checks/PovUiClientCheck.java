@@ -273,8 +273,9 @@ public final class PovUiClientCheck implements BBSAddonMod
         };
         menu.main.add(selection);
         menu.resize(1000, 700);
-        selection.openFormEditor(first.pov.hand.baseForm, false, chosen -> {}, replay -> replay.pov.hand.baseForm);
+        selection.openPovHandEditor(first, false, chosen -> {});
         UIFormPalette palette = menu.getRoot().getChildren(UIFormPalette.class).getFirst();
+        if (!palette.editor.renderer.hasPreviewScene()) throw new AssertionError("POV hand palette did not install its native first-person preview");
         palette.callback.accept(new BlockForm());
         if (first.form.get() != firstBody || second.form.get() != secondBody
             || !(first.pov.hand.baseForm.get() instanceof BlockForm) || !(second.pov.hand.baseForm.get() instanceof BlockForm)
@@ -494,6 +495,7 @@ public final class PovUiClientCheck implements BBSAddonMod
             section.setVisible(false);
             clip.setVisible(false);
             itemEditor.setVisible(false);
+            PovClientCheckHands.verify(menu, rendering, draw, framebuffer, output, width, height);
             UIElement pointer = PovUiClientCheckPointer.prepare(menu);
             pointer.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
             renderLocalized(menu, rendering, draw, framebuffer, output, "cursor-", width, height);
@@ -616,6 +618,7 @@ public final class PovUiClientCheck implements BBSAddonMod
             {
                 return;
             }
+            if (BBSModClient.getModels().getModel("player/steve") == null || BBSModClient.getModels().getModel("emoticons/steve") == null) return;
             this.tested = true;
             String result = "PASS";
             try

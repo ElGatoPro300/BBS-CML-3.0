@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -369,13 +370,15 @@ public class Gizmo
         float scaleX = pw / (float) rw;
         float scaleY = ph / (float) rh;
 
-        this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
-
-        Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
-
-        if (texture.width < pw || texture.height < ph)
+        Texture texture;
+        try (RenderPassState state = new RenderPassState())
         {
-            this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+            this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
+            texture = this.sphereHighlight.getFramebuffer().getMainTexture();
+            if (texture.width < pw || texture.height < ph)
+            {
+                this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+            }
         }
 
         boolean moved = !this.maskValid
@@ -387,41 +390,31 @@ public class Gizmo
         if (moved)
         {
             context.batcher.flush();
-
-            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-
-            if (scissor)
+            try (RenderPassState state = new RenderPassState())
             {
                 GlStateManager._disableScissorTest();
-            }
+                this.sphereHighlight.getFramebuffer().bind();
+                this.sphereHighlight.getFramebuffer().clear();
 
-            this.sphereHighlight.getFramebuffer().bind();
-            this.sphereHighlight.getFramebuffer().clear();
+                RenderSystem.viewport(
+                    Math.round(-(rectX - area.x) * scaleX),
+                    Math.round(-(area.ey() - rectY - rh) * scaleY),
+                    Math.round(area.w * scaleX),
+                    Math.round(area.h * scaleY)
+                );
 
-            RenderSystem.viewport(
-                Math.round(-(rectX - area.x) * scaleX),
-                Math.round(-(area.ey() - rectY - rh) * scaleY),
-                Math.round(area.w * scaleX),
-                Math.round(area.h * scaleY)
-            );
+                RenderSystem.disableDepthTest();
 
-            RenderSystem.disableDepthTest();
+                float baseRing = 0.22F * BBSSettings.axesScale.get();
+                float radiusScale = baseRing > 1.0E-6F ? this.lastSphereLocalRadius / baseRing : 1F;
 
-            float baseRing = 0.22F * BBSSettings.axesScale.get();
-            float radiusScale = baseRing > 1.0E-6F ? this.lastSphereLocalRadius / baseRing : 1F;
+                /* drawSphere overwrites shader color — encode stencil id in the vertex tint. */
+                this.rings.drawSphere(
+                    this.lastSphereMatrix, projection,
+                    STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
+                RenderSystem.enableDepthTest();
 
-            /* drawSphere overwrites shader color — encode stencil id in the vertex tint. */
-            this.rings.drawSphere(
-                this.lastSphereMatrix, projection,
-                STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
-            RenderSystem.enableDepthTest();
-
-            this.sphereHighlight.unbind();
-            mc.getFramebuffer().beginWrite(true);
-
-            if (scissor)
-            {
-                GlStateManager._enableScissorTest();
+                this.sphereHighlight.unbind();
             }
 
             this.lastMaskMatrix.set(this.lastSphereMatrix);

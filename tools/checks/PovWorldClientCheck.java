@@ -657,6 +657,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.pointer.steps(this.ticks);
                 this.toasts.steps(this.ticks);
                 this.depth.steps(this.ticks);
+                PovWorldClientCheckHandEditor.steps(this.ticks);
                 this.depthOcclusion.steps(this.ticks, this.source, this::capture);
                 if (this.depthOcclusion.isPending())
                 {

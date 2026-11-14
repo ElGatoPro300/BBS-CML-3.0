@@ -100,11 +100,28 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
     {
+        return this.renderArm(new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
+            matrices, light, OverlayTexture.DEFAULT_UV, 0F), hand);
+    }
+
+    public ArmorSlot prepareArm(MatrixStack matrices, Hand hand)
+    {
         this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
-        IAnimator animator = this.host.getAnimator();
+        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
+        if (this.host.getAnimator() == null || slot == null) return null;
+        model.model.resetPose();
+        model.model.applyPose(this.host.getPose());
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        MatrixStackUtils.applyTransform(matrices, slot.transform);
+        return slot;
+    }
 
-        if (animator != null && model != null)
+    public boolean renderArm(FormRenderingContext context, Hand hand)
+    {
+        this.host.ensureAnimator(context.getTransition());
+        ModelInstance model = this.host.getModel();
+        if (this.host.getAnimator() != null && model != null)
         {
             ArmorSlot slot = hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
 
@@ -118,32 +135,28 @@ public final class ModelFormWorldDraw
             Link texture = link == null ? model.texture : link;
             Color color = form.color.get().copy();
 
-            matrices.push();
-            try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))
+            context.stack.push();
+            try
             {
-                model.model.resetPose();
-                model.model.applyPose(this.host.getPose());
-                visibility.mask();
-
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-                MatrixStackUtils.applyTransform(matrices, slot.transform);
-
-                BBSModClient.getTextures().bindTexture(texture);
-
-                Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                    ? GameRenderer::getRenderTypeEntityTranslucentCullProgram
-                    : BBSShaders::getModel;
-
-                RenderSystem.enableDepthTest();
-                RenderSystem.enableBlend();
-
-                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
-                this.host.renderArmParts(new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
-                    matrices, light, OverlayTexture.DEFAULT_UV, 0F), slot.group);
+                try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))
+                {
+                    this.prepareArm(context.stack, hand);
+                    visibility.mask();
+                    BBSModClient.getTextures().bindTexture(texture);
+                    Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : BBSShaders::getModel;
+                    Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+                    RenderSystem.enableDepthTest();
+                    RenderSystem.enableBlend();
+                    this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
+                        context.overlay, color, context.ui, context.stencilMap, context.getTransition());
+                    if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);
+                }
+                this.host.renderArmParts(context, slot.group);
             }
             finally
             {
-                matrices.pop();
+                context.stack.pop();
             }
 
             return true;

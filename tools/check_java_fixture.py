@@ -28,7 +28,7 @@ def run_fixture(name, client=False, game_dir=None):
     classes = output / "classes"
     classes.mkdir(parents=True, exist_ok=True)
     args = output / "compile.args"
-    sources = sorted(source.parent.glob(name + "*.java"))
+    sources = sorted([*source.parent.glob(name + "*.java"), *source.parent.glob("PovClientCheck*.java")])
     command = ["--release", "21", "-encoding", "UTF-8", "-cp", workspace_classpath(root),
                "-d", str(classes), *map(str, sources)]
     args.write_text("\n".join('"' + item.replace("\\", "/") + '"' for item in command), encoding="utf-8")
@@ -38,7 +38,7 @@ def run_fixture(name, client=False, game_dir=None):
                 "environment": "client", "entrypoints": {"bbs-client-addon": [name]},
                 "depends": {"bbs": "*", "minecraft": "~1.21.1"}}
     with zipfile.ZipFile(jar_path, "w", zipfile.ZIP_DEFLATED) as jar:
-        for file in classes.rglob(name + "*.class"):
+        for file in sorted({*classes.rglob(name + "*.class"), *classes.rglob("PovClientCheck*.class")}):
             jar.write(file, file.relative_to(classes).as_posix())
         jar.writestr("fabric.mod.json", json.dumps(manifest))
     env = dict(os.environ)

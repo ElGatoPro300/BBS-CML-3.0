@@ -543,6 +543,40 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Native first-person form editor blueprint
+
+Complete the reference hand viewport through the existing form editor, outliner,
+native stencil picking, gizmo controller and undo handler. No second docking shell,
+static active editor or copied addon editor is introduced. A nullable
+`IFormPreviewScene` strategy on `UIPickableFormRenderer` supplies camera setup,
+visible/stencil rendering and matrix collection; ordinary form editing keeps its
+current path. UIForm origin/evaluated-rotation queries resolve through that same
+renderer so pose and child-part gizmos use the actual first-person placement.
+
+`ModelFormWorldDraw` gains a context-driven arm overload and shared arm-pose/slot
+placement. The existing runtime overload delegates unchanged. Native picker shaders
+receive the explicit stencil context. Restore the arm visibility mask before drawing
+attachments, including children sharing their parent's cached model. Extract the
+existing matrix export loop in ModelFormRenderer so normal and first-person matrix
+collection reuse bone/child traversal and preserve evaluated rotation data.
+
+`PovHandPreviewScene` draws both configured FP slots using native resting arm
+placement, plus unbound camera-space child parts. Draw and matrix collection share
+placement math; preview instances own their state. Reuse the native form palette
+for selecting forms and editing independent hand copies across selected replays.
+When no explicit hand form exists, editing starts from a copy of the replay body.
+An existing localized first-person icon switches this scene and ordinary orbit view.
+All labels reuse existing localization keys. Root general transforms retain their
+runtime semantics; authored camera offset stays in its native replay timeline.
+
+Affected files: native arm adapter/renderer, pickable renderer and its scene interface,
+UIForm origin delegation, hand-scene/configuration adapters, replay palette opener
+and properties wiring. Verify Cubic/BOBJ arm-only pixels, arm/child stencil IDs,
+matrix agreement with actual placement, bone/child editing, undo/redo, palette
+completion and independent selected replay values. Re-run ordinary form viewport
+checks and the real vanilla/Iris/world/export fixtures to catch shared-renderer
+regressions. The current addon supplies behavior/math only, never its global state.
+
 ### Selective hand depth blueprint
 
 The existing world/replay interaction tracks are scaffold-only. Implement four
