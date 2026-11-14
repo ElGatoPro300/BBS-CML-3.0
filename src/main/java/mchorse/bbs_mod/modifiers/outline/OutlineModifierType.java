@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.List;
@@ -29,6 +30,13 @@ public class OutlineModifierType implements IModifierType
     public ModifierUiCategory getUiCategory()
     {
         return ModifierUiCategory.APPEARANCE;
+    }
+
+    /** The halo is made of the elements it reaches by render layer: the body, and the shells of an outline (Geometry) that belong to other layers. */
+    @Override
+    public RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.EFFECT;
     }
 
     @Override

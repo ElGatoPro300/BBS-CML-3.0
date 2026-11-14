@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outline;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+
 import java.util.Set;
 
 /**
@@ -8,9 +10,15 @@ import java.util.Set;
  * limbs and can only be outlined together with the form. Zero-UI.
  *
  * @param covers whether this is the style that covers the form
+ * @param reach  the render layers the modifier is included in and excludes: which elements (the body, the shells of an outline) are in its silhouette
  */
-public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers)
+public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach)
 {
+    public OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers)
+    {
+        this(style, only, except, covers, RenderLayerReach.DEFAULT);
+    }
+
     /** @return whether the limb belongs to this part */
     public boolean reaches(String limb)
     {

@@ -1,3 +1,7 @@
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.outline.OutlineTable;
+import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
+import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -299,6 +303,24 @@ public class RenderLayersCheck
         check(!groupOnlyBase.isEmpty() && twoShells.onlyMembership(RenderLayerSet.of(7)).isEmpty() && groupOnlyBase.memberships().equals(List.of(base)), "a table with a group that has no shell is empty, and the groups of a filtered table are the ones it draws");
         check(near(ShellGroupPasses.formOpacityOf(alphaPlan(everywhereFade, env), 0.4F), 0.8F), "the opacity before the alphas is recovered from the one of the body when the alphas multiply");
         check(near(ShellGroupPasses.formOpacityOf(ColorPassPlan.EMPTY, 0.6F), 0.6F), "with no alpha the opacity of the body is the one of the form");
+
+        /* RL7: the parts of the Visual outline carry the render layers of their modifier; equal styles with other reach are not merged */
+        OutlineTable halo = new OutlineTable();
+        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true);
+
+        halo.contribute(haloStyle, List.of("limb/arm"), false);
+        halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY));
+
+        List<List<OutlinePart>> haloLayers = halo.layers(1F);
+        int haloParts = 0;
+
+        for (List<OutlinePart> layerParts : haloLayers)
+        {
+            haloParts += layerParts.size();
+        }
+
+        check(haloParts == 2, "two outlines with the same style and another reach are two parts");
+        check(haloLayers.stream().flatMap(List::stream).anyMatch((part) -> part.reach().reaches(shell)) && haloLayers.stream().flatMap(List::stream).anyMatch((part) -> !part.reach().reaches(shell) && part.reach().reaches(base)), "each part keeps the reach of its modifier");
 
         if (failures > 0)
         {

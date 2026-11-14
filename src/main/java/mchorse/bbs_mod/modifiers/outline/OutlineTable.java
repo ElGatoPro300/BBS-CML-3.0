@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outline;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -32,6 +34,12 @@ public final class OutlineTable
      */
     public void contribute(OutlineStyle style, Collection<String> limbs, boolean form)
     {
+        this.contribute(style, limbs, form, RenderLayerReach.DEFAULT);
+    }
+
+    /** @param reach the render layers the modifier is included in and excludes */
+    public void contribute(OutlineStyle style, Collection<String> limbs, boolean form, RenderLayerReach reach)
+    {
         if (style == null || !style.isVisible())
         {
             return;
@@ -54,7 +62,7 @@ public final class OutlineTable
             }
         }
 
-        this.contributions.add(new Contribution(style, reached, form, layer));
+        this.contributions.add(new Contribution(style, reached, form, layer, reach));
     }
 
     public boolean isEmpty()
@@ -183,7 +191,7 @@ public final class OutlineTable
 
         for (int layer = 0; layer < count; layer++)
         {
-            Map<OutlineStyle, Set<String>> limbs = new LinkedHashMap<>();
+            Map<List<Object>, Set<String>> limbs = new LinkedHashMap<>();
             List<OutlinePart> parts = new ArrayList<>();
 
             for (Contribution contribution : this.contributions)
@@ -202,17 +210,17 @@ public final class OutlineTable
 
                 if (contribution.form)
                 {
-                    parts.add(new OutlinePart(faded, null, null, true));
+                    parts.add(new OutlinePart(faded, null, null, true, contribution.reach));
                 }
                 else
                 {
-                    limbs.computeIfAbsent(faded, (style) -> new LinkedHashSet<>()).addAll(contribution.limbs);
+                    limbs.computeIfAbsent(List.of(faded, contribution.reach), (key) -> new LinkedHashSet<>()).addAll(contribution.limbs);
                 }
             }
 
-            for (Map.Entry<OutlineStyle, Set<String>> entry : limbs.entrySet())
+            for (Map.Entry<List<Object>, Set<String>> entry : limbs.entrySet())
             {
-                parts.add(new OutlinePart(entry.getKey(), entry.getValue(), null, false));
+                parts.add(new OutlinePart((OutlineStyle) entry.getKey().get(0), entry.getValue(), null, false, (RenderLayerReach) entry.getKey().get(1)));
             }
 
             if (!parts.isEmpty())
@@ -225,7 +233,7 @@ public final class OutlineTable
     }
 
     /** One modifier's style with what it reaches and the layer it went into. */
-    private record Contribution(OutlineStyle style, Set<String> limbs, boolean form, int layer)
+    private record Contribution(OutlineStyle style, Set<String> limbs, boolean form, int layer, RenderLayerReach reach)
     {
         /** Whether this contribution reaches a limb that a new one reaches: any pair with a Form scope does. */
         private boolean conflictsWith(boolean otherForm, Set<String> otherLimbs)

@@ -12,10 +12,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -34,6 +39,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** GameRenderer-owned lifetime; a scope carries the root's style through all attached forms. */
@@ -162,7 +168,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             for (OutlinePart part : parts)
             {
-                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers()));
+                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach()));
             }
 
             layer += 1;
@@ -221,6 +227,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (Entry entry : group.entries)
         {
+            /* The body is the render layer 0: an outline that does not reach it leaves the body out of its silhouette */
+            if (!entry.reach.reaches(RenderLayerSet.BASE))
+            {
+                continue;
+            }
+
             if (owner)
             {
                 this.capture(group, entry, () -> this.restricted(model, entry, full));
@@ -229,6 +241,39 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
                 this.capture(group, entry, full);
+            }
+        }
+    }
+
+    /**
+     * Adds the shells of an outline (Geometry) to the silhouette of the entries that reach them by render layer. A shell that belongs to the render layer 0 alone stays out, as it
+     * always did (a form with no render layer data looks the same); the ones in other layers are in the halo of an outline that includes those layers.
+     */
+    public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light)
+    {
+        Group group = this.active;
+
+        if (group == null || shells == null || model != group.owner)
+        {
+            return;
+        }
+
+        for (RenderLayerSet membership : shells.memberships())
+        {
+            if (membership.equals(RenderLayerSet.BASE))
+            {
+                continue;
+            }
+
+            Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
+            Runnable draw = () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only);
+
+            for (Entry entry : group.entries)
+            {
+                if (entry.reach.reaches(membership))
+                {
+                    this.capture(group, entry, () -> this.restricted(model, entry, draw));
+                }
             }
         }
     }
@@ -287,7 +332,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         for (Entry entry : group.entries)
         {
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
-            if (this.routed ? entry.reaches(this.routedLimb) : entry.layers)
+            if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
                 this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
 
@@ -402,7 +447,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (Entry entry : group.entries)
         {
-            if (entry.layers)
+            if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
             {
                 this.capture(group, entry, () ->
                 {
@@ -507,8 +552,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private OutlineView view;
         private int id;
 
-        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers)
+        /** The render layers the modifier is included in and excludes: the elements in its silhouette. */
+        private final RenderLayerReach reach;
+
+        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach)
         {
+            this.reach = reach;
             this.layer = layer;
             this.color = new Color().set(style.color());
             this.thickness = style.thickness();

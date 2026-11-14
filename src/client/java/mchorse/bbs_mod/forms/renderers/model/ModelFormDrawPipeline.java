@@ -208,6 +208,8 @@ public final class ModelFormDrawPipeline
         if (stencilMap == null)
         {
             ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials);
+            /* The shells of the outline (Geometry) in other render layers, in the silhouette of the Visual outlines that reach them */
+            ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light);
         }
 
         if (stencilMap == null && this.form != null && model.model != null)
