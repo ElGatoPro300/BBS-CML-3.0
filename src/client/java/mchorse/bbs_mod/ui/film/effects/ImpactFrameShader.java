@@ -1,7 +1,11 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
@@ -9,6 +13,7 @@ import net.minecraft.client.gl.Framebuffer;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -27,11 +32,14 @@ public class ImpactFrameShader
     private int vao;
     private int vbo;
     private Texture tempTex;
+    private Texture depthTex;
 
     private int uSampler;
+    private int uDepthSampler;
     private int uTexelSize;
     private int uAspect;
     private int uSeed;
+    private int uHasDepth;
     private int uStrength;
     private int uThreshold;
     private int uContrast;
@@ -41,9 +49,18 @@ public class ImpactFrameShader
     private int uBlastRadius;
     private int uRaysStrength;
     private int uRaysDensity;
+    private int uSmearStrength;
+    private int uLightningStrength;
+    private int uSlashStrength;
+    private int uSlashAngle;
+    private int uSlashWidth;
+    private int uDepthSplit;
+    private int uDepthCutoff;
+    private int uCoreGlow;
     private int uInvert;
     private int uDarkColor;
     private int uLightColor;
+    private int uCoreColor;
 
     private void init()
     {
@@ -63,9 +80,11 @@ public class ImpactFrameShader
         }
 
         this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
+        this.uDepthSampler = GL20.glGetUniformLocation(this.program, "u_depthSampler");
         this.uTexelSize = GL20.glGetUniformLocation(this.program, "u_texelSize");
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uSeed = GL20.glGetUniformLocation(this.program, "u_seed");
+        this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
         this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
         this.uThreshold = GL20.glGetUniformLocation(this.program, "u_threshold");
         this.uContrast = GL20.glGetUniformLocation(this.program, "u_contrast");
@@ -75,15 +94,62 @@ public class ImpactFrameShader
         this.uBlastRadius = GL20.glGetUniformLocation(this.program, "u_blastRadius");
         this.uRaysStrength = GL20.glGetUniformLocation(this.program, "u_raysStrength");
         this.uRaysDensity = GL20.glGetUniformLocation(this.program, "u_raysDensity");
+        this.uSmearStrength = GL20.glGetUniformLocation(this.program, "u_smearStrength");
+        this.uLightningStrength = GL20.glGetUniformLocation(this.program, "u_lightningStrength");
+        this.uSlashStrength = GL20.glGetUniformLocation(this.program, "u_slashStrength");
+        this.uSlashAngle = GL20.glGetUniformLocation(this.program, "u_slashAngle");
+        this.uSlashWidth = GL20.glGetUniformLocation(this.program, "u_slashWidth");
+        this.uDepthSplit = GL20.glGetUniformLocation(this.program, "u_depthSplit");
+        this.uDepthCutoff = GL20.glGetUniformLocation(this.program, "u_depthCutoff");
+        this.uCoreGlow = GL20.glGetUniformLocation(this.program, "u_coreGlow");
         this.uInvert = GL20.glGetUniformLocation(this.program, "u_invert");
         this.uDarkColor = GL20.glGetUniformLocation(this.program, "u_darkColor");
         this.uLightColor = GL20.glGetUniformLocation(this.program, "u_lightColor");
+        this.uCoreColor = GL20.glGetUniformLocation(this.program, "u_coreColor");
 
         int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
 
         this.vao = quadHandles[0];
         this.vbo = quadHandles[1];
         this.initialized = true;
+    }
+
+    private int resolveSceneDepthTexture(Framebuffer fb, int fbW, int fbH, boolean needsDepth)
+    {
+        if (!needsDepth)
+        {
+            return 0;
+        }
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            IrisDepthBridge.SceneDepth irisDepth = IrisDepthBridge.sceneDepth();
+
+            if (irisDepth != null && irisDepth.texture() > 0)
+            {
+                return irisDepth.texture();
+            }
+        }
+
+        if (fb.getDepthAttachment() <= 0)
+        {
+            return 0;
+        }
+
+        if (this.depthTex == null || this.depthTex.width != fbW || this.depthTex.height != fbH)
+        {
+            if (this.depthTex != null)
+            {
+                this.depthTex.delete();
+            }
+
+            this.depthTex = OffscreenTextures.create(fbW, fbH, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+        }
+
+        OffscreenTextures.copyDepth(this.depthTex, fb.fbo, 0, 0);
+        fb.beginWrite(false);
+
+        return this.depthTex.id;
     }
 
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues)
@@ -112,6 +178,11 @@ public class ImpactFrameShader
         int fbW = Math.max(1, fb.textureWidth);
         int fbH = Math.max(1, fb.textureHeight);
 
+        float edgeStrength = values.getOrDefault(EffectsClip.IMPACT_EDGE_STRENGTH, 0.8D).floatValue();
+        float depthSplit = values.getOrDefault(EffectsClip.IMPACT_DEPTH_SPLIT, 0D).floatValue();
+        boolean needsDepth = edgeStrength > 0.001F || depthSplit > 0.001F;
+
+        int depthTexId = this.resolveSceneDepthTexture(fb, fbW, fbH, needsDepth);
         this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
 
         GlStateManager._glUseProgram(this.program);
@@ -120,8 +191,14 @@ public class ImpactFrameShader
         this.tempTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
+        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : this.tempTex.id);
+        GL20.glUniform1i(this.uDepthSampler, 1);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
+        GL20.glUniform1f(this.uHasDepth, depthTexId > 0 ? 1F : 0F);
 
         float time = values.getOrDefault("effects.time", 0D).floatValue();
         float seedVal = values.getOrDefault("effects.seed", 0D).floatValue();
@@ -130,7 +207,7 @@ public class ImpactFrameShader
         GL20.glUniform1f(this.uStrength, strength);
         GL20.glUniform1f(this.uThreshold, values.getOrDefault(EffectsClip.IMPACT_THRESHOLD, 0.5D).floatValue());
         GL20.glUniform1f(this.uContrast, values.getOrDefault(EffectsClip.IMPACT_CONTRAST, 0.95D).floatValue());
-        GL20.glUniform1f(this.uEdgeStrength, values.getOrDefault(EffectsClip.IMPACT_EDGE_STRENGTH, 0.8D).floatValue());
+        GL20.glUniform1f(this.uEdgeStrength, edgeStrength);
         GL20.glUniform1f(this.uEdgeThickness, values.getOrDefault(EffectsClip.IMPACT_EDGE_THICKNESS, 1.5D).floatValue());
 
         float centerX = values.getOrDefault(EffectsClip.IMPACT_CENTER_X, 0.5D).floatValue();
@@ -140,12 +217,25 @@ public class ImpactFrameShader
         GL20.glUniform1f(this.uBlastRadius, values.getOrDefault(EffectsClip.IMPACT_BLAST_RADIUS, 0.35D).floatValue());
         GL20.glUniform1f(this.uRaysStrength, values.getOrDefault(EffectsClip.IMPACT_RAYS_STRENGTH, 0.8D).floatValue());
         GL20.glUniform1f(this.uRaysDensity, values.getOrDefault(EffectsClip.IMPACT_RAYS_DENSITY, 45D).floatValue());
+        GL20.glUniform1f(this.uSmearStrength, values.getOrDefault(EffectsClip.IMPACT_SMEAR_STRENGTH, 0D).floatValue());
+        GL20.glUniform1f(this.uLightningStrength, values.getOrDefault(EffectsClip.IMPACT_LIGHTNING_STRENGTH, 0D).floatValue());
+        GL20.glUniform1f(this.uSlashStrength, values.getOrDefault(EffectsClip.IMPACT_SLASH_STRENGTH, 0D).floatValue());
+        GL20.glUniform1f(this.uSlashAngle, values.getOrDefault(EffectsClip.IMPACT_SLASH_ANGLE, -15D).floatValue());
+        GL20.glUniform1f(this.uSlashWidth, values.getOrDefault(EffectsClip.IMPACT_SLASH_WIDTH, 0.08D).floatValue());
+        GL20.glUniform1f(this.uDepthSplit, depthSplit);
+        GL20.glUniform1f(this.uDepthCutoff, values.getOrDefault(EffectsClip.IMPACT_DEPTH_CUTOFF, 0.2D).floatValue());
+        GL20.glUniform1f(this.uCoreGlow, values.getOrDefault(EffectsClip.IMPACT_CORE_GLOW, 0D).floatValue());
         GL20.glUniform1f(this.uInvert, values.getOrDefault(EffectsClip.IMPACT_INVERT, 0D).floatValue());
 
         PostProcessShaderHelper.uploadColorUniform(this.uDarkColor, colorValues, EffectsClip.IMPACT_DARK_COLOR, 0xFF000000);
         PostProcessShaderHelper.uploadColorUniform(this.uLightColor, colorValues, EffectsClip.IMPACT_LIGHT_COLOR, 0xFFFFFFFF);
+        PostProcessShaderHelper.uploadColorUniform(this.uCoreColor, colorValues, EffectsClip.IMPACT_CORE_COLOR, 0xFFFFF4CC);
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }
@@ -156,6 +246,11 @@ public class ImpactFrameShader
         {
             this.tempTex.delete();
             this.tempTex = null;
+        }
+        if (this.depthTex != null)
+        {
+            this.depthTex.delete();
+            this.depthTex = null;
         }
         if (this.program != 0)
         {

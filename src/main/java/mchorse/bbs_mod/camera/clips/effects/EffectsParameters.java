@@ -19,6 +19,9 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 1.5D;
             case EffectsClip.IMPACT_BLAST_RADIUS -> 0.35D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 45D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> -15D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.08D;
+            case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.2D;
             case EffectsClip.HEAT_SCALE -> 10D;
             default -> 0D;
         };
@@ -26,6 +29,10 @@ public final class EffectsParameters
 
     public static int neutralColor(String id)
     {
+        if (EffectsClip.IMPACT_CORE_COLOR.equals(id))
+        {
+            return 0xFFFFF4CC;
+        }
         return EffectsClip.COLOR_TINT.equals(id) || EffectsClip.IMPACT_LIGHT_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
     }
 
@@ -45,8 +52,11 @@ public final class EffectsParameters
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.005D;
+            case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 4D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> -180D;
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> -360D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> -4096D;
@@ -75,6 +85,7 @@ public final class EffectsParameters
         return switch (id)
         {
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> 360D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 150D;
@@ -82,6 +93,7 @@ public final class EffectsParameters
             case EffectsClip.HEAT_SPEED -> 20D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 5D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> 1.5D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.5D;
             default -> 1D;
         };
     }

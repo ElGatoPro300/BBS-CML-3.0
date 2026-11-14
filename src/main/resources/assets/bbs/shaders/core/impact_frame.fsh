@@ -4,9 +4,11 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 uniform sampler2D u_sampler;
+uniform sampler2D u_depthSampler;
 uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_seed;
+uniform float u_hasDepth;
 
 uniform float u_strength;
 uniform float u_threshold;
@@ -17,9 +19,18 @@ uniform vec2 u_center;
 uniform float u_blastRadius;
 uniform float u_raysStrength;
 uniform float u_raysDensity;
+uniform float u_smearStrength;
+uniform float u_lightningStrength;
+uniform float u_slashStrength;
+uniform float u_slashAngle;
+uniform float u_slashWidth;
+uniform float u_depthSplit;
+uniform float u_depthCutoff;
+uniform float u_coreGlow;
 uniform float u_invert;
 uniform vec3 u_darkColor;
 uniform vec3 u_lightColor;
+uniform vec3 u_coreColor;
 
 float hash(vec2 p)
 {
@@ -40,9 +51,38 @@ float valueNoise(vec2 p)
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+float fbm(vec2 p)
+{
+    float v = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 3; i++)
+    {
+        v += amp * valueNoise(p);
+        p = p * 2.03 + vec2(17.1, 31.7);
+        amp *= 0.5;
+    }
+    return v;
+}
+
 float luma(vec3 c)
 {
     return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+float readLinearDepth(vec2 uv)
+{
+    if (u_hasDepth < 0.5)
+    {
+        return 0.0;
+    }
+
+    float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
+    float nearPlane = 0.05;
+    float farPlane = 64.0;
+    float ndc = z * 2.0 - 1.0;
+    float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
+
+    return clamp(linear, 0.0, 1.0);
 }
 
 void main()
@@ -59,21 +99,44 @@ void main()
     vec2 aspectDelta = vec2(delta.x * u_aspect, delta.y);
     float dist = length(aspectDelta);
     vec2 dir = dist > 1.0e-5 ? aspectDelta / dist : vec2(1.0, 0.0);
+    vec2 uvDir = dist > 1.0e-5 ? delta / dist : vec2(1.0, 0.0);
 
-    /* Seamless directional noise for radial ink wedges and speedlines */
+    /* Seamless directional noise for radial ink wedges, bristles and speedlines */
     float density = max(4.0, u_raysDensity);
     vec2 seedOffset = vec2(u_seed * 13.37, u_seed * 7.91);
 
     float coarseRay = valueNoise(dir * (density * 0.45) + seedOffset);
     float mediumRay = valueNoise(dir * density - seedOffset * 1.7);
-    float fineRay = valueNoise(dir * (density * 2.6) + seedOffset * 3.1);
+    float fineRay = valueNoise(dir * (density * 2.8) + seedOffset * 3.1);
     float streakNoise = valueNoise(dir * (density * 1.15) + vec2(dist * 6.5) + seedOffset);
 
     float spikeProfile = coarseRay * 0.45 + mediumRay * 0.35 + fineRay * 0.20;
     float sharpSpikes = pow(clamp(spikeProfile, 0.0, 1.0), 1.6);
 
+    /* A. Radial Brush Smear (tears and stretches scene pixels along impact rays) */
+    vec2 sampleUV = v_uv;
+    float dryBrushGrain = 0.0;
+
+    if (u_smearStrength > 0.001)
+    {
+        float bristle = fineRay * 0.65 + mediumRay * 0.35;
+        float smearReach = smoothstep(0.01, 0.35, dist);
+        float pull = u_smearStrength * 0.14 * (bristle - 0.35) * smearReach;
+        sampleUV = clamp(v_uv - uvDir * pull, vec2(0.001), vec2(0.999));
+
+        float charcoalStreaks = valueNoise(dir * (density * 3.8) + vec2(dist * 18.0) - seedOffset);
+        dryBrushGrain = (charcoalStreaks - 0.5) * 0.38 * u_smearStrength;
+    }
+
+    vec3 smearedRGB = texture(u_sampler, sampleUV).rgb;
+    if (u_smearStrength > 0.001)
+    {
+        vec2 trailUV = clamp(sampleUV - uvDir * (u_smearStrength * 0.045 * fineRay), vec2(0.001), vec2(0.999));
+        smearedRGB = mix(smearedRGB, texture(u_sampler, trailUV).rgb, 0.45 * clamp(u_smearStrength, 0.0, 1.0));
+    }
+
     /* 1. Scene luminance + radial blast core + outer ink rays */
-    float sceneLum = luma(baseSample.rgb);
+    float sceneLum = luma(smearedRGB) + dryBrushGrain;
 
     /* Jagged starburst core around u_center */
     float jaggedRadius = u_blastRadius * (0.45 + 1.15 * sharpSpikes + 0.25 * (streakNoise - 0.5));
@@ -85,7 +148,6 @@ void main()
     float speedNeedles = step(0.74, fineRay * 0.65 + mediumRay * 0.35);
     float rayEffect = u_raysStrength * outerReach * (rayWedges * 0.65 + speedNeedles * 0.55);
 
-    /* Combine scene brightness with blast flash and dark outer ink slashes */
     float combinedLum = sceneLum;
     combinedLum = mix(combinedLum, 1.0, coreMask * clamp(u_raysStrength * 0.85 + 0.15, 0.0, 1.0));
     combinedLum -= rayEffect * (1.0 - coreMask * 0.8);
@@ -94,22 +156,40 @@ void main()
     float softness = max(0.002, (1.0 - clamp(u_contrast, 0.0, 1.0)) * 0.35);
     float binaryVal = smoothstep(u_threshold - softness, u_threshold + softness, combinedLum);
 
-    /* 2. Sobel contour extraction (luminance + chroma difference for sketch lines) */
+    /* D. Depth Buffer Silhouette Split (white foreground subject over dark explosion backdrop) */
+    if (u_hasDepth > 0.5 && u_depthSplit > 0.001)
+    {
+        float depthVal = readLinearDepth(sampleUV);
+        float isBackground = smoothstep(u_depthCutoff - 0.025, u_depthCutoff + 0.025, depthVal);
+        float splitFactor = clamp(u_depthSplit, 0.0, 1.0);
+
+        /* Foreground subject pushed toward bright clean paper fill while preserving deep internal shadows */
+        float fgVal = smoothstep(u_threshold * 0.45 - softness, u_threshold * 0.45 + softness, sceneLum + 0.25);
+
+        /* Background directly behind subject becomes a jagged dark ink burst; outer background becomes white with black spikes */
+        float bgBurstRadius = max(0.18, u_blastRadius * 1.45) * (0.55 + 0.95 * sharpSpikes);
+        float bgDarkBurst = 1.0 - smoothstep(bgBurstRadius * 0.75, max(0.01, bgBurstRadius), dist);
+        float bgVal = mix(1.0 - step(0.58, spikeProfile), 0.0, bgDarkBurst);
+
+        float depthComposite = mix(fgVal, bgVal, isBackground);
+        binaryVal = mix(binaryVal, depthComposite, splitFactor);
+    }
+
+    /* 2. Sobel contour extraction (luminance + chroma + depth discontinuity) */
     float edgeMask = 0.0;
     if (u_edgeStrength > 0.001)
     {
-        /* Subtle brush jitter along radial direction */
         float brushJitter = (streakNoise - 0.5) * 0.35;
         vec2 stepUV = u_texelSize * max(0.2, u_edgeThickness * (1.0 + brushJitter));
 
-        vec3 c00 = texture(u_sampler, v_uv + vec2(-stepUV.x, -stepUV.y)).rgb;
-        vec3 c10 = texture(u_sampler, v_uv + vec2( 0.0,      -stepUV.y)).rgb;
-        vec3 c20 = texture(u_sampler, v_uv + vec2( stepUV.x, -stepUV.y)).rgb;
-        vec3 c01 = texture(u_sampler, v_uv + vec2(-stepUV.x,  0.0)).rgb;
-        vec3 c21 = texture(u_sampler, v_uv + vec2( stepUV.x,  0.0)).rgb;
-        vec3 c02 = texture(u_sampler, v_uv + vec2(-stepUV.x,  stepUV.y)).rgb;
-        vec3 c12 = texture(u_sampler, v_uv + vec2( 0.0,       stepUV.y)).rgb;
-        vec3 c22 = texture(u_sampler, v_uv + vec2( stepUV.x,  stepUV.y)).rgb;
+        vec3 c00 = texture(u_sampler, sampleUV + vec2(-stepUV.x, -stepUV.y)).rgb;
+        vec3 c10 = texture(u_sampler, sampleUV + vec2( 0.0,      -stepUV.y)).rgb;
+        vec3 c20 = texture(u_sampler, sampleUV + vec2( stepUV.x, -stepUV.y)).rgb;
+        vec3 c01 = texture(u_sampler, sampleUV + vec2(-stepUV.x,  0.0)).rgb;
+        vec3 c21 = texture(u_sampler, sampleUV + vec2( stepUV.x,  0.0)).rgb;
+        vec3 c02 = texture(u_sampler, sampleUV + vec2(-stepUV.x,  stepUV.y)).rgb;
+        vec3 c12 = texture(u_sampler, sampleUV + vec2( 0.0,       stepUV.y)).rgb;
+        vec3 c22 = texture(u_sampler, sampleUV + vec2( stepUV.x,  stepUV.y)).rgb;
 
         vec3 gx = -c00 - 2.0 * c01 - c02 + c20 + 2.0 * c21 + c22;
         vec3 gy = -c00 - 2.0 * c10 - c20 + c02 + 2.0 * c12 + c22;
@@ -117,6 +197,23 @@ void main()
         float gradLum = length(vec2(luma(gx), luma(gy)));
         float gradChroma = max(length(vec2(gx.r, gy.r)), max(length(vec2(gx.g, gy.g)), length(vec2(gx.b, gy.b))));
         float grad = max(gradLum, gradChroma * 0.65);
+
+        if (u_hasDepth > 0.5)
+        {
+            float d00 = readLinearDepth(sampleUV + vec2(-stepUV.x, -stepUV.y));
+            float d10 = readLinearDepth(sampleUV + vec2( 0.0,      -stepUV.y));
+            float d20 = readLinearDepth(sampleUV + vec2( stepUV.x, -stepUV.y));
+            float d01 = readLinearDepth(sampleUV + vec2(-stepUV.x,  0.0));
+            float d21 = readLinearDepth(sampleUV + vec2( stepUV.x,  0.0));
+            float d02 = readLinearDepth(sampleUV + vec2(-stepUV.x,  stepUV.y));
+            float d12 = readLinearDepth(sampleUV + vec2( 0.0,       stepUV.y));
+            float d22 = readLinearDepth(sampleUV + vec2( stepUV.x,  stepUV.y));
+
+            float dgx = -d00 - 2.0 * d01 - d02 + d20 + 2.0 * d21 + d22;
+            float dgy = -d00 - 2.0 * d10 - d20 + d02 + 2.0 * d12 + d22;
+            float gradDepth = length(vec2(dgx, dgy)) * 9.5;
+            grad = max(grad, gradDepth);
+        }
 
         float edgeCutoff = mix(0.65, 0.12, clamp(u_edgeStrength, 0.0, 1.0));
         edgeMask = smoothstep(edgeCutoff - softness * 0.5, edgeCutoff + 0.08, grad) * clamp(u_edgeStrength, 0.0, 1.0);
@@ -126,9 +223,79 @@ void main()
     float invertedStroke = 1.0 - step(0.5, binaryVal);
     float finalVal = mix(binaryVal, invertedStroke, edgeMask);
 
-    /* 3. Polarity inversion (flash/negative toggle) and palette mapping */
-    finalVal = mix(finalVal, 1.0 - finalVal, clamp(u_invert, 0.0, 1.0));
+    /* C1. Linear Impact Slash (diagonal sword/punch flash beam) */
+    float slashCoreMask = 0.0;
+    if (u_slashStrength > 0.001)
+    {
+        float rad = radians(u_slashAngle);
+        vec2 slashNormal = vec2(-sin(rad), cos(rad));
+        vec2 slashTangent = vec2(cos(rad), sin(rad));
 
-    vec3 impactColor = mix(u_darkColor, u_lightColor, clamp(finalVal, 0.0, 1.0));
+        float perpDist = abs(dot(aspectDelta, slashNormal));
+        float alongDist = abs(dot(aspectDelta, slashTangent));
+
+        float slashJitter = (fineRay - 0.5) * 0.45 + (streakNoise - 0.5) * 0.35;
+        float dynamicWidth = max(0.002, u_slashWidth * (1.0 - alongDist * 0.35) * (1.0 + slashJitter));
+
+        float slashBeam = 1.0 - smoothstep(dynamicWidth * 0.4, dynamicWidth, perpDist);
+        float slashBorder = smoothstep(dynamicWidth * 0.35, dynamicWidth * 0.75, perpDist)
+            * (1.0 - smoothstep(dynamicWidth * 0.75, dynamicWidth * 1.45, perpDist));
+
+        slashCoreMask = slashBeam * clamp(u_slashStrength, 0.0, 1.0);
+        /* Dark ragged border around the bright slash */
+        finalVal = mix(finalVal, 0.0, slashBorder * clamp(u_slashStrength, 0.0, 1.0) * step(0.45, fineRay));
+        finalVal = mix(finalVal, 1.0, slashCoreMask);
+    }
+
+    /* C2. Black Lightning / Haki Bolts (jagged branching radial lightning) */
+    float boltHaloMask = 0.0;
+    if (u_lightningStrength > 0.001)
+    {
+        vec2 warpP = aspectDelta * 3.8 + seedOffset * 0.5;
+        vec2 warp = vec2(
+            fbm(warpP + vec2(u_seed * 2.1, -u_seed * 1.3)),
+            fbm(warpP + vec2(-u_seed * 1.7, u_seed * 2.9))
+        ) - 0.5;
+
+        vec2 warpedDelta = aspectDelta + warp * (0.16 + dist * 0.28);
+        float wDist = length(warpedDelta);
+        vec2 wDir = wDist > 1.0e-5 ? warpedDelta / wDist : dir;
+
+        float boltWave1 = valueNoise(wDir * 7.5 + warp * 3.2 + vec2(dist * 1.8) + seedOffset);
+        float boltWave2 = valueNoise(wDir * 15.0 - warp * 4.5 + vec2(dist * 3.4) - seedOffset * 1.3);
+
+        float ridge1 = 1.0 - abs(boltWave1 * 2.0 - 1.0);
+        float ridge2 = 1.0 - abs(boltWave2 * 2.0 - 1.0);
+
+        float thicknessMod = 0.45 + 0.75 * valueNoise(vec2(dist * 10.0, u_seed * 5.0));
+        float mainBolt = smoothstep(1.0 - 0.065 * thicknessMod, 1.0, ridge1);
+        float subBolt = smoothstep(1.0 - 0.04 * thicknessMod, 1.0, ridge2) * smoothstep(0.65, 0.95, ridge1);
+
+        float radialFade = smoothstep(0.01, 0.08, dist) * (1.0 - smoothstep(0.55, 1.35, dist));
+        float boltCore = clamp((mainBolt + subBolt * 0.75) * radialFade * u_lightningStrength, 0.0, 1.0);
+
+        float haloRidge = smoothstep(1.0 - 0.14 * thicknessMod, 1.0 - 0.055 * thicknessMod, ridge1);
+        boltHaloMask = clamp(haloRidge * radialFade * u_lightningStrength, 0.0, 1.0);
+
+        /* Bright energy halo around dark ink lightning core */
+        finalVal = mix(finalVal, 1.0, boltHaloMask * 0.85);
+        finalVal = mix(finalVal, 0.0, boltCore);
+    }
+
+    /* 3. Polarity inversion (flash/negative toggle) */
+    finalVal = mix(finalVal, 1.0 - finalVal, clamp(u_invert, 0.0, 1.0));
+    finalVal = clamp(finalVal, 0.0, 1.0);
+
+    /* B. 3-Color Hot-Spot Ramp (dark ink -> light flash -> incandescent core) */
+    vec3 brightPalette = u_lightColor;
+    if (u_coreGlow > 0.001)
+    {
+        float radialGlow = exp(-dist * dist / max(0.01, u_blastRadius * u_blastRadius * 1.8 + 0.12));
+        float rayGlow = radialGlow * (0.65 + 0.65 * sharpSpikes);
+        float hotSpot = clamp((rayGlow + slashCoreMask * 0.85 + boltHaloMask * 0.75) * u_coreGlow, 0.0, 1.0);
+        brightPalette = mix(u_lightColor, u_coreColor, hotSpot);
+    }
+
+    vec3 impactColor = mix(u_darkColor, brightPalette, finalVal);
     fragColor = vec4(mix(baseSample.rgb, impactColor, clamp(u_strength, 0.0, 1.0)), baseSample.a);
 }
