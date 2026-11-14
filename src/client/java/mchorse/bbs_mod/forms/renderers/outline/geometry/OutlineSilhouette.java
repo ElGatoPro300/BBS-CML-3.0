@@ -72,7 +72,6 @@ final class OutlineSilhouette
         ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
         int[] store = pixelStore();
 
-        OutlineDiag.log("Silhouette", "size={}x{} packRow={} packSkipRows={} packSkipPixels={} packAlign={} unpackRow={} unpackSkipRows={} unpackSkipPixels={} unpackAlign={}", width, height, store[0], store[1], store[2], store[3], store[4], store[5], store[6], store[7]);
 
         try
         {

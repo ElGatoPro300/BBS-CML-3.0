@@ -355,7 +355,6 @@ final class OutlineLayerPaint
             /* The glow leaves out the texels the texture leaves transparent, as the color does: the silhouette (white with the alpha of the atlas) is the image of the draw */
             int cut = this.glowSilhouette(style);
 
-            OutlineDiag.log("HullGlow", "program={} cut={} alphaMask={} gameTexture={} mask={} effect={} capture={}", this.program.getName(), cut, style.alphaMask(), this.gameTexture, this.mask, this.effect, this.program == BBSShaders.getGlowCapture());
 
             ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
 

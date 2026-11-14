@@ -2570,3 +2570,7 @@ Section 205 made the color and the glow use the silhouette of the atlas, and the
 **Logger:** `TEMP-DIAG Silhouette` (`BBS/DiagSilhouette`) writes, when the silhouette of an atlas is made, its size and the pixel store it found (pack and unpack row length, skip rows, skip pixels and alignment): if the row length or a skip is not 0, this was the cause.
 
 **To test in game:** the tree with the outline, thick and thin, with and without a pack and the toggle of the transparency on: the trunk without gaps, the gaps of the leaves where the real holes are, the slits gone.
+
+## 207. Closing the silhouette bug (November 2026)
+
+The author confirmed section 206: the outline of the blocks of a structure form is cut by the right silhouette (the trunk without gaps, the leaves along their real holes, the glow respecting the transparency). The loggers `HullDraw`, `HullGlow` and `Silhouette` and the helper `OutlineDiag` are removed; no `TEMP-DIAG` is left in the code. Kept: the polygon offset of section 203 (its cause turned out not to be the z-fighting; it is harmless and can go if the author wants).

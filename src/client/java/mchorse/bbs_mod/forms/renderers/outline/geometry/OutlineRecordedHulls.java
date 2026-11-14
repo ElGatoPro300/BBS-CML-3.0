@@ -233,8 +233,6 @@ public final class OutlineRecordedHulls
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();
 
-        OutlineDiag.log("HullDraw", "mask={} seeThrough={} opacity={} writeDepth={} packEmission={} irisEntity={} layers={} alphaMask={} glow={} radius={}", mask, handle.hull.isSeeThrough(), opacity, writeDepth,
-            OutlineGeometryRenderer.packEmission(), BBSRendering.useIrisWorldEntityShader(true), layers.size(), layers.get(0).style().alphaMask(), layers.get(0).style().glow(), layers.get(0).style().glowRadius());
 
         GL11.glCullFace(GL11.GL_FRONT);
 
