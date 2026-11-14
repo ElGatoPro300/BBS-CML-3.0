@@ -1,6 +1,6 @@
 # Render layers — blueprint
 
-> **Status:** **Blueprint. Decisions D-RL1 to D-RL10 were signed off in conversation (2026-11-14); the proposals P-RL1 to P-RL7 (section 4) were added by the assistant while reading the code and are waiting for the author. Nothing is implemented.** RL0 ✅ (this read-only study, section 2). Next: RL1.
+> **Status:** **Blueprint. Decisions D-RL1 to D-RL16 were signed off in conversation (2026-11-14), and so were the proposals P-RL1, P-RL2, P-RL6 and P-RL7 (section 4), which the assistant added while reading the code. Nothing is implemented.** RL0 ✅ (this read-only study, section 2). Next: RL1. The membership of a body part in a render layer (RL9) is **discarded for the first prototype** and kept as future research.
 > Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (D-OG24 and D-OG27 left this series for later), [enchant-glint-modifier-blueprint.md](enchant-glint-modifier-blueprint.md), [color-modifiers-blueprint.md](color-modifiers-blueprint.md), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities), [how-to-modifier.md](how-to-modifier.md) (authoring contract, section "Render layers").
 
 ## 1. Problem
@@ -39,19 +39,22 @@ A modifier that draws an effect (a Glint, a colour tint, a paint, a mask, an alp
 | D-RL5 | **The rule.** An effect reaches an **element** when the element shares at least one layer with the **included** list of the effect **and** the element has **no layer in the excluded** list. The exclusion wins at element level (not by subtracting layers): an element in `{0,1}` is excluded by an excluded `0`. |
 | D-RL6 | **One concept, not two.** There is no separate "layer of output": the included layers of a modifier are the layers it belongs to and the ones it acts on, as the author defined. An element that is produced by a modifier (a shell) belongs to the included layers of that modifier. |
 | D-RL7 | **The empty lists are allowed.** A modifier with no included layers reaches nothing and belongs nowhere; the panel shows a small notice then, so it does not look broken. 0 is not required (the author may put an outline only in `{1}`). |
-| D-RL8 | **Render layers are not animatable and are not variables** (they are structural, as the scope button is). `ModifierTypeContractCheck` gets an explicit exemption. |
+| D-RL8 | **Render layers are not animatable and are not variables** (they are structural, as the scope button is). `ModifierTypeContractCheck` gets an explicit exemption. **The number fields of the lists accept only plain integers: no variables and no written formulas**, one of the few exceptions among the trackpads of the modifier timeline. For now, not animatable; this may be revisited later. |
 | D-RL9 | **UI: a list of numbers per section, with an add icon and a remove icon.** Adding picks an integer with a numeric chooser that **suggests** the numbers already used by the other modifiers of the same stack (and 0). The chooser accepts any integer in the range of D-RL10. No names for layers. |
 | D-RL10 | **Range: 0 to 255, no negatives.** Enough for any use and keeps the serialization and the chooser simple. |
+| D-RL11 | **Placement: the section is the first one of the inspector,** right under the title section (name, id and the "?" icon) and before every other section and option, in the types that show it. It is common to many modifiers, so it goes where the user always finds it. |
+| D-RL12 | **A render layer only decides where an effect is drawn.** Moving an effect from `{0}` to another number must never cost more than drawing the same effect on that smaller area; the filtering chooses which redraws run and does not add work. The exceptions (glow and luminous, the vanilla route, the queued draws) are written in the table of limits when found. |
+| D-RL13 | **Trail and Array do not get the section.** A copy is the whole form again with its own tables. No use case; left out. |
+| D-RL14 | **The colour masks get the section.** A mask has its own **included** and **excluded** lists and acts as an effect on the element. Where the mask **does not reach** an element that the effect it points at does reach, **the mask does not restrict there: the effect is applied in full** (it is not cancelled). Example: a red tint in `{0}` for the whole base, and a second red tint in `{1}` with a mask on the upper half, gives a whole red base and an outline that is red only on its upper half. |
+| D-RL15 | **The reach travels with the contribution.** A modifier of a parent with Limb scope that reaches a body part fills the table of the child with its render layer reach, and the child checks it against **its own** elements. So a parent can already drive its children by Limb scope with no extra feature. |
+| D-RL16 | **A body part always belongs to its form's base layer `{0}`.** The membership of a body part in another render layer (set from the parent) is **out of the first prototype** to keep it simple; it stays as a possible later study (RL9). |
 
-## 4. Proposals to confirm (found while reading the code)
+## 4. Proposals (found while reading the code; all signed off)
 
 | # | Proposal | Why |
 |---|---|---|
 | P-RL1 | **Two roles.** A type is an **effect** (it acts on elements: Glint, the colour modifiers), a **source** (it produces an element: Outline Geometry), or both. The section shows both lists for an effect and **only "included"** for a source (an outline does not act on other elements, so its excluded list would do nothing). | D-RL6 says included is membership for a source and scope for an effect; this makes the excluded list honest. |
 | P-RL2 | **The Visual outline (halo) is an effect with a twist:** its lists decide **which elements are in its silhouette** (so a halo can outline only the base, or only the shell). It is not a source: it produces a post-process, not geometry that other effects redraw. Phase RL7 decides how much of this is worth it. | The halo is built from the captured layers of the draw; selecting elements is what its capture could filter. |
-| P-RL3 | **Trail and Array do not get the section in this series.** A copy is the whole form again with its own tables, so a copy's effects already carry their layers. A per-copy layer would be a different feature. | Avoids a second axis of scope before the first one is verified. |
-| P-RL4 | **Mask modifiers do not get the section.** A mask restricts the colour effects that point at it; layers apply to the effect, and the mask follows it. | The link effect-mask lives in `ColorTable`; filtering both would double the rule. |
-| P-RL5 | **Layers are read per form draw, never across forms.** A body part (a form inside a form) has its own tables and its own `{0}`; its effects do not reach the elements of the parent. | The tables are per form and per prefix already. |
 | P-RL6 | **Alpha (the opacity of the form) is an effect like the others** and follows the rule, which is the answer to D-OG27: an alpha modifier excluded from `{0}` fades only the shell. The soft and No-shading opacity of the form itself stays on the base. | It is the only way to settle D-OG27 without a special case. |
 | P-RL7 | **A saved form or film written by this version, read by an older one, ignores the field.** New values are omitted from the data while they are the default, so nothing changes for existing data. | Compatibility with every existing file with no migration. |
 
@@ -61,10 +64,10 @@ A modifier that draws an effect (a Glint, a colour tint, a paint, a mask, an alp
 |---|---|---|---|
 | Glint | effect | yes | Draws over the base, the shells and the recorded hulls |
 | Colour: tint, paint, grade, glow, alpha | effect | yes | One `Step` of the plan each; glow is HDR post-composite (see RL5) |
-| Colour: mask | none | no (P-RL4) | Follows the effect that points at it |
+| Colour: mask | effect | yes (D-RL14) | Own lists; where it does not reach an element the effect is drawn in full |
 | Outline (Geometry) | source | yes (included only) | Its shell is the element |
 | Outline (Visual) | effect (P-RL2) | yes, in RL7 | |
-| Trail, Array | none | no (P-RL3) | |
+| Trail, Array | none | no (D-RL13) | |
 | Shake, Step, Overlay Pose/Transform, Variables | none | no (D-RL3) | |
 
 ## 6. Design
@@ -91,6 +94,8 @@ An `ElementLayers` value (base `{0}`, a shell = the included set of its outline)
 - **Glow and luminous:** HDR capture, post-composite and Iris handling (see the Soft Transparency and shader-pack notes). Their sources are collected from draws; each draw must be tagged before it is collected. The hardest piece.
 - **Soft and No-shading queued draws:** the queued entry replays with a snapshot of the table taken at submit (see `ModelFormDrawPipeline#meshDraw`). The snapshot must carry the filtered views, or a replay would apply the whole table.
 - **Forms drawn by vanilla through vertex consumers** (`GlintVanillaPass`, `CustomVertexConsumerProvider`): a layer cannot be tagged inside the consumer; the pass has to be run once per element, with the element known before the draw starts.
+- **Colour masks:** a mask is read per element together with its effect (D-RL14). The mask measures its box against the form, so the "upper half of the outline" of the example is the upper half of the same box as the base; check that the shell uses the same bounds as the base in each renderer.
+- **Cost (D-RL12):** the filtering only chooses which redraws run. Where an effect that used to run once over the whole form now runs once per element (the vanilla route, the queued draws), it may cost a pass more; that case is a row of the table of limits, not a surprise.
 
 ## 7. Phases
 
@@ -103,10 +108,11 @@ One phase per request. Each keeps the output identical until the first phase tha
 | **RL2** | Medium | Tables carry the reach: `RenderLayerReach` on `GlintLayer`, `ColorPassPlan.Step`, the outline contributions; the walks fill it from the modifier; `forElement` on the colour plan and the glint table. The renderers still ask for `{0}` for everything, so **the output is identical**. | The code has four `Step` constructors and several record copies (`delayFrom`, `visibleIn`, `forLimb`, `weighted`): every copy must keep the reach or it is silently reset to the default. Grep every `new GlintLayer(` and `new ColorPassPlan.Step(`. The `ColorTable` mask link must not lose the reach of the effect it points at. |
 | **RL3** | Medium | UI: the "Render layers" section in `UIModifierPanel` with the two lists, add and remove icons, the numeric chooser with suggestions, the empty-list notice, a tip on every control (rule "a tip on every option"), `UIKeys` and the 22 languages, the track or section in the form editor and the film. No effect on the draw yet. | The localization rule of `AGENTS.md` applies in full: keys in every language, reviewed in the target language, `python tools/organize_lang.py --parity`. Follow `UIModifierSections.section(...)` and the folding state id. The panel is embedded in the form editor, the replay and the modifier timeline: check all three. |
 | **RL4** | **Very high** | The Glint on the **cubic model form** reaches base and shell by the rule: the base draw asks for `{0}`, each shell for its set. Covers the opaque, translucent, soft and No-shading (queued) paths of `ModelFormDrawPipeline`. | The hardest entry point: 1210 lines with many branches that each call the shell redraw. List every call of `OutlineGeometryRenderer.redraw` and `GlintModelPass.render` first and decide each one in a table before editing. Keep the **snapshot at submit** of the queued draws. The glint must stay out of the outline capture (`GlintContext#isActive`). Verify with a form that has an outline and a glint in all four combinations. |
-| **RL5** | **Very high** | Colour effects (tint, paint, grade, alpha) on the model form, then glow and luminous as a separate sub-phase (RL5b). Settles D-OG27 (P-RL6). | Alpha multiplies the draw colour (`SoftTransparencyBrightness.plan(plan, color.a)`): do not apply the form opacity twice. Glow is post-composite and under Iris depends on the pack: tag each captured draw with its element before it reaches the HDR target. Make RL5b optional if it forces a change in the glow capture. |
+| **RL5** | **Very high** | Colour effects (tint, paint, grade, alpha) **and their masks (D-RL14)** on the model form, then glow and luminous as a separate sub-phase (RL5b). Settles D-OG27 (P-RL6). | The `ColorTable` link effect-mask must carry both reaches: where the mask does not reach an element the effect draws in full. Alpha multiplies the draw colour (`SoftTransparencyBrightness.plan(plan, color.a)`): do not apply the form opacity twice. Glow is post-composite and under Iris depends on the pack: tag each captured draw with its element before it reaches the HDR target. Make RL5b optional if it forces a change in the glow capture. |
 | **RL6** | High | Parity rule: the other forms (mob with `OutlineMobShells`/`OutlineMobGlint`, the forms drawn through the recorded hulls, the vanilla pass of items, blocks, structures, label, billboard, extruded, framebuffer, particle). | The form parity rule of the how-to: no renderer keeps its own version. For the vanilla route one pass per element (section 6.4). Write each gap that cannot be closed in the table of limits (section 9). |
 | **RL7** | Medium | The Visual outline as an effect: its lists choose the elements in its silhouette (P-RL2). Only if the author confirms it. | The capture in `RenderLayerMixin` is global to the outline scope; a filter needs the element known at capture time. May turn out to be out of reach; then document the limit. |
 | **RL8** | Low | Docs and verification: `how-to-modifier.md` (done with this blueprint), the verification list below run in game by the author, the README entry, the changelog. | The memory notes say the author tests in game; mark each item as "not seen" until then. |
+| **RL9 (deferred)** | Medium (study first) | **Membership of a body part in a render layer** (the child form of a parent is put in another render layer from the parent, so an effect in that layer touches only that part). Not designed: the phase starts as a read-only study that answers where the membership is set (a property of the body part, or a modifier of the parent with Limb scope), whether it replaces `{0}` or adds to it, whether it reaches the whole subtree, and whether the bones of a model form are elements or not. | A **form** property, not a modifier one; touches the form data model and the editor, and D-RL2 (the base form is `{0}`) becomes "`{0}` unless set". Decide in the study; implement only after RL6 is verified. |
 
 ## 8. Examples (the rule of D-RL5)
 
@@ -139,4 +145,5 @@ Base form `{0}`. Outline (Geometry) shell: included `{1}`. Glints below.
 6. A Trail of an outlined form with a glint in `{1}`: each copy shows the same split.
 7. Shader pack on and off.
 8. An empty included list: the notice shows and the effect does nothing.
-9. Language switch: the section and its tips in several languages.
+9. A red tint in `{0}` and a second one in `{1}` with a mask on the upper half, on an outlined form: the base is all red, the outline is red only on its upper half; a mask that does not reach an element leaves the effect in full there.
+10. Language switch: the section and its tips in several languages.

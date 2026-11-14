@@ -487,8 +487,8 @@ A modifier that does not draw or add anything but **changes the time something i
 
 | Role | Meaning | Shows | Example |
 |---|---|---|---|
-| `NONE` (default) | Nothing is drawn or repainted | No section | Shake, Step, Overlays, Variables, Trail, Array, colour masks |
-| `EFFECT` | It acts on elements already drawn | Included and excluded | Glint, tint, paint, grade, glow, alpha |
+| `NONE` (default) | Nothing is drawn or repainted | No section | Shake, Step, Overlays, Variables, Trail, Array |
+| `EFFECT` | It acts on elements already drawn | Included and excluded | Glint, tint, paint, grade, glow, alpha, colour masks |
 | `SOURCE` | It produces an element that effects can reach | Included only (the layers the element belongs to) | Outline (Geometry) |
 | `BOTH` | Both at once | Included and excluded | Rare: justify it in the blueprint |
 
@@ -498,11 +498,15 @@ A modifier that does not draw or add anything but **changes the time something i
 2. **Where the effect is applied.** Which draws of which renderer run the effect, and which **element** each one draws (the base `{0}`, a shell, the recorded hulls). The effect reads its **filtered table** for that element (`forElement`), never the whole table, so a new draw path cannot forget the rule. A draw that is **queued** (soft, No shading) takes the filtered view at submit, as it takes the table.
 3. **Every route.** Form parity applies: the render layers must work the same on every form type, and each form that cannot is a row of the table of limits of the type (see the form parity rule above).
 4. **Defaults.** Created with included `{0}`, excluded `{}`; the stored data **omits** the field while it is the default (an old build reads the new data and an old file reads as the default).
-5. **Not a variable, not animatable.** Render layers are structural, like the scope button. `check_modifier_type_contract.py` has an explicit exemption; do not add a variable or a keyframe track for them.
-6. **Panel.** The section is `UIModifierSections.section("renderlayers", ...)` with two lists of numbers, an add icon and a remove icon per list, a numeric chooser that **suggests** the numbers already used in the same stack, a tip on every control and a small notice when the included list is empty.
+5. **Not a variable, not animatable (for now).** Render layers are structural, like the scope button. `check_modifier_type_contract.py` has an explicit exemption; do not add a variable or a keyframe track for them.
+6. **Panel.** The section is `UIModifierSections.section("renderlayers", ...)` and it is the **first section of the inspector**, right under the title (name, id and the "?" icon) and before every other section, in the types that show it. It has two lists of numbers, an add icon and a remove icon per list, a numeric chooser that **suggests** the numbers already used in the same stack, a tip on every control and a small notice when the included list is empty. The number fields accept **plain integers only**: no variable and no written formula (an exception among the trackpads of the modifier timeline).
 7. **Strings.** Every label, tip and notice in the 22 languages, reviewed in each language (the localization rule of `AGENTS.md`).
-8. **What it must not do.** Nothing crosses a form: a body part has its own tables and its own `{0}`. A copy of a Trail or Array is the whole form again, with its own tables.
+8. **Where it reaches.** The reach travels with the contribution: a modifier of a parent with Limb scope that reaches a body part fills the table of the child with its reach, and the child checks it against its own elements. A body part is `{0}` for its base form (the membership of a body part in another render layer is out of the first prototype and kept as future research, RL9). A copy of a Trail or Array is the whole form again, with its own tables, and has no section.
 9. **Verification list.** Add the cases of section 10 of the blueprint (the combinations of an effect with a shell, an old form, a Soft form, a shader pack) to the verification list of the type.
+
+**Cost.** A render layer only decides **where** an effect is drawn; moving an effect from `{0}` to another number must not cost more than drawing it on that smaller area. A path where an effect that ran once now runs once per element is a row of the table of limits.
+
+**Colour masks.** A mask has its own lists; where the mask does not reach an element that its effect does reach, the mask does not restrict there and the effect is drawn in full.
 
 **Anti-patterns.** Reading the included list of another modifier from an effect (it only reads the **filtered table**); a renderer that decides a render layer rule on its own; giving a type the section with a role that does nothing (an excluded list on a `SOURCE`); a draw path that reads the whole table "because it is the same today" (it will break the day a layer is set).
 
