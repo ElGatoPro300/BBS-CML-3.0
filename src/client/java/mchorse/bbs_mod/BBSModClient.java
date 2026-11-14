@@ -281,6 +281,18 @@ public class BBSModClient implements ClientModInitializer
         return keyRecordVideo;
     }
 
+    public static boolean matchesPlaybackControlKey(int key, int scancode)
+    {
+        for (KeyBinding binding : new KeyBinding[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
+        {
+            if (binding != null && binding.matchesKey(key, scancode))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isVideoExportDelayPending()
     {
         return pendingVideoExportState != PendingVideoExportState.NONE;

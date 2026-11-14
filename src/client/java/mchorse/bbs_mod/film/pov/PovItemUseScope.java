@@ -24,6 +24,16 @@ final class PovItemUseScope implements AutoCloseable
     private final ItemStack mainItem;
     private final ItemStack offItem;
 
+    static void clearLiveUse(ClientPlayerEntity player)
+    {
+        ClientPlayerEntityAccessor client = (ClientPlayerEntityAccessor) player;
+        LivingEntityItemAccessor living = (LivingEntityItemAccessor) player;
+        client.bbs$setPovUsingItem(false);
+        client.bbs$setPovActiveHand(Hand.MAIN_HAND);
+        living.setActiveItemStack(ItemStack.EMPTY);
+        living.setItemUseTimeLeft(0);
+    }
+
     PovItemUseScope(ClientPlayerEntity player)
     {
         this.player = player;

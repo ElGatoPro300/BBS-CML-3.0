@@ -118,6 +118,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckVideo encodedVideo = new PovWorldClientCheckVideo();
     private final PovWorldClientCheckCameraParts cameraParts = new PovWorldClientCheckCameraParts();
     private final PovWorldClientCheckPausedRecording pausedRecording = new PovWorldClientCheckPausedRecording();
+    private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
 
     @FunctionalInterface
     public interface Capture
@@ -648,6 +649,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 {
                     this.verifyFrame(client);
                 }
+                this.input.steps(this.ticks);
                 if (this.ticks == 80)
                 {
                     this.recordedMain = this.source.pov.hand.mainItem.toData();

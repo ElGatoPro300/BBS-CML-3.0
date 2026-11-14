@@ -61,6 +61,7 @@
         "iris.SystemTimeUniformsTimerMixin",
         "InGameHudMixin",
         "KeyboardMixin",
+        "PovClientInputMixin",
         "ResourceReloadLoggerMixin",
         "RenderLayerMixin",
         "ClientWorldPropertiesMixin",

@@ -540,6 +540,37 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Native playback input blueprint
+
+The reference blocks gameplay key presses/text and local attack/use during world
+POV playback, while retaining the actual play/video/perspective bindings. Native
+visual screens do not install a real menu, so normal client input otherwise remains
+active behind them. Integrate this through existing keyboard and movement adapters
+and narrow MinecraftClient action hooks, with no retained active-lock flag.
+
+`PovPlaybackInput` resolves the current native POV frame and owning outside film on
+demand. Recording and native editor sessions remain interactive. Real UI screens
+are exempt for native dashboard handoff. BBS's registered playback/pause/video and
+dashboard keys plus Minecraft's perspective binding remain available under current
+remappings; avoid hardcoded F4/F5 tests. Key releases always propagate. Suppress
+typing and gameplay presses, zero pre-held movement, block attack/use/block-breaking,
+and clear live attack/use input/state through the same native item-use accessors.
+The recorded hand sample still lives exclusively inside its draw scope.
+
+Verify actual keyboard press/release dispatch, remapped video/perspective keys,
+pre-held movement and action cooldowns, tick-time release of live use, stop/unlock,
+and recorder/editor exemptions. Reuse the existing world fixture and verify that
+paused native recording and export still work. No new serialized fields, bindings,
+localization strings, networking commands or mutable global input owner.
+
+The actual-world check passes real keyboard press/release dispatch, remapped video
+and perspective controls, pre-held movement suppression, tick-time live-use/key
+release, blocked native attack/use cooldowns and swing, outside-recording/native-UI
+exemptions and unlock after stopping the film. The full vanilla/Iris/paused-take
+regression and eight-frame encoded stream also pass with these hooks active.
+Log: `build/pov-input-world-final.log`. Mouse look remains under the native camera
+controller; this adds no independent cursor or camera input loop.
+
 ### World-controller cleanup correction
 
 `WorldFilmController.shutdown()` only closed its camera context, bypassing the

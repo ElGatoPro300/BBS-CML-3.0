@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -26,6 +27,19 @@ public class KeyboardInputMixin
     @Inject(method = "tick", at = @At("RETURN"))
     public void onTick(boolean slowDown, float slowDownFactor, CallbackInfo info)
     {
+        KeyboardInput input = (KeyboardInput) (Object) this;
+        if (PovPlaybackInput.isLocked())
+        {
+            input.movementForward = 0F;
+            input.movementSideways = 0F;
+            input.pressingForward = false;
+            input.pressingBack = false;
+            input.pressingLeft = false;
+            input.pressingRight = false;
+            input.jumping = false;
+            input.sneaking = false;
+            return;
+        }
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (
@@ -33,8 +47,6 @@ public class KeyboardInputMixin
             dashboard.getPanels().panel instanceof UIFilmPanel filmPanel &&
             filmPanel.getController().isControlling()
         ) {
-            KeyboardInput input = (KeyboardInput) (Object) this;
-
             input.pressingForward = Window.isKeyPressed(GLFW.GLFW_KEY_W);
             input.pressingBack = Window.isKeyPressed(GLFW.GLFW_KEY_S);
             input.pressingLeft = Window.isKeyPressed(GLFW.GLFW_KEY_A);
