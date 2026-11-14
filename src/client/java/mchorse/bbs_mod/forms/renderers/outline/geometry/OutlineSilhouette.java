@@ -148,7 +148,7 @@ final class OutlineSilhouette
         GAME.clear();
     }
 
-    private static int upload(ByteBuffer data, int width, int height)
+    static int upload(ByteBuffer data, int width, int height)
     {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int id = GL11.glGenTextures();

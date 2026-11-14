@@ -37,6 +37,8 @@
         "EntityWaterAccessor",
         "ModelPartMixin",
         "ModelPartCuboidAccessor",
+        "SpriteContentsAccessor",
+        "SpriteAtlasTextureAccessor",
         "RenderLayerMultiPhaseAccessor",
         "RenderLayerParametersAccessor",
         "RenderPhaseTextureInvoker",

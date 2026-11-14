@@ -79,6 +79,9 @@ public final class OutlineRecordedHulls
         private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(4, 0.75F, true);
         /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal: the Faces mode paints by it. */
         private byte[] sides;
+        /* The union of the frames of an animated sprite (see OutlineAnimatedSprites), resolved the first time the flat sprite is drawn */
+        private OutlineAnimatedSprites.Union union;
+        private boolean resolved;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -211,7 +214,7 @@ public final class OutlineRecordedHulls
 
         if (handle.flat != null)
         {
-            drawFlat(handle.flat, own, glint, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form), stack, opacity, light);
+            drawFlat(handle, own, glint, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(form), stack, opacity, light);
 
             return;
         }
@@ -586,9 +589,20 @@ public final class OutlineRecordedHulls
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(OutlineFlatQuad flat, List<OutlineGeometryLayer> own, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
+    private static void drawFlat(Handle handle, List<OutlineGeometryLayer> own, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
     {
-        OutlineFlatImage image = OutlineFlatImage.of(atlas());
+        OutlineFlatQuad flat = handle.flat;
+
+        if (!handle.resolved)
+        {
+            handle.union = OutlineAnimatedSprites.of(flat.uvXY());
+            handle.resolved = true;
+        }
+
+        /* A sprite that is animated is cut from the union of its frames, not from the atlas as it is when the field is made */
+        OutlineAnimatedSprites.Union union = handle.union;
+        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
+        float[] uv = union != null ? union.uvXY() : flat.uvXY();
 
         if (image == null)
         {
@@ -605,12 +619,12 @@ public final class OutlineRecordedHulls
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(flat.quadXY())).shaderSteps();
 
-        OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, light, opacity, false, null, null, steps, true);
+        OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), uv, image, true, light, opacity, false, null, null, steps, true);
 
         /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
         if (glint != null && !glint.isEmpty())
         {
-            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), flat.uvXY(), image, true, opacity, light);
+            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light);
         }
     }
 
@@ -660,6 +674,7 @@ public final class OutlineRecordedHulls
 
         ENTRIES.clear();
         OutlineSilhouette.release();
+        OutlineAnimatedSprites.release();
 
         for (Handle handle : OWNED)
         {
