@@ -15,6 +15,8 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -37,6 +39,71 @@ final class OutlineMobMask
     private OutlineMobMask()
     {}
 
+    /** The faces of a mask kept in a buffer of the GPU, in the space they were recorded in: drawn with the matrix of the form, so a frame costs no transform, no upload. */
+    static final class Mesh
+    {
+        private final VertexBuffer buffer;
+
+        private Mesh(VertexBuffer buffer)
+        {
+            this.buffer = buffer;
+        }
+
+        /** Frees the buffer. */
+        void delete()
+        {
+            this.buffer.close();
+        }
+    }
+
+    /** @return the faces of a part kept for {@link #render(Mesh, int, Matrix4f)}, or {@code null} when it has none */
+    static Mesh keep(Part part)
+    {
+        BuiltBuffer built = build(part);
+
+        if (built == null)
+        {
+            return null;
+        }
+
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+
+        buffer.bind();
+        buffer.upload(built);
+        VertexBuffer.unbind();
+
+        return new Mesh(buffer);
+    }
+
+    /**
+     * @param texture the texture whose transparent texels are left out of the silhouette, or 0 for the whole faces
+     * @param model   the matrix that takes the faces of the mesh to the space of the view
+     * @return the id of the texture of the mask, or 0 when it could not be made
+     */
+    static int render(Mesh mesh, int texture, Matrix4f model)
+    {
+        ShaderProgram program = BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return 0;
+        }
+
+        return OutlineBodyMask.render(() ->
+        {
+            prepare(program);
+
+            try
+            {
+                submit(program, mesh.buffer, texture, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(model));
+            }
+            finally
+            {
+                finish(program);
+            }
+        });
+    }
+
     /** @return the id of the texture of the mask, or 0 when it could not be made */
     static int render(List<Part> parts)
     {
@@ -49,19 +116,7 @@ final class OutlineMobMask
 
         return OutlineBodyMask.render(() ->
         {
-            GlUniform view = program.getUniform("ViewRotationMat");
-
-            if (view != null)
-            {
-                view.set(InverseView.get());
-            }
-
-            OutlineGeometryPaint.plain(program);
-            OutlineGeometryPaint.lit(program, false);
-            OutlineGeometryPaint.mask(program, false);
-
-            RenderSystem.disableCull();
-            RenderSystem.setShader(() -> program);
+            prepare(program);
 
             try
             {
@@ -72,13 +127,36 @@ final class OutlineMobMask
             }
             finally
             {
-                OutlineGeometryPaint.noTexture(program);
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                finish(program);
             }
         });
     }
 
-    private static void draw(ShaderProgram program, Part part)
+    private static void prepare(ShaderProgram program)
+    {
+        GlUniform view = program.getUniform("ViewRotationMat");
+
+        if (view != null)
+        {
+            view.set(InverseView.get());
+        }
+
+        OutlineGeometryPaint.plain(program);
+        OutlineGeometryPaint.lit(program, false);
+        OutlineGeometryPaint.mask(program, false);
+
+        RenderSystem.disableCull();
+        RenderSystem.setShader(() -> program);
+    }
+
+    private static void finish(ShaderProgram program)
+    {
+        OutlineGeometryPaint.noTexture(program);
+        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+    }
+
+    /** @return the triangles of a part as a buffer, or {@code null} when it has none */
+    private static BuiltBuffer build(Part part)
     {
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
@@ -93,20 +171,42 @@ final class OutlineMobMask
                 .normal(0F, 1F, 0F);
         }
 
-        BuiltBuffer built = builder.endNullable();
+        return builder.endNullable();
+    }
+
+    private static void draw(ShaderProgram program, Part part)
+    {
+        BuiltBuffer built = build(part);
 
         if (built == null)
         {
             return;
         }
 
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+
+        try
+        {
+            buffer.bind();
+            buffer.upload(built);
+            submit(program, buffer, part.texture(), RenderSystem.getModelViewMatrix());
+        }
+        finally
+        {
+            VertexBuffer.unbind();
+            buffer.close();
+        }
+    }
+
+    private static void submit(ShaderProgram program, VertexBuffer buffer, int texture, Matrix4f modelView)
+    {
         OutlineGeometryPaint.noTexture(program);
 
-        if (part.texture() > 0)
+        if (texture > 0)
         {
             /* The texels the body does not draw are not in the silhouette */
             OutlineGeometryPaint.clip(program);
-            RenderSystem.setShaderTexture(0, part.texture());
+            RenderSystem.setShaderTexture(0, texture);
         }
         else
         {
@@ -118,22 +218,12 @@ final class OutlineMobMask
 
         /* Binding the program is what leaves the GL with a color mask of nothing under a shader pack (a hook of the pack, as the comment of OutlineBodyMask#drawing says),
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
-        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-
-        try
-        {
-            buffer.bind();
-            buffer.upload(built);
-            program.initializeUniforms(VertexFormat.DrawMode.TRIANGLES, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
-            program.bind();
-            GL11.glColorMask(true, true, true, true);
-            buffer.draw();
-            program.unbind();
-        }
-        finally
-        {
-            VertexBuffer.unbind();
-            buffer.close();
-        }
+        buffer.bind();
+        program.initializeUniforms(VertexFormat.DrawMode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
+        program.bind();
+        GL11.glColorMask(true, true, true, true);
+        buffer.draw();
+        program.unbind();
+        VertexBuffer.unbind();
     }
 }

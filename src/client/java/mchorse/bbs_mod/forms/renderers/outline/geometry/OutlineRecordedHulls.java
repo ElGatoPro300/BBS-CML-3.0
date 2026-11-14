@@ -28,7 +28,6 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -82,6 +81,9 @@ public final class OutlineRecordedHulls
         /* The union of the frames of an animated sprite (see OutlineAnimatedSprites), resolved the first time the flat sprite is drawn */
         private OutlineAnimatedSprites.Union union;
         private boolean resolved;
+        /* The faces of the silhouette of the form, kept on the GPU the first time it is asked for (see maskOf) */
+        private OutlineMobMask.Mesh mask;
+        private boolean masked;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -143,6 +145,14 @@ public final class OutlineRecordedHulls
             }
 
             this.shells.clear();
+
+            if (this.mask != null)
+            {
+                this.mask.delete();
+                this.mask = null;
+            }
+
+            this.masked = false;
         }
     }
 
@@ -569,23 +579,24 @@ public final class OutlineRecordedHulls
     private static int maskOf(Handle handle, MatrixStack stack)
     {
         OutlineRecordedHull hull = handle.hull;
-        int count = hull.meshVertices();
-        float[] rest = hull.restPositions();
-        float[] uv = hull.texCoords();
-        float[] drawn = new float[count * 3];
-        Matrix4f matrix = stack.peek().getPositionMatrix();
-        Vector3f point = new Vector3f();
 
-        for (int i = 0; i < count; i++)
+        /* The faces are kept on the GPU in the space of the mesh and drawn with the matrix of the form: the mask costs a draw a frame, not a transform and an upload of every vertex (a
+         * structure near the limit of faces had both each frame) */
+        if (!handle.masked)
         {
-            matrix.transformPosition(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], point);
-            drawn[i * 3] = point.x;
-            drawn[i * 3 + 1] = point.y;
-            drawn[i * 3 + 2] = point.z;
+            int count = hull.meshVertices();
+
+            handle.mask = OutlineMobMask.keep(new OutlineMobMask.Part(0, hull.restPositions(), Arrays.copyOf(hull.texCoords(), count * 2), new int[count], count));
+            handle.masked = true;
+        }
+
+        if (handle.mask == null)
+        {
+            return 0;
         }
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
-        return OutlineMobMask.render(List.of(new OutlineMobMask.Part(handle.hull.isSeeThrough() ? 0 : atlas(), drawn, Arrays.copyOf(uv, count * 2), new int[count], count)));
+        return OutlineMobMask.render(handle.mask, hull.isSeeThrough() ? 0 : atlas(), stack.peek().getPositionMatrix());
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
