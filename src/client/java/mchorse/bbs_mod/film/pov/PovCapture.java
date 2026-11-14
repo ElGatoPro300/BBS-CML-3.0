@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.film.pov.gui.PovGuiCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
@@ -13,6 +14,10 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.DeathScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.SleepingChatScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -98,6 +103,13 @@ public final class PovCapture
 
             this.writeHud(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
         }
+    }
+
+    public boolean capturesPausedScreen(Screen screen)
+    {
+        return this.target != null && this.target.pov.enabled.get()
+            && (PovGuiCapture.type(screen) != null || screen instanceof GameMenuScreen
+                || screen instanceof DeathScreen || screen instanceof SleepingChatScreen);
     }
 
     public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)

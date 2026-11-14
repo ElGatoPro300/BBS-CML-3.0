@@ -322,6 +322,14 @@ public class Films
         }
     }
 
+    public void updatePausedRecording()
+    {
+        if (this.recorder != null)
+        {
+            this.recorder.updatePausedPov();
+        }
+    }
+
     public void updateEndWorld()
     {
         boolean wasDriving = ItemUseRenderState.isDrivingLocalPlayerUse();

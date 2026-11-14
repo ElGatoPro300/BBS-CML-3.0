@@ -132,13 +132,40 @@ public class Recorder extends WorldFilmController
 
     public void update()
     {
-        if (this.hasNotStarted())
+        if (!this.advanceCountdown())
         {
-            this.countdown -= 1;
-
             return;
         }
 
+        this.capturePlayerFrame();
+        super.update();
+    }
+
+    /** Paused native screens extend the take without simulating film/world actors or actions. */
+    public void updatePausedPov()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!client.isPaused() || client.player == null || this.paused || !this.pov.capturesPausedScreen(client.currentScreen)
+            || !this.advanceCountdown())
+        {
+            return;
+        }
+        this.capturePlayerFrame();
+        this.tick += 1;
+    }
+
+    private boolean advanceCountdown()
+    {
+        if (this.hasNotStarted())
+        {
+            this.countdown -= 1;
+            return false;
+        }
+        return true;
+    }
+
+    private void capturePlayerFrame()
+    {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
         if (this.lastPosition == null)
@@ -161,8 +188,6 @@ public class Recorder extends WorldFilmController
             HotbarRecording.recordJump(this.keyframes, this.tick, player.getMountJumpStrength());
             this.pov.capture(this.tick);
         }
-
-        super.update();
     }
 
     public void render(WorldRenderContext context)

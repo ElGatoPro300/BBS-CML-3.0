@@ -540,6 +540,36 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Paused presentation recording blueprint
+
+The addon's client hook continues recording while native books and pause menus
+pause singleplayer. Native `BBSModClient` currently skips all `Films.update()` work
+when paused, so manually exercising capture adapters does not verify a real take's
+duration. Add an explicit paused-recording path at the existing client-tick owner.
+
+Extract Recorder's existing player snapshot/capture routine without changing its
+normal update order. `Recorder.updatePausedPov()` advances only its take clock and
+captures frozen player/POV inputs for supported native presentation screens, while
+POV recording is enabled. Countdown is handled once per client tick. It must not
+update other film controllers, world entities, action/audio queues or the server.
+`Films.updatePausedRecording()` delegates only to its current recorder; the main
+client loop chooses exactly one of normal versus paused update paths. Existing
+take merging/undo stays unchanged. No new save fields or UI text.
+
+Exercise a real integrated pause across multiple client ticks with an isolated
+outside recorder: pause menu and book durations must grow, other film clocks must
+remain fixed, disabling POV must stop paused take advancement, and closing the
+screen must resume normal recording. Restore the screen/recorder/controllers on
+failure. Native GUI rendering and fabricated capture calls alone are insufficient.
+
+Actual integrated-world verification now passes: a paused menu grows for twelve
+client ticks after its countdown, a book grows for eight, the other film's clock
+stays fixed, disabling POV freezes the paused take, and normal updates resume once
+the screen closes. The merged native menu/book intervals retain their full duration.
+This also exercises countdown completion without early capture and normal recording
+after resume. Log: `build/pov-paused-capture-world.log`; result marker PASS. The test
+uses the actual client-tick owner and never calls `PovCapture.capture` directly.
+
 ### Camera-attached bodypart blueprint
 
 The reference gives root bodyparts with an empty bone a camera attachment at

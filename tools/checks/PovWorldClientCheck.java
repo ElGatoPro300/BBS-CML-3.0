@@ -117,6 +117,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
     private final PovWorldClientCheckVideo encodedVideo = new PovWorldClientCheckVideo();
     private final PovWorldClientCheckCameraParts cameraParts = new PovWorldClientCheckCameraParts();
+    private final PovWorldClientCheckPausedRecording pausedRecording = new PovWorldClientCheckPausedRecording();
 
     @FunctionalInterface
     public interface Capture
@@ -143,6 +144,15 @@ public final class PovWorldClientCheck implements BBSAddonMod
         MinecraftClient client = MinecraftClient.getInstance();
         this.encodedVideo.restore();
         this.cameraParts.restore();
+        try
+        {
+            this.pausedRecording.restore();
+        }
+        catch (Exception failure)
+        {
+            passed = false;
+            failure.printStackTrace();
+        }
         if (this.exportViewport)
         {
             BBSRendering.setCustomSize(false);
@@ -719,6 +729,10 @@ public final class PovWorldClientCheck implements BBSAddonMod
                             "Iris did not restore the normal framebuffer depth after normal world rendering resumed");
                     }
                     this.capture("stopped");
+                    this.pausedRecording.start();
+                }
+                if (this.ticks > 240 && this.pausedRecording.step())
+                {
                     this.finish(true, null);
                 }
             }
