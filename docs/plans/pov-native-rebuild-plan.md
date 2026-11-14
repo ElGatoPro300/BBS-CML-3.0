@@ -200,7 +200,7 @@ This is a working native core, not a completed adaptation of the entire addon.
   The reference's dedicated hand viewport/gizmos, bake configuration and original
   addon hotkeys still require integration. Scaffold fields alone are not implementations.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
-  F4 editor initiation and audio synchronization remain to be exercised. Native
+  Film-editor export initiation and audio synchronization remain to be exercised. Native world F4
   video capture/encoding is verified below. The Iris framebuffer
   identity correction is verified below. A scene/export
   framebuffer check is not proof of encoder or audio synchronization correctness.
@@ -540,6 +540,27 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Native F4 workflow verification
+
+Extend the opt-in encoder fixture to dispatch the configured video key through
+Minecraft's keyboard handler, then let CML's normal client-tick key consumer start
+and stop recording. Do not invoke VideoRecorder.startRecording directly. Preserve
+the fixture-owned window rollback; only the key handler enables custom rendering
+for encoded runs. Capture the full POV scene before hiding its hands/HUD, wait for
+at least eight encoded frames, then request native stop and wait for completion
+before restoring settings/window state. Drain queued video presses during failure
+cleanup so they cannot restart export after restoring user preferences. Keep the
+ffprobe exact-frame-count and decoded-image checks. This checks the world F4 path;
+the film editor's export button and audio synchronization remain separate workflows.
+
+The world F4 path passes with all POV input hooks active: actual configured key
+press/release dispatch starts and stops CML export, the encoded stream contains all
+nine frames at 1280x720/20 FPS, and the decoded first image visibly contains recorded
+opaque/translucent held items, HUD, crosshair, chat and notifications. The subsequent
+scene-only sample and normal-window restoration also pass. This exercises native
+key consumption, framebuffer switching and encoder shutdown, rather than starting
+the encoder from the fixture. Log: `build/pov-f4-world.log`.
+
 ### Native playback input blueprint
 
 The reference blocks gameplay key presses/text and local attack/use during world
@@ -799,7 +820,7 @@ uniform/surface results do not sign off encoded F4 output or that separate issue
    native chat/notification clips. The category switches the dock's clip collection
    and add-menu factory; returning to other replay categories restores gameplay
    actions. Each visual clip's **Edit keyframes** button opens content/layout tracks.
-7. Treat encoded F4 output and advanced actions as unfinished until the remaining
+7. Treat editor export/audio workflows and advanced actions as unfinished until the remaining
    verification/parity items above are closed.
 
 Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.

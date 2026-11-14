@@ -342,19 +342,28 @@ public final class PovWorldClientCheck implements BBSAddonMod
         {
             this.exportViewport = true;
             this.exportWindow.begin(1280, 720);
-            BBSRendering.setCustomSize(true, 1280, 720);
+            if (this.encodedVideo.enabled())
+            {
+                this.encodedVideo.start();
+            }
+            else
+            {
+                BBSRendering.setCustomSize(true, 1280, 720);
+            }
         }
         if (this.ticks == 210)
         {
             this.captureExport("export-1280x720");
-            this.encodedVideo.start();
             this.clip.hands.set(false);
             this.clip.hud.set(false);
             this.clip.crosshair.set(false);
         }
         if (this.ticks == 215)
         {
-            this.captureExport("export-scene-only");
+            if (!this.encodedVideo.enabled())
+            {
+                this.captureExport("export-scene-only");
+            }
             this.encodedVideo.stop();
             this.clip.hands.set(true);
             this.clip.hud.set(true);
@@ -616,7 +625,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                     return;
                 }
                 this.ticks++;
-                if (this.ticks == 215 && !this.encodedVideo.ready())
+                if (this.ticks == 215 && !this.encodedVideo.ready(this::captureExport))
                 {
                     /* Wait for rendered frames instead of mistaking catch-up ticks for encoder output. */
                     this.ticks--;

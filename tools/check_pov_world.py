@@ -10,7 +10,7 @@ from check_java_fixture import run_fixture
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--encode", action="store_true", help="Also exercise configured FFmpeg and verify the encoded stream with ffprobe")
+    parser.add_argument("--encode", action="store_true", help="Exercise the native video shortcut and verify the encoded stream with ffprobe")
     args = parser.parse_args()
     result = Path(__file__).resolve().parents[1] / "build/PovWorldClientCheck/result.txt"
     result.parent.mkdir(parents=True, exist_ok=True)
