@@ -540,6 +540,20 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### World-controller cleanup correction
+
+`WorldFilmController.shutdown()` only closed its camera context, bypassing the
+base shutdown that releases controller-owned POV particles and emits the native
+FilmEvents.SHUTDOWN event. Chain base cleanup in finally, preserving camera-context
+cleanup even when its shutdown throws. The actual paused-recording fixture checks
+that both its normal world controller and recorder emit exactly one shutdown event;
+this covers the override chain without installing another global lifecycle owner.
+
+Combined native-world verification passes with the cleanup chain, including all
+vanilla/Iris presentation stages, standalone accessories, the real paused take,
+exactly two owned shutdown notifications, and ffprobe/FFmpeg verification of all
+eight encoded frames. Log: `build/pov-port-combined-world.log`.
+
 ### Paused presentation recording blueprint
 
 The addon's client hook continues recording while native books and pause menus

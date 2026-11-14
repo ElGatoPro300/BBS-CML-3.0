@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
@@ -32,6 +33,18 @@ public final class PovWorldClientCheckPausedRecording
     private int otherClock;
     private int countdown;
     private int deadline;
+    private int shutdowns;
+
+    public PovWorldClientCheckPausedRecording()
+    {
+        FilmEvents.SHUTDOWN.register(controller ->
+        {
+            if (controller == this.recorder || controller == this.observer)
+            {
+                this.shutdowns++;
+            }
+        });
+    }
 
     public void start() throws Exception
     {
@@ -126,6 +139,7 @@ public final class PovWorldClientCheckPausedRecording
                 .anyMatch(clip -> clip.type.get().equals("minecraft:book") && clip.duration.get() >= 8),
                 "Real paused take saved a one-tick book");
             this.restore();
+            PovWorldClientCheck.require(this.shutdowns == 2, "World controller/recorder did not each run base shutdown exactly once");
             System.out.println("PASS: actual paused menu/book take clocks, countdown, selective POV, isolated film clocks and normal recording resumption");
             return true;
         }
