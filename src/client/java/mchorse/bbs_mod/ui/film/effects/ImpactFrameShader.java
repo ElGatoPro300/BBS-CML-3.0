@@ -33,9 +33,13 @@ public class ImpactFrameShader
     private int vbo;
     private Texture tempTex;
     private Texture depthTex;
+    private Texture terrainDepthTex;
+    private boolean hasCapturedSceneDepth;
+    private boolean hasCapturedTerrainDepth;
 
     private int uSampler;
     private int uDepthSampler;
+    private int uTerrainDepthSampler;
     private int uTexelSize;
     private int uAspect;
     private int uSeed;
@@ -81,6 +85,7 @@ public class ImpactFrameShader
 
         this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
         this.uDepthSampler = GL20.glGetUniformLocation(this.program, "u_depthSampler");
+        this.uTerrainDepthSampler = GL20.glGetUniformLocation(this.program, "u_terrainDepthSampler");
         this.uTexelSize = GL20.glGetUniformLocation(this.program, "u_texelSize");
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uSeed = GL20.glGetUniformLocation(this.program, "u_seed");
@@ -114,11 +119,73 @@ public class ImpactFrameShader
         this.initialized = true;
     }
 
+    public void captureDepthSnapshot(boolean terrainPass)
+    {
+        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int activeTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int[] viewport = new int[4];
+
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+
+        int w = viewport[2];
+        int h = viewport[3];
+
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        if (terrainPass)
+        {
+            if (this.terrainDepthTex == null || this.terrainDepthTex.width != w || this.terrainDepthTex.height != h)
+            {
+                if (this.terrainDepthTex != null)
+                {
+                    this.terrainDepthTex.delete();
+                }
+
+                this.terrainDepthTex = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+            }
+
+            OffscreenTextures.copyDepth(this.terrainDepthTex, drawFbo, viewport[0], viewport[1]);
+            this.hasCapturedTerrainDepth = true;
+        }
+        else
+        {
+            if (this.depthTex == null || this.depthTex.width != w || this.depthTex.height != h)
+            {
+                if (this.depthTex != null)
+                {
+                    this.depthTex.delete();
+                }
+
+                this.depthTex = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+            }
+
+            OffscreenTextures.copyDepth(this.depthTex, drawFbo, viewport[0], viewport[1]);
+            this.hasCapturedSceneDepth = true;
+        }
+
+        RenderSystem.bindTexture(prevTex0);
+        RenderSystem.activeTexture(activeTex);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+    }
+
     private int resolveSceneDepthTexture(Framebuffer fb, int fbW, int fbH, boolean needsDepth)
     {
         if (!needsDepth)
         {
             return 0;
+        }
+
+        if (this.hasCapturedSceneDepth && this.depthTex != null)
+        {
+            return this.depthTex.id;
         }
 
         if (BBSRendering.isIrisShadersEnabled())
@@ -156,6 +223,9 @@ public class ImpactFrameShader
     {
         if (values == null || values.isEmpty())
         {
+            this.hasCapturedSceneDepth = false;
+            this.hasCapturedTerrainDepth = false;
+
             return false;
         }
 
@@ -163,6 +233,9 @@ public class ImpactFrameShader
 
         if (strength <= 0.0001F)
         {
+            this.hasCapturedSceneDepth = false;
+            this.hasCapturedTerrainDepth = false;
+
             return false;
         }
 
@@ -170,6 +243,9 @@ public class ImpactFrameShader
 
         if (this.failed || this.program == 0)
         {
+            this.hasCapturedSceneDepth = false;
+            this.hasCapturedTerrainDepth = false;
+
             return false;
         }
 
@@ -180,9 +256,10 @@ public class ImpactFrameShader
 
         float edgeStrength = values.getOrDefault(EffectsClip.IMPACT_EDGE_STRENGTH, 0.8D).floatValue();
         float depthSplit = values.getOrDefault(EffectsClip.IMPACT_DEPTH_SPLIT, 0D).floatValue();
-        boolean needsDepth = edgeStrength > 0.001F || depthSplit > 0.001F;
+        boolean needsDepth = true;
 
         int depthTexId = this.resolveSceneDepthTexture(fb, fbW, fbH, needsDepth);
+        int terrainDepthTexId = (this.hasCapturedTerrainDepth && this.terrainDepthTex != null) ? this.terrainDepthTex.id : depthTexId;
         this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
 
         GlStateManager._glUseProgram(this.program);
@@ -194,6 +271,10 @@ public class ImpactFrameShader
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : this.tempTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, terrainDepthTexId > 0 ? terrainDepthTexId : this.tempTex.id);
+        GL20.glUniform1i(this.uTerrainDepthSampler, 2);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
@@ -233,9 +314,14 @@ public class ImpactFrameShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
 
+        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+
+        this.hasCapturedSceneDepth = false;
+        this.hasCapturedTerrainDepth = false;
 
         return true;
     }
@@ -252,6 +338,11 @@ public class ImpactFrameShader
             this.depthTex.delete();
             this.depthTex = null;
         }
+        if (this.terrainDepthTex != null)
+        {
+            this.terrainDepthTex.delete();
+            this.terrainDepthTex = null;
+        }
         if (this.program != 0)
         {
             GL20.glDeleteProgram(this.program);
@@ -267,5 +358,6 @@ public class ImpactFrameShader
 
         this.program = this.vao = this.vbo = 0;
         this.initialized = this.failed = false;
+        this.hasCapturedSceneDepth = this.hasCapturedTerrainDepth = false;
     }
 }

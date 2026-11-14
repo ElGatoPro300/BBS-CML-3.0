@@ -5,6 +5,7 @@ out vec4 fragColor;
 
 uniform sampler2D u_sampler;
 uniform sampler2D u_depthSampler;
+uniform sampler2D u_terrainDepthSampler;
 uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_seed;
@@ -78,11 +79,32 @@ float readLinearDepth(vec2 uv)
 
     float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
     float nearPlane = 0.05;
-    float farPlane = 64.0;
+    float farPlane = 160.0;
     float ndc = z * 2.0 - 1.0;
     float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
 
     return clamp(linear, 0.0, 1.0);
+}
+
+float getSubjectMask(vec2 uv)
+{
+    if (u_hasDepth < 0.5)
+    {
+        return 0.0;
+    }
+
+    vec2 clampedUV = clamp(uv, vec2(0.001), vec2(0.999));
+    float sceneZ = texture(u_depthSampler, clampedUV).r;
+    float terrainZ = texture(u_terrainDepthSampler, clampedUV).r;
+
+    /* Film Replays and Entities draw closer than the pre-captured terrain depth buffer */
+    float isReplayOrEntity = step(0.000015, terrainZ - sceneZ);
+
+    /* Distance cutoff filter so distant background entities beyond u_depthCutoff stay background */
+    float linearD = readLinearDepth(clampedUV);
+    float withinCutoff = 1.0 - smoothstep(u_depthCutoff - 0.02, u_depthCutoff + 0.02, linearD);
+
+    return isReplayOrEntity * withinCutoff;
 }
 
 void main()
@@ -135,6 +157,8 @@ void main()
         smearedRGB = mix(smearedRGB, texture(u_sampler, trailUV).rgb, 0.45 * clamp(u_smearStrength, 0.0, 1.0));
     }
 
+    float subjectMask = getSubjectMask(sampleUV);
+
     /* 1. Scene luminance + radial blast core + outer ink rays */
     float sceneLum = luma(smearedRGB) + dryBrushGrain;
 
@@ -149,39 +173,53 @@ void main()
     float rayEffect = u_raysStrength * outerReach * (rayWedges * 0.65 + speedNeedles * 0.55);
 
     float combinedLum = sceneLum;
-    combinedLum = mix(combinedLum, 1.0, coreMask * clamp(u_raysStrength * 0.85 + 0.15, 0.0, 1.0));
-    combinedLum -= rayEffect * (1.0 - coreMask * 0.8);
+    /* Prevent the background flash core from bleaching out Replay silhouettes standing in front of it */
+    float bgCoreFlash = coreMask * (1.0 - subjectMask * 0.85) * clamp(u_raysStrength * 0.85 + 0.15, 0.0, 1.0);
+    combinedLum = mix(combinedLum, 1.0, bgCoreFlash);
+    combinedLum -= coreMask * subjectMask * 0.22;
+    combinedLum -= rayEffect * (1.0 - coreMask * 0.8) * (1.0 - subjectMask * 0.65);
 
     /* High-contrast binary/manga thresholding */
     float softness = max(0.002, (1.0 - clamp(u_contrast, 0.0, 1.0)) * 0.35);
     float binaryVal = smoothstep(u_threshold - softness, u_threshold + softness, combinedLum);
 
-    /* D. Depth Buffer Silhouette Split (white foreground subject over dark explosion backdrop) */
-    if (u_hasDepth > 0.5 && u_depthSplit > 0.001)
+    /* D. Replay & Depth Silhouette Split (bright/red Replay silhouette over dark center burst & bright outer borders) */
+    float splitFactor = clamp(u_depthSplit, 0.0, 1.0);
+    float bgDarkBurst = 0.0;
+    if (u_hasDepth > 0.5 && splitFactor > 0.001)
     {
-        float depthVal = readLinearDepth(sampleUV);
-        float isBackground = smoothstep(u_depthCutoff - 0.025, u_depthCutoff + 0.025, depthVal);
-        float splitFactor = clamp(u_depthSplit, 0.0, 1.0);
+        /* Foreground Replay pushed toward bright/light fill (e.g. Red) while preserving deep internal creases */
+        float fgVal = smoothstep(u_threshold * 0.38 - softness, u_threshold * 0.38 + softness, sceneLum + 0.32);
 
-        /* Foreground subject pushed toward bright clean paper fill while preserving deep internal shadows */
-        float fgVal = smoothstep(u_threshold * 0.45 - softness, u_threshold * 0.45 + softness, sceneLum + 0.25);
+        /* Center behind the Replay becomes a jagged Dark Ink explosion; outer borders become Bright with Dark speedlines */
+        float bgBurstRadius = max(0.16, u_blastRadius * 1.35) * (0.50 + 1.05 * sharpSpikes + 0.25 * (streakNoise - 0.5));
+        bgDarkBurst = 1.0 - smoothstep(bgBurstRadius * 0.70, max(0.01, bgBurstRadius), dist);
 
-        /* Background directly behind subject becomes a jagged dark ink burst; outer background becomes white with black spikes */
-        float bgBurstRadius = max(0.18, u_blastRadius * 1.45) * (0.55 + 0.95 * sharpSpikes);
-        float bgDarkBurst = 1.0 - smoothstep(bgBurstRadius * 0.75, max(0.01, bgBurstRadius), dist);
-        float bgVal = mix(1.0 - step(0.58, spikeProfile), 0.0, bgDarkBurst);
+        float outerSpikes = step(0.56, spikeProfile + (streakNoise - 0.5) * 0.30) * u_raysStrength;
+        float outerBg = smoothstep(u_threshold - softness, u_threshold + softness, sceneLum + 0.22 - outerSpikes * 0.90);
+        float bgVal = mix(outerBg, 0.0, bgDarkBurst);
 
-        float depthComposite = mix(fgVal, bgVal, isBackground);
+        float depthComposite = mix(bgVal, fgVal, subjectMask);
         binaryVal = mix(binaryVal, depthComposite, splitFactor);
     }
 
-    /* 2. Sobel contour extraction (luminance + chroma + depth discontinuity) */
+    /* 2. Sobel contour extraction (luminance + chroma + depth discontinuity + Replay silhouette outline) */
     float edgeMask = 0.0;
+    float subjectEdge = 0.0;
+    float brushJitter = (streakNoise - 0.5) * 0.35;
+    vec2 stepUV = u_texelSize * max(0.2, u_edgeThickness * (1.0 + brushJitter));
+
+    if (u_hasDepth > 0.5)
+    {
+        float sL = getSubjectMask(sampleUV - vec2(stepUV.x * 1.4, 0.0));
+        float sR = getSubjectMask(sampleUV + vec2(stepUV.x * 1.4, 0.0));
+        float sD = getSubjectMask(sampleUV - vec2(0.0, stepUV.y * 1.4));
+        float sU = getSubjectMask(sampleUV + vec2(0.0, stepUV.y * 1.4));
+        subjectEdge = clamp(abs(sR - sL) + abs(sU - sD), 0.0, 1.0);
+    }
+
     if (u_edgeStrength > 0.001)
     {
-        float brushJitter = (streakNoise - 0.5) * 0.35;
-        vec2 stepUV = u_texelSize * max(0.2, u_edgeThickness * (1.0 + brushJitter));
-
         vec3 c00 = texture(u_sampler, sampleUV + vec2(-stepUV.x, -stepUV.y)).rgb;
         vec3 c10 = texture(u_sampler, sampleUV + vec2( 0.0,      -stepUV.y)).rgb;
         vec3 c20 = texture(u_sampler, sampleUV + vec2( stepUV.x, -stepUV.y)).rgb;
@@ -217,11 +255,20 @@ void main()
 
         float edgeCutoff = mix(0.65, 0.12, clamp(u_edgeStrength, 0.0, 1.0));
         edgeMask = smoothstep(edgeCutoff - softness * 0.5, edgeCutoff + 0.08, grad) * clamp(u_edgeStrength, 0.0, 1.0);
+
+        /* Suppress noisy background grass/terrain edges inside the dark center explosion so the Replay silhouette pops cleanly */
+        float bgNoiseSuppression = (1.0 - subjectMask) * bgDarkBurst * splitFactor * 0.88;
+        edgeMask *= (1.0 - bgNoiseSuppression);
     }
 
-    /* Dual-polarity manga lines: black ink lines on light areas, white scratch lines inside dark ink areas */
+    /* Dual-polarity manga lines: black ink lines on light/red areas (including Replay body), light scratch lines on dark areas */
     float invertedStroke = 1.0 - step(0.5, binaryVal);
     float finalVal = mix(binaryVal, invertedStroke, edgeMask);
+
+    /* Crisp dark silhouette outline around Replay boundary so it separates cleanly from both center burst and outer rays */
+    float silhouetteOutline = subjectEdge * max(clamp(u_edgeStrength, 0.0, 1.0), splitFactor);
+    finalVal = mix(finalVal, 1.0 - step(0.5, binaryVal), silhouetteOutline * (1.0 - splitFactor));
+    finalVal = mix(finalVal, 0.0, silhouetteOutline * splitFactor);
 
     /* C1. Linear Impact Slash (diagonal sword/punch flash beam) */
     float slashCoreMask = 0.0;

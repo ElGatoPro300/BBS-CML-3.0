@@ -33,6 +33,34 @@ public class UIEffectsRenderer
         this.impactShader.delete();
     }
 
+    public void captureTerrainDepth(ClipContext context)
+    {
+        if (this.isImpactActive(context))
+        {
+            this.impactShader.captureDepthSnapshot(true);
+        }
+    }
+
+    public void captureSceneDepth(ClipContext context)
+    {
+        if (this.isImpactActive(context))
+        {
+            this.impactShader.captureDepthSnapshot(false);
+        }
+    }
+
+    private boolean isImpactActive(ClipContext context)
+    {
+        if (context == null)
+        {
+            return false;
+        }
+
+        Map<String, Double> values = EffectsClip.getValues(context);
+
+        return values != null && values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D;
+    }
+
     public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
