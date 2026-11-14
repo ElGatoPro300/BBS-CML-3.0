@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -7,6 +8,8 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 
 import java.io.IOException;
@@ -35,11 +38,61 @@ public class ModifierTypeContractCheck
         }
     }
 
+    /** The rule of the render layers (section 8 of the blueprint): shares an included layer and has no excluded one. */
+    private static void checkRenderLayerRule()
+    {
+        RenderLayerSet base = RenderLayerSet.BASE;
+        RenderLayerSet shell = RenderLayerSet.of(1);
+
+        check(RenderLayerReach.DEFAULT.reaches(base) && !RenderLayerReach.DEFAULT.reaches(shell), "render layers: the default reaches the base and not layer 1");
+        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY).reaches(shell), "render layers: {0,1} reaches both");
+        check(!new RenderLayerReach(RenderLayerSet.of(1), RenderLayerSet.EMPTY).reaches(base) && new RenderLayerReach(RenderLayerSet.of(1), RenderLayerSet.EMPTY).reaches(shell), "render layers: {1} reaches only the shell");
+        check(!new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(shell), "render layers: {0,1} excluding 0 reaches only the shell");
+        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(base) && !new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(shell), "render layers: {0,1} excluding 1 reaches only the base");
+        check(!new RenderLayerReach(RenderLayerSet.EMPTY, RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
+        check(!new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)), "render layers: the exclusion wins per element (an element in {0,1} is out when 0 is excluded)");
+        check(RenderLayerSet.of(-1, 256, 5).toList().equals(List.of(5)), "render layers: numbers out of range are ignored");
+    }
+
+    /** The role of a type and the storage of the render layers: default omitted from the data, round trip, not animatable. */
+    private static void checkRenderLayers(IModifierType type, String name)
+    {
+        Modifier modifier = type.create();
+
+        check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
+        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} / {}");
+        check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers are not stored");
+        check(!type.getAnimatableParams().contains("render_layers") && !type.getDopeTrackParams().contains("render_layers"), name + ": the render layers are not animatable");
+
+        modifier.renderLayers.included.set(RenderLayerSet.of(1, 2));
+        modifier.renderLayers.excluded.set(RenderLayerSet.of(0));
+
+        Modifier copy = type.create();
+        BaseType stored = modifier.toData().asMap().get("render_layers");
+
+        check(stored != null, name + ": non-default render layers are stored with the modifier");
+
+        copy.renderLayers.fromData(stored);
+
+        check(copy.renderLayers.reach().equals(modifier.renderLayers.reach()) && !copy.renderLayers.reach().isDefault(), name + ": the render layers survive a round trip");
+
+        modifier.renderLayers.included.set(RenderLayerSet.EMPTY);
+        modifier.renderLayers.excluded.set(RenderLayerSet.EMPTY);
+
+        Modifier emptied = type.create();
+
+        emptied.renderLayers.fromData(modifier.toData().asMap().get("render_layers"));
+
+        check(emptied.renderLayers.included.get().isEmpty(), name + ": an empty included list is stored and read back empty (it is not the default {0})");
+    }
+
     public static void main(String[] args) throws IOException
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
         check(ModifierRegistry.INSTANCE.all().size() >= 4, "the built-in types are registered");
+
+        checkRenderLayerRule();
 
         Set<String> ids = new HashSet<>();
         String english = Files.readString(Path.of("src/client/resources/assets/bbs/assets/strings/en_us.json"), StandardCharsets.UTF_8);
@@ -55,6 +108,7 @@ public class ModifierTypeContractCheck
             check(modifier != null && type.getId().equals(modifier.getType()), name + ": create() returns an instance of the same type");
             check(animatable.contains("enabled"), name + ": enabled is animatable (it is the package row)");
             check(!dope.contains("enabled"), name + ": enabled is not also a child row (getDopeTrackParams must leave it out)");
+            checkRenderLayers(type, name);
             check(new HashSet<>(animatable).containsAll(dope), name + ": every child row is animatable");
             check(dope.containsAll(type.getPerTargetParams()), name + ": every per-target param is a child row");
             check(new HashSet<>(animatable).size() == animatable.size() && new HashSet<>(dope).size() == dope.size(), name + ": no id is listed twice");

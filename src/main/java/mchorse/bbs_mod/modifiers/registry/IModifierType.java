@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.Collections;
@@ -255,6 +256,16 @@ public interface IModifierType
     public default ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
         return ModifierCompatibility.OK;
+    }
+
+    /**
+     * How the type takes part in the render layers: {@link RenderLayerRole#NONE} (default, no section), an effect that acts on
+     * the elements already drawn, a source that produces an element, or both. The inspector shows the render layers section
+     * only for the types that are not NONE.
+     */
+    public default RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.NONE;
     }
 
     /**

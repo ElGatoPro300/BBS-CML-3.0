@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;
@@ -35,6 +36,13 @@ public abstract class ColorModifierType implements IModifierType
     public ModifierUiCategory getUiCategory()
     {
         return ModifierUiCategory.APPEARANCE;
+    }
+
+    /** Every colour modifier acts on elements already drawn; the mask too, together with the effect it points at. */
+    @Override
+    public RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.EFFECT;
     }
 
     @Override

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;
@@ -134,6 +135,13 @@ public class OutlineGeometryModifierType implements IModifierType
     public ModifierUiCategory getUiCategory()
     {
         return ModifierUiCategory.APPEARANCE;
+    }
+
+    /** The shell is an element that the effects can reach; its included layers are the ones it belongs to. */
+    @Override
+    public RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.SOURCE;
     }
 
     @Override

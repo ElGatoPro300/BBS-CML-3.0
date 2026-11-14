@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.model;
 
+import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -50,6 +52,11 @@ public abstract class Modifier extends ValueGroup
      * empty for Form/Limb-only instances.
      */
     public final ModifierReplayBindings replayBindings = new ModifierReplayBindings("replay_bindings");
+    /**
+     * The render layers the modifier is included in and the ones it excludes. Left out of the stored data while it is the
+     * default, and not animatable. Only the types with a render layer role show it.
+     */
+    public final ValueRenderLayers renderLayers = new ValueRenderLayers("render_layers");
 
     public Modifier()
     {
@@ -65,9 +72,16 @@ public abstract class Modifier extends ValueGroup
         this.add(this.targetFilter);
         this.add(this.componentMask);
         this.add(this.replayBindings);
+        this.add(this.renderLayers);
     }
 
     public abstract Link getType();
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return value != this.renderLayers || !this.renderLayers.isDefault();
+    }
 
     public void regenerateInstanceId()
     {
