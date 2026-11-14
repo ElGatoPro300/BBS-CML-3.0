@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
@@ -203,6 +205,66 @@ public class RenderLayersCheck
         check(GlintElementViews.of(null, twoShells).base() == null && GlintElementViews.of(wide, null).isWhole(), "no glints, or no shells, are handled");
         check(GlintElementViews.both(null, null) == null, "no filter and no filter is no filter");
 
+        /* RL5: the plans of the body and of the shells, and the opacity of each */
+        ColorTintModifier tintBase = tint("t0", 1F);
+        ColorTintModifier tintShell = tint("t1", 0.5F);
+        ColorTintModifier tintBoth = tint("t2", 0.25F);
+
+        tintShell.renderLayers.included.set(shell);
+        tintBoth.renderLayers.included.set(RenderLayerSet.of(0, 1));
+
+        ColorPassPlan tintBasePlan = onePlan(tintBase, env);
+        ColorPassPlan tintShellPlan = onePlan(tintShell, env);
+        ColorPassPlan tintBothPlan = onePlan(tintBoth, env);
+
+        ColorElementPlans defaultPlans = ColorElementPlans.of(tintBasePlan, null, twoShells, 1F, 1F);
+        ColorElementPlans splitPlans = ColorElementPlans.of(tintShellPlan, null, twoShells, 1F, 1F);
+        ColorElementPlans bothPlans = ColorElementPlans.of(tintBothPlan, null, twoShells, 1F, 1F);
+
+        check(!defaultPlans.isWhole() && defaultPlans.body().steps().size() == 1 && defaultPlans.shell().isEmpty(), "a tint in {0}: the body has it and the shells (first group {1}) do not, so the plans split");
+        check(!splitPlans.isWhole() && splitPlans.body().isEmpty() && splitPlans.shell().steps().size() == 1, "a tint in {1}: the body has none, the shells have it");
+        check(bothPlans.isWhole() && bothPlans.body().steps().size() == 1 && bothPlans.shell().steps().size() == 1, "a tint in {0,1} reaches the body and every group: the plans are whole");
+        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F).isWhole(), "with no shells the body plan is the only one");
+        check(ColorElementPlans.of(tintBasePlan, null, null, 1F, 1F).body().steps().size() == 1 && ColorElementPlans.of(tintShellPlan, null, null, 1F, 1F).body().isEmpty(), "with no shells a tint in {1} still does not reach the body");
+
+        ColorAlphaModifier fade = new ColorAlphaModifier();
+
+        fade.alpha.set(0.5F);
+        fade.renderLayers.included.set(shell);
+
+        ColorPassPlan fadePlan = alphaPlan(fade, env);
+        ColorElementPlans faded = ColorElementPlans.of(fadePlan, null, twoShells, 0.8F, 0.8F);
+
+        check(near(faded.shellOpacity(), 0.4F) && !faded.isWhole(), "an alpha in {1} fades only the shells (0.8 x 0.5)");
+        check(ColorElementPlans.bodyOf(fadePlan).alphaOfForm(0.8F) == 0.8F, "the body does not take an alpha that reaches only {1}");
+
+        ColorAlphaModifier everywhereFade = new ColorAlphaModifier();
+
+        everywhereFade.alpha.set(0.5F);
+        everywhereFade.renderLayers.included.set(RenderLayerSet.of(0, 1));
+
+        ColorElementPlans everywherePlans = ColorElementPlans.of(alphaPlan(everywhereFade, env), null, twoShells, 0.8F, 0.4F);
+
+        check(everywherePlans.isWhole() && near(everywherePlans.shellOpacity(), 0.4F), "an alpha that reaches bothPlans leaves the shells with the opacity of the body");
+
+        /* A mask that reaches only the shell: on the body the tint is drawn in full, on the shell it is restricted */
+        ColorTintModifier maskedTint = tint("mt", 1F);
+        ColorMaskModifier shellMask = new ColorMaskModifier();
+
+        maskedTint.renderLayers.included.set(RenderLayerSet.of(0, 1));
+        shellMask.instanceId.set("shellmask");
+        shellMask.colorTargets.set(Set.of("mt"));
+        shellMask.renderLayers.included.set(shell);
+
+        ColorTable maskedTable = new ColorTable();
+
+        maskedTint.contributeColor(new ColorTarget(null, maskedTable, ""), env);
+        shellMask.contributeColor(new ColorTarget(null, maskedTable, ""), env);
+
+        ColorElementPlans maskedElements = ColorElementPlans.of(maskedTable.plan(), null, twoShells, 1F, 1F);
+
+        check(!maskedElements.isWhole() && maskedElements.body().steps().get(0).masks().isEmpty() && maskedElements.shell().steps().get(0).masks().size() == 1, "the mask restricts the tint on the shells and leaves it in full on the body");
+
         if (failures > 0)
         {
             System.out.println("RenderLayersCheck FAILED (" + failures + ")");
@@ -210,6 +272,29 @@ public class RenderLayersCheck
         }
 
         System.out.println("RenderLayersCheck OK");
+    }
+
+    private static ColorPassPlan onePlan(ColorTintModifier modifier, ModifierEnv env)
+    {
+        ColorTable table = new ColorTable();
+
+        modifier.contributeColor(new ColorTarget(null, table, ""), env);
+
+        return table.plan();
+    }
+
+    private static ColorPassPlan alphaPlan(ColorAlphaModifier modifier, ModifierEnv env)
+    {
+        ColorTable table = new ColorTable();
+
+        modifier.contributeColor(new ColorTarget(null, table, ""), env);
+
+        return table.plan();
+    }
+
+    private static boolean near(float a, float b)
+    {
+        return Math.abs(a - b) < 0.0001F;
     }
 
     private static ColorTintModifier tint(String id, float red)

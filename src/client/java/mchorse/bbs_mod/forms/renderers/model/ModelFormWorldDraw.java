@@ -12,6 +12,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -155,11 +156,16 @@ public final class ModelFormWorldDraw
 
             /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
             ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
+            /* The opacity before the alphas: the shells of the outline take the alphas that reach them from it (render layers) */
+            float formOpacity = color.a;
 
             if (!colorPlan.isEmpty())
             {
-                color.a = colorPlan.alphaOfForm(color.a);
-                ColorLimbAlpha.apply(model.model, colorPlan);
+                /* The body takes the alphas that reach the render layer 0 */
+                ColorPassPlan bodyPlan = ColorElementPlans.bodyOf(colorPlan);
+
+                color.a = bodyPlan.alphaOfForm(color.a);
+                ColorLimbAlpha.apply(model.model, bodyPlan);
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
@@ -171,7 +177,7 @@ public final class ModelFormWorldDraw
                 : BBSShaders::getModel;
             Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, context.ui, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, context.ui, context.stencilMap, context.getTransition());
         }
     }
 
