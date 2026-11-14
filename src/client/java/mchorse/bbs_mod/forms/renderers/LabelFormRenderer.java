@@ -118,6 +118,60 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             MatrixStackUtils.billboard(context.stack);
         }
 
+        /* A label that is translucent goes to the soft queue, sorted with the other soft forms by its distance: drawn live, the depth its glyphs write cut the soft forms behind it */
+        if (this.deferSoft(context))
+        {
+            context.stack.pop();
+
+            return;
+        }
+
+        this.drawLabel(context);
+
+        context.stack.pop();
+    }
+
+    /**
+     * Queues the draw of a label whose opacity is soft (see {@code SoftOpacityPolicy}). The draw is replayed with a context of its own, a copy of the values it reads, as the one of
+     * the caller is moved on when the form is done. The depth the glyphs write stays: the layers of the outline are ordered by it inside the draw.
+     *
+     * @return {@code true} if the draw was queued and must not be drawn live
+     */
+    private boolean deferSoft(FormRenderingContext context)
+    {
+        if (context.isPicking())
+        {
+            return false;
+        }
+
+        Color probe = this.form.color.get().copy();
+
+        probe.mul(context.color);
+
+        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+        FormRenderingContext copy = new FormRenderingContext().set(context.type, null, kept, context.light, context.overlay, context.transition);
+
+        copy.ui = context.ui;
+        copy.color = context.color;
+
+        return SoftFlatDraw.tryDefer(this.alpha(context, probe.a), context.ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
+        {
+            kept.push();
+
+            try
+            {
+                this.drawLabel(copy);
+            }
+            finally
+            {
+                kept.pop();
+            }
+        });
+    }
+
+    /** Draws the text, its shadow, its background and its effects, in the space of the label (the billboard already applied). */
+    private void drawLabel(FormRenderingContext context)
+    {
         TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = SCALE;
@@ -158,8 +212,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
-
-        context.stack.pop();
     }
 
     /**
