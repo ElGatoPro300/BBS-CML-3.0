@@ -28,6 +28,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -255,7 +256,7 @@ public final class ModelFormDrawPipeline
             head.run();
 
             /* The glint over what the limbs without geometry carry, when a Glint modifier asks for it */
-            GlintEquipmentPass.render(glintTable, color.a, (bone) -> !this.hasGeometry(model, bone), held, worn, head);
+            GlintEquipmentPass.render(GlintElementViews.baseOf(glintTable), color.a, (bone) -> !this.hasGeometry(model, bone), held, worn, head);
         }
     }
 
@@ -416,7 +417,7 @@ public final class ModelFormDrawPipeline
 
                 if (glintTable != null)
                 {
-                    Runnable nearGlint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    Runnable nearGlint = () -> GlintModelPass.render(GlintElementViews.baseOf(glintTable), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
 
                     if (model.model instanceof BOBJModel)
@@ -451,8 +452,10 @@ public final class ModelFormDrawPipeline
                      * silhouette of the body (see shellColor): so is their glint. The own program of the glint discards where it is set, and so does the glint program of a pack that was patched (the
                      * draw of the outline sets it through the mask it is given) */
                     int hidden = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
-                    Runnable onOutline = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                        OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, null, hidden));
+                    /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
+                    GlintElementViews onShells = GlintElementViews.of(glintTable, outlineTable);
+                    Runnable onOutline = () -> onShells.eachShellGroup((view, layers) -> GlintModelPass.render(view, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers, hidden)));
 
                     if (hidden != 0 && !VanillaFormColorPass.usesPack())
                     {
@@ -571,8 +574,10 @@ public final class ModelFormDrawPipeline
 
             if (shellGlint)
             {
-                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, liveLayers.get(), shellMask[0] != 0 ? shellMask[0] : firstMask[0])));
+                /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
+                GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
+                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers) -> GlintModelPass.render(view, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), shellMask[0] != 0 ? shellMask[0] : firstMask[0]))));
                 Runnable glintShell = () ->
                 {
                     /* Its own program discards where the mask is set, as the color of the outline does; the program of a pack has no mask (its outline is cut by the pack) */
@@ -666,18 +671,29 @@ public final class ModelFormDrawPipeline
             }
 
             /* The glint binds its own texture, so the textures of the form stay out of its draw */
-            Runnable glint = () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+            boolean shellInGlint = shells != null && SoftReplay.drawsLive() && !shellGlint;
+            GlintElementViews views = GlintElementViews.of(glintTable, shellInGlint ? shells : null);
+            Runnable glint = views.isWhole() ? () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false);
 
                     /* Every glint covers the outline (Geometry) too, as part of the form; the one drawn before the body already did, unless the
                      * outline is drawn in the first draw with color effects. A replay of the soft queue does not */
-                    if (shells != null && SoftReplay.drawsLive() && !shellGlint)
+                    if (shellInGlint)
                     {
                         OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN);
                     }
-                }).run());
+                }).run())
+                /* The glints do not all reach the base and the shells (render layers): the base takes the ones that reach it, and each group of shells the ones that reach it */
+                : () ->
+                {
+                    GlintModelPass.render(views.base(), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+
+                    views.eachShellGroup((view, layers) -> GlintModelPass.render(view, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
+                };
 
             /* A BOBJ mesh (an emoticon) can give the Form mapping to the glint of a shader pack as the UV of its rest pose */
             if (model.model instanceof BOBJModel)
@@ -845,8 +861,9 @@ public final class ModelFormDrawPipeline
                     if (glint != null && texture != null)
                     {
                         int modelTexture = BBSModClient.getTextures().getTexture(texture).id;
-                        Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> GlintModelPass.forcingOwnProgram(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, later))));
+                        GlintElementViews views = GlintElementViews.of(glint, shells);
+                        Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> GlintModelPass.forcingOwnProgram(() -> views.eachShellGroup((view, layers) -> GlintModelPass.render(view, opacity, GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(later, layers))))));
 
                         GlintModelPass.mirroringFormUv(glintShell);
                     }

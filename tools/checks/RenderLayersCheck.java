@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -156,6 +158,50 @@ public class RenderLayersCheck
 
         check(layers.size() == 2 && layers.get(0).membership().equals(shell) && layers.get(1).membership().equals(base), "each shell carries the included layers of its modifier (a new one is in {0})");
         check(shells.withExtraGlow(1F, 1F, 0).formLayers().get(0).membership().equals(shell), "withExtraGlow keeps the membership");
+
+        /* RL4: the views of the glints per element (the base form and the groups of shells) */
+        OutlineGeometryTable twoShells = new OutlineGeometryTable();
+        OutlineGeometryModifier outer = new OutlineGeometryModifier();
+        OutlineGeometryModifier inner = new OutlineGeometryModifier();
+
+        inner.renderLayers.included.set(shell);
+
+        inner.contributeOutlineGeometry(new OutlineGeometryTarget(null, twoShells, ""), env);
+        outer.contributeOutlineGeometry(new OutlineGeometryTarget(null, twoShells, ""), env);
+
+        List<OutlineGeometryLayer> ordered = twoShells.formLayers();
+
+        check(twoShells.memberships().equals(List.of(shell, base)), "the groups of shells are the distinct memberships in stack order");
+        check(twoShells.stylesOf(shell).test(ordered.get(0).style()) && !twoShells.stylesOf(shell).test(ordered.get(1).style()), "the filter of a group accepts only the shells of that group");
+        check(ordered.get(1).inflate() > ordered.get(0).inflate(), "filtering a group does not move the shells (the inflate still counts the others)");
+
+        GlintTable split = new GlintTable();
+
+        glintBase.contributeGlint(new GlintTarget(null, split, ""), env);
+        glintShell.contributeGlint(new GlintTarget(null, split, ""), env);
+
+        GlintElementViews splitViews = GlintElementViews.of(split, twoShells);
+        List<Integer> sizes = new ArrayList<>();
+
+        splitViews.eachShellGroup((view, only) -> sizes.add(view.size()));
+
+        check(!splitViews.isWhole() && splitViews.base().size() == 1, "a glint that does not reach everything splits the draw: the base has its own view");
+        check(sizes.equals(List.of(1, 1)), "each group of shells gets the glints that reach it");
+
+        GlintTable wide = new GlintTable();
+        GlintModifier everywhere = new GlintModifier();
+
+        everywhere.renderLayers.included.set(RenderLayerSet.of(0, 1));
+        everywhere.contributeGlint(new GlintTarget(null, wide, ""), env);
+
+        GlintElementViews wideViews = GlintElementViews.of(wide, twoShells);
+        List<Object> calls = new ArrayList<>();
+
+        wideViews.eachShellGroup((view, only) -> calls.add(only));
+
+        check(wideViews.isWhole() && calls.size() == 1 && calls.get(0) == null, "a glint in {0,1} reaches the base and both groups: one pass, the whole table, no filter");
+        check(GlintElementViews.of(null, twoShells).base() == null && GlintElementViews.of(wide, null).isWhole(), "no glints, or no shells, are handled");
+        check(GlintElementViews.both(null, null) == null, "no filter and no filter is no filter");
 
         if (failures > 0)
         {

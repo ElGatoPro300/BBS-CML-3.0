@@ -12,7 +12,7 @@ def main():
     executable = "java.exe" if os.name == "nt" else "java"
     java = str(Path(java_home) / "bin" / executable) if java_home else shutil.which("java")
     entries = (root / ".gradle/loom-cache/remapClasspath.txt").read_text().strip().split(os.pathsep)
-    classpath = [root / "build/classes/java/main", *entries]
+    classpath = [root / "build/classes/java/main", root / "build/classes/java/client", *entries]
     with tempfile.TemporaryDirectory(prefix="bbs-render-layers-") as directory:
         args = Path(directory) / "java.args"
         args.write_text('-cp\n"' + os.pathsep.join(map(str, classpath)).replace("\\", "/")

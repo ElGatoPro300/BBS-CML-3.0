@@ -5,9 +5,11 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * What the Outline (Geometry) modifiers of a form say for one frame: which limbs get a shell and with which styles. The
@@ -49,6 +51,42 @@ public final class OutlineGeometryTable
         }
 
         this.contributions.add(new Contribution(style, reached, form, membership));
+    }
+
+    /** @return the distinct sets of render layers the shells belong to, in the order of the stack */
+    public List<RenderLayerSet> memberships()
+    {
+        List<RenderLayerSet> sets = new ArrayList<>();
+
+        for (Contribution contribution : this.contributions)
+        {
+            if (!sets.contains(contribution.membership))
+            {
+                sets.add(contribution.membership);
+            }
+        }
+
+        return sets;
+    }
+
+    /**
+     * @return a filter that accepts the style of the shells that belong to exactly this set of render layers. It compares the style by
+     *         identity (two shells can have equal styles), so it only works with the layers of this table; it does not move the shells
+     *         (the distance of each one counts the shells that are not drawn too)
+     */
+    public Predicate<OutlineGeometryStyle> stylesOf(RenderLayerSet membership)
+    {
+        Set<OutlineGeometryStyle> styles = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        for (Contribution contribution : this.contributions)
+        {
+            if (contribution.membership.equals(membership))
+            {
+                styles.add(contribution.style);
+            }
+        }
+
+        return styles::contains;
     }
 
     /** @return whether some layer is luminous */
