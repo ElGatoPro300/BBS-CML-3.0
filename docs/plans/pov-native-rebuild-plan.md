@@ -195,13 +195,13 @@ This is a working native core, not a completed adaptation of the entire addon.
   specialized MobForm arm behavior and world/replay depth interaction remain open.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
-  are implemented. The reference's dedicated hand viewport/gizmos, full inventory/
-  container/creative GUI reconstruction is implemented. Bake configuration and
-  original addon hotkeys still require integration. Scaffold fields alone are not
-  implementations.
+  are implemented, as is full inventory/container/creative GUI reconstruction.
+  The reference's dedicated hand viewport/gizmos, bake configuration and original
+  addon hotkeys still require integration. Scaffold fields alone are not implementations.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
-  encoded F4 video/audio output remain to be exercised manually. Resolve the Iris
-  resize/compositor observation above first. A scene/export
+  F4 editor initiation and audio synchronization remain to be exercised. Native
+  video capture/encoding is verified below. The Iris framebuffer
+  identity correction is verified below. A scene/export
   framebuffer check is not proof of encoder or audio synchronization correctness.
 - Addon coexistence and parity on other Minecraft branches are unverified. This
   implementation targets the current 1.21.1 branch and does not import addon saves.
@@ -538,6 +538,46 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Export depth-target correction blueprint
+
+The native Iris 1.8.8 `RenderTargets.resizeIfNeeded` compares depth-buffer versions
+but does not compare texture identity. BBS replaces the client's main framebuffer
+for world previews/export; separate framebuffers can have the same version. Iris
+then retains the previous depth attachment, even after color-target dimensions
+change. This can sample old hand/world depth at the new resolution.
+
+Add a narrow Iris-only `RenderTargetsDepthMixin`: when the incoming depth texture
+differs, invalidate the cached version so Iris's existing reattachment/copy-strategy
+path runs normally. No duplicate framebuffer pipeline or Gradle change. Extend the
+actual-world export probe to require that Iris's depth identity equals the active
+BBS export target. Verify before/after captures at 1280x720, normal-resolution
+restoration, vanilla/Iris regressions and encoded video separately. Texture-ID reuse
+still relies on Iris's normal version changes; this correction supplements them.
+
+The new actual-world assertion fails on the unmodified code with "Iris retained
+another framebuffer's depth texture during export" (`pov-export-depth-before.log`).
+With identity invalidation, the world fixture passes (`pov-export-depth-after.log`)
+and the 1280x720 scene-only image no longer contains the rectangular old-depth
+artifacts. Encoded output remains a separate check; this fixes framebuffer identity,
+not arbitrary shader-pack temporal history.
+
+Encoded-video verification reuses the actual `VideoRecorder` and the same world
+export texture after the resize probe. A fixture companion owns temporary video
+settings and an isolated build-directory output, records several render frames,
+flushes the final PBO through normal stop, and restores settings even on failure.
+Inspect the produced stream with ffprobe/decoded frames. This exercises native
+capture/encoding; F4 editor initiation and loopback audio remain distinct checks.
+
+`python tools/check_pov_world.py --encode` now passes in an actual world with Iris:
+normal and export depth identities match their respective framebuffers, all native
+POV regression stages pass, and the encoder writes eight H.264 frames at 1280x720,
+20 FPS. ffprobe verifies the exact frame count, including the final pending PBO;
+FFmpeg decodes the first frame to `build/PovWorldClientCheck/encoded-frame.png` for
+visual inspection. The image contains the recorded chat/notifications and corrected
+scene depth. The test restores export settings and writes only to an isolated build
+folder. Encoding is opt-in so ordinary world checks do not require FFmpeg/ffprobe.
+Log: `build/pov-export-encoded-verified.log`. No audio or F4-start parity is implied.
 
 ### Particle implementation blueprint
 

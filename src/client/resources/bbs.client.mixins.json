@@ -71,6 +71,7 @@
         "ClientPlayerEntityAccessor",
         "GlStateManagerMixin",
         "iris.IrisRenderingPipelineAccessor",
+        "iris.RenderTargetsDepthMixin",
         "iris.CustomUniformsBuilderMixin",
         "iris.CustomUniformsAccessor",
         "iris.JcppProcessorMixin",

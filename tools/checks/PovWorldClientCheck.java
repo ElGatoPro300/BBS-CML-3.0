@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
+import mchorse.bbs_mod.mixin.client.iris.IrisRenderingPipelineAccessor;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -79,6 +80,7 @@ import net.minecraft.world.level.LevelInfo;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.mixin.GameRendererAccessor;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 
 import org.lwjgl.opengl.GL11;
 
@@ -113,6 +115,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckEffects screenEffects = new PovWorldClientCheckEffects();
     private final PovWorldClientCheckParticles particles = new PovWorldClientCheckParticles();
     private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
+    private final PovWorldClientCheckVideo encodedVideo = new PovWorldClientCheckVideo();
 
     @FunctionalInterface
     public interface Capture
@@ -137,6 +140,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         }
 
         MinecraftClient client = MinecraftClient.getInstance();
+        this.encodedVideo.restore();
         if (this.exportViewport)
         {
             BBSRendering.setCustomSize(false);
@@ -287,6 +291,12 @@ public final class PovWorldClientCheck implements BBSAddonMod
 
     private void captureExport(String name) throws Exception
     {
+        if (Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline pipeline)
+        {
+            int depth = ((IrisRenderingPipelineAccessor) pipeline).bbs$renderTargets().getDepthTexture();
+            require(depth == BBSRendering.getFramebuffer().getDepthAttachment(),
+                "Iris retained another framebuffer's depth texture during export");
+        }
         Texture texture = BBSRendering.getTexture();
         require(texture.width == 1280 && texture.height == 720, "POV export viewport did not render at the requested size");
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -324,6 +334,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         if (this.ticks == 210)
         {
             this.captureExport("export-1280x720");
+            this.encodedVideo.start();
             this.clip.hands.set(false);
             this.clip.hud.set(false);
             this.clip.crosshair.set(false);
@@ -331,6 +342,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         if (this.ticks == 215)
         {
             this.captureExport("export-scene-only");
+            this.encodedVideo.stop();
             this.clip.hands.set(true);
             this.clip.hud.set(true);
             this.clip.crosshair.set(true);
@@ -591,6 +603,12 @@ public final class PovWorldClientCheck implements BBSAddonMod
                     return;
                 }
                 this.ticks++;
+                if (this.ticks == 215 && !this.encodedVideo.ready())
+                {
+                    /* Wait for rendered frames instead of mistaking catch-up ticks for encoder output. */
+                    this.ticks--;
+                    return;
+                }
                 this.exportSteps();
                 this.cameraSteps();
                 this.hudSteps();
@@ -663,6 +681,11 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 {
                     this.verifyHurtCamera(client);
                     require(Iris.getCurrentPack().isPresent() && !Iris.isFallback(), "Iris shader pack did not activate");
+                    if (Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline pipeline)
+                    {
+                        require(((IrisRenderingPipelineAccessor) pipeline).bbs$renderTargets().getDepthTexture() == client.getFramebuffer().getDepthAttachment(),
+                            "Iris did not restore the normal framebuffer depth after export");
+                    }
                     this.capture("iris");
                     System.out.println("PASS: native POV rendering with Iris and " + System.getenv("BBS_POV_SHADER_PACK"));
                 }
