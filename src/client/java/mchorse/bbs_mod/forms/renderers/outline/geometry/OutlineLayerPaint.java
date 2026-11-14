@@ -131,7 +131,12 @@ final class OutlineLayerPaint
 
         if (image == null && this.gameTexture > 0 && style.texture() == null && (textured || (!this.pack && style.alphaMask())))
         {
-            RenderSystem.setShaderTexture(0, this.gameTexture);
+            /* Only the transparency is asked of the atlas (the Replace mode): the silhouette of the atlas, the image the glow and a pack's color are cut by, so the color and the glow of a layer are
+             * cut by the same texels. The atlas itself is sampled with its mipmaps, which at a distance average the texels a leaf leaves transparent with the opaque ones and cut the color
+             * differently from the glow */
+            int silhouette = !textured ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
+
+            RenderSystem.setShaderTexture(0, silhouette != 0 ? silhouette : this.gameTexture);
         }
         else if (image != null && (textured || (!this.pack && style.alphaMask())))
         {
@@ -349,6 +354,8 @@ final class OutlineLayerPaint
             float tb = this.tint.b * (this.effect ? 1F : (style.glowTint() & 255) / 255F);
             /* The glow leaves out the texels the texture leaves transparent, as the color does: the silhouette (white with the alpha of the atlas) is the image of the draw */
             int cut = this.glowSilhouette(style);
+
+            OutlineDiag.log("HullGlow", "program={} cut={} alphaMask={} gameTexture={} mask={} effect={} capture={}", this.program.getName(), cut, style.alphaMask(), this.gameTexture, this.mask, this.effect, this.program == BBSShaders.getGlowCapture());
 
             ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
 

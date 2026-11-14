@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -57,10 +57,18 @@ public final class StructureSoftDraw
         try
         {
             /* The colour effects are passes of the blocks; with none this is the one draw there always was */
-            VanillaFormColorPass.run(color.plan(), color.bounds(), color.root(), color.tint(), light, (program, shade, illumination) ->
+            PackColorPasses.run(color.plan(), color.bounds(), color.root(), color.tint(), light, (shade, illumination, hook) ->
             {
-                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
-
+                /* The layers of the pack, with the effects of the pass put into the program each one chose, after the state of the replay */
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    this.prepareLayer(false, noshading, null);
+                    hook.accept(layer);
+                });
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                consumers.draw();
+            }, (effect, shade, illumination) ->
+            {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
                 baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
                 consumers.draw();

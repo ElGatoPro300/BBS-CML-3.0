@@ -233,6 +233,9 @@ public final class OutlineRecordedHulls
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();
 
+        OutlineDiag.log("HullDraw", "mask={} seeThrough={} opacity={} writeDepth={} packEmission={} irisEntity={} layers={} alphaMask={} glow={} radius={}", mask, handle.hull.isSeeThrough(), opacity, writeDepth,
+            OutlineGeometryRenderer.packEmission(), BBSRendering.useIrisWorldEntityShader(true), layers.size(), layers.get(0).style().alphaMask(), layers.get(0).style().glow(), layers.get(0).style().glowRadius());
+
         GL11.glCullFace(GL11.GL_FRONT);
 
         try
@@ -415,6 +418,13 @@ public final class OutlineRecordedHulls
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
+            /* The redraw is the same geometry the color pass wrote the depth of, with another program, which rounds a vertex differently: tested less or equal against it, stripes of the redraw
+             * failed (z-fighting) and showed the color under it, on the trunk too, where nothing is transparent. A pull toward the camera, as the glint of the own program has, makes it pass */
+            boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -128F);
+
             if (hidden != null)
             {
                 RenderSystem.setShaderTexture(3, mask);
@@ -442,6 +452,12 @@ public final class OutlineRecordedHulls
                     RenderSystem.setShaderTexture(3, previousMask);
                 }
 
+                if (!offset)
+                {
+                    RenderSystem.disablePolygonOffset();
+                }
+
+                RenderSystem.polygonOffset(0F, 0F);
                 GL11.glCullFace(cull);
                 RenderSystem.setShaderTexture(0, bound);
                 saved.restore();

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -35,6 +36,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
@@ -54,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -186,6 +189,78 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 GlintAtlasPass.finish();
             }
         });
+    }
+
+    /**
+     * The luminous paints of the form with a shader pack: flat color over the blocks, drawn after the pack composed the frame with the programs of the mod (the pack would light a paint
+     * again), with the depth of the scene, pulled a little toward the camera.
+     */
+    private void deferLuminous(BakedStructure baked, MatrixStack stack, Color tintColor, ColorPassPlan luminous, ColorBounds bounds, MatrixStack root)
+    {
+        if (luminous.isEmpty() || root == null || this.data == null)
+        {
+            return;
+        }
+
+        MatrixStack drawStack = SoftFlatDraw.copyOf(stack);
+        Color color = tintColor.copy();
+        Vec3i size = this.data.size;
+
+        SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F), () -> VanillaFormColorPass.forcingNativePrograms(() ->
+        {
+            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+            RenderSystem.polygonOffset(-1F, -1F);
+            RenderSystem.enablePolygonOffset();
+
+            try
+            {
+                /* Only the paints: the blocks themselves were drawn by the pack */
+                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, root, VanillaFormColorPass.PLAIN, color, (program, shade, illumination) ->
+                {
+                    ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+                    if (effect != null)
+                    {
+                        CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                    }
+
+                    baked.render(drawStack.peek(), consumers, illumination, shade.getARGBColor(), false, true);
+                    consumers.draw();
+
+                    if (effect != null)
+                    {
+                        CustomVertexConsumerProvider.clearRunnables();
+                    }
+                });
+            }
+            finally
+            {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+            }
+        }));
+    }
+
+    /** The blocks of the structure drawn once, with the program an effect chose ({@code effect}), or with the layers of the pack and the pass {@code hook} puts its effects into. */
+    private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active)
+    {
+        if (effect != null)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+        }
+        else if (hook != null)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat(hook);
+        }
+
+        this.baked.render(stack.peek(), consumers, illumination, shade.getARGBColor(), picking, active);
+        consumers.draw();
+
+        if (effect != null || hook != null)
+        {
+            CustomVertexConsumerProvider.clearRunnables();
+        }
     }
 
     /** @return the box of the structure, in its own space */
@@ -401,7 +476,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
      *
      * @return {@code true} if the draw was queued
      */
-    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint, StructureColor color)
+    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint, StructureColor color, ColorPassPlan luminous)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
         Vec3i size = this.data.size;
@@ -410,6 +485,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         Runnable blockEntities = () ->
         {
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false);
+            this.deferLuminous(baked, drawStack, tintColor, luminous, color.bounds(), color.root());
             this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor, false);
         };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
@@ -418,7 +494,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
          * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
          * they stay on the live path, lit by the pack. */
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false), color)))
+            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, light, false, false), color))))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -483,8 +559,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             Vec3i size = this.data.size;
             ColorBounds bounds = new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
-            ColorPassPlan colorPlan = VanillaFormColorPass.effectsOf(formPlan, bounds);
-            StructureColor color = new StructureColor(colorPlan, bounds, colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack), tintColor);
+            /* With a shader pack the effects go through the layers of the pack (see PackColorPasses), the luminous paints after the frame is composed (deferLuminous) */
+            ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, bounds);
+            ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
+            MatrixStack colorRoot = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
+            StructureColor color = new StructureColor(colorPlan, bounds, colorRoot, tintColor);
 
             int tint = tintColor.getARGBColor();
 
@@ -498,7 +577,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            if (!isPicking && this.deferSoft(context, tintColor, light, tint, color))
+            if (!isPicking && this.deferSoft(context, tintColor, light, tint, color, luminous))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -506,26 +585,17 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            VanillaFormColorPass.run(colorPlan, bounds, color.root(), tintColor, light, (program, shade, illumination) ->
-            {
-                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
-
-                if (effect != null)
-                {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
-                }
-
-                this.baked.render(context.stack.peek(), consumers, illumination, shade.getARGBColor(), isPicking, color.active());
-                consumers.draw();
-
-                if (effect != null)
-                {
-                    CustomVertexConsumerProvider.clearRunnables();
-                }
-            });
+            PackColorPasses.run(colorPlan, bounds, color.root(), tintColor, light,
+                (shade, illumination, hook) -> this.drawBlocks(shade, illumination, null, hook, context.stack, consumers, isPicking, color.active()),
+                (effect, shade, illumination) -> this.drawBlocks(shade, illumination, effect, null, context.stack, consumers, isPicking, color.active()));
 
             /* The Outline (Geometry): the hull of the surface of the structure, after its blocks */
             this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, light, true, isPicking);
+
+            if (!isPicking)
+            {
+                this.deferLuminous(this.baked, context.stack, tintColor, luminous, bounds, colorRoot);
+            }
 
             /* The glint of the modifier, over the blocks: the structure drawn again as the glint layer alone */
             this.renderGlint(this.baked, context.stack, consumers, isPicking ? null : GlintModifierPlans.tableOf(this.form), tintColor.a, light, tint);

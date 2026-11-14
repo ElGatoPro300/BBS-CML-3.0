@@ -91,6 +91,15 @@ public final class VanillaFormColorPass
         return ColorModifierPlans.planOf(form);
     }
 
+    /**
+     * @return the effects of a form that vanilla draws through a vertex consumer (a block, an item, a structure): the ones of the whole form that can show. With a shader pack too: the layers
+     *         of the pack take them (see {@code PackColorPasses}); {@link #effectsOf} is for the forms that do not
+     */
+    public static ColorPassPlan layerEffectsOf(ColorPassPlan plan, ColorBounds bounds)
+    {
+        return plan.isEmpty() ? ColorPassPlan.EMPTY : plan.forLimb(null).visibleIn(bounds);
+    }
+
     /** @return the effects to draw of a plan: the ones of the whole form that can show, none with a shader pack */
     public static ColorPassPlan effectsOf(ColorPassPlan plan, ColorBounds bounds)
     {

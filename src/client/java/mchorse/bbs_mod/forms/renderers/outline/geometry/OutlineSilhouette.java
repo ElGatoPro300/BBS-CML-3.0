@@ -70,10 +70,15 @@ final class OutlineSilhouette
     private static int makeGame(int width, int height)
     {
         ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
+        int[] store = pixelStore();
+
+        OutlineDiag.log("Silhouette", "size={}x{} packRow={} packSkipRows={} packSkipPixels={} packAlign={} unpackRow={} unpackSkipRows={} unpackSkipPixels={} unpackAlign={}", width, height, store[0], store[1], store[2], store[3], store[4], store[5], store[6], store[7]);
 
         try
         {
-            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            /* The game leaves the pixel store as its last upload or download needed it (a row length, a skip): the texels are read one row after another, none skipped, or the image comes out
+             * sheared and its transparency is somewhere else than the texture's */
+            plainPixelStore();
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
 
             boolean transparent = false;
@@ -90,7 +95,43 @@ final class OutlineSilhouette
         }
         finally
         {
+            restorePixelStore(store);
             MemoryUtil.memFree(data);
+        }
+    }
+
+    private static final int[] STORE = {
+        GL11.GL_PACK_ROW_LENGTH, GL11.GL_PACK_SKIP_ROWS, GL11.GL_PACK_SKIP_PIXELS, GL11.GL_PACK_ALIGNMENT,
+        GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS, GL11.GL_UNPACK_ALIGNMENT
+    };
+
+    /** @return the pixel store as it is, to put back */
+    private static int[] pixelStore()
+    {
+        int[] values = new int[STORE.length];
+
+        for (int i = 0; i < STORE.length; i++)
+        {
+            values[i] = GL11.glGetInteger(STORE[i]);
+        }
+
+        return values;
+    }
+
+    /** Puts the pixel store the way a plain image is read and written: whole rows, no skip, a byte alignment. */
+    private static void plainPixelStore()
+    {
+        for (int i = 0; i < STORE.length; i++)
+        {
+            GL11.glPixelStorei(STORE[i], STORE[i] == GL11.GL_PACK_ALIGNMENT || STORE[i] == GL11.GL_UNPACK_ALIGNMENT ? 1 : 0);
+        }
+    }
+
+    private static void restorePixelStore(int[] values)
+    {
+        for (int i = 0; i < STORE.length; i++)
+        {
+            GL11.glPixelStorei(STORE[i], values[i]);
         }
     }
 
@@ -112,10 +153,12 @@ final class OutlineSilhouette
     {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int id = GL11.glGenTextures();
+        int[] store = pixelStore();
 
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+        plainPixelStore();
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
+        restorePixelStore(store);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
