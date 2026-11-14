@@ -496,6 +496,10 @@ public final class PovUiClientCheck implements BBSAddonMod
             clip.setVisible(false);
             itemEditor.setVisible(false);
             PovClientCheckHands.verify(menu, rendering, draw, framebuffer, output, width, height);
+            UIElement chatAssistance = PovUiClientCheckChat.prepare(menu);
+            chatAssistance.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
+            renderLocalized(menu, rendering, draw, framebuffer, output, "chat-assistance-", width, height);
+            chatAssistance.removeFromParent();
             UIElement pointer = PovUiClientCheckPointer.prepare(menu);
             pointer.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
             renderLocalized(menu, rendering, draw, framebuffer, output, "cursor-", width, height);

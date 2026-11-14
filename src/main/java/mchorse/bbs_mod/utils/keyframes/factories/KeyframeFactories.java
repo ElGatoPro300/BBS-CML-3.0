@@ -22,6 +22,7 @@ public class KeyframeFactories
     public static final BlockSnapshotKeyframeFactory BLOCK_SNAPSHOT = new BlockSnapshotKeyframeFactory();
     public static final ParticleSnapshotKeyframeFactory PARTICLE_SNAPSHOT = new ParticleSnapshotKeyframeFactory();
     public static final PovChatHistoryKeyframeFactory POV_CHAT_HISTORY = new PovChatHistoryKeyframeFactory();
+    public static final PovChatSuggestionsKeyframeFactory POV_CHAT_SUGGESTIONS = new PovChatSuggestionsKeyframeFactory();
     public static final PovTextKeyframeFactory POV_TEXT = new PovTextKeyframeFactory();
     public static final FloatKeyframeFactory FLOAT = new FloatKeyframeFactory();
     public static final DoubleKeyframeFactory DOUBLE = new DoubleKeyframeFactory();
@@ -67,6 +68,7 @@ public class KeyframeFactories
         FACTORIES.put("block_snapshot", BLOCK_SNAPSHOT);
         FACTORIES.put("particle_snapshot", PARTICLE_SNAPSHOT);
         FACTORIES.put("pov_chat_history", POV_CHAT_HISTORY);
+        FACTORIES.put("pov_chat_suggestions", POV_CHAT_SUGGESTIONS);
         FACTORIES.put("pov_text", POV_TEXT);
         FACTORIES.put("float", FLOAT);
         FACTORIES.put("double", DOUBLE);

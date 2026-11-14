@@ -140,6 +140,7 @@ public final class PovVisualCapture
         PovRecording.write(this.chat.input, local, input == null ? "" : input.getText());
         PovRecording.write(this.chat.cursor, local, input == null ? 0 : input.getCursor());
         PovRecording.write(this.chat.selection, local, input == null ? 0 : ((PovTextFieldAccessor) input).bbs$getPovSelectionEnd());
+        PovChatAssistanceCapture.capture(this.chat, local, focused ? (ChatScreen) client.currentScreen : null);
     }
 
     public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)

@@ -4,13 +4,48 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** One adapter for safe rich text capture and presentation; never dispatches component actions. */
 public final class PovClientText
 {
+    public static MutableText toText(OrderedText text)
+    {
+        MutableText result = Text.empty();
+        text.accept((index, style, codePoint) ->
+        {
+            result.append(Text.literal(new String(Character.toChars(codePoint))).setStyle(style));
+            return true;
+        });
+        return result;
+    }
+
+    public static PovText capture(OrderedText text)
+    {
+        return capture(toText(text));
+    }
+
+    public static Text slice(Text text, int start, int end)
+    {
+        MutableText result = Text.empty();
+        int[] position = {0};
+        text.visit((style, segment) ->
+        {
+            int left = Math.max(0, start - position[0]);
+            int right = Math.min(segment.length(), end - position[0]);
+            if (left < right) result.append(Text.literal(segment.substring(left, right)).setStyle(style));
+            position[0] += segment.length();
+            return Optional.empty();
+        }, Style.EMPTY);
+        return result;
+    }
+
     public static PovText capture(Text text)
     {
         MinecraftClient client = MinecraftClient.getInstance();

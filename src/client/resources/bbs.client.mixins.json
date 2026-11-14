@@ -19,6 +19,8 @@
         "PovBossBarAccessor",
         "PovChatHudAccessor",
         "PovChatInputAccessor",
+        "PovChatSuggestorAccessor",
+        "PovChatSuggestionsAccessor",
         "PovTextFieldAccessor",
         "PovToastManagerAccessor",
         "PovToastEntryAccessor",

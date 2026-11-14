@@ -38,6 +38,7 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 import net.minecraft.advancement.Advancement;
 import net.minecraft.advancement.AdvancementFrame;
@@ -97,6 +98,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private boolean started;
     private boolean stopped;
     private int ticks;
+    private int renderedFrames;
+    private int previousFrame = -1;
     private String previousPack;
     private boolean previousShaders;
     private boolean previousPause;
@@ -121,6 +124,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
     private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
     private final PovWorldClientCheckToasts toasts = new PovWorldClientCheckToasts();
+    private final PovWorldClientCheckChat chat = new PovWorldClientCheckChat();
     private final PovWorldClientCheckDepth depth = new PovWorldClientCheckDepth();
     private final PovWorldClientCheckDepthOcclusion depthOcclusion = new PovWorldClientCheckDepthOcclusion();
 
@@ -610,6 +614,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
+        WorldRenderEvents.END.register(context -> this.renderedFrames++);
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
             if (this.stopped)
@@ -638,6 +643,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 {
                     return;
                 }
+                if (this.ticks < 240 && this.previousFrame == this.renderedFrames) return;
+                this.previousFrame = this.renderedFrames;
                 this.ticks++;
                 if (this.ticks == 215 && !this.encodedVideo.ready(this::captureExport))
                 {
@@ -656,6 +663,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.menus.steps(this.ticks, this.source, this::capture);
                 this.pointer.steps(this.ticks);
                 this.toasts.steps(this.ticks);
+                this.chat.steps(this.ticks);
                 this.depth.steps(this.ticks);
                 PovWorldClientCheckHandEditor.steps(this.ticks);
                 this.depthOcclusion.steps(this.ticks, this.source, this::capture);

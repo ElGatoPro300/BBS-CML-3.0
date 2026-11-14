@@ -188,20 +188,25 @@ This is a working native core, not a completed adaptation of the entire addon.
   animation, books, mounts and game-mode selection. Screen effects and particles
   now have native capture, editable clips and playback. Notifications now include
   all 43 reference templates, rich source text, native preset selection and wrapped
-  cards. Advanced chat suggestions remain open.
+  cards. Command completion capture/playback now includes the actual native rows,
+  selection, scroll, ghost suffix, syntax colors, tooltips and usage/error messages.
+  Exact chat option/layout capture still needs its final parity pass.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
   are implemented, as are root camera-space standalone bodyparts. Hand-bone
-  gizmos/picking remain open. Selective world/replay hand depth now executes in
+  gizmos/picking now share the native form editor's first-person scene. Cubic and
+  BOBJ mesh picking, pose origins, undo/redo and orbit fallback pass in the client.
+  Selective world/replay hand depth now executes in
   vanilla and both Iris hand passes, with scoped restoration and owned resources. The current CML
   reference contains no MobForm-specific Java path; native fallback rendering stays
   in place rather than treating an unimplemented reference feature as port scope.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented, as is full inventory/container/creative GUI reconstruction.
-  The reference's dedicated hand viewport/gizmos, bake configuration and original
-  addon hotkeys still require integration. Scaffold fields alone are not implementations.
+  Held-item editing in the dedicated hand viewport and the bake configuration audit
+  still require integration. The reference uses BBS's existing playback/video/
+  perspective bindings. Native input locking and remapped bindings already pass.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
   Film-editor export initiation and editor audio-clip mixing remain to be exercised. Native world F4/game-loopback
   video capture/encoding is verified below. The Iris framebuffer
@@ -543,7 +548,47 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Native chat assistance blueprint
+
+Extend the existing chat clip with rich input formatting and an immutable command
+assistance sample. The sample contains completion rows and tooltips, replacement
+start, selection, scroll, ghost suffix, hovered row and usage/error lines. A pure
+keyframe factory handles persistence, copying and step sampling. Existing native
+keyframe controls edit rows and indexes while preserving untouched imported text.
+Localized control and sheet labels are supplied across every supported language.
+
+Client-only read accessors sample the current ChatScreen and its existing suggestor.
+Capture never requests completions, sends a packet or changes its parser/window.
+The shared rich-text adapter converts styled OrderedText and slices input while
+retaining styles. Playback paints detached suggestions, usage/error messages and
+ghost text on the existing chat surface with film-time selection and cursor state.
+Changing authored input invalidates a mismatched captured syntax sample naturally.
+
+Verify native command capture and selection/scroll, styled input, empty/reset states,
+copy/save/trim/seek and disabled chat capture, actual GPU surfaces in vanilla/Iris,
+native inspector edits and language switching. The current addon is used to inventory
+behavior. Minecraft's current suggestor supplies the recorded content.
+
+Verification passed through actual ChatScreen capture, native typed persistence,
+source-local forward/backward seeks, completion inspector edits and undo/redo.
+GPU surfaces preserve colored input, selected rows and tooltips in vanilla/Iris.
+The inspector switches between English, Spanish and Chinese. All 22 locales have
+meaningful new labels and pass JSON/key parity. Samples retain at most 256 rows
+around the visible window and ten usage lines. World probes now advance at most
+once per rendered frame, while paused-recording checks retain client-tick timing.
+The combined world run passes native F4 H.264/AAC export with all 26 frames and
+1.3 seconds of non-silent stereo audio. UI, replay and world result markers pass.
+
 ### Native first-person form editor blueprint
+
+Verification now covers real Cubic/BOBJ arm-only stencil pixels, a camera accessory,
+an arm accessory sharing its parent's cached model, native bone selection and gizmo
+origins, pose gesture undo/redo and palette completion. Returning to orbit restores
+full-body head picking. The selected bone survives undo/redo through standard editor
+UI metadata. Actual vanilla/Iris film pipelines pass with the shared editor fixture.
+The world fixture also encodes all 21 H.264 frames and 1.05 seconds of non-silent AAC.
+BOBJ picking now respects vertex alpha, and stencil allocation, drawing and the
+trackball highlight restore their original framebuffer and viewport.
 
 Complete the reference hand viewport through the existing form editor, outliner,
 native stencil picking, gizmo controller and undo handler. No second docking shell,

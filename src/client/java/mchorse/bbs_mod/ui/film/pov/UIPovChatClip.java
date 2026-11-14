@@ -20,6 +20,8 @@ public final class UIPovChatClip extends UIPovVisualClip<PovChatClip>
     protected void contentSheets()
     {
         this.sheet(this.clip.history, UIKeys.TEXTURES_BROWSER_HISTORY);
+        this.sheet(this.clip.formattedInput, UIKeys.POV.get("chat_formatting"));
+        this.sheet(this.clip.suggestions, UIKeys.POV.get("chat_assistance"));
         for (KeyframeChannel<?> channel : List.of(this.clip.input, this.clip.focused, this.clip.cursor, this.clip.selection, this.clip.scroll))
         {
             IKey label = switch (channel.getId())

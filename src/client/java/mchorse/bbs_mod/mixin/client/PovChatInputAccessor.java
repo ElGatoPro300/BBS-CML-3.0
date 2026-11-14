@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import net.minecraft.client.gui.screen.ChatInputSuggestor;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 
@@ -11,4 +12,7 @@ public interface PovChatInputAccessor
 {
     @Accessor("chatField")
     TextFieldWidget bbs$getPovChatInput();
+
+    @Accessor("chatInputSuggestor")
+    ChatInputSuggestor bbs$getPovChatSuggestor();
 }

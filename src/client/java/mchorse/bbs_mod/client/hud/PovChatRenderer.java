@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
+import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -81,12 +82,15 @@ public final class PovChatRenderer
             context.fill(2 + client.textRenderer.getWidth(text.substring(start, left)), y - 1,
                 2 + client.textRenderer.getWidth(text.substring(start, right)), y + 9, 0xFF3355AA);
         }
-        context.drawText(client.textRenderer, visible, 2, y, 0xFFFFFFFF, true);
+        PovText formatted = clip.formattedInput.interpolate(tick, PovText.empty());
+        Text content = formatted.plain().equals(text) ? PovClientText.resolve(formatted) : Text.literal(text);
+        context.drawText(client.textRenderer, PovClientText.slice(content, start, start + visible.length()), 2, y, 0xFFFFFFFF, true);
         if ((int) Math.floor(tick / 6F) % 2 == 0)
         {
             int x = 2 + client.textRenderer.getWidth(text.substring(start, cursor));
             context.fill(x, y - 1, x + 1, y + 9, 0xFFFFFFFF);
         }
+        PovChatAssistanceRenderer.draw(context, clip, tick, text, start, visible.length(), y);
     }
 
     private PovChatRenderer()

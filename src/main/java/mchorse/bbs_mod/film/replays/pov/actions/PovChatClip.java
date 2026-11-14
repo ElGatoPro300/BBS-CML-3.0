@@ -8,6 +8,8 @@ public final class PovChatClip extends PovVisualClip
 {
     public final KeyframeChannel<PovChatHistory> history = this.channel("history", KeyframeFactories.POV_CHAT_HISTORY);
     public final KeyframeChannel<String> input = this.channel("input", KeyframeFactories.STRING);
+    public final KeyframeChannel<PovText> formattedInput = this.channel("formatted_input", KeyframeFactories.POV_TEXT);
+    public final KeyframeChannel<PovChatSuggestions> suggestions = this.channel("suggestions", KeyframeFactories.POV_CHAT_SUGGESTIONS);
     public final KeyframeChannel<Boolean> focused = this.channel("focused", KeyframeFactories.BOOLEAN);
     public final KeyframeChannel<Integer> cursor = this.channel("cursor", KeyframeFactories.INTEGER);
     public final KeyframeChannel<Integer> selection = this.channel("selection", KeyframeFactories.INTEGER);

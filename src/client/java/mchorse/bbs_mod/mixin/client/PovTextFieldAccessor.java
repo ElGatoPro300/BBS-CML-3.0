@@ -10,4 +10,7 @@ public interface PovTextFieldAccessor
 {
     @Accessor("selectionEnd")
     int bbs$getPovSelectionEnd();
+
+    @Accessor("suggestion")
+    String bbs$getPovSuggestion();
 }

@@ -128,11 +128,7 @@ public final class PovToastCapture
                 {
                     message.append("\n");
                 }
-                line.accept((index, style, codePoint) ->
-                {
-                    message.append(Text.literal(new String(Character.toChars(codePoint))).setStyle(style));
-                    return true;
-                });
+                message.append(PovClientText.toText(line));
             }
             write(clip, tick, access.bbs$getPovSystemTitle(), message, ItemStack.EMPTY);
         }
