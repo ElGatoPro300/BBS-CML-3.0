@@ -27,11 +27,16 @@ public final class PovInventoryRenderer
         }
         if (hud.cursorVisible.interpolate(tick, false) && !PovVisualActionsRenderer.hasScreen(frame))
         {
+            PovPointerRenderer.Pointer pointer = PovPointerRenderer.sample(hud, tick);
+            int width = Math.max(32, (int) Math.ceil(pointer.metrics().width()));
+            int height = Math.max(32, (int) Math.ceil(pointer.metrics().height()));
             hud.cursorSurface.evaluate(tick, 1F);
+            hud.cursorSurface.overlay.width *= width / (float) hud.cursorSurface.nativeWidth;
+            hud.cursorSurface.overlay.height *= height / (float) hud.cursorSurface.nativeHeight;
             hud.cursorSurface.overlay.windowX = (float) Math.max(0D, Math.min(1D, hud.cursorX.interpolate(tick, 0.5D)));
             hud.cursorSurface.overlay.windowY = (float) Math.max(0D, Math.min(1D, hud.cursorY.interpolate(tick, 0.5D)));
             HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_cursor_surface"), hud.cursorSurface,
-                context -> PovHudTransforms.draw(context, hud.cursorLayout.interpolate(tick), () -> cursor(context, hud, tick)));
+                width, height, context -> PovHudTransforms.draw(context, hud.cursorLayout.interpolate(tick), () -> cursor(context, hud, tick, pointer)));
         }
     }
 
@@ -52,23 +57,15 @@ public final class PovInventoryRenderer
         }
     }
 
-    private static void cursor(DrawContext context, PovHudTracks hud, float tick)
+    private static void cursor(DrawContext context, PovHudTracks hud, float tick, PovPointerRenderer.Pointer pointer)
     {
-        drawPointer(context, 0, 0);
         item(context, hud.cursorItem.interpolate(tick, ""), 10, 10);
+        PovPointerRenderer.draw(context, pointer, 0, 0);
     }
 
     public static void drawPointer(DrawContext context, int x, int top)
     {
-        for (int y = 0; y < 12; y++)
-        {
-            int width = Math.min(y + 1, 8);
-            context.fill(x, top + y, x + width, top + y + 1, 0xFF000000);
-            if (y > 0 && width > 2)
-            {
-                context.fill(x + 1, top + y, x + width - 1, top + y + 1, 0xFFFFFFFF);
-            }
-        }
+        PovPointerRenderer.draw(context, null, 0F, x, top);
     }
 
     private static void item(DrawContext context, String snapshot, int x, int y)

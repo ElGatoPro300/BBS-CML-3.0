@@ -192,8 +192,9 @@ This is a working native core, not a completed adaptation of the entire addon.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
   are implemented, as are root camera-space standalone bodyparts. Hand-bone
-  gizmos/picking, specialized MobForm arm behavior and world/replay depth interaction
-  remain open.
+  gizmos/picking and world/replay depth interaction remain open. The current CML
+  reference contains no MobForm-specific Java path; native fallback rendering stays
+  in place rather than treating an unimplemented reference feature as port scope.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented, as is full inventory/container/creative GUI reconstruction.
@@ -539,6 +540,45 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Native pointer presentation blueprint
+
+Port the reference's custom cursor texture, pixel crop margins and scale into
+authored replay HUD tracks, shared by inventory/cursor HUD and visual GUI/menu
+painters. Empty texture retains the native raster arrow. `PovCursorMetrics` computes
+bounded crop UVs and size as pure math; `PovPointerRenderer` reuses film-time texture
+sampling and the existing quad painter. No additional image loader or animation clock.
+
+Pass style/time explicitly from the visual-action orchestrator; legacy standalone
+GUI/menu drawing APIs retain default styling. The HUD cursor surface grows to the
+sampled pointer bounds and preserves its authored placement/size multiplier. Correct
+the new cursor-surface default to a top-left hotspot; serialized authored layouts
+retain their own anchor values. Flush native GUI batches before a custom textured
+pointer, preserving layering. Existing carried-item drawing remains native.
+
+Expose typed texture/crop/scale sheets in the shared POV HUD timeline and translate
+their complete labels in every locale. Verify crop bounds, save/copy/shift, authored
+track preservation, native picker labels, actual GPU crop colors/extent, and inherited
+pointer styling in real film GUI/menu composition with vanilla and Iris. No importer,
+global cursor settings/state or parallel editor is introduced.
+
+The crop channel uses a typed vector factory whose inspector reuses native
+left/top/right/bottom labels and `UICropOverlayPanel`. Edit a copied crop and commit
+on overlay close through the existing keyframe undo path; infer the preview texture
+from the owning HUD sheet. Keep ordinary vector tracks unchanged.
+
+The implemented pointer is inherited by actual recorded GUI/menu film surfaces in
+vanilla and Iris. A native 4-by-4 quadrant texture verifies exact cropped green pixels
+and transparent bounds, not just surface allocation. The world fixture also passes
+native F4 H.264/AAC export with all 21 frames and matched 1.05-second streams.
+The typed crop inspector resolves its owning texture and keeps edits isolated until
+close; the native editor's pre/post notifications fire once for that commit.
+The native undo handler also restores the original crop and reapplies it on redo.
+Default crop vectors explicitly initialize all four margins to zero: JOML's no-argument
+Vector4f constructor otherwise sets the bottom margin to one. Persistence checks
+cover typed channels, independent copies, shifts and preservation across empty takes.
+The labels exist in all 22 locales; actual English, Spanish and Chinese client
+language switching renders the three timeline labels and crop controls.
 
 ### Game-audio export verification blueprint
 

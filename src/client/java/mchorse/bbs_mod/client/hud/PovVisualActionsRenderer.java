@@ -54,13 +54,13 @@ public final class PovVisualActionsRenderer
             else if (clip instanceof PovMenuClip menu)
             {
                 HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_menu_surface"), clip.layout,
-                    menu.canvasWidth.get(), menu.canvasHeight.get(), context -> PovMenuRenderer.draw(context, menu, local));
+                    menu.canvasWidth.get(), menu.canvasHeight.get(), context -> PovMenuRenderer.draw(context, menu, local, frame.replay().pov.hud, frame.tick()));
             }
             else if (clip instanceof PovGuiClip gui)
             {
                 PovGuiRenderer renderer = playback.runtimeData.get("pov_gui_renderer", PovGuiRenderer::new);
                 HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_gui_surface"), clip.layout,
-                    gui.canvasWidth.get(), gui.canvasHeight.get(), draw -> renderer.draw(draw, gui, local, frame.entity().getForm(), frame.tick()));
+                    gui.canvasWidth.get(), gui.canvasHeight.get(), draw -> renderer.draw(draw, gui, local, frame.entity().getForm(), frame.tick(), frame.replay().pov.hud, frame.tick()));
             }
         }
     }

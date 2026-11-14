@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.pov.PovMenuPresets;
+import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
@@ -15,6 +16,11 @@ import net.minecraft.util.math.MathHelper;
 public final class PovMenuRenderer
 {
     public static void draw(DrawContext context, PovMenuClip source, float tick)
+    {
+        draw(context, source, tick, null, tick);
+    }
+
+    public static void draw(DrawContext context, PovMenuClip source, float tick, PovHudTracks style, float styleTick)
     {
         PovMenuClip clip = source;
         if (!clip.recorded.get() && clip.buttons.getList().isEmpty())
@@ -71,7 +77,7 @@ public final class PovMenuRenderer
         }
         if (pointer)
         {
-            PovInventoryRenderer.drawPointer(context, mouseX, mouseY);
+            PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);
         }
     }
 

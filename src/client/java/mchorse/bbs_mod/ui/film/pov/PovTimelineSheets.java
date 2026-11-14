@@ -113,6 +113,9 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.hud.cursorItem, UIKeys.POV.get("cursor_item"));
         add(sheets, replay.pov.hud.cursorX, UIKeys.POV.get("cursor_x"));
         add(sheets, replay.pov.hud.cursorY, UIKeys.POV.get("cursor_y"));
+        add(sheets, replay.pov.hud.cursorTexture, UIKeys.POV.get("cursor_texture"));
+        add(sheets, replay.pov.hud.cursorCrop, UIKeys.POV.get("cursor_crop"));
+        add(sheets, replay.pov.hud.cursorScale, UIKeys.POV.get("cursor_scale"));
         add(sheets, replay.pov.hud.layout, UIKeys.FILM_GIZMO_TRANSFORM);
         add(sheets, replay.pov.hud.slotsLayout, UIKeys.HOTBAR.get("show_hotbar"));
         add(sheets, replay.pov.hud.heartsLayout, UIKeys.HOTBAR.get("health"));

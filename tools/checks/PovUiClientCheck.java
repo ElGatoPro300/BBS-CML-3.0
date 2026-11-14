@@ -354,6 +354,9 @@ public final class PovUiClientCheck implements BBSAddonMod
         sheets.clear();
         PovTimelineSheets.add(replay, sheets, ReplayCategory.POV_HUD);
         if (sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorX)
+            || sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorTexture)
+            || sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorCrop)
+            || sheets.stream().noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorScale)
             || sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.camera.hurtTime))
         {
             throw new AssertionError("The HUD section did not isolate its native presentation channels");
@@ -490,6 +493,10 @@ public final class PovUiClientCheck implements BBSAddonMod
             section.setVisible(false);
             clip.setVisible(false);
             itemEditor.setVisible(false);
+            UIElement pointer = PovUiClientCheckPointer.prepare(menu);
+            pointer.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
+            renderLocalized(menu, rendering, draw, framebuffer, output, "cursor-", width, height);
+            pointer.removeFromParent();
             PovMenuClip menuClip = new PovMenuClip();
             PovMenuPresets.apply(menuClip, "death", 320, 240);
             if (menuClip.button(0).text.interpolate(0F).rich().isEmpty())

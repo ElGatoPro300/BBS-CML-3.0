@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.pov.gui.PovGuiModeScreen;
 import mchorse.bbs_mod.film.pov.gui.PovGuiPlayer;
 import mchorse.bbs_mod.film.pov.gui.PovGuiScope;
 import mchorse.bbs_mod.film.pov.gui.PovGuiScreens;
+import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiBooks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
@@ -56,6 +57,11 @@ public final class PovGuiRenderer
     }
 
     public void draw(DrawContext context, PovGuiClip clip, float tick, Form form, float actorTick)
+    {
+        this.draw(context, clip, tick, form, actorTick, null, actorTick);
+    }
+
+    public void draw(DrawContext context, PovGuiClip clip, float tick, Form form, float actorTick, PovHudTracks style, float styleTick)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null)
@@ -126,7 +132,7 @@ public final class PovGuiRenderer
             this.screen.renderWithTooltip(context, mouseX, mouseY, tick - (float) Math.floor(tick));
             if (pointer)
             {
-                PovInventoryRenderer.drawPointer(context, mouseX, mouseY);
+                PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);
             }
             context.draw();
         }

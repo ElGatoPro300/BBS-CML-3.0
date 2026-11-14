@@ -66,6 +66,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.VECTOR3F, UIVector3fKeyframeFactory::new);
         register(KeyframeFactories.VECTOR3F_SCALE, UIVector3fKeyframeFactory::new);
         register(KeyframeFactories.VECTOR4F, UIVector4fKeyframeFactory::new);
+        register(KeyframeFactories.CURSOR_CROP, UICursorCropKeyframeFactory::new);
         register(KeyframeFactories.BLOCK_STATE, UIBlockStateKeyframeFactory::new);
         register(KeyframeFactories.ITEM_STACK, UIItemStackKeyframeFactory::new);
         register(KeyframeFactories.ITEM_SNAPSHOT, UIItemSnapshotKeyframeFactory::new);

@@ -119,6 +119,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckCameraParts cameraParts = new PovWorldClientCheckCameraParts();
     private final PovWorldClientCheckPausedRecording pausedRecording = new PovWorldClientCheckPausedRecording();
     private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
+    private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
 
     @FunctionalInterface
     public interface Capture
@@ -219,6 +220,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         this.guis.prepare(source);
         this.screenEffects.prepare(source);
         this.particles.prepare(source);
+        this.pointer.prepare(source);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -640,6 +642,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.screenEffects.steps(this.ticks, this::capture);
                 this.particles.steps(this.ticks, this::capture);
                 this.menus.steps(this.ticks, this.source, this::capture);
+                this.pointer.steps(this.ticks);
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);

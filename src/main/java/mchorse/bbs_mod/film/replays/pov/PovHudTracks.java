@@ -3,11 +3,14 @@ package mchorse.bbs_mod.film.replays.pov;
 import mchorse.bbs_mod.camera.clips.hud.HotbarContent;
 import mchorse.bbs_mod.camera.clips.hud.HotbarLayout;
 import mchorse.bbs_mod.camera.clips.hud.HudLayout;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +34,9 @@ public final class PovHudTracks extends PovTrackGroup
     public final KeyframeChannel<String> cursorItem = this.channel("cursor_item", KeyframeFactories.ITEM_SNAPSHOT);
     public final KeyframeChannel<Double> cursorX = this.channel("cursor_x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> cursorY = this.channel("cursor_y", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Link> cursorTexture = this.channel("cursor_texture", KeyframeFactories.LINK);
+    public final KeyframeChannel<Vector4f> cursorCrop = this.channel("cursor_crop", KeyframeFactories.CURSOR_CROP);
+    public final KeyframeChannel<Float> cursorScale = this.channel("cursor_scale", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Transform> layout = this.channel("layout", KeyframeFactories.TRANSFORM);
     public final KeyframeChannel<Transform> slotsLayout = this.channel("slots_layout", KeyframeFactories.TRANSFORM);
     public final KeyframeChannel<Transform> heartsLayout = this.channel("hearts_layout", KeyframeFactories.TRANSFORM);
