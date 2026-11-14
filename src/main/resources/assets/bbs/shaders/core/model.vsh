@@ -22,6 +22,8 @@ uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
 /* 1 while a framebuffer form is filled: flat albedo, no diffuse and no lightmap */
 uniform float Unlit;
+/* 1 for geometry whose vertex colors already carry the diffuse shade of the block (a structure): the lightmap stays, the diffuse is not applied a second time */
+uniform float NoDiffuse;
 
 out vec3 bbsColorViewPosition;
 out float vertexDistance;
@@ -43,6 +45,12 @@ void main()
     {
         vertexColor = Color;
         lightMapColor = vec4(1.0);
+    }
+    else if (NoDiffuse > 0.5)
+    {
+        vertexColor = Color;
+        /* The lightmap as the terrain layers sample it (filtered, kept half a texel from the edge), not the texel the entity layers fetch: the two differ a little at every light level */
+        lightMapColor = texture(Sampler2, clamp(vec2(UV2) / 256.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
     }
     else
     {

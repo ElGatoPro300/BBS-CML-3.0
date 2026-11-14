@@ -33,6 +33,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -264,8 +265,27 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             CustomVertexConsumerProvider.hijackVertexFormat(hook);
         }
 
-        this.baked.render(stack.peek(), consumers, illumination, shade.getARGBColor(), picking, active);
-        consumers.draw();
+        /* The blocks of the mesh carry the shade of their faces in their vertex colors (the layers of the terrain take it as it is); the model program of the effects would shade them again by the
+         * normal and the structure came out darker as soon as an effect was in the plan, even with none showing */
+        GlUniform diffuse = effect == null ? null : effect.getUniform("NoDiffuse");
+
+        if (diffuse != null)
+        {
+            diffuse.set(1F);
+        }
+
+        try
+        {
+            this.baked.render(stack.peek(), consumers, illumination, shade.getARGBColor(), picking, active);
+            consumers.draw();
+        }
+        finally
+        {
+            if (diffuse != null)
+            {
+                diffuse.set(0F);
+            }
+        }
 
         if (effect != null || hook != null)
         {
