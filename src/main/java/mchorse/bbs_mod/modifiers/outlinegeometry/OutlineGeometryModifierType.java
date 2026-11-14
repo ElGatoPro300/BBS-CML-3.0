@@ -199,10 +199,22 @@ public class OutlineGeometryModifierType implements IModifierType
         return true;
     }
 
-    /** A particle form has no closed geometry to outline. */
+    /** The particle forms, the trail and the anchor have no closed geometry to outline (they keep the Outline (Visual)); every other form has one. */
     @Override
     public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
-        return ModifierCompatibility.rejectFormType(form, FormCapabilities.PARTICLE_FORM_TYPE_ID);
+        String[] rejected = {FormCapabilities.PARTICLE_FORM_TYPE_ID, FormCapabilities.VANILLA_PARTICLE_FORM_TYPE_ID, FormCapabilities.TRAIL_FORM_TYPE_ID, FormCapabilities.ANCHOR_FORM_TYPE_ID};
+
+        for (String id : rejected)
+        {
+            ModifierCompatibility compatibility = ModifierCompatibility.rejectFormType(form, id);
+
+            if (!compatibility.isOk())
+            {
+                return compatibility;
+            }
+        }
+
+        return ModifierCompatibility.OK;
     }
 }

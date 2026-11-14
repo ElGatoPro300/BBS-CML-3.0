@@ -1990,7 +1990,7 @@
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:color_tint": "Multiplies the colors of the form by a tint, keeping its texture visible.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:enchant_glint": "Draws the enchantment glint of the game over the form, with its own speed, scale, color and texture.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:outline": "Draws a colored outline around the form.",
-    "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:outline_geometry": "Draws an outline in the world around the cubes of a model, a mob or a BOBJ mesh. Other forms (images, billboards, text, items, blocks) are outlined by the Outline (Visual).",
+    "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:outline_geometry": "Draws an outline in the world around a form: the cubes of a model, a mob or a BOBJ mesh, and also billboards, images, videos, text, framebuffers, extruded images, items, blocks and structures. Particles, trails and anchors keep the Outline (Visual).",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:overlay_pose": "Adds a pose on top of the pose of a form, bone by bone, as keyed tracks: one for the whole pose and one for each bone. It adds to what the form already does, and its values can be driven by variables.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:overlay_transform": "Adds a movement, rotation or scale to the base transform of a form and of the forms nested in it, on top of what they already do. Its values can be keyed and driven by variables.",
     "bbs.ui.forms.editors.modifiers.type_descriptions.bbs:shake": "Shakes the form, a limb or a channel with a wave that has its own speed, amount and phase.",

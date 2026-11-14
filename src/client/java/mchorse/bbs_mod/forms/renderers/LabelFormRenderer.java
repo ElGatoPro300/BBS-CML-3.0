@@ -45,6 +45,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -347,6 +348,20 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return new Color().set(color.r * dim, color.g * dim, color.b * dim, color.a).getARGBColor();
     }
 
+    /**
+     * Draws text in a color unless it is invisible: the text renderer of the game takes an alpha below 4 (of 255) for a color written without one and draws the text opaque, so a label
+     * whose opacity is brought to nothing came back at 100 %.
+     */
+    private static void drawVisible(TextRenderer renderer, String text, float x, float y, int argb, boolean shadow, Matrix4f matrix, VertexConsumerProvider provider, TextRenderer.TextLayerType type, int background, int light)
+    {
+        if ((argb >>> 24) < 4)
+        {
+            return;
+        }
+
+        renderer.draw(text, x, y, argb, shadow, matrix, provider, type, background, light);
+    }
+
     private static int channel(float value)
     {
         return (int) (MathUtils.clamp(value, 0F, 1F) * 255F + 0.5F);
@@ -492,7 +507,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 context.stack.push();
                 context.stack.translate(0F, 0F, -0.1F);
-                renderer.draw(
+                drawVisible(renderer, 
                     content,
                     x + this.form.shadowX.get(),
                     y + this.form.shadowY.get(),
@@ -506,7 +521,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 context.stack.pop();
             }
 
-            renderer.draw(
+            drawVisible(renderer, 
                 content,
                 x,
                 y,
@@ -585,7 +600,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             for (OutlineLine line : lines)
             {
-                renderer.draw(line.text(), line.x() + dx, line.y() + dy, argb, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, lineLight);
+                drawVisible(renderer, line.text(), line.x() + dx, line.y() + dy, argb, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, lineLight);
             }
         };
         OutlineTextPass.Flush emit = (emission, depth) ->
@@ -880,7 +895,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 {
                     int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
 
-                    renderer.draw(
+                    drawVisible(renderer, 
                         line,
                         x2 + this.form.shadowX.get(),
                         y2 + this.form.shadowY.get(),
@@ -904,7 +919,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 int x2 = x + (this.form.anchorLines.get() ? (int) ((width - renderer.getWidth(line)) * this.form.anchorX.get()) : 0);
 
-                renderer.draw(
+                drawVisible(renderer, 
                     line,
                     x2,
                     y2,
