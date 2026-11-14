@@ -200,7 +200,7 @@ This is a working native core, not a completed adaptation of the entire addon.
   The reference's dedicated hand viewport/gizmos, bake configuration and original
   addon hotkeys still require integration. Scaffold fields alone are not implementations.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
-  Film-editor export initiation and audio synchronization remain to be exercised. Native world F4
+  Film-editor export initiation and editor audio-clip mixing remain to be exercised. Native world F4/game-loopback
   video capture/encoding is verified below. The Iris framebuffer
   identity correction is verified below. A scene/export
   framebuffer check is not proof of encoder or audio synchronization correctness.
@@ -540,6 +540,30 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Game-audio export verification blueprint
+
+Add an opt-in game-audio variant of the native F4 fixture, reusing GameAudioCapture
+and GameAudioExport unchanged. Enable loopback capture before starting export,
+inject one local native note after capture is active, and allow twelve further
+encoded frames for a measurable signal. Stop through the configured key and wait
+for asynchronous mux completion. Assert the native sound system leaves capture
+mode. Keep temporary volume/export settings until final fixture cleanup, after
+queued completion notifications have run, then restore them.
+
+ffprobe must find 48 kHz stereo AAC alongside the exact H.264 frame count; decoded
+PCM must have a nonzero signal and duration within one video frame of film time.
+Write only fixture-owned build artifacts. This validates game-loopback timing and
+normal audio-device restoration, not arbitrary editor audio-clip mixing or external
+devices. No extra sound engine, network sound packet or persistent setting is added.
+
+`python tools/check_pov_world.py --game-audio` passes through actual native F4
+start/stop with Iris and all native POV regression stages active. ffprobe verifies
+21 complete video frames at 20 FPS and 48 kHz stereo AAC, both 1.050000 seconds;
+decoded audio RMS is 0.007738 (non-silent). Native loopback mode is off afterward,
+and final cleanup restores master volume and export preferences after completion
+notifications. Log: `build/pov-f4-audio-world.log`. Film-editor audio-clip mixing and
+additional device configurations remain separate checks.
+
 ### Native F4 workflow verification
 
 Extend the opt-in encoder fixture to dispatch the configured video key through
@@ -820,7 +844,7 @@ uniform/surface results do not sign off encoded F4 output or that separate issue
    native chat/notification clips. The category switches the dock's clip collection
    and add-menu factory; returning to other replay categories restores gameplay
    actions. Each visual clip's **Edit keyframes** button opens content/layout tracks.
-7. Treat editor export/audio workflows and advanced actions as unfinished until the remaining
+7. Treat editor export/audio-clip mixing and advanced actions as unfinished until the remaining
    verification/parity items above are closed.
 
 Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.
