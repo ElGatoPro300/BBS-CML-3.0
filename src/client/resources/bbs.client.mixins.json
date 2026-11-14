@@ -26,6 +26,7 @@
         "PovRecipeToastAccessor",
         "PovTutorialToastAccessor",
         "PovSystemToastAccessor",
+        "PovSystemToastTextMixin",
         "PovDeathScreenAccessor",
         "PovInteractionModeAccessor",
         "PovCreativeScreenAccessor",

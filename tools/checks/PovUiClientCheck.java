@@ -55,6 +55,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyfram
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIParticleSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovChatHistoryKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovTextKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -497,6 +498,16 @@ public final class PovUiClientCheck implements BBSAddonMod
             pointer.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
             renderLocalized(menu, rendering, draw, framebuffer, output, "cursor-", width, height);
             pointer.removeFromParent();
+            UIPovToastClip toastPresets = PovUiClientCheckToasts.prepare(menu, delegate);
+            toastPresets.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
+            renderLocalized(menu, rendering, draw, framebuffer, output, "toast-presets-", width, height);
+            UIButton toastGallery = toastPresets.getChildren(UIButton.class).stream()
+                .filter(button -> button.label.get().equals(UIKeys.GENERAL_PRESETS.get())).findFirst().orElseThrow();
+            toastGallery.callback.accept(toastGallery);
+            renderLocalized(menu, rendering, draw, framebuffer, output, "toast-gallery-", width, height);
+            menu.getRoot().getChildren(UILabelListOverlayPanel.class)
+                .getFirst().getParent().removeFromParent();
+            toastPresets.removeFromParent();
             PovMenuClip menuClip = new PovMenuClip();
             PovMenuPresets.apply(menuClip, "death", 320, 240);
             if (menuClip.button(0).text.interpolate(0F).rich().isEmpty())

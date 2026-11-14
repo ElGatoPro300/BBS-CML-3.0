@@ -22,6 +22,7 @@ import net.minecraft.client.toast.Toast;
 import net.minecraft.client.toast.TutorialToast;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.text.MutableText;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 
@@ -38,8 +39,8 @@ public final class PovToastCapture
 
     private static void write(PovToastClip clip, int tick, Text title, Text message, ItemStack item)
     {
-        PovRecording.write(clip.heading, tick, title == null ? "" : title.getString());
-        PovRecording.write(clip.message, tick, message == null ? "" : message.getString());
+        PovRecording.write(clip.heading, tick, PovClientText.capture(title));
+        PovRecording.write(clip.message, tick, PovClientText.capture(message));
         PovRecording.write(clip.item, tick, HotbarClientItems.encode(item));
     }
 
@@ -114,20 +115,26 @@ public final class PovToastCapture
         {
             PovSystemToastAccessor access = (PovSystemToastAccessor) system;
             clip.type.set("system");
-            StringBuilder message = new StringBuilder();
+            Text original = ((PovSystemToastText) system).bbs$povDescription();
+            if (original != null)
+            {
+                write(clip, tick, access.bbs$getPovSystemTitle(), original, ItemStack.EMPTY);
+                return;
+            }
+            MutableText message = Text.empty();
             for (OrderedText line : access.bbs$getPovSystemLines())
             {
-                if (!message.isEmpty())
+                if (!message.getString().isEmpty())
                 {
-                    message.append('\n');
+                    message.append("\n");
                 }
                 line.accept((index, style, codePoint) ->
                 {
-                    message.appendCodePoint(codePoint);
+                    message.append(Text.literal(new String(Character.toChars(codePoint))).setStyle(style));
                     return true;
                 });
             }
-            write(clip, tick, access.bbs$getPovSystemTitle(), Text.literal(message.toString()), ItemStack.EMPTY);
+            write(clip, tick, access.bbs$getPovSystemTitle(), message, ItemStack.EMPTY);
         }
     }
 }

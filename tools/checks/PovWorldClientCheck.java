@@ -120,6 +120,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckPausedRecording pausedRecording = new PovWorldClientCheckPausedRecording();
     private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
     private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
+    private final PovWorldClientCheckToasts toasts = new PovWorldClientCheckToasts();
 
     @FunctionalInterface
     public interface Capture
@@ -247,8 +248,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private TutorialToast prepareNotifications(MinecraftClient client)
     {
         client.getToastManager().clear();
-        client.getToastManager().add(new SystemToast(SystemToast.Type.PERIODIC_NOTIFICATION,
-            Text.literal("POV system fixture"), Text.literal("Saved system content")));
+        client.getToastManager().add(SystemToast.create(client, SystemToast.Type.PERIODIC_NOTIFICATION,
+            Text.literal("POV system fixture"), Text.translatable("recipe.toast.description").formatted(Formatting.RED)));
         TutorialToast tutorial = new TutorialToast(TutorialToast.Type.MOUSE,
             Text.literal("POV tutorial fixture"), Text.literal("Saved tutorial content"), true);
         client.getToastManager().add(tutorial);
@@ -290,9 +291,13 @@ public final class PovWorldClientCheck implements BBSAddonMod
             require(notifications.stream().noneMatch(clip -> clip.layer.get().equals(chat.layer.get())),
                 "Simultaneous chat and notification clips must remain independently selectable on the native timeline");
             require(notifications.stream().anyMatch(clip -> clip.type.get().equals("tutorial") && clip.progress.interpolate(20F, 0F) == 0.75F)
-                && notifications.stream().anyMatch(clip -> clip.type.get().equals("system") && clip.heading.interpolate(0F, "").equals("POV system fixture"))
+                && notifications.stream().anyMatch(clip -> clip.type.get().equals("system") && clip.heading.interpolate(0F).plain().equals("POV system fixture"))
                 && notifications.stream().anyMatch(clip -> clip.type.get().equals("recipe") && HotbarClientItems.decode(clip.item.interpolate(0F, "")).isOf(Items.DIAMOND)),
                 "Saved notification content, tutorial progress or registry-aware recipe item was replaced by a preset");
+            require(notifications.stream().filter(clip -> clip.type.get().equals("system"))
+                .allMatch(clip -> clip.message.interpolate(0F).rich().contains("red")
+                    && clip.message.interpolate(0F).rich().contains("recipe.toast.description")),
+                "Native system notification capture discarded text style or its original logical translation component");
             System.out.println("PASS: actual advancement, recipe, tutorial and system notification capture");
         }
         finally
@@ -643,6 +648,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.particles.steps(this.ticks, this::capture);
                 this.menus.steps(this.ticks, this.source, this::capture);
                 this.pointer.steps(this.ticks);
+                this.toasts.steps(this.ticks);
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);

@@ -392,8 +392,8 @@ public final class PovReplayCheck implements BBSAddonMod
         require(replay.pov.actions.get().size() == 4, "Applying a visual take twice must not duplicate clips");
         PovToastClip notification = new PovToastClip();
         notification.tick.set(18);
-        notification.heading.insert(0F, "Captured title");
-        notification.message.insert(0F, "Captured message");
+        notification.heading.insert(0F, new PovText("{\"translate\":\"advancements.toast.task\"}", "Captured title"));
+        notification.message.insert(0F, new PovText("", "Captured message"));
         notification.recorded.set(true);
         ReplayPov toastTake = new ReplayPov("toast_take");
         toastTake.actions.addClip(notification);
@@ -402,8 +402,13 @@ public final class PovReplayCheck implements BBSAddonMod
         require(toast.tick.get() == 20 && toast.duration.get() == 5 && toast.sourceTick(20F) == 2F,
             "Notification capture must be clipped to both ends of its take without shifting source keys");
         loaded.fromData(replay.toData());
-        require(loaded.pov.actions.getClips(PovToastClip.class).getFirst().heading.interpolate(2F).equals("Captured title"),
+        require(loaded.pov.actions.getClips(PovToastClip.class).getFirst().heading.interpolate(2F).plain().equals("Captured title")
+            && loaded.pov.actions.getClips(PovToastClip.class).getFirst().heading.interpolate(2F).rich().contains("advancements.toast.task"),
             "Native notification content did not survive film serialization");
+        loaded.pov.shift(5F);
+        PovToastClip moved = loaded.pov.actions.getClips(PovToastClip.class).getFirst();
+        require(moved.sourceTick(25F) == 2F && moved.heading.interpolate(2F).equals(notification.heading.interpolate(0F)),
+            "Moving a trimmed rich notification changed its content source time");
         System.out.println("PASS: native visual clip persistence, activation, split/trim, shifts and bounded take merge");
     }
 

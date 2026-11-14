@@ -186,8 +186,9 @@ This is a working native core, not a completed adaptation of the entire addon.
   native rendering covers 33 inventory/creative/registered container types, including
   merchant components, inventory effect sidebar, actor preview and enchanting-book
   animation, books, mounts and game-mode selection. Screen effects and particles
-  now have native capture, editable clips and playback. Advanced chat suggestions
-  and notification preset parity remain open.
+  now have native capture, editable clips and playback. Notifications now include
+  all 43 reference templates, rich source text, native preset selection and wrapped
+  cards. Advanced chat suggestions remain open.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
@@ -540,6 +541,46 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Rich notification and preset blueprint
+
+The remaining reference notification workflow needs its 27 advancement, eight recipe,
+five tutorial and three system templates selectable from the existing inspector.
+Extend `PovToastClip` heading/message to the existing pure `PovText` factory, preserving
+translation components and formatting. Normalize only the earlier native string
+channels when loading them; addon project import remains out of scope. Capture
+native styled system lines by rebuilding styled components rather than flattening
+codepoints. Prefer the original description captured by narrow public-constructor,
+factory and setContent hooks on each native system toast; this preserves translation
+keys and logical RTL text before native wrapping. Ordered-only third-party inputs
+retain a styled fallback. Keep timers and progress source-local and never enqueue replay toasts.
+
+`PovToastPresets` is a client adapter containing immutable native identifiers and
+localized Minecraft component data. It builds preset content, icons and tutorial
+keybind components without requiring live advancement/recipe unlocks. Reuse
+`UILabelListOverlayPanel` for searchable selection, centralized existing preset
+labels, and the existing whole-clip edit/undo operation. Preset application replaces
+content channels but preserves authored timing and placement. No raw default English,
+parallel picker, mutable global catalog or local-language text baked into presets.
+
+Extend the notification pass with wrapped rich text and a bounded measured surface,
+keeping native sprites, source-time motion and authored placement scaling. Measure
+once per pass and pass that immutable layout into drawing. Verify all 43 templates,
+translation-key presence, remapped tutorial key components, save/trim/shift/copy,
+native plain-text upgrades, actual preset UI/undo and long colored GPU text in
+vanilla/Iris. The reference remains behavioral input rather than copied renderer code.
+
+Verification includes all 43 catalog entries resolving existing native translation
+keys, source-local rich save/load, the earlier native string-channel upgrade without
+mutating its input, whole-preset undo/redo and searchable selection. Constructor,
+wrapped-factory and content-update capture retain original logical text and styled
+translation components. A remapped forward key is resolved by the saved tutorial
+component. Actual vanilla/Iris action composition verifies measured FBO dimensions
+and visible red/cyan text below the former 32-pixel card boundary; both images were
+inspected. Each heading/body is bounded to 32 wrapped lines. Native F4 video/audio
+export still passes the combined world checks. Third-party system toasts supplied
+only as already ordered glyph runs use a styled fallback; that fallback does not
+establish lossless logical RTL reconstruction.
 
 ### Native pointer presentation blueprint
 

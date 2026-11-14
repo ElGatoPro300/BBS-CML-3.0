@@ -48,8 +48,11 @@ public final class PovVisualActionsRenderer
             }
             else if (clip instanceof PovToastClip toast)
             {
+                PovToastRenderer.Card card = PovToastRenderer.measure(toast, local);
+                clip.layout.overlay.width *= card.width() / (float) clip.layout.nativeWidth;
+                clip.layout.overlay.height *= card.height() / (float) clip.layout.nativeHeight;
                 HudSurfaceRenderer.render(matrices, batcher, Link.bbs("pov_toast_surface"), clip.layout,
-                    context -> PovToastRenderer.draw(context, toast, local));
+                    card.width(), card.height(), context -> PovToastRenderer.draw(context, toast, local, card));
             }
             else if (clip instanceof PovMenuClip menu)
             {
