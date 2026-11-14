@@ -598,6 +598,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
             require(captureTarget.pov.camera.hurtTime.interpolate(42F, 0) == 8
                 && captureTarget.pov.camera.maxHurtTime.interpolate(42F, 0) == 10
                 && captureTarget.pov.camera.deathTime.isEmpty(), "Live camera capture ignored its inputs or selective recording");
+            PovWorldClientCheckCapture.verify();
             System.out.println("PASS: recorded hurt/death hook, frozen sampling, clip/replay toggles and selective capture; shaders="
                 + BBSRendering.isIrisShadersEnabled());
         }

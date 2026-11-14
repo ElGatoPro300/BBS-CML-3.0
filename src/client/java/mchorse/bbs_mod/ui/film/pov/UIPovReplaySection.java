@@ -15,6 +15,8 @@ import java.util.function.Consumer;
 public final class UIPovReplaySection extends UISection
 {
     private final UIToggle recording;
+    private final UIToggle recordAll;
+    private final UIToggle recordCameraShake;
     private final UIToggle cameraShake;
     private final UIToggle hardcoreLook;
     private final UIToggle recordEffects;
@@ -33,40 +35,58 @@ public final class UIPovReplaySection extends UISection
 
         this.recording = new UIToggle(UIKeys.POV.get("record"), button ->
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.enabled.set(button.getValue()))));
+        this.recordAll = new UIToggle(UIKeys.POV.get("record_all"), button -> edit.accept(replay ->
+        {
+            BaseValue.edit(replay.pov, value -> replay.pov.setAllCapture(button.getValue()));
+            this.fill(replay);
+        }));
+        this.recordCameraShake = new UIToggle(UIKeys.POV.get("record_camera_shake"), button ->
+            this.editCapture(edit, replay -> replay.pov.recordCameraShake.set(button.getValue())));
         this.cameraShake = new UIToggle(UIKeys.POV.get("camera_shake"), button ->
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.cameraShake.set(button.getValue()))));
         this.hardcoreLook = new UIToggle(UIKeys.POV.get("head_bone"), button ->
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.hardcoreLook.set(button.getValue()))));
         this.recordEffects = new UIToggle(UIKeys.POV.get("record_effects"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.overlays.recordEffects.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.overlays.recordEffects.set(button.getValue())));
         this.recordBosses = new UIToggle(UIKeys.POV.get("record_bosses"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.overlays.recordBosses.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.overlays.recordBosses.set(button.getValue())));
         this.recordChat = new UIToggle(UIKeys.POV.get("record_chat"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordChat.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordChat.set(button.getValue())));
         this.recordToasts = new UIToggle(UIKeys.POV.get("record_toasts"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordToasts.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordToasts.set(button.getValue())));
         this.recordMenus = new UIToggle(UIKeys.POV.get("record_menus"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordMenus.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordMenus.set(button.getValue())));
         this.recordGuis = new UIToggle(UIKeys.POV.get("record_guis"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordGuis.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordGuis.set(button.getValue())));
         this.recordScreenEffects = new UIToggle(UIKeys.POV.get("record_screen_effects"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordScreenEffects.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordScreenEffects.set(button.getValue())));
         this.recordParticles = new UIToggle(UIKeys.POV.get("record_particles"), button ->
-            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordParticles.set(button.getValue()))));
+            this.editCapture(edit, replay -> replay.pov.recordParticles.set(button.getValue())));
         UIButton preview = new UIButton(UIKeys.FILM_REPLAY_ORBIT_FIRST_PERSON, button ->
             previewAction.run());
         this.handForm = new UINestedEdit(editForm);
         this.handForm.pick.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PICK_FORM);
         this.handForm.edit.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_EDIT_FORM);
 
-        this.addFields(this.recording, this.recordEffects, this.recordBosses, this.recordChat, this.recordToasts, this.recordMenus, this.recordGuis, this.recordScreenEffects, this.recordParticles, this.cameraShake, this.hardcoreLook, preview,
+        this.addFields(this.recording, this.recordAll, this.recordCameraShake, this.recordEffects, this.recordBosses, this.recordChat, this.recordToasts, this.recordMenus, this.recordGuis, this.recordScreenEffects, this.recordParticles, this.cameraShake, this.hardcoreLook, preview,
             UI.label(UIKeys.POV_HANDS), this.handForm);
         this.stateId("pov");
+    }
+
+    private void editCapture(Consumer<Consumer<Replay>> edit, Consumer<Replay> change)
+    {
+        edit.accept(replay ->
+        {
+            BaseValue.edit(replay.pov, value -> change.accept(replay));
+            this.recordAll.setValue(replay.pov.allCaptureEnabled());
+        });
     }
 
     public void fill(Replay replay)
     {
         this.recording.setValue(replay != null && replay.pov.enabled.get());
+        this.recordAll.setValue(replay != null && replay.pov.allCaptureEnabled());
+        this.recordCameraShake.setValue(replay != null && replay.pov.recordCameraShake.get());
         this.cameraShake.setValue(replay != null && replay.pov.cameraShake.get());
         this.hardcoreLook.setValue(replay != null && replay.pov.hardcoreLook.get());
         this.recordEffects.setValue(replay != null && replay.pov.overlays.recordEffects.get());

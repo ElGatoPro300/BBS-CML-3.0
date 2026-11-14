@@ -468,6 +468,7 @@ public final class PovUiClientCheck implements BBSAddonMod
         }
 
         verifyShakeControls(clip, section, delegate.clip, replay);
+        PovUiClientCheckCapture.verify(menu, section, replay);
 
         int width = client.getWindow().getFramebufferWidth();
         int height = client.getWindow().getFramebufferHeight();

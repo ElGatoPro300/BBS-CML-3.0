@@ -130,7 +130,7 @@ public final class PovCapture
 
     private <T> void writeCamera(KeyframeChannel<T> channel, int tick, T value)
     {
-        if (!this.target.pov.camera.disabledTracks.get().contains(channel.getId()))
+        if (this.target.pov.recordCameraShake.get() && !this.target.pov.camera.disabledTracks.get().contains(channel.getId()))
         {
             PovRecording.write(channel, tick, value);
         }

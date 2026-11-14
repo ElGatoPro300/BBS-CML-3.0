@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 /** Persistent POV data. Runtime capture and rendering belong to client adapters. */
@@ -29,6 +30,7 @@ public final class ReplayPov extends ValueGroup
     public final ValueBoolean recordGuis = new ValueBoolean("record_guis", true);
     public final ValueBoolean recordScreenEffects = new ValueBoolean("record_screen_effects", true);
     public final ValueBoolean recordParticles = new ValueBoolean("record_particles", true);
+    public final ValueBoolean recordCameraShake = new ValueBoolean("record_camera_shake", true);
 
     private static boolean visitChannels(BaseValue value, Predicate<KeyframeChannel<?>> visitor)
     {
@@ -73,6 +75,24 @@ public final class ReplayPov extends ValueGroup
         this.add(this.recordGuis);
         this.add(this.recordScreenEffects);
         this.add(this.recordParticles);
+        this.add(this.recordCameraShake);
+    }
+
+    private List<ValueBoolean> captureOptions()
+    {
+        return List.of(this.recordChat, this.recordToasts, this.recordMenus, this.recordGuis,
+            this.recordScreenEffects, this.recordParticles, this.recordCameraShake,
+            this.overlays.recordEffects, this.overlays.recordBosses);
+    }
+
+    public boolean allCaptureEnabled()
+    {
+        return this.captureOptions().stream().allMatch(ValueBoolean::get);
+    }
+
+    public void setAllCapture(boolean enabled)
+    {
+        for (ValueBoolean option : this.captureOptions()) option.set(enabled);
     }
 
     /** All POV channels use replay time; static form configuration is not shifted. */

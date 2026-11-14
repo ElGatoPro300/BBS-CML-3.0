@@ -559,6 +559,12 @@ and existing per-channel masks. Disabling capture preserves earlier authored dat
 Translate both labels in all supported locales. Verify bulk/individual UI state,
 undo/redo, persistence, selective live capture and unaffected playback controls.
 
+The replay section now exposes both controls. Native bulk/family edits, aggregate
+state, grouped undo/redo and persistence pass in the UI fixture. Actual live capture
+passes with all action families disabled, shake capture independent of playback,
+and earlier authored camera samples retained. The two labels switch in all 22
+languages, and vanilla/Iris world/export regression checks pass.
+
 ### Native chat history verification blueprint
 
 The final history parity pass reuses the current Minecraft chat width, focused/
