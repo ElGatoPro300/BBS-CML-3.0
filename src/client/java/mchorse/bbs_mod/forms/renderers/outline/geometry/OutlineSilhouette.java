@@ -238,9 +238,13 @@ final class OutlineSilhouette
             int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
             int id = GL11.glGenTextures();
 
+            int[] store = pixelStore();
+
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+            /* Whole rows, no skip: the game leaves the pixel store as its last upload needed it, and a row length that is not the width shears the image (the silhouette of a model under a pack) */
+            plainPixelStore();
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, pixels.width, pixels.height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
+            restorePixelStore(store);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);

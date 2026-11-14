@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -118,7 +119,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             a = formPlan.alphaOfForm(a);
 
             ColorBounds bounds = VanillaFormColorPass.CUBE;
-            ColorPassPlan plan = VanillaFormColorPass.effectsOf(formPlan, bounds);
+            /* The effects go through the program of the pack too (the entity one the geometry is drawn with, which the pack patched), as the model form does; the luminous paints, which the
+             * pack would light again, are queued for after the frame when the setting lets the form draw there */
+            ColorPassPlan all = VanillaFormColorPass.layerEffectsOf(formPlan, bounds);
+            ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
+            ColorPassPlan plan = VanillaFormColorPass.usesPack() && VanillaFormColorPass.canDrawAfterPack() ? all.withoutLuminous() : all;
             Color tint = new Color().set(r, g, b, a);
             GlintTable glint = picking ? null : GlintModifierPlans.tableOf(this.form);
             float opacity = a;
@@ -142,6 +147,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
                 OutlineFlatPass.glint(glint, this.form, drawStack, quadXY, uvXY, image, true, opacity, light, ui || picking);
+                this.deferLuminous(luminous, bounds, data, drawStack, tint, light, overlay, ui, picking);
             };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
@@ -149,7 +155,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 () ->
                 {
                     OutlineFlatPass.draw(this.form, formPlan, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
-                    this.drawEffects(plan, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
+
+                    /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
+                    VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(all, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay));
                 }))
             {
                 return;
@@ -208,12 +216,44 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
     private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, ModelVAO data, MatrixStack drawStack, Color tint, int light, int overlay)
     {
-        VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, (program, shade, illumination) ->
+        VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
             this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
         });
+    }
+
+    /**
+     * The luminous paints of the form with a shader pack: flat color over the geometry, drawn after the pack composed the frame with the programs of the mod (the pack would light a paint
+     * again), with the depth of the scene pulled a little toward the camera.
+     */
+    private void deferLuminous(ColorPassPlan luminous, ColorBounds bounds, ModelVAO data, MatrixStack drawStack, Color tint, int light, int overlay, boolean ui, boolean picking)
+    {
+        if (luminous.isEmpty() || ui || picking)
+        {
+            return;
+        }
+
+        Color color = tint.copy();
+
+        SoftFlatDraw.deferPostComposite(ui, picking, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack), () -> VanillaFormColorPass.forcingNativePrograms(() ->
+        {
+            RenderSystem.polygonOffset(-1F, -1F);
+            RenderSystem.enablePolygonOffset();
+
+            try
+            {
+                /* Only the paints: the form itself was drawn by the pack */
+                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, drawStack, VanillaFormColorPass.PLAIN, color, (program, shade, illumination) ->
+                    this.drawModel(() -> VanillaFormColorPass.shaderOf(program), data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay));
+            }
+            finally
+            {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+            }
+        }));
     }
 
     /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
@@ -233,15 +273,25 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     {
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
+        /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
+        boolean redrawing = ModelSurfaceColorPass.isRedrawing();
+
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+
+        if (!redrawing)
+        {
+            RenderSystem.defaultBlendFunc();
+        }
 
         gameRenderer.getLightmapTextureManager().enable();
         gameRenderer.getOverlayTexture().setupOverlayColor();
 
         ModelVAORenderer.render(shader.get(), data, matrices, r, g, b, a, light, overlay);
 
-        RenderSystem.disableBlend();
+        if (!redrawing)
+        {
+            RenderSystem.disableBlend();
+        }
 
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
