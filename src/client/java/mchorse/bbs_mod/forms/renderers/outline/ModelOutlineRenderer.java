@@ -35,6 +35,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -246,8 +247,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /**
-     * Adds the shells of an outline (Geometry) to the silhouette of the entries that reach them by render layer. A shell that belongs to the render layer 0 alone stays out, as it
-     * always did (a form with no render layer data looks the same); the ones in other layers are in the halo of an outline that includes those layers.
+     * Adds the shells of an outline (Geometry) to the silhouette the contour of the Visual outlines that reach them by render layer is made from, by the same rule as every effect
+     * (the layer 0 included: a shell in the layer 0 is in the contour of an outline that includes the layer 0, which is the default).
      */
     public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light)
     {
@@ -260,11 +261,6 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (RenderLayerSet membership : shells.memberships())
         {
-            if (membership.equals(RenderLayerSet.BASE))
-            {
-                continue;
-            }
-
             Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
             Runnable draw = () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only);
 
@@ -272,7 +268,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.reach.reaches(membership))
                 {
-                    this.capture(group, entry, () -> this.restricted(model, entry, draw));
+                    this.capture(group, entry, entry.idOf(membership, group), () -> this.restricted(model, entry, draw));
                 }
             }
         }
@@ -464,6 +460,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     private void capture(Group group, Entry entry, Runnable draw)
     {
+        this.capture(group, entry, entry.id, draw);
+    }
+
+    /** @param id the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link Entry#idOf}) */
+    private void capture(Group group, Entry entry, int id, Runnable draw)
+    {
         if (this.capturing || BBSRendering.isIrisShadowPass())
         {
             return;
@@ -475,7 +477,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             entry.view.capture(() ->
             {
-                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity);
+                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity, id);
                 draw.run();
             });
         }
@@ -582,10 +584,32 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return this.except == null || limb == null || !this.except.contains(limb);
         }
 
+        /** The id of the silhouette of each group of shells that is not in the same render layers as the body, made when it is first captured. */
+        private final Map<RenderLayerSet, Integer> shellIds = new HashMap<>();
+
+        /**
+         * @return the id the elements of a render layer set have in the mask: the one of the body for the layer 0 alone, so what belongs to the same layers is one silhouette
+         *         (one contour around all of it), and another id for each other set, so it has a contour of its own, apart from the body's
+         */
+        private int idOf(RenderLayerSet membership, Group group)
+        {
+            if (membership.equals(RenderLayerSet.BASE))
+            {
+                return this.id;
+            }
+
+            return this.shellIds.computeIfAbsent(membership, (key) -> this.view.addGroup(this.thickness, group.depthSampleRadius > 0F));
+        }
+
         private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity)
         {
+            this.uniforms(shader, depthSampleRadius, opacity, this.id);
+        }
+
+        private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity, int id)
+        {
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
-            shader.getUniform("OutlineStyle").set((float) this.id, this.thickness, this.speed, this.scale);
+            shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
         }
     }

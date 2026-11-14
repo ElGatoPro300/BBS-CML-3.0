@@ -32,7 +32,7 @@ public class OutlineModifierType implements IModifierType
         return ModifierUiCategory.APPEARANCE;
     }
 
-    /** The halo is made of the elements it reaches by render layer: the body, and the shells of an outline (Geometry) that belong to other layers. */
+    /** The contour is made of the elements it reaches by render layer: the body, and the shells of an outline (Geometry). */
     @Override
     public RenderLayerRole getRenderLayerRole()
     {
