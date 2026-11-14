@@ -193,7 +193,8 @@ This is a working native core, not a completed adaptation of the entire addon.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
   are implemented, as are root camera-space standalone bodyparts. Hand-bone
-  gizmos/picking and world/replay depth interaction remain open. The current CML
+  gizmos/picking remain open. Selective world/replay hand depth now executes in
+  vanilla and both Iris hand passes, with scoped restoration and owned resources. The current CML
   reference contains no MobForm-specific Java path; native fallback rendering stays
   in place rather than treating an unimplemented reference feature as port scope.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
@@ -541,6 +542,73 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Selective hand depth blueprint
+
+The existing world/replay interaction tracks are scaffold-only. Implement four
+occlusion modes through the existing hand pathways, preserving default rendering
+when both tracks are disabled. This is a client rendering change, not a new save
+format or gameplay interaction. The addon is a behavioral reference; its static
+framebuffers/flags and monolithic depth manager are not imported.
+
+`PovHandDepth` is owned by the native GameRenderer through the same Host pattern as
+outlines/glow. Begin each main-world frame by invalidating captures; free its owned
+targets when POV interaction becomes inactive and on renderer close. Capture native
+world depth before the shared UI/film world stage and world-plus-replay depth after
+it, including submitted native consumers. Exclude shadow/offscreen work. No retained
+active replay, global scope pointer or cross-film controller state is introduced.
+
+`PovDepthTarget` owns a depth-only framebuffer/texture; scoped capture reads the
+current draw target and viewport rather than assuming the window FBO. `PovHandDepthPass`
+uses the existing FullscreenPass, RenderPassState and BBSShaders resource registry.
+One shader selects world, replay-only (full depth nearer than world), both or neither,
+maps scene depth into Iris's existing 0.125 clip-Z interval, tracks actual hand writes
+and merges saved scene depth afterward. Separate accumulated hand-depth ping-pong
+targets preserve solid-hand occlusion in the subsequent translucent Iris pass.
+
+Vanilla scopes surround the native GameRenderer hand call after its depth clear;
+Iris scopes surround each complete solid/translucent pass, including its unflushable
+hand buffers. Every scope closes in finally. Capture/sampling passes restore native
+GL state and color masks; resized export targets get matching fresh snapshots.
+The existing client disconnect cleanup also releases this per-view depth storage.
+Save final vanilla scene depth immediately before its native hand clear; combine
+later world writes with the earlier world/replay snapshots without mistaking prior
+Iris hand depth for newly drawn world geometry.
+The existing keyframed controls/UI labels remain the public authored API.
+
+Affected adapters: GameRendererMixin Host/lifecycle/vanilla scope, HandRendererMixin
+Iris pass scopes, BBSRendering's shared film stage, BBSShaders shader registration,
+three focused depth classes and GLSL resources. Risks: deferred consumers, depth
+format conversion, stale captures across frames, Iris hand-depth compression,
+translucent hand ordering, framebuffer/viewport changes and non-POV state leaks.
+Verify actual GPU occlusion for all four modes, preserved prior hands across passes,
+scene/color/state restoration and exception/resize/inactive cleanup; then actual
+vanilla/Iris film frames and native F4 resized video/audio export.
+
+The real-film fixture adds an opaque camera-relative replay in front of a red hand
+accessory and cycles all four modes, checking actual captured depth and displayed
+pixels. This exposed that BaseFilmController only checked replay.enabled when
+creating entities: its base live render/update gate must also honor the current
+enabled value so disabling a replay does not leave its geometry in the depth pass.
+
+Verified in `build/pov-depth-world-frames.log`: all four real film control combinations
+hide/show the red hand accessory correctly in vanilla and Complementary/Iris; the
+actual early replay-depth capture contains the occluder. Images for the hidden and
+visible cases were inspected. The fixture waits for rendered frames instead of
+letting catch-up ticks overlap the separate hands-off/menu checks.
+
+GPU checks cover selective world/replay occlusion, geometry drawn after the replay
+stage, the compressed Iris interval, preservation of earlier solid hands, restoration
+after a throwing draw, nonzero viewport origins, rejection of stale/different-size
+captures, and actual GL object deletion when inactive. The real film enables both
+interaction tracks throughout the existing glass/opaque hand, HUD, particle,
+GUI/menu, export resize and return-to-window checks. Native F4 encoding still produces
+all 21 H.264 frames at 1280-by-720/20 FPS and matched 1.05-second AAC game audio.
+
+This operates on depth-writing visible geometry, like the reference. It does not
+reconstruct replay surfaces hidden behind earlier world geometry. Other shader
+packs and dedicated deferred/translucent/no-shading replay-material cases remain
+separate compatibility checks; they are not established by the opaque occluder test.
 
 ### Rich notification and preset blueprint
 

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
@@ -48,6 +49,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
@@ -550,12 +552,29 @@ public class BBSRendering
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
 
-        if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+        PovHandDepth depth = PovHandDepth.of(MinecraftClient.getInstance().gameRenderer);
+        boolean captureDepth = depth.isActive() && !isIrisShadowPass() && !isRenderingOffscreen();
+        if (captureDepth)
         {
-            screen.renderInWorld(worldRenderContext);
+            if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
+            depth.captureWorld();
         }
-
-        BBSModClient.getFilms().render(worldRenderContext);
+        try
+        {
+            if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+            {
+                screen.renderInWorld(worldRenderContext);
+            }
+            BBSModClient.getFilms().render(worldRenderContext);
+        }
+        finally
+        {
+            if (captureDepth)
+            {
+                if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
+                depth.captureReplays();
+            }
+        }
     }
 
     public static boolean isOptifinePresent()

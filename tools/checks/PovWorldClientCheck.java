@@ -121,6 +121,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
     private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
     private final PovWorldClientCheckToasts toasts = new PovWorldClientCheckToasts();
+    private final PovWorldClientCheckDepth depth = new PovWorldClientCheckDepth();
+    private final PovWorldClientCheckDepthOcclusion depthOcclusion = new PovWorldClientCheckDepthOcclusion();
 
     @FunctionalInterface
     public interface Capture
@@ -147,6 +149,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         MinecraftClient client = MinecraftClient.getInstance();
         this.encodedVideo.restore();
         this.cameraParts.restore();
+        this.depthOcclusion.restore();
         try
         {
             this.pausedRecording.restore();
@@ -222,6 +225,8 @@ public final class PovWorldClientCheck implements BBSAddonMod
         this.screenEffects.prepare(source);
         this.particles.prepare(source);
         this.pointer.prepare(source);
+        source.pov.hand.worldInteraction.insert(0F, true);
+        source.pov.hand.replayInteraction.insert(0F, true);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -242,7 +247,9 @@ public final class PovWorldClientCheck implements BBSAddonMod
         client.player.setStackInHand(Hand.MAIN_HAND, this.liveMain);
         client.player.setStackInHand(Hand.OFF_HAND, this.liveOff);
         this.liveArm = client.player.getMainArm();
+        this.depthOcclusion.prepare(this.film);
         Films.playFilm(this.film, true);
+        this.depthOcclusion.hideOccluder();
     }
 
     private TutorialToast prepareNotifications(MinecraftClient client)
@@ -649,6 +656,13 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.menus.steps(this.ticks, this.source, this::capture);
                 this.pointer.steps(this.ticks);
                 this.toasts.steps(this.ticks);
+                this.depth.steps(this.ticks);
+                this.depthOcclusion.steps(this.ticks, this.source, this::capture);
+                if (this.depthOcclusion.isPending())
+                {
+                    this.ticks--;
+                    return;
+                }
                 if (this.ticks == 30)
                 {
                     client.setScreen(null);

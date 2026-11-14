@@ -49,6 +49,7 @@ import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
@@ -617,6 +618,7 @@ public class BBSModClient implements ClientModInitializer
         {
             BBSMod.setRegistryManager(null);
             BBSMod.setClientRegistryManager(null);
+            PovHandDepth.of(client.gameRenderer).close();
             dashboard = null;
             films = new Films();
             this.stopVideoRecording();

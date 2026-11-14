@@ -847,7 +847,7 @@ public abstract class BaseFilmController
             return false;
         }
 
-        return i != this.exception;
+        return i != this.exception && replay != null && replay.enabled.get();
     }
 
     public void render(WorldRenderContext context)

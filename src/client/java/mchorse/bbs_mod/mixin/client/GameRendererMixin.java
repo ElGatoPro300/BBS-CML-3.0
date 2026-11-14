@@ -9,11 +9,13 @@ import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
@@ -27,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -36,13 +39,22 @@ import org.joml.Quaternionfc;
 import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host
+public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host, PovHandDepth.Host
 {
     @Unique
     private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
 
     @Unique
     private final ModelGlowRenderer bbs$modelGlow = new ModelGlowRenderer();
+
+    @Unique
+    private final PovHandDepth bbs$povHandDepth = new PovHandDepth();
+
+    @Override
+    public PovHandDepth bbs$getPovHandDepth()
+    {
+        return this.bbs$povHandDepth;
+    }
 
     @Override
     public ModelGlowRenderer bbs$getModelGlow()
@@ -61,6 +73,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     {
         this.bbs$modelOutlines.close();
         this.bbs$modelGlow.close();
+        this.bbs$povHandDepth.close();
     }
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -195,6 +208,23 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         }
     }
 
+    @WrapMethod(method = "renderHand")
+    private void bbs$selectHandDepth(Camera camera, float tickDelta, Matrix4f view, Operation<Void> original)
+    {
+        try (PovHandDepth.Scope scope = BBSRendering.isIrisShadersEnabled() ? null
+            : this.bbs$povHandDepth.beginHands(PovPlaybackFrame.current(tickDelta), false))
+        {
+            original.call(camera, tickDelta, view);
+        }
+    }
+
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
+    private void bbs$saveSceneBeforeHandClear(int mask, boolean errorCheck, Operation<Void> original)
+    {
+        this.bbs$povHandDepth.captureScene();
+        original.call(mask, errorCheck);
+    }
+
     /**
      * With Iris the pack has composed the frame by this point (the field read happens right before the hand
      * is rendered), so the no shading draws are made here.
@@ -214,6 +244,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     {
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
+        this.bbs$povHandDepth.beginWorld(PovPlaybackFrame.current(MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)));
         BBSRendering.onWorldRenderBegin();
     }
 
