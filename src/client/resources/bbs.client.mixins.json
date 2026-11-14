@@ -99,7 +99,11 @@
         "PovGameEffectsMixin",
         "PovWorldOverlayMixin",
         "iris.PovEffectUniformsMixin",
-        "PovHudEffectAccessor"
+        "PovHudEffectAccessor",
+        "IsolatedParticleRandomMixin",
+        "PovParticleManagerMixin",
+        "IsolatedParticleSoundMixin",
+        "IsolatedParticleMathMixin"
     ],
     "injectors": {
         "defaultRequire": 1

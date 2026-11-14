@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovVisualClip;
@@ -20,6 +21,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -38,6 +41,7 @@ public final class PovVisualCapture
     private final PovMenuCapture menus;
     private final PovGuiCapture guis;
     private final PovScreenEffectCapture effects;
+    private final PovParticleCapture particles;
     private final Map<ChatHudLine, String> richText = new IdentityHashMap<>();
     private final Set<Class<? extends PovVisualClip>> families = new HashSet<>();
     private PovChatClip chat;
@@ -50,10 +54,20 @@ public final class PovVisualCapture
         this.menus = new PovMenuCapture(data);
         this.guis = new PovGuiCapture(data);
         this.effects = new PovScreenEffectCapture(data);
+        this.particles = new PovParticleCapture(data);
     }
 
     public void capture(MinecraftClient client, int tick)
     {
+        if (this.target.pov.recordParticles.get())
+        {
+            this.families.add(PovParticleClip.class);
+            this.particles.capture(tick);
+        }
+        else
+        {
+            this.particles.reset();
+        }
         if (client.world != null && this.target.pov.recordScreenEffects.get())
         {
             this.families.add(PovScreenEffectClip.class);
@@ -126,6 +140,11 @@ public final class PovVisualCapture
         PovRecording.write(this.chat.input, local, input == null ? "" : input.getText());
         PovRecording.write(this.chat.cursor, local, input == null ? 0 : input.getCursor());
         PovRecording.write(this.chat.selection, local, input == null ? 0 : ((PovTextFieldAccessor) input).bbs$getPovSelectionEnd());
+    }
+
+    public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    {
+        this.particles.queue(effect, particle, x, y, z, vx, vy, vz);
     }
 
     public void merge(Replay replay, int start, int end)

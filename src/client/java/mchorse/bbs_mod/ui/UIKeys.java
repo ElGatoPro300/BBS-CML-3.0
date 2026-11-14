@@ -244,6 +244,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_HEAT_SCALE = L10n.lang("bbs.ui.camera.panels.effects.heat.scale");
     public static final IKey CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.light_leak.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_COLOR_TINT = L10n.lang("bbs.ui.camera.panels.effects.color.tint");
+    public static final IKey CAMERA_PANELS_EFFECTS_SEED = L10n.lang("bbs.ui.camera.panels.effects.seed");
     public static final IKey CAMERA_PANELS_EFFECTS_COLOR_OPACITY = L10n.lang("bbs.ui.camera.panels.effects.color.opacity");
     public static final IKey CAMERA_PANELS_EFFECTS_LETTERBOX_SIZE = L10n.lang("bbs.ui.camera.panels.effects.letterbox.size");
     public static final IKey CAMERA_PANELS_EFFECTS_LETTERBOX_COLOR = L10n.lang("bbs.ui.camera.panels.effects.letterbox.color");

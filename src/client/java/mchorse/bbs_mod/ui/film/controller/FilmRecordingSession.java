@@ -77,6 +77,11 @@ public class FilmRecordingSession
         return this.recordingCountdown;
     }
 
+    public PovCapture getPovCapture()
+    {
+        return this.recording && this.recordingCountdown <= 0 ? this.povCapture : null;
+    }
+
     public List<String> getRecordingGroups()
     {
         return this.recordingGroups;

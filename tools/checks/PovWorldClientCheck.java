@@ -111,6 +111,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckMenus menus = new PovWorldClientCheckMenus();
     private final PovWorldClientCheckGui guis = new PovWorldClientCheckGui();
     private final PovWorldClientCheckEffects screenEffects = new PovWorldClientCheckEffects();
+    private final PovWorldClientCheckParticles particles = new PovWorldClientCheckParticles();
     private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
 
     @FunctionalInterface
@@ -200,6 +201,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         this.menus.prepare(client, source);
         this.guis.prepare(source);
         this.screenEffects.prepare(source);
+        this.particles.prepare(source);
         source.pov.hand.activeHand.removeAll();
         source.pov.hand.activeItem.removeAll();
         source.pov.hand.useTime.removeAll();
@@ -595,6 +597,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.armSteps();
                 this.guis.steps(this.ticks, this::capture);
                 this.screenEffects.steps(this.ticks, this::capture);
+                this.particles.steps(this.ticks, this::capture);
                 this.menus.steps(this.ticks, this.source, this::capture);
                 if (this.ticks == 30)
                 {

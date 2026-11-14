@@ -229,7 +229,7 @@ public final class PovReplayCheck implements BBSAddonMod
                     "camera_shake", "hurt_time", "max_hurt_time", "damage_direction", "death_time", "head_bone",
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "inventory_slot", "record_effects", "record_bosses",
                     "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "record_menus", "score", "record_guis",
-                    "book_page", "book_pages", "book_page_number", "book_signing", "book_byline", "book_add_page", "selection", "game_mode", "record_screen_effects"})
+                    "book_page", "book_pages", "book_page_number", "book_signing", "book_byline", "book_add_page", "selection", "game_mode", "record_screen_effects", "record_particles"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -509,6 +509,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 verifyMenus();
                 verifyGuis();
                 PovReplayCheckEffects.verify();
+                PovReplayCheckParticles.verify();
                 verifyLanguages();
                 result("PASS");
             }

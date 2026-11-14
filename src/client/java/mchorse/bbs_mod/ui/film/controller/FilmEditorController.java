@@ -189,7 +189,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected float getTransition(IEntity entity, float transition)
+    public float getTransition(IEntity entity, float transition)
     {
         boolean current = this.isCurrent(entity) && this.controller.isControlling();
         float delta = !this.controller.isPlaying() && !current ? 0F : transition;

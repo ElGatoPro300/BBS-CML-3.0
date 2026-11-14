@@ -17,7 +17,9 @@ import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 
@@ -95,6 +97,14 @@ public final class PovCapture
             KeyframeChannel<String> channel = this.data.hud.inventory.get(i);
 
             this.writeHud(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
+        }
+    }
+
+    public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    {
+        if (this.target != null && this.target.pov.enabled.get() && this.target.pov.recordParticles.get())
+        {
+            this.visuals.queueParticle(effect, particle, x, y, z, vx, vy, vz);
         }
     }
 

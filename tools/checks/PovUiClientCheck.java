@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
@@ -51,6 +52,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBlockSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIItemSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIParticleSnapshotKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovChatHistoryKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovTextKeyframeFactory;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -433,6 +435,11 @@ public final class PovUiClientCheck implements BBSAddonMod
         {
             throw new AssertionError("Block snapshots must open the native block-state editor");
         }
+        Keyframe<String> particleFrame = new Keyframe<>("0", KeyframeFactories.PARTICLE_SNAPSHOT, 0F, PovParticleClip.DEFAULT_SETTINGS);
+        if (!(UIKeyframeFactory.createPanel(particleFrame, null) instanceof UIParticleSnapshotKeyframeFactory))
+        {
+            throw new AssertionError("Particle snapshots must open the native effect picker");
+        }
 
         itemEditor.relative(menu.main).xy(20, 220).wh(270, 230);
         menu.main.add(itemEditor);
@@ -499,7 +506,9 @@ public final class PovUiClientCheck implements BBSAddonMod
             PovScreenEffectClip effectClip = new PovScreenEffectClip();
             effectClip.intensity.insert(0F, 1F);
             effectClip.block.insert(0F, PovClientBlocks.capture(Blocks.STONE.getDefaultState()));
-            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip, bookClip, effectClip))
+            PovParticleClip particleClip = new PovParticleClip();
+            particleClip.settings.insert(0F, PovParticleClip.DEFAULT_SETTINGS);
+            for (Clip visual : List.of(new PovChatClip(), new PovToastClip(), menuClip, guiClip, bookClip, effectClip, particleClip))
             {
                 UIClip<?> inspector = UIClip.createPanel(visual, delegate);
                 inspector.fillData();
@@ -520,7 +529,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 view.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
                 menu.main.add(view);
                 renderLocalized(menu, rendering, draw, framebuffer, output,
-                    visual == effectClip ? "effect-" : visual == bookClip ? "book-" : visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
+                    visual == particleClip ? "particle-" : visual == effectClip ? "effect-" : visual == bookClip ? "book-" : visual instanceof PovChatClip ? "chat-" : visual instanceof PovMenuClip ? "menu-" : visual instanceof PovGuiClip ? "gui-" : "toast-", width, height);
                 view.removeFromParent();
             }
         }

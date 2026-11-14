@@ -16,7 +16,9 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** Owns emission and film time while Minecraft keeps its particle render pipeline. */
@@ -29,6 +31,7 @@ public final class VanillaParticleEmitter
     private final boolean isolated;
     private final List<Particle> particles = new ArrayList<>();
     private final List<Particle> particleView = Collections.unmodifiableList(this.particles);
+    private final Map<Particle, Long> birthSeeds = new IdentityHashMap<>();
     private final Random random = new Random(0L);
     private final Vector3d position = new Vector3d();
     private final Matrix3f rotation = new Matrix3f();
@@ -41,6 +44,13 @@ public final class VanillaParticleEmitter
     private boolean reconstructing;
     private float transition;
     private long lastRender;
+    private long seed;
+    private boolean burst;
+    private float scale = 1F;
+    private int lifetime;
+    private final Vector3f velocityOverride = new Vector3f();
+    private boolean explicitVelocity;
+    private boolean collision;
 
     public VanillaParticleEmitter(VanillaParticleForm form)
     {
@@ -59,6 +69,49 @@ public final class VanillaParticleEmitter
     }
 
     public void synchronize(Vector3d position, Matrix3f rotation, float tick, float transition)
+    {
+        if (this.isolated)
+        {
+            try (VanillaParticleScope scope = VanillaParticleScope.isolated())
+            {
+                this.synchronizeInternal(position, rotation, tick, transition);
+            }
+        }
+        else
+        {
+            this.synchronizeInternal(position, rotation, tick, transition);
+        }
+    }
+
+    /** Configure a controller-owned timeline without changing ordinary form emitters. */
+    public void configure(long seed, boolean burst, float scale, int lifetime)
+    {
+        if (this.seed != seed || this.burst != burst || this.scale != scale || this.lifetime != lifetime)
+        {
+            this.clear();
+            this.seed = seed;
+            this.burst = burst;
+            this.scale = scale;
+            this.lifetime = lifetime;
+        }
+    }
+
+    public void setVelocity(Vector3f velocity)
+    {
+        this.velocityOverride.set(velocity);
+        this.explicitVelocity = true;
+    }
+
+    public void setCollision(boolean collision)
+    {
+        if (this.collision != collision)
+        {
+            this.clear();
+            this.collision = collision;
+        }
+    }
+
+    private void synchronizeInternal(Vector3d position, Matrix3f rotation, float tick, float transition)
     {
         ClientWorld current = MinecraftClient.getInstance().world;
         ParticleSettings settings = this.form.settings.get();
@@ -84,7 +137,7 @@ public final class VanillaParticleEmitter
         }
 
         this.transition = transition;
-        this.particles.removeIf(particle -> !particle.isAlive());
+        this.removeDead();
 
         if (this.timeline)
         {
@@ -93,11 +146,17 @@ public final class VanillaParticleEmitter
             if (this.filmTick == Integer.MIN_VALUE || target < this.filmTick || target > this.filmTick + 1)
             {
                 this.clear();
-                this.random.setSeed(0L);
+                this.random.setSeed(this.seed);
 
                 /* Reconstruct a bounded history at the sampled emitter transform. */
-                int history = Math.min(PREVIEW_HISTORY, MAX_PARTICLES / Math.max(1, this.form.count.get()));
-                int start = Math.max(0, target - history);
+                int history = this.isolated && this.lifetime > 0 ? this.lifetime : PREVIEW_HISTORY;
+                history = Math.min(history, MAX_PARTICLES / Math.max(1, this.form.count.get()));
+                int start = this.burst ? 0 : Math.max(0, target - history);
+                if (this.burst && target > 2000)
+                {
+                    this.filmTick = target;
+                    return;
+                }
                 int frequency = Math.max(1, this.form.frequency.get());
                 this.countdown = (frequency - start % frequency) % frequency;
                 this.reconstructing = true;
@@ -106,7 +165,7 @@ public final class VanillaParticleEmitter
                 {
                     for (int frame = start; frame <= target; frame++)
                     {
-                        this.advance();
+                        this.advance(frame, !this.burst || frame == 0);
                     }
                 }
                 finally
@@ -121,7 +180,7 @@ public final class VanillaParticleEmitter
             }
             else if (target != this.filmTick)
             {
-                this.advance();
+                this.advance(target, !this.burst);
             }
 
             this.filmTick = target;
@@ -165,24 +224,66 @@ public final class VanillaParticleEmitter
         }
     }
 
-    private void clear()
+    public void clear()
     {
         this.particles.forEach(Particle::markDead);
         this.particles.clear();
+        this.birthSeeds.clear();
         this.countdown = 0;
         this.filmTick = Integer.MIN_VALUE;
     }
 
-    private void advance()
+    public long renderSeed(Particle particle)
     {
-        this.particles.forEach(particle -> {
-            ((ManagedVanillaParticle) particle).bbs$restoreColor();
-            particle.tick();
-            ((ManagedVanillaParticle) particle).bbs$saveColor();
-            this.applyColor(particle);
+        return this.birthSeeds.getOrDefault(particle, this.seed) ^ (long) this.filmTick * 0x9E3779B97F4A7C15L;
+    }
+
+    private void advance(int tick, boolean emit)
+    {
+        for (Particle particle : this.particles)
+        {
+            if (this.isolated)
+            {
+                try (VanillaParticleScope scope = VanillaParticleScope.seeded(this.birthSeeds.getOrDefault(particle, this.seed) ^ (long) tick * 0x9E3779B97F4A7C15L))
+                {
+                    this.advanceParticle(particle);
+                }
+            }
+            else
+            {
+                this.advanceParticle(particle);
+            }
+        }
+        this.removeDead();
+        if (emit)
+        {
+            if (this.isolated)
+            {
+                this.random.setSeed(this.seed ^ (long) tick * 0x9E3779B97F4A7C15L);
+            }
+            this.emit();
+        }
+    }
+
+    private void advanceParticle(Particle particle)
+    {
+        ((ManagedVanillaParticle) particle).bbs$restoreColor();
+        particle.tick();
+        ((ManagedVanillaParticle) particle).bbs$saveColor();
+        this.applyColor(particle);
+    }
+
+    private void removeDead()
+    {
+        this.particles.removeIf(particle ->
+        {
+            if (!particle.isAlive())
+            {
+                this.birthSeeds.remove(particle);
+                return true;
+            }
+            return false;
         });
-        this.particles.removeIf(particle -> !particle.isAlive());
-        this.emit();
     }
 
     private void emit()
@@ -205,7 +306,14 @@ public final class VanillaParticleEmitter
 
         for (int i = 0; i < count; i++)
         {
-            this.rotation.transform(velocity.set(0F, 0F, this.form.velocity.get()));
+            if (this.explicitVelocity)
+            {
+                velocity.set(this.velocityOverride);
+            }
+            else
+            {
+                this.rotation.transform(velocity.set(0F, 0F, this.form.velocity.get()));
+            }
             scatter.identity()
                 .rotateY(MathUtils.toRad(this.form.scatteringYaw.get()) * (this.random.nextFloat() - 0.5F))
                 .rotateX(MathUtils.toRad(this.form.scatteringPitch.get()) * (this.random.nextFloat() - 0.5F))
@@ -219,16 +327,33 @@ public final class VanillaParticleEmitter
                 this.rotation.transform(offset);
             }
 
-            Particle particle = ((VanillaParticleFactory) client.particleManager).bbs$createParticle(this.effect,
-                this.position.x + offset.x, this.position.y + offset.y, this.position.z + offset.z,
-                velocity.x, velocity.y, velocity.z);
+            Particle particle;
+            long birthSeed = 0L;
+            if (this.isolated)
+            {
+                birthSeed = this.random.nextLong();
+                try (VanillaParticleScope scope = VanillaParticleScope.seeded(birthSeed))
+                {
+                    particle = this.create(offset, velocity);
+                }
+            }
+            else
+            {
+                particle = this.create(offset, velocity);
+            }
 
             if (particle != null)
             {
                 ((ManagedVanillaParticle) particle).bbs$setEmitter(this);
                 if (this.isolated)
                 {
-                    ((ManagedVanillaParticle) particle).bbs$setCollision(false);
+                    this.birthSeeds.put(particle, birthSeed);
+                    ((ManagedVanillaParticle) particle).bbs$setCollision(this.collision);
+                    particle.scale(this.scale);
+                    if (this.lifetime > 0)
+                    {
+                        particle.setMaxAge(this.lifetime);
+                    }
                 }
 
                 this.applyColor(particle);
@@ -241,5 +366,12 @@ public final class VanillaParticleEmitter
         }
 
         this.countdown = Math.max(1, this.form.frequency.get()) - 1;
+    }
+
+    private Particle create(Vector3f offset, Vector3f velocity)
+    {
+        return ((VanillaParticleFactory) MinecraftClient.getInstance().particleManager).bbs$createParticle(this.effect,
+            this.position.x + offset.x, this.position.y + offset.y, this.position.z + offset.z,
+            velocity.x, velocity.y, velocity.z);
     }
 }

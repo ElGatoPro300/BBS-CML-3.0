@@ -183,11 +183,11 @@ This is a working native core, not a completed adaptation of the entire addon.
   hurt/death shake, boss bars and status HUD now have native replay tracks.
   The native visual-action clip lane now supports recorded/hand-authored chat and
   notifications and pause/death/sleep menus in the shared action dock. GUI capture/
-  native rendering covers 22 inventory/creative/registered container types, including
+  native rendering covers 33 inventory/creative/registered container types, including
   merchant components, inventory effect sidebar, actor preview and enchanting-book
-  animation. Books, mounts, game-mode selection, additional GUI editor controls,
-  particles and screen effects remain open, as do advanced chat suggestions and
-  notification preset parity.
+  animation, books, mounts and game-mode selection. Screen effects and particles
+  now have native capture, editable clips and playback. Advanced chat suggestions
+  and notification preset parity remain open.
   Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
   Existing native film overlays do not count as parity for these POV actions.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
@@ -196,8 +196,9 @@ This is a working native core, not a completed adaptation of the entire addon.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented. The reference's dedicated hand viewport/gizmos, full inventory/
-  container/creative GUI reconstruction, bake configuration and original addon
-  hotkeys still require integration. Scaffold fields alone are not implementations.
+  container/creative GUI reconstruction is implemented. Bake configuration and
+  original addon hotkeys still require integration. Scaffold fields alone are not
+  implementations.
 - Complete editor recording/undo interaction, long-take/seek regressions and final
   encoded F4 video/audio output remain to be exercised manually. Resolve the Iris
   resize/compositor observation above first. A scene/export
@@ -537,6 +538,56 @@ offscreen state with Iris. Verify data plus actual client rendering/editor contr
 with shaders disabled/enabled. The reference supplies behavior, not copied classes.
 
 ## Current testing workflow
+
+### Particle implementation blueprint
+
+`PovParticleClip` remains in the existing native visual-action registry, with a pure
+string particle-settings snapshot, native transform/velocity/spread/count/frequency/
+tint/size tracks, seed and actor/world/view spaces. Reuse the native particle-settings
+picker through a typed snapshot keyframe factory. Captured emissions are bounded
+one-shot intervals; authored clips can emit continuously. No addon-save importer.
+
+`PovParticleCapture` is take-owned. A narrow particle-manager spawn hook finds the
+existing outside recorder or active editor recording session, without retaining a
+global current recorder. Capture nearby real emissions with native effect codecs,
+birth offset/velocity and lifetime. Generated/preview particles bypass this hook.
+Use the existing recorded-family merge and a per-replay capture switch.
+
+`PovParticleRuntime` adapts sampled data to an isolated `VanillaParticleEmitter`;
+extend that emitter with seed, burst and scale configuration instead of building a
+second simulation engine. Scope reconstruction/ticking so native child particles
+and sounds cannot escape into the real world. Seed native base-particle random
+initialization within that scope; do not replace global randomness. Keep bounded
+history/particle budgets and invalidate on world/settings changes or reverse seeks.
+
+Controller-owned particle runtimes draw at the native particle pass through a scoped
+particle-manager collection, restored in finally. Reuse its sheet/custom/Iris paths.
+World particles retain scene depth; view particles use a local camera/model-view and
+foreground depth policy. Restore matrices, lighting, collection and scope depth on
+failure. Controllers release runtimes on shutdown; no static render/emitter cache.
+
+Verify settings persistence, one-shot versus continuous behavior, capture filtering,
+world/view transforms, frozen/reverse seeks, deterministic seeded common particles,
+collection restoration and blocked child emissions/sounds. Exercise native blocks,
+items/dust/crit/flame with vanilla and Iris, including actual film composition and
+the existing native particle-form preview to guard the shared emitter changes.
+
+Particle verification includes actual spawn-hook capture, nearby grouping and
+selective recording; seeded frozen/reverse simulation for native block/item/dust/
+crit/flame/cloud/poof/portal; native world-queue restoration; ordinary particle-form
+emission; and actual world/view film composition in vanilla and Iris. The view pass
+uses the existing native particle preview renderer under a scoped foreground surface.
+Calling the native world particle manager on that surface produced an empty image;
+the fixture now requires visible surface pixels, rather than only an allocated FBO.
+Configured long lifetimes extend bounded reconstruction history. Particle settings
+use native codecs and the existing typed picker. Space labels reuse localized actor,
+world and view keys instead of exposing serialization IDs.
+
+Limits requiring follow-up: source emissions are aggregated by native settings per
+tick (bounded to 128 nearby spawns); reconstructed child emissions/sounds are blocked,
+not routed into another simulation; default native lifetimes use 100 ticks of seek
+history unless explicitly overridden. These checks do not establish arbitrary custom
+particle behavior, moving-emitter historical transforms or encoded-export parity.
 
 ### Screen-effect implementation blueprint
 

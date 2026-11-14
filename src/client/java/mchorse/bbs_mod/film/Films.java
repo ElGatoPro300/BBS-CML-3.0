@@ -28,6 +28,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -352,6 +354,23 @@ public class Films
         }
 
         RenderSystem.disableDepthTest();
+    }
+
+    public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
+    {
+        for (BaseFilmController controller : this.controllers)
+        {
+            controller.renderPovParticles(lightmap, camera, transition);
+        }
+        BaseFilmController editor = getActiveEditor();
+        if (editor != null && !this.controllers.contains(editor))
+        {
+            editor.renderPovParticles(lightmap, camera, transition);
+        }
+        if (this.recorder != null && !this.controllers.contains(this.recorder))
+        {
+            this.recorder.renderPovParticles(lightmap, camera, transition);
+        }
     }
 
     public void renderHud(Batcher2D batcher2D, float tickDelta)

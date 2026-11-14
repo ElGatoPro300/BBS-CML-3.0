@@ -24,6 +24,7 @@ public final class UIPovReplaySection extends UISection
     private final UIToggle recordMenus;
     private final UIToggle recordGuis;
     private final UIToggle recordScreenEffects;
+    private final UIToggle recordParticles;
     public final UINestedEdit handForm;
 
     public UIPovReplaySection(Runnable previewAction, Consumer<Consumer<Replay>> edit, Consumer<Boolean> editForm)
@@ -50,13 +51,15 @@ public final class UIPovReplaySection extends UISection
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordGuis.set(button.getValue()))));
         this.recordScreenEffects = new UIToggle(UIKeys.POV.get("record_screen_effects"), button ->
             edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordScreenEffects.set(button.getValue()))));
+        this.recordParticles = new UIToggle(UIKeys.POV.get("record_particles"), button ->
+            edit.accept(replay -> BaseValue.edit(replay.pov, value -> replay.pov.recordParticles.set(button.getValue()))));
         UIButton preview = new UIButton(UIKeys.FILM_REPLAY_ORBIT_FIRST_PERSON, button ->
             previewAction.run());
         this.handForm = new UINestedEdit(editForm);
         this.handForm.pick.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_PICK_FORM);
         this.handForm.edit.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_EDIT_FORM);
 
-        this.addFields(this.recording, this.recordEffects, this.recordBosses, this.recordChat, this.recordToasts, this.recordMenus, this.recordGuis, this.recordScreenEffects, this.cameraShake, this.hardcoreLook, preview,
+        this.addFields(this.recording, this.recordEffects, this.recordBosses, this.recordChat, this.recordToasts, this.recordMenus, this.recordGuis, this.recordScreenEffects, this.recordParticles, this.cameraShake, this.hardcoreLook, preview,
             UI.label(UIKeys.POV_HANDS), this.handForm);
         this.stateId("pov");
     }
@@ -73,6 +76,7 @@ public final class UIPovReplaySection extends UISection
         this.recordMenus.setValue(replay != null && replay.pov.recordMenus.get());
         this.recordGuis.setValue(replay != null && replay.pov.recordGuis.get());
         this.recordScreenEffects.setValue(replay != null && replay.pov.recordScreenEffects.get());
+        this.recordParticles.setValue(replay != null && replay.pov.recordParticles.get());
         this.handForm.setForm(replay == null ? null : replay.pov.hand.baseForm.get());
     }
 }
