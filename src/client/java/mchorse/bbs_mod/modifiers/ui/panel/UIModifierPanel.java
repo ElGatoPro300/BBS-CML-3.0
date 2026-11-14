@@ -98,6 +98,8 @@ public abstract class UIModifierPanel extends UIElement
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
+    /** The render layers: the first section of the inspector, shown only by the types that draw or repaint. */
+    private final UIModifierRenderLayersSection renderLayers = new UIModifierRenderLayersSection();
 
     protected Form form;
     protected Modifier modifier;
@@ -268,6 +270,9 @@ public abstract class UIModifierPanel extends UIElement
         this.limbSection.title(this.limbSectionTitle());
         this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
+        /* Before every other row: it is common to the types that draw */
+        this.add(this.renderLayers);
+
         if (this.usesTargetChrome())
         {
             this.add(this.enabled, this.envelopeRow, this.scopeRow);
@@ -338,6 +343,14 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.envelopeRow.removeFromParent();
         }
+    }
+
+    /** Shows the render layers section when the type of the modifier takes part in them (see {@link IModifierType#getRenderLayerRole()}). */
+    private void syncRenderLayers()
+    {
+        IModifierType type = this.modifier == null ? null : ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        this.renderLayers.bind(this.modifier, type == null ? null : type.getRenderLayerRole(), this::hostModifiers);
     }
 
     /**
@@ -942,6 +955,7 @@ public abstract class UIModifierPanel extends UIElement
             this.enabled.setValue(this.readEnabled());
             this.envelope.setValue(this.readEnvelope());
             this.syncEnvelopeRow();
+            this.syncRenderLayers();
             this.refreshScopeChrome();
             this.fillTypeFields();
         }

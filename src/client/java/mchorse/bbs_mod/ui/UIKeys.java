@@ -876,6 +876,11 @@ public class UIKeys
     /** The tips of the options of the Outline (Geometry), by option id. */
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.tip.^");
     /** The tips of the options of the Outline (Visual), by option id. */
+    public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_INCLUDED = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.included");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_EXCLUDED = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.excluded");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_NEXT = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.next");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.render_layers.tip.^");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline.tip.^");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mode.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.texture_mode_label");
