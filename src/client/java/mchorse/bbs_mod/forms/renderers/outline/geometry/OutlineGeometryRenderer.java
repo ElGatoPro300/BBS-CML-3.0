@@ -333,6 +333,15 @@ public final class OutlineGeometryRenderer
             hidden.set(1);
         }
 
+        /* The shells of the first draw and of a paint are drawn inside the pass of the color effects, whose program (a pack's) runs them on the sample: the outline has a white texture and its color
+         * in the vertices, so they go on the whole color while bbsFxLate is on, as the outline of the other forms (see ColorMaskShaderTransformer) */
+        boolean late = redraw == Redraw.FIRST || redraw == Redraw.PAINT;
+
+        if (late)
+        {
+            OutlineMobEffects.late(shader.getGlRef(), 1);
+        }
+
         try
         {
             ShellRenderer renderer = new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask);
@@ -371,6 +380,11 @@ public final class OutlineGeometryRenderer
             {
                 hidden.set(0);
                 RenderSystem.setShaderTexture(3, previousMask);
+            }
+
+            if (late)
+            {
+                OutlineMobEffects.late(shader.getGlRef(), 0);
             }
 
             GL11.glCullFace(cullFace);

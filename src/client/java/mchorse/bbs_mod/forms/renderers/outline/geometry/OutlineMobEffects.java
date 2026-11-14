@@ -61,7 +61,7 @@ final class OutlineMobEffects
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */
-    private static void late(int program, int value)
+    static void late(int program, int value)
     {
         int location = GL20.glGetUniformLocation(program, "bbsFxLate");
 
