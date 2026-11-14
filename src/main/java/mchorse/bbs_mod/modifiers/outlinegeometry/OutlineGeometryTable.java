@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,6 +30,12 @@ public final class OutlineGeometryTable
      */
     public void contribute(OutlineGeometryStyle style, Collection<String> limbs, boolean form)
     {
+        this.contribute(style, limbs, form, RenderLayerSet.BASE);
+    }
+
+    /** @param membership the render layers the shell of this modifier belongs to (its included layers) */
+    public void contribute(OutlineGeometryStyle style, Collection<String> limbs, boolean form, RenderLayerSet membership)
+    {
         if (style == null || !style.isVisible())
         {
             return;
@@ -40,7 +48,7 @@ public final class OutlineGeometryTable
             return;
         }
 
-        this.contributions.add(new Contribution(style, reached, form));
+        this.contributions.add(new Contribution(style, reached, form, membership));
     }
 
     /** @return whether some layer is luminous */
@@ -67,7 +75,7 @@ public final class OutlineGeometryTable
 
         for (Contribution contribution : this.contributions)
         {
-            table.contributions.add(new Contribution(contribution.style.withExtraGlow(intensity, radius, tint), contribution.limbs, contribution.form));
+            table.contributions.add(new Contribution(contribution.style.withExtraGlow(intensity, radius, tint), contribution.limbs, contribution.form, contribution.membership));
         }
 
         return table;
@@ -125,7 +133,7 @@ public final class OutlineGeometryTable
             if (contribution.form || contribution.limbs.contains(limb))
             {
                 inflate += contribution.style.width();
-                layers.add(new OutlineGeometryLayer(contribution.style, inflate));
+                layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
             }
         }
 
@@ -143,7 +151,7 @@ public final class OutlineGeometryTable
             if (contribution.form)
             {
                 inflate += contribution.style.width();
-                layers.add(new OutlineGeometryLayer(contribution.style, inflate));
+                layers.add(new OutlineGeometryLayer(contribution.style, inflate, contribution.membership));
             }
         }
 
@@ -164,6 +172,6 @@ public final class OutlineGeometryTable
     }
 
     /** One modifier's style with what it reaches, in the order the stack gave it. */
-    private record Contribution(OutlineGeometryStyle style, Set<String> limbs, boolean form)
+    private record Contribution(OutlineGeometryStyle style, Set<String> limbs, boolean form, RenderLayerSet membership)
     {}
 }

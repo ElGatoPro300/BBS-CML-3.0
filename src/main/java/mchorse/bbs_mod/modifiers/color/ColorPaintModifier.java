@@ -44,11 +44,11 @@ public class ColorPaintModifier extends ColorModifier implements IColorModifier
         /* A luminous paint only brightens; a negative intensity darkens before lighting, whatever the toggle says */
         if (this.flag(env, "luminous", this.luminous.get()) && intensity > 0F)
         {
-            target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach));
+            target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach), this.renderLayers.reach());
         }
         else
         {
-            target.table().addPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach));
+            target.table().addPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach), this.renderLayers.reach());
         }
     }
 

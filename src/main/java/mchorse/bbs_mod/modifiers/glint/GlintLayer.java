@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.glint;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+
 import java.util.Set;
 
 /**
@@ -9,8 +11,9 @@ import java.util.Set;
  * @param limbs        the limbs reached otherwise, as {@code limb/<bone>}
  * @param geometryOnly whether a whole-form layer skips the limbs that have no geometry (the ones that only place items,
  *                     armor and the like), so it does not double the glint of what they carry
+ * @param reach        the render layers it is included in and excludes (the default when nobody touched them)
  */
-public record GlintLayer(GlintStyle style, boolean whole, Set<String> limbs, boolean geometryOnly)
+public record GlintLayer(GlintStyle style, boolean whole, Set<String> limbs, boolean geometryOnly, RenderLayerReach reach)
 {
     public GlintLayer
     {

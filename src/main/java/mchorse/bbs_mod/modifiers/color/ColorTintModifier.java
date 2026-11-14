@@ -43,7 +43,8 @@ public class ColorTintModifier extends ColorModifier implements IColorModifier
             this.value(env, "color_b", this.colorB.get()),
             this.value(env, "strength", this.strength.get()),
             ColorPassPlan.TintMode.fromId(this.mode.get()),
-            limbsOf(reach)
+            limbsOf(reach),
+            this.renderLayers.reach()
         );
     }
 

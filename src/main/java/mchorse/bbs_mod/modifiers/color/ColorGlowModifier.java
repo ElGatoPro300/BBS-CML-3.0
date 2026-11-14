@@ -49,7 +49,8 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
             this.value(env, "intensity", this.intensity.get()),
             this.value(env, "radius", this.radius.get()),
             this.colorMix.get(),
-            limbsOf(reach)
+            limbsOf(reach),
+            this.renderLayers.reach()
         );
     }
 

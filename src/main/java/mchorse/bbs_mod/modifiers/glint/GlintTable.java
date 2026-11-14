@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.modifiers.glint;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -26,6 +29,12 @@ public final class GlintTable
      */
     public void contribute(GlintStyle style, Collection<String> limbs, boolean whole, boolean geometryOnly)
     {
+        this.contribute(style, limbs, whole, geometryOnly, RenderLayerReach.DEFAULT);
+    }
+
+    /** @param reach the render layers the modifier is included in and excludes */
+    public void contribute(GlintStyle style, Collection<String> limbs, boolean whole, boolean geometryOnly, RenderLayerReach reach)
+    {
         if (style == null || !style.isVisible())
         {
             return;
@@ -36,7 +45,7 @@ public final class GlintTable
             return;
         }
 
-        this.layers.add(new GlintLayer(style, whole, new LinkedHashSet<>(limbs), whole && geometryOnly));
+        this.layers.add(new GlintLayer(style, whole, new LinkedHashSet<>(limbs), whole && geometryOnly, reach));
     }
 
     public int size()
@@ -51,7 +60,7 @@ public final class GlintTable
         {
             GlintLayer layer = this.layers.get(i);
 
-            this.layers.set(i, new GlintLayer(layer.style().delayed(seconds), layer.whole(), layer.limbs(), layer.geometryOnly()));
+            this.layers.set(i, new GlintLayer(layer.style().delayed(seconds), layer.whole(), layer.limbs(), layer.geometryOnly(), layer.reach()));
         }
     }
 
@@ -152,7 +161,39 @@ public final class GlintTable
         {
             if (layer.whole() || (limb != null && layer.limbs().contains(limb)))
             {
-                table.layers.add(new GlintLayer(layer.style(), true, Set.of(), layer.geometryOnly()));
+                table.layers.add(new GlintLayer(layer.style(), true, Set.of(), layer.geometryOnly(), layer.reach()));
+            }
+        }
+
+        return table;
+    }
+
+    /**
+     * @param element the render layers an element belongs to (the base form, a shell, ...)
+     * @return this table when every layer reaches the element, otherwise a table with only the layers that do (see
+     *         {@link RenderLayerReach#reaches}); the layers it keeps are not changed
+     */
+    public GlintTable forElement(RenderLayerSet element)
+    {
+        boolean all = true;
+
+        for (GlintLayer layer : this.layers)
+        {
+            all &= layer.reach().reaches(element);
+        }
+
+        if (all)
+        {
+            return this;
+        }
+
+        GlintTable table = new GlintTable();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (layer.reach().reaches(element))
+            {
+                table.layers.add(layer);
             }
         }
 

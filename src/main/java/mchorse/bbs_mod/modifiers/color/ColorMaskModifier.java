@@ -108,7 +108,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
 
         ColorMaskLayer layer = new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach));
 
-        target.table().addMask(nowhere ? layer.silenced() : layer, this.colorTargets.get());
+        target.table().addMask(nowhere ? layer.silenced() : layer, this.colorTargets.get(), this.renderLayers.reach());
     }
 
     @Override

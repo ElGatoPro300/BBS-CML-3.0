@@ -458,6 +458,6 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             return;
         }
 
-        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole());
+        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.renderLayers.included.get());
     }
 }

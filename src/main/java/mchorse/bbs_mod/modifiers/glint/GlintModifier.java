@@ -179,7 +179,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
     {
         if (!reach.isNone())
         {
-            target.table().contribute(style, reach.limbs(), reach.whole(), this.geometryOnly.get());
+            target.table().contribute(style, reach.limbs(), reach.whole(), this.geometryOnly.get(), this.renderLayers.reach());
         }
     }
 }

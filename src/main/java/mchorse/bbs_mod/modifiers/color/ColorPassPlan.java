@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -81,14 +83,30 @@ public record ColorPassPlan(List<Step> steps)
      *
      * @param masks the masks that restrict it, in stack order; empty means everything it reaches
      * @param limbs the limbs it reaches ({@code limb/<bone>}); empty means the whole form
+     * @param reach the render layers the modifier of the step is included in and excludes
+     * @param maskReaches the render layers each mask is included in and excludes, one per mask in the same order (empty: every
+     *                    mask has the default). A mask that does not reach an element does not restrict the step there
      */
-    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs, float flatMix)
+    public record Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs, float flatMix, RenderLayerReach reach, List<RenderLayerReach> maskReaches)
     {
         public Step
         {
             masks = List.copyOf(masks);
             limbs = List.copyOf(limbs);
             flatMix = Float.isFinite(flatMix) ? Math.max(0F, Math.min(1F, flatMix)) : 0F;
+            reach = reach == null ? RenderLayerReach.DEFAULT : reach;
+            maskReaches = maskReaches == null ? List.of() : List.copyOf(maskReaches);
+
+            if (!maskReaches.isEmpty() && maskReaches.size() != masks.size())
+            {
+                throw new IllegalArgumentException("a step has " + masks.size() + " masks and " + maskReaches.size() + " mask reaches");
+            }
+        }
+
+        /** A step with the default render layers: the ones the effects of the outline glow and the like make for themselves. */
+        public Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs, float flatMix)
+        {
+            this(kind, a, b, c, d, e, mode, masks, limbs, flatMix, RenderLayerReach.DEFAULT, List.of());
         }
 
         public Step(Kind kind, float a, float b, float c, float d, float e, TintMode mode, List<ColorMaskLayer> masks, List<String> limbs)
@@ -134,7 +152,45 @@ public record ColorPassPlan(List<Step> steps)
                 layers.add(mask.reaches(limb) ? mask : mask.silenced());
             }
 
-            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs, this.flatMix);
+            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs, this.flatMix, this.reach, this.maskReaches);
+        }
+
+        /**
+         * @param element the render layers an element belongs to
+         * @return this step when it and every mask reach the element, {@code null} when the step does not reach it, and
+         *         otherwise the step without the masks that do not reach it (a mask that does not reach an element does not
+         *         restrict the effect there: it is drawn in full)
+         */
+        public Step forElement(RenderLayerSet element)
+        {
+            if (!this.reach.reaches(element))
+            {
+                return null;
+            }
+
+            if (this.maskReaches.isEmpty())
+            {
+                return this;
+            }
+
+            List<ColorMaskLayer> layers = new ArrayList<>();
+            List<RenderLayerReach> reaches = new ArrayList<>();
+
+            for (int i = 0; i < this.masks.size(); i++)
+            {
+                if (this.maskReaches.get(i).reaches(element))
+                {
+                    layers.add(this.masks.get(i));
+                    reaches.add(this.maskReaches.get(i));
+                }
+            }
+
+            if (layers.size() == this.masks.size())
+            {
+                return this;
+            }
+
+            return new Step(this.kind, this.a, this.b, this.c, this.d, this.e, this.mode, layers, this.limbs, this.flatMix, this.reach, reaches);
         }
     }
 
@@ -269,6 +325,31 @@ public record ColorPassPlan(List<Step> steps)
         }
 
         return limbs;
+    }
+
+    /**
+     * @param element the render layers an element belongs to (the base form, a shell, ...)
+     * @return this plan when every step reaches the element with all its masks, otherwise the plan of the steps that do, in the
+     *         same order ({@link #EMPTY} when none does); see {@link Step#forElement}
+     */
+    public ColorPassPlan forElement(RenderLayerSet element)
+    {
+        List<Step> out = new ArrayList<>();
+        boolean same = true;
+
+        for (Step step : this.steps)
+        {
+            Step reached = step.forElement(element);
+
+            same &= reached == step;
+
+            if (reached != null)
+            {
+                out.add(reached);
+            }
+        }
+
+        return same ? this : out.isEmpty() ? EMPTY : new ColorPassPlan(out);
     }
 
     /** What is drawn on one limb: the effects to draw (not the alphas) that reach it, in order. */

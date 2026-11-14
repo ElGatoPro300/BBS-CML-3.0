@@ -38,7 +38,7 @@ public class ColorGradeModifier extends ColorModifier implements IColorModifier
         float resolvedHue = this.value(env, "hue", this.hue.get());
         float resolvedSaturation = this.value(env, "saturation", this.saturation.get());
 
-        target.table().addGrade(this.instanceId.get(), resolvedBrightness, resolvedContrast, resolvedHue, resolvedSaturation, limbsOf(reach));
+        target.table().addGrade(this.instanceId.get(), resolvedBrightness, resolvedContrast, resolvedHue, resolvedSaturation, limbsOf(reach), this.renderLayers.reach());
     }
 
     @Override

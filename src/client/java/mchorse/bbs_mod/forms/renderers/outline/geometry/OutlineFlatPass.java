@@ -325,7 +325,7 @@ public final class OutlineFlatPass
 
         for (OutlineGeometryLayer layer : layers)
         {
-            summed.add(new OutlineGeometryLayer(layer.style().withExtraGlow(intensity, radius, tint), layer.inflate()));
+            summed.add(new OutlineGeometryLayer(layer.style().withExtraGlow(intensity, radius, tint), layer.inflate(), layer.membership()));
         }
 
         return summed;

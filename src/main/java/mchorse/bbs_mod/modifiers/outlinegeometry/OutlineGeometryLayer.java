@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+
 /**
  * One shell of the nesting of a limb: the style of a modifier and how far its shell stands from the cubes.
  *
@@ -7,8 +9,10 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
  * @param inflate distance of the outside of this shell from the cube, in model pixels: the sum of the widths of the
  *                layers up to this one, so the first layer sits next to the form and each following one wraps the
  *                previous
+ * @param membership the render layers this shell belongs to: the included layers of its modifier, which the effects are
+ *                   checked against ({@code RenderLayerReach#reaches})
  */
-public record OutlineGeometryLayer(OutlineGeometryStyle style, float inflate)
+public record OutlineGeometryLayer(OutlineGeometryStyle style, float inflate, RenderLayerSet membership)
 {
     /** The distance of the inside of this shell: where the layer before it ends (0 for the first one). */
     public float inner()

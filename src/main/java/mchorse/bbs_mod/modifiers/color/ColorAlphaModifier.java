@@ -30,7 +30,7 @@ public class ColorAlphaModifier extends ColorModifier implements IColorModifier
             return;
         }
 
-        target.table().addAlpha(this.instanceId.get(), this.value(env, "alpha", this.alpha.get()), "set".equals(this.mode.get()), limbsOf(reach));
+        target.table().addAlpha(this.instanceId.get(), this.value(env, "alpha", this.alpha.get()), "set".equals(this.mode.get()), limbsOf(reach), this.renderLayers.reach());
     }
 
     @Override
