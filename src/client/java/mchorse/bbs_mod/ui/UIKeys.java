@@ -209,6 +209,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_COLOR = L10n.lang("bbs.ui.camera.panels.effects.group.color");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_LETTERBOX = L10n.lang("bbs.ui.camera.panels.effects.group.letterbox");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_EYE = L10n.lang("bbs.ui.camera.panels.effects.group.eye");
+    public static final IKey CAMERA_PANELS_EFFECTS_GROUP_IMPACT = L10n.lang("bbs.ui.camera.panels.effects.group.impact");
     public static final IKey CAMERA_PANELS_EFFECTS_ABERRATION_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.aberration.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_ABERRATION_ANGLE = L10n.lang("bbs.ui.camera.panels.effects.aberration.angle");
     public static final IKey CAMERA_PANELS_EFFECTS_ABERRATION_DIRECTIONAL = L10n.lang("bbs.ui.camera.panels.effects.aberration.directional");
@@ -259,6 +260,19 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_EYE_ZOOM = L10n.lang("bbs.ui.camera.panels.effects.eye.zoom");
     public static final IKey CAMERA_PANELS_EFFECTS_EYE_OFFSET_X = L10n.lang("bbs.ui.camera.panels.effects.eye.offset_x");
     public static final IKey CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y = L10n.lang("bbs.ui.camera.panels.effects.eye.offset_y");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.impact.strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_THRESHOLD = L10n.lang("bbs.ui.camera.panels.effects.impact.threshold");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_CONTRAST = L10n.lang("bbs.ui.camera.panels.effects.impact.contrast");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_EDGE_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.impact.edge_strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_EDGE_THICKNESS = L10n.lang("bbs.ui.camera.panels.effects.impact.edge_thickness");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_CENTER_X = L10n.lang("bbs.ui.camera.panels.effects.impact.center_x");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_CENTER_Y = L10n.lang("bbs.ui.camera.panels.effects.impact.center_y");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_BLAST_RADIUS = L10n.lang("bbs.ui.camera.panels.effects.impact.blast_radius");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_RAYS_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.impact.rays_strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_RAYS_DENSITY = L10n.lang("bbs.ui.camera.panels.effects.impact.rays_density");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_INVERT = L10n.lang("bbs.ui.camera.panels.effects.impact.invert");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_DARK_COLOR = L10n.lang("bbs.ui.camera.panels.effects.impact.dark_color");
+    public static final IKey CAMERA_PANELS_EFFECTS_IMPACT_LIGHT_COLOR = L10n.lang("bbs.ui.camera.panels.effects.impact.light_color");
     public static final IKey CAMERA_PANELS_DETERMINISTIC = L10n.lang("bbs.ui.camera.panels.deterministic");
     public static final IKey CAMERA_PANELS_DETERMINISTIC_TOOLTIP = L10n.lang("bbs.ui.camera.panels.deterministic_tooltip");
     public static final IKey CAMERA_PANELS_DISTANCE = L10n.lang("bbs.ui.camera.panels.distance");

@@ -66,7 +66,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LIGHT_LEAK, Icons.LIGHT, 0xFFFFD700, EffectsClip.GROUP_LIGHT_LEAK),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_COLOR, Icons.COLOR, 0xFFDC143C, EffectsClip.GROUP_COLOR),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LETTERBOX, Icons.FILM, 0xFF2F4F4F, EffectsClip.GROUP_LETTERBOX),
-        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_EYE, Icons.VISIBLE, 0xFFBA55D3, EffectsClip.GROUP_EYE)
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_EYE, Icons.VISIBLE, 0xFFBA55D3, EffectsClip.GROUP_EYE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_IMPACT, Icons.SHARD, 0xFFFF2442, EffectsClip.GROUP_IMPACT)
     );
 
     private final Set<String> expandedGroupIds = new HashSet<>();
@@ -334,6 +335,15 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y, EffectsClip.EYE_OFFSET_Y));
         }
 
+        /* Impact Frame */
+        for (String id : EffectsClip.GROUP_IMPACT)
+        {
+            if (!existing.contains(id))
+            {
+                list.add(new Label<>(getTrackTitle(id), id));
+            }
+        }
+
         UILabelListOverlayPanel panel = new UILabelListOverlayPanel(UIKeys.CAMERA_PANELS_PICK_KEY, list, callback);
 
         panel.strings.list.sort();
@@ -415,6 +425,21 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.EYE_OFFSET_X -> UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_X;
             case EffectsClip.EYE_OFFSET_Y -> UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y;
 
+            /* Impact Frame */
+            case EffectsClip.IMPACT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_STRENGTH;
+            case EffectsClip.IMPACT_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_THRESHOLD;
+            case EffectsClip.IMPACT_CONTRAST -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CONTRAST;
+            case EffectsClip.IMPACT_EDGE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_EDGE_STRENGTH;
+            case EffectsClip.IMPACT_EDGE_THICKNESS -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_EDGE_THICKNESS;
+            case EffectsClip.IMPACT_CENTER_X -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CENTER_X;
+            case EffectsClip.IMPACT_CENTER_Y -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CENTER_Y;
+            case EffectsClip.IMPACT_BLAST_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_BLAST_RADIUS;
+            case EffectsClip.IMPACT_RAYS_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_RAYS_STRENGTH;
+            case EffectsClip.IMPACT_RAYS_DENSITY -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_RAYS_DENSITY;
+            case EffectsClip.IMPACT_INVERT -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_INVERT;
+            case EffectsClip.IMPACT_DARK_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_DARK_COLOR;
+            case EffectsClip.IMPACT_LIGHT_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_LIGHT_COLOR;
+
             default -> IKey.constant(channelId);
         };
     }
@@ -439,6 +464,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "color" -> Icons.COLOR;
             case "letterbox" -> Icons.FILM;
             case "eye" -> Icons.VISIBLE;
+            case "impact" -> Icons.SHARD;
             default -> Icons.GRAPH;
         };
     }
@@ -463,6 +489,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "color" -> 0xFFDC143C;
             case "letterbox" -> 0xFF2F4F4F;
             case "eye" -> 0xFFBA55D3;
+            case "impact" -> 0xFFFF2442;
             default -> channelId.hashCode() & Colors.RGB;
         };
     }

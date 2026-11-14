@@ -25,10 +25,12 @@ public class UIEffectsRenderer
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
     private final EffectsShader shader = new EffectsShader();
+    private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
     public void delete()
     {
         this.shader.delete();
+        this.impactShader.delete();
     }
 
     public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
@@ -52,8 +54,9 @@ public class UIEffectsRenderer
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
-            /* 1. GPU Post-processing shader pass */
+            /* 1. GPU Post-processing shader passes */
             this.shader.apply(values, colorValues);
+            this.impactShader.apply(values, colorValues);
 
             /* 2. 2D geometric and color overlay passes */
             int width = UISubtitleRenderer.getCanvasWidth();
