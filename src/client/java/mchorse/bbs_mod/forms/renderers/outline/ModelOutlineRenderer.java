@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -26,6 +27,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -262,7 +264,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
         for (RenderLayerSet membership : shells.memberships())
         {
             Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
-            Runnable draw = () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only);
+            Runnable draw = () -> this.withShellUv(texture, () ->
+                OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only));
 
             for (Entry entry : group.entries)
             {
@@ -271,6 +274,41 @@ public final class ModelOutlineRenderer implements AutoCloseable
                     this.capture(group, entry, entry.idOf(membership, group), () -> this.restricted(model, entry, draw));
                 }
             }
+        }
+    }
+
+    /**
+     * Runs the draw of a shell into the mask with the texture of the form bound, so the program cuts the shell where the texture is transparent (the overlays of a player model have
+     * walls along their edges that nothing should show), and reads the UV of the shell as the program of the outline does.
+     */
+    private void withShellUv(Link texture, Runnable draw)
+    {
+        ShaderProgram mask = BBSShaders.getOutlineMask();
+        GlUniform uniform = mask == null ? null : mask.getUniform("ShellUv");
+        int bound = RenderSystem.getShaderTexture(0);
+
+        if (texture != null)
+        {
+            RenderSystem.setShaderTexture(0, BBSModClient.getTextures().getTexture(texture).id);
+        }
+
+        if (uniform != null)
+        {
+            uniform.set(1);
+        }
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            if (uniform != null)
+            {
+                uniform.set(0);
+            }
+
+            RenderSystem.setShaderTexture(0, bound);
         }
     }
 
