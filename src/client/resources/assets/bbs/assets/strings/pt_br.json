@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "Abrir em janela separada",
     "bbs.ui.windows.failed": "Não foi possível abrir a janela. O painel foi restaurado no editor.",
-    "bbs.ui.windows.title": "Sobre",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Congelar tempo",
     "bbs.ui.world.gamma.full": "Totalmente brilhante",
     "bbs.ui.world.gamma.label": "Brilho (%)",

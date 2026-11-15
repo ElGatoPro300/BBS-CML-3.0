@@ -48,7 +48,7 @@ public final class FilmDockRequiredPanels
     {}
 
     /**
-     * Completes {@code root} with every panel the film dock mounts.
+     * Completes {@code root} with required panels; the optional free camera is preserved only when present.
      *
      * <p>Keep this name and signature, and keep it the only method called {@code ensure}: addons
      * hook it with a Mixin injection, so changing it (or adding an overload) breaks them at class
@@ -74,7 +74,6 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
-        out = add(out, hidden, UIFreeCameraPanel.ID, "preview", EditorLayoutNode.EDGE_RIGHT);
 
         return out;
     }

@@ -55,6 +55,7 @@ public class DockStackTabs extends UIElement
         {
             UIContext context = this.getContext();
             String id = context == null ? this.activePanelId : this.getPanelIdAt(context.mouseX);
+            this.dockLayout.getHost().fillDockPanelMenu(menu, id);
             if (this.dockLayout.getHost().canFloatDockPanel(id))
             {
                 menu.action(Icons.EDITOR, UIKeys.DOCK_DETACH, () -> this.dockLayout.getHost().floatDockPanel(id));

@@ -361,6 +361,7 @@ public class DockPanelDragController
         handle.hoverOnly().rendering((context) -> this.renderPanelDragHandle(context, handle));
         handle.context((menu) ->
         {
+            this.host.fillDockPanelMenu(menu, panelId);
             if (this.layout.getHost() instanceof UIFilmPanel && !this.layout.isLayoutLocked())
             {
                 menu.action(Icons.EXTERNAL, UIKeys.WINDOWS_DETACH, () -> BBSModClient.getWindows().detach(this.layout, panelId));

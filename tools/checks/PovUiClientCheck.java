@@ -679,6 +679,7 @@ public final class PovUiClientCheck implements BBSAddonMod
                 verifyHandPalette();
                 verifyPovSections();
                 verifyVisualTimeline();
+                PovClientCheckDockPanels.verify();
                 PovClientCheckBonusCache.verify();
                 PovClientCheckBonusWindows.verify("ui");
             }

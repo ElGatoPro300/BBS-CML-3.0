@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "在独立窗口中打开",
     "bbs.ui.windows.failed": "无法打开窗口。面板已恢复到编辑器中。",
-    "bbs.ui.windows.title": "关于",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "冻结时间",
     "bbs.ui.world.gamma.full": "全亮",
     "bbs.ui.world.gamma.label": "亮度（%）",

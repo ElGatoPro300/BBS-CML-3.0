@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "Megnyitás külön ablakban",
     "bbs.ui.windows.failed": "Az ablak nem nyitható meg. A panel visszakerült a szerkesztőbe.",
-    "bbs.ui.windows.title": "Névjegy",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Fagyasztási idő",
     "bbs.ui.world.gamma.full": "Teljesen fényes",
     "bbs.ui.world.gamma.label": "Fényerő (%)",

@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Вики",
     "bbs.ui.windows.detach": "Открыть в отдельном окне",
     "bbs.ui.windows.failed": "Не удалось открыть окно. Панель возвращена в редактор.",
-    "bbs.ui.windows.title": "О моде",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Заморозить время",
     "bbs.ui.world.gamma.full": "Максимальная яркость",
     "bbs.ui.world.gamma.label": "Яркость (%)",

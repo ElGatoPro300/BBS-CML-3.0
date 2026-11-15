@@ -46,6 +46,7 @@ public final class NativeWindowFactory
                 GLFW.glfwMakeContextCurrent(this.handle);
                 this.capabilities = GL.createCapabilities();
                 GLFW.glfwSwapInterval(0);
+                NativeWindowIcon.apply(this.handle);
             }
             catch (RuntimeException failure)
             {

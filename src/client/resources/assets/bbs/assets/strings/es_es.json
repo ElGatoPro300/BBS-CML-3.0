@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "Abrir en una ventana independiente",
     "bbs.ui.windows.failed": "No se pudo abrir la ventana. El panel volvió al editor.",
-    "bbs.ui.windows.title": "Acerca de",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Congelar hora",
     "bbs.ui.world.gamma.full": "Brillo máximo",
     "bbs.ui.world.gamma.label": "Brillo (%)",

@@ -428,6 +428,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    public void fillDockPanelMenu(ContextMenuManager menu, String panelId)
+    {
+        this.layoutController.fillDockPanelMenu(menu, panelId);
+    }
+
+    @Override
     public boolean canFloatDockPanel(String panelId)
     {
         return this.videoWindows != null && this.videoWindows.contains(panelId);

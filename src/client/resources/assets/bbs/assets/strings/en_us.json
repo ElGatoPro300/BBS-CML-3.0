@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "Open in Separate Window",
     "bbs.ui.windows.failed": "The window could not be opened. The panel has been restored to the editor.",
-    "bbs.ui.windows.title": "About",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Freeze time",
     "bbs.ui.world.gamma.full": "Full-bright",
     "bbs.ui.world.gamma.label": "Brightness (%)",

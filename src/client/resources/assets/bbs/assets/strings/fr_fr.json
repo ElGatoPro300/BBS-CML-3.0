@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "Wiki",
     "bbs.ui.windows.detach": "Ouvrir dans une fenêtre séparée",
     "bbs.ui.windows.failed": "Impossible d'ouvrir la fenêtre. Le panneau a été restauré dans l'éditeur.",
-    "bbs.ui.windows.title": "À propos",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "Temps de gel",
     "bbs.ui.world.gamma.full": "Pleine luminosité",
     "bbs.ui.world.gamma.label": "Luminosité (%)",

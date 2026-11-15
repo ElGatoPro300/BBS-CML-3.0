@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "วิกิ",
     "bbs.ui.windows.detach": "เปิดในหน้าต่างแยก",
     "bbs.ui.windows.failed": "เปิดหน้าต่างไม่ได้ คืนแผงไปยังตัวแก้ไขแล้ว",
-    "bbs.ui.windows.title": "เกี่ยวกับ",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "แช่แข็งเวลา",
     "bbs.ui.world.gamma.full": "สว่างเต็มที่",
     "bbs.ui.world.gamma.label": "ความสว่าง (%)",

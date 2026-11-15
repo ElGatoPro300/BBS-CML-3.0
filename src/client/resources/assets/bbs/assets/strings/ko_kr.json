@@ -2589,7 +2589,7 @@
     "bbs.ui.welcome.wiki": "위키",
     "bbs.ui.windows.detach": "별도 창에서 열기",
     "bbs.ui.windows.failed": "창을 열 수 없습니다. 패널을 편집기에 복원했습니다.",
-    "bbs.ui.windows.title": "정보",
+    "bbs.ui.windows.title": "BBS CML",
     "bbs.ui.world.freeze_time": "동결 시간",
     "bbs.ui.world.gamma.full": "완전 밝기",
     "bbs.ui.world.gamma.label": "밝기(%)",
