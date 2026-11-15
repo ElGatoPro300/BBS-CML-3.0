@@ -479,7 +479,7 @@ A modifier that does not draw or add anything but **changes the time something i
 
 > **Status:** implemented (RL1 to RL8, none of it seen in game yet). This section is the contract to design and implement against.
 
-**Rule.** A modifier that draws or repaints something decides, with the design of the type, its **render layer role** and answers the checklist below. The base form is always in render layer `0`. A render layer is a **free integer** (0 to 255, no registry): a modifier stores an **included** list and an **excluded** list, a new modifier starts with included `{0}` and excluded `{}`, and an effect reaches an **element** that shares a layer with its **included list minus its excluded list** (an element that is also in another included layer is still reached through it). The default behaves exactly as before, so **no new modifier changes existing forms or films**.
+**Rule.** A modifier that draws or repaints something decides, with the design of the type, its **render layer role** and answers the checklist below. The base form is always in render layer `0`. A render layer is a **free integer** (0 to 255, no registry): a modifier stores an **included** list (and, if it draws something of its own, an **output** list), a new modifier starts with included `{0}` and output `{0}`, and an effect reaches an **element** that shares a layer with its **included list**. There is no excluded list: leaving a layer out of the included list is the same. The default behaves exactly as before, so **no new modifier changes existing forms or films**.
 
 **Words.** Always say **render layer**, never "layer" alone (`GlintLayer`, `OutlineGeometryLayer`, the nesting layer of the outline table and the vanilla `RenderLayer` already exist). In code: `RenderLayerSet`, `RenderLayerReach`, `ValueRenderLayers`.
 
@@ -488,9 +488,9 @@ A modifier that does not draw or add anything but **changes the time something i
 | Role | Meaning | Shows | Example |
 |---|---|---|---|
 | `NONE` (default) | Nothing is drawn or repainted | No section | Shake, Step, Overlays, Variables, Trail, Array |
-| `EFFECT` | It acts on elements already drawn | Included and excluded | Glint, tint, paint, grade, glow, alpha, colour masks |
-| `SOURCE` | It produces an element that effects can reach | Included only (the layers the element belongs to) | Outline (Geometry) |
-| `BOTH` | Both at once | Included and excluded | Rare: justify it in the blueprint |
+| `EFFECT` | It acts on elements already drawn | One list, "Capas incluidas" | Glint, tint, paint, grade, glow, alpha, colour masks |
+| `SOURCE` | It produces an element that effects can reach | One list, "Capa del contorno" (stored as `included`: the layers the element belongs to) | Outline (Geometry) |
+| `BOTH` | It acts on elements and draws something of its own | Two lists: "Capas que contornea" (`included`) and "Capa del contorno" (`output`) | Outline (Visual) |
 
 **Checklist for a new type that draws or repaints** (answer each in the PR):
 
@@ -498,7 +498,7 @@ A modifier that does not draw or add anything but **changes the time something i
 2. **Where the effect is applied.** Which draws of which renderer run the effect, and which **element** each one draws (the base `{0}`, a shell, the recorded hulls). The effect reads its **filtered table** for that element (`forElement`), never the whole table, so a new draw path cannot forget the rule. A draw that is **queued** (soft, No shading) takes the filtered view at submit, as it takes the table.
 3. **Body and shells.** A draw path reads the **body** views (`VanillaFormColorPass#planOf`, `GlintModifierPlans#bodyTableOf`, the alpha of the body) and never the whole tables; the shells of an Outline (Geometry) are drawn **once per group** by the render layers they belong to (`ShellGroupPasses#each` for a family of shells, `GlintElementViews` and `ColorElementPlans` in the model draw), with the whole tables read only there. With every effect in layer 0 a draw must keep its single pass.
 3b. **Every route.** Form parity applies: the render layers must work the same on every form type, and each form that cannot is a row of the table of limits of the type (see the form parity rule above).
-4. **Defaults.** Created with included `{0}`, excluded `{}`; the stored data **omits** the field while it is the default (an old build reads the new data and an old file reads as the default).
+4. **Defaults.** Created with included `{0}` and output `{0}`; the stored data **omits** the field while it is the default (an old build reads the new data and an old file reads as the default).
 5. **Not a variable, not animatable (for now).** Render layers are structural, like the scope button. `check_modifier_type_contract.py` has an explicit exemption; do not add a variable or a keyframe track for them.
 6. **Panel.** The section is `UIModifierSections.section("renderlayers", ...)` and it is the **first section of the inspector**, right under the title (name, id and the "?" icon) and before every other section, in the types that show it. It has two lists of numbers, an add icon and a remove icon per list, a numeric chooser that **suggests** the numbers already used in the same stack, a tip on every control and a small notice when the included list is empty. The number fields accept **plain integers only**: no variable and no written formula (an exception among the trackpads of the modifier timeline).
 7. **Strings.** Every label, tip and notice in the 22 languages, reviewed in each language (the localization rule of `AGENTS.md`).
@@ -509,9 +509,9 @@ A modifier that does not draw or add anything but **changes the time something i
 
 **Colour masks.** A mask has its own lists; where the mask does not reach an element that its effect does reach, the mask does not restrict there and the effect is drawn in full.
 
-**Planned (not implemented): the output layer.** A modifier that **draws something of its own that other effects can reach** (an outline, and any future visual effect with an output) will have, besides the list of what it acts on, a list for **the layer of what it draws** ("Capa del contorno"), so an effect such as a Color Alpha can fade the body without fading the contour. A modifier that only acts on what exists keeps one list. The Excluded list is also planned to go (it is the same as not including the layer). See [render-layers-output-layer-blueprint.md](render-layers-output-layer-blueprint.md).
+**The output layer (D-OL4).** A modifier that **draws something of its own that other effects can reach** (an outline, and any future visual effect with an output) has, besides the list of what it acts on, a list for **the layer of what it draws** ("Capa del contorno", `ValueRenderLayers#output`), so an effect such as a Color Alpha can fade the body without fading the contour: the contour takes the opacity of the element in its output layer, and with the default `{0}` it follows what it surrounds, as always. Give such a type the role `BOTH`, read `renderLayers.output` when it contributes to its table, and a body with no opacity must not hide it (a form with shells to show is drawn without the body, see the blueprint). A modifier that only acts on what exists keeps one list. The Excluded list is gone. See [render-layers-output-layer-blueprint.md](render-layers-output-layer-blueprint.md).
 
-**Anti-patterns.** Reading the included list of another modifier from an effect (it only reads the **filtered table**); a renderer that decides a render layer rule on its own; giving a type the section with a role that does nothing (an excluded list on a `SOURCE`); a draw path that reads the whole table "because it is the same today" (it will break the day a layer is set).
+**Anti-patterns.** Reading the included list of another modifier from an effect (it only reads the **filtered table**); a renderer that decides a render layer rule on its own; giving a type the section with a role that does nothing (an output list on a type that draws nothing of its own); a draw path that reads the whole table "because it is the same today" (it will break the day a layer is set).
 
 ## Related
 
@@ -706,4 +706,5 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 
 An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`GlintPlayback#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
 | 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |
+| 2026-11-15 | Render layers: the Excluded list is removed and the output layer ("Capa del contorno", role `BOTH`) is documented (OL1–OL5; design in `render-layers-output-layer-blueprint.md`) |
 | 2026-11-14 | Render layers (implemented, RL1–RL8): the role of a type, the rule (included / excluded integers, the base form is `0`), the checklist and the anti-patterns; design in `render-layers-blueprint.md` |

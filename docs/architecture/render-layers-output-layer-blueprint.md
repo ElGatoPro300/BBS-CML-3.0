@@ -1,6 +1,6 @@
 # Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
 
-> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10), OL4 ✅ (section 11); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
+> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10), OL4 ✅ (section 11), OL5 ✅ (section 12); only OL6 (the other forms) is pending is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
 > Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
 
 ## 1. Problem
@@ -62,7 +62,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | **OL2 ✅** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
 | **OL3 ✅** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
 | **OL4 ✅** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
-| **OL5** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
+| **OL5 ✅** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
 | **OL6** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
 
 ## 6. Verification list (for the author, in game)
@@ -134,3 +134,11 @@ One phase per request, each compiled and checked by script; the author tests at 
   2. **Soft sorting and No shading:** an invisible body with shells is drawn live, not sorted in the soft queue, and a form (or limb) with No shading is not withheld from the pack pass: its shells take the light of the pack. Shells with partial opacity are drawn in order of the stack, not back to front.
   3. **A body with some limbs visible** (limb alphas) is not "hidden" (the form alpha is what decides); a form whose every limb is hidden by a limb alpha keeps its old behaviour.
   4. Other families: OL6.
+
+## 12. OL5 as implemented (docs)
+
+- **`how-to-modifier.md`**: the rule (included list, optional output list, no excluded), the role table (`EFFECT` one list, `SOURCE` "Capa del contorno", `BOTH` two lists, Outline Visual), the defaults, the output layer paragraph (it is no longer "planned"), the anti-pattern and a row in the change table.
+- **`render-layers-blueprint.md`**: D-RL3 and D-RL5 say the excluded list is gone (D-OL3); section 19 says OL1–OL5 are implemented. The historical sections 8 and 9 (the Excluded column, the old checks) are left as the record of RL1–RL8.
+- **`README.md`**: status of both blueprints.
+- **Not done on purpose:** nothing in the code; the verification list (section 6) and the table of limits (section 7) are already current with OL4.
+- **Real limits of this phase:** none (docs only). OL6 and the limits of section 7 remain.
