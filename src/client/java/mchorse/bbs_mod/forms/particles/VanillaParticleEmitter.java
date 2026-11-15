@@ -20,6 +20,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 
 /** Owns emission and film time while Minecraft keeps its particle render pipeline. */
@@ -27,6 +28,9 @@ public final class VanillaParticleEmitter
 {
     private static final int PREVIEW_HISTORY = 100;
     private static final int MAX_PARTICLES = 8192;
+
+    public record EmissionTransform(Vector3d position, Matrix3f rotation, Vector3f velocity, Vector3f spread, float scale)
+    {}
 
     private final VanillaParticleForm form;
     private final boolean isolated;
@@ -48,11 +52,13 @@ public final class VanillaParticleEmitter
     private long seed;
     private boolean burst;
     private float scale = 1F;
+    private float configuredScale = 1F;
     private int lifetime;
     private final Vector3f velocityOverride = new Vector3f();
     private boolean explicitVelocity;
     private boolean collision;
     private IntPredicate emissionFilter;
+    private IntFunction<EmissionTransform> emissionTransform;
 
     public VanillaParticleEmitter(VanillaParticleForm form)
     {
@@ -88,12 +94,13 @@ public final class VanillaParticleEmitter
     /** Configure a controller-owned timeline without changing ordinary form emitters. */
     public void configure(long seed, boolean burst, float scale, int lifetime)
     {
-        if (this.seed != seed || this.burst != burst || this.scale != scale || this.lifetime != lifetime)
+        if (this.seed != seed || this.burst != burst || this.configuredScale != scale || this.lifetime != lifetime)
         {
             this.clear();
             this.seed = seed;
             this.burst = burst;
             this.scale = scale;
+            this.configuredScale = scale;
             this.lifetime = lifetime;
         }
     }
@@ -116,6 +123,12 @@ public final class VanillaParticleEmitter
     public void setEmissionFilter(IntPredicate filter)
     {
         this.emissionFilter = filter;
+    }
+
+    /** Samples camera/replay placement at each actual birth, including reconstructed history. */
+    public void setEmissionTransform(IntFunction<EmissionTransform> sampler)
+    {
+        this.emissionTransform = sampler;
     }
 
     private void synchronizeInternal(Vector3d position, Matrix3f rotation, float tick, float transition)
@@ -155,7 +168,7 @@ public final class VanillaParticleEmitter
                 this.clear();
                 this.random.setSeed(this.seed);
 
-                /* Reconstruct a bounded history at the sampled emitter transform. */
+                /* A timeline sampler restores placement independently for each historical birth. */
                 int history = this.isolated && this.lifetime > 0 ? this.lifetime : PREVIEW_HISTORY;
                 history = Math.min(history, MAX_PARTICLES / Math.max(1, this.form.count.get()));
                 int start = this.burst ? 0 : Math.max(0, target - history);
@@ -309,6 +322,18 @@ public final class VanillaParticleEmitter
         {
             this.countdown = Math.max(1, this.form.frequency.get()) - 1;
             return;
+        }
+
+        if (this.emissionTransform != null)
+        {
+            EmissionTransform sample = this.emissionTransform.apply(tick);
+            this.position.set(sample.position());
+            this.rotation.set(sample.rotation());
+            this.setVelocity(sample.velocity());
+            this.form.offsetX.set(Math.abs(sample.spread().x));
+            this.form.offsetY.set(Math.abs(sample.spread().y));
+            this.form.offsetZ.set(Math.abs(sample.spread().z));
+            this.scale = sample.scale();
         }
 
         MinecraftClient client = MinecraftClient.getInstance();

@@ -58,7 +58,7 @@ public final class PovWorldClientCheckParticles
         return field;
     }
 
-    private static String state(List<Particle> particles) throws Exception
+    public static String state(List<Particle> particles) throws Exception
     {
         StringBuilder result = new StringBuilder();
         for (Particle particle : particles)
@@ -92,6 +92,7 @@ public final class PovWorldClientCheckParticles
         this.capture();
         this.simulation();
         PovWorldClientCheckItemParticles.verify();
+        PovWorldClientCheckMovingParticles.verify(false);
         this.world = clip("{\"particle\":\"minecraft:dust\",\"args\":\"{\\\"color\\\":[1.0,0.2,0.1],\\\"scale\\\":1.0}\"}", "world");
         this.view = clip("{\"particle\":\"minecraft:crit\",\"args\":\"\"}", "view");
         this.world.enabled.set(false);
@@ -224,6 +225,7 @@ public final class PovWorldClientCheckParticles
     {
         if (tick == 82 || tick == 172)
         {
+            if (tick == 172) PovWorldClientCheckMovingParticles.verify(true);
             MinecraftClient client = MinecraftClient.getInstance();
             Vec3d position = client.gameRenderer.getCamera().getPos();
             Vector3f forward = client.gameRenderer.getCamera().getHorizontalPlane();

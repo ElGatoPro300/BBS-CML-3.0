@@ -202,16 +202,59 @@ under vanilla and Iris. Full prior world/export/audio checks also pass.
 Logs are build/pov-master-ui.log, build/pov-master-data.log and
 build/pov-master-world.log. All merged locale files pass key parity.
 
-### Outstanding functional gap
+### Moving-emitter reconstruction blueprint
 
-Continuous moving emitters still reconstruct historical particles using the
-emitter transform sampled at the destination time. Correct reverse/random seeks
-need each birth's clip transform and actor position/yaw at its birth time. The
-existing bounded particle counts/history are performance policies, separate from
-this reconstruction issue. Compatibility checks currently cover Minecraft 1.21.1,
-vanilla and Iris 1.8.8 with Complementary. Other versions/packs are additional
-compatibility coverage. The port should not be described as fully complete while
-the moving-emitter reconstruction gap remains.
+Use an optional per-birth EmissionTransform sampler on the existing isolated
+VanillaParticleEmitter. It supplies owned position, rotation, velocity, spread and
+size for the exact integer source tick after the normal frequency/filter gate.
+Ordinary form emitters keep their existing synchronization path. PovParticleRuntime
+installs/releases the sampler, and a focused PovParticleEmissionTransform adapter
+shares transform math between the current configuration sample and historical
+births. Actor position/yaw use sourceTick + clip.tick - sourceOffset, including
+bursts and trimmed clips. World/view samples retain their native coordinate rules.
+Keep configured scale distinct from per-birth scale so animated transforms do not
+reset live particles. Preserve native seeding, aging, scope isolation and budgets.
+No persistence, localization or Gradle changes are needed. The addon remains a
+behavioral reference, with no copied renderer or second simulation engine.
+
+Verify exact native particle state for sequential playback versus direct, reverse
+and fractional seeks with moving/rotating/scaling actor/world/view emitters,
+trimmed/moved clips, bursts, seed repeatability, paused edits and ordinary forms.
+Run these checks after resource/world startup and with vanilla/Iris active, then
+run existing UI/data/world/export regressions and the final build.
+
+Paused edits to an earlier trajectory key can leave the destination transform
+unchanged. Subscribe to the existing Value post-notifications for the source
+replay and clip, mark the owned simulation dirty, and detach on clear/source or
+actor replacement. BaseValue gains removal of one specific post-callback to retain
+the existing UI listeners and avoid keeping retired particle runtimes alive.
+Verify an exact stationary-marker trail independently of the sampler, followed
+by historical paused edits with unchanged end positions and callback cleanup.
+
+### Moving-emitter reconstruction verification
+
+Each emission now samples its clip transform, velocity, spread, size and actor
+position/yaw at its own source-local birth tick. The independent stationary-marker
+check retains distinct historical positions instead of collapsing the trail onto
+the destination. Editing an earlier transform or actor key while paused also
+rebuilds the trail when the destination position is unchanged. Retiring the
+runtime detaches its own callbacks and preserves the other source listeners.
+Detaching during an active notification also leaves later listeners running.
+
+Actual native flame/crit/block-marker particles match continuous playback exactly
+for actor/world/view emitters, including translation, rotation, nonuniform/negative
+scale, particle size, 220-tick direct/reverse/fractional seeks, trimmed/moved clips,
+bursts, deterministic seed replacement and save/load. These checks pass with both
+vanilla and Iris active. The existing ordinary particle-form, isolated-queue,
+item-use visibility, impact depth, hand/editor and H.264/AAC export checks also
+pass. Log is build/pov-moving-world.log. This resolves the last identified
+functional port gap for the supported Minecraft 1.21.1 scope. Particle budgets
+remain documented runtime policies. Other versions/packs are additional
+compatibility coverage.
+
+Final native UI/data checks and ./gradlew build pass. Logs are
+build/pov-moving-ui.log, build/pov-moving-data.log and build/pov-moving-build.log.
+The JAR includes the birth-transform sampler and excludes fixture classes.
 
 The native port covers the reference workflows on the current Minecraft 1.21.1
 branch. The implementation uses the approved new format. The checks below record
@@ -1189,11 +1232,12 @@ Configured long lifetimes extend bounded reconstruction history. Particle settin
 use native codecs and the existing typed picker. Space labels reuse localized actor,
 world and view keys instead of exposing serialization IDs.
 
-Limits requiring follow-up: source emissions are aggregated by native settings per
+Runtime policies: source emissions are aggregated by native settings per
 tick (bounded to 128 nearby spawns); reconstructed child emissions/sounds are blocked,
 not routed into another simulation; default native lifetimes use 100 ticks of seek
-history unless explicitly overridden. These checks do not establish arbitrary custom
-particle behavior, moving-emitter historical transforms or encoded-export parity.
+history unless explicitly overridden. Moving-emitter birth transforms and encoded
+export are verified in the later completion checks above. Arbitrary custom particle
+implementations require their own compatibility checks.
 
 ### Screen-effect implementation blueprint
 
