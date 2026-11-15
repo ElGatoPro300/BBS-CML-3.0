@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
@@ -52,6 +53,7 @@ public class UIModifierStackPanel extends UIElement
     public UIModifierStackPanel()
     {
         this.addButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_ADD, (b) -> this.openPicker());
+        this.setUndoId("modifier_stack");
         this.removeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, (b) -> this.removeSelected());
 
         this.list = new UIModifierList((selected) -> this.onSelection(selected));
@@ -120,6 +122,35 @@ public class UIModifierStackPanel extends UIElement
     public void setMarkUndoUnmergeable(Runnable markUndoUnmergeable)
     {
         this.markUndoUnmergeable = markUndoUnmergeable;
+    }
+
+    /**
+     * An undo or redo rebuilds the editor of the form (see {@code UIFormEditor#applyAllUndoData}), which empties the stack list and the inspector: the index of the
+     * selected modifier and the state of its render layers section are kept in the undo snapshot and picked again after the rebuild.
+     */
+    @Override
+    public void collectUndoData(MapType data)
+    {
+        super.collectUndoData(data);
+
+        data.putInt("index", this.list.getIndex());
+        data.putBool("layers", this.inspector instanceof UIModifierInspectorFrame frame && frame.isLayersOpen());
+    }
+
+    @Override
+    public void applyUndoData(MapType data)
+    {
+        super.applyUndoData(data);
+
+        if (this.form == null || !this.list.pick(data.getInt("index")))
+        {
+            return;
+        }
+
+        if (this.inspector instanceof UIModifierInspectorFrame frame)
+        {
+            frame.setLayersOpen(data.getBool("layers"));
+        }
     }
 
     public void refresh()

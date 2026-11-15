@@ -76,6 +76,20 @@ public class UIModifierInspectorFrame extends UIElement
         return this.helpRow;
     }
 
+    public boolean isLayersOpen()
+    {
+        return this.layersOpen;
+    }
+
+    /** Opens or closes the render layers section (the state the author had before an undo rebuilt the editor). */
+    public void setLayersOpen(boolean open)
+    {
+        if (open != this.layersOpen && (!open || this.panel.hasRenderLayers()))
+        {
+            this.toggleLayers();
+        }
+    }
+
     public UIModifierPanel getPanel()
     {
         return this.panel;
