@@ -74,13 +74,28 @@ One phase per request, each compiled and checked by script; the author tests at 
 5. **A shader pack:** the invisible body with the contour and the Geometry outline (the glint under a pack is the known limit).
 6. **A form with alpha 0 and no outline:** it is still not drawn (no cost, no depth written).
 
-## 7. Table of limits (to be filled as phases land)
+## 7. Table of limits (consolidated after OL6)
 
-| Case | Limit | Reason |
-|---|---|---|
-| The invisible body with a glint on the Geometry outline under a **shader pack** | The glint over the shells has no body mask there | It would need the pack program patched, or the glint deferred to after the frame (see section 17 of the main blueprint) |
-| The invisible body with shells, under **Soft** sorting or **No shading** | Drawn live: not sorted back to front, and the pack lights the shells of a No shading form | A hidden body is never queued (OL4, section 11); the queues would need the shells as their own entries |
-| The invisible body, and the shells in the contour, on the **other forms** | Done in OL6 (sections 13 to 13.4); what is left are the limits listed there (queued draws, flat cuboids of a mob, walls of a flat shell, the glint under a pack) | Each family now takes them through its own path |
+Every limit left by OL3 to OL6, in one place. "Open" means it has no solution implemented; the detail of each is in the section of its phase. None has been seen in game. **Solvable** is the assessment from reading the code, not a promise.
+
+| # | Case | Limit | Phase | Solvable? |
+|---|---|---|---|---|
+| 1 | Invisible body with a glint on the shells, under a **shader pack** (model, hulls, mob) | The glint over the shells has no body mask when the program of the pack cannot read it (`PackBodyMask`); a hull then has no glint | OL4 (§11), OL6c, OL6e | Probably: force the deferred route that already exists (`deferAll`: shells and glint after the frame with the own program and the mask) when the body is hidden. Low to medium; risk of a double glint; only checkable with a pack |
+| 2 | Invisible body with shells under **Soft** sorting or **No shading** | Drawn live: not sorted back to front, and the pack lights the shells of a No shading form. A hidden body is never queued | OL4 (§11) | Yes, with the shells as their own queue entries. Medium to high; low value (rare combination) |
+| 3 | A form whose limbs are hidden by **limb alphas** only | Not "hidden" (the alpha of the form decides), so it keeps the old behaviour | OL4 (§11) | Yes: hidden = every visible limb at alpha 0. Low |
+| 4 | Draws **queued** (Soft, No shading, post-composite) on the flat, hull and mob families | They are drawn when the queue replays, outside the scope of the form: their shells are not in the contour. A soft flat form is also captured at the call, not sorted | OL6b, 6c, 6e | Partly: capture at the call instead of at the replay, as the framebuffer's quad is. Medium per family |
+| 5 | **Walls** of a flat shell ("Walls in flat parts") | Not in the mask, only the ring; seen edge-on they add nothing to the silhouette | OL6b | Not needed |
+| 6 | **Flat cuboids** of a mob (tail, sheet) | Their body is in the contour, their shells are not | OL6e | Yes, with the flat pass as for the flat forms. Medium |
+| 7 | The **filters** of the outline (minimum size, omit inner faces) on the contour of a mob | Not applied: the silhouette is the whole box | OL6e | Yes, by passing the `keep` map. Low |
+| 8 | Contour of a hull or a mob: **only the outermost layer** of each group | The inner layers are inside it, so the silhouette is the same | OL6c, 6e | Not a limit in practice |
+| 9 | Contour of a flat form or a text: **cost** | The ring (flat) or the glyph buffer (text) is rebuilt for each Visual outline that reaches the group, and every frame for a framebuffer or a text that changes | OL6b, 6d | Yes, by caching per frame. Low |
+| 10 | Text: the outline is drawn **once per group** of shells | With several groups, several passes of copies (a single group, the usual case, draws as before); everything the draw puts through the layers goes to the silhouette, the glow included; the shadow of the text is not in the contour | OL6d | Partly. Low value |
+| 11 | Several Visual outlines on one **flat form** | `captureLayer` gives the body to the first entry that covers the form and reaches the layer 0 (existing behaviour) | OL6b | Yes. Low |
+| 12 | A group of bones of a mob with an **invisible Alpha of its own** | Draws no shells (a hidden bone has no outline, as before) | OL6e | By design |
+| 13 | Default output `{0}` | The contour still fades with what it surrounds; keeping the outline of an invisible body needs another output layer | OL3 (§10) | By design (nothing existing changes) |
+| 14 | A Visual outline on a **billboard, image, video or extruded** form | Now draws a contour, where it drew nothing before (a change of behaviour, not a limit) | OL6b | n/a |
+
+**Order if any is to be closed:** 1 (cheapest, needs a pack), then 4 and 6 (the ones a user is most likely to meet), then 2.
 
 ## 8. OL1 as implemented
 
