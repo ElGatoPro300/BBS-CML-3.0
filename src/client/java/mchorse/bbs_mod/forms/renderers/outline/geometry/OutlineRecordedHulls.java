@@ -11,18 +11,23 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -176,12 +181,16 @@ public final class OutlineRecordedHulls
      */
     public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
+        captureContour(form, () -> entryOf(key, source, sprites), stack, picking);
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> entryOf(key, source, sprites));
     }
 
     /** Draws the hull of the form once for each group of shells the render layers separate (once, when they do not), each with the effects and the opacity that reach it. */
     private static void drawGroups(Form form, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking, Supplier<Handle> handle)
     {
+        /* A body with no opacity hides nothing: the far faces of the hull would show, so the silhouette of the form hides them (as for a body that is only translucent) */
+        boolean bodyHidden = SoftOpacityPolicy.classify(opacity) == SoftClass.HIDDEN;
+
         ShellGroupPasses.each(form, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form), formOpacity, opacity, picking ? null : GlintModifierPlans.tableOf(form), (pass) ->
         {
             List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
@@ -191,7 +200,7 @@ public final class OutlineRecordedHulls
                 return;
             }
 
-            drawHandle(handle.get(), layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint());
+            drawHandle(handle.get(), layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint(), bodyHidden);
         });
     }
 
@@ -212,7 +221,101 @@ public final class OutlineRecordedHulls
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
     public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
+        captureContour(form, () -> handle, stack, picking);
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> handle);
+    }
+
+    /**
+     * The hull of the form in the silhouette of the Visual outlines that reach the render layers of each group of shells, by the same rule as every effect: the outermost layer of the group,
+     * drawn with the mask program with the front faces culled, as the hull is drawn (the far side, whose rim peeks out past the form). A sprite takes the flat way.
+     */
+    private static void captureContour(Form form, Supplier<Handle> source, MatrixStack stack, boolean picking)
+    {
+        if (picking || BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        OutlineGeometryTable shells = OutlineGeometryModifiers.wholeTableOf(form);
+
+        if (shells == null || shells.isEmpty())
+        {
+            return;
+        }
+
+        Handle handle = source.get();
+
+        if (handle.flat != null)
+        {
+            captureSprite(form, handle, stack);
+
+            return;
+        }
+
+        if (handle.hull == null)
+        {
+            return;
+        }
+
+        ModelOutlineRenderer.get().captureShellDraws(shells, (membership) ->
+        {
+            OutlineGeometryLayer layer = OutlineFlatContour.outermost(form, membership);
+
+            return layer == null || layer.inflate() <= 0F ? null : () -> drawMask(handle, stack, layer);
+        });
+    }
+
+    /** One draw of the hull of a layer into the mask of the contour, cut to the texels of the atlas when the layer asks for the transparency. */
+    private static void drawMask(Handle handle, MatrixStack stack, OutlineGeometryLayer layer)
+    {
+        Shell shell = handle.shell(layer.inflate());
+        int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+        int bound = RenderSystem.getShaderTexture(0);
+        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? atlas() : MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
+        RenderSystem.enableCull();
+        GL11.glCullFace(GL11.GL_FRONT);
+
+        try
+        {
+            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), stack, 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, count);
+        }
+        finally
+        {
+            GL11.glCullFace(cull);
+
+            if (!culling)
+            {
+                RenderSystem.disableCull();
+            }
+
+            RenderSystem.setShaderTexture(0, bound);
+        }
+    }
+
+    /** The ring of a sprite in the plane of the sprite, as the flat forms give it to the contour. */
+    private static void captureSprite(Form form, Handle handle, MatrixStack stack)
+    {
+        OutlineFlatQuad flat = handle.flat;
+
+        if (!handle.resolved)
+        {
+            handle.union = OutlineAnimatedSprites.of(flat.uvXY());
+            handle.resolved = true;
+        }
+
+        OutlineAnimatedSprites.Union union = handle.union;
+        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
+        float[] uv = union != null ? union.uvXY() : flat.uvXY();
+        Matrix4f plane = new Matrix4f().set(flat.plane());
+        MatrixStack drawStack = new MatrixStack();
+
+        drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
+        drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
+
+        OutlineFlatContour.captureShells(form, drawStack, flat.quadXY(), uv, image, true);
     }
 
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
@@ -221,7 +324,7 @@ public final class OutlineRecordedHulls
         return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
     }
 
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
     {
         if (handle.flat != null)
         {
@@ -241,7 +344,7 @@ public final class OutlineRecordedHulls
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int mask = opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
+        int mask = bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();

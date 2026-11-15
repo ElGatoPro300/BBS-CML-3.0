@@ -66,7 +66,16 @@ public final class OutlineFlatContour
      */
     public static void captureShells(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still)
     {
-        if (BBSRendering.isIrisShadowPass() || texture == null)
+        if (texture != null)
+        {
+            captureShells(form, drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still);
+        }
+    }
+
+    /** The same for an image that is not a {@link Texture} of the mod (the atlas of the game, where the sprite of an item is). */
+    public static void captureShells(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still)
+    {
+        if (BBSRendering.isIrisShadowPass() || image == null)
         {
             return;
         }
@@ -78,7 +87,6 @@ public final class OutlineFlatContour
             return;
         }
 
-        OutlineFlatImage image = OutlineFlatImage.of(texture);
         MatrixStack copy = new MatrixStack();
 
         copy.peek().getPositionMatrix().set(drawStack.peek().getPositionMatrix());
@@ -95,18 +103,28 @@ public final class OutlineFlatContour
     /** @return how far the outermost shell of a group stands from the image, in the units of the form, or 0 when the group draws nothing */
     private static float growOf(Form form, RenderLayerSet membership)
     {
+        OutlineGeometryLayer layer = outermost(form, membership);
+
+        return layer == null ? 0F : layer.inflate() / 16F;
+    }
+
+    /** @return the layer of the Outline (Geometry) of the form, among the ones of a group of shells, that stands farthest from the form, or {@code null} when the group draws nothing */
+    static OutlineGeometryLayer outermost(Form form, RenderLayerSet membership)
+    {
         List<OutlineGeometryLayer> layers = new ArrayList<>();
+        OutlineGeometryLayer outermost = null;
 
         OutlineGeometryModifiers.onlyMembership(membership, () -> layers.addAll(OutlineImmediateLayers.layersOf(form, false)));
 
-        float inflate = 0F;
-
         for (OutlineGeometryLayer layer : layers)
         {
-            inflate = Math.max(inflate, layer.inflate());
+            if (outermost == null || layer.inflate() > outermost.inflate())
+            {
+                outermost = layer;
+            }
         }
 
-        return inflate / 16F;
+        return outermost;
     }
 
     /** The ring of the outermost shell, and the texture the mask reads (the silhouette of the image grown by the width) bound for the draw that follows. */

@@ -351,6 +351,36 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry)
     {
+        this.captureShellDraws(shells, (membership) ->
+        {
+            Supplier<BuiltBuffer> made = geometry.apply(membership);
+
+            return made == null ? null : () ->
+            {
+                int bound = RenderSystem.getShaderTexture(0);
+
+                try (BuiltBuffer built = made.get())
+                {
+                    if (built != null)
+                    {
+                        this.layers.draw(built, BBSShaders.getOutlineMask());
+                    }
+                }
+                finally
+                {
+                    RenderSystem.setShaderTexture(0, bound);
+                }
+            };
+        });
+    }
+
+    /**
+     * The same for a family that draws its shells with the mask program itself (the hull of a block, an item or a structure).
+     *
+     * @param draw the draw of the shells of a group into the mask (it uses the program {@code BBSShaders.getOutlineMask()} and puts the state back), or {@code null} when it draws nothing
+     */
+    public void captureShellDraws(OutlineGeometryTable shells, Function<RenderLayerSet, Runnable> draw)
+    {
         Group group = this.active;
 
         if (group == null || shells == null)
@@ -360,7 +390,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (RenderLayerSet membership : shells.memberships())
         {
-            Supplier<BuiltBuffer> source = null;
+            Runnable made = null;
             boolean asked = false;
 
             for (Entry entry : group.entries)
@@ -372,33 +402,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
                 if (!asked)
                 {
-                    source = geometry.apply(membership);
+                    made = draw.apply(membership);
                     asked = true;
                 }
 
-                if (source == null)
+                if (made == null)
                 {
                     break;
                 }
 
-                Supplier<BuiltBuffer> made = source;
-
-                this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () ->
-                {
-                    int bound = RenderSystem.getShaderTexture(0);
-
-                    try (BuiltBuffer built = made.get())
-                    {
-                        if (built != null)
-                        {
-                            this.layers.draw(built, BBSShaders.getOutlineMask());
-                        }
-                    }
-                    finally
-                    {
-                        RenderSystem.setShaderTexture(0, bound);
-                    }
-                });
+                this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), made);
             }
         }
     }

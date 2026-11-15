@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
@@ -24,6 +26,7 @@ import mchorse.bbs_mod.forms.structure.StructureWorld;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -624,6 +627,27 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
      *
      * @return {@code true} if the draw was queued
      */
+    /** @return whether a group of shells of the outline has an opacity while the blocks have none: the form still draws its hull */
+    private boolean shellsShow(float formOpacity, float bodyOpacity)
+    {
+        OutlineGeometryTable shells = OutlineGeometryModifiers.wholeTableOf(this.form);
+
+        if (shells == null || shells.isEmpty())
+        {
+            return false;
+        }
+
+        for (ColorElementPlans.Group group : ColorElementPlans.of(VanillaFormColorPass.wholePlanOf(this.form), null, shells, formOpacity, bodyOpacity, null).groups())
+        {
+            if (SoftOpacityPolicy.classify(group.opacity()) != SoftClass.HIDDEN)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private boolean deferSoft(FormRenderingContext context, Color tintColor, float formOpacity, int light, int tint, StructureColor color, ColorPassPlan luminous)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
@@ -721,8 +745,21 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             /* A fully transparent structure is not drawn: the solid layers do not blend, so their alpha is ignored and
              * the blocks would show opaque (2.2 skips it too; picking and the shadow pass still draw it). */
-            if (!isPicking && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(tintColor.a) == SoftClass.HIDDEN)
+            boolean bodyHidden = !isPicking && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(tintColor.a) == SoftClass.HIDDEN;
+
+            /* Unless a group of shells has an opacity (a Color Alpha in another render layer): then the blocks are left out and the hull of the outline is drawn */
+            if (bodyHidden && !this.shellsShow(formOpacity, tintColor.a))
             {
+                context.stack.pop();
+                RenderSystem.enableDepthTest();
+
+                return;
+            }
+
+            if (bodyHidden)
+            {
+                this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, formOpacity, light, true, false);
+                consumers.draw();
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
 
