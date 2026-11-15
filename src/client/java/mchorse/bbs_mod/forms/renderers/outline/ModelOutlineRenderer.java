@@ -273,21 +273,6 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
         };
-        /* A contour that belongs to other layers has an opacity of its own: the body is in its silhouette whatever alpha it has (the mask discards what is nearly transparent) */
-        Color solid = new Color().set(color.r, color.g, color.b, 1F);
-        Runnable silhouette = () ->
-        {
-            if (model.culling)
-            {
-                RenderSystem.enableCull();
-            }
-            else
-            {
-                RenderSystem.disableCull();
-            }
-
-            model.render(stack, BBSShaders::getOutlineMask, solid, light, overlay, null, keys, textures, originalMaterials);
-        };
         boolean owner = model == group.owner;
 
         for (Entry entry : group.entries)
@@ -298,16 +283,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 continue;
             }
 
-            Runnable draw = entry.output.equals(RenderLayerSet.BASE) ? full : silhouette;
-
             if (owner)
             {
-                this.capture(group, entry, () -> this.restricted(model, entry, draw));
+                this.capture(group, entry, () -> this.restricted(model, entry, full));
             }
             else if (entry.layers)
             {
                 /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
-                this.capture(group, entry, draw);
+                this.capture(group, entry, full);
             }
         }
     }
@@ -752,6 +735,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
+
+            /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
+            GlUniform solid = shader.getUniform("SolidAlpha");
+
+            if (solid != null)
+            {
+                solid.set(this.output.equals(RenderLayerSet.BASE) ? 0F : 1F);
+            }
         }
     }
 

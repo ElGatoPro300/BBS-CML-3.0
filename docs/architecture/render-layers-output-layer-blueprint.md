@@ -63,7 +63,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | **OL3 ✅** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
 | **OL4 ✅** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
 | **OL5 ✅** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
-| **OL6** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
+| **OL6 (started: 6a ✅, the rest pending)** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
 
 ## 6. Verification list (for the author, in game)
 
@@ -142,3 +142,23 @@ One phase per request, each compiled and checked by script; the author tests at 
 - **`README.md`**: status of both blueprints.
 - **Not done on purpose:** nothing in the code; the verification list (section 6) and the table of limits (section 7) are already current with OL4.
 - **Real limits of this phase:** none (docs only). OL6 and the limits of section 7 remain.
+
+## 13. OL6 (started): what was done and what each family needs
+
+**6a ✅ (shared by every family): the silhouette does not depend on the alpha of what is captured.** The mask program has a uniform `SolidAlpha`; `ModelOutlineRenderer` sets it to 1 for an entry whose output layer is not `{0}`, so a capture whose vertices have alpha 0 (an invisible body, on any family that goes through `captureLayer`, or the model form) still gives the contour its shape, and the contour is shown by its own opacity only (OL3). With the default output it is 0: nothing changes. This replaced the solid-colour copy of OL3 in `captureModel` (one mechanism instead of two). Compile and checks pass; not seen in game.
+
+**Findings of the study of the families (read from the code, nothing run):**
+
+| Family | Body in the contour today | Invisible body | Shells in the contour | What is left |
+|---|---|---|---|---|
+| Model (cubic, BOBJ) | Yes | Done (OL4) | Done (RL7) | Nothing |
+| Framebuffer | Yes (`captureLayer(Supplier)`) | The flat shells are hollow rings, and at alpha 0 the form is drawn live (it is not soft), so its shells already draw; the quad at alpha 0 writes nothing | No | A mask draw of the outermost shell layer (`OutlineFlatPass#prepare` + `emit` with the mask program) |
+| Billboard, Image, Video, Extruded | **No: these draw their quad with their own immediate draw, not through a `RenderLayer`, so a Visual outline does not outline them at all today** (not caused by this series) | Same as the framebuffer | No | First the capture of the body (as the framebuffer does), then the shells |
+| Item, Block, Structure | Yes, through vanilla layers (the mixin) | Structure discards at HIDDEN (`StructureFormRenderer:724`); items and blocks not read | No | Hulls: mask draw with the own VAO (medium); the discard of the structure |
+| Mob (cuboids of a mob, block entity, item, structure) | Yes, through vanilla layers | Mob discards at HIDDEN (`MobFormRenderer:438, 460`) | No | A long `drawLayer`, medium to high |
+| Label (text) | Yes | Discards at `color.a <= 0` (`LabelFormRenderer:979`) | No | Grid geometry through `OutlineImmediateLayers`, medium to high |
+| Particle, empty | n/a | n/a | n/a | Nothing |
+
+**Why the rest of OL6 was not done in this request:** it is four independent pieces of GL work (each with its own program, queue and discard) that cannot be checked here, and the study of RL8 recommended not starting them before the author sees the model-form mask draw of a shell work in game: all of them are the same idea. If it works, the order of section 4.4 stands (flat, hulls, text, cuboids of a mob), one family per request.
+
+**Real limits of this phase:** the shells of the non-model families are still not in a Visual contour, and the invisible body is only done in the model form (the families above discard or draw nothing of their shells at HIDDEN, except the flat ones, which keep them).
