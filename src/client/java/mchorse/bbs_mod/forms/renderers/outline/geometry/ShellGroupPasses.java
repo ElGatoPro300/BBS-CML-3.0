@@ -22,8 +22,9 @@ public final class ShellGroupPasses
      * @param plan    the colour effects that reach the group
      * @param opacity the opacity of the form after the alphas that reach the group
      * @param glint   the glints that reach the group, or {@code null}
+     * @param membership the render layers the shells of the group belong to, or {@code null} when the draw is not told apart by group
      */
-    public record Pass(ColorPassPlan plan, float opacity, GlintTable glint)
+    public record Pass(ColorPassPlan plan, float opacity, GlintTable glint, RenderLayerSet membership)
     {}
 
     private ShellGroupPasses()
@@ -70,6 +71,28 @@ public final class ShellGroupPasses
     }
 
     /**
+     * The same, but always once for each group of shells (by the render layers they belong to), even when the effects are alike: a family whose shells go through the layers of the game
+     * needs to say which group each draw is, so the contour of a Visual outline takes each one by the layers it reaches.
+     */
+    public static void eachByMembership(Form form, ColorPassPlan wholePlan, float formOpacity, float bodyOpacity, GlintTable glint, Consumer<Pass> draw)
+    {
+        OutlineGeometryTable shells = OutlineGeometryModifiers.wholeTableOf(form);
+
+        if (shells == null || shells.isEmpty())
+        {
+            each(form, wholePlan, formOpacity, bodyOpacity, glint, draw);
+
+            return;
+        }
+
+        for (ColorElementPlans.Group group : ColorElementPlans.of(wholePlan, null, shells, formOpacity, bodyOpacity, null).groups())
+        {
+            OutlineGeometryModifiers.onlyMembership(group.membership(), () ->
+                draw.accept(new Pass(group.plan(), group.opacity(), glint == null ? null : glint.forElement(group.membership()), group.membership())));
+        }
+    }
+
+    /**
      * @param wholePlan   the colour plan of the form, whatever render layers each effect reaches
      * @param formOpacity the opacity of the form before any Color Alpha modifier
      * @param bodyOpacity the opacity of the body (after the alphas that reach it)
@@ -84,7 +107,7 @@ public final class ShellGroupPasses
         if (shells == null || shells.isEmpty() || isWhole(elements, shells, glint))
         {
             /* Nothing tells the groups apart: one draw, as it always was (the plan is the body's, which is the whole one then) */
-            draw.accept(new Pass(elements.body(), bodyOpacity, glint));
+            draw.accept(new Pass(elements.body(), bodyOpacity, glint, null));
 
             return;
         }
@@ -92,7 +115,7 @@ public final class ShellGroupPasses
         for (ColorElementPlans.Group group : elements.groups())
         {
             OutlineGeometryModifiers.onlyMembership(group.membership(), () ->
-                draw.accept(new Pass(group.plan(), group.opacity(), glint == null ? null : glint.forElement(group.membership()))));
+                draw.accept(new Pass(group.plan(), group.opacity(), glint == null ? null : glint.forElement(group.membership()), group.membership())));
         }
     }
 }

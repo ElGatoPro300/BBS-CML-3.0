@@ -18,7 +18,9 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlint;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
@@ -552,6 +554,31 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private List<OutlineTextGrid.Quad> glintQuads = List.of();
     private OutlineTextGrid silhouette;
 
+    /** @return the glyph quads of the lines (in pixels of the font), made again only when the lines change */
+    private List<OutlineTextGrid.Quad> glyphQuads(TextRenderer renderer, List<OutlineLine> lines)
+    {
+        List<String> key = new ArrayList<>();
+
+        for (OutlineLine line : lines)
+        {
+            key.add(line.text() + "@" + line.x() + "," + line.y());
+        }
+
+        if (!key.equals(this.glintKey))
+        {
+            this.glintKey = key;
+            this.glintQuads = OutlineTextQuads.quadsOf((provider) ->
+            {
+                for (OutlineLine line : lines)
+                {
+                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            });
+        }
+
+        return this.glintQuads;
+    }
+
     /** @return the silhouette of the lines of the text, or {@code null} when it cannot be made (the copies are drawn then) */
     private OutlineTextGrid silhouette(TextRenderer renderer, List<OutlineLine> lines)
     {
@@ -596,9 +623,18 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ColorPassPlan wholePlan = context.isPicking() ? ColorPassPlan.EMPTY : ColorModifierPlans.planOf(this.form);
         GlintTable wholeGlint = context.isPicking() ? null : GlintModifierPlans.tableOf(this.form);
 
-        /* Each group of shells (the render layers) is drawn with the effects, the opacity and the glints that reach it; one draw when they are all alike */
-        ShellGroupPasses.each(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
-            this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+        ModelOutlineRenderer contour = ModelOutlineRenderer.get();
+
+        /* A text with no opacity draws no layer of the game, so it would not reach the contour of a Visual outline: its glyphs give it the shape of the body (see OutlineTextContour) */
+        if (contour.isActive() && !context.isPicking() && channel(opacity) < 4)
+        {
+            OutlineTextContour.captureBody(this.glyphQuads(renderer, lines), new Matrix4f(context.stack.peek().getPositionMatrix()));
+        }
+
+        /* Each group of shells (the render layers) is drawn with the effects, the opacity and the glints that reach it, and its layers of the game go to the contour of the outlines that reach
+         * those render layers */
+        ShellGroupPasses.eachByMembership(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
+            contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint())));
     }
 
     /** The outline of the text for one group of shells: its effects ({@code wholePlan}) and glints ({@code shellGlint}). */
@@ -775,24 +811,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         /* The glint of BBS over the glyph quads of the text, which are made once for the lines: the vanilla glint layer stays on the letters only by an exact depth test, and its program
          * (or the one of a shader pack, which replaces it) rounds a vertex differently from the one of the text, so it fought at random pixels */
-        List<String> key = new ArrayList<>();
-
-        for (OutlineLine line : lines)
-        {
-            key.add(line.text() + "@" + line.x() + "," + line.y());
-        }
-
-        if (!key.equals(this.glintKey))
-        {
-            this.glintKey = key;
-            this.glintQuads = OutlineTextQuads.quadsOf((provider) ->
-            {
-                for (OutlineLine line : lines)
-                {
-                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                }
-            });
-        }
+        this.glyphQuads(renderer, lines);
 
         Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
 

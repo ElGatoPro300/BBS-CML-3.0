@@ -72,6 +72,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** While a mob is drawn bone by bone: the limb of the group being drawn ({@code null}: the rest of the mob) */
     private String routedLimb;
     private boolean routed;
+    /** The render layers of the shells whose layers of the game are being drawn (see {@link #withShellScope}), or {@code null}. */
+    private RenderLayerSet shellScope;
     private int targetDepth;
 
     public static ModelOutlineRenderer get()
@@ -490,12 +492,47 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
+    /**
+     * Runs a draw whose layers of the game are the shells of an Outline (Geometry) of these render layers (the outline of a text is the text drawn again): what the layers hold goes to the
+     * silhouette of the Visual outlines that reach them, under the id of that group, and not to the one of the body.
+     */
+    public void withShellScope(RenderLayerSet membership, Runnable draw)
+    {
+        RenderLayerSet previous = this.shellScope;
+
+        this.shellScope = membership;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.shellScope = previous;
+        }
+    }
+
     public void captureLayer(BuiltBuffer buffer)
     {
         Group group = this.active;
 
         if (group == null)
         {
+            return;
+        }
+
+        RenderLayerSet scope = this.shellScope;
+
+        if (scope != null)
+        {
+            for (Entry entry : group.entries)
+            {
+                if (entry.layers && entry.reach.reaches(scope))
+                {
+                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+                }
+            }
+
             return;
         }
 
