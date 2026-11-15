@@ -187,7 +187,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             }
         }
 
-        return new ElementOpacities(ColorElementPlans.bodyOf(plan).alphaOfForm(formOpacity), shells);
+        return new ElementOpacities(ColorElementPlans.bodyOf(plan).alphaOfForm(formOpacity), shells, plan, formOpacity);
     }
 
     /** @return the alpha of the color of a form that has one (a model, a billboard, a block...), 1 for the rest */
@@ -196,8 +196,18 @@ public final class ModelOutlineRenderer implements AutoCloseable
         return form.get("color") instanceof ValueColor color ? color.get().a : 1F;
     }
 
-    private record ElementOpacities(float body, Map<RenderLayerSet, Float> shells)
-    {}
+    /**
+     * @param plan    the effects of the color modifiers of the form, to ask the opacity of any set of render layers
+     * @param opacity the opacity of the form before those effects
+     */
+    private record ElementOpacities(float body, Map<RenderLayerSet, Float> shells, ColorPassPlan plan, float opacity)
+    {
+        /** @return the opacity of the element that is in the render layers of a contour: the body for the layer 0 alone, else what the Color Alpha modifiers that reach those layers leave */
+        private float of(RenderLayerSet output)
+        {
+            return output.equals(RenderLayerSet.BASE) ? this.body : this.plan.forElement(output).alphaOfForm(this.opacity);
+        }
+    }
 
     private static List<Entry> entriesOf(OutlineTable table, float opacity)
     {
@@ -208,7 +218,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             for (OutlinePart part : parts)
             {
-                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach()));
+                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach(), part.output()));
             }
 
             layer += 1;
@@ -263,6 +273,21 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
         };
+        /* A contour that belongs to other layers has an opacity of its own: the body is in its silhouette whatever alpha it has (the mask discards what is nearly transparent) */
+        Color solid = new Color().set(color.r, color.g, color.b, 1F);
+        Runnable silhouette = () ->
+        {
+            if (model.culling)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+
+            model.render(stack, BBSShaders::getOutlineMask, solid, light, overlay, null, keys, textures, originalMaterials);
+        };
         boolean owner = model == group.owner;
 
         for (Entry entry : group.entries)
@@ -273,14 +298,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 continue;
             }
 
+            Runnable draw = entry.output.equals(RenderLayerSet.BASE) ? full : silhouette;
+
             if (owner)
             {
-                this.capture(group, entry, () -> this.restricted(model, entry, full));
+                this.capture(group, entry, () -> this.restricted(model, entry, draw));
             }
             else if (entry.layers)
             {
                 /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
-                this.capture(group, entry, full);
+                this.capture(group, entry, draw);
             }
         }
     }
@@ -554,11 +581,22 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /**
+     * @param own the opacity of the element that is captured
+     * @return the opacity of the contour: the one of the element it belongs to by its output layer; with the default output (the layer 0, the body) it is the opacity of what is captured, as always
+     */
+    private static float contourOpacity(Group group, Entry entry, float own)
+    {
+        return entry.output.equals(RenderLayerSet.BASE) ? own : group.elements.of(entry.output);
+    }
+
+    /**
      * @param id      the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link Entry#idOf})
      * @param factor  the opacity of the element that is captured: its contour fades with it, and one that is not drawn has none
      */
     private void capture(Group group, Entry entry, int id, float factor, Runnable draw)
     {
+        factor = contourOpacity(group, entry, factor);
+
         if (factor <= 0.001F)
         {
             return;
@@ -573,9 +611,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         try
         {
+            float shown = factor;
+
             entry.view.capture(() ->
             {
-                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity * Math.min(1F, factor), id);
+                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity * Math.min(1F, shown), id);
                 draw.run();
             });
         }
@@ -654,10 +694,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         /** The render layers the modifier is included in and excludes: the elements in its silhouette. */
         private final RenderLayerReach reach;
+        /** The render layers its contour belongs to: the contour has the opacity of the element that is in them (the body for the layer 0 alone). */
+        private final RenderLayerSet output;
 
-        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach)
+        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach, RenderLayerSet output)
         {
             this.reach = reach;
+            this.output = output;
             this.layer = layer;
             this.color = new Color().set(style.color());
             this.thickness = style.thickness();
