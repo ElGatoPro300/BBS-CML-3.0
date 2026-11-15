@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] ภาพยนตร์นี้ถูกล็อกและไม่สามารถแก้ไขได้",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] บล็อกโมเดลนี้ถูกล็อคและไม่สามารถแก้ไขได้",
     "bbs.collab.locks.notify.model_locked": "[BBS] โมเดลนี้ถูกล็อคและไม่สามารถแก้ไขได้",
+    "bbs.collab.undo.rejected": "[BBS] ปฏิเสธการเลิกทำ/ทำซ้ำ: ค่าเป้าหมายถูกแก้ไขโดยผู้เล่นอื่นแล้ว",
     "block.bbs.chroma_black": "โครมาสีดำ",
     "block.bbs.chroma_blue": "โครมาสีน้ำเงิน",
     "block.bbs.chroma_cyan": "โครมาสีฟ้า",

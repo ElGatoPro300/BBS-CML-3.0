@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] Ten film jest zablokowany i nie można go edytować.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] Ten blok modelu jest zablokowany i nie można go edytować.",
     "bbs.collab.locks.notify.model_locked": "[BBS] Ten model jest zablokowany i nie można go edytować.",
+    "bbs.collab.undo.rejected": "[BBS] Cofnięcie/Ponowienie odrzucone: wartość docelowa została zmodyfikowana przez innego gracza.",
     "block.bbs.chroma_black": "Czarna barwa",
     "block.bbs.chroma_blue": "Niebieska barwa",
     "block.bbs.chroma_cyan": "Błękitna barwa",

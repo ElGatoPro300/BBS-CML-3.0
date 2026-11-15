@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] Bu film kilidlənib və redaktə edilə bilməz.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] Bu model bloku kilidlənib və redaktə edilə bilməz.",
     "bbs.collab.locks.notify.model_locked": "[BBS] Bu model kilidlənib və redaktə edilə bilməz.",
+    "bbs.collab.undo.rejected": "[BBS] Geri al/Təkrarla rədd edildi: hədəf dəyər başqa oyunçu tərəfindən dəyişdirilib.",
     "block.bbs.chroma_black": "Qara chroma",
     "block.bbs.chroma_blue": "Mavi chroma",
     "block.bbs.chroma_cyan": "Sian chroma",

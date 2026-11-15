@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.pov.PovCapture;
@@ -145,6 +146,7 @@ public class FilmRecordingSession
         this.recording = true;
         this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
         this.recordingGroups = groups;
+        CollabRecordingSync.beginSession(film);
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
         this.povCapture = new PovCapture(replay);
@@ -219,6 +221,8 @@ public class FilmRecordingSession
         if (this.recordingCountdown > 0)
         {
             this.povCapture = null;
+            CollabRecordingSync.cancelSession();
+
             return;
         }
 
@@ -248,8 +252,15 @@ public class FilmRecordingSession
                 }
             });
 
+            CollabRecordingSync.stripTrailingCommands(replay);
+            CollabRecordingSync.finishSession(panel.getData(), replay);
+
             this.recordingOld = null;
             this.povCapture = null;
+        }
+        else
+        {
+            CollabRecordingSync.cancelSession();
         }
 
         actorControl.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);

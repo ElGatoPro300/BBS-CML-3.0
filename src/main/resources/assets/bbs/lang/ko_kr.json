@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] 이 필름은 잠겨 있어 편집할 수 없습니다.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] 이 모델 블록은 잠겨 있어 편집할 수 없습니다.",
     "bbs.collab.locks.notify.model_locked": "[BBS] 이 모델은 잠겨 있어 편집할 수 없습니다.",
+    "bbs.collab.undo.rejected": "[BBS] 실행 취소/다시 실행이 거부됨: 대상 값이 다른 플레이어에 의해 수정되었습니다.",
     "block.bbs.chroma_black": "검은색 크로마",
     "block.bbs.chroma_blue": "파란색 크로마",
     "block.bbs.chroma_cyan": "청록색 크로마",

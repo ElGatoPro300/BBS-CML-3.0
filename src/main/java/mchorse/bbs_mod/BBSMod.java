@@ -72,10 +72,13 @@ import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.film.CollabFilmServer;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
+import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
+import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.collab.sync.CollabAssetSyncServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -733,10 +736,12 @@ public class BBSMod implements ModInitializer
             AssetLockManager.onPlayerJoin(server, handler.getPlayer());
             BehaviorLogManager.onPlayerJoin(handler.getPlayer());
             CollabAssetSyncServer.onPlayerJoin(handler.getPlayer());
+            CollabPresenceServer.onPlayerJoin(server, handler.getPlayer());
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
         {
             CollabAssetSyncServer.onPlayerDisconnect(handler.getPlayer());
+            CollabFilmNetwork.onPlayerDisconnect(server, handler.getPlayer());
         });
         AssetLockManager.registerBlockEvents();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUuid()));
@@ -764,6 +769,7 @@ public class BBSMod implements ModInitializer
             AssetLockManager.onServerStopping(server);
             AssetTombstones.onServerStopping();
             BehaviorLogManager.onServerStopping();
+            CollabFilmServer.flushPendingSaves(server);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->
         {
@@ -772,6 +778,7 @@ public class BBSMod implements ModInitializer
             AssetTombstones.onServerStopped();
             BehaviorLogManager.onServerStopped();
             CollabAssetSyncServer.onServerStopped();
+            CollabFilmNetwork.onServerStopped();
             actions.reset();
             ServerNetwork.reset();
         });

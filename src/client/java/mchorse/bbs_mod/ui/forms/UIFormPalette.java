@@ -28,6 +28,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
     private final UIHomeBackground homeBackground = new UIHomeBackground();
 
     private UIFormCategory lastSelected;
+    private Runnable onClose;
     private boolean background = true;
     private boolean cantExit;
     private boolean immersive;
@@ -129,6 +130,13 @@ public class UIFormPalette extends UIElement implements IUIFormList
         return this;
     }
 
+    public UIFormPalette onClose(Runnable onClose)
+    {
+        this.onClose = onClose;
+
+        return this;
+    }
+
     public void edit(boolean editing)
     {
         if (editing != this.editor.isEditing())
@@ -145,6 +153,12 @@ public class UIFormPalette extends UIElement implements IUIFormList
             if (!this.cantExit)
             {
                 this.removeFromParent();
+
+                if (this.onClose != null)
+                {
+                    this.onClose.run();
+                    this.onClose = null;
+                }
             }
         }
         else

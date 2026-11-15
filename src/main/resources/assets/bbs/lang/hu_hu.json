@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] Ez a film zárolva van, és nem szerkeszthető.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] Ez a modellblokk zárolva van, és nem szerkeszthető.",
     "bbs.collab.locks.notify.model_locked": "[BBS] Ez a modell zárolva van, és nem szerkeszthető.",
+    "bbs.collab.undo.rejected": "[BBS] Visszavonás/Újra elutasítva: a célértéket egy másik játékos módosította.",
     "block.bbs.chroma_black": "Fekete színtelítettség",
     "block.bbs.chroma_blue": "Kék színtelítettség",
     "block.bbs.chroma_cyan": "Cián színtelítettség",

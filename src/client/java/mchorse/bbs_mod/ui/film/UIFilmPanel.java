@@ -11,11 +11,19 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
+import mchorse.bbs_mod.collab.film.CollabFilmCache;
+import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
+import mchorse.bbs_mod.collab.film.CollabUndoSync;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -127,6 +135,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean newFilm;
+    private boolean closingPanel;
     final FilmPresentationController presentation = new FilmPresentationController(this);
 
     /* Docking: layout panels and drag-to-swap/split */
@@ -689,6 +698,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void applyRecordedKeyframes(Recorder recorder, Film film)
     {
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
+
+        Replay replay = film == null || recorder == null ? null : CollectionUtils.getSafe(film.replays.getList(), recorder.exception);
+
+        if (replay != null)
+        {
+            CollabRecordingSync.stripTrailingCommands(replay);
+            CollabRecordingSync.finishSession(film, replay);
+        }
     }
 
     @Override
@@ -696,15 +713,21 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.appear();
         this.lifecycle.appear();
+
         if (this.data == null && this.selectionPanel != null)
         {
             this.selectionPanel.refresh();
+        }
+        else if (this.data != null)
+        {
+            CollabFilmSnapshotClient.onFilmAppear(this);
         }
     }
 
     @Override
     public void close()
     {
+        CollabFilmSnapshotClient.onFilmClosed(this, this.data);
         AssetLockClient.setCurrentFilm(null);
 
         if (this.freeCamera != null)
@@ -712,13 +735,25 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.freeCamera.close();
         }
 
-        super.close();
+        this.closingPanel = true;
+
+        try
+        {
+            super.close();
+        }
+        finally
+        {
+            this.closingPanel = false;
+        }
+
         this.lifecycle.close();
     }
 
     @Override
     public void disappear()
     {
+        CollabFilmSnapshotClient.onFilmDisappear(this);
+
         if (this.freeCamera != null)
         {
             this.freeCamera.close();
@@ -786,10 +821,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         Film previous = this.data;
 
+        CollabEditSyncQueue.reset();
         AssetLockClient.setCurrentFilm(data != null ? data.getId() : null);
         this.notifyServer(ActionState.STOP);
         super.fill(data);
         this.notifyServer(ActionState.RESTART);
+
+        if (data != null)
+        {
+            CollabFilmSnapshotClient.onFilmFilled(this, data);
+        }
 
         if (previous != data)
         {
@@ -864,11 +905,39 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    public void save()
+    {
+        if (this.closingPanel && CollabFilmClientNetwork.isConnected() && MinecraftClient.getInstance().getServer() == null && !CollabEditSyncQueue.hasDirtyEdits())
+        {
+            return;
+        }
+
+        super.save();
+    }
+
+    @Override
     public void forceSave()
     {
+        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording())
+        {
+            return;
+        }
+
+        CollabEditSyncQueue.flush(this);
         this.presentation.initialize(this.data);
         super.forceSave();
         this.presentation.saved();
+
+        if (this.data != null && CollabFilmClientNetwork.isConnected())
+        {
+            String filmId = this.data.getId();
+
+            if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
+            {
+                CollabEditSyncQueue.markCommitted();
+                CollabFilmClientNetwork.sendFilmSaveSync(filmId, this.data);
+            }
+        }
     }
 
     void persistThumbnail(Film film, String encoded)
@@ -898,6 +967,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void undo()
     {
+        if (!BbsOpClientState.canEditPanel(this))
+        {
+            return;
+        }
+
         if (this.data != null && this.data.getEditBinding() != null)
         {
             this.data.getEditBinding().requestUndo();
@@ -905,11 +979,20 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        if (this.data != null && this.undoHandler.getUndoManager().undo(this.data)) UIUtils.playClick();
+        if (this.data != null && this.undoHandler.getUndoManager().undo(this.data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this, false);
+        }
     }
 
     public void redo()
     {
+        if (!BbsOpClientState.canEditPanel(this))
+        {
+            return;
+        }
+
         if (this.data != null && this.data.getEditBinding() != null)
         {
             this.data.getEditBinding().requestRedo();
@@ -917,7 +1000,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        if (this.data != null && this.undoHandler.getUndoManager().redo(this.data)) UIUtils.playClick();
+        if (this.data != null && this.undoHandler.getUndoManager().redo(this.data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this, true);
+        }
     }
 
     public boolean isFlying()

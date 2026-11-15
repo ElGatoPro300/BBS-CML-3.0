@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] This film is locked and cannot be edited.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] This model block is locked and cannot be edited.",
     "bbs.collab.locks.notify.model_locked": "[BBS] This model is locked and cannot be edited.",
+    "bbs.collab.undo.rejected": "[BBS] Undo/Redo rejected: target value was modified by another player.",
     "block.bbs.chroma_black": "Black chroma",
     "block.bbs.chroma_blue": "Blue chroma",
     "block.bbs.chroma_cyan": "Cyan chroma",

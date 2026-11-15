@@ -10,6 +10,7 @@
     "bbs.collab.locks.notify.film_locked": "[BBS] هذا الفيلم مقفل ولا يمكن تحريره.",
     "bbs.collab.locks.notify.model_block_locked": "[BBS] كتلة النموذج هذه مقفلة ولا يمكن تحريرها.",
     "bbs.collab.locks.notify.model_locked": "[BBS] هذا النموذج مقفل ولا يمكن تحريره.",
+    "bbs.collab.undo.rejected": "[BBS] تم رفض التراجع/الإعادة: قام لاعب آخر بتعديل القيمة المستهدفة.",
     "block.bbs.chroma_black": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺃﺳﻮﺩ",
     "block.bbs.chroma_blue": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺃﺯﺭﻕ",
     "block.bbs.chroma_cyan": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺳﻤﺎﻭﻱ",

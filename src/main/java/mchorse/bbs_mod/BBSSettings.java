@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.collab.values.ValueKeyframeInterpolation;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -24,6 +25,8 @@ import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -182,6 +185,8 @@ public class BBSSettings {
 	public static ValueInt editorTrackWidth;
     public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
+	public static ValueBoolean keyframeDefaultInterpolationEnabled;
+	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
 	public static ValueInt editorPreviewCustomHeight;
@@ -428,6 +433,16 @@ public class BBSSettings {
 		return index >= 0 && index < values.length ? values[index] : KeyframeShape.SQUARE;
 	}
 
+	public static boolean shouldApplyDefaultKeyframeInterpolation()
+	{
+		return keyframeDefaultInterpolationEnabled != null && keyframeDefaultInterpolationEnabled.get();
+	}
+
+	public static IInterp getDefaultKeyframeInterpolation()
+	{
+		return keyframeDefaultInterpolation == null ? Interpolations.LINEAR : keyframeDefaultInterpolation.getInterpolation();
+	}
+
 	public static void register(SettingsBuilder builder) {
 		HashSet<String> defaultFilters = new HashSet<>();
 
@@ -515,6 +530,9 @@ public class BBSSettings {
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
         editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
+		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
+		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
+		builder.register(keyframeDefaultInterpolation);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
 		disabledSheets = new ValueStringKeys("disabled_sheets");

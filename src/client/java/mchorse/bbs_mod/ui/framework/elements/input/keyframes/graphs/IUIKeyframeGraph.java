@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -173,8 +174,25 @@ public interface IUIKeyframeGraph
             }
         }
 
+        boolean hadKeyframe = false;
+
+        for (Object obj : sheet.channel.getKeyframes())
+        {
+            if (obj instanceof Keyframe existing && existing.getTick() == tick)
+            {
+                hadKeyframe = true;
+
+                break;
+            }
+        }
+
         int index = sheet.channel.insert(tick, value);
         Keyframe keyframe = sheet.channel.get(index);
+
+        if (!hadKeyframe && keyframe != null && BBSSettings.shouldApplyDefaultKeyframeInterpolation())
+        {
+            keyframe.getInterpolation().setInterp(BBSSettings.getDefaultKeyframeInterpolation());
+        }
 
         if (extra != null)
         {

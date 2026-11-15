@@ -46,6 +46,8 @@ import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
@@ -592,6 +594,7 @@ public class BBSModClient implements ClientModInitializer
         UIClip.setup();
         UIKeyframeFactory.setup();
         UIValueMap.setup();
+        CollabKeyframeSettingsUi.register();
 
         BBSMod.events.post(new RegisterFormRenderersEvent());
         BBSMod.events.post(new RegisterFormEditorsEvent());
@@ -713,6 +716,8 @@ public class BBSModClient implements ClientModInitializer
 
             cameraController.update();
             films.updateRecordingNotices();
+            CollabPresenceClient.stepCursors();
+            CollabPresenceClient.flushPendingCursor();
 
             if (videos != null)
             {

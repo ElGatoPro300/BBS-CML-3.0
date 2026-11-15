@@ -12,10 +12,14 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
+import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
+import mchorse.bbs_mod.collab.film.CollabFilmServer;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.network.CollabAssetNetwork;
 import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
+import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
@@ -211,6 +215,7 @@ public class ServerNetwork
         CollabLockNetwork.registerServer();
         CollabBehaviorNetwork.registerServer();
         CollabAssetNetwork.registerServer();
+        CollabFilmNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -431,9 +436,12 @@ public class ServerNetwork
                         || (AssetLockManager.canEdit(player, AssetLockType.FILM, source)
                             && (destination.equals(source) || AssetLockManager.canEdit(player, AssetLockType.FILM, destination))));
 
-                if (!lockAllowed)
+                if (!lockAllowed || CollabFilmWriteGuard.isExtraLocked(source, CollabFilmBranchBridge.branchOf(source, player.getUuid())))
                 {
-                    AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+                    if (!lockAllowed)
+                    {
+                        AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+                    }
 
                     if (callbackId >= 0)
                     {
@@ -477,11 +485,19 @@ public class ServerNetwork
             else if (op == RepositoryOperation.SAVE)
             {
                 String id = data.getString("id");
-                boolean saved = films.save(id, data.getMap("data"));
+                MapType filmData = data.getMap("data");
+                boolean saved = films.save(id, filmData);
 
                 if (saved)
                 {
+                    CollabFilmServer.unmarkFilmDeleted(id);
                     BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, id, null, null);
+
+                    String branch = CollabFilmBranchBridge.branchOf(id, player.getUuid());
+
+                    CollabFilmServer.replaceWorkingFilmData(id, branch, filmData);
+                    CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(saved));
@@ -495,6 +511,8 @@ public class ServerNetwork
                 if (renamed)
                 {
                     AssetLockManager.rename(server, AssetLockType.FILM, from, to);
+                    CollabFilmServer.markFilmRenamed(server, from, to, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(renamed));
@@ -507,6 +525,8 @@ public class ServerNetwork
                 if (deleted)
                 {
                     AssetLockManager.removeForAsset(server, AssetLockType.FILM, id);
+                    CollabFilmServer.markFilmDeleted(server, id, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(deleted));
@@ -519,7 +539,14 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.ADD_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.addFolder(data.getString("folder"))));
+                boolean added = films.addFolder(data.getString("folder"));
+
+                if (added)
+                {
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(added));
             }
             else if (op == RepositoryOperation.RENAME_FOLDER)
             {
@@ -530,13 +557,21 @@ public class ServerNetwork
                 if (renamed)
                 {
                     AssetLockManager.renamePrefix(server, AssetLockType.FILM, from, to);
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }
 
                 sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.deleteFolder(data.getString("folder"))));
+                boolean deleted = films.deleteFolder(data.getString("folder"));
+
+                if (deleted)
+                {
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
         });
     }
@@ -568,7 +603,7 @@ public class ServerNetwork
 
             if (recording)
             {
-                Film film = BBSMod.getFilms().load(filmId);
+                Film film = CollabFilmServer.getWorkingFilm(filmId, CollabFilmBranchBridge.branchOf(filmId, player.getUuid()));
 
                 if (film != null)
                 {

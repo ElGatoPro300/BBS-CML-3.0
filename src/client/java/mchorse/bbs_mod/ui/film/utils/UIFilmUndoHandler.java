@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.ui.film.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
+import mchorse.bbs_mod.collab.film.FilmPathResolver;
+import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -26,7 +30,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (this.isWorkMetadata(baseValue))
+        if (RemoteSyncGuard.isApplyingRemoteSync() || this.isWorkMetadata(baseValue))
         {
             return;
         }
@@ -47,11 +51,22 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     @Override
     protected void handleValue(BaseValue value)
     {
+        if (RemoteSyncGuard.isApplyingRemoteSync())
+        {
+            return;
+        }
+
         super.handleValue(value);
 
         if (this.isReplayActions(value))
         {
             this.syncData.add(value);
+            this.actionsTimer.mark();
+        }
+
+        if (CollabFilmClientNetwork.isConnected() && !FilmPathResolver.isIgnoredEditPath(value))
+        {
+            CollabEditSyncQueue.add(value);
             this.actionsTimer.mark();
         }
     }
@@ -63,12 +78,24 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
         if (this.actionsTimer.checkReset())
         {
-            if (((UIFilmPanel) this.uiElement).getData() != null && ((UIFilmPanel) this.uiElement).getData().getEditBinding() == null)
+            if (RemoteSyncGuard.isApplyingRemoteSync())
+            {
+                this.syncData.clear();
+                CollabEditSyncQueue.clear();
+
+                return;
+            }
+
+            UIFilmPanel panel = (UIFilmPanel) this.uiElement;
+
+            if (panel.getData() != null && panel.getData().getEditBinding() == null)
             {
                 for (BaseValue syncData : this.syncData)
                 {
-                    ClientNetwork.sendSyncData(((UIFilmPanel) this.uiElement).getData().getId(), syncData);
+                    ClientNetwork.sendSyncData(panel.getData().getId(), syncData);
                 }
+
+                CollabEditSyncQueue.flush(panel);
             }
 
             this.syncData.clear();

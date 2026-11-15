@@ -2125,4 +2125,8 @@ public class UIKeys
     public static final IKey COLLAB_UTILITY_SYNC_RECEIVE = L10n.lang("bbs.collab.utility.sync.receive");
     public static final IKey COLLAB_UTILITY_SYNC_TITLE = L10n.lang("bbs.collab.utility.sync.title");
     public static final IKey COLLAB_UTILITY_SYNC_UPLOAD = L10n.lang("bbs.collab.utility.sync.upload");
+
+    /* Collab Film Sync (Together Link) */
+    public static final IKey COLLAB_REPLAY_FORM_LOCKED = L10n.lang("bbs.collab.replay.form_locked");
+    public static final IKey COLLAB_UNDO_REJECTED = L10n.lang("bbs.collab.undo.rejected");
 }

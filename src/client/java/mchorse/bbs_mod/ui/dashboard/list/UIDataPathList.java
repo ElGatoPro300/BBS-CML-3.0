@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.list;
 
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
+import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -437,6 +438,7 @@ public class UIDataPathList extends UIList<DataPath>
                 int labelWidth = context.batcher.getFont().getWidth(element.getLast());
 
                 AssetLockUi.renderFilmBadge(context, filmId, x + 16 + labelWidth, y + this.scroll.scrollItemSize / 2F);
+                CollabTimelineCursorRenderer.renderFilmBrowserPresence(context, filmId, x + 28 + labelWidth, y + (this.scroll.scrollItemSize - 10) / 2);
             }
         }
     }

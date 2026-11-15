@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -607,6 +611,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     protected void handleSwap(int from, int to)
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         Film data = this.panel.getData();
         Replays replays = data.replays;
         List<Replay> all = replays.getList();
@@ -639,6 +648,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         this.refreshReplayList();
         this.updateFilmEditor();
+
+        if (CollabFilmClientNetwork.isConnected() && data.getId() != null && !data.getId().isEmpty())
+        {
+            CollabFilmClientNetwork.sendReplaySwap(data.getId(), globalFrom, globalTo);
+        }
 
         for (int i = 0; i < this.list.size(); i++)
         {
@@ -798,6 +812,12 @@ public class UIReplayList extends UIList<ReplayListEntry>
             }
 
             @Override
+            public void syncStructureSnapshot()
+            {
+                UIReplayList.this.syncStructureSnapshot();
+            }
+
+            @Override
             public void setActiveReplay(Replay replay)
             {
                 UIReplayList.this.panel.replayEditor.setReplay(replay);
@@ -833,6 +853,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void pasteReplay(MapType data)
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         this.actions.pasteReplay(data);
     }
 
@@ -858,6 +883,36 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return null;
+        }
+
+        Film film = this.panel.getData();
+        String filmId = film == null ? null : film.getId();
+        Replay activeReplay = this.panel.replayEditor.getReplay();
+
+        if (activeReplay == null)
+        {
+            List<Replay> selected = this.getSelectedReplays();
+
+            activeReplay = selected.isEmpty() ? null : selected.get(0);
+        }
+
+        int lockReplayIndex = film != null && activeReplay != null ? film.replays.getList().indexOf(activeReplay) : -1;
+
+        if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0 && CollabPresenceClient.isReplayFormLocked(filmId, lockReplayIndex))
+        {
+            UIContext ctx = this.getContext();
+
+            if (ctx != null)
+            {
+                ctx.notifyError(UIKeys.COLLAB_REPLAY_FORM_LOCKED);
+            }
+
+            return null;
+        }
+
         UIElement target = this.panel;
 
         if (this.getRoot() != null)
@@ -887,17 +942,44 @@ public class UIReplayList extends UIList<ReplayListEntry>
         if (palette != null)
         {
             palette.updatable();
+
+            if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0)
+            {
+                CollabFilmClientNetwork.sendReplayFormLock(filmId, lockReplayIndex);
+                palette.onClose(() -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1));
+            }
         }
+
         return palette;
+    }
+
+    public void syncStructureSnapshot()
+    {
+        Film film = this.panel.getData();
+
+        if (CollabFilmClientNetwork.isConnected() && film != null && film.getId() != null && !film.getId().isEmpty())
+        {
+            CollabFilmClientNetwork.sendFilmStructureSnapshot(film.getId(), film);
+        }
     }
 
     public void addReplay()
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         this.actions.addReplay();
     }
 
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         this.actions.addReplay(position, pitch, yaw);
     }
 
@@ -909,11 +991,21 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void dupeReplay()
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         this.actions.dupeReplay();
     }
 
     public void removeReplay()
     {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
         this.actions.removeReplay();
     }
 
@@ -975,6 +1067,15 @@ public class UIReplayList extends UIList<ReplayListEntry>
             {
                 context.batcher.outlinedIcon(Icons.ARROW_UP, formX, formY + 20, 0.5F, 0.5F);
             }
+        }
+
+        Film film = this.panel.getData();
+
+        if (film != null && film.getId() != null)
+        {
+            int globalIndex = film.replays.getList().indexOf(replay);
+
+            CollabTimelineCursorRenderer.renderReplayRowPresence(context, film.getId(), globalIndex, this.area.ex(), y, this.scroll.scrollItemSize);
         }
     }
 }

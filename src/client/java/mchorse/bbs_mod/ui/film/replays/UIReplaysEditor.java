@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
@@ -369,6 +370,15 @@ public class UIReplaysEditor extends UIElement {
 
         if (select && replay != null) {
             this.replaysList.replays.scrollToReplay(replay);
+        }
+
+        Film film = this.filmPanel.getData();
+
+        if (replay != previousReplay && film != null && film.getId() != null && !film.getId().isEmpty())
+        {
+            int idx = replay == null ? -1 : film.replays.getList().indexOf(replay);
+
+            CollabFilmClientNetwork.sendReplaySelection(film.getId(), idx);
         }
     }
 

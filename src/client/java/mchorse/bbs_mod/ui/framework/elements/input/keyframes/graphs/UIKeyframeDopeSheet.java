@@ -2,8 +2,12 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
@@ -39,6 +43,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +66,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private Scroll dopeSheet;
     private double trackHeight;
+    private Map<String, Map<Integer, Integer>> externalHighlights = Collections.emptyMap();
 
     public static IKeyframeShapeRenderer renderShape(Keyframe frame, UIContext context, BufferBuilder builder, Matrix4f matrix, int x, int y, int offset, int c)
     {
@@ -250,6 +256,21 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         Integer y = this.sheetYCache.get(sheet);
 
         return this.getDopeSheetY() + (y == null ? 0 : y);
+    }
+
+    public UIKeyframes getKeyframes()
+    {
+        return this.keyframes;
+    }
+
+    public int getCollabRowY(float row)
+    {
+        return this.getDopeSheetY() + Math.round(row * (float) this.trackHeight);
+    }
+
+    public void setExternalHighlights(Map<String, Map<Integer, Integer>> highlights)
+    {
+        this.externalHighlights = highlights == null ? Collections.emptyMap() : highlights;
     }
 
     /**
@@ -1314,6 +1335,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 c = Colors.RED | Colors.A100;
             }
 
+            Map<Integer, Integer> sheetHighlights = this.externalHighlights.get(sheet.id);
+
+            if (sheetHighlights != null && sheetHighlights.containsKey(j))
+            {
+                int extColor = sheetHighlights.get(j) | Colors.A100;
+
+                renderShape(frame, context, builder, matrix, x1, my, 5, extColor);
+            }
+
             int pointOffset = toRemove ? 4 : 3;
 
             renderShape(frame, context, builder, matrix, x1, my, pointOffset, c);
@@ -1383,6 +1413,48 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
 
         this.dopeSheet.renderScrollbar(context.batcher);
+
+        UIFilmPanel filmPanel = this.keyframes == null ? null : this.keyframes.getParent(UIFilmPanel.class);
+
+        if (filmPanel != null)
+        {
+            CollabTimelineCursorRenderer.renderKeyframeSheetPresence(this, filmPanel, context);
+
+            if (CollabFilmClientNetwork.isConnected() && filmPanel.getData() != null && this.keyframes.area.isInside(context))
+            {
+                int editorType = CollabTimelineCursorRenderer.resolveEditorType(filmPanel);
+
+                if (editorType >= 0)
+                {
+                    float tick = (float) this.keyframes.fromGraphX(context.mouseX);
+                    float row = (context.mouseY - this.getDopeSheetY()) / (float) Math.max(1D, this.trackHeight);
+                    List<Integer> selected = new ArrayList<>();
+
+                    for (int s = 0; s < this.sheets.size(); s++)
+                    {
+                        UIKeyframeSheet sheet = this.sheets.get(s);
+                        int count = sheet.channel.getKeyframes().size();
+
+                        for (int k = 0; k < count; k++)
+                        {
+                            if (sheet.selection.has(k))
+                            {
+                                selected.add((s << 16) | (k & 0xFFFF));
+                            }
+                        }
+                    }
+
+                    CollabPresenceClient.sendCursorThrottled(
+                        filmPanel.getData().getId(),
+                        editorType,
+                        tick,
+                        row,
+                        selected,
+                        filmPanel.getCursor()
+                    );
+                }
+            }
+        }
     }
 
     /* State recovery */

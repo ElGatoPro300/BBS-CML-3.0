@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -186,6 +187,7 @@ public class Films
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
+        CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
@@ -206,6 +208,11 @@ public class Films
 
         if (recorder != null)
         {
+            if (recorder.hasNotStarted() || !ClientNetwork.isIsBBSModOnServer())
+            {
+                CollabRecordingSync.cancelSession();
+            }
+
             for (KeyframeChannel<?> channel : recorder.keyframes.getChannels())
             {
                 channel.simplify();
