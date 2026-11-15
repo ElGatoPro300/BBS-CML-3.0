@@ -112,6 +112,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
             DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F);
 
+            /* The hull of the block in the contour of a Visual outline, now: a queued draw is replayed after the scope of the outline closed */
+            OutlineBlockHulls.capture(this.form, state, drawStack);
+
             /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
              * later, back to front, sorted by its center, like any other soft form. */
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, ColorPassPlan.EMPTY, formOpacity))))

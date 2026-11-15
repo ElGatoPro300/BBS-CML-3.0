@@ -116,6 +116,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
 
+            /* The hull of the item in the contour of a Visual outline, now: a queued draw is replayed after the scope of the outline closed */
+            OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
+
             /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
              * later, back to front, sorted by its origin, like any other soft form. */
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, ColorPassPlan.EMPTY, formOpacity))))

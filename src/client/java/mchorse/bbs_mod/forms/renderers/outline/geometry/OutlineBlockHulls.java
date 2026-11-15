@@ -46,6 +46,15 @@ public final class OutlineBlockHulls
         OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, formOpacity, light, writeDepth, picking);
     }
 
+    /** The hull of the block in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}); a block that draws cuboids is the mob family. */
+    public static void capture(Form form, BlockState state, MatrixStack stack)
+    {
+        if (!usesCuboids(state))
+        {
+            OutlineRecordedHulls.capture(form, state, () -> record(state), false, stack, false);
+        }
+    }
+
     /** @return what the game draws for a block, or {@code null} when its renderer needs a world the block does not have */
     private static OutlineRecordedMesh record(BlockState state)
     {

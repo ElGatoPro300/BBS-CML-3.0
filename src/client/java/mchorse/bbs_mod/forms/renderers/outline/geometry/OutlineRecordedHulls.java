@@ -183,7 +183,6 @@ public final class OutlineRecordedHulls
      */
     public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
-        captureContour(form, () -> entryOf(key, source, sprites), stack, picking);
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> entryOf(key, source, sprites));
     }
 
@@ -223,8 +222,22 @@ public final class OutlineRecordedHulls
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
     public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
-        captureContour(form, () -> handle, stack, picking);
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> handle);
+    }
+
+    /**
+     * The contour of a form drawn through a key (a block, an item). It is asked by the renderer of the form when it submits the draw, before it is queued or drawn: a draw that is replayed from a
+     * queue runs after the scope of the outline is closed.
+     */
+    public static void capture(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, MatrixStack stack, boolean picking)
+    {
+        captureContour(form, () -> entryOf(key, source, sprites), stack, picking);
+    }
+
+    /** The same for a hull that the form keeps itself (see {@link #own}). */
+    public static void capture(Form form, Handle handle, MatrixStack stack, boolean picking)
+    {
+        captureContour(form, () -> handle, stack, picking);
     }
 
     /**

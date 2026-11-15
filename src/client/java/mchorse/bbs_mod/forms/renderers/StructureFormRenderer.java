@@ -621,12 +621,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         matrices.pop();
     }
 
-    /**
-     * A soft structure is drawn later, block by block back to front, so it neither hides its own blocks
-     * nor the forms behind it. Sorted by the center of the structure as a whole.
-     *
-     * @return {@code true} if the draw was queued
-     */
     /** @return whether a group of shells of the outline has an opacity while the blocks have none: the form still draws its hull */
     private boolean shellsShow(float formOpacity, float bodyOpacity)
     {
@@ -648,6 +642,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         return false;
     }
 
+    /**
+     * A soft structure is drawn later, block by block back to front, so it neither hides its own blocks
+     * nor the forms behind it. Sorted by the center of the structure as a whole.
+     *
+     * @return {@code true} if the draw was queued
+     */
     private boolean deferSoft(FormRenderingContext context, Color tintColor, float formOpacity, int light, int tint, StructureColor color, ColorPassPlan luminous)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
@@ -745,6 +745,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             /* A fully transparent structure is not drawn: the solid layers do not blend, so their alpha is ignored and
              * the blocks would show opaque (2.2 skips it too; picking and the shadow pass still draw it). */
+            /* The hull in the contour of a Visual outline, now: a queued draw is replayed after the scope of the outline closed */
+            if (!isPicking)
+            {
+                this.outlineHull.capture(this.form, this.baked, context.stack);
+            }
+
             boolean bodyHidden = !isPicking && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(tintColor.a) == SoftClass.HIDDEN;
 
             /* Unless a group of shells has an opacity (a Color Alpha in another render layer): then the blocks are left out and the hull of the outline is drawn */

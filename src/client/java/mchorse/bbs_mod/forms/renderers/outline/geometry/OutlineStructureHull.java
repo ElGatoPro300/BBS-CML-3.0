@@ -35,16 +35,37 @@ public final class OutlineStructureHull
             return;
         }
 
+        this.ensure(form, baked);
+
+        if (this.handle != null)
+        {
+            OutlineRecordedHulls.draw(form, this.handle, bounds, stack, opacity, formOpacity, light, writeDepth, false);
+        }
+    }
+
+    /** The hull of the structure in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}). */
+    public void capture(Form form, BakedStructure baked, MatrixStack stack)
+    {
+        if (baked == null || OutlineImmediateLayers.layersOf(form, false).isEmpty())
+        {
+            return;
+        }
+
+        this.ensure(form, baked);
+
+        if (this.handle != null)
+        {
+            OutlineRecordedHulls.capture(form, this.handle, stack, false);
+        }
+    }
+
+    private void ensure(Form form, BakedStructure baked)
+    {
         int max = BBSSettings.outlineStructureFaces.get();
 
         if (baked != this.source || max != this.limit)
         {
             this.rebuild(form, baked, max);
-        }
-
-        if (this.handle != null)
-        {
-            OutlineRecordedHulls.draw(form, this.handle, bounds, stack, opacity, formOpacity, light, writeDepth, false);
         }
     }
 

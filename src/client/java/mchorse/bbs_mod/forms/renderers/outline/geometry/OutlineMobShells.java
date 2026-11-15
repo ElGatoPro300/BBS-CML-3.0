@@ -345,6 +345,9 @@ public final class OutlineMobShells
                 return;
             }
 
+            /* The contour is made now, from the cuboids collected: a draw that is queued runs after the scope of the outline closed */
+            this.captureContours();
+
             /* A mob queued in pieces is drawn later, so its shells go to the queue behind the pieces: drawn now they would come before the body and hide it */
             if (this.queued && BBSModClient.getSoftTransparency().getGate().shouldDefer(this.opacity, false, false)
                 && SoftFlatDraw.tryDefer(this.opacity, false, false, false, () -> this.queuedDistance + 1.0E-3D, this::draw))
@@ -358,9 +361,15 @@ public final class OutlineMobShells
         /** Draws the shells of each group (render layers) with the layers, opacity, effects and glints that reach it: the first is what the scope was made with. */
         private void draw()
         {
+            this.eachGroup(this::drawGroup);
+        }
+
+        /** Runs an action for each group of shells, with the layers, opacity, effects and glints of the group in the scope: the first is what the scope was made with. */
+        private void eachGroup(Runnable action)
+        {
             if (this.others.isEmpty())
             {
-                this.drawGroup();
+                action.run();
 
                 return;
             }
@@ -374,7 +383,7 @@ public final class OutlineMobShells
 
             try
             {
-                this.drawGroup();
+                action.run();
 
                 for (GroupPass other : this.others)
                 {
@@ -384,7 +393,7 @@ public final class OutlineMobShells
                     this.opacity = other.opacity();
                     this.glint = other.glint();
                     this.plan = other.plan();
-                    this.drawGroup();
+                    action.run();
                 }
             }
             finally
@@ -431,7 +440,6 @@ public final class OutlineMobShells
 
             try
             {
-                this.captureContour();
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
 
                 this.drawFlat();
@@ -454,6 +462,34 @@ public final class OutlineMobShells
          * mask program like the shells are (seen from inside) and cut by the silhouette of the body, so only what stands outside of the mob is in it. The flat parts, which the flat pass outlines,
          * are not in it.
          */
+        private void captureContours()
+        {
+            if (!ModelOutlineRenderer.get().isActive() || BBSRendering.isIrisShadowPass())
+            {
+                return;
+            }
+
+            this.eachGroup(() ->
+            {
+                this.bodyMask = this.renderMask();
+                this.findFieldCuboids();
+
+                try
+                {
+                    this.captureContour();
+                }
+                finally
+                {
+                    if (this.bodyMask != 0)
+                    {
+                        RenderSystem.setShaderTexture(3, 0);
+                    }
+
+                    this.bodyMask = 0;
+                }
+            });
+        }
+
         private void captureContour()
         {
             ModelOutlineRenderer contour = ModelOutlineRenderer.get();
@@ -497,7 +533,9 @@ public final class OutlineMobShells
                 }
             }
 
-            if (groups.isEmpty())
+            List<OutlineMobCuboid> flats = this.flatOf(layer);
+
+            if (groups.isEmpty() && flats.isEmpty())
             {
                 return;
             }
@@ -525,15 +563,49 @@ public final class OutlineMobShells
                         }
                     }
                 }
+
+                /* The flat parts, outlined apart by the flat pass: the ring around the shape of each face, as the flat forms give it (seen from both sides) */
+                RenderSystem.disableCull();
+                this.drawFlatMask(contour, flats, layer.inflate() / 16F);
             }
             finally
             {
-                if (!culling)
+                if (culling)
+                {
+                    RenderSystem.enableCull();
+                }
+                else
                 {
                     RenderSystem.disableCull();
                 }
 
                 RenderSystem.setShaderTexture(0, bound);
+            }
+        }
+
+        private void drawFlatMask(ModelOutlineRenderer contour, List<OutlineMobCuboid> flats, float grow)
+        {
+            for (OutlineMobCuboid cuboid : flats)
+            {
+                OutlineFlatImage image = this.opacityOf(cuboid) > 0F ? OutlineFlatImage.of(this.textures.getOrDefault(cuboid.layer, 0)) : null;
+
+                if (image == null)
+                {
+                    continue;
+                }
+
+                for (OutlineMobCuboid.FlatFace face : cuboid.flat)
+                {
+                    OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, face.quadXY(), face.uvXY(), image, true, grow, 1, false, null);
+
+                    try (BuiltBuffer buffer = OutlineFlatPass.buffer(this.root, new Matrix4f(cuboid.matrix).mul(face.plane()), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
+                    {
+                        if (buffer != null)
+                        {
+                            contour.drawIntoMask(buffer);
+                        }
+                    }
+                }
             }
         }
 
