@@ -2,6 +2,7 @@ package mchorse.bbs_mod.blocks.entities;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.collab.network.ModelBlockPacketGuard;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -111,6 +112,11 @@ public class ModelBlockEntity extends BlockEntity
     @Override
     public Packet<ClientPlayPacketListener> toUpdatePacket()
     {
+        if (ModelBlockPacketGuard.isOversized(this))
+        {
+            return null;
+        }
+
         return BlockEntityUpdateS2CPacket.create(this);
     }
 

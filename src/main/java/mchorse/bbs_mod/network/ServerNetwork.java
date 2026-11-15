@@ -9,6 +9,7 @@ import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
@@ -107,6 +108,7 @@ public class ServerNetwork
     public static void reset()
     {
         crusher.reset();
+        ServerCrusherPool.reset();
     }
 
     public static CustomPayload.Id<BufPayload> idFor(Identifier identifier)
@@ -229,9 +231,9 @@ public class ServerNetwork
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
-            BlockPos pos = buf.readBlockPos();
+            BlockPos pos = packetByteBuf.readBlockPos();
 
             try
             {
@@ -260,7 +262,7 @@ public class ServerNetwork
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             try
             {
@@ -302,7 +304,7 @@ public class ServerNetwork
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             Form form = null;
 
@@ -334,11 +336,18 @@ public class ServerNetwork
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
             int callbackId = packetByteBuf.readInt();
-            RepositoryOperation op = RepositoryOperation.values()[packetByteBuf.readInt()];
+            int opOrdinal = packetByteBuf.readInt();
+
+            if (opOrdinal < 0 || opOrdinal >= RepositoryOperation.values().length)
+            {
+                return;
+            }
+
+            RepositoryOperation op = RepositoryOperation.values()[opOrdinal];
             FilmManager films = BBSMod.getFilms();
 
             if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
@@ -585,14 +594,14 @@ public class ServerNetwork
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             String filmId = packetByteBuf.readString();
             List<String> path = new ArrayList<>();
 
-            for (int i = 0, c = buf.readInt(); i < c; i++)
+            for (int i = 0, c = packetByteBuf.readInt(); i < c; i++)
             {
-                path.add(buf.readString());
+                path.add(packetByteBuf.readString());
             }
 
             BaseType data = DataStorageUtils.readFromBytes(bytes);
@@ -652,7 +661,7 @@ public class ServerNetwork
 
     private static void handleSharedFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             UUID playerUuid = packetByteBuf.readUuid();
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);

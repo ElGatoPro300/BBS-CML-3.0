@@ -139,7 +139,17 @@ public class FilmManager extends BaseManager<Film>
             Path root = this.getFolder().toPath().toRealPath();
             Path source = this.getFile(id).toPath().toAbsolutePath().normalize();
             boolean json = !Files.isRegularFile(source);
-            if (json) source = root.resolve(id + ".json").normalize();
+
+            if (json)
+            {
+                source = root.resolve(id + ".json").normalize();
+            }
+
+            if (!Files.isRegularFile(source))
+            {
+                return null;
+            }
+
             source = source.toRealPath();
             if (!source.startsWith(root) || Files.size(source) > 67108864L) return null;
             MapType data = json ? DataParser.parse(Files.readString(source)).asMap() : this.storage.load(source.toFile());
