@@ -54,6 +54,8 @@ public final class PovUiClientCheckPresentation
                 {
                     press(editor, context, GLFW.GLFW_KEY_1 + i);
                     require(editor.getCategory() == categories.get(i), "A category shortcut escaped its active Replay/POV scope");
+                    require(editor.keys().keybinds.get(i).getLabel().get().equals(categories.get(i).label.get()),
+                        "Category shortcut help did not follow its active Replay/POV scope");
                 }
                 press(editor, context, GLFW.GLFW_KEY_TAB);
                 require(editor.getCategory() == categories.getFirst(), "Tab did not wrap inside its active category scope");

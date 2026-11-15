@@ -1376,3 +1376,10 @@ Verify the native category keybindings in both scopes, including remapping,
 scope restoration and the action-dock factory. Exercise all authored POV sheet
 families through the real grouped timeline, inspect colors and the switch divider
 in the client, and retain localization/undo coverage from the existing fixture.
+
+Verification passes in `runClient`: native 1–5 dispatch in both scopes, Tab wrap,
+remapped category keys, contextual shortcut-help labels, action-factory restoration,
+all native POV families/colors and isolation of ordinary custom tracks. Grouped
+hand timeline screenshots in Spanish and Chinese were visually inspected; the
+fixture also renders English. Import checks and locale parity pass without new
+translation keys. The Replay/POV toggle and its stronger divider remain in place.

@@ -48,6 +48,7 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -259,21 +260,15 @@ public class UIReplaysEditor extends UIElement {
 
         this.setCategory(ReplayCategory.ALL);
 
-        this.keys()
-                .register(Keys.REPLAYS_TAB_1, () -> this.pickCategory(0))
+        List<KeyCombo> categoryKeys = List.of(Keys.REPLAYS_TAB_1, Keys.REPLAYS_TAB_2, Keys.REPLAYS_TAB_3,
+            Keys.REPLAYS_TAB_4, Keys.REPLAYS_TAB_5);
+        for (int i = 0; i < categoryKeys.size(); i++)
+        {
+            int index = i;
+            this.keys().register(categoryKeys.get(i), () -> this.pickCategory(index))
+                .label(() -> UIReplayCategoryBar.categories(this.category).get(index).label.get())
                 .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_2, () -> this.pickCategory(1))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_3, () -> this.pickCategory(2))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_4, () -> this.pickCategory(3))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_5, () -> this.pickCategory(4))
-                .category(UIKeys.FILM_REPLAY_TITLE);
+        }
         this.keys()
                 .register(Keys.REPLAYS_CYCLE_TAB, this::cycleCategory)
                 .category(UIKeys.FILM_REPLAY_TITLE);
