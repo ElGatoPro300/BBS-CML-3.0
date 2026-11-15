@@ -1,0 +1,316 @@
+package mchorse.bbs_mod.ui.film.views;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.window.EngineApi;
+import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.Gizmo;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.Camera;
+
+import org.joml.Matrix4f;
+
+import org.lwjgl.opengl.GL11;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Renders requested perspectives after film preparation, before the primary world pass.
+ */
+public final class SecondarySceneRenderer implements AutoCloseable
+{
+    public interface Host
+    {
+        SecondarySceneRenderer bbs$getSecondaryViews();
+    }
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("BBS secondary views");
+
+    private final List<SecondarySceneView> views = new ArrayList<>();
+    private final SceneViewCamera camera = new SceneViewCamera();
+    private final EngineApi.WorldPass backend = new EngineApi.WorldPass();
+    private SecondarySceneView active;
+    private SceneInteractionScope interaction;
+    private FreeViewInteraction editing;
+    private UIContext primaryEditingContext;
+    private Object shaderPipeline;
+    private SceneViewContext primaryFrame;
+    private Consumer<SceneContext> primaryOverlay;
+
+    public static SecondarySceneRenderer get()
+    {
+        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getSecondaryViews();
+    }
+
+    public SceneInteractionScope getInteraction()
+    {
+        return this.interaction;
+    }
+
+    void setInteraction(SceneInteractionScope interaction)
+    {
+        this.interaction = interaction;
+    }
+
+    public boolean isEditingSecondary()
+    {
+        return this.editing != null;
+    }
+
+    public void setPrimaryEditingContext(UIContext context)
+    {
+        this.primaryEditingContext = context;
+    }
+
+    public UIContext getPrimaryEditingContext()
+    {
+        return this.editing == null && this.interaction == null && Gizmo.INSTANCE.getTrackedGesture() != null
+            ? this.primaryEditingContext : null;
+    }
+
+    void setEditing(FreeViewInteraction editing)
+    {
+        this.editing = editing;
+    }
+
+    boolean ownsEditing(FreeViewInteraction editing)
+    {
+        return this.editing == editing;
+    }
+
+    public SecondarySceneView openSecondaryView()
+    {
+        SecondarySceneView view = new SecondarySceneView(this);
+
+        this.views.add(view);
+
+        return view;
+    }
+
+    public boolean isRendering()
+    {
+        return this.active != null;
+    }
+
+    public Framebuffer getActiveTarget()
+    {
+        return this.active == null ? null : this.active.framebuffer;
+    }
+
+    public Camera getActiveCamera()
+    {
+        return this.active == null ? null : this.camera;
+    }
+
+    public Object getActiveTerrainPrograms()
+    {
+        return this.active == null || this.active.shaders == null ? null : this.active.shaders.terrainPrograms();
+    }
+
+    public Object getActiveShaderPipeline()
+    {
+        return this.shaderPipeline;
+    }
+
+    public void renderScene(SceneContext context)
+    {
+        if (this.active != null && this.active.scene != null)
+        {
+            this.active.scene.accept(context);
+
+            if (this.active.overlay != null && !BBSRendering.isIrisShadowPass())
+            {
+                this.active.frame = SceneViewContext.capture(context, this.active.pose);
+            }
+        }
+    }
+
+    public void capturePrimaryOverlay(SceneContext context, Position pose, Consumer<SceneContext> overlay)
+    {
+        if (!this.isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            this.primaryFrame = SceneViewContext.capture(context, pose);
+            this.primaryOverlay = overlay;
+        }
+    }
+
+    public void renderPrimaryOverlay()
+    {
+        if (this.primaryFrame != null && this.primaryOverlay != null)
+        {
+            this.renderOverlay(EngineApi.mainFramebuffer(), this.primaryFrame, this.primaryOverlay);
+            this.primaryFrame = null;
+            this.primaryOverlay = null;
+        }
+    }
+
+    public void renderRequested()
+    {
+        if (Gizmo.INSTANCE.getTrackedGesture() == null)
+        {
+            this.primaryEditingContext = null;
+        }
+
+        this.primaryFrame = null;
+        this.primaryOverlay = null;
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.world == null || client.player == null || client.interactionManager == null)
+        {
+            this.close();
+
+            return;
+        }
+
+        long now = System.nanoTime();
+
+        for (SecondarySceneView view : List.copyOf(this.views))
+        {
+            if (!view.budget.isDue(now, view.requestedAt, view.fps))
+            {
+                continue;
+            }
+
+            if (BBSModClient.getVideoRecorder().isRecording())
+            {
+                view.setStatus(SecondarySceneView.Status.RECORDING_SUSPENDED);
+
+                continue;
+            }
+
+            long start = System.nanoTime();
+
+            try (SceneViewState state = new SceneViewState())
+            {
+                this.renderView(view, client);
+                view.completed(now, System.nanoTime() - start);
+            }
+            catch (RuntimeException failure)
+            {
+                view.suspend();
+                view.setStatus(SecondarySceneView.Status.FAILED);
+                LOGGER.error("Secondary scene rendering failed", failure);
+            }
+            finally
+            {
+                this.active = null;
+
+                if (this.shaderPipeline != null)
+                {
+                    view.shaders.restore();
+                    this.shaderPipeline = null;
+                }
+            }
+        }
+    }
+
+    private void renderView(SecondarySceneView view, MinecraftClient client)
+    {
+        if (view.framebuffer == null)
+        {
+            view.framebuffer = EngineApi.framebuffer(view.width, view.height);
+        }
+        else if (view.framebuffer.textureWidth != view.width || view.framebuffer.textureHeight != view.height)
+        {
+            EngineApi.resize(view.framebuffer, view.width, view.height);
+        }
+
+        this.active = view;
+        view.frame = null;
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            /* Iris must capture this view's depth attachment, not the primary target's version. */
+            if (view.shaders == null)
+            {
+                view.shaders = new SceneShaderPipeline();
+            }
+
+            this.shaderPipeline = view.shaders.prepare();
+        }
+
+        this.camera.configure(view.pose);
+
+        Matrix4f projection = EngineApi.perspective((float) Math.toRadians(view.pose.angle.fov),
+            (float) view.width / view.height, 0.05F, client.options.getViewDistance().getValue() * 32F);
+        Matrix4f modelView = EngineApi.cameraView(this.camera, view.pose.angle.roll);
+
+        EngineApi.disableScissor();
+        EngineApi.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
+        EngineApi.bindFramebuffer(view.framebuffer);
+        EngineApi.projection(projection, false);
+        EngineApi.modelView(new Matrix4f());
+        EngineApi.applyModelView();
+        EngineApi.enableDepthTest();
+        EngineApi.depthFunc(GL11.GL_LEQUAL);
+        EngineApi.depthMask(true);
+        EngineApi.frustum(this.camera, modelView, projection);
+        this.backend.render(this.camera, modelView, projection);
+
+        if (view.overlay != null && view.frame != null)
+        {
+            this.renderOverlay(view.framebuffer, view.frame, view.overlay);
+        }
+    }
+
+    private void renderOverlay(Framebuffer target, SceneViewContext frame, Consumer<SceneContext> overlay)
+    {
+        frame.matrixStack().push();
+
+        try (SceneViewState state = new SceneViewState())
+        {
+            /* Editor guides stay outside shader post-processing and temporal history. */
+            frame.matrixStack().multiplyPositionMatrix(frame.positionMatrix());
+            EngineApi.bindFramebuffer(target);
+            EngineApi.projection(frame.projectionMatrix(), false);
+            EngineApi.modelView(new Matrix4f());
+            EngineApi.applyModelView();
+            overlay.accept(frame);
+        }
+        finally
+        {
+            frame.matrixStack().pop();
+        }
+    }
+
+    public void invalidateShaderPipelines()
+    {
+        for (SecondarySceneView view : this.views)
+        {
+            if (view.shaders != null)
+            {
+                view.shaders.close();
+                view.shaders = null;
+            }
+        }
+    }
+
+    void release(SecondarySceneView view)
+    {
+        this.views.remove(view);
+    }
+
+    @Override
+    public void close()
+    {
+        this.backend.close();
+        this.primaryEditingContext = null;
+        this.primaryFrame = null;
+        this.primaryOverlay = null;
+
+        for (SecondarySceneView view : List.copyOf(this.views))
+        {
+            view.close();
+        }
+    }
+}

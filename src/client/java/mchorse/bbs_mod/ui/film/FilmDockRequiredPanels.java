@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +24,8 @@ public final class FilmDockRequiredPanels
         "replaysList",
         "replayProps",
         "replayTimeline",
-        "actionTimeline"
+        "actionTimeline",
+        UIFreeCameraPanel.ID
     );
 
     /**
@@ -32,7 +34,8 @@ public final class FilmDockRequiredPanels
      * ghosts ({@link FilmWorkspace#label} defaulted those to {@code FILM_TITLE}).
      */
     private static final Map<String, String> LEGACY_RENAMES = Map.of(
-        "cameraTimeline", "main"
+        "cameraTimeline", "main",
+        "bbs_bonus:free_camera", UIFreeCameraPanel.ID
     );
 
     private static final List<String> LEGACY_DROP = List.of(
@@ -71,6 +74,7 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
+        out = add(out, hidden, UIFreeCameraPanel.ID, "preview", EditorLayoutNode.EDGE_RIGHT);
 
         return out;
     }

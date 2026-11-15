@@ -54,8 +54,12 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.graphics.window.EngineApi;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.l10n.L10n;
@@ -85,6 +89,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
+import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
@@ -129,6 +134,9 @@ public class BBSModClient implements ClientModInitializer
     private static TextureManager textures;
     private static final SoftTransparency softTransparency = new SoftTransparency();
     private static final ShadowCasters shadowCasters = new ShadowCasters();
+    private static final FluidLiveManager liveFluids = new FluidLiveManager();
+    private static final FluidDrawQueue fluidDraws = new FluidDrawQueue();
+    private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -205,6 +213,21 @@ public class BBSModClient implements ClientModInitializer
     public static SoftTransparency getSoftTransparency()
     {
         return softTransparency;
+    }
+
+    public static FluidLiveManager getLiveFluids()
+    {
+        return liveFluids;
+    }
+
+    public static FluidDrawQueue getFluidDraws()
+    {
+        return fluidDraws;
+    }
+
+    public static DetachedWindowManager getWindows()
+    {
+        return windows;
     }
 
     public static FramebufferManager getFramebuffers()
@@ -449,6 +472,7 @@ public class BBSModClient implements ClientModInitializer
         provider.register(new AddonIconSourcePack());
 
         textures = new TextureManager(provider);
+        TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
         videos = new VideoManager();
@@ -627,6 +651,9 @@ public class BBSModClient implements ClientModInitializer
             BBSMod.setRegistryManager(null);
             BBSMod.setClientRegistryManager(null);
             PovHandDepth.of(client.gameRenderer).close();
+            windows.closeAll();
+            TextureTweenManager.get().invalidateAll();
+            liveFluids.clear();
             dashboard = null;
             films = new Films();
             this.stopVideoRecording();
@@ -641,6 +668,8 @@ public class BBSModClient implements ClientModInitializer
             films.reset();
             cameraController.reset();
         }));
+
+        EngineApi.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
@@ -662,6 +691,9 @@ public class BBSModClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register((client) ->
         {
             MinecraftClient mc = MinecraftClient.getInstance();
+
+            windows.tick();
+            liveFluids.tick();
 
             /* The join event can be missed after a resource reload or a dimension change. */
             if (BBSMod.getRegistryManager() == null && client.world != null)
@@ -760,6 +792,9 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            windows.closeAll();
+            TextureTweenManager.get().invalidateAll();
+            liveFluids.clear();
             SettingsThread.flush();
             if (videoRecorder != null)
             {

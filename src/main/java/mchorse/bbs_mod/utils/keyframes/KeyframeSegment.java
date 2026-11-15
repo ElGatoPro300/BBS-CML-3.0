@@ -1,7 +1,13 @@
 package mchorse.bbs_mod.utils.keyframes;
 
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 
 /**
  * Keyframe segment.
@@ -66,9 +72,30 @@ public class KeyframeSegment <T>
         this.x = MathUtils.clamp(this.duration == 0 ? 0F : this.offset / this.duration, 0F, 1F);
     }
 
+    @SuppressWarnings("unchecked")
     public T createInterpolated()
     {
         IKeyframeFactory<T> factory = this.a.getFactory();
+
+        if (!this.isSame() && factory == KeyframeFactories.LINK)
+        {
+            BaseValue parent = this.a.getParent();
+            boolean isTextureChannel = parent != null && TextureTweenMode.isTextureChannel(parent.getId());
+
+            if (isTextureChannel)
+            {
+                TextureTweenSettings settings = TextureTweenSettings.of(this.a);
+
+                if (settings != null && settings.getMode() != TextureTweenMode.DIRECT_REPLACEMENT)
+                {
+                    float progress = (float) this.a.getInterpolation().interpolate(0D, 1D, this.x);
+                    Link linkA = (Link) this.a.getValue();
+                    Link linkB = (Link) this.b.getValue();
+
+                    return (T) factory.copy((T) TextureTweenBridge.getTween(linkA, linkB, progress, this.a));
+                }
+            }
+        }
 
         if (this.isSame())
         {

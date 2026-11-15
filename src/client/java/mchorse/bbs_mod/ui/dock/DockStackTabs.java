@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.dock;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -56,6 +58,10 @@ public class DockStackTabs extends UIElement
             if (this.dockLayout.getHost().canFloatDockPanel(id))
             {
                 menu.action(Icons.EDITOR, UIKeys.DOCK_DETACH, () -> this.dockLayout.getHost().floatDockPanel(id));
+            }
+            if (this.dockLayout.getHost() instanceof UIFilmPanel && !this.dockLayout.isLayoutLocked())
+            {
+                menu.action(Icons.EXTERNAL, UIKeys.WINDOWS_DETACH, () -> BBSModClient.getWindows().detach(this.dockLayout, id));
             }
         });
     }

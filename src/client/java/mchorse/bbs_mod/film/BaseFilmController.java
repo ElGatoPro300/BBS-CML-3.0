@@ -840,7 +840,7 @@ public abstract class BaseFilmController
         return null;
     }
 
-    protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
+    public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         if (this.paused && (updateMode == UpdateMode.UPDATE))
         {

@@ -198,7 +198,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
+    public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         return super.canUpdate(i, replay, entity, updateMode)
             || this.controller.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON

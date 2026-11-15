@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -18,6 +19,9 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenContext;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -237,7 +241,23 @@ public class FormProperties extends ValueGroup
                 applyColorMetadata(form, segment);
             }
 
-            Object interpolated = this.interpolateValue(value, property.get(), segment, blend);
+            Object interpolated;
+
+            if (TextureTweenMode.isTextureChannel(value.getId()))
+            {
+                Form targetForm = FormUtils.getForm(property);
+                ModelForm modelForm = targetForm instanceof ModelForm mf ? mf : null;
+
+                try (TextureTweenContext ignored = TextureTweenBridge.context(modelForm))
+                {
+                    interpolated = this.interpolateValue(value, property.get(), segment, blend);
+                }
+            }
+            else
+            {
+                interpolated = this.interpolateValue(value, property.get(), segment, blend);
+            }
+
             property.setRuntimeValue(interpolated);
         }
         else if (blend >= 1F)

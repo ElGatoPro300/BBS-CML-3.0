@@ -1,7 +1,13 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.PerLimbService;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -12,6 +18,9 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 
 import java.util.List;
 
@@ -134,6 +143,33 @@ public interface IUIKeyframeGraph
             else
             {
                 value = sheet.channel.getFactory().createEmpty();
+            }
+        }
+
+        if ((value == null || (value instanceof Link link && TextureTweenBridge.isRuntimeLink(link)))
+            && sheet.channel.getFactory() == KeyframeFactories.LINK
+            && TextureTweenMode.isTextureChannel(sheet.channel.getId())
+            && property != null)
+        {
+            Form ownerForm = FormUtils.getForm(property);
+
+            if (ownerForm instanceof ModelForm modelForm)
+            {
+                Link formTexture = modelForm.texture.getOriginalValue();
+
+                if (formTexture != null && !TextureTweenBridge.isRuntimeLink(formTexture))
+                {
+                    value = sheet.channel.getFactory().copy(formTexture);
+                }
+                else
+                {
+                    ModelInstance modelInstance = ModelFormRenderer.getModel(modelForm);
+
+                    if (modelInstance != null && modelInstance.texture != null && !TextureTweenBridge.isRuntimeLink(modelInstance.texture))
+                    {
+                        value = sheet.channel.getFactory().copy(modelInstance.texture);
+                    }
+                }
             }
         }
 

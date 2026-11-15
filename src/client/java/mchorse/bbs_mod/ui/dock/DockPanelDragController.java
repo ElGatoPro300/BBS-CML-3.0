@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.ui.dock;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.DockPlacementMath;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -356,6 +359,13 @@ public class DockPanelDragController
 
         handle.dragEnd(this::endPanelDrag);
         handle.hoverOnly().rendering((context) -> this.renderPanelDragHandle(context, handle));
+        handle.context((menu) ->
+        {
+            if (this.layout.getHost() instanceof UIFilmPanel && !this.layout.isLayoutLocked())
+            {
+                menu.action(Icons.EXTERNAL, UIKeys.WINDOWS_DETACH, () -> BBSModClient.getWindows().detach(this.layout, panelId));
+            }
+        });
 
         return handle;
     }

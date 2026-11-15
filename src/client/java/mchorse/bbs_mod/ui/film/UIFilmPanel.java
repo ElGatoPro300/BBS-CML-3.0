@@ -15,6 +15,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.graphics.window.EngineApi;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -38,6 +39,9 @@ import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -88,6 +92,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIElement editArea;
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
+    public UIFreeCameraPanel freeCamera;
 
     public UIIcon duplicateFilm;
 
@@ -193,6 +198,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         };
         this.preview = new UIFilmPreview(this);
+        this.freeCamera = new UIFreeCameraPanel(this);
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
         this.panelById.put(PANEL_EDIT_AREA_ID, this.editArea);
@@ -213,6 +219,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
+        this.panelById.put(UIFreeCameraPanel.ID, this.freeCamera);
         this.dock = new FilmDockLayout(this);
 
         this.tickLogic = new FilmEditorTickLogic(FilmPanelHostWiring.tickLogic(this));
@@ -394,6 +401,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         switch (panelId)
         {
             case PANEL_PREVIEW_ID: return Icons.VIDEO_CAMERA;
+            case UIFreeCameraPanel.ID: return Icons.CAMERA;
             case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
@@ -451,7 +459,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public Map<String, UIElement> getDockPanels()
     {
-        return this.panelById;
+        return BBSModClient.getWindows().dockPanels(this, this.panelById);
     }
 
     @Override
@@ -690,6 +698,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void close()
     {
+        if (this.freeCamera != null)
+        {
+            this.freeCamera.close();
+        }
+
         super.close();
         this.lifecycle.close();
     }
@@ -697,6 +710,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void disappear()
     {
+        if (this.freeCamera != null)
+        {
+            this.freeCamera.close();
+        }
+
         super.disappear();
         this.videoWindows.releasePlayers();
         this.lifecycle.disappear();
@@ -1017,6 +1035,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.controller.renderFrame(context);
+
+        if (this.freeCamera != null && this.freeCamera.getView() != null)
+        {
+            SecondarySceneRenderer.get().capturePrimaryOverlay(EngineApi.wrap(context), new Position(this.getWorldCamera()), this.freeCamera::renderMarker);
+        }
     }
 
     /* IUICameraWorkDelegate implementation */
@@ -1028,6 +1051,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public Camera getCamera()
     {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null && scope.film == this)
+        {
+            return scope.camera;
+        }
+
         return this.camera;
     }
 

@@ -108,7 +108,11 @@
         "IsolatedParticleRandomMixin",
         "PovParticleManagerMixin",
         "IsolatedParticleSoundMixin",
-        "IsolatedParticleMathMixin"
+        "IsolatedParticleMathMixin",
+        "SecondaryCameraAccessor",
+        "ShaderProgramWindowAccessor",
+        "iris.IrisPipelineManagerAccessor",
+        "iris.IrisSecondaryPipelineMixin"
     ],
     "injectors": {
         "defaultRequire": 1

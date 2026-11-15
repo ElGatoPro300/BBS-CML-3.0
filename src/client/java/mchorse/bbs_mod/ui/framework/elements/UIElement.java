@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -148,6 +149,13 @@ public class UIElement implements IUIElement, IUndoElement
 
     public UIContext getContext()
     {
+        UIContext context = BBSModClient.getWindows().contextFor(this);
+
+        if (context != null)
+        {
+            return context;
+        }
+
         UIBaseMenu.UIRootElement root = this.getRoot();
 
         return root == null ? null : root.getContext();

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.ui.film.views.GizmoViewState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
@@ -149,6 +150,47 @@ public class Gizmo
         this.mode = mode;
 
         return changed;
+    }
+
+    public GizmoViewState captureView()
+    {
+        return new GizmoViewState(
+            new Matrix4f(this.lastRenderMatrix),
+            this.hasLastRenderMatrix,
+            new Matrix4f(this.lastCameraView),
+            this.hasLastCameraView,
+            new Matrix4f(this.lastSphereMatrix),
+            this.hasLastSphereMatrix,
+            new Matrix4f(this.bakedRotationMatrix),
+            this.bakedGesture,
+            this.lastSphereLocalRadius,
+            this.lastDistanceScale,
+            this.lastSx,
+            this.lastSy,
+            this.lastSz,
+            this.viewportHeight,
+            this.mask,
+            this.sphereHovered);
+    }
+
+    public void restoreView(GizmoViewState state)
+    {
+        this.lastRenderMatrix.set(state.lastRenderMatrix());
+        this.hasLastRenderMatrix = state.hasLastRenderMatrix();
+        this.lastCameraView.set(state.lastCameraView());
+        this.hasLastCameraView = state.hasLastCameraView();
+        this.lastSphereMatrix.set(state.lastSphereMatrix());
+        this.hasLastSphereMatrix = state.hasLastSphereMatrix();
+        this.bakedRotationMatrix.set(state.bakedRotationMatrix());
+        this.bakedGesture = state.bakedGesture();
+        this.lastSphereLocalRadius = state.lastSphereLocalRadius();
+        this.lastDistanceScale = state.lastDistanceScale();
+        this.lastSx = state.lastSx();
+        this.lastSy = state.lastSy();
+        this.lastSz = state.lastSz();
+        this.viewportHeight = state.viewportHeight();
+        this.mask = state.mask();
+        this.sphereHovered = state.sphereHovered();
     }
 
     private void ensureDefaultMode()

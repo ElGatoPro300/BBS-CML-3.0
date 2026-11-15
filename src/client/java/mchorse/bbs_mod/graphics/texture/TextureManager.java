@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
 import mchorse.bbs_mod.forms.renderers.model.ModelPreviewCache;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -205,6 +206,11 @@ public class TextureManager implements IWatchDogListener
     {
         Texture texture = this.get(link);
 
+        if (texture == null && TextureTweenManager.isRuntimeLink(link))
+        {
+            return this.getError();
+        }
+
         if (texture == null)
         {
             try
@@ -274,6 +280,8 @@ public class TextureManager implements IWatchDogListener
 
     public void delete()
     {
+        TextureTweenManager.get().invalidateAll();
+
         this.modelPreviews.clear();
         this.filmThumbnails.clear();
         for (Texture texture : this.textures.values())
@@ -331,5 +339,6 @@ public class TextureManager implements IWatchDogListener
         }
 
         this.extruder.delete(link);
+        TextureTweenManager.get().invalidateLink(link);
     }
 }

@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -260,9 +262,23 @@ public class TransformGesture implements DragContext
         this.startEdit(TransformOp.TRANSLATE, Axis.X, Axis.Y, DragStrategyFactory.Variant.SCREEN, drag, hotkeyMode);
     }
 
+    private UIContext resolveEditContext()
+    {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null)
+        {
+            return scope.context;
+        }
+
+        UIContext primary = SecondarySceneRenderer.get().getPrimaryEditingContext();
+
+        return primary != null ? primary : this.host.getContext();
+    }
+
     private void startEdit(TransformOp op, Axis axis, Axis axis2, DragStrategyFactory.Variant variant, GizmoDrag drag, boolean hotkeyMode)
     {
-        UIContext context = this.host.getContext();
+        UIContext context = this.resolveEditContext();
 
         if (context == null || this.host.getTransform() == null)
         {
@@ -371,7 +387,7 @@ public class TransformGesture implements DragContext
 
         this.restore();
 
-        UIContext context = this.host.getContext();
+        UIContext context = this.resolveEditContext();
 
         if (context != null && op != null)
         {
@@ -669,6 +685,15 @@ public class TransformGesture implements DragContext
 
     public void pump(UIContext context)
     {
+        SecondarySceneRenderer renderer = SecondarySceneRenderer.get();
+        UIContext primary = renderer.getPrimaryEditingContext();
+
+        if ((renderer.isEditingSecondary() && renderer.getInteraction() == null)
+            || (primary != null && context != primary))
+        {
+            return;
+        }
+
         if (this.editing && !this.numeric.isActive() && this.checker.isTime())
         {
             this.updateDrag(context);

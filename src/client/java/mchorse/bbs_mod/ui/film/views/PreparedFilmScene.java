@@ -1,0 +1,53 @@
+package mchorse.bbs_mod.ui.film.views;
+
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.FilmControllerContext;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.graphics.window.EngineApi;
+import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
+
+import java.util.Map;
+
+/**
+ * Draws the already prepared actors; the core still owns their evaluation and timeline.
+ */
+public final class PreparedFilmScene
+{
+    private final UIFilmPanel film;
+    private final FilmControllerContext prepared = new FilmControllerContext();
+
+    public PreparedFilmScene(UIFilmPanel film)
+    {
+        this.film = film;
+    }
+
+    public void render(SceneContext context)
+    {
+        FilmEditorController controller = this.film.getController().editorController;
+
+        if (controller == null || this.film.getData() == null)
+        {
+            return;
+        }
+
+        EngineApi.enableDepthTest();
+
+        for (Map.Entry<Integer, IEntity> entry : controller.getEntities().entrySet())
+        {
+            Replay replay = controller.film.replays.getList().get(entry.getKey());
+            IEntity entity = entry.getValue();
+
+            if (!replay.actor.get() && controller.canUpdate(entry.getKey(), replay, entity, BaseFilmController.UpdateMode.RENDER))
+            {
+                EngineApi.setupFilm(this.prepared, controller, entity, replay, context)
+                    .shadow(replay.shadow.get(), replay.shadowSize.get())
+                    .nameTag(replay.nameTag.get()).relative(replay.relative.get());
+                this.prepared.transition = controller.getTransition(entity, EngineApi.delta(context));
+                BaseFilmController.renderEntity(this.prepared);
+            }
+        }
+    }
+}

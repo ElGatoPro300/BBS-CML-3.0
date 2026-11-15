@@ -13,11 +13,14 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
@@ -36,10 +39,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
+
 import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host, PovHandDepth.Host
+public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
 {
     @Unique
     private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
@@ -49,6 +55,15 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
 
     @Unique
     private final PovHandDepth bbs$povHandDepth = new PovHandDepth();
+
+    @Unique
+    private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
+
+    @Override
+    public SecondarySceneRenderer bbs$getSecondaryViews()
+    {
+        return this.bbs$secondaryViews;
+    }
 
     @Override
     public PovHandDepth bbs$getPovHandDepth()
@@ -74,6 +89,28 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         this.bbs$modelOutlines.close();
         this.bbs$modelGlow.close();
         this.bbs$povHandDepth.close();
+        this.bbs$secondaryViews.close();
+    }
+
+    @Inject(method = "getCamera", at = @At("HEAD"), cancellable = true)
+    private void bbs$secondaryCamera(CallbackInfoReturnable<Camera> cir)
+    {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            cir.setReturnValue(this.bbs$secondaryViews.getActiveCamera());
+        }
+    }
+
+    @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
+    private void bbs$filmAspect(double fov, CallbackInfoReturnable<Matrix4f> cir)
+    {
+        if (BBSRendering.isCustomSize() && !this.bbs$secondaryViews.isRendering())
+        {
+            /* Target allocation may use the physical window for Iris, but framing belongs to the film. */
+            Matrix4f projection = cir.getReturnValue();
+
+            projection.m00(projection.m11() * BBSRendering.getVideoHeight() / BBSRendering.getVideoWidth());
+        }
     }
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -82,10 +119,29 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();
     }
 
+    @Inject(method = "render", at = @At("RETURN"))
+    private void bbs$renderWindows(CallbackInfo info)
+    {
+        BBSModClient.getWindows().renderAll();
+    }
+
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lnet/minecraft/client/render/LightmapTextureManager;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
+    private void bbs$renderSecondaryBeforePrimary(WorldRenderer world, RenderTickCounter ticks, boolean outline,
+        Camera camera, GameRenderer game, LightmapTextureManager lightmap, Matrix4f view, Matrix4f projection,
+        Operation<Void> original)
+    {
+        this.bbs$secondaryViews.renderRequested();
+        /* The secondary pass replaces WorldRenderer's frustum after GameRenderer prepared the primary one. */
+        world.setupFrustum(camera.getPos(), view, projection);
+        RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_DISTANCE);
+        original.call(world, ticks, outline, camera, game, lightmap, view, projection);
+    }
+
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lnet/minecraft/client/render/LightmapTextureManager;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         BBSRendering.onWorldGeometryComplete();
+        this.bbs$secondaryViews.renderPrimaryOverlay();
     }
     /**
      * This injection cancels bobbing when camera controller takes over

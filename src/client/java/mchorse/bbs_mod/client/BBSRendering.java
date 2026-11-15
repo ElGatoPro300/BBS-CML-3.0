@@ -14,15 +14,20 @@ import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.window.EngineApi;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
+import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -187,7 +192,12 @@ public class BBSRendering
 
     public static boolean canReplaceFramebuffer()
     {
-        return customSize && renderingWorld;
+        return customSize && renderingWorld && !FilmPreviewCanvas.usesWindowTarget();
+    }
+
+    public static boolean hasPendingExportAction()
+    {
+        return pendingExportResolutionAction != null;
     }
 
     public static boolean isCustomSize()
@@ -566,6 +576,23 @@ public class BBSRendering
 
     public static void renderCoolStuff(WorldRenderContext worldRenderContext)
     {
+        if (isIrisShadowPass())
+        {
+            renderCoolStuffBody(worldRenderContext);
+
+            return;
+        }
+
+        try (RenderPassState state = new RenderPassState();
+            FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
+        {
+            renderCoolStuffBody(worldRenderContext);
+            fluidScope.flush();
+        }
+    }
+
+    private static void renderCoolStuffBody(WorldRenderContext worldRenderContext)
+    {
         if (worldRenderContext.matrixStack() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
         {
             MatrixStack matrices = new MatrixStack();
@@ -575,6 +602,18 @@ public class BBSRendering
         }
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
+
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            if (!isIrisShadersEnabled())
+            {
+                EngineApi.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
+            }
+
+            SecondarySceneRenderer.get().renderScene(EngineApi.wrap(worldRenderContext));
+
+            return;
+        }
 
         if (isIrisShadersEnabled() && !isIrisShadowPass())
         {
@@ -966,7 +1005,7 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return iris && IrisUtils.isRenderingOffscreen();
+        return SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)

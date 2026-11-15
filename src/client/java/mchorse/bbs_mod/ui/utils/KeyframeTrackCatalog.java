@@ -53,9 +53,15 @@ public final class KeyframeTrackCatalog
         Map.entry("volume", Family.AUDIO), Map.entry("linear", Family.SAMPLING),
         Map.entry("mipmap", Family.SAMPLING), Map.entry("crop", Family.LAYOUT),
         Map.entry("resizecrop", Family.LAYOUT), Map.entry("width", Family.LAYOUT),
+        Map.entry("depth", Family.LAYOUT), Map.entry("radius", Family.LAYOUT),
         Map.entry("height", Family.LAYOUT), Map.entry("uniformsize", Family.LAYOUT),
         Map.entry("fov", Family.LAYOUT), Map.entry("hp", Family.PHYSICS),
-        Map.entry("movementspeed", Family.PHYSICS), Map.entry("stepheight", Family.PHYSICS));
+        Map.entry("movementspeed", Family.PHYSICS), Map.entry("stepheight", Family.PHYSICS),
+        Map.entry("mode", Family.APPEARANCE), Map.entry("quality", Family.SAMPLING),
+        Map.entry("seed", Family.SAMPLING), Map.entry("amplitude", Family.PHYSICS),
+        Map.entry("flowspeed", Family.PHYSICS), Map.entry("turbulence", Family.PHYSICS),
+        Map.entry("damping", Family.PHYSICS), Map.entry("tension", Family.PHYSICS),
+        Map.entry("sensitivity", Family.PHYSICS), Map.entry("interactions", Family.PHYSICS));
 
     private KeyframeTrackCatalog()
     {}
