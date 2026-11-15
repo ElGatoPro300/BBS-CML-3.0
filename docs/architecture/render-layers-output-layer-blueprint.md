@@ -543,3 +543,14 @@ Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersChe
 ### 13.44 The threshold of the glint adjusted to `#19` (author's reading)
 
 `PACK_DROPS` = 0.1: `#1a` (0.102) is the last opacity where the base form is visible, and from `#19` (0.098) down it is invisible, so the glint over the shells is dropped under 0.1 (it was 0.106 in 13.43).
+
+### 13.45 The inspector: trackpads in a grid, and one name for the included layers
+
+- **Trackpads instead of a slider a row.** `UIModifierRenderLayersSection#LayerList` shows each number as a **trackpad with its remove icon on the right**, in rows of up to **6** (`MAX_PER_ROW`); how many fit in a row is computed from the width of the section (`CELL_WIDTH` = 64 pixels a cell, at least one), and the rows are built again when the width changes. The last row is completed with spaces, so every trackpad has the same width.
+- **Repeats stay.** The list keeps its own **slots** (what is shown, in order). Changing a trackpad to a number that another already has **no longer merges them**: both stay, the stored set has the number once (`RenderLayerSet` is a set), so the repeated one does nothing. The slots are not stored: reopening the form shows each number once. Removing a slot removes only it (the set keeps the number while another slot has it); the add menu still offers only numbers that are not in the set.
+- **One name.** The list of included layers has **one title for every type**: "Capas incluidas" / "Included layers" (the key `render_layers.included`, re-translated in the 22 languages). The Outline (Geometry) no longer calls it "Capa del contorno" and the Visual outline's first list no longer says "Que contornea": the tip of each type says what the layers mean for it. The **second list of the Visual outline** (the layers its contour belongs to, the output) is another thing and keeps "Capa del contorno". The key `render_layers.outlines` (no longer used) is gone from `UIKeys` and the 22 languages.
+- **Checks:** client compile, `ModifierTypeContractCheck`, `RenderLayersCheck`; the JSON of the 22 languages is valid. **Not seen in game:** the grid at several widths (the inspector narrow and wide), dragging a trackpad (it must not lose the drag), adding and removing with repeats, and the title of each type (effect, Outline Geometry, Outline Visual).
+
+### 13.46 The trackpads were still sliders (found in game)
+
+`UITrackpad#isSlider()` is true for any trackpad with a **bounded range** (min and max): it is drawn and dragged as a slider that takes the whole width of its cell. The layers have a range (0 to 255), so 13.45 kept the slider. Now the trackpad of a layer only has the lower limit and is an integer (`limit(MIN).integer()`): a plain number field, and the upper limit (255) is kept by the callback, which also puts the clamped value back in the field.

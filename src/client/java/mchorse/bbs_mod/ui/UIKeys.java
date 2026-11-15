@@ -878,7 +878,6 @@ public class UIKeys
     /** The tips of the options of the Outline (Visual), by option id. */
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_INCLUDED = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.included");
-    public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_OUTLINES = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.outlines");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_OUTPUT = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.output");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_NEXT = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.next");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.render_layers.tip.^");
