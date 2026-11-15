@@ -92,6 +92,15 @@ public final class OutlineGeometryRenderer
         return (style.luminous() ? LUMINOUS_EMISSION : 0F) + Math.max(0F, style.glow());
     }
 
+    /**
+     * The boost of a layer drawn with this opacity: it follows the opacity, so a luminous outline that fades with its form does not stay as bright as at 100 % (the pack adds the boost to the light
+     * of the pixel, which blends with the alpha but saturates, and the outline looked almost opaque). Full from an opacity of 1, none at 0.
+     */
+    static float emissionOf(OutlineGeometryStyle style, float opacity)
+    {
+        return emissionOf(style) * Math.max(0F, Math.min(1F, opacity));
+    }
+
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {

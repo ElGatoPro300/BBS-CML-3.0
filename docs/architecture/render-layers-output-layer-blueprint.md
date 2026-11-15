@@ -379,3 +379,21 @@ Every limit left by OL3 to OL6, in one place. "Open" means it has no solution im
 - **Why it is not fixed in the mod:** for the pixel to stop counting as sky, the form would have to write depth before the pack takes its copy of the depth of the scene, that is, in the pass of the entities. That brings back what the soft queue exists to avoid (what is behind a translucent form is not drawn through it, 13.15 and 13.16). Writing it in the flush does not help: the copy is already made.
 - **Options if it is wanted later:** (A) with a pack only, an **early depth stamp** of the soft forms in the pass of the entities, with no color: no jump over the sky, but the entities drawn after it and behind it are not seen through it; (B) leave it as a limit (the current state). A comparison that would confirm the cause: a tinted glass pane of the game over the sky in Complementary, to see whether its bloom changes too.
 - **Status:** documented only; **no code changed**.
+
+### 13.28 The fixes of the model form carried to the other families (hulls, mobs, flat forms, text)
+
+What each fix of the model form (13.14 to 13.26) was, and what was done for the other families. Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersCheck`, `GlintCheck`, `SoftOpacity`, `ColorEffects`) pass; **none seen in game**.
+
+| Fix of the model form | Hulls (block, item, structure) | Mobs (cuboids) | Flat forms | Text |
+|---|---|---|---|---|
+| Brightness of the pack boost follows the opacity (13.23) | **Done** (`OutlineLayerPaint`, already) | **Done** (`OutlineMobShells`, the two boosts) | **Done** (`OutlineFlatPass`, `OutlineFlatWalls`) | **Done** (`OutlineTextGeometry`) |
+| Translucent body, opaque shells: the silhouette hides the inner faces (13.14) | **Done**: `drawGroups` asks for the mask when the **body** is not opaque, not only the shells | Already (the mask of the body is always made) | n/a (hollow ring, no inner faces) | n/a |
+| Glint in the pass of the pack behind the mask (13.20) | **Already** (`GlintModelPass#vanilla` is shared; the hull sets its own) | **Already** (shared) | n/a | n/a |
+| The outline vanishing under the alpha test of the pack, route after the frame (13.21, 13.26) | **Done**: a hull with shells under 0.17 of opacity with a pack is drawn after the frame with the program of the mod (`deferFaint`: copy of the stack, `forcingNativePrograms` + `OutlineAfterComposite`, no depth write) | **Not done** (see below) | **Not done** | **Not done** |
+| Translucent shells write no depth, drawn sorted by the soft queue (13.15, 13.16) | **Not done** | **Not done** | **Not done** | **Not done** |
+
+- **Why the last two lines are not done:**
+  - **Alpha test, route after the frame:** the hulls draw their layers in one place with the stack in hand, so the draw can be copied and queued. The mobs collect cuboids and draw at the close of a scope that decides the pack from `BBSRendering` (not from `OutlineAfterComposite`), the flat forms draw inside the draw of the quad and the text inside the layers of the game: each would need its own route after the frame and its own mask, and a wrong one shows the inner faces or loses the outline. The result under a pack is the same limit the model form had before 13.21: the outline of a form that fades under about `#2b` vanishes at once.
+  - **Depth and sort of translucent shells:** the model form needed the soft queue (13.16) to be right (no depth: what is drawn later paints over the outline; depth: what is behind is not drawn). The other families have no entry of their own in the queue for their shells, so changing the depth alone would swap one artifact for the other. They keep the depth they had.
+- **Order if they are wanted:** the mobs first (the most used), then the flat forms, then the text; each in one request, with the model form as the reference (`shellColor`, `PACK_ALPHA_TEST`, `shellsSoft`).
+- **To check in game, with a pack, a block or an item with a luminous outline:** the opacity of the form from 1 to 0: the outline fades with its bloom, with no gap under `#2b` and no step in the stretch (it is the hull route only).

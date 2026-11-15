@@ -162,7 +162,7 @@ public final class OutlineTextGeometry
                 }
 
                 /* Under a pack whose program takes the emission boost the layer blooms in its own color, as for the flat parts of a mob */
-                float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+                float emission = pack ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
                 boolean boosted = emission > 0F && PackEmission.supports(program);
                 float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
 

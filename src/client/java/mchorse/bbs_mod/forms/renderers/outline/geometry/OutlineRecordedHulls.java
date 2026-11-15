@@ -21,8 +21,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.rendering.soft.SoftClass;
-import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -189,8 +187,9 @@ public final class OutlineRecordedHulls
     /** Draws the hull of the form once for each group of shells the render layers separate (once, when they do not), each with the effects and the opacity that reach it. */
     private static void drawGroups(Form form, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking, Supplier<Handle> handle)
     {
-        /* A body with no opacity hides nothing: the far faces of the hull would show, so the silhouette of the form hides them (as for a body that is only translucent) */
-        boolean bodyHidden = SoftOpacityPolicy.classify(opacity) == SoftClass.HIDDEN;
+        /* A body that is not opaque hides nothing (a translucent one lets the far faces of the hull be seen, a hidden one has none), whatever the opacity of the shells (a Color Alpha in their own render
+         * layer leaves them opaque): the silhouette of the form hides them, as for a body that is only translucent */
+        boolean bodyHidden = opacity < OPAQUE;
 
         ShellGroupPasses.each(form, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form), formOpacity, opacity, picking ? null : GlintModifierPlans.tableOf(form), (pass) ->
         {
@@ -201,8 +200,33 @@ public final class OutlineRecordedHulls
                 return;
             }
 
+            /* The program of a shader pack discards what has less than about a sixth of opacity (measured in game with Complementary), so a hull that fades under that vanished at once: it is drawn after the
+             * frame, with the program of the mod, which has no such test (see ModelFormDrawPipeline). It loses the bloom of the pack only in that last stretch of the fade */
+            if (!picking && pass.opacity() < FAINT && VanillaFormColorPass.usesPack() && OutlineAfterComposite.usesPackProgram() && deferFaint(handle, layers, form, bounds, stack, pass, light, picking, bodyHidden))
+            {
+                return;
+            }
+
             drawHandle(handle.get(), layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint(), bodyHidden);
         });
+    }
+
+    /** The opacity under which the program of a shader pack drops what it draws (the alpha test of its entity programs, measured in game: a form is gone under about 0.157). */
+    private static final float FAINT = 0.17F;
+
+    /** @return whether the draw of the hull was queued for after the frame (with the program of the mod, nothing of the pack) instead of being made now */
+    private static boolean deferFaint(Supplier<Handle> handle, List<OutlineGeometryLayer> layers, Form form, ColorBounds bounds, MatrixStack stack, ShellGroupPasses.Pass pass, int light, boolean picking, boolean bodyHidden)
+    {
+        if (pass.opacity() <= 0F || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return false;
+        }
+
+        MatrixStack kept = SoftFlatDraw.copyOf(stack);
+        Handle made = handle.get();
+
+        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() ->
+            drawHandle(made, layers, form, bounds, kept, pass.opacity(), light, false, picking, pass.plan(), pass.glint(), bodyHidden))));
     }
 
     /**

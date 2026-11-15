@@ -75,7 +75,7 @@ final class OutlineFlatWalls
 
         try
         {
-            float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+            float emission = pack ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
             boolean boosted = emission > 0F && PackEmission.supports(program);
             float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
             boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;

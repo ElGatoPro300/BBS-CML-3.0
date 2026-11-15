@@ -493,7 +493,7 @@ public final class OutlineFlatPass
 
         /* Under a pack whose program takes the emission boost, the layer blooms in its own color: the boost is its luminous base and its glow, and the tint of the
          * glow tints the layer (a gradient already has its colors) */
-        float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+        float emission = pack ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
         boolean boosted = emission > 0F && PackEmission.supports(program);
 
         if (boosted && colors == null)

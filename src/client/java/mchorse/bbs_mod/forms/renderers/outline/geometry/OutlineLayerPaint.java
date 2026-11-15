@@ -528,7 +528,7 @@ final class OutlineLayerPaint
         /* The emission boost: the pack blooms the layer in its color (the program takes the uniform only if an adapter patched it) */
         /* The boost follows the opacity of the layer: a luminous outline that fades with the form keeps its brightness otherwise (the pack adds the emission to the light of the pixel, which blends with
          * the alpha but saturates), and it looked almost opaque down to the opacity where the route after the frame, with no boost, takes over */
-        float emission = this.pack && this.color ? OutlineGeometryRenderer.emissionOf(style) * Math.max(0F, Math.min(1F, opacity)) : 0F;
+        float emission = this.pack && this.color ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
         boolean boosted = emission > 0F && PackEmission.supports(this.program);
 
         if (this.pack && this.color && faces == null && this.vertices == null && !boosted && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))

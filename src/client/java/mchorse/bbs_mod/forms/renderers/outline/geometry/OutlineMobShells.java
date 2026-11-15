@@ -907,7 +907,7 @@ public final class OutlineMobShells
                     }
 
                     /* Under a pack whose program takes the emission boost the layer blooms (see drawLayer) */
-                    float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+                    float emission = pack ? OutlineGeometryRenderer.emissionOf(style, alpha) : 0F;
                     boolean boosted = emission > 0F && PackEmission.supports(program);
                     float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
 
@@ -1114,7 +1114,7 @@ public final class OutlineMobShells
 
             /* Under a pack whose program takes the emission boost, the layer blooms in its own color: the boost is its luminous base and its glow, and the tint of the
              * glow tints the layer */
-            float emission = pack ? OutlineGeometryRenderer.emissionOf(style) : 0F;
+            float emission = pack ? OutlineGeometryRenderer.emissionOf(style, this.opacity) : 0F;
             boolean boosted = emission > 0F && PackEmission.supports(program);
 
             if (boosted)
