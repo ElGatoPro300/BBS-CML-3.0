@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -38,22 +39,27 @@ public class UIModifierRenderLayersSection extends UIElement
     private final UIText notice = new UIText().color(Colors.ORANGE, true);
     private final UIText contourNotice = new UIText().color(Colors.ORANGE, true);
 
+    private final UISection section;
+    /** Lays the inspector out again after the content of the section changed (the panel that holds it: the column and the scroll around it need a full pass). */
+    private final Runnable relayout;
+
     private Modifier modifier;
     private RenderLayerRole role = RenderLayerRole.NONE;
     private Supplier<List<Modifier>> hostModifiers = List::of;
 
-    public UIModifierRenderLayersSection()
+    public UIModifierRenderLayersSection(Runnable relayout)
     {
         super();
 
+        this.relayout = relayout;
+        this.section = UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true);
         this.column(0).vertical().stretch();
-        this.add(UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true, this.included, this.outlines, this.notice, this.contour, this.contourNotice));
-        this.setVisible(false);
+        this.add(this.section);
     }
 
     /**
      * @param modifier the modifier shown, or {@code null}
-     * @param role     what the type does with the render layers; {@link RenderLayerRole#NONE} hides the section
+     * @param role     what the type does with the render layers; with {@link RenderLayerRole#NONE} the panel does not mount the section
      * @param host     the modifiers of the same stack, to suggest the layers already in use
      */
     public void bind(Modifier modifier, RenderLayerRole role, Supplier<List<Modifier>> host)
@@ -62,11 +68,10 @@ public class UIModifierRenderLayersSection extends UIElement
         this.role = modifier == null || role == null ? RenderLayerRole.NONE : role;
         this.hostModifiers = host == null ? List::of : host;
 
-        this.setVisible(this.role.hasSection());
         this.refresh();
     }
 
-    /** Reads the modifier again (the lists, the empty notice) after a change that did not come from here. */
+    /** Reads the modifier again (the lists, the empty notices) after a change that did not come from here. */
     public void refresh()
     {
         if (this.modifier == null || !this.role.hasSection())
@@ -78,19 +83,25 @@ public class UIModifierRenderLayersSection extends UIElement
         boolean effect = this.role == RenderLayerRole.EFFECT;
         boolean source = this.role == RenderLayerRole.SOURCE;
         boolean both = this.role == RenderLayerRole.BOTH;
-
-        this.included.setVisible(effect);
-        this.outlines.setVisible(both);
-        this.contour.setVisible(source || both);
+        List<UIElement> shown = new ArrayList<>();
 
         if (effect)
         {
             this.included.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included"));
+            shown.add(this.included);
         }
 
         if (both)
         {
             this.outlines.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("outlines"));
+            shown.add(this.outlines);
+        }
+
+        /* The notice under the list of what it acts on (or outlines) */
+        if ((effect || both) && layers.included.get().isEmpty())
+        {
+            this.notice.text(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(both ? "empty_outlines" : "empty"));
+            shown.add(this.notice);
         }
 
         if (source)
@@ -102,33 +113,23 @@ public class UIModifierRenderLayersSection extends UIElement
             this.contour.bind(layers.output, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("output"));
         }
 
-        /* The notice under the list of what it acts on (or outlines), and the one under the list of its contour */
-        this.showNotice(this.notice, (effect || both) && layers.included.get().isEmpty(),
-            both ? "empty_outlines" : "empty");
-        this.showNotice(this.contourNotice, (source && layers.included.get().isEmpty()) || (both && layers.output.get().isEmpty()),
-            source ? "empty_source" : "empty_output");
-
-        this.relayoutUp();
-    }
-
-    private void showNotice(UIText notice, boolean visible, String tip)
-    {
-        notice.setVisible(visible);
-
-        if (visible)
+        if (source || both)
         {
-            notice.text(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(tip));
-        }
-    }
+            shown.add(this.contour);
 
-    private void relayoutUp()
-    {
-        UIElement parent = this.getParent();
-
-        if (parent != null)
-        {
-            parent.resize();
+            /* The one under the list of its contour */
+            if ((source ? layers.included : layers.output).get().isEmpty())
+            {
+                this.contourNotice.text(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(source ? "empty_source" : "empty_output"));
+                shown.add(this.contourNotice);
+            }
         }
+
+        /* Only what is shown is mounted: a hidden element in the column still takes its place, and leaves a gap */
+        this.section.fields.removeAll();
+        this.section.fields.add(shown.toArray(new UIElement[0]));
+        this.section.syncHeight();
+        this.relayout.run();
     }
 
     /** @return the layers in use by the modifiers of the stack (the included and the output ones) and the base form, ascending */

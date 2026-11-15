@@ -27,6 +27,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormValue;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
@@ -99,7 +100,7 @@ public abstract class UIModifierPanel extends UIElement
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
     /** The render layers: the first section of the inspector, shown only by the types that draw or repaint. */
-    private final UIModifierRenderLayersSection renderLayers = new UIModifierRenderLayersSection();
+    private final UIModifierRenderLayersSection renderLayers = new UIModifierRenderLayersSection(this::relayoutInspector);
 
     protected Form form;
     protected Modifier modifier;
@@ -270,9 +271,7 @@ public abstract class UIModifierPanel extends UIElement
         this.limbSection.title(this.limbSectionTitle());
         this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
-        /* Before every other row: it is common to the types that draw */
-        this.add(this.renderLayers);
-
+        /* The render layers section is mounted before every other row by {@link #syncRenderLayers}, for the types that draw: it is common to them */
         if (this.usesTargetChrome())
         {
             this.add(this.enabled, this.envelopeRow, this.scopeRow);
@@ -350,7 +349,23 @@ public abstract class UIModifierPanel extends UIElement
     {
         IModifierType type = this.modifier == null ? null : ModifierRegistry.INSTANCE.get(this.modifier.getType());
 
-        this.renderLayers.bind(this.modifier, type == null ? null : type.getRenderLayerRole(), this::hostModifiers);
+        RenderLayerRole role = type == null ? RenderLayerRole.NONE : type.getRenderLayerRole();
+        boolean show = this.modifier != null && role.hasSection();
+        boolean mounted = this.renderLayers.getParent() == this;
+
+        this.renderLayers.bind(this.modifier, role, this::hostModifiers);
+
+        /* Out of the column when the type has none, so layout does not reserve an empty band */
+        if (show && !mounted && this.enabled.getParent() == this)
+        {
+            this.addBefore(this.enabled, this.renderLayers);
+            this.relayoutInspector();
+        }
+        else if (!show && mounted)
+        {
+            this.renderLayers.removeFromParent();
+            this.relayoutInspector();
+        }
     }
 
     /**
