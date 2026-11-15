@@ -23,7 +23,7 @@ public final class PovHandFormEditor
                 palette.removeFromParent();
                 editItem.accept(hand);
             });
-            item.tooltip(UIKeys.POV.get(hand == Hand.MAIN_HAND ? "main_item" : "off_item"));
+            item.tooltip(hand == Hand.MAIN_HAND ? UIKeys.ACTIONS_ITEM_MAIN_HAND : UIKeys.HOTBAR.get("offhand"));
             palette.editor.icons.add(item);
         }
         palette.editor.updateStatesEditorLayout();

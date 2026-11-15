@@ -73,6 +73,14 @@ public final class KeyframeTrackCatalog
         {
             return Family.POSE;
         }
+        if (id.startsWith("pov/"))
+        {
+            Family pov = povFamily(id, key);
+            if (pov != null)
+            {
+                return pov;
+            }
+        }
         Family exact = EXACT.get(key);
 
         if (exact != null)
@@ -129,7 +137,42 @@ public final class KeyframeTrackCatalog
             return Family.TEXT;
         }
 
-        return Family.CUSTOM;
+        return id.startsWith("pov/") ? Family.APPEARANCE : Family.CUSTOM;
+    }
+
+    /** POV paths keep their full replay identity; classify their native inputs and nested HUD values. */
+    private static Family povFamily(String id, String key)
+    {
+        if (id.contains("/pose_tracks/")) return Family.POSE;
+        if (id.contains("/inventory/")) return Family.EQUIPMENT;
+        if (id.contains("/surface/") || id.contains("/inventory_surface/")
+            || id.contains("/crosshair_surface/") || id.contains("/cursor_surface/")
+            || id.contains("/boss_surface/") || id.contains("/effect_surface/")) return Family.LAYOUT;
+
+        Family direct = switch (key)
+        {
+            case "rightpose", "leftpose", "itempose" -> Family.POSE;
+            case "cameraoffset" -> Family.TRANSFORMS;
+            case "rightswingprogress", "leftswingprogress", "mainequip", "offequip",
+                 "usetime", "bobphase", "bobstrength", "heartflash", "absorptionflash" -> Family.ANIMATION;
+            case "renderyaw", "renderpitch", "damageyaw" -> Family.ROTATION;
+            case "hurttime", "maxhurttime", "deathtime", "duration" -> Family.PLAYBACK;
+            case "mainitem", "offitem", "activeitem", "cursoritem", "offhand", "selectedslot" -> Family.EQUIPMENT;
+            case "activehand", "leftmainarm", "rightoffhand" -> Family.CONTROLS;
+            case "worldinteraction", "replayinteraction" -> Family.PHYSICS;
+            case "layout", "slotslayout", "heartslayout", "foodlayout", "experiencelayout", "cursorlayout",
+                 "cursorcrop", "cursorscale" -> Family.LAYOUT;
+            case "cursorx", "cursory" -> Family.POSITION;
+            case "cursortexture", "crosshair", "ambient", "icon", "palette", "style", "tint" -> Family.APPEARANCE;
+            case "showuseparticles" -> Family.PARTICLES;
+            case "amplifier", "progress" -> Family.ACTIONS;
+            default -> null;
+        };
+        if (direct != null) return direct;
+        if (key.endsWith("visible") || key.startsWith("show")) return Family.APPEARANCE;
+        if (key.startsWith("slot")) return Family.EQUIPMENT;
+        if (id.contains("/hud/content/")) return Family.PHYSICS;
+        return null;
     }
 
     public static int color(String id)

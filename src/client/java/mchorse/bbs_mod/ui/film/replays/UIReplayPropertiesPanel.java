@@ -139,7 +139,12 @@ public class UIReplayPropertiesPanel extends UIElement
         });
 
         this.pov = new UIPovReplaySection(
-            () -> filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON),
+            () ->
+            {
+                filmPanel.replayEditor.setCategory(UIReplaysEditor.ReplayCategory.POV_HAND);
+                filmPanel.showPanel(filmPanel.replayEditor);
+                filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
+            },
             this::edit, this::editPovHandForm);
         this.properties = UI.scrollView(5, 6,
             new UISection(UIKeys.FILM_REPLAY_REPLAY, this.pickEdit, this.enabled, this.label, this.nameTag,

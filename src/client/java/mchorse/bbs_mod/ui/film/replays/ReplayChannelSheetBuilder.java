@@ -191,6 +191,7 @@ public final class ReplayChannelSheetBuilder
         if (category.name().startsWith("POV") || (all && (replay.pov.enabled.get() || replay.pov.hasData())))
         {
             PovTimelineSheets.add(replay, sheets, category);
+            PovTimelineSheets.decorate(replay, sheets, poseTabs, poseTabMetas);
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);

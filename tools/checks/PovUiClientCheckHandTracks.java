@@ -3,12 +3,17 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
+import mchorse.bbs_mod.ui.film.replays.ReplayChannelSheetBuilder;
+import mchorse.bbs_mod.ui.film.replays.UIReplayCategoryBar;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
 import mchorse.bbs_mod.ui.forms.editors.UIFormUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIModelKeyframeFactory;
@@ -17,16 +22,56 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovItem
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Every direct native hand channel is editable, with model and held-item pose inspectors. */
 public final class PovUiClientCheckHandTracks
 {
+    private static UIReplayCategoryBar checkNavigation()
+    {
+        AtomicReference<ReplayCategory> selected = new AtomicReference<>(ReplayCategory.MODEL);
+        UIReplayCategoryBar tabs = new UIReplayCategoryBar(selected::get, selected::set);
+        UIIcon switcher = (UIIcon) tabs.getTab(0);
+        switcher.callback.accept(switcher);
+        if (selected.get() != ReplayCategory.POV_HAND) throw new AssertionError("POV navigation did not open Hands");
+        selected.set(ReplayCategory.POV_HUD);
+        switcher = (UIIcon) tabs.getTab(0);
+        switcher.callback.accept(switcher);
+        if (selected.get() != ReplayCategory.MODEL) throw new AssertionError("Returning to Channels lost the previous category");
+        switcher = (UIIcon) tabs.getTab(0);
+        switcher.callback.accept(switcher);
+        if (selected.get() != ReplayCategory.POV_HUD) throw new AssertionError("Returning to POV lost the previous tab");
+
+        Replay replay = new Replay("pov-navigation");
+        replay.pov.enabled.set(true);
+        ModelForm form = new ModelForm();
+        replay.form.set(form);
+        replay.pov.hand.poseTracks.registerChannel("pose.bones.right_arm", KeyframeFactories.POSE_TRANSFORM);
+        ReplayChannelSheetBuilder.Result hands = ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV_HAND);
+        UIKeyframeSheet pose = hands.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hand.pose).findFirst().orElseThrow();
+        if (hands.poseTabs.get(pose).stream().noneMatch(sheet -> sheet.channel == replay.pov.hand.poseTracks.get("pose.bones.right_arm")))
+            throw new AssertionError("POV bone tracks are not disclosed below their hand pose");
+        ReplayChannelSheetBuilder.Result hud = ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV_HUD);
+        UIKeyframeSheet layout = hud.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.layout).findFirst().orElseThrow();
+        if (hud.poseTabs.get(layout).size() != 5) throw new AssertionError("POV HUD layouts lost their common disclosure parent");
+        ReplayChannelSheetBuilder.Result all = ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL);
+        if (all.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hand.pose).count() != 1
+            || all.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.layout).count() != 1)
+            throw new AssertionError("Combined channels duplicated POV data");
+        System.out.println("PASS: POV internal tabs restore selection, grouped bones/HUD layouts and combined channel identity");
+        selected.set(ReplayCategory.POV_HAND);
+        return tabs;
+    }
+
     public static UIElement prepare(UIBaseMenu menu)
     {
+        UIReplayCategoryBar navigation = checkNavigation();
         Replay replay = new Replay("hand-tracks");
         ModelForm source = new ModelForm();
         source.model.set("player/steve");
@@ -47,7 +92,7 @@ public final class PovUiClientCheckHandTracks
         replay.pov.hand.model.insert(0F, "player/steve");
         replay.pov.hand.activeHand.insert(0F, 0);
         UIKeyframes keys = new UIKeyframes(key -> {});
-        for (UIKeyframeSheet sheet : sheets) keys.addSheet(sheet);
+        for (UIKeyframeElement element : UIKeyframeTrackLayout.arrange(sheets, Map.of())) keys.addElement(element);
         keys.getGraph().selectKeyframe(replay.pov.hand.itemPose.get(0));
         UIKeyframeFactory<?> factory = UIKeyframeFactory.createPanel(replay.pov.hand.itemPose.get(0), keys);
         if (!(factory instanceof UIPovItemPoseKeyframeFactory items)
@@ -93,7 +138,8 @@ public final class PovUiClientCheckHandTracks
         keys.relative(view).w(0.6F).h(1F);
         UIKeyframeFactory<?> inspector = UIKeyframeFactory.createPanel(replay.pov.hand.itemPose.get(0), keys);
         inspector.relative(view).x(0.6F).w(0.4F).h(1F);
-        view.add(keys, inspector);
+        navigation.relative(view).x(0).y(0).w(0.6F).h(20);
+        view.add(keys, inspector, navigation);
         menu.main.add(view);
         System.out.println("PASS: complete native hand sheet coverage, model picker, held-item pose edits and undo/redo");
         return view;

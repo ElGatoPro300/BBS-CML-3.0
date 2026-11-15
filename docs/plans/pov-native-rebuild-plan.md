@@ -1314,3 +1314,65 @@ parity pass. The artifact includes the native held-item/overlay editors and the
 addon license attribution. Fixture classes and addon implementation packages are
 absent from the built JAR. Worktree is `../BBS-CML-3.0-pov-port`, on
 `feature/bbs-pov-again`, so the original workspace can keep its separate branch.
+
+## Creator reference: internal POV navigation
+
+Reference: the supplied `BBS-POV-Addon-cml-1.20.4 (2).zip`, version 1.0.2 in
+its Gradle properties. The README still describes older FS/1.20.1 behavior;
+use the actual CML editor classes and the supplied screenshot for UX decisions.
+The reference is behavioral; its editor, reflection adapters and private panels
+are not implementation sources to copy into CML.
+
+The user chose one POV panel with internal tabs rather than independently
+detachable hand and hotbar views. Reuse the existing replay timeline, actor,
+cursor, inspector and undo ownership. `UIReplayCategoryBar` separates Channels
+and POV navigation, remembers the previous category in each scope, and uses the
+shared `UITabStrip`. Category cycling stays within the current scope; the five
+direct shortcuts select the corresponding tab in the active scope. The dock label follows
+the current scope. `FilmLayoutController` supplies a POV workspace command using
+the shared default film layout and layout undo; it changes no video resolution.
+The replay's first-person preview button opens the Hands tab and its timeline.
+
+`PovTimelineSheets` orders appearance, pose/bones, held-item pose, occlusion,
+visibility and motion. `ReplayChannelSheetBuilder` passes POV pose/HUD disclosure
+relationships to the existing dope sheet. Hand bones appear below Pose; HUD layout
+components appear below Layout. These are presentation changes on the existing
+channels, with no save conversion. Existing localized keys cover all labels and
+the corrected main/off item tooltips.
+
+Affected components are client adapters only. Main risks are shared action-dock
+collection switching, stale inspectors, disclosure-state restoration, shortcuts
+and old channel filters. Exercise scope round trips, identity in All, native
+inspectors and undo in the client fixture with language switching. No render pass
+or shader path changes belong to this navigation increment.
+
+Direct animated hand/item mesh selection and gizmos in the film Preview remain
+a separate adaptation: the current specialized native hand/item editors retain
+their mesh picking and gizmos. Do not describe this navigation increment as adding
+in-film POV gizmos or as establishing parity for the ZIP's mob/sound adapters.
+
+Navigation verification: `python tools/check_pov_ui.py` passes under `runClient`,
+including scope round trips, disclosure relationships, existing native action-dock
+switching, hand/item edits and undo, plus Spanish/English/Chinese rendering.
+Language parity passes without adding or changing translation entries.
+
+### POV shortcut and track presentation follow-up
+
+The user clarified that the Replay/POV switch must stay. Move the strong divider
+from the All category to that switch, keeping both scopes' existing internal tabs.
+`UIReplaysEditor` resolves the existing five configurable category keybindings
+against `UIReplayCategoryBar.categories(current)`; Tab continues cycling within
+that scope. No new keybinding or save-format migration is needed.
+
+Extend `KeyframeTrackCatalog` with POV-context classification, including nested HUD
+content, inventory, layout surfaces, hand motion, poses and overlay rows. Keep
+ordinary replay/custom/addon presentation unchanged. `PovTimelineSheets` seeds
+colors through this same catalog so bone/action rows, which the shared layout
+intentionally does not recolor, also have their semantic colors. Reuse the existing
+localized family labels. All changes are client presentation adapters; render
+passes and shader behavior are outside this change.
+
+Verify the native category keybindings in both scopes, including remapping,
+scope restoration and the action-dock factory. Exercise all authored POV sheet
+families through the real grouped timeline, inspect colors and the switch divider
+in the client, and retain localization/undo coverage from the existing fixture.

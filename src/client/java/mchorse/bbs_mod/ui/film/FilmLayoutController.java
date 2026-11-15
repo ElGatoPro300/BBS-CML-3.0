@@ -12,6 +12,8 @@ import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.controller.UIFilmController;
+import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -150,6 +152,7 @@ final class FilmLayoutController
 
     void fillLayoutMenu(ContextMenuManager menu)
     {
+        menu.action(Icons.VISIBLE, UIKeys.POV.get("title"), this::openPovWorkspace);
         menu.action(this.isLocked() ? Icons.LOCKED : Icons.UNLOCKED,
             this.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, this::toggleLock);
         menu.action(Icons.LAYOUT, UIKeys.FILM_LAYOUT_PRESETS, () ->
@@ -159,6 +162,14 @@ final class FilmLayoutController
             this.presets.openPresets(context, context.mouseX, context.mouseY);
         });
         menu.action(Icons.REFRESH, UIKeys.FILM_LAYOUT_RESET, this::reset);
+    }
+
+    private void openPovWorkspace()
+    {
+        this.reset();
+        this.panel.replayEditor.setCategory(UIReplaysEditor.ReplayCategory.POV_HAND);
+        this.panel.showPanel(this.panel.replayEditor);
+        this.panel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
     }
 
     private void setVisible(String id, boolean visible)

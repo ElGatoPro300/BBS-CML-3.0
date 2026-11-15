@@ -407,6 +407,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public IKey getDockPanelLabel(String panelId)
     {
+        if ("replayTimeline".equals(panelId))
+        {
+            return () -> this.replayEditor.getCategory().name().startsWith("POV")
+                ? UIKeys.POV.get("title").get() : UIKeys.FILM_WORKSPACE_CHANNELS.get();
+        }
         if (this.videoWindows != null && this.videoWindows.contains(panelId))
         {
             return this.videoWindows.label(panelId);

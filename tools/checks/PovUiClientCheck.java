@@ -419,6 +419,8 @@ public final class PovUiClientCheck implements BBSAddonMod
         MinecraftClient client = MinecraftClient.getInstance();
         menu.context.setup(new UIRenderingContext(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers())));
         menu.main.add(host);
+        PovUiClientCheckPresentation.verifyShortcuts(host, replay, menu.context);
+        PovUiClientCheckPresentation.verifyTracks();
         host.actionEditor.setClips(replay.actions);
         ChatActionClip action = new ChatActionClip();
         replay.actions.addClip(action);

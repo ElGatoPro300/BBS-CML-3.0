@@ -129,7 +129,7 @@ public class UIReplaysEditor extends UIElement {
                 L10n.lang("bbs.ui.film.replays.category.pose"),
                 L10n.lang("bbs.ui.film.replays.category.pose.tooltip")
         ),
-        POV(Icons.VISIBLE, UIKeys.POV.get("title"), UIKeys.POV.get("title")),
+        POV(Icons.VISIBLE, L10n.lang("bbs.ui.film.replays.category.all"), UIKeys.POV.get("title")),
         POV_HAND(Icons.POSE, UIKeys.POV_HANDS, UIKeys.POV_HANDS),
         POV_HUD(Icons.HEART, UIKeys.HOTBAR.get("recorded_hud"), UIKeys.HOTBAR.get("recorded_hud")),
         POV_BODY_PARTS(Icons.BLOCK, UIKeys.FORMS_EDITOR_BODY_PART, UIKeys.FORMS_EDITOR_BODY_PART),
@@ -260,19 +260,19 @@ public class UIReplaysEditor extends UIElement {
         this.setCategory(ReplayCategory.ALL);
 
         this.keys()
-                .register(Keys.REPLAYS_TAB_1, () -> this.setCategory(ReplayCategory.ALL))
+                .register(Keys.REPLAYS_TAB_1, () -> this.pickCategory(0))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_2, () -> this.setCategory(ReplayCategory.PLAYER))
+                .register(Keys.REPLAYS_TAB_2, () -> this.pickCategory(1))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_3, () -> this.setCategory(ReplayCategory.ACTIONS))
+                .register(Keys.REPLAYS_TAB_3, () -> this.pickCategory(2))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_4, () -> this.setCategory(ReplayCategory.MODEL))
+                .register(Keys.REPLAYS_TAB_4, () -> this.pickCategory(3))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_5, () -> this.setCategory(ReplayCategory.POSE))
+                .register(Keys.REPLAYS_TAB_5, () -> this.pickCategory(4))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
                 .register(Keys.REPLAYS_CYCLE_TAB, this::cycleCategory)
@@ -282,16 +282,22 @@ public class UIReplaysEditor extends UIElement {
         this.markContainer();
     }
 
-    private void cycleCategory()
+    private void pickCategory(int index)
     {
-        ReplayCategory[] values = ReplayCategory.values();
-        int direction = Window.isShiftPressed() ? -1 : 1;
-        int index = MathUtils.cycler(this.category.ordinal() + direction, 0, values.length - 1);
-
-        this.setCategory(values[index]);
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        this.setCategory(values.get(index));
     }
 
-    private void setCategory(ReplayCategory c) {
+    private void cycleCategory()
+    {
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        int direction = Window.isShiftPressed() ? -1 : 1;
+        int index = MathUtils.cycler(values.indexOf(this.category) + direction, 0, values.size() - 1);
+
+        this.setCategory(values.get(index));
+    }
+
+    public void setCategory(ReplayCategory c) {
         this.category = c;
         if (this.filmPanel.actionEditor != null)
         {

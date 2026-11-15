@@ -17,14 +17,47 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** Localized native timeline sheets; no standalone keyframe editor or layout engine. */
 public final class PovTimelineSheets
 {
+    /** Attach existing channels to the shared dope sheet's disclosure tree. */
+    public static void decorate(Replay replay, List<UIKeyframeSheet> sheets,
+        Map<UIKeyframeSheet, List<UIKeyframeSheet>> tabs, Map<UIKeyframeSheet, TreeGuides.Meta> metas)
+    {
+        UIKeyframeSheet pose = sheets.stream().filter(sheet -> sheet.channel == replay.pov.hand.pose).findFirst().orElse(null);
+        UIKeyframeSheet layout = sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.layout).findFirst().orElse(null);
+        List<UIKeyframeSheet> bones = new ArrayList<>();
+        List<UIKeyframeSheet> surfaces = new ArrayList<>();
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            if (below(sheet.channel, replay.pov.hand.poseTracks)) bones.add(sheet);
+            if (sheet.channel == replay.pov.hud.slotsLayout || sheet.channel == replay.pov.hud.heartsLayout
+                || sheet.channel == replay.pov.hud.foodLayout || sheet.channel == replay.pov.hud.experienceLayout
+                || sheet.channel == replay.pov.hud.cursorLayout) surfaces.add(sheet);
+        }
+        attach(pose, bones, tabs, metas);
+        attach(layout, surfaces, tabs, metas);
+    }
+
+    private static void attach(UIKeyframeSheet parent, List<UIKeyframeSheet> children,
+        Map<UIKeyframeSheet, List<UIKeyframeSheet>> tabs, Map<UIKeyframeSheet, TreeGuides.Meta> metas)
+    {
+        if (parent == null || children.isEmpty()) return;
+        tabs.put(parent, children);
+        for (int i = 0; i < children.size(); i++)
+        {
+            metas.put(children.get(i), new TreeGuides.Meta(1, 0, i == children.size() - 1));
+        }
+    }
+
     private static boolean below(BaseValue value, BaseValue group)
     {
         while (value != null)
@@ -75,7 +108,8 @@ public final class PovTimelineSheets
 
     private static void add(List<UIKeyframeSheet> sheets, KeyframeChannel<?> channel, IKey label, BaseValueBasic<?> property)
     {
-        sheets.add(new UIKeyframeSheet("pov/" + channel.getPath(), label, 0x4CEDFC, false, channel, property));
+        String id = "pov/" + channel.getPath();
+        sheets.add(new UIKeyframeSheet(id, label, KeyframeTrackCatalog.color(id), false, channel, property));
     }
 
     public static void add(Replay replay, List<UIKeyframeSheet> sheets)
@@ -84,19 +118,31 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.camera.maxHurtTime, UIKeys.POV.get("max_hurt_time"));
         add(sheets, replay.pov.camera.damageYaw, UIKeys.POV.get("damage_direction"));
         add(sheets, replay.pov.camera.deathTime, UIKeys.POV.get("death_time"));
-        add(sheets, replay.pov.hand.visible, UIKeys.CAMERA_PANELS_ENABLED);
+        Form source = replay.pov.hand.baseForm.get();
+        source = source == null ? replay.form.get() : source;
+        ModelForm model = source instanceof ModelForm value ? value : null;
+
+        add(sheets, replay.pov.hand.visible, UIKeys.FORMS_EDITORS_GENERAL_VISIBLE);
+        add(sheets, replay.pov.hand.model, UIKeys.FORMS_EDITORS_MODEL_TITLE, model == null ? null : model.model);
+        add(sheets, replay.pov.hand.texture, UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, model == null ? null : model.texture);
+        add(sheets, replay.pov.hand.color, UIKeys.CAMERA_PANELS_IMAGE_COLOR, model == null ? null : model.color);
+        add(sheets, replay.pov.hand.colorOverlay, UIKeys.MODEL_COLOR_PAINT);
+        add(sheets, replay.pov.hand.cameraOffset, UIKeys.CAMERA_PANELS_OFFSET);
+        add(sheets, replay.pov.hand.pose, UIKeys.FILM_GIZMO_POSE, model == null ? null : model.pose);
+        properties(replay.pov.hand.poseTracks, source, sheets);
+        add(sheets, replay.pov.hand.rightPose, UIKeys.MODELS_RIGHT_ARM);
+        add(sheets, replay.pov.hand.leftPose, UIKeys.MODELS_LEFT_ARM);
+        add(sheets, replay.pov.hand.itemPose, UIKeys.POV.get("item_pose"));
+        add(sheets, replay.pov.hand.worldInteraction, UIKeys.POV.get("world_interaction"));
+        add(sheets, replay.pov.hand.replayInteraction, UIKeys.POV.get("replay_interaction"));
+        add(sheets, replay.pov.hand.rightHandVisible, UIKeys.POV.get("right_hand_visible"));
+        add(sheets, replay.pov.hand.leftHandVisible, UIKeys.POV.get("left_hand_visible"));
         add(sheets, replay.pov.hand.rightSwingProgress, UIKeys.POV.get("right_swing"));
         add(sheets, replay.pov.hand.leftSwingProgress, UIKeys.POV.get("left_swing"));
         add(sheets, replay.pov.hand.mainEquipProgress, UIKeys.POV.get("main_equip"));
         add(sheets, replay.pov.hand.offEquipProgress, UIKeys.POV.get("off_equip"));
         add(sheets, replay.pov.hand.mainItem, UIKeys.ACTIONS_ITEM_MAIN_HAND);
         add(sheets, replay.pov.hand.offItem, UIKeys.HOTBAR.get("offhand"));
-        add(sheets, replay.pov.hand.cameraOffset, UIKeys.CAMERA_PANELS_OFFSET);
-        add(sheets, replay.pov.hand.itemPose, UIKeys.POV.get("item_pose"));
-        add(sheets, replay.pov.hand.rightHandVisible, UIKeys.POV.get("right_hand_visible"));
-        add(sheets, replay.pov.hand.leftHandVisible, UIKeys.POV.get("left_hand_visible"));
-        add(sheets, replay.pov.hand.rightPose, UIKeys.MODELS_RIGHT_ARM);
-        add(sheets, replay.pov.hand.leftPose, UIKeys.MODELS_LEFT_ARM);
         add(sheets, replay.pov.hand.activeHand, UIKeys.POV.get("active_hand"));
         add(sheets, replay.pov.hand.activeItem, UIKeys.POV.get("active_item"));
         add(sheets, replay.pov.hand.showUseParticles, UIKeys.POV.get("show_use_particles"));
@@ -106,21 +152,15 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.hand.renderYaw, UIKeys.CAMERA_PANELS_YAW);
         add(sheets, replay.pov.hand.renderPitch, UIKeys.CAMERA_PANELS_PITCH);
         add(sheets, replay.pov.hand.leftMainArm, UIKeys.POV.get("left_main_arm"));
-        add(sheets, replay.pov.hand.worldInteraction, UIKeys.POV.get("world_interaction"));
-        add(sheets, replay.pov.hand.replayInteraction, UIKeys.POV.get("replay_interaction"));
-        add(sheets, replay.pov.hand.colorOverlay, UIKeys.MODEL_COLOR_PAINT);
-        Form source = replay.pov.hand.baseForm.get();
-        source = source == null ? replay.form.get() : source;
-
-        ModelForm model = source instanceof ModelForm value ? value : null;
-        add(sheets, replay.pov.hand.model, UIKeys.FORMS_EDITORS_MODEL_TITLE, model == null ? null : model.model);
-        add(sheets, replay.pov.hand.pose, UIKeys.FILM_GIZMO_POSE, model == null ? null : model.pose);
-        add(sheets, replay.pov.hand.texture, UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, model == null ? null : model.texture);
-        add(sheets, replay.pov.hand.color, UIKeys.CAMERA_PANELS_IMAGE_COLOR, model == null ? null : model.color);
-        properties(replay.pov.hand.poseTracks, source, sheets);
         properties(replay.pov.hand.bodyPartTracks, source, sheets);
 
         add(sheets, replay.pov.hud.visible, UIKeys.HOTBAR.get("recorded_hud"));
+        add(sheets, replay.pov.hud.layout, UIKeys.FILM_GIZMO_TRANSFORM);
+        add(sheets, replay.pov.hud.slotsLayout, UIKeys.HOTBAR.get("show_hotbar"));
+        add(sheets, replay.pov.hud.heartsLayout, UIKeys.HOTBAR.get("health"));
+        add(sheets, replay.pov.hud.foodLayout, UIKeys.HOTBAR.get("hunger"));
+        add(sheets, replay.pov.hud.experienceLayout, UIKeys.HOTBAR.get("experience"));
+        add(sheets, replay.pov.hud.cursorLayout, UIKeys.POV.get("cursor"));
         add(sheets, replay.pov.hud.crosshair, UIKeys.POV_CROSSHAIR);
         add(sheets, replay.pov.hud.heartFlash, UIKeys.POV.get("heart_flash"));
         add(sheets, replay.pov.hud.absorptionFlash, UIKeys.POV.get("absorption_flash"));
@@ -132,12 +172,6 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.hud.cursorTexture, UIKeys.POV.get("cursor_texture"));
         add(sheets, replay.pov.hud.cursorCrop, UIKeys.POV.get("cursor_crop"));
         add(sheets, replay.pov.hud.cursorScale, UIKeys.POV.get("cursor_scale"));
-        add(sheets, replay.pov.hud.layout, UIKeys.FILM_GIZMO_TRANSFORM);
-        add(sheets, replay.pov.hud.slotsLayout, UIKeys.HOTBAR.get("show_hotbar"));
-        add(sheets, replay.pov.hud.heartsLayout, UIKeys.HOTBAR.get("health"));
-        add(sheets, replay.pov.hud.foodLayout, UIKeys.HOTBAR.get("hunger"));
-        add(sheets, replay.pov.hud.experienceLayout, UIKeys.HOTBAR.get("experience"));
-        add(sheets, replay.pov.hud.cursorLayout, UIKeys.POV.get("cursor"));
 
         for (int i = 0; i < replay.pov.hud.inventory.size(); i++)
         {
@@ -172,8 +206,10 @@ public final class PovTimelineSheets
             if (value instanceof KeyframeChannel<?> channel)
             {
                 PerLimbService.PoseBonePath bone = PerLimbService.parsePoseBonePath(channel.getId());
-                add(sheets, channel, IKey.constant(channel.getId()),
-                    FormUtils.getProperty(form, bone == null ? channel.getId() : bone.propertyKey()));
+                String id = "pov/" + channel.getPath();
+                sheets.add(new UIKeyframeSheet(id,
+                    IKey.constant(bone == null ? channel.getId() : bone.bone()), KeyframeTrackCatalog.color(id), false, channel,
+                    FormUtils.getProperty(form, bone == null ? channel.getId() : bone.propertyKey()), bone != null));
             }
         }
     }
