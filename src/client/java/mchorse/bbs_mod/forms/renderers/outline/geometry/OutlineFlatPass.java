@@ -172,7 +172,7 @@ public final class OutlineFlatPass
     }
 
     /** A mesh made for a layer and whether it uses the silhouette of the image (and so a texture is bound for it). */
-    private record Prepared(OutlineFlatShell.Mesh mesh, boolean silhouette)
+    record Prepared(OutlineFlatShell.Mesh mesh, boolean silhouette)
     {}
 
     /**
@@ -379,7 +379,7 @@ public final class OutlineFlatPass
      * @param hollow   whether the outline leaves out the image itself (a form that is translucent: the body does not cover it, so the outline would show through)
      * @param style    the style that sets the texture mode of the own program, or {@code null} for a program that reads none of it
      */
-    private static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
+    static Prepared prepare(ShaderProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
     {
         OutlineFlatField.Result silhouette = silhouetteOf(texture, quadXY, uvXY, grow, still, textured, hollow);
 
@@ -516,6 +516,17 @@ public final class OutlineFlatPass
     /** Draws the mesh in the space of the stack, with the colors of the vertices (or the one color), the light and, when it is lit, its normals. */
     private static void emit(ShaderProgram program, MatrixStack drawStack, Matrix4f matrix, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
     {
+        BuiltBuffer built = buffer(drawStack, matrix, mesh, colors, color, vertexLight, luminous);
+
+        if (built != null)
+        {
+            draw(program, built, luminous);
+        }
+    }
+
+    /** The mesh as a buffer of the vertex format the flat draws use, in the space of the stack; {@code null} when it has no triangle. */
+    static BuiltBuffer buffer(MatrixStack drawStack, Matrix4f matrix, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
+    {
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -540,31 +551,31 @@ public final class OutlineFlatPass
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        return builder.endNullable();
+    }
 
-        if (built != null)
+    private static void draw(ShaderProgram program, BuiltBuffer built, boolean luminous)
+    {
+        RenderSystem.setShader(() -> program);
+
+        /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
+         * it that texture is nothing and the outline is black */
+        LightmapTextureManager manager = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
+
+        if (!luminous)
         {
-            RenderSystem.setShader(() -> program);
+            manager.enable();
+        }
 
-            /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
-             * it that texture is nothing and the outline is black */
-            LightmapTextureManager manager = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
-
+        try
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
+        finally
+        {
             if (!luminous)
             {
-                manager.enable();
-            }
-
-            try
-            {
-                BufferRenderer.drawWithGlobalProgram(built);
-            }
-            finally
-            {
-                if (!luminous)
-                {
-                    manager.disable();
-                }
+                manager.disable();
             }
         }
     }

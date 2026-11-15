@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -554,6 +555,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             return this.buildQuad(format, drawStack, color, quadXY, uvXY, overlay, light, lighting.frontNz());
         });
+        /* The shells of the Outline (Geometry), in the silhouette of the Visual outlines that reach their render layers */
+        OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, texture, false);
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */

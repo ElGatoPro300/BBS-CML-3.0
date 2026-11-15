@@ -12,6 +12,8 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -233,6 +235,18 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
         GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
+
+        /* The contour of an Outline (Visual): the quad and the shells of the Outline (Geometry), captured at once even if the colour draw is deferred */
+        if (!picking)
+        {
+            ModelOutlineRenderer.get().captureLayer(() ->
+            {
+                RenderSystem.setShaderTexture(0, texture.id);
+
+                return OutlineFlatContour.quad(drawStack, quadXY, uvXY, color);
+            });
+            OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, texture, this.isStill());
+        }
 
         Runnable draw = () ->
         {

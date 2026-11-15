@@ -12,6 +12,8 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -146,6 +148,20 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             Texture image = BBSModClient.getTextures().getTexture(texture);
             float[] quadXY = this.imageQuad(image);
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
+
+            /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */
+            if (!picking && image != null)
+            {
+                Color silhouette = new Color().set(1F, 1F, 1F, opacity);
+
+                ModelOutlineRenderer.get().captureLayer(() ->
+                {
+                    RenderSystem.setShaderTexture(0, image.id);
+
+                    return OutlineFlatContour.quad(drawStack, quadXY, uvXY, silhouette);
+                });
+                OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, image, true);
+            }
 
             Runnable draw = () ->
             {

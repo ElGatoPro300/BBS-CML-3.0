@@ -46,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -338,6 +339,66 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 {
                     this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () -> this.restricted(model, entry, draw));
                 }
+            }
+        }
+    }
+
+    /**
+     * Adds the shells of the Outline (Geometry) of a flat form to the silhouette of the Visual outlines that reach their render layers (the layer 0 included, by the same rule as every effect).
+     * The entries that cover the form (a flat form has no limbs) are the ones that take them, each group of shells under an id of its own, as {@link #captureShells} does for a model.
+     *
+     * @param geometry the buffer of the shells of a group (the render layers they belong to), or {@code null} when it draws nothing; it is made when it is captured
+     */
+    public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry)
+    {
+        Group group = this.active;
+
+        if (group == null || shells == null)
+        {
+            return;
+        }
+
+        for (RenderLayerSet membership : shells.memberships())
+        {
+            Supplier<BuiltBuffer> source = null;
+            boolean asked = false;
+
+            for (Entry entry : group.entries)
+            {
+                if (!entry.layers || !entry.reach.reaches(membership))
+                {
+                    continue;
+                }
+
+                if (!asked)
+                {
+                    source = geometry.apply(membership);
+                    asked = true;
+                }
+
+                if (source == null)
+                {
+                    break;
+                }
+
+                Supplier<BuiltBuffer> made = source;
+
+                this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () ->
+                {
+                    int bound = RenderSystem.getShaderTexture(0);
+
+                    try (BuiltBuffer built = made.get())
+                    {
+                        if (built != null)
+                        {
+                            this.layers.draw(built, BBSShaders.getOutlineMask());
+                        }
+                    }
+                    finally
+                    {
+                        RenderSystem.setShaderTexture(0, bound);
+                    }
+                });
             }
         }
     }
