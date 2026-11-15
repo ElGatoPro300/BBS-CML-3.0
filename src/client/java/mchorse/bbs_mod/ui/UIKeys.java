@@ -293,6 +293,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_DURATION = L10n.lang("bbs.ui.camera.panels.duration");
     public static final IKey CAMERA_PANELS_EDIT_KEYFRAMES = L10n.lang("bbs.ui.camera.panels.edit_keyframes");
     public static final IKey CAMERA_PANELS_ENABLED = L10n.lang("bbs.ui.camera.panels.enabled");
+    public static final IKey CAMERA_PANELS_LOCKED = L10n.lang("bbs.ui.camera.panels.locked");
     public static final IKey CAMERA_PANELS_ENVELOPES_END_D = L10n.lang("bbs.ui.camera.panels.envelopes.end_d");
     public static final IKey CAMERA_PANELS_ENVELOPES_MODES_NORMAL = L10n.lang("bbs.ui.camera.panels.envelopes.modes.normal");
     public static final IKey CAMERA_PANELS_ENVELOPES_POST = L10n.lang("bbs.ui.camera.panels.envelopes.post");
@@ -416,6 +417,8 @@ public class UIKeys
     public static final IKey CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_SUBLABEL = L10n.lang("bbs.ui.camera.timeline.context.record_microphone-sublabel");
     public static final IKey CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_TITLE = L10n.lang("bbs.ui.camera.timeline.context.record_microphone-title");
     public static final IKey CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS = L10n.lang("bbs.ui.camera.timeline.context.remove_clips");
+    public static final IKey CAMERA_TIMELINE_CONTEXT_LOCK = L10n.lang("bbs.ui.camera.timeline.context.lock");
+    public static final IKey CAMERA_TIMELINE_CONTEXT_UNLOCK = L10n.lang("bbs.ui.camera.timeline.context.unlock");
     public static final IKey CAMERA_TIMELINE_CONTEXT_REORGANIZE = L10n.lang("bbs.ui.camera.timeline.context.reorganize");
     public static final IKey CAMERA_TIMELINE_CONTEXT_SHIFT = L10n.lang("bbs.ui.camera.timeline.context.shift");
     public static final IKey CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION = L10n.lang("bbs.ui.camera.timeline.context.shift_duration");
