@@ -1092,7 +1092,10 @@ public final class ModelFormDrawPipeline
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
         boolean translucent = opacity < 1F || translucentBones(model) || this.bodyHidden;
         /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
-        boolean inPassMask = translucent && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
+        /* An invisible body leaves the glint over the shells with no mask in the pass of the pack (its program is not asked to hide it there): when the shells can be drawn after the frame, with the own
+         * program of the glint that reads the mask, they go there, the glint with them */
+        boolean afterFrame = this.bodyHidden && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
+        boolean inPassMask = translucent && !afterFrame && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
 
