@@ -8,11 +8,15 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
@@ -23,6 +27,7 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -124,7 +129,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         this.active = null;
 
-        List<Entry> entries = table != null ? entriesOf(table, opacity) : List.of();
+        /* The opacity of each element is applied when it is captured (see Group#elements): here only a form that is not drawn at all has no outline */
+        List<Entry> entries = table != null && opacity > 0F ? entriesOf(table, 1F) : List.of();
 
         if (entries.isEmpty())
         {
@@ -143,7 +149,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         ModelInstance owner = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
 
-        this.active = new Group(views, owner, offscreen, inWorld, entries);
+        this.active = new Group(views, owner, offscreen, inWorld, entries, elementOpacities(form, opacity));
 
         /* The scope that made the views of a preview composites and returns them; the world finishes its own */
         return new Scope(previous, nested || inWorld ? null : views);
@@ -161,6 +167,37 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         return views.get(layer);
     }
+
+    /**
+     * The opacity each element of the form is drawn with: the one the form has (the context, the color of the form) after the Color Alpha modifiers that reach the element by render
+     * layer. The contour of an outline follows the opacity of the elements it reaches, as everything else does, and a hidden element has none.
+     */
+    private static ElementOpacities elementOpacities(Form form, float contextOpacity)
+    {
+        ColorPassPlan plan = ColorModifierPlans.planOf(form);
+        float formOpacity = contextOpacity * formAlpha(form);
+        Map<RenderLayerSet, Float> shells = new HashMap<>();
+        OutlineGeometryTable table = OutlineGeometryModifiers.wholeTableOf(form);
+
+        if (table != null)
+        {
+            for (RenderLayerSet membership : table.memberships())
+            {
+                shells.put(membership, plan.forElement(membership).alphaOfForm(formOpacity));
+            }
+        }
+
+        return new ElementOpacities(ColorElementPlans.bodyOf(plan).alphaOfForm(formOpacity), shells);
+    }
+
+    /** @return the alpha of the color of a form that has one (a model, a billboard, a block...), 1 for the rest */
+    private static float formAlpha(Form form)
+    {
+        return form.get("color") instanceof ValueColor color ? color.get().a : 1F;
+    }
+
+    private record ElementOpacities(float body, Map<RenderLayerSet, Float> shells)
+    {}
 
     private static List<Entry> entriesOf(OutlineTable table, float opacity)
     {
@@ -289,7 +326,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.reach.reaches(membership))
                 {
-                    this.capture(group, entry, entry.idOf(membership, group), () -> this.restricted(model, entry, draw));
+                    this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () -> this.restricted(model, entry, draw));
                 }
             }
         }
@@ -513,12 +550,20 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     private void capture(Group group, Entry entry, Runnable draw)
     {
-        this.capture(group, entry, entry.id, draw);
+        this.capture(group, entry, entry.id, group.elements.body(), draw);
     }
 
-    /** @param id the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link Entry#idOf}) */
-    private void capture(Group group, Entry entry, int id, Runnable draw)
+    /**
+     * @param id      the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link Entry#idOf})
+     * @param factor  the opacity of the element that is captured: its contour fades with it, and one that is not drawn has none
+     */
+    private void capture(Group group, Entry entry, int id, float factor, Runnable draw)
     {
+        if (factor <= 0.001F)
+        {
+            return;
+        }
+
         if (this.capturing || BBSRendering.isIrisShadowPass())
         {
             return;
@@ -530,7 +575,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             entry.view.capture(() ->
             {
-                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity, id);
+                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity * Math.min(1F, factor), id);
                 draw.run();
             });
         }
@@ -675,9 +720,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final boolean offscreen;
         private final List<Entry> entries;
         private final float depthSampleRadius;
+        /** The opacity of the body and of each group of shells of the form that owns the group. */
+        private final ElementOpacities elements;
 
-        private Group(List<OutlineView> views, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries)
+        private Group(List<OutlineView> views, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries, ElementOpacities elements)
         {
+            this.elements = elements;
             this.views = views;
             this.owner = owner;
             this.offscreen = offscreen;

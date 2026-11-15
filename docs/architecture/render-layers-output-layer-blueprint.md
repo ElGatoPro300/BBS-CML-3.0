@@ -1,0 +1,82 @@
+# Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
+
+> **Status:** **Blueprint, nothing implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) are the assistant's and wait for the author.
+> Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
+
+## 1. Problem
+
+1. **A form cannot be invisible and keep its outlines.** The author wants a Color Alpha plus render layers to make the **base form 100% transparent** while keeping its **Visual outline** (the contour of its silhouette), the **Outline (Geometry)** and a glint on it. Today it fails twice: (a) the contour of the Visual outline now follows the opacity of the element it outlines (the body), so it fades with the body, and (b) a form with alpha 0 is not drawn at all (`ModelFormSoftDraw#submit` returns before any draw), shells and glint included.
+2. **A modifier that outlines one thing and is another thing needs two answers.** The single list of the series says both which layers a modifier **acts on** and which layers it **belongs to**. For an effect that is fine; for the Visual outline they differ: it acts on the body (`{0}`) but its contour should be able to live elsewhere (`{1}`), or an alpha in `{0}` always fades it.
+3. **The Excluded list is redundant.** Since D-RL18 the excluded layers are taken away from the included ones, so excluding a layer is the same as not including it. It only costs vertical space in every inspector.
+
+## 2. Signed-off decisions
+
+| # | Decision |
+|---|---|
+| D-OL1 | **Option B: a field "Capa del contorno" (output layer).** The Outline (Visual) gets a second list of layers, the layers its **contour belongs to**, apart from the list of the layers it **outlines** (its silhouette). The effects that reach elements by layer (a Color Alpha, a glint, a tint) reach the contour through this list. Its default is `{0}`, so by default the contour fades with the body, as it does today. |
+| D-OL2 | **The Outline (Geometry) has no new field** in the data: its included list already is the layers its shells belong to (role `SOURCE`). Its inspector shows that list **with the same name, "Capa del contorno"**, so both outlines say the same thing in the same words. |
+| D-OL3 | **The Excluded list is removed** from the data and from every inspector (it is the same as not including the layer). The space it took is given back. |
+| D-OL4 | **Future modifiers.** Any modifier that **draws something of its own that other effects can reach** (a visual effect with an output: an outline, and, if one is added, a halo or a shell-like effect) takes the same field: a list for what it acts on and a list for the layer of what it draws. It is a rule of `how-to-modifier.md`, not only of the outlines. A modifier that only acts on what exists (a Glint, a tint, an alpha) keeps one list. |
+| D-OL5 | **No migration of the Excluded list.** Nobody has used this version yet, so the list is simply removed from the data and the code: an old file with an `excluded` key is not read specially (the key is ignored). |
+| D-OL6 | **It is for every form.** The output layer, the invisible body and the contour of the outlines are to work on **all the forms** once the whole blueprint is done (the model form first, then each other family: phase OL6). The limits of section 7 are the way there, not the end. |
+
+## 3. Proposals to confirm
+
+| # | Proposal | Why |
+|---|---|---|
+| P-OL1 | **Names.** In the Visual outline the first list is **"Capas que contornea"** and the second **"Capa del contorno"**; in the Geometry outline the only list is "Capa del contorno"; in an effect the only list is "Capas incluidas" (today's name). The role of the type picks the labels. | One list per concept, named for what it does. |
+| P-OL2 | **Role `BOTH` is the Visual outline**, with the two lists; `SOURCE` (Geometry) shows one list named "Capa del contorno"; `EFFECT` shows one named "Capas incluidas". `RenderLayerRole` gets the labels. | The role already exists (D-RL3, P-RL1). |
+| P-OL3 | *(withdrawn: no migration, see D-OL5)* | |
+| P-OL4 | **Where the contour reads its opacity.** The opacity of the contour is the one of the **element that is its output layer** (`plan.forElement(output).alphaOfForm(...)`), not the one of the body. With the default `{0}` it is the body, as now. | It is the natural reading of "the contour belongs to these layers". |
+
+## 4. Design
+
+### 4.1 Domain
+
+- `ValueRenderLayers` keeps `included` and gets `output` (a `ValueRenderLayerSet`, default `{0}`, stored only when not the default, as the rest). `excluded` and the subtraction go away: `RenderLayerReach` becomes the included set alone (`reaches` = the element shares a layer with it); nothing reads an old `excluded` key (D-OL5).
+- `RenderLayerRole` gets the labels of P-OL1 and says which lists it shows: `EFFECT` (included), `SOURCE` (the layers of the output, stored in `included`), `BOTH` (included and output).
+- `OutlineTable` carries the output layer of each contribution, as it carries the reach: `OutlinePart` gets `output`.
+
+### 4.2 The contour and its opacity (client)
+
+- `ModelOutlineRenderer` computes, when it begins, the opacity of the element of the output layer of each entry (`ElementOpacities` today holds the body and each group of shells; it gets one value per set of layers an entry can have as its output). The alpha of the contour is multiplied by it instead of by the opacity of the body.
+- **The silhouette is captured even if the body is not drawn.** With a body at alpha 0 the mask would discard it (the program discards by alpha below 0.1): the capture of a body whose silhouette is needed uses alpha 1, and what the contour shows is decided by its own opacity.
+
+### 4.3 The invisible body (client)
+
+- **The form is not discarded when something must still show.** `ModelFormSoftDraw#submit` returns early when the opacity of the body is hidden; it must not when a group of shells has an opacity above 0 (the Outline (Geometry), its glint) or when a contour has one. The draw then **leaves out the calls that draw the body** and keeps the shells and the glint of the shells.
+- **The inner faces of the shell must be hidden by the silhouette of the body**, because nothing is drawn over them: an inverted box with no body shows as a filled silhouette. The mechanism exists for a translucent body (`bodySilhouette`, `UseMask`, `UseBodyMask`); an invisible body is its extreme case. The contour already uses it for the shells (fix of the lines inside the body).
+- Under a **shader pack** the glint over the shells has no body mask without patching the pack (see section 17 of the main blueprint); the way without a patch is to defer it to after the frame with the own program. Until that is done, the invisible body with a glint on the outline under a pack is a **limit**.
+
+### 4.4 Other forms (D-OL6)
+
+The **inspector, the data, the output layer and the opacity of the contour of the body** are not specific to the model form: the contour already reads the opacity of the form from `FormRenderer` for every form. What is specific is **drawing without the body and the shells of each family**: the flat shells (billboard, image, extruded, framebuffer), the recorded hulls (item, block, structure), the cuboids of a mob, block entity, item and structure, and the text of a label each draw their outline in their own way, and the **shells of those families are not in the contour of a Visual outline yet** (section 17 of the main blueprint: studied, not implemented). So the model form comes first (OL1 to OL4) and every other family follows in OL6, family by family, in this order of estimated effort: flat, hulls, text, cuboids of a mob. A form that has no outline (a particle, an empty form) needs nothing but its opacity.
+
+## 5. Phases
+
+One phase per request, each compiled and checked by script; the author tests at the end. **Difficulty is for the implementing agent.**
+
+| Phase | Difficulty | Content | Reasoning and traps |
+|---|---|---|---|
+| **OL1** | Medium | Domain: `output` on `ValueRenderLayers`, `excluded` removed (no migration), `RenderLayerReach` as one set, the output layer in `OutlineTable` and `OutlinePart`. Checks updated. | `excluded` is used by `RenderLayerReach`, `ModifierTypeContractCheck`, `RenderLayersCheck` and the UI: search for each use. The round trip must write no `excluded` and ignore the key if it is there. The default `{0}` of `output` is not stored. |
+| **OL2** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
+| **OL3** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
+| **OL4** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
+| **OL5** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
+| **OL6** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
+
+## 6. Verification list (for the author, in game)
+
+1. **Nothing changes by default:** forms and films with Glint, colour, alpha and outlines. (An Excluded list from the test versions is ignored.)
+2. **The inspector:** no Excluded row anywhere; the Visual outline shows "Capas que contornea" and "Capa del contorno"; the Geometry outline shows "Capa del contorno"; the effects "Capas incluidas". Language switch.
+3. **The contour fades with the body** by default (output `{0}`): a Color Alpha in `{0}` from 100% to 0%.
+4. **The invisible body:** Color Alpha `0` in `{0}`; Visual outline outlines `{0}` with its output in `{1}`; Outline (Geometry) in `{1}` with a glint in `{1}`: the body is gone and the contour, the Geometry outline and the glint stay. Check there is no filled silhouette inside the Geometry outline, no lines inside, and that it works in a film and under Soft and No shading.
+5. **A shader pack:** the invisible body with the contour and the Geometry outline (the glint under a pack is the known limit).
+6. **A form with alpha 0 and no outline:** it is still not drawn (no cost, no depth written).
+
+## 7. Table of limits (to be filled as phases land)
+
+| Case | Limit | Reason |
+|---|---|---|
+| The invisible body with a glint on the Geometry outline under a **shader pack** | The glint over the shells has no body mask there | It would need the pack program patched, or the glint deferred to after the frame (see section 17 of the main blueprint) |
+| The invisible body, and the shells in the contour, on the **other forms** (flat, hulls, mob, text) | Not done until OL6 | Each family draws its outline in its own way; model form first. **To be resolved before the blueprint is closed (D-OL6)** |

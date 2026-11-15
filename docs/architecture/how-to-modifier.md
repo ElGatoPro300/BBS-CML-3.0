@@ -509,6 +509,8 @@ A modifier that does not draw or add anything but **changes the time something i
 
 **Colour masks.** A mask has its own lists; where the mask does not reach an element that its effect does reach, the mask does not restrict there and the effect is drawn in full.
 
+**Planned (not implemented): the output layer.** A modifier that **draws something of its own that other effects can reach** (an outline, and any future visual effect with an output) will have, besides the list of what it acts on, a list for **the layer of what it draws** ("Capa del contorno"), so an effect such as a Color Alpha can fade the body without fading the contour. A modifier that only acts on what exists keeps one list. The Excluded list is also planned to go (it is the same as not including the layer). See [render-layers-output-layer-blueprint.md](render-layers-output-layer-blueprint.md).
+
 **Anti-patterns.** Reading the included list of another modifier from an effect (it only reads the **filtered table**); a renderer that decides a render layer rule on its own; giving a type the section with a role that does nothing (an excluded list on a `SOURCE`); a draw path that reads the whole table "because it is the same today" (it will break the day a layer is set).
 
 ## Related
