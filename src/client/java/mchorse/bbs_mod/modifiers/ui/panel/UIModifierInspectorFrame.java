@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Direction;
 
 /**
  * Wraps a modifier inspector with a row at its bottom: the modifier title ({@link UIModifierTitle}) at the left and a "?" at the right: the icon swaps
@@ -21,6 +22,8 @@ public class UIModifierInspectorFrame extends UIElement
     private final UIModifierVariablesCatalog catalog;
     private final UIElement helpRow;
     private final UIIcon help;
+    private final UIIcon layersIcon;
+    private boolean layersOpen;
     private boolean showingCatalog;
     /* True once the row was handed to another parent (the film editor puts it above the header of the key). */
     private boolean rowDetached;
@@ -38,11 +41,24 @@ public class UIModifierInspectorFrame extends UIElement
         this.help.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_TOOLTIP);
         this.help.relative(this.helpRow).x(1F, -ROW_HEIGHT).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
 
+        this.layersIcon = new UIIcon(Icons.GALLERY, (b) -> this.toggleLayers());
+        this.layersIcon.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS);
+        /* The line and gradient of the selected icons, on the edge that faces the section that opens */
+        this.layersIcon.highlight(() -> this.layersOpen, Direction.BOTTOM);
+        this.layersIcon.relative(this.helpRow).x(1F, -ROW_HEIGHT * 2).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
+        panel.getRenderLayers().setRelayout(this::relayout);
+
         /* Icon, name and id of the modifier at the left of the same row */
-        UIModifierTitle title = new UIModifierTitle(panel.getModifier(), ROW_HEIGHT);
+        int icons = panel.hasRenderLayers() ? 2 : 1;
+        UIModifierTitle title = new UIModifierTitle(panel.getModifier(), ROW_HEIGHT * icons);
 
         title.relative(this.helpRow).x(0).y(0).w(1F).h(ROW_HEIGHT);
         this.helpRow.add(title, this.help);
+
+        if (panel.hasRenderLayers())
+        {
+            this.helpRow.add(this.layersIcon);
+        }
 
         this.column(4).vertical().stretch();
         this.mount();
@@ -63,6 +79,13 @@ public class UIModifierInspectorFrame extends UIElement
     public UIModifierPanel getPanel()
     {
         return this.panel;
+    }
+
+    private void toggleLayers()
+    {
+        this.layersOpen = !this.layersOpen;
+        this.mount();
+        this.relayout();
     }
 
     private void toggle()
@@ -110,8 +133,12 @@ public class UIModifierInspectorFrame extends UIElement
 
     private void mount()
     {
+        UIElement layers = this.panel.getRenderLayers();
+        boolean showLayers = this.layersOpen && this.panel.hasRenderLayers() && !this.showingCatalog;
+
         this.panel.removeFromParent();
         this.catalog.removeFromParent();
+        layers.removeFromParent();
 
         /* A detached row lives in another parent (above the header of the key): taking it out of there would lose the "?" for good */
         if (!this.rowDetached)
@@ -126,7 +153,18 @@ public class UIModifierInspectorFrame extends UIElement
             this.add(this.helpRow);
         }
 
+        /* Unfolds below the header; above it when the header is at the bottom of the inspector */
+        if (showLayers && (top || this.rowDetached))
+        {
+            this.add(layers);
+        }
+
         this.add(this.showingCatalog ? this.catalog : this.panel);
+
+        if (showLayers && !top && !this.rowDetached)
+        {
+            this.add(layers);
+        }
 
         if (!top && !this.rowDetached)
         {

@@ -554,3 +554,10 @@ Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersChe
 ### 13.46 The trackpads were still sliders (found in game)
 
 `UITrackpad#isSlider()` is true for any trackpad with a **bounded range** (min and max): it is drawn and dragged as a slider that takes the whole width of its cell. The layers have a range (0 to 255), so 13.45 kept the slider. Now the trackpad of a layer only has the lower limit and is an integer (`limit(MIN).integer()`): a plain number field, and the upper limit (255) is kept by the callback, which also puts the clamped value back in the field.
+
+### 13.47 Render layers unfold from an icon in the header of the modifier
+
+- **No more `UISection`.** The section is no longer a block of the panel (`UIModifierPanel` stopped mounting it): `UIModifierRenderLayersSection` is a plain column (no title, no fold) and the panel only binds it (`syncRenderLayers`) and tells whether the type has it (`hasRenderLayers()`, `getRenderLayers()`).
+- **New icon in the header.** `UIModifierInspectorFrame` adds an icon (`Icons.GALLERY`, tooltip "Render layers", the existing key, so no new strings) **to the left of the "?"**, only for types with the section. `UIModifierTitle` reserves the width of both icons.
+- **Where it unfolds.** Header at the bottom (default): the section opens **above** the header, under the inspector. Header on top (setting `modifiersInspectorTitleOnTop`, also when the row is detached above the key header in the film editor): it opens **below** the header. While the variables catalog is shown, the section is hidden.
+- **Limits:** the open state lives in the frame, so it closes when another modifier is selected (it is not stored); the icon is a placeholder from the atlas (a dedicated one would need new art). Not seen in game.

@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -42,9 +41,8 @@ public class UIModifierRenderLayersSection extends UIElement
     private final UIText notice = new UIText().color(Colors.ORANGE, true);
     private final UIText contourNotice = new UIText().color(Colors.ORANGE, true);
 
-    private final UISection section;
-    /** Lays the inspector out again after the content of the section changed (the panel that holds it: the column and the scroll around it need a full pass). */
-    private final Runnable relayout;
+    /** Lays the inspector out again after the content of the section changed (the frame that holds it: the column and the scroll around it need a full pass). */
+    private Runnable relayout;
 
     private Modifier modifier;
     private RenderLayerRole role = RenderLayerRole.NONE;
@@ -55,9 +53,13 @@ public class UIModifierRenderLayersSection extends UIElement
         super();
 
         this.relayout = relayout;
-        this.section = UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true);
-        this.column(0).vertical().stretch();
-        this.add(this.section);
+        this.column(2).vertical().stretch().padding(2);
+    }
+
+    /** Changes who lays the inspector out again: the frame of the header that unfolds this section. */
+    public void setRelayout(Runnable relayout)
+    {
+        this.relayout = relayout == null ? () -> {} : relayout;
     }
 
     /**
@@ -112,9 +114,8 @@ public class UIModifierRenderLayersSection extends UIElement
         }
 
         /* Only what is shown is mounted: a hidden element in the column still takes its place, and leaves a gap */
-        this.section.fields.removeAll();
-        this.section.fields.add(shown.toArray(new UIElement[0]));
-        this.section.syncHeight();
+        this.removeAll();
+        this.add(shown.toArray(new UIElement[0]));
         this.relayout.run();
     }
 

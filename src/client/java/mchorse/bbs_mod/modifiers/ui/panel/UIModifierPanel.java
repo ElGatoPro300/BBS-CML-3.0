@@ -101,6 +101,7 @@ public abstract class UIModifierPanel extends UIElement
     public final UIModifierReplayBindingsSection replayBindings;
     /** The render layers: the first section of the inspector, shown only by the types that draw or repaint. */
     private final UIModifierRenderLayersSection renderLayers = new UIModifierRenderLayersSection(this::relayoutInspector);
+    private boolean hasRenderLayers;
 
     protected Form form;
     protected Modifier modifier;
@@ -271,7 +272,6 @@ public abstract class UIModifierPanel extends UIElement
         this.limbSection.title(this.limbSectionTitle());
         this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
-        /* The render layers section is mounted before every other row by {@link #syncRenderLayers}, for the types that draw: it is common to them */
         if (this.usesTargetChrome())
         {
             this.add(this.enabled, this.envelopeRow, this.scopeRow);
@@ -350,22 +350,21 @@ public abstract class UIModifierPanel extends UIElement
         IModifierType type = this.modifier == null ? null : ModifierRegistry.INSTANCE.get(this.modifier.getType());
 
         RenderLayerRole role = type == null ? RenderLayerRole.NONE : type.getRenderLayerRole();
-        boolean show = this.modifier != null && role.hasSection();
-        boolean mounted = this.renderLayers.getParent() == this;
 
         this.renderLayers.bind(this.modifier, role, this::hostModifiers);
+        this.hasRenderLayers = this.modifier != null && role.hasSection();
+    }
 
-        /* Out of the column when the type has none, so layout does not reserve an empty band */
-        if (show && !mounted && this.enabled.getParent() == this)
-        {
-            this.addBefore(this.enabled, this.renderLayers);
-            this.relayoutInspector();
-        }
-        else if (!show && mounted)
-        {
-            this.renderLayers.removeFromParent();
-            this.relayoutInspector();
-        }
+    /** @return whether the type of the modifier takes part in the render layers: the frame of the header then offers the icon that unfolds {@link #getRenderLayers()} */
+    public boolean hasRenderLayers()
+    {
+        return this.hasRenderLayers;
+    }
+
+    /** @return the render layers section; it is not part of the panel, the header of the modifier unfolds it (see {@code UIModifierInspectorFrame}) */
+    public UIModifierRenderLayersSection getRenderLayers()
+    {
+        return this.renderLayers;
     }
 
     /**
