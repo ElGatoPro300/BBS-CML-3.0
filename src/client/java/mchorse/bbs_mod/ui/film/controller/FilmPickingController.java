@@ -306,14 +306,14 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
-    private void renderPickingPreviewBody(UIContext context, Area area)
+    private boolean updatePickingStencil(UIContext context, Area area)
     {
         if (this.host.panel().isFlying() || this.worldRenderContext == null)
         {
             this.stencil.clearPicking();
             this.hoveredEntity = null;
             this.gizmo.stop();
-            return;
+            return false;
         }
 
         boolean altPressed = Window.isAltPressed();
@@ -346,6 +346,27 @@ public class FilmPickingController implements GizmoViewport
         MatrixStackUtils.restoreMatrices();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
+
+        return true;
+    }
+
+    /** Refresh click targets without drawing overlays into the currently bound viewport. */
+    public void updatePicking(UIContext context, Area area)
+    {
+        if (this.updatePickingStencil(context, area) && this.canUseGizmo())
+        {
+            this.gizmo.updateSphereHover(context);
+        }
+    }
+
+    private void renderPickingPreviewBody(UIContext context, Area area)
+    {
+        if (!this.updatePickingStencil(context, area))
+        {
+            return;
+        }
+
+        boolean altPressed = Window.isAltPressed();
 
         if (!this.host.panel().isFlying() && UIBaseMenu.shouldRenderAxes())
         {

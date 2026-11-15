@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
  * Bottom transport and shared gizmo modes, using standard BBS layout widgets.
@@ -27,7 +28,7 @@ final class FreeViewToolbar
         row.scroll.noScrollbar();
         row.row(0).scroll().height(20);
         row.relative(panel).x(0.5F).y(1F, -2).anchor(0.5F, 1F).w(1F, -4).h(20);
-        row.getFlex().w.max = 140;
+        row.getFlex().w.max = 148;
 
         UIIcon activation = new UIIcon(Icons.CAMERA, pressed -> panel.setActive(!toggle.getValue()))
         {
@@ -39,11 +40,24 @@ final class FreeViewToolbar
             }
         };
 
+        UIElement divider = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                context.batcher.box(this.area.mx(), this.area.y + 3, this.area.mx() + 1, this.area.ey() - 3,
+                    Colors.setA(Colors.WHITE, 0.25F));
+                super.render(context);
+            }
+        };
+
+        divider.wh(8, 20);
         activation.tooltip(UIKeys.FILM_FREE_VIEW_HELP);
         row.add(
             activation,
             reset,
             quality,
+            divider,
             mode(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE),
             mode(Icons.SCALE, GizmoDrawMode.SCALE, UIKeys.FILM_GIZMO_SCALE),
             mode(Icons.ARC, GizmoDrawMode.ROTATE, UIKeys.FILM_GIZMO_ROTATE),
@@ -64,6 +78,7 @@ final class FreeViewToolbar
             }
         };
 
+        button.activeBackground(Colors.A50 | Colors.BLUE);
         button.tooltip(label);
 
         return button;

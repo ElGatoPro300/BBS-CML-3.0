@@ -87,7 +87,7 @@ public final class FreeViewInteraction implements AutoCloseable
         try (SceneInteractionScope scope = new SceneInteractionScope(this, this.film, this.area, this.camera, context))
         {
             this.undoBoundary();
-            this.picker.renderPickingPreview(context, this.area);
+            this.picker.updatePicking(context, this.area);
 
             if (this.picker.mouseClicked(context))
             {

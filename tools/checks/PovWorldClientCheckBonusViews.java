@@ -1,7 +1,11 @@
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.ui.film.views.SceneViewContext;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneView;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
@@ -22,6 +26,8 @@ public final class PovWorldClientCheckBonusViews
     private SecondarySceneView view;
     private WorldRenderingPipeline primary;
     private int captures;
+    private SceneContext frame;
+    private Position pose;
 
     public void steps(int tick) throws Exception
     {
@@ -32,11 +38,13 @@ public final class PovWorldClientCheckBonusViews
             pose.point.set(camera.getPos().x, camera.getPos().y, camera.getPos().z);
             pose.angle.yaw = camera.getYaw() + 180F;
             pose.angle.pitch = camera.getPitch();
+            this.pose = pose;
             this.primary = Iris.getPipelineManager().getPipelineNullable();
             this.view = SecondarySceneRenderer.get().openSecondaryView();
             this.view.requestFrame(pose, 160, 90, 60, context ->
             {
                 this.captures++;
+                this.frame = SceneViewContext.wrap((WorldRenderContext) context.nativeContext());
                 try
                 {
                     if (canRenderHands()) throw new AssertionError("The secondary world pass allowed primary POV hands");
@@ -55,6 +63,7 @@ public final class PovWorldClientCheckBonusViews
                     throw new AssertionError("The real secondary world pass did not complete: " + this.view.getStatus());
                 if (Iris.getPipelineManager().getPipelineNullable() != this.primary)
                     throw new AssertionError("The secondary view replaced the primary shader pipeline");
+                PovClientCheckSecondaryPicking.verify(this.frame, this.pose);
                 try (NativeImage image = ScreenshotRecorder.takeScreenshot(this.view.getLastImage()))
                 {
                     image.writeTo(Path.of(System.getenv("BBS_POV_CHECK_RESULT")).getParent()
