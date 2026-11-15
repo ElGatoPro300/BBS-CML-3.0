@@ -30,7 +30,6 @@ import java.util.function.Supplier;
 public class UIModifierRenderLayersSection extends UIElement
 {
     private final LayerList included = new LayerList(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_INCLUDED);
-    private final LayerList excluded = new LayerList(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_EXCLUDED);
     private final UIText notice = new UIText().color(Colors.ORANGE, true);
 
     private Modifier modifier;
@@ -42,7 +41,7 @@ public class UIModifierRenderLayersSection extends UIElement
         super();
 
         this.column(0).vertical().stretch();
-        this.add(UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true, this.included, this.excluded, this.notice));
+        this.add(UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true, this.included, this.notice));
         this.setVisible(false);
     }
 
@@ -72,8 +71,6 @@ public class UIModifierRenderLayersSection extends UIElement
         this.included.bind(this.modifier.renderLayers.included, this.role == RenderLayerRole.SOURCE
             ? UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included_source")
             : UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included"));
-        this.excluded.bind(this.modifier.renderLayers.excluded, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("excluded"));
-        this.excluded.setVisible(this.role.showsExcluded());
 
         boolean empty = this.modifier.renderLayers.included.get().isEmpty();
 
@@ -99,7 +96,7 @@ public class UIModifierRenderLayersSection extends UIElement
         }
     }
 
-    /** @return the layers in use by the modifiers of the stack (both lists) and the base form, ascending */
+    /** @return the layers in use by the modifiers of the stack (the included ones) and the base form, ascending */
     private List<Integer> layersInUse()
     {
         TreeSet<Integer> used = new TreeSet<>();
@@ -109,7 +106,6 @@ public class UIModifierRenderLayersSection extends UIElement
         for (Modifier other : this.hostModifiers.get())
         {
             used.addAll(other.renderLayers.included.get().toList());
-            used.addAll(other.renderLayers.excluded.get().toList());
         }
 
         return new ArrayList<>(used);

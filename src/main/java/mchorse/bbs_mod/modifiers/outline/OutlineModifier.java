@@ -124,6 +124,6 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             return;
         }
 
-        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.renderLayers.reach());
+        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.renderLayers.reach(), this.renderLayers.output.get());
     }
 }

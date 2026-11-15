@@ -85,18 +85,17 @@ public class RenderLayersCheck
         check(alonePlan.forElement(shell).isEmpty(), "a plan no step reaches is empty");
         check(plan.forElement(RenderLayerSet.of(0, 1)).steps().size() == 3, "an element in {0,1} is reached by the three");
 
-        /* Excluded: taken away from the included layers */
-        ColorTintModifier excluding = tint("e", 1F);
+        /* Included only in the layer of the shell: the base is out, the shell and an element in {0,1} are reached */
+        ColorTintModifier shellOnly = tint("e", 1F);
 
-        excluding.renderLayers.included.set(RenderLayerSet.of(0, 1));
-        excluding.renderLayers.excluded.set(base);
+        shellOnly.renderLayers.included.set(shell);
 
-        ColorTable excludingTable = new ColorTable();
+        ColorTable shellOnlyTable = new ColorTable();
 
-        excluding.contributeColor(new ColorTarget(null, excludingTable, ""), env);
+        shellOnly.contributeColor(new ColorTarget(null, shellOnlyTable, ""), env);
 
-        check(excludingTable.plan().forElement(base).isEmpty() && !excludingTable.plan().forElement(shell).isEmpty(), "an excluded 0 leaves the base out and keeps the shell");
-        check(!excludingTable.plan().forElement(RenderLayerSet.of(0, 1)).isEmpty(), "an element in {0,1} is still reached through 1 when 0 is excluded");
+        check(shellOnlyTable.plan().forElement(base).isEmpty() && !shellOnlyTable.plan().forElement(shell).isEmpty(), "a tint in {1} leaves the base out and keeps the shell");
+        check(!shellOnlyTable.plan().forElement(RenderLayerSet.of(0, 1)).isEmpty(), "an element in {0,1} is reached through 1");
 
         /* Masks: where a mask does not reach, the effect is drawn in full */
         ColorTintModifier masked = tint("m", 1F);
@@ -309,7 +308,7 @@ public class RenderLayersCheck
         OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true);
 
         halo.contribute(haloStyle, List.of("limb/arm"), false);
-        halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY));
+        halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1)), shell);
 
         List<List<OutlinePart>> haloLayers = halo.layers(1F);
         int haloParts = 0;
@@ -320,6 +319,7 @@ public class RenderLayersCheck
         }
 
         check(haloParts == 2, "two outlines with the same style and another reach are two parts");
+        check(haloLayers.stream().flatMap(List::stream).anyMatch((part) -> part.output().equals(shell)) && haloLayers.stream().flatMap(List::stream).anyMatch((part) -> part.output().equals(base)), "each part keeps the layers of its contour (the output layer)");
         check(haloLayers.stream().flatMap(List::stream).anyMatch((part) -> part.reach().reaches(shell)) && haloLayers.stream().flatMap(List::stream).anyMatch((part) -> !part.reach().reaches(shell) && part.reach().reaches(base)), "each part keeps the reach of its modifier");
 
         if (failures > 0)

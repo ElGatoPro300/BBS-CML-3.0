@@ -7,21 +7,19 @@ package mchorse.bbs_mod.modifiers.renderlayers;
 public enum RenderLayerRole
 {
     /** Nothing is drawn or repainted: no section. */
-    NONE(false, false),
-    /** It acts on elements already drawn: both lists. */
-    EFFECT(true, true),
-    /** It produces an element that effects can reach (its included layers are the ones the element belongs to): only the included list. */
-    SOURCE(true, false),
-    /** Both at once: both lists. */
-    BOTH(true, true);
+    NONE(false),
+    /** It acts on elements already drawn: the included list. */
+    EFFECT(true),
+    /** It produces an element that effects can reach (its included layers are the ones the element belongs to): the included list. */
+    SOURCE(true),
+    /** Both at once: the layers it acts on (included) and the layers of what it draws (output). */
+    BOTH(true);
 
     private final boolean showsIncluded;
-    private final boolean showsExcluded;
 
-    RenderLayerRole(boolean showsIncluded, boolean showsExcluded)
+    RenderLayerRole(boolean showsIncluded)
     {
         this.showsIncluded = showsIncluded;
-        this.showsExcluded = showsExcluded;
     }
 
     public boolean hasSection()
@@ -32,10 +30,5 @@ public enum RenderLayerRole
     public boolean showsIncluded()
     {
         return this.showsIncluded;
-    }
-
-    public boolean showsExcluded()
-    {
-        return this.showsExcluded;
     }
 }

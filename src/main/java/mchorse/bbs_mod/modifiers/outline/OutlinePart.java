@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.outline;
 
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
 import java.util.Set;
 
@@ -10,13 +11,14 @@ import java.util.Set;
  * limbs and can only be outlined together with the form. Zero-UI.
  *
  * @param covers whether this is the style that covers the form
- * @param reach  the render layers the modifier is included in and excludes: which elements (the body, the shells of an outline) are in its silhouette
+ * @param reach  the render layers the modifier outlines: which elements (the body, the shells of an outline) are in its silhouette
+ * @param output the render layers its contour belongs to: the effects that reach them (an alpha) act on the contour
  */
-public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach)
+public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach, RenderLayerSet output)
 {
     public OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers)
     {
-        this(style, only, except, covers, RenderLayerReach.DEFAULT);
+        this(style, only, except, covers, RenderLayerReach.DEFAULT, RenderLayerSet.BASE);
     }
 
     /** @return whether the limb belongs to this part */

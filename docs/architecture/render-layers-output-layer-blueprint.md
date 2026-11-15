@@ -1,6 +1,6 @@
 # Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) are the assistant's and wait for the author.
+> **Status:** **Blueprint. OL1 ✅ (domain, section 8); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
 > Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
 
 ## 1. Problem
@@ -58,7 +58,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 
 | Phase | Difficulty | Content | Reasoning and traps |
 |---|---|---|---|
-| **OL1** | Medium | Domain: `output` on `ValueRenderLayers`, `excluded` removed (no migration), `RenderLayerReach` as one set, the output layer in `OutlineTable` and `OutlinePart`. Checks updated. | `excluded` is used by `RenderLayerReach`, `ModifierTypeContractCheck`, `RenderLayersCheck` and the UI: search for each use. The round trip must write no `excluded` and ignore the key if it is there. The default `{0}` of `output` is not stored. |
+| **OL1 ✅** | Medium | Domain: `output` on `ValueRenderLayers`, `excluded` removed (no migration), `RenderLayerReach` as one set, the output layer in `OutlineTable` and `OutlinePart`. Checks updated. | `excluded` is used by `RenderLayerReach`, `ModifierTypeContractCheck`, `RenderLayersCheck` and the UI: search for each use. The round trip must write no `excluded` and ignore the key if it is there. The default `{0}` of `output` is not stored. |
 | **OL2** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
 | **OL3** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
 | **OL4** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
@@ -80,3 +80,14 @@ One phase per request, each compiled and checked by script; the author tests at 
 |---|---|---|
 | The invisible body with a glint on the Geometry outline under a **shader pack** | The glint over the shells has no body mask there | It would need the pack program patched, or the glint deferred to after the frame (see section 17 of the main blueprint) |
 | The invisible body, and the shells in the contour, on the **other forms** (flat, hulls, mob, text) | Not done until OL6 | Each family draws its outline in its own way; model form first. **To be resolved before the blueprint is closed (D-OL6)** |
+
+## 8. OL1 as implemented
+
+- **`RenderLayerReach`** is the included set alone (`reaches` = the element shares a layer with it); `RenderLayerSet#minus` was removed with the subtraction (nothing else used it).
+- **`ValueRenderLayers`** has `included` and `output` (default `{0}`, stored only when not the default); `excluded` is gone from the data, so an old key is ignored (D-OL5). `reach()` is built from `included`.
+- **`RenderLayerRole`** shows one list per role in the data (the labels come in OL2); `showsExcluded` is gone.
+- **`OutlineTable#contribute`** takes the output layer, **`OutlinePart`** carries it, and two outlines with the same style and another reach or output layer are two parts. `OutlineModifier` passes `renderLayers.output`. The Outline (Geometry) needs nothing: its `included` already is the layer of its shells (D-OL2).
+- **The Excluded list is out of the inspector now** (done here, not in OL2, so the code compiles): `UIModifierRenderLayersSection` shows only the included list, and the keys `render_layers.excluded` and `render_layers.tip.excluded` were removed from the 22 languages and from `UIKeys`. OL2 adds the labels per role, the second list for the Visual outline and its strings.
+- **Checks:** `ModifierTypeContractCheck` (the rule with one set, the round trip of `output`) and `RenderLayersCheck` (a tint in `{1}`, the output layer in the parts of the outline) updated; the other checks of the series pass.
+- **Real limits of this phase:** none. Nothing reads `output` yet (OL3 does), so the field has no effect on screen.
+

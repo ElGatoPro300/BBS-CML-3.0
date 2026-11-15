@@ -38,19 +38,17 @@ public class ModifierTypeContractCheck
         }
     }
 
-    /** The rule of the render layers (section 8 of the blueprint): shares a layer with the included ones minus the excluded ones. */
+    /** The rule of the render layers (section 8 of the blueprint): an element is reached when it shares a layer with the included ones. */
     private static void checkRenderLayerRule()
     {
         RenderLayerSet base = RenderLayerSet.BASE;
         RenderLayerSet shell = RenderLayerSet.of(1);
 
         check(RenderLayerReach.DEFAULT.reaches(base) && !RenderLayerReach.DEFAULT.reaches(shell), "render layers: the default reaches the base and not layer 1");
-        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.EMPTY).reaches(shell), "render layers: {0,1} reaches both");
-        check(!new RenderLayerReach(RenderLayerSet.of(1), RenderLayerSet.EMPTY).reaches(base) && new RenderLayerReach(RenderLayerSet.of(1), RenderLayerSet.EMPTY).reaches(shell), "render layers: {1} reaches only the shell");
-        check(!new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(shell), "render layers: {0,1} excluding 0 reaches only the shell");
-        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(base) && !new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(1)).reaches(shell), "render layers: {0,1} excluding 1 reaches only the base");
-        check(!new RenderLayerReach(RenderLayerSet.EMPTY, RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
-        check(new RenderLayerReach(RenderLayerSet.of(0, 1), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)) && !new RenderLayerReach(RenderLayerSet.of(0), RenderLayerSet.of(0)).reaches(RenderLayerSet.of(0, 1)), "render layers: the excluded layers are taken away from the included ones (an element in {0,1} is still reached through 1 when 0 is excluded, and not when 0 is all that was included)");
+        check(new RenderLayerReach(RenderLayerSet.of(0, 1)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1)).reaches(shell), "render layers: {0,1} reaches both");
+        check(!new RenderLayerReach(RenderLayerSet.of(1)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(1)).reaches(shell), "render layers: {1} reaches only the shell");
+        check(new RenderLayerReach(RenderLayerSet.of(1)).reaches(RenderLayerSet.of(0, 1)), "render layers: an element in {0,1} is reached through 1");
+        check(!new RenderLayerReach(RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
         check(RenderLayerSet.of(-1, 256, 5).toList().equals(List.of(5)), "render layers: numbers out of range are ignored");
     }
 
@@ -60,12 +58,12 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} / {}");
-        check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers are not stored");
+        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} and the output layer {0}");
+        check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers (included and output) are not stored");
         check(!type.getAnimatableParams().contains("render_layers") && !type.getDopeTrackParams().contains("render_layers"), name + ": the render layers are not animatable");
 
         modifier.renderLayers.included.set(RenderLayerSet.of(1, 2));
-        modifier.renderLayers.excluded.set(RenderLayerSet.of(0));
+        modifier.renderLayers.output.set(RenderLayerSet.of(2));
 
         Modifier copy = type.create();
         BaseType stored = modifier.toData().asMap().get("render_layers");
@@ -74,10 +72,11 @@ public class ModifierTypeContractCheck
 
         copy.renderLayers.fromData(stored);
 
+        check(copy.renderLayers.output.get().equals(RenderLayerSet.of(2)), name + ": the output layer survives a round trip");
         check(copy.renderLayers.reach().equals(modifier.renderLayers.reach()) && !copy.renderLayers.reach().isDefault(), name + ": the render layers survive a round trip");
 
         modifier.renderLayers.included.set(RenderLayerSet.EMPTY);
-        modifier.renderLayers.excluded.set(RenderLayerSet.EMPTY);
+        modifier.renderLayers.output.set(RenderLayerSet.BASE);
 
         Modifier emptied = type.create();
 
