@@ -296,6 +296,8 @@ public final class OutlineMobShells
         private List<GroupPass> others = List.of();
         /** Whether the body of the mob is opaque: only then the shells are queued apart (a translucent mob is queued with its own shells, see {@link #close}). */
         private boolean bodyOpaque;
+        /** Whether the draw that runs is the replay of a faint group after the frame (see {@link #routeGroups}). */
+        private boolean faintReplay;
         /** The groups of shells already queued by {@link #routeGroups}. */
         private final Set<OutlineMobLayers> routed = Collections.newSetFromMap(new IdentityHashMap<>());
         /** The render layers the shells of the group that is drawn belong to, or {@code null} when the scope does not tell them apart: the contour of a Visual outline takes them by it. */
@@ -416,7 +418,22 @@ public final class OutlineMobShells
 
                 if (opacity < FAINT && OutlineAfterComposite.usesPackProgram())
                 {
-                    queuedNow = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(this.root), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineAfterComposite.run(kept))));
+                    /* The brightness of the glow is the emission of the pack in the pass of the pack (only the halo is drawn there): after the frame it is not drawn again as an additive redraw (see glow) */
+                    Runnable faint = () ->
+                    {
+                        this.faintReplay = true;
+
+                        try
+                        {
+                            kept.run();
+                        }
+                        finally
+                        {
+                            this.faintReplay = false;
+                        }
+                    };
+
+                    queuedNow = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(this.root), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineAfterComposite.run(faint))));
                 }
                 else if (this.bodyOpaque && !this.queued)
                 {
@@ -1409,8 +1426,9 @@ public final class OutlineMobShells
 
                     ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), this.bounds(0F), this.root, program, new Color().set(1F, 1F, 1F, this.opacity), (selected, shade, light) ->
                     {
-                        /* The brightness is the boost of the layers under a pack that takes it: only the halo (the capture) is drawn here */
-                        if (emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
+                        /* The brightness is the boost of the layers under a pack that takes it: only the halo (the capture) is drawn here; the same for the outline of a faint mob drawn after the frame, whose
+                         * brightness in the pass is that boost (the redraw, added over a faint outline, made it brighter than in the pass: the step at the threshold) */
+                        if ((emitted || this.faintReplay) && intensity > 0F && !FlatQuadGlow.isCapturing())
                         {
                             return;
                         }
