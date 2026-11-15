@@ -90,6 +90,8 @@ public final class OutlineMobShells
 {
             /** The half thickness of the shell of a cuboid that is flat on an axis, in blocks. */
     static final float SLAB = 1F / 256F;
+    /** The opacity under which the entity program of a shader pack drops what it draws (the alpha test; measured in game with Complementary: a form is gone under about 0.157). */
+    static final float FAINT = 0.17F;
     /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
 
@@ -125,6 +127,8 @@ public final class OutlineMobShells
 
             if (grouped != null)
             {
+                grouped.bodyOpaque = bodyOpacity >= 0.999F;
+
                 return grouped;
             }
         }
@@ -145,6 +149,7 @@ public final class OutlineMobShells
 
         /* A single group of shells is the one of the whole table */
         scope.membership = table != null && table.memberships().size() == 1 ? table.memberships().get(0) : null;
+        scope.bodyOpaque = bodyOpacity >= 0.999F;
         active = layers.isEmpty() ? null : scope;
 
         return scope;
@@ -289,6 +294,10 @@ public final class OutlineMobShells
         private final ColorBounds mobBounds;
         /** The groups of shells after the first one, when the render layers give them other effects or opacity: each is drawn with its own (see {@link #draw}). */
         private List<GroupPass> others = List.of();
+        /** Whether the body of the mob is opaque: only then the shells are queued apart (a translucent mob is queued with its own shells, see {@link #close}). */
+        private boolean bodyOpaque;
+        /** The groups of shells already queued by {@link #routeGroups}. */
+        private final Set<OutlineMobLayers> routed = Collections.newSetFromMap(new IdentityHashMap<>());
         /** The render layers the shells of the group that is drawn belong to, or {@code null} when the scope does not tell them apart: the contour of a Visual outline takes them by it. */
         private RenderLayerSet membership;
 
@@ -348,6 +357,9 @@ public final class OutlineMobShells
             /* The contour is made now, from the cuboids collected: a draw that is queued runs after the scope of the outline closed */
             this.captureContours();
 
+            /* The groups whose shells are faint or translucent are queued apart (see routeGroups) */
+            this.routeGroups();
+
             /* A mob queued in pieces is drawn later, so its shells go to the queue behind the pieces: drawn now they would come before the body and hide it */
             if (this.queued && BBSModClient.getSoftTransparency().getGate().shouldDefer(this.opacity, false, false)
                 && SoftFlatDraw.tryDefer(this.opacity, false, false, false, () -> this.queuedDistance + 1.0E-3D, this::draw))
@@ -361,7 +373,108 @@ public final class OutlineMobShells
         /** Draws the shells of each group (render layers) with the layers, opacity, effects and glints that reach it: the first is what the scope was made with. */
         private void draw()
         {
-            this.eachGroup(this::drawGroup);
+            this.eachGroup(() ->
+            {
+                /* A group that was queued at the close does not draw again */
+                if (!this.routed.contains(this.set))
+                {
+                    this.drawGroup();
+                }
+            });
+        }
+
+        /**
+         * The shells of a group whose opacity is not the one of an opaque form, taken out of the live draw, as the model form does:
+         * <ul>
+         *     <li><b>faint</b> (under {@link #FAINT} with a shader pack, whose entity program drops what has so little opacity): after the frame, with the program of the mod, which has no such test, so the
+         *     outline fades down to nothing (see {@code ModelFormDrawPipeline#PACK_ALPHA_TEST});</li>
+         *     <li><b>translucent</b>: in the soft queue, sorted with the other soft forms and with no depth write, so what is in front of the outline covers it and what is behind is seen through it,
+         *     instead of the shells writing depth live (hiding what is behind) or none (painted over by whatever is drawn later).</li>
+         * </ul>
+         * The faint ones go apart whatever the body is (a mob queued in pieces draws its other shells in its own queue, see {@link #close}, and skips these); the translucent ones only when the body is
+         * opaque and the mob is not queued. A draw that is already a replay of a queue does not queue again.
+         */
+        private void routeGroups()
+        {
+            /* A draw that is a replay of a queue does not queue again (the scope of a replay never routes) */
+            if (BBSRendering.isIrisShadowPass() || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+            {
+                return;
+            }
+
+            this.eachGroup(() ->
+            {
+                float opacity = this.opacity;
+
+                if (opacity <= 0F || opacity >= 0.999F)
+                {
+                    return;
+                }
+
+                Runnable kept = this.keep(this::drawGroup);
+                boolean queuedNow;
+
+                if (opacity < FAINT && OutlineAfterComposite.usesPackProgram())
+                {
+                    queuedNow = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(this.root), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineAfterComposite.run(kept))));
+                }
+                else if (this.bodyOpaque && !this.queued)
+                {
+                    queuedNow = BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false) && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(this.root), kept);
+                }
+
+                else
+                {
+                    queuedNow = false;
+                }
+
+                if (queuedNow)
+                {
+                    this.routed.add(this.set);
+                }
+            });
+        }
+
+        /** @return the action with what the group that is in the scope now is made of put back when it runs (the scope is reused for the next group, and the draw is later) */
+        private Runnable keep(Runnable action)
+        {
+            OutlineMobLayers keptSet = this.set;
+            List<OutlineGeometryLayer> keptLayers = this.layers;
+            float keptOpacity = this.opacity;
+            GlintTable keptGlint = this.glint;
+            ColorPassPlan keptPlan = this.plan;
+            RenderLayerSet keptMembership = this.membership;
+
+            return () ->
+            {
+                OutlineMobLayers nowSet = this.set;
+                List<OutlineGeometryLayer> nowLayers = this.layers;
+                float nowOpacity = this.opacity;
+                GlintTable nowGlint = this.glint;
+                ColorPassPlan nowPlan = this.plan;
+                RenderLayerSet nowMembership = this.membership;
+
+                this.set = keptSet;
+                this.layers = keptLayers;
+                this.opacity = keptOpacity;
+                this.glint = keptGlint;
+                this.plan = keptPlan;
+                this.membership = keptMembership;
+
+                try
+                {
+                    action.run();
+                }
+                finally
+                {
+                    this.set = nowSet;
+                    this.layers = nowLayers;
+                    this.opacity = nowOpacity;
+                    this.glint = nowGlint;
+                    this.plan = nowPlan;
+                    this.membership = nowMembership;
+                }
+            };
         }
 
         /** Runs an action for each group of shells, with the layers, opacity, effects and glints of the group in the scope: the first is what the scope was made with. */
@@ -849,7 +962,7 @@ public final class OutlineMobShells
 
                 /* The tint, paint and grade of the form take the sheet and the walls of the part as they take its shells (the program of the flat pass is the own one) */
                 ColorPassPlan steps = OutlineMobEffects.stepsOf(this.plan, this.mobBounds, cuboid.bone);
-                ShaderProgram flatProgram = BBSRendering.useIrisWorldEntityShader(true) ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+                ShaderProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
                 try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, this.mobBounds, this.root))
                 {
@@ -871,7 +984,7 @@ public final class OutlineMobShells
          */
         private void drawGeometry(OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
         {
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean pack = OutlineAfterComposite.usesPackProgram();
             boolean hollow = alpha < 0.999F;
 
             OutlineImmediateLayers.run(mine, alpha, !this.replaying, this.space, (program, grow, color, layer) ->
@@ -1101,7 +1214,7 @@ public final class OutlineMobShells
                 }
             }
 
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean pack = OutlineAfterComposite.usesPackProgram();
             int white = RenderSystem.getShaderTexture(0);
             Map<OutlineMobCuboid, boolean[]> keep = OutlineMobFilters.select(mine, layer.style(), grow);
             OutlineGeometryStyle style = layer.style();
@@ -1260,7 +1373,7 @@ public final class OutlineMobShells
          */
         private void glow()
         {
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean pack = OutlineAfterComposite.usesPackProgram();
             boolean emitted = pack && PackEmission.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
             Set<List<Object>> keys = new LinkedHashSet<>();
 
@@ -1329,7 +1442,7 @@ public final class OutlineMobShells
          */
         private void redraws()
         {
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean pack = OutlineAfterComposite.usesPackProgram();
             Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
             OutlineGlState saved = null;
 
@@ -1395,7 +1508,7 @@ public final class OutlineMobShells
             /* The glow is drawn with the own program (the one of the halo to capture it, which reads the silhouette of the body: the programs of the glow of the mod do not,
              * and the shells of the joints between limbs would show through it) unless a shader pack's program draws the redraw */
             boolean capture = FlatQuadGlow.isCapturing();
-            boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+            boolean pack = OutlineAfterComposite.usesPackProgram();
             ShaderProgram own = effect ? null : capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
             boolean viaUniform = own != null || effect && !pack;
 
