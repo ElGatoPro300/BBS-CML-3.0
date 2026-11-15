@@ -94,6 +94,7 @@ public final class ModelFormSoftDraw
      * @param stamp         builds a draw of the whole mesh without effects, the depth-only stamp
      * @param shell         draws the outline (Geometry) of the visible limbs, or {@code null} when the form has none or draws it with its
      *                      color effects; it runs once, right after the depth stamp, when the colour of the limbs leaves depth alone
+     * @param bodyHidden    whether the body has no opacity but something of the form still shows (the shells of an outline that an alpha does not reach): the form is drawn live, with no body
      */
     public record Request(
         ModelInstance model,
@@ -109,7 +110,8 @@ public final class ModelFormSoftDraw
         Supplier<ShaderProgram> bbsProgram,
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
         Function<Supplier<ShaderProgram>, Runnable> stamp,
-        Runnable shell
+        Runnable shell,
+        boolean bodyHidden
     )
     {}
 
@@ -120,6 +122,12 @@ public final class ModelFormSoftDraw
     public boolean submit(Request request)
     {
         this.boneLimbs.clear();
+
+        /* An invisible body with shells to show is not discarded: the pipeline draws it at once, leaving the body out (the shells are not sorted, as an outline is never deferred) */
+        if (request.bodyHidden())
+        {
+            return false;
+        }
 
         /* A fully transparent form draws nothing: its invisible fragments would still write depth and erase what is
          * drawn after them. Previews and picking keep the mesh, so the form can still be seen and picked there. */

@@ -1,6 +1,6 @@
 # Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
 
-> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
+> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10), OL4 ✅ (section 11); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
 > Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
 
 ## 1. Problem
@@ -61,7 +61,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | **OL1 ✅** | Medium | Domain: `output` on `ValueRenderLayers`, `excluded` removed (no migration), `RenderLayerReach` as one set, the output layer in `OutlineTable` and `OutlinePart`. Checks updated. | `excluded` is used by `RenderLayerReach`, `ModifierTypeContractCheck`, `RenderLayersCheck` and the UI: search for each use. The round trip must write no `excluded` and ignore the key if it is there. The default `{0}` of `output` is not stored. |
 | **OL2 ✅** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
 | **OL3 ✅** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
-| **OL4** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
+| **OL4 ✅** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
 | **OL5** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
 | **OL6** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
 
@@ -79,6 +79,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | Case | Limit | Reason |
 |---|---|---|
 | The invisible body with a glint on the Geometry outline under a **shader pack** | The glint over the shells has no body mask there | It would need the pack program patched, or the glint deferred to after the frame (see section 17 of the main blueprint) |
+| The invisible body with shells, under **Soft** sorting or **No shading** | Drawn live: not sorted back to front, and the pack lights the shells of a No shading form | A hidden body is never queued (OL4, section 11); the queues would need the shells as their own entries |
 | The invisible body, and the shells in the contour, on the **other forms** (flat, hulls, mob, text) | Not done until OL6 | Each family draws its outline in its own way; model form first. **To be resolved before the blueprint is closed (D-OL6)** |
 
 ## 8. OL1 as implemented
@@ -107,3 +108,29 @@ One phase per request, each compiled and checked by script; the author tests at 
 - **The silhouette of the body** is drawn with alpha 1 when the output is not `{0}` (`captureModel`), so a body at alpha 0 still gives the contour its shape; the contour shows or hides only by its own opacity. The default keeps the colour of the form.
 - **Checks:** client compile, `RenderLayersCheck`, `ModifierTypeContractCheck`, `OutlineCheck`, `OutlineGeometryCheck`, `ColorEffects`, `GlintCheck` pass. Not verified in game.
 - **Real limits of this phase:** (1) with the default output the contour still fades with the elements it surrounds (kept on purpose, so nothing existing changes); the way to keep an outline of an invisible body is to give it another output layer. (2) The silhouette alpha 1 is applied in the model form's `captureModel` only; the other families keep their own capture until OL6. (3) The body itself is still discarded by `ModelFormSoftDraw#submit` at alpha 0, but the capture runs after it and does not depend on that: what is hidden is the body, not the contour (OL4 deals with the shells and the glint).
+
+## 11. OL4 as implemented (the invisible body, model form)
+
+**Table of the routes that draw the body** (decided before editing, as the phase asked):
+
+| Route | Decision when the body is hidden |
+|---|---|
+| `ModelFormSoftDraw#submit` (discards HIDDEN) | Not discarded when `Request#bodyHidden`: it returns `false` at once, so the pipeline draws the form live. |
+| Soft queue and post-composite (No shading) entries, BOBJ soft draw | Not reached: a hidden body is never queued (see the limits). |
+| `draw` lambda of the surface pass (`model.render` with the effects of the colour plan) | The body draw is left out; the pass still runs, so the `first` and `added` lambdas keep drawing the shells. |
+| `added` (body, then the PAINT redraw of the shells) | The body is left out, the shells stay. |
+| `first` (shells FIRST, glint over them, body) | The body is left out; the shells and the glint over them stay, with the mask of the silhouette. |
+| The glint of the body (`glint`, `views.base()`) | Skipped whole. The glint of the shells is drawn before the body, in its own pass, and does not depend on it. |
+| `drawDepth` (depth of the hull) | Skipped: an invisible body must not hide what is behind it. |
+| Luminous paints after the pack (`deferLuminous`), the surfaces-only entry, the stamp | Not drawn / not reached (they belong to the body). |
+| `bodySilhouette`, `OutlineBodyMask`, `captureModel` | **Not touched**: they are their own draws of the body (flat white, alpha 1) and are what hides the inner faces of the shells and gives the contour its shape. |
+
+- **When it applies** (`ModelFormDrawPipeline#renderGeometry`): the form is drawn live and without the body when the draw is not a preview, not picking, not the shadow pass, the form has shells, the opacity of the body is HIDDEN and at least one group of shells has an opacity that is not (a Color Alpha in another layer). In any other case the form is discarded exactly as before.
+- **Inner faces of the shells:** `shellColor` treats a hidden body as translucent (`translucent |= bodyHidden`), so the shells go through the silhouette of the body (the own program, or the pack route that already exists for a translucent body); in the first draw with colour effects the mask is made too (`bodyOff` in the condition of `firstMask`). Nothing is filled in the silhouette and there are no lines inside.
+- **Flag:** a private field of the pipeline (`bodyHidden`) set around `submit` and the live draw; `meshDrawBody` reads it once into `bodyOff`. The queued replays never have it, since a hidden body is not queued.
+- **Checks:** client compile, `RenderLayersCheck`, `ModifierTypeContractCheck`, `OutlineCheck`, `OutlineGeometryCheck`, `ColorEffects`, `GlintCheck`, `BobjSoftCheck`, `SoftOpacity`, `ModifierStackGateCheck` pass. Not verified in game.
+- **Real limits of this phase:**
+  1. **Under a shader pack** the glint of the shells has no body mask (the limit already in the table): with an invisible body the glint over the Geometry outline can show on faces inside the body. The way out is the deferred glint with the own program.
+  2. **Soft sorting and No shading:** an invisible body with shells is drawn live, not sorted in the soft queue, and a form (or limb) with No shading is not withheld from the pack pass: its shells take the light of the pack. Shells with partial opacity are drawn in order of the stack, not back to front.
+  3. **A body with some limbs visible** (limb alphas) is not "hidden" (the form alpha is what decides); a form whose every limb is hidden by a limb alpha keeps its old behaviour.
+  4. Other families: OL6.
