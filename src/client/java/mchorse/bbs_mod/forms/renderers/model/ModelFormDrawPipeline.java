@@ -320,7 +320,7 @@ public final class ModelFormDrawPipeline
                 {
                     int[] hidden = {0};
 
-                    this.shellColor(model, stack, shells, color.a, light, texture, overlay, keys.copy(), textures, originalMaterials, glint, hidden);
+                    this.shellColor(model, stack, shells, color.a, color.a, light, texture, overlay, keys.copy(), textures, originalMaterials, glint, hidden);
                     OutlineGeometryRenderer.glow(model, stack, shells, color.a, texture, program, hidden[0]);
                 }
                 else
@@ -343,7 +343,7 @@ public final class ModelFormDrawPipeline
                 {
                     int[] mask = {0};
 
-                    this.shellColor(model, stack, shells, group.opacity(), light, texture, overlay, keys.copy(), textures, originalMaterials, glint, mask, only);
+                    this.shellColor(model, stack, shells, group.opacity(), color.a, light, texture, overlay, keys.copy(), textures, originalMaterials, glint, mask, only);
                     hidden[0] = mask[0] != 0 ? mask[0] : hidden[0];
                 }
                 else
@@ -704,7 +704,7 @@ public final class ModelFormDrawPipeline
                 {
                     if (!splitColor)
                     {
-                        liveLayers.set(this.shellColor(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, shellMask));
+                        liveLayers.set(this.shellColor(model, newStack, shells, shellAlpha, color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, shellMask));
 
                         return;
                     }
@@ -721,7 +721,7 @@ public final class ModelFormDrawPipeline
                             int[] mask = {0};
 
                             limits.add(only);
-                            lives.add(this.shellColor(model, newStack, shells, group.opacity(), light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, mask, only));
+                            lives.add(this.shellColor(model, newStack, shells, group.opacity(), color.a, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable, mask, only));
                             shellMask[0] = mask[0] != 0 ? mask[0] : shellMask[0];
                         }
                     }
@@ -816,7 +816,7 @@ public final class ModelFormDrawPipeline
 
             /* A translucent body cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part): they showed through it by what it lets
              * through, more as the form got more transparent. The silhouette of the body hides them, as it does for the outline of a form with no color effect (see shellColor) */
-            if (shells != null && !shellPlain && SoftReplay.drawsShell() && (bodyOff || shellAlpha < 1F || translucentBones(model)))
+            if (shells != null && !shellPlain && SoftReplay.drawsShell() && (bodyOff || shellAlpha < 1F || color.a < 1F || translucentBones(model)))
             {
                 firstMask[0] = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
             }
@@ -904,10 +904,20 @@ public final class ModelFormDrawPipeline
                 {
                     /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
                      * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
-                    /* An invisible body hides nothing behind it: the hull would write its depth */
-                    if (!SoftReplay.isReplaying() && !bodyOff)
+                    if (!SoftReplay.isReplaying())
                     {
-                        OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                        int rim = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
+
+                        if (!bodyOff)
+                        {
+                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                        }
+                        else if (rim != 0 && !VanillaFormColorPass.usesPack())
+                        {
+                            /* An invisible body hides nothing behind it, so the hull does not write its depth; but then nothing of this form wrote any, and what is drawn after it (other entities)
+                             * painted over its outline. Only the rim writes it: the silhouette of the body discards the rest */
+                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture, rim);
+                        }
                     }
 
                     if (!shellFirst)
@@ -1262,24 +1272,25 @@ public final class ModelFormDrawPipeline
      * body is set (the faces in front of another part, under the head, are hidden). Only cubic models: the hull of a BOBJ mesh is made
      * from the pose it has at the moment of the draw.
      */
-    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
-        return this.shellColor(model, stack, shells, opacity, light, texture, overlay, keys, textures, originalMaterials, glint, new int[1]);
+        return this.shellColor(model, stack, shells, opacity, bodyAlpha, light, texture, overlay, keys, textures, originalMaterials, glint, new int[1]);
     }
 
     /** @param maskOut receives the texture of the silhouette of the body that hides the outline (0 for none), for the glint over it */
-    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
     {
-        return this.shellColor(model, stack, shells, opacity, light, texture, overlay, keys, textures, originalMaterials, glint, maskOut, null);
+        return this.shellColor(model, stack, shells, opacity, bodyAlpha, light, texture, overlay, keys, textures, originalMaterials, glint, maskOut, null);
     }
 
     /** @param limit the layers this call draws (the ones of a group of shells), or {@code null} for all */
-    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut, Predicate<OutlineGeometryStyle> limit)
+    private Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut, Predicate<OutlineGeometryStyle> limit)
     {
         Predicate<OutlineGeometryStyle> now = null;
         /* A form that is not opaque does not cover what is behind it, so the body cannot paint over the faces of the outline that must stay
          * hidden: every layer goes through the mask of the silhouette of the body, which only the own program reads */
-        boolean translucent = opacity < 1F || translucentBones(model) || this.bodyHidden;
+        /* The body decides too: a translucent body does not paint over the inner faces of shells that are opaque (a Color Alpha in another render layer), and they would show through it */
+        boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
         /* An invisible body leaves the glint over the shells with no mask in the pass of the pack (its program is not asked to hide it there): when the shells can be drawn after the frame, with the own
          * program of the glint that reads the mask, they go there, the glint with them */

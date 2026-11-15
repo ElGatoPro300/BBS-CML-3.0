@@ -144,6 +144,12 @@ public final class OutlineGeometryRenderer
     /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
     public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture)
     {
+        drawDepth(instance, stack, table, texture, 0);
+    }
+
+    /** The same hidden where a mask of the silhouette of the body is set ({@code mask} is the texture, 0 for none; only the own program reads it): only what stands outside of the body writes depth. */
+    public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture, int mask)
+    {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
@@ -160,7 +166,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null, 0);
+            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null, mask);
         }
         finally
         {
