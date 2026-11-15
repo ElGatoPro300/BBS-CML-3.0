@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
@@ -116,6 +117,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$beginModelPreviewFrame(CallbackInfo info)
     {
+        TextureTweenManager.get().beginFrame();
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();
     }
 

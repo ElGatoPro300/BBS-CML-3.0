@@ -2,11 +2,11 @@ package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
-import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
@@ -42,7 +42,7 @@ public class HandRendererMixin
     @Inject(method = "isActive", at = @At("HEAD"), cancellable = true, remap = false)
     private void onIsActive(CallbackInfoReturnable<Boolean> info)
     {
-        if (IrisUtils.isRenderingOffscreen())
+        if (BBSRendering.isRenderingOffscreen())
         {
             info.setReturnValue(false);
         }
@@ -51,6 +51,11 @@ public class HandRendererMixin
     @Inject(method = "canRender", at = @At("HEAD"), cancellable = true, remap = false)
     private void bbs$povCanRender(Camera camera, GameRenderer renderer, CallbackInfoReturnable<Boolean> info)
     {
+        if (BBSRendering.isRenderingOffscreen())
+        {
+            info.setReturnValue(false);
+            return;
+        }
         PovPlaybackFrame frame = PovPlaybackFrame.current(camera.getLastTickDelta());
 
         if (frame != null)

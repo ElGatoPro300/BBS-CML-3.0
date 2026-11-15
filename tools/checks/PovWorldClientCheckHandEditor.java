@@ -21,6 +21,8 @@ public final class PovWorldClientCheckHandEditor
     public static void steps(int tick) throws Exception
     {
         if (tick != 105 && tick != 225) return;
+        PovClientCheckBonusCache.verify();
+        PovClientCheckBonusWindows.verify(tick == 105 ? "vanilla" : "iris");
         MinecraftClient client = MinecraftClient.getInstance();
         int width = client.getWindow().getFramebufferWidth();
         int height = client.getWindow().getFramebufferHeight();

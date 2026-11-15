@@ -59,7 +59,7 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
-import mchorse.bbs_mod.graphics.window.EngineApi;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.l10n.L10n;
@@ -669,7 +669,7 @@ public class BBSModClient implements ClientModInitializer
             cameraController.reset();
         }));
 
-        EngineApi.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
+        SceneRenderBackend.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {

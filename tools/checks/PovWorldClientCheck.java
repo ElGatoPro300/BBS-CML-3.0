@@ -117,6 +117,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckGui guis = new PovWorldClientCheckGui();
     private final PovWorldClientCheckEffects screenEffects = new PovWorldClientCheckEffects();
     private final PovWorldClientCheckParticles particles = new PovWorldClientCheckParticles();
+    private final PovWorldClientCheckBonusViews bonusViews = new PovWorldClientCheckBonusViews();
     private final WorldExportWindowSession exportWindow = new WorldExportWindowSession();
     private final PovWorldClientCheckVideo encodedVideo = new PovWorldClientCheckVideo();
     private final PovWorldClientCheckCameraParts cameraParts = new PovWorldClientCheckCameraParts();
@@ -667,6 +668,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.guis.steps(this.ticks, this::capture);
                 this.screenEffects.steps(this.ticks, this::capture);
                 this.particles.steps(this.ticks, this::capture);
+                this.bonusViews.steps(this.ticks);
                 this.menus.steps(this.ticks, this.source, this::capture);
                 this.pointer.steps(this.ticks);
                 this.toasts.steps(this.ticks);

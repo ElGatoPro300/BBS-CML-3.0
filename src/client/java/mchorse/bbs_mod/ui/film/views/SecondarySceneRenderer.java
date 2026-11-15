@@ -3,8 +3,9 @@ package mchorse.bbs_mod.ui.film.views;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.window.EngineApi;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 
@@ -37,7 +38,6 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
     private final List<SecondarySceneView> views = new ArrayList<>();
     private final SceneViewCamera camera = new SceneViewCamera();
-    private final EngineApi.WorldPass backend = new EngineApi.WorldPass();
     private SecondarySceneView active;
     private SceneInteractionScope interaction;
     private FreeViewInteraction editing;
@@ -111,10 +111,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active == null ? null : this.camera;
     }
 
-    public Object getActiveTerrainPrograms()
-    {
-        return this.active == null || this.active.shaders == null ? null : this.active.shaders.terrainPrograms();
-    }
+
 
     public Object getActiveShaderPipeline()
     {
@@ -147,7 +144,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
     {
         if (this.primaryFrame != null && this.primaryOverlay != null)
         {
-            this.renderOverlay(EngineApi.mainFramebuffer(), this.primaryFrame, this.primaryOverlay);
+            this.renderOverlay(RenderBackend.mainFramebuffer(), this.primaryFrame, this.primaryOverlay);
             this.primaryFrame = null;
             this.primaryOverlay = null;
         }
@@ -218,11 +215,11 @@ public final class SecondarySceneRenderer implements AutoCloseable
     {
         if (view.framebuffer == null)
         {
-            view.framebuffer = EngineApi.framebuffer(view.width, view.height);
+            view.framebuffer = RenderBackend.framebuffer(view.width, view.height);
         }
         else if (view.framebuffer.textureWidth != view.width || view.framebuffer.textureHeight != view.height)
         {
-            EngineApi.resize(view.framebuffer, view.width, view.height);
+            RenderBackend.resize(view.framebuffer, view.width, view.height);
         }
 
         this.active = view;
@@ -241,21 +238,21 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
         this.camera.configure(view.pose);
 
-        Matrix4f projection = EngineApi.perspective((float) Math.toRadians(view.pose.angle.fov),
+        Matrix4f projection = RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov),
             (float) view.width / view.height, 0.05F, client.options.getViewDistance().getValue() * 32F);
-        Matrix4f modelView = EngineApi.cameraView(this.camera, view.pose.angle.roll);
+        Matrix4f modelView = SceneRenderBackend.cameraView(this.camera, view.pose.angle.roll);
 
-        EngineApi.disableScissor();
-        EngineApi.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
-        EngineApi.bindFramebuffer(view.framebuffer);
-        EngineApi.projection(projection, false);
-        EngineApi.modelView(new Matrix4f());
-        EngineApi.applyModelView();
-        EngineApi.enableDepthTest();
-        EngineApi.depthFunc(GL11.GL_LEQUAL);
-        EngineApi.depthMask(true);
-        EngineApi.frustum(this.camera, modelView, projection);
-        this.backend.render(this.camera, modelView, projection);
+        RenderBackend.disableScissor();
+        RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
+        RenderBackend.bindFramebuffer(view.framebuffer);
+        RenderBackend.projection(projection, false);
+        RenderBackend.modelView(new Matrix4f());
+        RenderBackend.applyModelView();
+        RenderBackend.enableDepthTest();
+        RenderBackend.depthFunc(GL11.GL_LEQUAL);
+        RenderBackend.depthMask(true);
+        SceneRenderBackend.frustum(this.camera, modelView, projection);
+        SceneRenderBackend.renderWorld(this.camera, modelView, projection);
 
         if (view.overlay != null && view.frame != null)
         {
@@ -271,10 +268,10 @@ public final class SecondarySceneRenderer implements AutoCloseable
         {
             /* Editor guides stay outside shader post-processing and temporal history. */
             frame.matrixStack().multiplyPositionMatrix(frame.positionMatrix());
-            EngineApi.bindFramebuffer(target);
-            EngineApi.projection(frame.projectionMatrix(), false);
-            EngineApi.modelView(new Matrix4f());
-            EngineApi.applyModelView();
+            RenderBackend.bindFramebuffer(target);
+            RenderBackend.projection(frame.projectionMatrix(), false);
+            RenderBackend.modelView(new Matrix4f());
+            RenderBackend.applyModelView();
             overlay.accept(frame);
         }
         finally
@@ -303,7 +300,6 @@ public final class SecondarySceneRenderer implements AutoCloseable
     @Override
     public void close()
     {
-        this.backend.close();
         this.primaryEditingContext = null;
         this.primaryFrame = null;
         this.primaryOverlay = null;

@@ -26,7 +26,7 @@ public final class WindowUiRenderer
         UIRenderingContext context = new UIRenderingContext(graphics);
 
         menu.context.setup(context);
-        menu.context.setTransition(EngineApi.delta());
+        menu.context.setTransition(SceneRenderBackend.delta());
         menu.prepareFrame();
         menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
         context.executeRunnables();

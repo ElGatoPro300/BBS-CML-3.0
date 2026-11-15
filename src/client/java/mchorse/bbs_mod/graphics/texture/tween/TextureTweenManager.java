@@ -32,6 +32,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     public static final String PATH_PREFIX = TextureTweenBridge.PATH_PREFIX;
 
     private static final int MAX_ENTRIES = 64;
+    private static final int MAX_RETIRED_LINKS = MAX_ENTRIES * 6;
     private static final long TTL_NANOS = 15_000_000_000L;
     private static final int QUANTIZE_STEPS = 240;
 
@@ -41,13 +42,15 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache();
     private final Map<SlotKey, TweenSlot> slots = new LinkedHashMap<>();
     private final Map<Link, SourcePair> sourcesByRuntimeLink = new LinkedHashMap<>();
+    private final Map<Link, SourcePair> retiredSources = new LinkedHashMap<>(16, 0.75F, true);
     private long nextSlotId = 1L;
     private long lastCleanupNanos;
+    private long frame;
 
     public record SourcePair(Link sourceA, Link sourceB)
     {}
 
-    private record SlotKey(Link a, Link b, int settingsHash, String modelId)
+    private record SlotKey(Link a, Link b, int settingsHash, String modelId, int progress)
     {}
 
     private static final class TweenSlot
@@ -63,6 +66,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         private int lastQuantizedStep = Integer.MIN_VALUE;
         private int lastSettingsHash;
         private long lastUsedNanos;
+        private long lastUsedFrame;
 
         private TweenSlot(long id)
         {
@@ -146,7 +150,15 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
     public SourcePair getSourcesForRuntimeLink(Link link)
     {
-        return link == null ? null : this.sourcesByRuntimeLink.get(link);
+        SourcePair active = this.sourcesByRuntimeLink.get(link);
+        return active == null ? this.retiredSources.get(link) : active;
+    }
+
+    /** A frame owns its returned textures until all deferred and detached passes complete. */
+    public void beginFrame()
+    {
+        this.frame++;
+        this.trimSlots(MAX_ENTRIES);
     }
 
     @Override
@@ -272,9 +284,10 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         String modelId = mode == TextureTweenMode.DISSIPATION && activeForm != null ? activeForm.model.get() : "";
         int settingsHash = settings.valueHash();
-        SlotKey key = new SlotKey(a, b, settingsHash, modelId == null ? "" : modelId);
-        TweenSlot slot = this.getOrCreateSlot(key, now);
         int quantizedStep = Math.round(progress * QUANTIZE_STEPS);
+        progress = quantizedStep / (float) QUANTIZE_STEPS;
+        SlotKey key = new SlotKey(a, b, settingsHash, modelId == null ? "" : modelId, quantizedStep);
+        TweenSlot slot = this.getOrCreateSlot(key, now);
 
         TextureManager textures = BBSModClient.getTextures();
 
@@ -350,32 +363,34 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         if (existing != null)
         {
+            existing.lastUsedFrame = this.frame;
             this.slots.put(key, existing);
             this.registerRuntimeLinks(existing, key.a(), key.b());
             return existing;
         }
 
-        while (this.slots.size() >= MAX_ENTRIES)
-        {
-            Iterator<Map.Entry<SlotKey, TweenSlot>> it = this.slots.entrySet().iterator();
-
-            if (!it.hasNext())
-            {
-                break;
-            }
-
-            TweenSlot oldest = it.next().getValue();
-            it.remove();
-            this.disposeSlot(oldest);
-        }
+        this.trimSlots(MAX_ENTRIES - 1);
 
         TweenSlot created = new TweenSlot(this.nextSlotId++);
         created.lastUsedNanos = now;
+        created.lastUsedFrame = this.frame;
 
         this.slots.put(key, created);
         this.registerRuntimeLinks(created, key.a(), key.b());
 
         return created;
+    }
+
+    private void trimSlots(int target)
+    {
+        Iterator<TweenSlot> iterator = this.slots.values().iterator();
+        while (this.slots.size() > target && iterator.hasNext())
+        {
+            TweenSlot slot = iterator.next();
+            if (slot.lastUsedFrame == this.frame) continue;
+            iterator.remove();
+            this.disposeSlot(slot);
+        }
     }
 
     private void registerRuntimeLinks(TweenSlot slot, Link sourceA, Link sourceB)
@@ -401,7 +416,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         {
             TweenSlot slot = it.next().getValue();
 
-            if (now - slot.lastUsedNanos > TTL_NANOS)
+            if (slot.lastUsedFrame != this.frame && now - slot.lastUsedNanos > TTL_NANOS)
             {
                 it.remove();
                 this.disposeSlot(slot);
@@ -463,10 +478,20 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         this.slots.clear();
         this.sourcesByRuntimeLink.clear();
+        this.retiredSources.clear();
     }
 
     private void disposeSlot(TweenSlot slot)
     {
+        for (Link link : new Link[] {slot.albedoLink, slot.normalLink, slot.specularLink})
+        {
+            SourcePair pair = this.sourcesByRuntimeLink.remove(link);
+            if (pair != null) this.retiredSources.put(link, pair);
+        }
+        while (this.retiredSources.size() > MAX_RETIRED_LINKS)
+        {
+            this.retiredSources.remove(this.retiredSources.keySet().iterator().next());
+        }
         slot.deleteScratch();
 
         TextureManager textures = BBSModClient.getTextures();

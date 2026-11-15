@@ -1,41 +1,23 @@
-package mchorse.bbs_mod.graphics.window;
+package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.film.FilmControllerContext;
-import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.window.MeshMode;
 import mchorse.bbs_mod.mixin.client.ShaderProgramWindowAccessor;
-import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
-import mchorse.bbs_mod.ui.film.views.SceneViewContext;
-import mchorse.bbs_mod.ui.film.views.ViewPickingController;
-import mchorse.bbs_mod.ui.framework.UIContext;
-
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.FogShape;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -43,27 +25,12 @@ import com.mojang.blaze3d.systems.VertexSorter;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Engine adapter methods; feature orchestration remains shared.
- */
-public final class EngineApi
+/** Native graphics state, framebuffer and mesh operations. */
+public final class RenderBackend
 {
-    private EngineApi()
-    {}
-
     public static BufferBuilder begin(MeshMode mode, VertexFormat format)
     {
         return Tessellator.getInstance().begin(VertexFormat.DrawMode.valueOf(mode.name()), format);
-    }
-
-    public static float delta()
-    {
-        return MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false);
-    }
-
-    public static float delta(SceneContext context)
-    {
-        return context.delta();
     }
 
     public static void pushModelView()
@@ -79,53 +46,6 @@ public final class EngineApi
     public static void modelView(Matrix4f matrix)
     {
         RenderSystem.getModelViewStack().set(matrix);
-    }
-
-    public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
-    {
-        MinecraftClient.getInstance().worldRenderer.setupFrustum(camera.getPos(), view, projection);
-    }
-
-    public static void fog(Camera camera, float delta)
-    {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        BackgroundRenderer.render(camera, delta, client.world, client.options.getViewDistance().getValue(), 0F);
-        BackgroundRenderer.applyFogColor();
-    }
-
-    public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
-    {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        client.worldRenderer.render(client.getRenderTickCounter(), false, camera, client.gameRenderer,
-            client.gameRenderer.getLightmapTextureManager(), view, projection);
-    }
-
-    public static final class CameraState implements AutoCloseable
-    {
-        private final Matrix4f camera = new Matrix4f(BBSRendering.camera);
-        private final Matrix3f inverse = new Matrix3f(InverseView.get());
-
-        @Override
-        public void close()
-        {
-            BBSRendering.camera.set(this.camera);
-            InverseView.set(this.inverse);
-        }
-    }
-
-    public static void worldChanges(Runnable changed, Runnable unloaded)
-    {
-        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) ->
-        {
-            changed.run();
-
-            if (world == null)
-            {
-                unloaded.run();
-            }
-        });
     }
 
     public static SimpleFramebuffer framebuffer(int width, int height)
@@ -178,7 +98,7 @@ public final class EngineApi
             return BBSShaders::getPickerBillboardProgram;
         }
 
-        return EngineApi::entityShader;
+        return RenderBackend::entityShader;
     }
 
     public static final class ProjectionState implements AutoCloseable
@@ -208,31 +128,6 @@ public final class EngineApi
             RenderSystem.setShaderFogColor(this.color[0], this.color[1], this.color[2], this.color[3]);
             RenderSystem.setShaderFogShape(this.shape);
         }
-    }
-
-    public static SceneContext wrap(Object context)
-    {
-        return SceneViewContext.wrap((WorldRenderContext) context);
-    }
-
-    public static FilmControllerContext setupFilm(
-        FilmControllerContext target,
-        FilmEditorController controller,
-        IEntity entity,
-        Replay replay,
-        SceneContext context)
-    {
-        return target.setup(controller.getEntities(), entity, replay, (WorldRenderContext) context.nativeContext());
-    }
-
-    public static void pickingContext(ViewPickingController picker, SceneContext context)
-    {
-        picker.setWorldRenderContext((WorldRenderContext) context.nativeContext());
-    }
-
-    public static void renderPicking(ViewPickingController picker, SceneContext context, UIContext ui, boolean objects)
-    {
-        picker.renderObjects((WorldRenderContext) context.nativeContext(), ui, objects);
     }
 
     public static int colorTexture(Framebuffer target)
@@ -324,11 +219,6 @@ public final class EngineApi
         RenderSystem.viewport(x, y, width, height);
     }
 
-    public static Vec3d cameraPosition(Camera camera)
-    {
-        return camera.getPos();
-    }
-
     public static void lighting()
     {
         MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
@@ -350,35 +240,9 @@ public final class EngineApi
         target.beginWrite(true);
     }
 
-    public static final class WorldPass implements AutoCloseable
-    {
-        private final NativeWorldPass backend = new NativeWorldPass();
-
-        public void render(Camera camera, Matrix4f view, Matrix4f projection)
-        {
-            this.backend.render(camera, view, projection);
-        }
-
-        @Override
-        public void close()
-        {
-            this.backend.close();
-        }
-    }
-
-    public static Vec3d previousPosition(Entity entity)
-    {
-        return new Vec3d(entity.prevX, entity.prevY, entity.prevZ);
-    }
-
     public static Framebuffer mainFramebuffer()
     {
         return MinecraftClient.getInstance().getFramebuffer();
-    }
-
-    public static Screen currentScreen()
-    {
-        return MinecraftClient.getInstance().currentScreen;
     }
 
     public static void flushConsumers()
@@ -394,25 +258,6 @@ public final class EngineApi
     public static Matrix4f orthographic(float width, float height)
     {
         return new Matrix4f().setOrtho(0F, width, height, 0F, 1000F, 3000F);
-    }
-
-    public static final class TerrainPrograms implements AutoCloseable
-    {
-        public Object nativePrograms()
-        {
-            /* Modern Iris owns terrain programs inside each world pipeline. */
-            return null;
-        }
-
-        @Override
-        public void close()
-        {}
-    }
-
-    public static Matrix4f cameraView(Camera camera, float roll)
-    {
-        return new Matrix4f().rotateZ((float) Math.toRadians(roll))
-            .rotate(camera.getRotation().conjugate(new Quaternionf()));
     }
 
     public static void finishVertex(BufferBuilder builder)
@@ -444,4 +289,7 @@ public final class EngineApi
     {
         builder.vertex(x, y, z).color(r, g, b, a);
     }
+
+    private RenderBackend()
+    {}
 }

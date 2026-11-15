@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.film.views;
 
-import mchorse.bbs_mod.graphics.window.EngineApi;
 import mchorse.bbs_mod.mixin.client.iris.IrisPipelineManagerAccessor;
 
 import net.irisshaders.iris.Iris;
@@ -13,7 +12,6 @@ import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
  */
 final class SceneShaderPipeline implements AutoCloseable
 {
-    private EngineApi.TerrainPrograms terrain;
     private WorldRenderingPipeline pipeline;
     private WorldRenderingPipeline primary;
     private NamespacedId dimension;
@@ -51,16 +49,12 @@ final class SceneShaderPipeline implements AutoCloseable
             this.primary = current;
             this.dimension = currentDimension;
             this.pipeline = ((IrisPipelineManagerAccessor) manager).bbs$getFactory().apply(currentDimension);
-            this.terrain = new EngineApi.TerrainPrograms();
         }
 
         return this.pipeline;
     }
 
-    Object terrainPrograms()
-    {
-        return this.terrain == null ? null : this.terrain.nativePrograms();
-    }
+
 
     void restore()
     {
@@ -78,8 +72,6 @@ final class SceneShaderPipeline implements AutoCloseable
     {
         if (this.pipeline != null)
         {
-            this.terrain.close();
-            this.terrain = null;
             this.pipeline.destroy();
             this.pipeline = null;
         }

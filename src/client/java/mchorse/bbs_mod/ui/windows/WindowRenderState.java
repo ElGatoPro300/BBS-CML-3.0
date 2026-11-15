@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.windows;
 
-import mchorse.bbs_mod.graphics.window.EngineApi;
+import mchorse.bbs_mod.graphics.RenderBackend;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferRenderer;
@@ -25,11 +25,11 @@ final class WindowRenderState implements AutoCloseable
     private final int[] viewport = new int[4];
     private final int[] scissor = new int[4];
     private final float[] clearColor = new float[4];
-    private final EngineApi.ProjectionState projection = new EngineApi.ProjectionState();
+    private final RenderBackend.ProjectionState projection = new RenderBackend.ProjectionState();
     private final ShaderProgram shader = RenderSystem.getShader();
     private final float[] shaderColor = RenderSystem.getShaderColor().clone();
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-    private final EngineApi.ProgramState programState = new EngineApi.ProgramState();
+    private final RenderBackend.ProgramState programState = new RenderBackend.ProgramState();
     private final int vertexArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -67,16 +67,16 @@ final class WindowRenderState implements AutoCloseable
             this.textures[i] = RenderSystem.getShaderTexture(i);
         }
 
-        EngineApi.pushModelView();
+        RenderBackend.pushModelView();
     }
 
     @Override
     public void close()
     {
-        EngineApi.popModelView();
-        EngineApi.applyModelView();
+        RenderBackend.popModelView();
+        RenderBackend.applyModelView();
         this.projection.close();
-        EngineApi.bindShader(this.shader);
+        RenderBackend.bindShader(this.shader);
         RenderSystem.setShaderColor(this.shaderColor[0], this.shaderColor[1], this.shaderColor[2], this.shaderColor[3]);
 
         for (int i = 0; i < this.textures.length; i++)

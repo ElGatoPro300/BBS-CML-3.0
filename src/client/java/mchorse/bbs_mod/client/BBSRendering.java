@@ -18,15 +18,16 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.graphics.window.EngineApi;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
+import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -607,10 +608,10 @@ public class BBSRendering
         {
             if (!isIrisShadersEnabled())
             {
-                EngineApi.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
+                RenderBackend.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
             }
 
-            SecondarySceneRenderer.get().renderScene(EngineApi.wrap(worldRenderContext));
+            SecondarySceneRenderer.get().renderScene(FilmSceneAdapter.wrap(worldRenderContext));
 
             return;
         }
