@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
 import java.util.HashSet;
@@ -38,7 +39,7 @@ public final class FlatShellRoutes
     /** What identifies a group of shells in a draw: the render layers they belong to ({@code null} when the draw does not tell them apart) and their opacity. */
     public record Key(RenderLayerSet membership, float opacity)
     {
-        static Key of(ShellGroupPasses.Pass pass)
+        public static Key of(ShellGroupPasses.Pass pass)
         {
             return new Key(pass.membership(), pass.opacity());
         }
@@ -59,6 +60,14 @@ public final class FlatShellRoutes
 
         /* A preview and picking draw as they always did; a replay of a queue does not queue again */
         if (ui || picking || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return routed;
+        }
+
+        /* A form with no outline has nothing to route */
+        OutlineGeometryTable table = OutlineGeometryModifiers.wholeTableOf(form);
+
+        if (table == null || table.isEmpty())
         {
             return routed;
         }

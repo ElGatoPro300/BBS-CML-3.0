@@ -432,3 +432,21 @@ Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersChe
   3. The glint over a faint ring goes after the frame, where the bloom of the pack does not exist (as in the model form).
   4. A **video** or **image** (billboard subclasses) go through the same code; they were not looked at apart.
 - **To check in game:** (1) a billboard, an extruded image and a framebuffer with an Outline (Geometry) and a Color Alpha in its layer, lowered from 100 %: with entities in front of and behind it, with and without shaders; (2) with a pack and a luminous outline: to 0 with no gap under `#2b`; (3) the form's own opacity with an outline (soft form): it still draws once; (4) No shading on and off.
+
+### 13.31 The text (label): the fixes of the model form (13.15/13.16 and 13.21/13.26) adapted
+
+Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersCheck`, `GlintCheck`, `SoftOpacity`, `ColorEffects`, `OutlineTextGridCheck`) pass. **None seen in game.** This closes the families: the model form, the hulls, the mobs, the flat forms and the text now have the same two routes.
+
+- **How the text differs:** the label is **one draw** (`drawLabel`): the outline is the text drawn again through the layers of the game inside the same callback as the text, its shadow and its glint, and a label whose body is soft is queued **whole** (`deferSoft`: the soft queue, or after the frame with No shading). The shells are written by the layers of the game, which write depth.
+- **`routeShells`** (new, in `LabelFormRenderer`), at the start of `render3D`, for a label with an outline and a draw that is not a preview, a picking pass or a replay of a queue: for each group of shells whose opacity is neither 0 nor opaque:
+  - **faint** (under `FlatShellRoutes.FAINT` = 0.17 with a pack): a **replay of the label that draws only that group** is queued for after the frame (`deferPostComposite`, `forcingNativePrograms`, `OutlineAfterComposite.run`: the programs of the mod, no alpha test), so the outline fades to 0;
+  - **translucent, on an opaque body**: the same replay, in the soft queue (`tryDefer`, no depth write), sorted with the other soft forms (13.15, 13.16).
+- **The draw made for one group** (`onlyShell`): the callbacks of `renderString` and `renderLimitedString` draw the outline of that group and **return** before the shadow and the text; the glint over the text and the background are skipped too. The live draw and the queued draw of the body leave out the groups already queued (`routed`, kept in the renderer for the duration of each draw by `withRoutes`, so the body replay of the soft queue sees it too). The keys are those of the flat forms (`FlatShellRoutes.Key`: render layers and opacity).
+- **The contour:** a group queued apart is not drawn live, so its layers would not reach the contour of the Visual outlines; the live draw makes them with **no colour and no depth** (`RenderStateGuard`) only when an outline of that kind is active.
+- **A label with no outline** routes nothing (`FlatShellRoutes#route` has the same guard now): no queue entry, no change.
+- **Not changed (on purpose):** the text, its shadow, its background, its glint and its queue of the body; a label with a soft **body** keeps its shells in its own queued draw (only the faint ones go apart); with the defaults nothing is routed.
+- **Limits:**
+  1. The replay of one group draws the label's setup again (the colour effects of the text pass, the layout of the lines) without drawing the text: some cost for each group queued.
+  2. The depth test of the replay after the frame is on (the label itself draws it off, being flat): the copies of the outline are behind the plane of the text, so they pass where the text is not.
+  3. The glint over a faint group goes with the text, in its own draw (not after the frame).
+- **To check in game:** a label with an Outline (Geometry) and a Color Alpha in its layer, lowered from 100 %, with entities in front of and behind it, with and without shaders; with a pack and a luminous outline: to 0 with no gap under `#2b`; the opacity of the label itself with an outline (still once); No shading on and off; a multi-line label (`max` over 10).

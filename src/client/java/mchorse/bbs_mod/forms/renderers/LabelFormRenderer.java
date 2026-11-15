@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -19,7 +21,9 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlint;
@@ -32,6 +36,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -62,7 +67,9 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class LabelFormRenderer extends FormRenderer<LabelForm>
@@ -123,17 +130,112 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             MatrixStackUtils.billboard(context.stack);
         }
 
+        /* The shells of the outline that are faint or translucent are queued apart (see routeShells) */
+        Set<FlatShellRoutes.Key> routes = this.routeShells(context);
+
         /* A label that is translucent goes to the soft queue, sorted with the other soft forms by its distance: drawn live, the depth its glyphs write cut the soft forms behind it */
-        if (this.deferSoft(context))
+        if (this.deferSoft(context, routes))
         {
             context.stack.pop();
 
             return;
         }
 
-        this.drawLabel(context);
+        this.withRoutes(routes, null, () -> this.drawLabel(context));
 
         context.stack.pop();
+    }
+
+    /** The groups of shells that were queued apart for the draw that is running, and the one group a draw made for it draws (and nothing else of the label), or {@code null}. */
+    private Set<FlatShellRoutes.Key> routed = Set.of();
+    private FlatShellRoutes.Key onlyShell;
+
+    private void withRoutes(Set<FlatShellRoutes.Key> routes, FlatShellRoutes.Key only, Runnable draw)
+    {
+        Set<FlatShellRoutes.Key> previous = this.routed;
+        FlatShellRoutes.Key previousOnly = this.onlyShell;
+
+        this.routed = routes;
+        this.onlyShell = only;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.routed = previous;
+            this.onlyShell = previousOnly;
+        }
+    }
+
+    /**
+     * The same two routes the model form has for the shells that are not as opaque as an opaque form (see {@link FlatShellRoutes}), for the outline of the text: a group of shells that is
+     * <b>faint</b> (under {@link FlatShellRoutes#FAINT} with a shader pack) goes after the frame, with the programs of the mod, which have no alpha test; one that is <b>translucent</b>, on an
+     * <b>opaque body</b>, goes to the soft queue, sorted and with no depth write. What is queued is a replay of the label that draws only that group (nothing of the text, its shadow, its
+     * background or its glint), and the draw of the label leaves the group out. A preview, a picking draw and a replay of a queue route nothing.
+     *
+     * @return the groups that were queued
+     */
+    private Set<FlatShellRoutes.Key> routeShells(FormRenderingContext context)
+    {
+        Set<FlatShellRoutes.Key> routes = new HashSet<>();
+
+        if (context.isPicking() || context.ui || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return routes;
+        }
+
+        /* A label with no outline has nothing to route */
+        OutlineGeometryTable table = OutlineGeometryModifiers.wholeTableOf(this.form);
+
+        if (table == null || table.isEmpty())
+        {
+            return routes;
+        }
+
+        Color probe = this.form.color.get().copy();
+
+        probe.mul(context.color);
+
+        float alpha = this.alpha(context, probe.a);
+        ColorPassPlan wholePlan = ColorModifierPlans.planOf(this.form);
+
+        ShellGroupPasses.eachByMembership(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, alpha), alpha, GlintModifierPlans.tableOf(this.form), (pass) ->
+        {
+            float opacity = pass.opacity();
+
+            if (opacity <= 0F || opacity >= 0.999F)
+            {
+                return;
+            }
+
+            FlatShellRoutes.Key key = FlatShellRoutes.Key.of(pass);
+            MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+            FormRenderingContext copy = this.copyOf(context, kept, context.light);
+            Runnable run = () -> this.withRoutes(Set.of(), key, () -> this.replay(kept, copy));
+            boolean queued;
+
+            if (opacity < FlatShellRoutes.FAINT && OutlineAfterComposite.usesPackProgram())
+            {
+                queued = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(run)));
+            }
+            else if (alpha >= 0.999F)
+            {
+                queued = BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false) && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), run);
+            }
+            else
+            {
+                queued = false;
+            }
+
+            if (queued)
+            {
+                routes.add(key);
+            }
+        });
+
+        return routes;
     }
 
     /**
@@ -142,7 +244,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      *
      * @return {@code true} if the draw was queued and must not be drawn live
      */
-    private boolean deferSoft(FormRenderingContext context)
+    private boolean deferSoft(FormRenderingContext context, Set<FlatShellRoutes.Key> routes)
     {
         if (context.isPicking())
         {
@@ -156,12 +258,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         float alpha = this.alpha(context, probe.a);
         MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
         FormRenderingContext copy = this.copyOf(context, kept, context.light);
-        Runnable draw = () -> this.replay(kept, copy);
+        Runnable draw = () -> this.withRoutes(routes, null, () -> this.replay(kept, copy));
 
         /* No shading: with a shader pack the label is drawn after the pack composed the frame, so the lighting and shadows of the pack do not touch it; it keeps the light of the world, as
          * without a pack, and its layers (the outline and its walls) use the program of BBS and not the one of the pack. The draw is flat, so it does not test against the depth the pack
          * captured (as the billboard) */
-        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.replay(kept, copy)))))
+        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.withRoutes(routes, null, () -> this.replay(kept, copy))))))
         {
             return true;
         }
@@ -507,6 +609,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 this.drawOutline(context, root, consumers, renderer, light, color.a, List.of(new OutlineLine(content, x, y)), x, y, w, h);
             }
 
+            /* A draw made for one group of shells draws nothing else */
+            if (this.onlyShell != null)
+            {
+                return;
+            }
+
             if (!redraw && shadowColor.a > 0)
             {
                 context.stack.push();
@@ -542,9 +650,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             consumers.draw();
         });
 
-        this.drawGlint(context, root, consumers, renderer, color.a, light, List.of(new OutlineLine(content, x, y)));
+        if (this.onlyShell == null)
+        {
+            this.drawGlint(context, root, consumers, renderer, color.a, light, List.of(new OutlineLine(content, x, y)));
 
-        this.renderShadow(context, x, y, w, h);
+            this.renderShadow(context, x, y, w, h);
+        }
     }
 
     /** The lines of the outline the silhouette was made for, and the silhouette (made again when they change). */
@@ -626,7 +737,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ModelOutlineRenderer contour = ModelOutlineRenderer.get();
 
         /* A text with no opacity draws no layer of the game, so it would not reach the contour of a Visual outline: its glyphs give it the shape of the body (see OutlineTextContour) */
-        if (contour.isActive() && !context.isPicking() && channel(opacity) < 4)
+        if (contour.isActive() && !context.isPicking() && channel(opacity) < 4 && this.onlyShell == null)
         {
             OutlineTextContour.captureBody(this.glyphQuads(renderer, lines), new Matrix4f(context.stack.peek().getPositionMatrix()));
         }
@@ -634,7 +745,36 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         /* Each group of shells (the render layers) is drawn with the effects, the opacity and the glints that reach it, and its layers of the game go to the contour of the outlines that reach
          * those render layers */
         ShellGroupPasses.eachByMembership(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
-            contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint())));
+        {
+            FlatShellRoutes.Key key = FlatShellRoutes.Key.of(pass);
+
+            /* A draw made for one group of shells draws only that one; the others leave out the groups that were queued apart */
+            if (this.onlyShell != null)
+            {
+                if (!this.onlyShell.equals(key))
+                {
+                    return;
+                }
+            }
+            else if (this.routed.contains(key))
+            {
+                /* Its shells are drawn from the queue, but the contour of the Visual outlines is made now (nothing of it is seen: no colour and no depth) */
+                if (contour.isActive())
+                {
+                    try (RenderStateGuard guard = new RenderStateGuard())
+                    {
+                        RenderSystem.colorMask(false, false, false, false);
+                        RenderSystem.depthMask(false);
+
+                        contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+                    }
+                }
+
+                return;
+            }
+
+            contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+        });
     }
 
     /** The outline of the text for one group of shells: its effects ({@code wholePlan}) and glints ({@code shellGlint}). */
@@ -918,6 +1058,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 this.drawOutline(context, root, consumers, renderer, light, cColor.a, outlined, x, y, width, height);
             }
 
+            /* A draw made for one group of shells draws nothing else */
+            if (this.onlyShell != null)
+            {
+                return;
+            }
+
             if (!redraw && shadowColor.a > 0)
             {
                 context.stack.push();
@@ -981,9 +1127,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             glintY += 12;
         }
 
-        this.drawGlint(context, root, consumers, renderer, cColor.a, light, glintLines);
+        if (this.onlyShell == null)
+        {
+            this.drawGlint(context, root, consumers, renderer, cColor.a, light, glintLines);
 
-        this.renderShadow(context, x, y, w, h);
+            this.renderShadow(context, x, y, w, h);
+        }
     }
 
     private void renderShadow(FormRenderingContext context, int x, int y, int w, int h)
