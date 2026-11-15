@@ -252,6 +252,8 @@ public class BBSSettings {
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
 
+	public static ValueInt behaviorLogLimit;
+
 	public static ValueBoolean devMode;
 	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
 	public static ValueBoolean postCompositeDepth;
@@ -679,6 +681,9 @@ public class BBSSettings {
 		builder.category("cdn");
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
+
+		builder.category("behaviors");
+		behaviorLogLimit = builder.getInt("behavior_log_limit", 1000, 100, 50000);
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);

@@ -9,8 +9,12 @@ import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.behaviors.BehaviorType;
+import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
@@ -68,6 +72,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ServerNetwork
 {
@@ -110,6 +115,14 @@ public class ServerNetwork
     public static final Identifier SERVER_SET_GAME_MODE = Identifier.of(BBSMod.MOD_ID, "s15");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
+
+    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
+    {
+        if (player != null && data != null)
+        {
+            crusher.send(player, channel, data, header);
+        }
+    }
 
     public static void reset()
     {
@@ -169,6 +182,7 @@ public class ServerNetwork
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
+        CollabBehaviorNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -263,6 +277,7 @@ public class ServerNetwork
                             return;
                         }
 
+                        ModelBlockTracker.arm(pos, player.getUuid());
                         modelBlock.updateForm(data, world);
                     }
                 });
@@ -433,7 +448,13 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.SAVE)
             {
-                boolean saved = films.save(data.getString("id"), data.getMap("data"));
+                String id = data.getString("id");
+                boolean saved = films.save(id, data.getMap("data"));
+
+                if (saved)
+                {
+                    BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, id, null, null);
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(saved));
             }

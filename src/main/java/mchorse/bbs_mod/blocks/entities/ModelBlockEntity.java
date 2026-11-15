@@ -2,6 +2,9 @@ package mchorse.bbs_mod.blocks.entities;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.behaviors.BehaviorType;
+import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
 import mchorse.bbs_mod.collab.network.ModelBlockPacketGuard;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -9,6 +12,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 
 import net.minecraft.block.Block;
@@ -19,10 +23,14 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.UUID;
 
 public class ModelBlockEntity extends BlockEntity
 {
@@ -166,6 +174,51 @@ public class ModelBlockEntity extends BlockEntity
         world.updateListeners(pos, blockState, blockState, Block.NOTIFY_LISTENERS);
         world.markDirty(pos);
         ModelBlockSolidCollisions.updateRegistration(this);
+
+        this.recordModelBlockEdit(world, pos);
+    }
+
+    private void recordModelBlockEdit(World world, BlockPos pos)
+    {
+        if (world == null || world.isClient() || world.getServer() == null)
+        {
+            return;
+        }
+
+        UUID playerId = ModelBlockTracker.take(pos);
+
+        if (playerId == null)
+        {
+            return;
+        }
+
+        Form form = this.getProperties().getForm();
+
+        if (!(form instanceof ModelForm modelForm))
+        {
+            return;
+        }
+
+        String modelId = modelForm.model.get();
+
+        if (modelId == null || modelId.isEmpty())
+        {
+            return;
+        }
+
+        ServerPlayerEntity player = world.getServer().getPlayerManager().getPlayer(playerId);
+
+        if (player != null)
+        {
+            BehaviorLogManager.record(
+                player,
+                BehaviorType.EDIT.id,
+                BehaviorType.SUB_EDIT_MODEL_BLOCK,
+                modelId,
+                Collections.singletonList(modelId),
+                Collections.singletonMap("pos", pos.getX() + " " + pos.getY() + " " + pos.getZ())
+            );
+        }
     }
 
     @Override

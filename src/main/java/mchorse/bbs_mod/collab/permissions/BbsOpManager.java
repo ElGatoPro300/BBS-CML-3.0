@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.collab.permissions;
 
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.PermissionUtils;
@@ -91,21 +92,29 @@ public final class BbsOpManager
         return !STORE.isActive() || STORE.canEdit(player.getUuid(), domain);
     }
 
+    public static Set<BbsOpDomain> getGrants(UUID uuid)
+    {
+        return STORE.getWhitelist(uuid);
+    }
+
     public static void setLevel(MinecraftServer server, UUID uuid, int level)
     {
         STORE.setLevel(uuid, level);
+        BehaviorLogManager.bump();
         syncAll(server);
     }
 
     public static void setGrant(MinecraftServer server, UUID uuid, BbsOpDomain domain, boolean allow)
     {
         STORE.setGrant(uuid, domain, allow);
+        BehaviorLogManager.bump();
         syncAll(server);
     }
 
     public static void resetGrants(MinecraftServer server, UUID uuid)
     {
         STORE.resetGrants(uuid);
+        BehaviorLogManager.bump();
         syncAll(server);
     }
 
