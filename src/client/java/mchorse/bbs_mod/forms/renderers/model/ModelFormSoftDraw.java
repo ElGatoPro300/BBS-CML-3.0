@@ -189,6 +189,11 @@ public final class ModelFormSoftDraw
      */
     private boolean submitHidden(Request request)
     {
+        if (request.model().model instanceof BOBJModel bobj)
+        {
+            return this.bobjDraw.submitShells(request, bobj);
+        }
+
         if (!(request.model().model instanceof Model cubic))
         {
             return false;

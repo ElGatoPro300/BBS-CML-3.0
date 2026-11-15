@@ -9,6 +9,7 @@ import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
@@ -69,6 +70,10 @@ public class BOBJModelVAO
     private float lowestAlpha = 1F;
     private float lowestVisibleAlpha = 1F;
     private boolean vertexAlphaActive;
+    /** Whether every vertex has no opacity (the alphas of the bones that deform them), as of the last update. */
+    private boolean everyVertexHidden;
+    /** Whether the next draws ignore the alpha of the bones (the silhouette of a body that is hidden). */
+    private boolean solidAlpha;
     private ByteBuffer colorBytes;
     private final float[] lastColor = new float[4];
     private boolean colorValid;
@@ -270,6 +275,7 @@ public class BOBJModelVAO
         if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
         {
             this.vertexAlphaActive = false;
+            this.everyVertexHidden = false;
 
             return 1F;
         }
@@ -283,6 +289,7 @@ public class BOBJModelVAO
 
             this.lowestAlpha = BOBJVertexAlpha.fill(this.data.weightData, this.data.boneIndexData, this.boneAlphas, this.vertexAlphas);
             this.lowestVisibleAlpha = BOBJVertexAlpha.lowestVisible(this.vertexAlphas);
+            this.everyVertexHidden = this.vertexAlphas.length > 0 && BOBJVertexAlpha.highest(this.vertexAlphas) <= SoftOpacityPolicy.MIN_VISIBLE;
             this.lastBoneAlphas = this.boneAlphas.clone();
             this.colorValid = false;
         }
@@ -290,6 +297,18 @@ public class BOBJModelVAO
         this.vertexAlphaActive = true;
 
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** @return whether every vertex of the mesh has no opacity by the alphas of the bones, as of the last {@link #updateVertexAlpha} */
+    public boolean isEveryVertexHidden()
+    {
+        return this.everyVertexHidden;
+    }
+
+    /** Makes the next draws ignore the alpha of the bones (or stops doing it): a body that is hidden still has its silhouette. */
+    public void setSolidAlpha(boolean solid)
+    {
+        this.solidAlpha = solid;
     }
 
     public boolean[] getBoneFilter()
@@ -532,7 +551,7 @@ public class BOBJModelVAO
 
         /* A program that takes position and texture only (the glint) reads the texture at the slot of the color */
         boolean positionTexture = shader.getFormat() == VertexFormats.POSITION_TEXTURE;
-        boolean perVertexColor = this.vertexAlphaActive && stencilMap == null && !positionTexture;
+        boolean perVertexColor = this.vertexAlphaActive && !this.solidAlpha && stencilMap == null && !positionTexture;
 
         if (perVertexColor)
         {

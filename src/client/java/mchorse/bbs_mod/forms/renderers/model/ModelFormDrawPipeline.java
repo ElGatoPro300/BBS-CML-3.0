@@ -21,6 +21,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
 import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
+import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -1007,6 +1008,21 @@ public final class ModelFormDrawPipeline
     /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
     private static boolean everyLimbHidden(ModelInstance model, float formAlpha)
     {
+        if (model.model instanceof BOBJModel bobj)
+        {
+            BOBJModelVAO vao = bobj.getVao();
+
+            if (vao == null)
+            {
+                return false;
+            }
+
+            /* The alphas of the bones are in the vertices: the update reads the pose of now */
+            vao.updateVertexAlpha();
+
+            return vao.isEveryVertexHidden();
+        }
+
         if (!(model.model instanceof Model cubic))
         {
             return false;
@@ -1191,6 +1207,22 @@ public final class ModelFormDrawPipeline
         else
         {
             RenderSystem.disableCull();
+        }
+
+        if (solidLimbs && model.model instanceof BOBJModel bobj && bobj.getVao() != null)
+        {
+            bobj.getVao().setSolidAlpha(true);
+
+            try
+            {
+                draw.run();
+            }
+            finally
+            {
+                bobj.getVao().setSolidAlpha(false);
+            }
+
+            return;
         }
 
         if (!solidLimbs || !(model.model instanceof Model cubic))

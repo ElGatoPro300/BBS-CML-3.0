@@ -81,8 +81,8 @@ Every limit left by OL3 to OL6, in one place. "Open" means it has no solution im
 | # | Case | Limit | Phase | Solvable? |
 |---|---|---|---|---|
 | 1 | Invisible (or translucent) body with a glint on the shells, under a **shader pack** | **Closed (13.5 to 13.7), not seen in game.** Left only: a draw already inside a replay of a queue keeps the old route | OL4, OL6c, OL6e, 13.5 to 13.7 | Not worth it |
-| 2 | Invisible body with shells under **Soft** sorting or **No shading** | **Closed for the cubic model (13.9), not seen in game.** A BOBJ model with a hidden body is still drawn live | OL4, 13.9 | BOBJ: yes, through `BobjSoftDraw`. Medium; low value |
-| 3 | A form whose limbs are hidden by **limb alphas** only | **Closed for the cubic model (13.9), not seen in game.** A BOBJ model keeps the old behaviour | OL4, 13.9 | BOBJ: yes, with the lowest bone alpha of its VAO. Low |
+| 2 | Invisible body with shells under **Soft** sorting or **No shading** | **Closed (13.9, 13.12), not seen in game** | OL4, 13.9, 13.12 | n/a |
+| 3 | A form whose limbs are hidden by **limb alphas** only | **Closed (13.9, 13.12), not seen in game** | OL4, 13.9, 13.12 | n/a |
 | 4 | Draws **queued** (Soft, No shading, post-composite) on the flat, hull and mob families | **Closed (13.8), not seen in game.** What stays: a soft form is not sorted with its contour (the contour is captured at the call) | OL6b, 6c, 6e, 13.8 | By design |
 | 5 | **Walls** of a flat shell ("Walls in flat parts") | Not in the mask, only the ring; seen edge-on they add nothing to the silhouette | OL6b | Not needed |
 | 6 | **Flat cuboids** of a mob (tail, sheet) | **Closed (13.8), not seen in game** | OL6e, 13.8 | n/a |
@@ -282,3 +282,10 @@ Every limit left by OL3 to OL6, in one place. "Open" means it has no solution im
 - **The shadow.** The earlier note said the shadow is not in the contour. Reading `drawVisible` again: the shadow is drawn through the layers of the game outside any `withShellScope`, so the mixin captures it as **body**, and it is in the contour of the outlines that reach the layer 0. That is the behaviour wanted (it is part of what the text draws).
 - **The glow of the outline** is drawn through the layers inside the scope of its group, so it is captured again (same glyphs, same silhouette, same id): a cost, not a visible difference. Telling those draws apart would need the state of the glow passes from the text renderer; it was left as it is.
 - **Nothing was changed in the code for this limit.**
+
+### 13.12 Limits 2 and 3 for a BOBJ model
+
+- **Hidden by the bones** (limit 3): `BOBJModelVAO` keeps `everyVertexHidden` (every vertex alpha, the weighted alpha of its bones, at or under `MIN_VISIBLE`; `BOBJVertexAlpha#highest`), refreshed by `updateVertexAlpha`. `everyLimbHidden` asks it for a BOBJ model, so a BOBJ whose bones are all at alpha 0 counts as a hidden body.
+- **Silhouette** of a hidden BOBJ: the vertices carry their alpha, so the silhouette would be empty; `BOBJModelVAO#setSolidAlpha` makes the draws ignore the per-vertex alpha for the silhouette (`withCulling`, with `solidLimbs`), and puts it back.
+- **Queues** (limit 2): `BobjSoftDraw#submitShells` takes the same decision as `submit` (post-composite with No shading, soft queue when the shells are soft) with the opacity of the shells, and `ModelFormSoftDraw#submitHidden` calls it for a BOBJ model. Opaque shells without No shading stay live.
+- **Checks:** client compile, `BobjSoftCheck`, `BakedPoseBobjCheck`, the BOBJ skinning check, `RenderLayersCheck`, `OutlineGeometryCheck`, `GlintCheck`, `SoftOpacity` pass. **Not seen in game:** an emoticon (BOBJ) with every bone at alpha 0 and an Outline (Geometry) in another layer, and the same with half-transparent shells next to another soft form. The Outline (Geometry) of a BOBJ model is the hull of its mesh made from the pose of the draw; its silhouette in the contour is the same as in 13.9.

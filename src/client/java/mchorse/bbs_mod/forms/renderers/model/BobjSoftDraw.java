@@ -60,6 +60,34 @@ final class BobjSoftDraw
         return false;
     }
 
+    /**
+     * A form with no body and shells that show (see {@code ModelFormSoftDraw#submitHidden}): the same decision as {@link #submit} with the opacity of the shells, which the bones do not touch.
+     *
+     * @return {@code true} if the form was queued and the caller must not draw it
+     */
+    boolean submitShells(ModelFormSoftDraw.Request request, BOBJModel bobj)
+    {
+        SoftTransparency queues = BBSModClient.getSoftTransparency();
+        SoftDrawGate gate = queues.getGate();
+        float alpha = request.shellAlpha();
+
+        if (gate.shouldDeferPostComposite(alpha, request.formNoshading(), request.ui(), request.picking()))
+        {
+            this.defer(queues.getPostComposite(), request, bobj, request.bbsProgram(), alpha);
+
+            return true;
+        }
+
+        if (gate.shouldDefer(alpha, request.ui(), request.picking()))
+        {
+            this.defer(queues.getQueue(), request, bobj, request.program(), alpha);
+
+            return true;
+        }
+
+        return false;
+    }
+
     private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderProgram> program, float alpha)
     {
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
