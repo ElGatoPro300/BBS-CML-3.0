@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "已为 %2$s 允许 %1$s",
+    "bbs.collab.bbsop.command.grant_denied": "已为 %2$s 禁止 %1$s",
+    "bbs.collab.bbsop.command.grants_reset": "已重置 %s 的权限域授权（恢复无限制）",
+    "bbs.collab.bbsop.command.invalid_mode": "模式必须为 allow、deny 或 reset",
+    "bbs.collab.bbsop.command.unknown_domain": "未知权限域：%s",
+    "bbs.collab.bbsop.query": "%s 的 BBS 权限等级：%d（0 = 仅浏览）",
+    "bbs.collab.bbsop.set": "已将 %s 的 BBS 权限等级设为 %d",
     "block.bbs.chroma_black": "黑色色度方块",
     "block.bbs.chroma_blue": "蓝色色度方块",
     "block.bbs.chroma_cyan": "青色色度方块",

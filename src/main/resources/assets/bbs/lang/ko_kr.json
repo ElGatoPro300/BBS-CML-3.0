@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%2$s에게 %1$s 허용됨",
+    "bbs.collab.bbsop.command.grant_denied": "%2$s에게 %1$s 거부됨",
+    "bbs.collab.bbsop.command.grants_reset": "%s의 영역 권한이 초기화되었습니다 (다시 무제한)",
+    "bbs.collab.bbsop.command.invalid_mode": "모드는 allow, deny 또는 reset이어야 합니다",
+    "bbs.collab.bbsop.command.unknown_domain": "알 수 없는 영역: %s",
+    "bbs.collab.bbsop.query": "%s의 BBS 권한 수준: %d (0 = 보기 전용)",
+    "bbs.collab.bbsop.set": "%s의 BBS 권한 수준을 %d로 설정하세요",
     "block.bbs.chroma_black": "검은색 크로마",
     "block.bbs.chroma_blue": "파란색 크로마",
     "block.bbs.chroma_cyan": "청록색 크로마",

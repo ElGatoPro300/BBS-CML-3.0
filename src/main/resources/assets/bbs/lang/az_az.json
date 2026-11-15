@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%2$s üçün %1$s sahəsinə icazə verildi",
+    "bbs.collab.bbsop.command.grant_denied": "%2$s üçün %1$s sahəsi rədd edildi",
+    "bbs.collab.bbsop.command.grants_reset": "%s üçün sahə icazələri sıfırlandı (yenidən məhdudiyyətsiz)",
+    "bbs.collab.bbsop.command.invalid_mode": "Rejim allow, deny və ya reset olmalıdır",
+    "bbs.collab.bbsop.command.unknown_domain": "Naməlum sahə: %s",
+    "bbs.collab.bbsop.query": "%s üçün BBS icazə səviyyəsi: %d (0 = yalnız baxış)",
+    "bbs.collab.bbsop.set": "%s-nin BBS icazə səviyyəsini %d olaraq təyin edin",
     "block.bbs.chroma_black": "Qara chroma",
     "block.bbs.chroma_blue": "Mavi chroma",
     "block.bbs.chroma_cyan": "Sian chroma",

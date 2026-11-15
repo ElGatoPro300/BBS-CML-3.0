@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Zezwolono na %s dla %s",
+    "bbs.collab.bbsop.command.grant_denied": "Odmówiono %s dla %s",
+    "bbs.collab.bbsop.command.grants_reset": "Zresetowano uprawnienia domen dla %s (ponownie bez ograniczeń)",
+    "bbs.collab.bbsop.command.invalid_mode": "Tryb musi być allow, deny lub reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Nieznana domena: %s",
+    "bbs.collab.bbsop.query": "Poziom uprawnień BBS gracza %s: %d (0 = tylko podgląd)",
+    "bbs.collab.bbsop.set": "Ustaw poziom uprawnień BBS %s na %d",
     "block.bbs.chroma_black": "Czarna barwa",
     "block.bbs.chroma_blue": "Niebieska barwa",
     "block.bbs.chroma_cyan": "Błękitna barwa",

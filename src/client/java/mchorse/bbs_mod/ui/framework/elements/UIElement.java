@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -567,6 +568,11 @@ public class UIElement implements IUIElement, IUndoElement
      */
     public UIContextMenu createContextMenu(UIContext context)
     {
+        if (ReadOnlyOverlay.isInsideShield(this))
+        {
+            return null;
+        }
+
         if (this.contextSupplier != null)
         {
             return this.contextSupplier.get();

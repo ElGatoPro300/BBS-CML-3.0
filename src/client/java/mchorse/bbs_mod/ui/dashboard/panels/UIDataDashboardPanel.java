@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -780,6 +781,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void forceSave()
     {
+        if (!BbsOpClientState.canEditPanel(this))
+        {
+            return;
+        }
+
         if (this.data != null && this.data.getEditBinding() != null)
         {
             this.data.getEditBinding().requestSave();

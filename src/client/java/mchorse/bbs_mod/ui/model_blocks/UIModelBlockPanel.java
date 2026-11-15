@@ -6,6 +6,9 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -646,7 +649,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     private void save(ModelBlockEntity modelBlock)
     {
-        if (modelBlock != null)
+        if (modelBlock != null && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS))
         {
             ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
         }
@@ -654,7 +657,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     private void saveIfNotEditing(ModelBlockEntity modelBlock)
     {
-        if (modelBlock != null && !this.isEditing(modelBlock))
+        if (modelBlock != null && !this.isEditing(modelBlock) && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS))
         {
             this.save(modelBlock);
         }
@@ -663,7 +666,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public boolean canUseGizmo()
     {
         return this.modelBlock != null && UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
-            && !this.isEditing(this.modelBlock);
+            && !this.isEditing(this.modelBlock) && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS);
     }
 
     @Override
@@ -772,6 +775,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.renderPickingPreview(context);
 
         super.render(context);
+
+        ReadOnlyOverlay.ensureAttached(this.scrollView, !BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS));
     }
 
     private void renderPickingPreview(UIContext context)

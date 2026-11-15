@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "تم السماح بالنطاق %s للاعب %s",
+    "bbs.collab.bbsop.command.grant_denied": "تم منع النطاق %s للاعب %s",
+    "bbs.collab.bbsop.command.grants_reset": "تمت إعادة تعيين أذونات النطاقات للاعب %s (غير مقيد مجددًا)",
+    "bbs.collab.bbsop.command.invalid_mode": "يجب أن يكون الوضع allow أو deny أو reset",
+    "bbs.collab.bbsop.command.unknown_domain": "نطاق غير معروف: %s",
+    "bbs.collab.bbsop.query": "مستوى صلاحيات BBS للاعب %s: %d (0 = عرض فقط)",
+    "bbs.collab.bbsop.set": "اضبط مستوى إذن BBS الخاص بـ %s على %d",
     "block.bbs.chroma_black": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺃﺳﻮﺩ",
     "block.bbs.chroma_blue": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺃﺯﺭﻕ",
     "block.bbs.chroma_cyan": "ﺑﻠﻮﻙ ﻛﺮﻭﻡ ﺳﻤﺎﻭﻱ",

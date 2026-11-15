@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -337,6 +338,8 @@ public class UIFilmPreview extends UIElement
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area);
         }
+
+        this.recordReplay.setEnabled(BbsOpClientState.canRecord());
     }
 
     public Area getViewport()

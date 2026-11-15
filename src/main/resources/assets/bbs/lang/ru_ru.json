@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Разрешён %s для %s",
+    "bbs.collab.bbsop.command.grant_denied": "Запрещён %s для %s",
+    "bbs.collab.bbsop.command.grants_reset": "Разрешения разделов для %s сброшены (снова без ограничений)",
+    "bbs.collab.bbsop.command.invalid_mode": "Режим должен быть allow, deny или reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Неизвестный раздел: %s",
+    "bbs.collab.bbsop.query": "Уровень прав BBS игрока %s: %d (0 = только просмотр)",
+    "bbs.collab.bbsop.set": "Установите уровень разрешений BBS для %s на %d",
     "block.bbs.chroma_black": "Чёрный хрома",
     "block.bbs.chroma_blue": "Синий хрома",
     "block.bbs.chroma_cyan": "Циановый хрома",

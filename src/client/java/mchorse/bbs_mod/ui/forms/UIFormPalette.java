@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.forms;
 
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -151,9 +153,16 @@ public class UIFormPalette extends UIElement implements IUIFormList
     @Override
     public void toggleEditor()
     {
-        this.events.emit(new UIToggleEditorEvent(this, !this.editor.isEditing()));
+        boolean entering = !this.editor.isEditing();
 
-        if (!this.editor.isEditing())
+        if (entering && (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR)))
+        {
+            return;
+        }
+
+        this.events.emit(new UIToggleEditorEvent(this, entering));
+
+        if (entering)
         {
             Form form = this.list.getSelected();
 
@@ -166,7 +175,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
         {
             Form form = this.editor.finish();
 
-            if (this.canModify && this.lastSelected.category.canModify(form))
+            if (this.canModify && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR) && this.lastSelected.category.canModify(form))
             {
                 int index = this.lastSelected.category.getForms().indexOf(this.lastSelected.selected);
 

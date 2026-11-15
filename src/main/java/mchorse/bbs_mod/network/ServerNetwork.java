@@ -9,7 +9,10 @@ import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
@@ -116,12 +119,12 @@ public class ServerNetwork
         return new CustomPayload.Id<>(identifier);
     }
 
-    private static void registerC2S(Identifier identifier)
+    public static void registerC2S(Identifier identifier)
     {
         PayloadTypeRegistry.playC2S().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
     }
 
-    private static void registerS2C(Identifier identifier)
+    public static void registerS2C(Identifier identifier)
     {
         PayloadTypeRegistry.playS2C().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
     }
@@ -161,6 +164,7 @@ public class ServerNetwork
         registerS2C(CLIENT_SELECTED_SLOT);
         registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
+        CollabPermissionNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -226,7 +230,7 @@ public class ServerNetwork
 
     private static void handleModelBlockFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
@@ -257,7 +261,7 @@ public class ServerNetwork
 
     private static void handleModelBlockTransformsPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
@@ -299,7 +303,7 @@ public class ServerNetwork
 
     private static void handlePlayerFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MORPH))
         {
             return;
         }
@@ -331,11 +335,6 @@ public class ServerNetwork
 
     private static void handleManagerDataPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
-        {
-            return;
-        }
-
         ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
@@ -352,6 +351,16 @@ public class ServerNetwork
 
             if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
             {
+                if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
+                {
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+
                 String source = switch (op)
                 {
                     case RENAME, RENAME_FOLDER -> data.getString("from");
@@ -431,8 +440,10 @@ public class ServerNetwork
 
     private static void handleActionRecording(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.RECORD))
         {
+            server.execute(() -> BBSMod.getActions().stopRecording(player));
+
             return;
         }
 
@@ -471,7 +482,7 @@ public class ServerNetwork
 
     private static void handleToggleFilm(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
@@ -501,7 +512,7 @@ public class ServerNetwork
 
     private static void handleActionControl(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
@@ -589,7 +600,7 @@ public class ServerNetwork
 
     private static void handleSyncData(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
@@ -697,6 +708,11 @@ public class ServerNetwork
 
     private static void handlePauseFilmPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
+        {
+            return;
+        }
+
         String filmId = buf.readString();
 
         ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);

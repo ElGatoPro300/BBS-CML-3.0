@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.forms.categories;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.DataStringifier;
 import mchorse.bbs_mod.data.types.MapType;
@@ -62,8 +64,9 @@ public class UIFormCategory extends UIElement
         {
             FormCategories formCategories = BBSModClient.getFormCategories();
             UserFormSection userForms = formCategories.getUserForms();
+            boolean canEditForms = BbsOpClientState.canUsePanels() && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR);
 
-            if (this.selected != null)
+            if (this.selected != null && canEditForms)
             {
                 menu.action(Icons.EDIT, UIKeys.GENERAL_EDIT, () ->
                 {
@@ -81,15 +84,21 @@ public class UIFormCategory extends UIElement
                 });
             }
 
-            menu.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, () ->
+            if (canEditForms)
             {
-                this.list.createCategory(null);
-            });
+                menu.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, () ->
+                {
+                    this.list.createCategory(null);
+                });
+            }
 
             if (this.selected != null)
             {
                 menu.action(Icons.COPY, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_FORM, () -> Window.setClipboard(FormUtils.toData(this.selected)));
-                menu.action(Icons.COPY, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_TO_CATEGORY, () ->
+
+                if (canEditForms)
+                {
+                    menu.action(Icons.COPY, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_TO_CATEGORY, () ->
                 {
                     this.getContext().replaceContextMenu((m) ->
                     {
@@ -100,13 +109,14 @@ public class UIFormCategory extends UIElement
                                 continue;
                             }
 
-                            m.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_TO.format(formCategory.getProcessedTitle()), () ->
-                            {
-                                formCategory.addForm(FormUtils.copy(this.selected));
-                            });
-                        }
+                                m.action(Icons.ADD, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_TO.format(formCategory.getProcessedTitle()), () ->
+                                {
+                                    formCategory.addForm(FormUtils.copy(this.selected));
+                                });
+                            }
+                        });
                     });
-                });
+                }
                 menu.action(Icons.COPY, UIKeys.FORMS_CATEGORIES_CONTEXT_COPY_COMMAND, () ->
                 {
                     MapType data = FormUtils.toData(this.selected);

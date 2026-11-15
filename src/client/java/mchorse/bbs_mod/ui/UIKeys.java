@@ -2008,4 +2008,26 @@ public class UIKeys
     public static final IKey WINDOWS_DETACH = L10n.lang("bbs.ui.windows.detach");
     public static final IKey WINDOWS_TITLE = L10n.lang("bbs.ui.windows.title");
     public static final IKey WINDOWS_FAILED = L10n.lang("bbs.ui.windows.failed");
+
+    /* Collab permissions (/bbsop) */
+    public static final IKey COLLAB_BBSOP_VIEW_ONLY = L10n.lang("bbs.collab.bbsop.view_only");
+    public static final IKey COLLAB_BBSOP_RECORDING_DENIED = L10n.lang("bbs.collab.bbsop.recording_denied");
+    public static final IKey COLLAB_BBSOP_CONTEXT_ALLOWED = L10n.lang("bbs.collab.bbsop.context.allowed");
+    public static final IKey COLLAB_BBSOP_CONTEXT_DENIED = L10n.lang("bbs.collab.bbsop.context.denied");
+    public static final IKey COLLAB_BBSOP_CONTEXT_DOMAIN = L10n.lang("bbs.collab.bbsop.context.domain");
+    public static final IKey COLLAB_BBSOP_CONTEXT_DOMAIN_MENU = L10n.lang("bbs.collab.bbsop.context.domain_menu");
+    public static final IKey COLLAB_BBSOP_CONTEXT_LEVEL_MENU = L10n.lang("bbs.collab.bbsop.context.level_menu");
+    public static final IKey COLLAB_BBSOP_CONTEXT_SET_LEVEL = L10n.lang("bbs.collab.bbsop.context.set_level");
+    public static final IKey COLLAB_BBSOP_LEVEL_0 = L10n.lang("bbs.collab.bbsop.level.0");
+    public static final IKey COLLAB_BBSOP_LEVEL_1 = L10n.lang("bbs.collab.bbsop.level.1");
+    public static final IKey COLLAB_BBSOP_LEVEL_2 = L10n.lang("bbs.collab.bbsop.level.2");
+    public static final IKey COLLAB_BBSOP_DOMAIN_AUDIO = L10n.lang("bbs.collab.bbsop.domain.audio");
+    public static final IKey COLLAB_BBSOP_DOMAIN_FILM = L10n.lang("bbs.collab.bbsop.domain.film");
+    public static final IKey COLLAB_BBSOP_DOMAIN_MODEL_BLOCKS = L10n.lang("bbs.collab.bbsop.domain.model_blocks");
+    public static final IKey COLLAB_BBSOP_DOMAIN_MODEL_EDITOR = L10n.lang("bbs.collab.bbsop.domain.model_editor");
+    public static final IKey COLLAB_BBSOP_DOMAIN_MORPH = L10n.lang("bbs.collab.bbsop.domain.morph");
+    public static final IKey COLLAB_BBSOP_DOMAIN_PARTICLES = L10n.lang("bbs.collab.bbsop.domain.particles");
+    public static final IKey COLLAB_BBSOP_DOMAIN_RECORD = L10n.lang("bbs.collab.bbsop.domain.record");
+    public static final IKey COLLAB_BBSOP_DOMAIN_TEXTURES = L10n.lang("bbs.collab.bbsop.domain.textures");
+    public static final IKey COLLAB_BBSOP_DOMAIN_UPLOAD = L10n.lang("bbs.collab.bbsop.domain.upload");
 }

@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%2$s کے لیے %1$s کی اجازت دی گئی",
+    "bbs.collab.bbsop.command.grant_denied": "%2$s کے لیے %1$s کو مسترد کر دیا گیا",
+    "bbs.collab.bbsop.command.grants_reset": "%s کے لیے ڈومین اجازتیں ری سیٹ کر دی گئیں (دوبارہ لامحدود)",
+    "bbs.collab.bbsop.command.invalid_mode": "موڈ allow، deny یا reset ہونا چاہیے",
+    "bbs.collab.bbsop.command.unknown_domain": "نامعلوم ڈومین: %s",
+    "bbs.collab.bbsop.query": "%s کی BBS اجازت کی سطح: %d (0 = صرف دیکھنا)",
+    "bbs.collab.bbsop.set": "%s کی BBS اجازت کی سطح کو %d پر سیٹ کریں۔",
     "block.bbs.chroma_black": "کالا کرومہ",
     "block.bbs.chroma_blue": "نیلا کرومہ",
     "block.bbs.chroma_cyan": "سایان کرومہ",

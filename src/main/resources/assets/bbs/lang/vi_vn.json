@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Đã cho phép %s cho %s",
+    "bbs.collab.bbsop.command.grant_denied": "Đã từ chối %s cho %s",
+    "bbs.collab.bbsop.command.grants_reset": "Đã đặt lại quyền lĩnh vực cho %s (không giới hạn trở lại)",
+    "bbs.collab.bbsop.command.invalid_mode": "Chế độ phải là allow, deny hoặc reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Lĩnh vực không xác định: %s",
+    "bbs.collab.bbsop.query": "Cấp quyền BBS của %s: %d (0 = chỉ xem)",
+    "bbs.collab.bbsop.set": "Đặt mức cấp phép BBS của %s thành %d",
     "block.bbs.chroma_black": "Phông đen",
     "block.bbs.chroma_blue": "Phông xanh dương",
     "block.bbs.chroma_cyan": "Phông xanh da trời",

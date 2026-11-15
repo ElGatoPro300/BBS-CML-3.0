@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Дозволено %s для %s",
+    "bbs.collab.bbsop.command.grant_denied": "Заборонено %s для %s",
+    "bbs.collab.bbsop.command.grants_reset": "Дозволи розділів для %s скинуто (знову без обмежень)",
+    "bbs.collab.bbsop.command.invalid_mode": "Режим має бути allow, deny або reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Невідомий розділ: %s",
+    "bbs.collab.bbsop.query": "Рівень прав BBS гравця %s: %d (0 = лише перегляд)",
+    "bbs.collab.bbsop.set": "Установіть рівень дозволу BBS %s на %d",
     "block.bbs.chroma_black": "Чорний хрома-блок",
     "block.bbs.chroma_blue": "Синій хрома-блок",
     "block.bbs.chroma_cyan": "Блакитний хрома-блок",

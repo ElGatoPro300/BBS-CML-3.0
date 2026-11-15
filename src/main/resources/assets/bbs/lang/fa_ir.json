@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "بخش %s برای %s مجاز شد",
+    "bbs.collab.bbsop.command.grant_denied": "بخش %s برای %s مسدود شد",
+    "bbs.collab.bbsop.command.grants_reset": "دسترسی بخش‌ها برای %s بازنشانی شد (دوباره بدون محدودیت)",
+    "bbs.collab.bbsop.command.invalid_mode": "حالت باید allow، deny یا reset باشد",
+    "bbs.collab.bbsop.command.unknown_domain": "بخش ناشناخته: %s",
+    "bbs.collab.bbsop.query": "سطح دسترسی BBS برای %s: %d (0 = فقط مشاهده)",
+    "bbs.collab.bbsop.set": "سطح مجوز BBS %s را روی %d تنظیم کنید",
     "block.bbs.chroma_black": "کروماکی مشکی",
     "block.bbs.chroma_blue": "کروماکی آبی",
     "block.bbs.chroma_cyan": "کروماکی فیروزه‌ای",

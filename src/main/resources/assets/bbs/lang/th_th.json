@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "อนุญาต %s สำหรับ %s แล้ว",
+    "bbs.collab.bbsop.command.grant_denied": "ปฏิเสธ %s สำหรับ %s แล้ว",
+    "bbs.collab.bbsop.command.grants_reset": "รีเซ็ตสิทธิ์หมวดหมู่ของ %s แล้ว (ไม่จำกัดอีกครั้ง)",
+    "bbs.collab.bbsop.command.invalid_mode": "โหมดต้องเป็น allow, deny หรือ reset",
+    "bbs.collab.bbsop.command.unknown_domain": "ไม่รู้จักหมวดหมู่: %s",
+    "bbs.collab.bbsop.query": "ระดับสิทธิ์ BBS ของ %s: %d (0 = ดูอย่างเดียว)",
+    "bbs.collab.bbsop.set": "ตั้งค่าระดับสิทธิ์ BBS ของ %s เป็น %d",
     "block.bbs.chroma_black": "โครมาสีดำ",
     "block.bbs.chroma_blue": "โครมาสีน้ำเงิน",
     "block.bbs.chroma_cyan": "โครมาสีฟ้า",

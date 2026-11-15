@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Mengizinkan %s untuk %s",
+    "bbs.collab.bbsop.command.grant_denied": "Menolak %s untuk %s",
+    "bbs.collab.bbsop.command.grants_reset": "Izin domain untuk %s direset (tidak dibatasi lagi)",
+    "bbs.collab.bbsop.command.invalid_mode": "Mode harus allow, deny, atau reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Domain tidak dikenal: %s",
+    "bbs.collab.bbsop.query": "Tingkat izin BBS untuk %s: %d (0 = hanya melihat)",
+    "bbs.collab.bbsop.set": "Tetapkan tingkat izin BBS %s ke %d",
     "block.bbs.chroma_black": "Kroma hitam",
     "block.bbs.chroma_blue": "Kroma biru",
     "block.bbs.chroma_cyan": "Kroma sian",

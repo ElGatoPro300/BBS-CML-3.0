@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -258,5 +261,7 @@ public class UIReplayPropertiesPanel extends UIElement
         }
 
         super.render(context);
+
+        ReadOnlyOverlay.ensureAttached(this, !BbsOpClientState.canEdit(BbsOpDomain.FILM));
     }
 }

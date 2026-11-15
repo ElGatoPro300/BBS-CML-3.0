@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%s הותר עבור %s",
+    "bbs.collab.bbsop.command.grant_denied": "%s נדחה עבור %s",
+    "bbs.collab.bbsop.command.grants_reset": "הרשאות התחומים עבור %s אופסו (ללא הגבלה שוב)",
+    "bbs.collab.bbsop.command.invalid_mode": "המצב חייב להיות allow, deny או reset",
+    "bbs.collab.bbsop.command.unknown_domain": "תחום לא מוכר: %s",
+    "bbs.collab.bbsop.query": "רמת הרשאות BBS של %s: %d (0 = צפייה בלבד)",
+    "bbs.collab.bbsop.set": "הגדר את רמת הרשאת ה-BBS של %s ל-%d",
     "block.bbs.chroma_black": "כרומה שחורה",
     "block.bbs.chroma_blue": "כרומה כחולה",
     "block.bbs.chroma_cyan": "ציאן כרומה",

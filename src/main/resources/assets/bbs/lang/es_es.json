@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "Permitido %s para %s",
+    "bbs.collab.bbsop.command.grant_denied": "Denegado %s para %s",
+    "bbs.collab.bbsop.command.grants_reset": "Permisos de dominio restablecidos para %s (sin restricciones de nuevo)",
+    "bbs.collab.bbsop.command.invalid_mode": "El modo debe ser allow, deny o reset",
+    "bbs.collab.bbsop.command.unknown_domain": "Dominio desconocido: %s",
+    "bbs.collab.bbsop.query": "Nivel de permisos BBS de %s: %d (0 = solo lectura)",
+    "bbs.collab.bbsop.set": "Se estableció el nivel de permisos BBS de %s en %d",
     "block.bbs.chroma_black": "Croma negro",
     "block.bbs.chroma_blue": "Croma azul",
     "block.bbs.chroma_cyan": "Croma cian",

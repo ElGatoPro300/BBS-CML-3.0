@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%s engedélyezve számára: %s",
+    "bbs.collab.bbsop.command.grant_denied": "%s megtagadva tőle: %s",
+    "bbs.collab.bbsop.command.grants_reset": "%s területi engedélyei visszaállítva (újra korlátlan)",
+    "bbs.collab.bbsop.command.invalid_mode": "A mód allow, deny vagy reset lehet",
+    "bbs.collab.bbsop.command.unknown_domain": "Ismeretlen terület: %s",
+    "bbs.collab.bbsop.query": "%s BBS-jogosultsági szintje: %d (0 = csak megtekintés)",
+    "bbs.collab.bbsop.set": "Állítsa %s BBS-engedélyszintjét %d-ra",
     "block.bbs.chroma_black": "Fekete színtelítettség",
     "block.bbs.chroma_blue": "Kék színtelítettség",
     "block.bbs.chroma_cyan": "Cián színtelítettség",

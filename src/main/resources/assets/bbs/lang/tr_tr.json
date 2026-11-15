@@ -1,4 +1,11 @@
 {
+    "bbs.collab.bbsop.command.grant_allowed": "%2$s için %1$s izin verildi",
+    "bbs.collab.bbsop.command.grant_denied": "%2$s için %1$s reddedildi",
+    "bbs.collab.bbsop.command.grants_reset": "%s için alan izinleri sıfırlandı (tekrar sınırsız)",
+    "bbs.collab.bbsop.command.invalid_mode": "Mod allow, deny veya reset olmalıdır",
+    "bbs.collab.bbsop.command.unknown_domain": "Bilinmeyen alan: %s",
+    "bbs.collab.bbsop.query": "%s için BBS izin düzeyi: %d (0 = yalnızca görüntüleme)",
+    "bbs.collab.bbsop.set": "%s'nin BBS izin düzeyini %d olarak ayarlayın",
     "block.bbs.chroma_black": "Siyah chroma",
     "block.bbs.chroma_blue": "Mavi chroma",
     "block.bbs.chroma_cyan": "Camgöbeği chroma",
