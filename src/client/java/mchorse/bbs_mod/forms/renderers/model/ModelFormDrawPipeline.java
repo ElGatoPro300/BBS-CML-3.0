@@ -904,7 +904,8 @@ public final class ModelFormDrawPipeline
                 {
                     /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
                      * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
-                    if (!SoftReplay.isReplaying())
+                    /* Shells that are not opaque (a Color Alpha in their render layer) write no depth: it would hide what is drawn after them behind the outline, which is seen through it */
+                    if (!SoftReplay.isReplaying() && SoftOpacityPolicy.classify(shellAlpha) == SoftClass.OPAQUE)
                     {
                         int rim = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
 
