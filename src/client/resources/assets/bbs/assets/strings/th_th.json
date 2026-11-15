@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "ตัวอย่าง: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "ตัวอย่าง: 640 × 360",
     "bbs.ui.film.free_view.recording": "การเรนเดอร์กล้องอิสระจะหยุดชั่วคราวระหว่างบันทึกวิดีโอ",
+    "bbs.ui.film.free_view.refresh_60": "อัตรารีเฟรช: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "อัตรารีเฟรช: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "อัตรารีเฟรช: 15 FPS",
     "bbs.ui.film.free_view.reset": "ย้ายกล้องอิสระไปยังกล้องของภาพยนตร์",

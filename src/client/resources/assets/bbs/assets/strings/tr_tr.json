@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Önizleme: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Önizleme: 640 × 360",
     "bbs.ui.film.free_view.recording": "Video kaydı sırasında serbest kamera görüntüsünün oluşturulması duraklatılır.",
+    "bbs.ui.film.free_view.refresh_60": "Yenileme: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Yenileme: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Yenileme: 15 FPS",
     "bbs.ui.film.free_view.reset": "Serbest kamerayı film kamerasına taşı",

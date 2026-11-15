@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "پیش منظر: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "پیش منظر: 640 × 360",
     "bbs.ui.film.free_view.recording": "ویڈیو ریکارڈنگ کے دوران آزاد کیمرے کی رینڈرنگ عارضی طور پر رک جاتی ہے۔",
+    "bbs.ui.film.free_view.refresh_60": "تازہ کاری: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "تازہ کاری: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "تازہ کاری: 15 FPS",
     "bbs.ui.film.free_view.reset": "آزاد کیمرے کو فلم کے کیمرے پر منتقل کریں",

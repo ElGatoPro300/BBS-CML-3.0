@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "معاينة: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "معاينة: 640 × 360",
     "bbs.ui.film.free_view.recording": "يُوقف تصيير الكاميرا الحرة مؤقتًا أثناء تسجيل الفيديو.",
+    "bbs.ui.film.free_view.refresh_60": "تحديث: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "تحديث: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "تحديث: 15 FPS",
     "bbs.ui.film.free_view.reset": "نقل الكاميرا الحرة إلى كاميرا الفيلم",

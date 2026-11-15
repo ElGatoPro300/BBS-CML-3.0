@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "预览：1280 × 720",
     "bbs.ui.film.free_view.quality_low": "预览：640 × 360",
     "bbs.ui.film.free_view.recording": "录制视频期间暂停自由相机渲染。",
+    "bbs.ui.film.free_view.refresh_60": "刷新率：60 FPS",
     "bbs.ui.film.free_view.refresh_high": "刷新率：30 FPS",
     "bbs.ui.film.free_view.refresh_low": "刷新率：15 FPS",
     "bbs.ui.film.free_view.reset": "将自由相机移动到影片相机位置",

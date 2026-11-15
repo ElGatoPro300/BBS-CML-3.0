@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Xem trước: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Xem trước: 640 × 360",
     "bbs.ui.film.free_view.recording": "Kết xuất camera tự do tạm dừng trong khi ghi video.",
+    "bbs.ui.film.free_view.refresh_60": "Làm mới: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Làm mới: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Làm mới: 15 FPS",
     "bbs.ui.film.free_view.reset": "Di chuyển camera tự do đến camera của phim",

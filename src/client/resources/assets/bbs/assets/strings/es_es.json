@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Vista previa: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Vista previa: 640 × 360",
     "bbs.ui.film.free_view.recording": "La cámara libre se pausa durante la grabación de video.",
+    "bbs.ui.film.free_view.refresh_60": "Actualización: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Actualización: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Actualización: 15 FPS",
     "bbs.ui.film.free_view.reset": "Mover la cámara libre a la cámara del film",

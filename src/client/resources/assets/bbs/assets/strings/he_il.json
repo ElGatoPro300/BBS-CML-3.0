@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "תצוגה מקדימה: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "תצוגה מקדימה: 640 × 360",
     "bbs.ui.film.free_view.recording": "רינדור המצלמה החופשית מושהה בזמן הקלטת וידאו.",
+    "bbs.ui.film.free_view.refresh_60": "רענון: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "רענון: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "רענון: 15 FPS",
     "bbs.ui.film.free_view.reset": "העברת המצלמה החופשית למצלמת הסרט",

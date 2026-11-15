@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "پیش‌نمایش: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "پیش‌نمایش: 640 × 360",
     "bbs.ui.film.free_view.recording": "رندر دوربین آزاد هنگام ضبط ویدیو موقتاً متوقف می‌شود.",
+    "bbs.ui.film.free_view.refresh_60": "تازه‌سازی: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "تازه‌سازی: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "تازه‌سازی: 15 FPS",
     "bbs.ui.film.free_view.reset": "انتقال دوربین آزاد به دوربین فیلم",

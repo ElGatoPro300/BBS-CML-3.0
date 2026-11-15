@@ -86,6 +86,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, this.width == 1280, () -> this.setQuality(1280, 720));
             menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, this.fps == 15, () -> this.fps = 15);
             menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_HIGH, this.fps == 30, () -> this.fps = 30);
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_60, this.fps == 60, () -> this.fps = 60);
             menu.action(Icons.CAMERA, UIKeys.FILM_FREE_VIEW_SHOW_CAMERA, BBSSettings.editorShowBlueCamera.get(),
                 () -> BBSSettings.editorShowBlueCamera.toggle());
         }));

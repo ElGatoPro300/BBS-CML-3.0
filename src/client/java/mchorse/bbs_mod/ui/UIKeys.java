@@ -1978,6 +1978,7 @@ public class UIKeys
     public static final IKey FILM_FREE_VIEW_QUALITY_HIGH = L10n.lang("bbs.ui.film.free_view.quality_high");
     public static final IKey FILM_FREE_VIEW_REFRESH_LOW = L10n.lang("bbs.ui.film.free_view.refresh_low");
     public static final IKey FILM_FREE_VIEW_REFRESH_HIGH = L10n.lang("bbs.ui.film.free_view.refresh_high");
+    public static final IKey FILM_FREE_VIEW_REFRESH_60 = L10n.lang("bbs.ui.film.free_view.refresh_60");
 
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_OFF = L10n.lang("bbs.ui.keyframes.texture_tween_mode.off");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_COLOR = L10n.lang("bbs.ui.keyframes.texture_tween_mode.color");

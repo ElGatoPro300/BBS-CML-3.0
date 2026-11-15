@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Предпросмотр: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Предпросмотр: 640 × 360",
     "bbs.ui.film.free_view.recording": "Отрисовка свободной камеры приостановлена на время записи видео.",
+    "bbs.ui.film.free_view.refresh_60": "Обновление: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Обновление: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Обновление: 15 FPS",
     "bbs.ui.film.free_view.reset": "Переместить свободную камеру к камере фильма",

@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "預覽：1280 × 720",
     "bbs.ui.film.free_view.quality_low": "預覽：640 × 360",
     "bbs.ui.film.free_view.recording": "錄製影片期間暫停自由攝影機算繪。",
+    "bbs.ui.film.free_view.refresh_60": "更新率：60 FPS",
     "bbs.ui.film.free_view.refresh_high": "更新率：30 FPS",
     "bbs.ui.film.free_view.refresh_low": "更新率：15 FPS",
     "bbs.ui.film.free_view.reset": "將自由攝影機移至影片攝影機位置",

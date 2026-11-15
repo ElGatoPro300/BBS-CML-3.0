@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Pratinjau: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Pratinjau: 640 × 360",
     "bbs.ui.film.free_view.recording": "Rendering kamera bebas dijeda selama perekaman video.",
+    "bbs.ui.film.free_view.refresh_60": "Penyegaran: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Penyegaran: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Penyegaran: 15 FPS",
     "bbs.ui.film.free_view.reset": "Pindahkan kamera bebas ke kamera film",

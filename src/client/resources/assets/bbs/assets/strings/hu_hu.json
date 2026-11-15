@@ -1073,6 +1073,7 @@
     "bbs.ui.film.free_view.quality_high": "Előnézet: 1280 × 720",
     "bbs.ui.film.free_view.quality_low": "Előnézet: 640 × 360",
     "bbs.ui.film.free_view.recording": "A szabad kamera megjelenítése szünetel a videófelvétel alatt.",
+    "bbs.ui.film.free_view.refresh_60": "Frissítés: 60 FPS",
     "bbs.ui.film.free_view.refresh_high": "Frissítés: 30 FPS",
     "bbs.ui.film.free_view.refresh_low": "Frissítés: 15 FPS",
     "bbs.ui.film.free_view.reset": "Szabad kamera áthelyezése a filmkamerához",
