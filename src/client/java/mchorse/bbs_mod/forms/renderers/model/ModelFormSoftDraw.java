@@ -94,7 +94,9 @@ public final class ModelFormSoftDraw
      * @param stamp         builds a draw of the whole mesh without effects, the depth-only stamp
      * @param shell         draws the outline (Geometry) of the visible limbs, or {@code null} when the form has none or draws it with its
      *                      color effects; it runs once, right after the depth stamp, when the colour of the limbs leaves depth alone
-     * @param bodyHidden    whether the body has no opacity but something of the form still shows (the shells of an outline that an alpha does not reach): the form is drawn live, with no body
+     * @param bodyHidden    whether the body has no opacity but something of the form still shows (the shells of an outline that an alpha does not reach): the form is drawn with no body, as one entry
+     *                      when its shells are soft or ask for no shading, else live
+     * @param shellAlpha    the highest opacity a group of shells has, which decides the queue of a form with {@code bodyHidden}
      */
     public record Request(
         ModelInstance model,
@@ -111,7 +113,8 @@ public final class ModelFormSoftDraw
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
         Function<Supplier<ShaderProgram>, Runnable> stamp,
         Runnable shell,
-        boolean bodyHidden
+        boolean bodyHidden,
+        float shellAlpha
     )
     {}
 
@@ -126,7 +129,7 @@ public final class ModelFormSoftDraw
         /* An invisible body with shells to show is not discarded: the pipeline draws it at once, leaving the body out (the shells are not sorted, as an outline is never deferred) */
         if (request.bodyHidden())
         {
-            return false;
+            return this.submitHidden(request);
         }
 
         /* A fully transparent form draws nothing: its invisible fragments would still write depth and erase what is
@@ -178,6 +181,39 @@ public final class ModelFormSoftDraw
         }
 
         return this.deferBones(soft, request, cubic, softPossible, noshadingPossible);
+    }
+
+    /**
+     * A form with no body and shells that show: one entry, with the opacity of the shells instead of the one of the body, so the shells are sorted with the other soft forms (they are soft) or drawn
+     * after the pack composed the frame (the form asks for no shading). Opaque shells, or a model that is not made of cubes, are drawn live.
+     */
+    private boolean submitHidden(Request request)
+    {
+        if (!(request.model().model instanceof Model cubic))
+        {
+            return false;
+        }
+
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+        SoftDrawGate gate = soft.getGate();
+        Request shells = new Request(request.model(), request.stack(), request.shellAlpha(), request.ui(), request.picking(), request.formNoshading(), request.pieceSort(), request.glows(), request.glints(),
+            request.program(), request.bbsProgram(), request.mesh(), request.stamp(), request.shell(), true, request.shellAlpha());
+
+        if (gate.canDeferPostComposite(request.ui(), request.picking()) && request.formNoshading() && gate.shouldDeferPostComposite(request.shellAlpha(), true, request.ui(), request.picking()))
+        {
+            this.deferForm(soft.getPostComposite(), shells, cubic, request.bbsProgram(), true, true);
+
+            return true;
+        }
+
+        if (gate.canDefer(request.ui(), request.picking()) && SoftOpacityPolicy.isSoft(request.shellAlpha()))
+        {
+            this.deferForm(soft.getQueue(), shells, cubic, request.program(), true, false);
+
+            return true;
+        }
+
+        return false;
     }
 
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft, boolean postComposite)

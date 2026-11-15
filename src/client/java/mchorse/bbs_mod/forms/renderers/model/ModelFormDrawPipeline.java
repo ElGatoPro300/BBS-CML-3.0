@@ -106,6 +106,8 @@ public final class ModelFormDrawPipeline
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     /** Whether the draw in progress leaves the body out because it has no opacity while its shells show (see {@link #renderGeometry}). */
     private boolean bodyHidden;
+    /** Whether the silhouette of the body is made with every limb opaque (the body is hidden: the alphas of its limbs are not what the shells are hidden by). Render thread only. */
+    private static boolean solidLimbs;
     private PlayerAnimationEntity itemEntity;
     private final ControllerItemRuntime controllerItems = new ControllerItemRuntime();
     private final Supplier<IAnimator> animator;
@@ -195,8 +197,16 @@ public final class ModelFormDrawPipeline
 
         /* The body has no opacity but a group of shells does (a Color Alpha in another render layer): the form is not discarded, the body is not drawn, and the shells are hidden where the silhouette of the
          * body is, since nothing paints over their inner faces. A preview, picking and the shadow pass keep what they always did */
-        boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN
-            && elements.groups().stream().anyMatch((group) -> SoftOpacityPolicy.classify(group.opacity()) != SoftClass.HIDDEN);
+        float shellAlpha = 0F;
+
+        for (ColorElementPlans.Group group : elements.groups())
+        {
+            shellAlpha = Math.max(shellAlpha, group.opacity());
+        }
+
+        /* A body is hidden when the form has no opacity, or when every limb that has geometry has none (the alphas of the limbs): there is nothing of it to draw either way */
+        boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(shellAlpha) != SoftClass.HIDDEN
+            && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || everyLimbHidden(model, color.a));
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
@@ -207,7 +217,7 @@ public final class ModelFormDrawPipeline
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
             /* The outline of a form drawn in pieces goes after the depth stamp: its color, and its glow (the halo), which the pieces cannot have in their own draw; the silhouette of the body hides both */
             shelled ? this.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
-            hidden);
+            hidden, shellAlpha);
 
         this.bodyHidden = hidden;
 
@@ -960,18 +970,66 @@ public final class ModelFormDrawPipeline
             }
         };
 
-        if (!splitColor)
+        ModelFormSoftDraw.MeshDraw result = !splitColor ? whole : (geometry) ->
         {
-            return whole;
-        }
-
-        /* The shells are drawn with the opacity each group has (the alphas that reach its render layers) */
-        return (geometry) ->
-        {
+            /* The shells are drawn with the opacity each group has (the alphas that reach its render layers) */
             Runnable draw = whole.wrap(geometry);
 
             return () -> ShellOpacity.with(elements.shellOpacities(), draw);
         };
+
+        /* The draw may be replayed from a queue, when the flags of the form are not set any more: they are put back for its duration */
+        return (geometry) ->
+        {
+            Runnable draw = result.wrap(geometry);
+
+            return () ->
+            {
+                boolean previous = this.bodyHidden;
+                boolean previousSolid = solidLimbs;
+
+                this.bodyHidden = bodyOff;
+                solidLimbs = bodyOff;
+
+                try
+                {
+                    draw.run();
+                }
+                finally
+                {
+                    this.bodyHidden = previous;
+                    solidLimbs = previousSolid;
+                }
+            };
+        };
+    }
+
+    /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
+    private static boolean everyLimbHidden(ModelInstance model, float formAlpha)
+    {
+        if (!(model.model instanceof Model cubic))
+        {
+            return false;
+        }
+
+        boolean any = false;
+
+        for (ModelGroup group : cubic.getAllGroups())
+        {
+            if (!group.visible || (group.cubes.isEmpty() && group.meshes.isEmpty()))
+            {
+                continue;
+            }
+
+            any = true;
+
+            if (SoftOpacityPolicy.classifyBone(formAlpha, group.color.a) != SoftClass.HIDDEN)
+            {
+                return false;
+            }
+        }
+
+        return any;
     }
 
     /**
@@ -1024,10 +1082,23 @@ public final class ModelFormDrawPipeline
         }
 
         ShapeKeys frozen = keys.copy();
+        boolean solid = solidLimbs;
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(stack), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->
         {
-            int mask = bodySilhouette(model, stack, overlay, frozen, textures, originalMaterials);
+            solidLimbs = solid;
+
+            int mask;
+
+            try
+            {
+                mask = bodySilhouette(model, stack, overlay, frozen, textures, originalMaterials);
+            }
+            finally
+            {
+                solidLimbs = false;
+            }
+
             int first = firstMask[0];
             int shell = shellMask[0];
 
@@ -1122,7 +1193,34 @@ public final class ModelFormDrawPipeline
             RenderSystem.disableCull();
         }
 
-        draw.run();
+        if (!solidLimbs || !(model.model instanceof Model cubic))
+        {
+            draw.run();
+
+            return;
+        }
+
+        /* The alpha of a limb multiplies the one of the draw: a hidden body has the silhouette of every limb, or the shells would show inside it */
+        List<ModelGroup> groups = new ArrayList<>(cubic.getAllGroups());
+        float[] saved = new float[groups.size()];
+
+        for (int i = 0; i < saved.length; i++)
+        {
+            saved[i] = groups.get(i).color.a;
+            groups.get(i).color.a = 1F;
+        }
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            for (int i = 0; i < saved.length; i++)
+            {
+                groups.get(i).color.a = saved[i];
+            }
+        }
     }
 
     /**
@@ -1157,6 +1255,7 @@ public final class ModelFormDrawPipeline
         boolean inPassMask = translucent && !afterFrame && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
+        boolean solid = solidLimbs;
 
         Consumer<Runnable> pose = poseOf(model);
 
@@ -1174,6 +1273,8 @@ public final class ModelFormDrawPipeline
 
                 try
                 {
+                    solidLimbs = solid;
+
                     /* The silhouette of the body, drawn flat with the matrices of this entry: the alpha of the texture cuts out its holes */
                     int mask = OutlineBodyMask.render(() -> withCulling(model, () ->
                         model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials)));
@@ -1194,6 +1295,7 @@ public final class ModelFormDrawPipeline
                 }
                 finally
                 {
+                    solidLimbs = false;
                     RenderSystem.setShaderTexture(3, 0);
                     gameRenderer.getOverlayTexture().teardownOverlayColor();
                     gameRenderer.getLightmapTextureManager().disable();
