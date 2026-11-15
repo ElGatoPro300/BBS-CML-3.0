@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayerSet;
+import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -21,16 +22,21 @@ import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
- * The "Render layers" section of the inspector of a modifier: the list of layers it is included in and, for an effect, the list
- * it excludes (see the Render layers blueprint). It is the first thing under the title, since it is common to every modifier that
+ * The "Render layers" section of the inspector of a modifier: the layers it acts on (an effect), the layer of the contour it draws
+ * (a Geometry outline) or both (a Visual outline: the layers it contours and the layer of its contour) (see the Render layers blueprints). It is the first thing under the title, since it is common to every modifier that
  * draws. Each list is a column of integer fields with a remove icon, and an add icon that offers the layers already used in the
  * stack and the next free one. The numbers are plain integers: the fields have no expression, so they take no variable. They are
  * not animatable; a change is written straight to the modifier, as the other values that are not keyed.
  */
 public class UIModifierRenderLayersSection extends UIElement
 {
+    /** What an effect acts on (EFFECT), or what an outline contours (BOTH, in its own label). */
     private final LayerList included = new LayerList(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_INCLUDED);
+    private final LayerList outlines = new LayerList(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_OUTLINES);
+    /** The layer of the contour: the included list of a Geometry outline (SOURCE), the output list of a Visual outline (BOTH). */
+    private final LayerList contour = new LayerList(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_OUTPUT);
     private final UIText notice = new UIText().color(Colors.ORANGE, true);
+    private final UIText contourNotice = new UIText().color(Colors.ORANGE, true);
 
     private Modifier modifier;
     private RenderLayerRole role = RenderLayerRole.NONE;
@@ -41,7 +47,7 @@ public class UIModifierRenderLayersSection extends UIElement
         super();
 
         this.column(0).vertical().stretch();
-        this.add(UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true, this.included, this.notice));
+        this.add(UIModifierSections.section("render_layers", UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS, true, this.included, this.outlines, this.notice, this.contour, this.contourNotice));
         this.setVisible(false);
     }
 
@@ -68,22 +74,51 @@ public class UIModifierRenderLayersSection extends UIElement
             return;
         }
 
-        this.included.bind(this.modifier.renderLayers.included, this.role == RenderLayerRole.SOURCE
-            ? UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included_source")
-            : UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included"));
+        ValueRenderLayers layers = this.modifier.renderLayers;
+        boolean effect = this.role == RenderLayerRole.EFFECT;
+        boolean source = this.role == RenderLayerRole.SOURCE;
+        boolean both = this.role == RenderLayerRole.BOTH;
 
-        boolean empty = this.modifier.renderLayers.included.get().isEmpty();
+        this.included.setVisible(effect);
+        this.outlines.setVisible(both);
+        this.contour.setVisible(source || both);
 
-        this.notice.setVisible(empty);
-
-        if (empty)
+        if (effect)
         {
-            this.notice.text(this.role == RenderLayerRole.SOURCE
-                ? UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("empty_source")
-                : UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("empty"));
+            this.included.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included"));
         }
 
+        if (both)
+        {
+            this.outlines.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("outlines"));
+        }
+
+        if (source)
+        {
+            this.contour.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("included_source"));
+        }
+        else if (both)
+        {
+            this.contour.bind(layers.output, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get("output"));
+        }
+
+        /* The notice under the list of what it acts on (or outlines), and the one under the list of its contour */
+        this.showNotice(this.notice, (effect || both) && layers.included.get().isEmpty(),
+            both ? "empty_outlines" : "empty");
+        this.showNotice(this.contourNotice, (source && layers.included.get().isEmpty()) || (both && layers.output.get().isEmpty()),
+            source ? "empty_source" : "empty_output");
+
         this.relayoutUp();
+    }
+
+    private void showNotice(UIText notice, boolean visible, String tip)
+    {
+        notice.setVisible(visible);
+
+        if (visible)
+        {
+            notice.text(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(tip));
+        }
     }
 
     private void relayoutUp()
@@ -96,7 +131,7 @@ public class UIModifierRenderLayersSection extends UIElement
         }
     }
 
-    /** @return the layers in use by the modifiers of the stack (the included ones) and the base form, ascending */
+    /** @return the layers in use by the modifiers of the stack (the included and the output ones) and the base form, ascending */
     private List<Integer> layersInUse()
     {
         TreeSet<Integer> used = new TreeSet<>();
@@ -106,6 +141,7 @@ public class UIModifierRenderLayersSection extends UIElement
         for (Modifier other : this.hostModifiers.get())
         {
             used.addAll(other.renderLayers.included.get().toList());
+            used.addAll(other.renderLayers.output.get().toList());
         }
 
         return new ArrayList<>(used);

@@ -1,6 +1,6 @@
 # Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
 
-> **Status:** **Blueprint. OL1 ✅ (domain, section 8); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
+> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9); the rest is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
 > Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
 
 ## 1. Problem
@@ -59,7 +59,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | Phase | Difficulty | Content | Reasoning and traps |
 |---|---|---|---|
 | **OL1 ✅** | Medium | Domain: `output` on `ValueRenderLayers`, `excluded` removed (no migration), `RenderLayerReach` as one set, the output layer in `OutlineTable` and `OutlinePart`. Checks updated. | `excluded` is used by `RenderLayerReach`, `ModifierTypeContractCheck`, `RenderLayersCheck` and the UI: search for each use. The round trip must write no `excluded` and ignore the key if it is there. The default `{0}` of `output` is not stored. |
-| **OL2** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
+| **OL2 ✅** | Medium | UI: the Excluded list is gone; the labels come from the role; the Visual outline shows the two lists. Strings in the 22 languages (new keys: the names of the lists and their tips; removed: the excluded ones). | The localization rule of `AGENTS.md` applies: the 21 translations are written for each new string and reviewed in their language; remove the dead keys in every file. A section with two lists changes the layout in the three hosts (form editor, replay, modifier timeline). |
 | **OL3** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
 | **OL4** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
 | **OL5** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
@@ -91,3 +91,11 @@ One phase per request, each compiled and checked by script; the author tests at 
 - **Checks:** `ModifierTypeContractCheck` (the rule with one set, the round trip of `output`) and `RenderLayersCheck` (a tint in `{1}`, the output layer in the parts of the outline) updated; the other checks of the series pass.
 - **Real limits of this phase:** none. Nothing reads `output` yet (OL3 does), so the field has no effect on screen.
 
+
+## 9. OL2 as implemented
+
+- **The section is built per role** (`UIModifierRenderLayersSection`): `EFFECT` shows one list, "Included"; `SOURCE` (Outline Geometry) shows one list, "Contour layer", bound to its `included`; `BOTH` (Outline, Visual) shows two lists, "Outlined" (bound to `included`) and "Contour layer" (bound to `output`). Each list has its own tip and, when empty, its own notice under it.
+- **`OutlineModifierType`** now declares the role `BOTH`; the layers in use that the add menu offers include the `output` layers of the stack.
+- **Strings:** six new keys (`render_layers.outlines`, `.output`, `.tip.outlines`, `.tip.output`, `.tip.empty_outlines`, `.tip.empty_output`) in the 22 languages, each written in its language. The translations were reviewed by meaning and terminology against the existing render-layers strings of each language; the less common ones (Azerbaijani, Hungarian, Urdu, Persian, Hebrew, Thai, Vietnamese) deserve a native look.
+- **Checks:** compile of the client, `RenderLayersCheck`, `ModifierTypeContractCheck`, `OutlineCheck` and `OutlineGeometryCheck` pass. Not verified in game (the author tests at the end).
+- **Real limits of this phase:** none. The "Contour layer" of a Visual outline is stored but nothing reads it until OL3, so changing it has no effect on screen yet.

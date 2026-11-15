@@ -36,7 +36,7 @@ public class OutlineModifierType implements IModifierType
     @Override
     public RenderLayerRole getRenderLayerRole()
     {
-        return RenderLayerRole.EFFECT;
+        return RenderLayerRole.BOTH;
     }
 
     @Override
