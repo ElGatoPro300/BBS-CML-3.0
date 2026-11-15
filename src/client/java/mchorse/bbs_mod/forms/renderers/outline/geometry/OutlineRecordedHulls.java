@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
@@ -366,7 +368,10 @@ public final class OutlineRecordedHulls
 
             glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);
-            glint(handle, layers, glint, stack, opacity, light, mask, writeDepth, atlas);
+            if (!deferGlint(handle, layers, glint, stack, opacity, light, mask, atlas))
+            {
+                glint(handle, layers, glint, stack, opacity, light, mask, writeDepth, atlas);
+            }
         }
         finally
         {
@@ -676,6 +681,45 @@ public final class OutlineRecordedHulls
         Runnable behind = () -> GlintModelPass.beforeBody(draw);
 
         GlintModelPass.withBodyMask(mask, () -> GlintModelPass.withRecordedHull(behind));
+    }
+
+    /**
+     * The glint over the hull of a form behind a mask, under a shader pack whose program cannot hide it (without a program that can it is left out, since a glint on faces that are not seen
+     * is worse than none): it goes after the frame, with the own program of the glint, which reads the mask, as the colour of the shells of a translucent model does. The mask is made again
+     * there (the target it lives in is not kept until then).
+     *
+     * @return whether it was queued; otherwise the caller draws it now
+     */
+    private static boolean deferGlint(Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, MatrixStack stack, float opacity, int light, int mask, int atlas)
+    {
+        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
+        {
+            return false;
+        }
+
+        if (BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return false;
+        }
+
+        MatrixStack kept = SoftFlatDraw.copyOf(stack);
+
+        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->
+        {
+            int again = maskOf(handle, kept);
+
+            try
+            {
+                glint(handle, layers, table, kept, opacity, light, again, false, atlas);
+            }
+            finally
+            {
+                if (again != 0)
+                {
+                    RenderSystem.setShaderTexture(3, 0);
+                }
+            }
+        })));
     }
 
     /** @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made */

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -436,7 +437,7 @@ public final class OutlineMobShells
                 this.drawFlat();
                 this.glow();
                 this.redraws();
-                OutlineMobGlint.draw(this);
+                this.glintOrDefer();
             }
             finally
             {
@@ -552,6 +553,69 @@ public final class OutlineMobShells
             }
 
             return builder.endNullable();
+        }
+
+        /**
+         * The glint over the shells of the group. Under a shader pack whose program cannot hide it behind the silhouette of the body, it goes after the frame with the own program of the glint
+         * (which reads the mask), with what this group is made of kept (the scope is reused for the next group), and the mask made again there.
+         */
+        private void glintOrDefer()
+        {
+            if (this.glint == null || !VanillaFormColorPass.usesPack() || this.bodyMask == 0 || this.replaying || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
+            {
+                OutlineMobGlint.draw(this);
+
+                return;
+            }
+
+            OutlineMobLayers keptSet = this.set;
+            List<OutlineGeometryLayer> keptLayers = this.layers;
+            float keptOpacity = this.opacity;
+            GlintTable keptGlint = this.glint;
+            ColorPassPlan keptPlan = this.plan;
+
+            boolean queued = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(this.root), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->
+            {
+                OutlineMobLayers nowSet = this.set;
+                List<OutlineGeometryLayer> nowLayers = this.layers;
+                float nowOpacity = this.opacity;
+                GlintTable nowGlint = this.glint;
+                ColorPassPlan nowPlan = this.plan;
+                boolean nowReplaying = this.replaying;
+
+                this.set = keptSet;
+                this.layers = keptLayers;
+                this.opacity = keptOpacity;
+                this.glint = keptGlint;
+                this.plan = keptPlan;
+                this.replaying = true;
+                this.bodyMask = this.renderMask();
+
+                try
+                {
+                    OutlineMobGlint.draw(this);
+                }
+                finally
+                {
+                    if (this.bodyMask != 0)
+                    {
+                        RenderSystem.setShaderTexture(3, 0);
+                    }
+
+                    this.bodyMask = 0;
+                    this.set = nowSet;
+                    this.layers = nowLayers;
+                    this.opacity = nowOpacity;
+                    this.glint = nowGlint;
+                    this.plan = nowPlan;
+                    this.replaying = nowReplaying;
+                }
+            })));
+
+            if (!queued)
+            {
+                OutlineMobGlint.draw(this);
+            }
         }
 
         /** @return the texture of the silhouette of the body: the faces of the visible cuboids, with the texture they were drawn with */
