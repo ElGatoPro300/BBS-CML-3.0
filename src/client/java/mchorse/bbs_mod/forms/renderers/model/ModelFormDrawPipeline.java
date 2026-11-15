@@ -684,6 +684,8 @@ public final class ModelFormDrawPipeline
             AtomicReference<Predicate<OutlineGeometryStyle>> liveLayers = new AtomicReference<>();
             /* The silhouette of a translucent body, which hides the outline where the body is: the glint over the outline is hidden by it too */
             int[] shellMask = {0};
+            /* The glint over the shells goes after the frame once, not for every pass of the colour effects (see deferShellGlint) */
+            boolean[] shellGlintDeferred = {false};
 
             if (shells != null && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
             {
@@ -769,6 +771,10 @@ public final class ModelFormDrawPipeline
                     if (hidden != 0 && !VanillaFormColorPass.usesPack())
                     {
                         GlintModelPass.withBodyMask(hidden, glintOver);
+                    }
+                    else if (hidden != 0 && (shellGlintDeferred[0] || this.deferShellGlint(model, newStack, overlay, shapeKeys, textures, originalMaterials, firstMask, shellMask, glintOver)))
+                    {
+                        shellGlintDeferred[0] = true;
                     }
                     else
                     {
@@ -995,6 +1001,59 @@ public final class ModelFormDrawPipeline
         }
 
         return null;
+    }
+
+    /**
+     * The glint over the shells of a form with colour effects, behind the silhouette of the body (a translucent or invisible body), under a shader pack whose program cannot hide it: it goes after
+     * the frame with the own program of the glint, which reads the mask, with the pose of now and the mask made again there (the masks the draw uses are put in the arrays it reads and put back).
+     *
+     * @return whether it was queued; otherwise the caller draws it now, as it did
+     */
+    private boolean deferShellGlint(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver)
+    {
+        Consumer<Runnable> pose = poseOf(model);
+
+        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
+        {
+            return false;
+        }
+
+        if (BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return false;
+        }
+
+        ShapeKeys frozen = keys.copy();
+
+        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(stack), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->
+        {
+            int mask = bodySilhouette(model, stack, overlay, frozen, textures, originalMaterials);
+            int first = firstMask[0];
+            int shell = shellMask[0];
+
+            firstMask[0] = mask;
+            shellMask[0] = mask;
+
+            try
+            {
+                Runnable inner = () -> GlintModelPass.withBodyMask(mask, glintOver);
+
+                if (model.model instanceof BOBJModel)
+                {
+                    GlintModelPass.supportingFormUv(() -> GlintModelPass.withModelMask(inner));
+                }
+                else
+                {
+                    GlintModelPass.mirroringFormUv(inner);
+                }
+            }
+            finally
+            {
+                firstMask[0] = first;
+                shellMask[0] = shell;
+                RenderSystem.setShaderTexture(3, 0);
+            }
+        }))));
     }
 
     private boolean deferLuminous(ModelInstance model, MatrixStack stack, Supplier<ShaderProgram> program, Color color, int overlay, ColorBounds bounds, ColorPassPlan luminous, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable shells, Link shellTexture)
