@@ -353,27 +353,31 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry)
     {
-        this.captureShellDraws(shells, (membership) ->
+        for (RenderLayerSet membership : shells == null ? List.<RenderLayerSet>of() : shells.memberships())
         {
             Supplier<BuiltBuffer> made = geometry.apply(membership);
 
-            return made == null ? null : () ->
+            if (made == null)
             {
-                int bound = RenderSystem.getShaderTexture(0);
+                continue;
+            }
 
-                try (BuiltBuffer built = made.get())
+            /* The ring is made once for the group, whatever number of outlines reach it */
+            BuiltBuffer[] cache = {null};
+            int[] texture = {0};
+
+            try
+            {
+                this.captureShellGroup(membership, () -> this.drawShared(made, cache, texture));
+            }
+            finally
+            {
+                if (cache[0] != null)
                 {
-                    if (built != null)
-                    {
-                        this.layers.draw(built, BBSShaders.getOutlineMask());
-                    }
+                    cache[0].close();
                 }
-                finally
-                {
-                    RenderSystem.setShaderTexture(0, bound);
-                }
-            };
-        });
+            }
+        }
     }
 
     /**
@@ -665,20 +669,54 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        for (Entry entry : group.entries)
-        {
-            if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
-            {
-                this.capture(group, entry, () ->
-                {
-                    try (BuiltBuffer buffer = geometry.get())
-                    {
-                        this.layers.draw(buffer, BBSShaders.getOutlineMask());
-                    }
-                });
+        /* Every outline that covers the form and reaches the layer 0 takes the quad (each in its own view), from one buffer made once and the texture it was made with */
+        BuiltBuffer[] made = {null};
+        int[] texture = {0};
 
-                return;
+        try
+        {
+            for (Entry entry : group.entries)
+            {
+                if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
+                {
+                    this.capture(group, entry, () -> this.drawShared(geometry, made, texture));
+                }
             }
+        }
+        finally
+        {
+            if (made[0] != null)
+            {
+                made[0].close();
+            }
+        }
+    }
+
+    /** Draws a buffer that several captures share: it is made the first time (with the texture it binds) and drawn again with that texture. */
+    private void drawShared(Supplier<BuiltBuffer> geometry, BuiltBuffer[] made, int[] texture)
+    {
+        int bound = RenderSystem.getShaderTexture(0);
+
+        try
+        {
+            if (made[0] == null)
+            {
+                made[0] = geometry.get();
+                texture[0] = RenderSystem.getShaderTexture(0);
+            }
+            else
+            {
+                RenderSystem.setShaderTexture(0, texture[0]);
+            }
+
+            if (made[0] != null)
+            {
+                this.layers.draw(made[0], BBSShaders.getOutlineMask());
+            }
+        }
+        finally
+        {
+            RenderSystem.setShaderTexture(0, bound);
         }
     }
 
