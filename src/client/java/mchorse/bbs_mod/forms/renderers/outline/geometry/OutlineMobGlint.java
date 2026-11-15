@@ -43,7 +43,7 @@ final class OutlineMobGlint
 
     static void draw(OutlineMobShells.Scope scope)
     {
-        if (scope.glint == null || scope.layers.isEmpty())
+        if (scope.glint == null || scope.layers.isEmpty() || FlatShellRoutes.dropsFaint(scope.opacity))
         {
             return;
         }

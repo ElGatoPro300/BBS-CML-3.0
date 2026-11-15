@@ -517,3 +517,29 @@ Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersChe
 - **Change:** a flag `faintReplay` set while the replay of a faint group runs; `glow` skips the brightness redraw (not the halo capture) when it is on, as it does with `emitted`. The luminous paints and the glows with a mask (`redraws`) are not touched.
 - **Not changed, and the limit left:** a luminous outline **with no glow** is flat at full brightness after the frame and shaded by the pack (a boost scaled by the opacity) in the pass: the step the label showed (13.37 to 13.38) is the same difference; the label solved it by staying in the pass with copies, which the cuboids of a mob cannot do. If it stays visible without a glow, the options are to leave it or to dim the route after the frame by a measured factor.
 - **To check in game, with a pack:** a soft mob with a luminous outline **with a glow** and one **without**, lowering the opacity of the form through `#2c`.
+
+### 13.41 The route after the frame for faint outlines is now a setting, off by default
+
+- **Decision of the author:** with a pack, the faint outline that goes to the route "as No shading" (13.21 to 13.30, 13.38) always showed a step (in brightness or opacity) at its threshold in the mobs and the other families, and the base form itself disappears at once under about `#28`. So **by default the outline disappears at once too**, as the form, and the route after the frame is optional.
+- **The setting:** `outline_faint_after_frame` (`BBSSettings#outlineFaintAfterFrame`, category `modifiers`, **false** by default; strings in the 22 languages: "Outline (Geometry): faint outlines after the frame" and its comment). `FlatShellRoutes#faintAfterFrame()` reads it.
+- **Where it applies (every family):** the model form (`shellColor`, `faint`), the recorded hulls (`OutlineRecordedHulls#deferFaint`), the mobs (`OutlineMobShells#routeGroups`, the faint branch), the flat forms (`FlatShellRoutes#route`, the faint branch) and the label (13.38: the faint outline made of copies, in the pass; off, the exact silhouette stays and it goes where the program of the pack drops it). **Off** (default): none of those routes runs, a faint outline under a pack goes where the program of the pack drops it (about 0.157). **On:** what 13.21 to 13.38 describe, with its step.
+- **Not affected:** without a pack nothing of this runs; the translucent route (sorted soft queue, 13.15 to 13.16 and its ports) and the scaling of the boost by the opacity (13.23, 13.28, 13.32) are not behind the setting. The label with the setting off loses the improvement of 13.38 (the outline faded with the body down to 0): turn the setting on to get it back.
+- **To check in game:** with a pack, with the setting off the outline of a soft form disappears at once where the form does (no step); on, it fades to 0 with the step each family had.
+
+### 13.42 The glint over a faint outline follows the outline (found in game, glint on an outline with render layers)
+
+- **Symptom:** with a pack and the setting of 13.41 off, the faces of a faint outline are gone (dropped by the program of the pack under about 0.157) but the glint over them stayed visible: the glint has its own program and no such test.
+- **Change:** `FlatShellRoutes#dropsFaint(opacity)` (a pack in use, the route after the frame off, the opacity under 0.157, the measured one) and `shellGlint(opacity)` (0 when it drops). Every glint over **shells** asks it: the model form (the three draws that use `elements.opacityOf`), the hulls (`drawHandle` and the flat sprite glint), the mobs (`OutlineMobGlint#draw`), the flat forms (`OutlineFlatPass#glint`) and the text (`OutlineTextGeometry#glint`). The glint over the **body** is not touched.
+- **Not changed:** with the setting on (the route after the frame) the outline is drawn there and so is its glint (`dropsFaint` is false); without a pack nothing changes.
+- **To check in game, with a pack and the setting off:** a glint on an outline (also in another render layer) with the opacity lowered through 0.157: the glint goes with the faces, not before and not after.
+
+### 13.43 The glint over a faint outline went out too early (found in game)
+
+- **Symptom:** with a pack, the glint over the shells went out a little before the base form, which is gone at about `#1b`.
+- **Cause:** the threshold of 13.42 (`PACK_DROPS` = 0.157) was the one of the faces of the outline (the alpha test of the entity program); the glint is meant to go with the form (0.106).
+- **Change:** `PACK_DROPS` = 0.106 (`#1b`). The faces of the outline are still dropped by the pack where it drops them; only the glint's limit moved.
+- **To check in game, with a pack and the setting off:** the glint over the outline disappears with the base form, at about `#1b`.
+
+### 13.44 The threshold of the glint adjusted to `#19` (author's reading)
+
+`PACK_DROPS` = 0.1: `#1a` (0.102) is the last opacity where the base form is visible, and from `#19` (0.098) down it is invisible, so the glint over the shells is dropped under 0.1 (it was 0.106 in 13.43).

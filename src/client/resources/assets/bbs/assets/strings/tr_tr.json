@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Açıkken Büyü Parıltısı değiştiricisinin hızı ve yoğunluğu, oyuncunun parıltı hızı ve parıltı gücü seçeneklerinin çarpanlarıdır; böylece varsayılan parıltı her oyuncuda büyülü bir eşya gibi görünür. Kapalıyken vanilla varsayılan değerlerinin çarpanlarıdır.",
     "bbs.config.modifiers.inspector_title_on_top": "Değiştirici başlığı üstte",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Değiştiricinin simgesi, adı ve kimliğinin bulunduğu satırı (ve değişken yardımını) denetçinin altında değil üstünde gösterir.",
+    "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometri): kare sonrası zayıf konturlar",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "Kapalı (varsayılan): bir shader paketiyle, formu yaklaşık altıda bir opaklığın altına soluklaşan bir kontur, formun kendisi gibi bir anda kaybolur (paketin programı bu kadar zayıf olanı atar). Açık: bu zayıf kontur karenin ardından modun programıyla çizilir, böylece 0'a kadar soluklaşır, ancak paketin ışığını ve bloom'unu kaybeder ve bu opaklığın hemen üstünden daha parlak görünebilir. Yalnızca shader paketi ve yarı saydam kontur varken önemlidir.",
     "bbs.config.modifiers.show_companion_tracks": "Companion track'leri göster",
     "bbs.config.modifiers.show_companion_tracks-comment": "Çoklu track modunda zaman çizelgesinde ikincil companion kanallarını (kapsam, maske ve limb hedefleri) de gösterir. Varsayılan kapalı.",
     "bbs.config.modifiers.title": "Değiştiriciler",

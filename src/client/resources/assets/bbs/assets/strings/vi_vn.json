@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Khi bật, tốc độ và cường độ của bộ điều chỉnh Ánh sáng phù phép là hệ số nhân của các tùy chọn tốc độ và độ mạnh ánh sáng của người chơi, nên ánh sáng mặc định trông như vật phẩm được phù phép với từng người chơi. Khi tắt, chúng là hệ số nhân của giá trị mặc định của vanilla.",
     "bbs.config.modifiers.inspector_title_on_top": "Tiêu đề bộ chỉnh ở trên cùng",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Hiển thị hàng có biểu tượng, tên và id của bộ chỉnh (và trợ giúp biến) ở đầu bảng kiểm tra thay vì ở cuối.",
+    "bbs.config.modifiers.outline_faint_after_frame": "Viền (Hình học): viền mờ sau khung hình",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "Tắt (mặc định): với shader pack, viền có hình mờ xuống dưới khoảng một phần sáu độ mờ đục sẽ biến mất ngay, giống như chính hình (chương trình của pack loại bỏ thứ mờ đến vậy). Bật: viền mờ đó được vẽ sau khung hình bằng chương trình của mod, nên mờ dần xuống 0, nhưng mất ánh sáng và bloom của pack và có thể trông sáng hơn so với ngay trên mức mờ đó. Chỉ có ý nghĩa với shader pack và viền bán trong suốt.",
     "bbs.config.modifiers.show_companion_tracks": "Hiện track companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "Ở chế độ nhiều track, cũng hiện các kênh companion phụ (phạm vi, mặt nạ và mục tiêu limb) trên timeline. Tắt theo mặc định.",
     "bbs.config.modifiers.title": "Modifier",

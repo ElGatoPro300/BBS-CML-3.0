@@ -591,7 +591,7 @@ public final class OutlineFlatPass
      */
     public static void glint(GlintTable table, Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, float opacity, int light, boolean inert)
     {
-        if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null)
+        if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null || FlatShellRoutes.dropsFaint(opacity))
         {
             return;
         }

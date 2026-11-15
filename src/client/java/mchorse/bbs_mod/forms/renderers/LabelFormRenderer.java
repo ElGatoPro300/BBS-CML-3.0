@@ -853,7 +853,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             /* The exact silhouette is drawn by the entity program of the pack, which drops what has under about 0.157 of opacity; the copies go through the layers of the text, as the body of the
              * label does, which keeps its opacity down to 0: a faint outline in the pass of the pack is made of copies (no route after the frame, so no change of brightness) */
-            if (OutlineAfterComposite.usesPackProgram() && opacity < FlatShellRoutes.FAINT)
+            if (FlatShellRoutes.faintAfterFrame() && OutlineAfterComposite.usesPackProgram() && opacity < FlatShellRoutes.FAINT)
             {
                 return false;
             }

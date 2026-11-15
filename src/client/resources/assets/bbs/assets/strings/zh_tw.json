@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "開啟時，附魔光澤修改器的速度與強度是玩家光澤速度與光澤強度選項的倍數，因此預設光澤對每位玩家都與附魔物品一致。關閉時，它們是原版預設值的倍數。",
     "bbs.config.modifiers.inspector_title_on_top": "修改器標題置頂",
     "bbs.config.modifiers.inspector_title_on_top-comment": "把包含修改器圖示、名稱和 ID 的列（以及變數說明）顯示在檢查器頂部，而不是底部。",
+    "bbs.config.modifiers.outline_faint_after_frame": "輪廓（幾何）：影格後繪製微弱輪廓",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "關閉（預設）：使用光影包時，形態透明度降到約六分之一以下，其輪廓會像形態本身一樣瞬間消失（光影包的程式會捨棄這麼弱的內容）。開啟：這種微弱輪廓會在影格之後用模組的程式繪製，因此能漸隱到 0，但會失去光影包的光照與泛光，且可能比略高於該透明度時更亮。僅在使用光影包且輪廓半透明時有影響。",
     "bbs.config.modifiers.show_companion_tracks": "顯示 companion 軌道",
     "bbs.config.modifiers.show_companion_tracks-comment": "在多軌模式下，同時在時間軸上顯示次要 companion 通道（作用域、遮罩與肢體目標）。預設關閉。",
     "bbs.config.modifiers.title": "修改器",

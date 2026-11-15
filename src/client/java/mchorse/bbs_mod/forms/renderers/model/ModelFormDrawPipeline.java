@@ -39,6 +39,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
@@ -622,7 +623,7 @@ public final class ModelFormDrawPipeline
                     int hidden = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
                     /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                     GlintElementViews onShells = GlintElementViews.of(glintTable, outlineTable);
-                    Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers, hidden)));
 
                     if (hidden != 0 && !VanillaFormColorPass.usesPack())
@@ -799,7 +800,7 @@ public final class ModelFormDrawPipeline
             {
                 /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                 GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
-                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), shellMask[0] != 0 ? shellMask[0] : firstMask[0]))));
                 Runnable glintShell = () ->
                 {
@@ -986,7 +987,7 @@ public final class ModelFormDrawPipeline
                     /* The shells only when this draw is the one that makes their glint (not when it was made before the body): with none, the views have no groups and would give the whole table */
                     if (shellInGlint)
                     {
-                        views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                        views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                             geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
                     }
                 };
@@ -1333,7 +1334,7 @@ public final class ModelFormDrawPipeline
         boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         /* The program of the pack discards what has less than about a tenth of opacity (its alpha test), so an outline of a form that fades below that vanished at once, where the glint fades down to 0:
          * when it can be drawn after the frame, with the own program (no alpha test), it goes there. It loses the bloom of the pack only in that last stretch of the fade */
-        boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
+        boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         boolean inPassMask = translucent && !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);

@@ -416,7 +416,7 @@ public final class OutlineMobShells
                 Runnable kept = this.keep(this::drawGroup);
                 boolean queuedNow;
 
-                if (opacity < FAINT && OutlineAfterComposite.usesPackProgram())
+                if (opacity < FAINT && FlatShellRoutes.faintAfterFrame() && OutlineAfterComposite.usesPackProgram())
                 {
                     /* The brightness of the glow is the emission of the pack in the pass of the pack (only the halo is drawn there): after the frame it is not drawn again as an additive redraw (see glow) */
                     Runnable faint = () ->

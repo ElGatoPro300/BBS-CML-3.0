@@ -70,6 +70,7 @@ public class BBSSettings {
 	public static ValueInt outlineClipRects;
 	public static ValueInt outlineStructureFaces;
 	public static ValueInt outlineStructureBlockEntities;
+	public static ValueBoolean outlineFaintAfterFrame;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -671,6 +672,7 @@ public class BBSSettings {
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
 		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 64, 0, 4096);
+		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

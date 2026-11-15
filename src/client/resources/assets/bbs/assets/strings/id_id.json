@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Jika aktif, kecepatan dan intensitas pengubah Kilau Pesona menjadi pengali atas opsi kecepatan dan kekuatan kilau pemain, sehingga kilau bawaan terlihat seperti item yang terpesona bagi setiap pemain. Jika nonaktif, keduanya menjadi pengali atas nilai bawaan vanilla.",
     "bbs.config.modifiers.inspector_title_on_top": "Judul pengubah di atas",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Menampilkan baris berisi ikon, nama, dan id pengubah (serta bantuan variabel) di bagian atas inspektur, bukan di bagian bawah.",
+    "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometri): kontur redup setelah frame",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "Nonaktif (bawaan): dengan shader pack, kontur yang bentuknya memudar di bawah sekitar seperenam opasitas menghilang sekaligus, seperti bentuknya sendiri (program pack membuang yang seredup itu). Aktif: kontur redup itu digambar setelah frame dengan program mod, sehingga memudar sampai 0, tetapi kehilangan cahaya dan bloom pack dan bisa tampak lebih terang daripada tepat di atas opasitas itu. Hanya berpengaruh dengan shader pack dan kontur tembus pandang.",
     "bbs.config.modifiers.show_companion_tracks": "Tampilkan track companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "Dalam mode multi-track, juga tampilkan saluran companion sekunder (scope, mask, dan target limb) di timeline. Nonaktif secara default.",
     "bbs.config.modifiers.title": "Modifier",

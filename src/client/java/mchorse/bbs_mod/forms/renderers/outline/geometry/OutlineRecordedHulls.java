@@ -202,7 +202,7 @@ public final class OutlineRecordedHulls
 
             /* The program of a shader pack discards what has less than about a sixth of opacity (measured in game with Complementary), so a hull that fades under that vanished at once: it is drawn after the
              * frame, with the program of the mod, which has no such test (see ModelFormDrawPipeline). It loses the bloom of the pack only in that last stretch of the fade */
-            if (!picking && pass.opacity() < FAINT && VanillaFormColorPass.usesPack() && OutlineAfterComposite.usesPackProgram() && deferFaint(handle, layers, form, bounds, stack, pass, light, picking, bodyHidden))
+            if (!picking && pass.opacity() < FAINT && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && OutlineAfterComposite.usesPackProgram() && deferFaint(handle, layers, form, bounds, stack, pass, light, picking, bodyHidden))
             {
                 return;
             }
@@ -405,7 +405,11 @@ public final class OutlineRecordedHulls
 
             glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);
-            if (!deferGlint(handle, layers, glint, stack, opacity, light, mask, atlas))
+            if (FlatShellRoutes.dropsFaint(opacity))
+            {
+                /* The faces of the outline are gone under a pack at this opacity: the glint over them goes too */
+            }
+            else if (!deferGlint(handle, layers, glint, stack, opacity, light, mask, atlas))
             {
                 glint(handle, layers, glint, stack, opacity, light, mask, writeDepth, atlas);
             }
@@ -817,7 +821,7 @@ public final class OutlineRecordedHulls
         OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), uv, image, true, light, opacity, false, null, null, steps, true);
 
         /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
-        if (glint != null && !glint.isEmpty())
+        if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
         {
             OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light);
         }

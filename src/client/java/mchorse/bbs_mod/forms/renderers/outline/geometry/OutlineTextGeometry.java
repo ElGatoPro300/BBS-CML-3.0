@@ -405,6 +405,11 @@ public final class OutlineTextGeometry
      */
     public static void glint(GlintTable table, OutlineTextGrid grid, Form form, MatrixStack root, Matrix4f matrix, float opacity, int light)
     {
+        if (FlatShellRoutes.dropsFaint(opacity))
+        {
+            return;
+        }
+
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, false);
         boolean front = frontOf(matrix);
 

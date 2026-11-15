@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Wenn aktiviert, sind Geschwindigkeit und Stärke des Modifikators Verzauberungsschimmer Multiplikatoren auf die Optionen für Schimmergeschwindigkeit und Schimmerstärke des Spielers, sodass ein Standardschimmer für jeden Spieler wie ein verzaubertes Item aussieht. Wenn deaktiviert, sind es Multiplikatoren auf die Vanilla-Standardwerte.",
     "bbs.config.modifiers.inspector_title_on_top": "Modifikator-Titel oben",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Zeigt die Zeile mit Symbol, Name und ID des Modifikators (und die Variablenhilfe) oben im Inspektor statt ganz unten.",
+    "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometrie): schwache Konturen nach dem Frame",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "Aus (Standard): Mit einem Shader-Pack verschwindet eine Kontur, deren Form unter etwa ein Sechstel Deckkraft ausblendet, auf einmal, wie die Form selbst (das Programm des Packs verwirft so Schwaches). An: Diese schwache Kontur wird nach dem Frame mit dem Programm des Mods gezeichnet, blendet also bis 0 aus, verliert aber das Licht und den Bloom des Packs und kann heller wirken als knapp über dieser Deckkraft. Nur relevant mit einem Shader-Pack und einer durchscheinenden Kontur.",
     "bbs.config.modifiers.show_companion_tracks": "Companion-Tracks anzeigen",
     "bbs.config.modifiers.show_companion_tracks-comment": "Im Mehrspurmodus auch sekundäre Companion-Kanäle (Scope, Maske und Limb-Ziele) in der Timeline zeigen. Standardmäßig aus.",
     "bbs.config.modifiers.title": "Modifikatoren",

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -35,6 +36,36 @@ public final class FlatShellRoutes
 
     private FlatShellRoutes()
     {}
+
+    /**
+     * @return whether a faint outline under a shader pack is drawn after the frame (the setting {@code outline_faint_after_frame}, off by default): the route that makes it fade down to 0 but with
+     *         the light and the bloom of the pack lost. Off, a faint outline goes at once where the program of the pack drops it, as the form itself does.
+     */
+    public static boolean faintAfterFrame()
+    {
+        return BBSSettings.outlineFaintAfterFrame != null && BBSSettings.outlineFaintAfterFrame.get();
+    }
+
+    /**
+     * The opacity under which the glint over the shells is left out with a shader pack: where the base form itself is gone. The author read it in game: #1a (0.102) is the last visible, #19
+     * (0.098) and under is invisible, so the limit is 0.1 (the alpha test of the game).
+     */
+    private static final float PACK_DROPS = 0.1F;
+
+    /**
+     * @return whether the glint over the shells of an outline of this opacity is left out: with a shader pack and the route after the frame off, the faces of the outline are dropped by the
+     *         program of the pack under {@link #PACK_DROPS}, and the glint, which has its own program and no such test, stayed on faces that were gone
+     */
+    public static boolean dropsFaint(float opacity)
+    {
+        return opacity < PACK_DROPS && VanillaFormColorPass.usesPack() && !faintAfterFrame();
+    }
+
+    /** @return the opacity to give the glint over the shells: 0 (nothing) where {@link #dropsFaint} says the faces under it are gone */
+    public static float shellGlint(float opacity)
+    {
+        return dropsFaint(opacity) ? 0F : opacity;
+    }
 
     /** What identifies a group of shells in a draw: the render layers they belong to ({@code null} when the draw does not tell them apart) and their opacity. */
     public record Key(RenderLayerSet membership, float opacity)
@@ -103,7 +134,7 @@ public final class FlatShellRoutes
             };
             boolean queued;
 
-            if (opacity < FAINT && OutlineAfterComposite.usesPackProgram())
+            if (opacity < FAINT && faintAfterFrame() && OutlineAfterComposite.usesPackProgram())
             {
                 queued = SoftFlatDraw.deferPostComposite(false, false, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineAfterComposite.run(run))));
             }

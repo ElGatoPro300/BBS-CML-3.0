@@ -298,6 +298,8 @@
     "bbs.config.modifiers.glint_follow_player_options-comment": "Aktiv olduqda Sehr parıltısı dəyişdiricisinin sürəti və intensivliyi oyunçunun parıltı sürəti və parıltı gücü seçimlərinin vuruqlarıdır, beləliklə susmaya görə parıltı hər oyunçu üçün sehrlənmiş əşya kimi görünür. Deaktiv olduqda vanilla susmaya görə dəyərlərinin vuruqlarıdır.",
     "bbs.config.modifiers.inspector_title_on_top": "Dəyişdirici başlığı yuxarıda",
     "bbs.config.modifiers.inspector_title_on_top-comment": "Dəyişdiricinin ikonu, adı və identifikatoru olan sətri (və dəyişən köməyini) inspektorun aşağısında deyil, yuxarısında göstərir.",
+    "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Həndəsə): kadrdan sonra zəif konturlar",
+    "bbs.config.modifiers.outline_faint_after_frame-comment": "Söndürülüb (susmaya görə): shader paketi ilə forması təxminən altıda bir qeyri-şəffaflıqdan aşağı solan kontur, formanın özü kimi birdən yox olur (paketin proqramı bu qədər zəifi atır). Aktiv: bu zəif kontur kadrdan sonra modun proqramı ilə çəkilir, buna görə 0-a qədər solur, lakin paketin işığını və bloom-unu itirir və bu qeyri-şəffaflığın bir az üstündən daha parlaq görünə bilər. Yalnız shader paketi və yarışəffaf kontur olduqda əhəmiyyətlidir.",
     "bbs.config.modifiers.show_companion_tracks": "Companion trekləri göstər",
     "bbs.config.modifiers.show_companion_tracks-comment": "Çoxtrek rejimində timeline-da ikincil companion kanallarını da göstər (əhatə, maska və limb hədəfləri). Standart olaraq sönülü.",
     "bbs.config.modifiers.title": "Modifikatorlar",
