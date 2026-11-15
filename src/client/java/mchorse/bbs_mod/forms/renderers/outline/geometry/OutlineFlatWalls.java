@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.color.render.PackEmission;
+import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -15,6 +16,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -189,15 +191,71 @@ final class OutlineFlatWalls
      * The glint over the layers: their meshes again with the program the glint hands out (its own, or the one of the game under a pack), the coverage of the slot 1 being white for the
      * exact shape (which is all of it) and the silhouette of the shell for the others. It tests less or equal, pulled toward the viewer, as the one of a label.
      */
-    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float opacity, int light)
+    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
     {
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+        /* A form that faces the camera measures the pattern in the space it had before: the program is given that space and the normals that go with it */
+        Matrix3f toStack = space != null ? space.fromPosition() : normalsToStack(matrix, drawStack.peek().getNormalMatrix());
+        Matrix4f toForm = space != null ? space.toForm() : new Matrix4f(matrix).invert();
+        Runnable draw = () -> GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
+            glintLayers(selected.get(), layers, matrix, toForm, toStack, quadXY, uvXY, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
 
-        GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
-            glintLayers(selected.get(), layers, matrix, quadXY, uvXY, image, still, tint.r, tint.g, tint.b, illumination, opacity)));
+        if (space == null)
+        {
+            draw.run();
+        }
+        else
+        {
+            GlintModelPass.withViewToForm(space.viewToForm(), draw);
+        }
     }
 
-    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    /**
+     * The matrix that takes a normal written in the space of the draw (turned by the position matrix) to the space the normals of the stack are in (turned by its normal matrix, which is
+     * the one the vertices of the form itself carry). The glint program reads the normals as the second ones: the two are the same for a form placed in the world, but a form that faces
+     * the camera (a framebuffer) bakes the view in its position matrix and not in its normal matrix, so the normals of its outline pointed to another side than the ones of its face and
+     * the program projected the pattern on the wrong plane (it stayed still).
+     *
+     * @return the matrix, or {@code null} when the position matrix has no inverse
+     */
+    static Matrix3f normalsToStack(Matrix4f position, Matrix3f stackNormal)
+    {
+        Matrix3f turn = new Matrix3f(position);
+
+        if (Math.abs(turn.determinant()) < 1.0E-8F)
+        {
+            return null;
+        }
+
+        return new Matrix3f(stackNormal).mul(turn.invert());
+    }
+
+    /** Takes the normals (three floats a vertex) of a mesh made in the space of the draw to the space of the normals of the stack, see {@link #normalsToStack}. */
+    private static void toStack(float[] normals, Matrix3f toStack)
+    {
+        if (toStack == null)
+        {
+            return;
+        }
+
+        Vector3f normal = new Vector3f();
+
+        for (int i = 0; i + 2 < normals.length; i += 3)
+        {
+            toStack.transform(normal.set(normals[i], normals[i + 1], normals[i + 2]));
+
+            if (normal.lengthSquared() > 0F)
+            {
+                normal.normalize();
+            }
+
+            normals[i] = normal.x;
+            normals[i + 1] = normal.y;
+            normals[i + 2] = normal.z;
+        }
+    }
+
+    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
@@ -233,19 +291,30 @@ final class OutlineFlatWalls
                     float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F, frontOf(matrix) ? 0 : 1);
                     float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
 
+                    toStack(sheet[1], toStack);
+                    toStack(walls[1], toStack);
+
                     RenderSystem.setShaderTexture(1, white);
                     mesh(program, sheet, r, g, b, flat[3], light);
                     mesh(program, walls, r, g, b, flat[3], light);
                 }
                 else if (image != null)
                 {
-                    OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, grow, true, false);
+                    OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, still, grow, true, false);
 
+                    toStack(sheet.normals(), toStack);
                     RenderSystem.setShaderTexture(1, sheet.texture());
 
                     /* The shell is an inverted box: with the culling on, only its far face is drawn (as the color of the layer is), not the near one that would stand in front of the image */
                     RenderSystem.enableCull();
-                    OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
+
+                    /* Under a shader pack the program of the pack cuts the glint by this silhouette too (the own program reads it from the slot 1): the shell is the whole rectangle where the image has no
+                     * texel, and the glint showed over the transparent ones */
+                    try (GlintAlphaMask mask = new GlintAlphaMask(program, sheet.texture(), GlintModelPass.isFormUv() ? toForm : null))
+                    {
+                        OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
+                    }
+
                     RenderSystem.disableCull();
                 }
             }

@@ -92,7 +92,8 @@ public final class OutlineFlatPass
      *
      * @param matrix the one that takes the rectangle to the space of the draw
      */
-    static Sheet sheet(Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float grow, boolean hollow, boolean rim)
+    /** @param still whether the image never changes (its field is kept): a framebuffer or a video asks for a new field every time, or the sheet stayed as it was the first time */
+    static Sheet sheet(Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float grow, boolean hollow, boolean rim)
     {
         int previous = RenderSystem.getShaderTexture(0);
 
@@ -106,7 +107,7 @@ public final class OutlineFlatPass
         {
             RenderSystem.disableBlend();
             RenderSystem.colorMask(true, true, true, true);
-            prepared = prepare(null, true, false, hollow, null, quadXY, uvXY, image, true, grow, 1, rim, null);
+            prepared = prepare(null, true, false, hollow, null, quadXY, uvXY, image, still, grow, 1, rim, null);
         }
         finally
         {
@@ -591,12 +592,18 @@ public final class OutlineFlatPass
      */
     public static void glint(GlintTable table, Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, float opacity, int light, boolean inert)
     {
+        glint(table, form, drawStack, quadXY, uvXY, texture, still, opacity, light, inert, null);
+    }
+
+    /** @param space where the Form mapping of the glint is measured (see {@link FlatGlintSpace}), or {@code null} for the space of the stack */
+    public static void glint(GlintTable table, Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, float opacity, int light, boolean inert, FlatGlintSpace space)
+    {
         if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null || FlatShellRoutes.dropsFaint(opacity))
         {
             return;
         }
 
-        OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light);
+        OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space);
     }
 
     /**

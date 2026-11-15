@@ -823,7 +823,7 @@ public final class OutlineRecordedHulls
         /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
         if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
         {
-            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light);
+            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
         }
     }
 

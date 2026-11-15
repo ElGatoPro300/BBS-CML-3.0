@@ -29,6 +29,7 @@
         { "name": "Mapping", "type": "int", "count": 1, "values": [ 1 ] },
         { "name": "UseBodyMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "ExplicitUv", "type": "int", "count": 1, "values": [ 0 ] },
+        { "name": "DerivedNormal", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "FogStart", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "FogEnd", "type": "float", "count": 1, "values": [ 1.0 ] },
         { "name": "FogShape", "type": "int", "count": 1, "values": [ 0 ] }

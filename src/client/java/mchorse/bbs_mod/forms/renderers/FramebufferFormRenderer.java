@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
@@ -529,11 +530,16 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
+        /* The matrix of the form before it faces the camera: the glint measures its pattern in that space */
+        Matrix4f beforeFacing = new Matrix4f(drawStack.peek().getPositionMatrix());
+
         if (this.lookAt.billboard())
         {
             this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
             this.lookAt.faceCamera(drawStack);
         }
+
+        FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
 
         /* The colour modifiers act on the image of the framebuffer like on a billboard: the opacity goes to the
          * colour, the effects are drawn as passes of the quad */
@@ -563,7 +569,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         /* The shells that are faint or translucent go to a queue of their own (see FlatShellRoutes): the draw of the form leaves them out */
         Set<FlatShellRoutes.Key> routed = FlatShellRoutes.route(this.form, wholePlan, formOpacity, color.a, shellGlint, ui, picking, () -> this.faceDistanceSq(drawStack, quadXY),
             (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking),
-            (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking));
+            (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking, space));
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
@@ -584,8 +590,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad. The buffer changes every frame: its field is made every time */
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking)));
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
-            this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
-            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking)));
+            this.drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, overlay, light);
+            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking, space)));
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
         };
 
@@ -675,17 +681,25 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     private static final int[] BACK = {0, 2, 4, 2, 6, 4};
 
     /** The glint of the modifier over the image: the quad drawn again with the glint program, limited by the alpha of the image. */
-    private void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, float[] quadXY, float[] uvXY, int overlay, int light)
+    private void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
     {
-        GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light, (program, tint, illumination) ->
-            this.drawGlintQuad(program, drawStack, quadXY, uvXY, overlay, illumination));
+        /* Under a shader pack the program of the pack takes the glint: the Form mapping is the position on the quad (as the billboard writes it), not the texel of a buffer that is
+         * sized for a screen (the pattern was tiny and repeated), and the alpha of the buffer limits it to what the content painted (as the mask of a recorded mesh does) */
+        GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.withHullToForm(space.toForm(), () -> GlintModelPass.withViewToForm(space.viewToForm(), () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light, (program, tint, illumination) ->
+            this.drawGlintQuad(program, drawStack, space, quadXY, uvXY, overlay, illumination))))));
     }
 
     /** One glint pass: no texture of the form is bound and the blend is the one the glint pass set. */
-    private void drawGlintQuad(Supplier<ShaderProgram> program, MatrixStack matrices, float[] quadXY, float[] uvXY, int overlay, int light)
+    private void drawGlintQuad(Supplier<ShaderProgram> program, MatrixStack matrices, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
     {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry entry = matrices.peek();
+        /* The normals the program of the glint reads are the ones of the space that measures the pattern (see FlatGlintSpace) */
+        MatrixStack normals = new MatrixStack();
+
+        normals.peek().getPositionMatrix().set(matrix);
+        normals.peek().getNormalMatrix().set(space.fromLocal());
+
+        MatrixStack.Entry entry = normals.peek();
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
         Color color = Color.white();
 
@@ -695,14 +709,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         VertexFormat format = program.get().getFormat();
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
+        /* The Form mapping under a shader pack, when the program does not make it itself: the position on the quad is the UV, two units per block */
+        boolean formUv = GlintModelPass.isFormUv();
+
         for (int i : FRONT)
         {
-            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, 1F);
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, 1F);
         }
 
         for (int i : BACK)
         {
-            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, -1F);
+            this.fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, -1F);
         }
 
         BufferRenderer.drawWithGlobalProgram(builder.end());

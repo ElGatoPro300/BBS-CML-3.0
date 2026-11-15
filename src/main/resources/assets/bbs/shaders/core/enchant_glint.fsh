@@ -13,6 +13,8 @@ uniform float GlintAlpha;
 uniform float Darkness;
 uniform int Mapping;
 uniform int ExplicitUv;
+/* 1: the plane of the Form mapping is the one of the face (the derivatives of its position), not the normal of the vertices: a flat form that faces the camera has no normal that fits */
+uniform int DerivedNormal;
 uniform mat4 TextureMat;
 uniform float FogStart;
 uniform float FogEnd;
@@ -68,7 +70,8 @@ void main()
     if (Mapping == 1)
     {
         /* Three projections blended by the normal, so no face of the form is stretched */
-        vec3 weights = pow(abs(normalize(formNormal)), vec3(4.0));
+        vec3 faceNormal = DerivedNormal == 1 ? cross(dPosX, dPosY) : formNormal;
+        vec3 weights = pow(abs(normalize(faceNormal)), vec3(4.0));
 
         weights /= weights.x + weights.y + weights.z;
         color = sampleGlint(formPosition.yz) * weights.x + sampleGlint(formPosition.xz) * weights.y + sampleGlint(formPosition.xy) * weights.z;

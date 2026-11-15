@@ -82,6 +82,10 @@ public final class GlintModelPass
     private static final float OWN_PULL_SLOPE = 1F;
     private static final float OWN_PULL_UNITS = 128F;
     private static boolean explicitUv;
+    /* The own program takes the plane of the Form mapping from the face (see withDerivedNormals) */
+    private static boolean derivedNormals;
+    /* The matrix to the space of the form of a draw that writes transformed positions (see withHullToForm), or null for the identity of a recorded mesh */
+    private static Matrix4f hullToForm;
     private static boolean layerOfGame;
     private static boolean ownForced;
     private static boolean ownExplicitUv;
@@ -128,6 +132,42 @@ public final class GlintModelPass
         finally
         {
             maskedModel = false;
+        }
+    }
+
+    /**
+     * Runs a glint of a flat form whose own program takes the plane of the Form mapping from the geometry of the face (the derivatives of the position) and not from the normals of the
+     * vertices, which a form that faces the camera cannot give right: the pattern then lies on the face whatever the matrices are.
+     */
+    public static void withDerivedNormals(Runnable draw)
+    {
+        derivedNormals = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            derivedNormals = false;
+        }
+    }
+
+    /**
+     * Runs the glint of a draw that writes its vertices already transformed (a flat quad drawn with the matrix of its stack, as the framebuffer form does): the Form mapping that the pack
+     * program makes from those positions needs the matrix that takes them back to the space of the form, not the identity of a recorded mesh, or the pattern follows the view.
+     */
+    public static void withHullToForm(Matrix4f toForm, Runnable draw)
+    {
+        hullToForm = toForm;
+
+        try
+        {
+            withRecordedHull(draw);
+        }
+        finally
+        {
+            hullToForm = null;
         }
     }
 
@@ -452,7 +492,7 @@ public final class GlintModelPass
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
         /* A BOBJ mesh: the texel of the vertices stays in the UV (the mask reads it) and the program makes the Form mapping itself, with the matrix that takes the positions of the mesh to the space of
          * the form (the mesh is drawn turned half a turn around Y); where the program was not patched the UV is the position projected on its face, as before */
-        Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : recordedHull && form ? new Matrix4f() : null;
+        Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : recordedHull && form ? hullToForm != null ? new Matrix4f(hullToForm) : new Matrix4f() : null;
 
         /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
          * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
@@ -525,6 +565,7 @@ public final class GlintModelPass
 
             set(program, "ExplicitUv", explicit ? 1 : 0);
             set(program, "UseBodyMask", bodyMask != 0 ? 1 : 0);
+            set(program, "DerivedNormal", derivedNormals ? 1 : 0);
 
             if (bodyMask != 0)
             {
