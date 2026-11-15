@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Завантаження '%s' відхилено (немає дозволу, заблоковано або модель видалено).",
     "bbs.collab.bbsop.command.grant_allowed": "Дозволено %s для %s",
     "bbs.collab.bbsop.command.grant_denied": "Заборонено %s для %s",
     "bbs.collab.bbsop.command.grants_reset": "Дозволи розділів для %s скинуто (знову без обмежень)",

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.network.CollabAssetNetwork;
 import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
@@ -120,7 +121,33 @@ public class ServerNetwork
     {
         if (player != null && data != null)
         {
-            crusher.send(player, channel, data, header);
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+
+            synchronized (pool)
+            {
+                pool.send(player, channel, data, header);
+            }
+        }
+    }
+
+    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    {
+        if (player != null && bytes != null)
+        {
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+
+            synchronized (pool)
+            {
+                pool.send(player, channel, bytes, header);
+            }
+        }
+    }
+
+    public static void receiveCrushed(ServerPlayerEntity player, PacketByteBuf buf, IBufferReceiver receiver)
+    {
+        if (player != null && buf != null && receiver != null)
+        {
+            ServerCrusherPool.get(player.getUuid()).receive(buf, receiver);
         }
     }
 
@@ -183,6 +210,7 @@ public class ServerNetwork
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
         CollabBehaviorNetwork.registerServer();
+        CollabAssetNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));

@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] آپلود برای '%s' رد شد (نداشتن مجوز، قفل بودن یا حذف شدن مدل).",
     "bbs.collab.bbsop.command.grant_allowed": "بخش %s برای %s مجاز شد",
     "bbs.collab.bbsop.command.grant_denied": "بخش %s برای %s مسدود شد",
     "bbs.collab.bbsop.command.grants_reset": "دسترسی بخش‌ها برای %s بازنشانی شد (دوباره بدون محدودیت)",

@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] '%s' کی اپ لوڈ مسترد کر دی گئی (اجازت نہیں، مقفل ہے یا ماڈل حذف ہو چکا ہے)۔",
     "bbs.collab.bbsop.command.grant_allowed": "%2$s کے لیے %1$s کی اجازت دی گئی",
     "bbs.collab.bbsop.command.grant_denied": "%2$s کے لیے %1$s کو مسترد کر دیا گیا",
     "bbs.collab.bbsop.command.grants_reset": "%s کے لیے ڈومین اجازتیں ری سیٹ کر دی گئیں (دوبارہ لامحدود)",

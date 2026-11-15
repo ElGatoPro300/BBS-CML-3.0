@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Envio rejeitado para '%s' (sem permissão, bloqueado ou modelo excluído).",
     "bbs.collab.bbsop.command.grant_allowed": "Permitido %s para %s",
     "bbs.collab.bbsop.command.grant_denied": "Negado %s para %s",
     "bbs.collab.bbsop.command.grants_reset": "Permissões de domínio redefinidas para %s (sem restrições novamente)",

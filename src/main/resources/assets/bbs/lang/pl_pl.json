@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Odrzucono przesyłanie '%s' (brak uprawnień, zasób zablokowany lub model usunięty).",
     "bbs.collab.bbsop.command.grant_allowed": "Zezwolono na %s dla %s",
     "bbs.collab.bbsop.command.grant_denied": "Odmówiono %s dla %s",
     "bbs.collab.bbsop.command.grants_reset": "Zresetowano uprawnienia domen dla %s (ponownie bez ograniczeń)",

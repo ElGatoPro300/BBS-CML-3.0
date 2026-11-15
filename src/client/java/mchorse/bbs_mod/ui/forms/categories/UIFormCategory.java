@@ -8,6 +8,7 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.sync.ModelDeleteActions;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.DataStringifier;
 import mchorse.bbs_mod.data.types.MapType;
@@ -84,6 +85,8 @@ public class UIFormCategory extends UIElement
                 {
                     UIUtils.openFolder(BBSMod.getAssetsPath(ModelManager.MODELS_PREFIX + modelForm.model.get() + "/"));
                 });
+
+                ModelDeleteActions.addActions(menu, this, this.selected);
 
                 if (AssetLockClient.canManage())
                 {

@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Đã từ chối tải lên '%s' (thiếu quyền, bị khóa hoặc mô hình đã bị xóa).",
     "bbs.collab.bbsop.command.grant_allowed": "Đã cho phép %s cho %s",
     "bbs.collab.bbsop.command.grant_denied": "Đã từ chối %s cho %s",
     "bbs.collab.bbsop.command.grants_reset": "Đã đặt lại quyền lĩnh vực cho %s (không giới hạn trở lại)",

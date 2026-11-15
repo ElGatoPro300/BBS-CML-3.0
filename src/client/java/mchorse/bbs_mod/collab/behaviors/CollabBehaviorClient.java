@@ -178,6 +178,31 @@ public final class CollabBehaviorClient
         return null;
     }
 
+    public static synchronized boolean hasPendingDeleteRequest(String modelId)
+    {
+        if (modelId == null || modelId.isEmpty())
+        {
+            return false;
+        }
+
+        for (BehaviorEntry entry : ENTRIES)
+        {
+            if (entry.type == BehaviorType.OTHER.id
+                && entry.subType == BehaviorType.SUB_REQUEST_MODEL_DELETE
+                && modelId.equals(entry.target))
+            {
+                String status = entry.extra.get("status");
+
+                if (status == null || status.isEmpty() || "pending".equals(status))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private CollabBehaviorClient()
     {}
 }

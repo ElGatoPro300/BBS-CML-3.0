@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] ההעלאה של '%s' נדחתה (חסרה הרשאה, נכס נעול או מודל שנמחק).",
     "bbs.collab.bbsop.command.grant_allowed": "%s הותר עבור %s",
     "bbs.collab.bbsop.command.grant_denied": "%s נדחה עבור %s",
     "bbs.collab.bbsop.command.grants_reset": "הרשאות התחומים עבור %s אופסו (ללא הגבלה שוב)",

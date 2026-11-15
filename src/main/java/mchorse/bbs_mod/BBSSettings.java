@@ -251,6 +251,21 @@ public class BBSSettings {
 
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
+	public static ValueBoolean assetSyncDownload;
+	public static ValueBoolean assetSyncUpload;
+	public static ValueBoolean assetSyncReceive;
+	public static ValueBoolean assetSyncProgressBar;
+	public static ValueBoolean assetSyncProgressBarAlways;
+
+	public static ValueBoolean assetAutoSync;
+	public static ValueInt assetAutoSyncCooldownSec;
+	public static ValueInt assetSendIntervalMs;
+	public static ValueInt assetSendBatchKb;
+	public static ValueInt assetEgressKbps;
+	public static ValueInt assetUploadIntervalMs;
+	public static ValueInt assetUploadBatchKb;
+	public static ValueInt assetUploadKbps;
+	public static ValueInt assetSyncMaxMb;
 
 	public static ValueInt behaviorLogLimit;
 
@@ -681,6 +696,22 @@ public class BBSSettings {
 		builder.category("cdn");
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
+		assetSyncDownload = builder.getBoolean("download", true);
+		assetSyncUpload = builder.getBoolean("upload", true);
+		assetSyncReceive = builder.getBoolean("receive", true);
+		assetSyncProgressBar = builder.getBoolean("progress_bar", true);
+		assetSyncProgressBarAlways = builder.getBoolean("progress_bar_always", false);
+
+		builder.category("server");
+		assetAutoSync = builder.getBoolean("auto_sync", true);
+		assetAutoSyncCooldownSec = builder.getInt("auto_sync_cooldown_sec", 20, 5, 300);
+		assetSendIntervalMs = builder.getInt("asset_send_interval_ms", 10, 0, 5000);
+		assetSendBatchKb = builder.getInt("asset_send_batch_kb", 1024, 30, 8192);
+		assetEgressKbps = builder.getInt("asset_egress_kbps", 0, 0, 1000000);
+		assetUploadIntervalMs = builder.getInt("asset_upload_interval_ms", 10, 0, 5000);
+		assetUploadBatchKb = builder.getInt("asset_upload_batch_kb", 4096, 30, 8192);
+		assetUploadKbps = builder.getInt("asset_upload_kbps", 0, 0, 1000000);
+		assetSyncMaxMb = builder.getInt("asset_sync_max_mb", 256, 0, 4096);
 
 		builder.category("behaviors");
 		behaviorLogLimit = builder.getInt("behavior_log_limit", 1000, 100, 50000);

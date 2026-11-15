@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] '%s' yükləməsi rədd edildi (icazə yoxdur, kilidlidir və ya model silinib).",
     "bbs.collab.bbsop.command.grant_allowed": "%2$s üçün %1$s sahəsinə icazə verildi",
     "bbs.collab.bbsop.command.grant_denied": "%2$s üçün %1$s sahəsi rədd edildi",
     "bbs.collab.bbsop.command.grants_reset": "%s üçün sahə icazələri sıfırlandı (yenidən məhdudiyyətsiz)",

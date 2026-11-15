@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Upload für '%s' abgelehnt (fehlende Berechtigung, gesperrt oder Modell gelöscht).",
     "bbs.collab.bbsop.command.grant_allowed": "%s für %s erlaubt",
     "bbs.collab.bbsop.command.grant_denied": "%s für %s verweigert",
     "bbs.collab.bbsop.command.grants_reset": "Bereichsberechtigungen für %s zurückgesetzt (wieder uneingeschränkt)",

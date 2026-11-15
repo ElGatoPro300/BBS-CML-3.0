@@ -73,8 +73,10 @@ import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetTombstones;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
+import mchorse.bbs_mod.collab.sync.CollabAssetSyncServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
@@ -720,7 +722,9 @@ public class BBSMod implements ModInitializer
             setRegistryManager(event.getRegistryManager());
             BbsOpManager.onServerStarted(event);
             AssetLockManager.onServerStarted(event);
+            AssetTombstones.onServerStarted(event);
             BehaviorLogManager.onServerStarted(event);
+            CollabAssetSyncServer.onServerStarted();
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
@@ -728,6 +732,11 @@ public class BBSMod implements ModInitializer
             BbsOpManager.onPlayerJoin(server, handler.getPlayer());
             AssetLockManager.onPlayerJoin(server, handler.getPlayer());
             BehaviorLogManager.onPlayerJoin(handler.getPlayer());
+            CollabAssetSyncServer.onPlayerJoin(handler.getPlayer());
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+        {
+            CollabAssetSyncServer.onPlayerDisconnect(handler.getPlayer());
         });
         AssetLockManager.registerBlockEvents();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUuid()));
@@ -753,13 +762,16 @@ public class BBSMod implements ModInitializer
         {
             BbsOpManager.onServerStopping(server);
             AssetLockManager.onServerStopping(server);
+            AssetTombstones.onServerStopping();
             BehaviorLogManager.onServerStopping();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->
         {
             BbsOpManager.onServerStopped();
             AssetLockManager.onServerStopped();
+            AssetTombstones.onServerStopped();
             BehaviorLogManager.onServerStopped();
+            CollabAssetSyncServer.onServerStopped();
             actions.reset();
             ServerNetwork.reset();
         });

@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] تم رفض رفع '%s' (صلاحية مفقودة أو مورد مقفل أو نموذج محذوف).",
     "bbs.collab.bbsop.command.grant_allowed": "تم السماح بالنطاق %s للاعب %s",
     "bbs.collab.bbsop.command.grant_denied": "تم منع النطاق %s للاعب %s",
     "bbs.collab.bbsop.command.grants_reset": "تمت إعادة تعيين أذونات النطاقات للاعب %s (غير مقيد مجددًا)",

@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] 已拒絕上傳「%s」（缺少權限、已被鎖定或模型已被刪除）。",
     "bbs.collab.bbsop.command.grant_allowed": "已為 %2$s 允許 %1$s",
     "bbs.collab.bbsop.command.grant_denied": "已為 %2$s 拒絕 %1$s",
     "bbs.collab.bbsop.command.grants_reset": "已重設 %s 的權限域授權（恢復無限制）",

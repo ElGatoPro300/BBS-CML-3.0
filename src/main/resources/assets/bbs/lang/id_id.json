@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] Unggahan ditolak untuk '%s' (tidak ada izin, terkunci, atau model dihapus).",
     "bbs.collab.bbsop.command.grant_allowed": "Mengizinkan %s untuk %s",
     "bbs.collab.bbsop.command.grant_denied": "Menolak %s untuk %s",
     "bbs.collab.bbsop.command.grants_reset": "Izin domain untuk %s direset (tidak dibatasi lagi)",

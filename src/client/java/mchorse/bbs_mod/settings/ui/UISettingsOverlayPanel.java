@@ -55,6 +55,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         CATEGORY_ICONS.put("iris_improvements", Icons.LIGHT);
         CATEGORY_ICONS.put("audio", Icons.SOUND);
         CATEGORY_ICONS.put("cdn", Icons.SERVER);
+        CATEGORY_ICONS.put("server", Icons.SERVER);
         CATEGORY_ICONS.put("behaviors", Icons.TIME);
     }
 

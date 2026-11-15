@@ -2106,4 +2106,23 @@ public class UIKeys
     public static final IKey COLLAB_BEHAVIORS_TYPE_EDIT = L10n.lang("bbs.collab.behaviors.type.edit");
     public static final IKey COLLAB_BEHAVIORS_TYPE_OTHER = L10n.lang("bbs.collab.behaviors.type.other");
     public static final IKey COLLAB_BEHAVIORS_TYPE_UPLOAD = L10n.lang("bbs.collab.behaviors.type.upload");
+
+    /* Collab asset sync & model deletion */
+    public static final IKey COLLAB_ASSETS_FILE_TOO_LARGE = L10n.lang("bbs.collab.assets.file_too_large");
+    public static final IKey COLLAB_ASSETS_MODEL_TOO_LARGE = L10n.lang("bbs.collab.assets.model_too_large");
+    public static final IKey COLLAB_MODELS_CONTEXT_AUTOSYNC_OFF_DELETE = L10n.lang("bbs.collab.models.context.autosync_off_delete");
+    public static final IKey COLLAB_MODELS_CONTEXT_CANCEL = L10n.lang("bbs.collab.models.context.cancel");
+    public static final IKey COLLAB_MODELS_CONTEXT_LOCAL_DELETE = L10n.lang("bbs.collab.models.context.local_delete");
+    public static final IKey COLLAB_MODELS_CONTEXT_LOCAL_DELETE_CONFIRM = L10n.lang("bbs.collab.models.context.local_delete_confirm");
+    public static final IKey COLLAB_MODELS_CONTEXT_LOCAL_DELETE_ONLY = L10n.lang("bbs.collab.models.context.local_delete_only");
+    public static final IKey COLLAB_MODELS_CONTEXT_REQUEST_CONFIRM = L10n.lang("bbs.collab.models.context.request_confirm");
+    public static final IKey COLLAB_MODELS_CONTEXT_REQUEST_DELETE = L10n.lang("bbs.collab.models.context.request_delete");
+    public static final IKey COLLAB_UTILITY_SYNC_BTN_DOWNLOAD = L10n.lang("bbs.collab.utility.sync.btn_download");
+    public static final IKey COLLAB_UTILITY_SYNC_BTN_UPLOAD = L10n.lang("bbs.collab.utility.sync.btn_upload");
+    public static final IKey COLLAB_UTILITY_SYNC_DOWNLOAD = L10n.lang("bbs.collab.utility.sync.download");
+    public static final IKey COLLAB_UTILITY_SYNC_PROGRESS = L10n.lang("bbs.collab.utility.sync.progress");
+    public static final IKey COLLAB_UTILITY_SYNC_PROGRESS_ALWAYS = L10n.lang("bbs.collab.utility.sync.progress_always");
+    public static final IKey COLLAB_UTILITY_SYNC_RECEIVE = L10n.lang("bbs.collab.utility.sync.receive");
+    public static final IKey COLLAB_UTILITY_SYNC_TITLE = L10n.lang("bbs.collab.utility.sync.title");
+    public static final IKey COLLAB_UTILITY_SYNC_UPLOAD = L10n.lang("bbs.collab.utility.sync.upload");
 }

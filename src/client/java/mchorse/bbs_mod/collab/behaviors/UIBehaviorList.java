@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.collab.behaviors;
 
 import mchorse.bbs_mod.collab.locks.UIPlayerFaceRenderer;
+import mchorse.bbs_mod.collab.network.CollabAssetClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
@@ -32,6 +33,40 @@ public class UIBehaviorList extends UIList<BehaviorEntry>
         super(callback);
 
         this.scroll.scrollItemSize = ROW_HEIGHT;
+        this.context((menu) ->
+        {
+            if (!CollabBehaviorClient.isManager())
+            {
+                return;
+            }
+
+            BehaviorEntry entry = this.getCurrentFirst();
+
+            if (entry == null || entry.type != BehaviorType.OTHER.id || entry.subType != BehaviorType.SUB_REQUEST_MODEL_DELETE)
+            {
+                return;
+            }
+
+            String status = entry.extra.get("status");
+
+            if ("approved".equals(status) || "denied".equals(status))
+            {
+                return;
+            }
+
+            String target = entry.target == null ? "" : entry.target;
+
+            menu.action(Icons.CHECKMARK, UIKeys.COLLAB_BEHAVIORS_CONTEXT_APPROVE_DELETE.format(target), Colors.POSITIVE, () ->
+            {
+                CollabAssetClientNetwork.sendModelDeleteDecision(entry.id, true);
+                CollabBehaviorClient.requestRefresh(true);
+            });
+            menu.action(Icons.CLOSE, UIKeys.COLLAB_BEHAVIORS_CONTEXT_DENY_DELETE.format(target), Colors.NEGATIVE, () ->
+            {
+                CollabAssetClientNetwork.sendModelDeleteDecision(entry.id, false);
+                CollabBehaviorClient.requestRefresh(true);
+            });
+        });
     }
 
     public void setEntries(List<BehaviorEntry> entries, UUID playerFilter, String search, BehaviorSort sort, long previousId)

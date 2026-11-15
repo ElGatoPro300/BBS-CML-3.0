@@ -1,4 +1,5 @@
 {
+    "bbs.collab.assets.upload_rejected": "[BBS] '%s' yüklemesi reddedildi (izin eksik, kilitli veya silinmiş model).",
     "bbs.collab.bbsop.command.grant_allowed": "%2$s için %1$s izin verildi",
     "bbs.collab.bbsop.command.grant_denied": "%2$s için %1$s reddedildi",
     "bbs.collab.bbsop.command.grants_reset": "%s için alan izinleri sıfırlandı (tekrar sınırsız)",
