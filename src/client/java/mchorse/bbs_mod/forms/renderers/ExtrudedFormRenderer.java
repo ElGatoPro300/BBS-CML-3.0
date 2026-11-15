@@ -13,6 +13,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -41,6 +42,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.Set;
 import java.util.function.Supplier;
 
 public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
@@ -163,12 +165,17 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, image, true);
             }
 
+            /* The shells that are faint or translucent go to a queue of their own (see FlatShellRoutes): the draw of the form leaves them out */
+            Set<FlatShellRoutes.Key> routed = FlatShellRoutes.route(this.form, wholePlan, formOpacity, opacity, shellGlint, ui, picking, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
+                (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking),
+                (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking));
+
             Runnable draw = () ->
             {
-                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking));
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking)));
                 this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
                 this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
-                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking));
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking)));
                 this.deferLuminous(luminous, bounds, data, drawStack, tint, light, overlay, ui, picking);
             };
 
@@ -176,7 +183,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
                 () ->
                 {
-                    ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking));
+                    ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking)));
 
                     /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
                     VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(all, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay));

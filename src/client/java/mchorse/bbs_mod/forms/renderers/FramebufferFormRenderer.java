@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -72,6 +73,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
@@ -558,12 +560,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         /* The shells of the Outline (Geometry), in the silhouette of the Visual outlines that reach their render layers */
         OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, texture, false);
 
+        /* The shells that are faint or translucent go to a queue of their own (see FlatShellRoutes): the draw of the form leaves them out */
+        Set<FlatShellRoutes.Key> routed = FlatShellRoutes.route(this.form, wholePlan, formOpacity, color.a, shellGlint, ui, picking, () -> this.faceDistanceSq(drawStack, quadXY),
+            (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking),
+            (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking));
+
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
             () ->
             {
-                ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking));
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking)));
 
                 /* This draw is after the frame: it has nothing of the pack to follow, so its effects are the ones of the mod */
                 VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(formPlan.forLimb(null).visibleIn(bounds), bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting));
@@ -575,10 +582,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         Runnable draw = () ->
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad. The buffer changes every frame: its field is made every time */
-            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking));
+            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking)));
             this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
             this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
-            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking));
+            ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking)));
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
         };
 

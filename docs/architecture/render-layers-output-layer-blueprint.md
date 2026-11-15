@@ -414,3 +414,21 @@ Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersChe
   2. The shells with the glint over them go after the frame in the faint route, where the pack's bloom does not exist (as in the model form); the in-pass glint of 13.20 applies to the rest.
   3. The flat cuboids' ring (13.8) goes with its group through the same routes.
 - **To check in game:** (1) a mob with an Outline (Geometry) and a Color Alpha in the layer of the outline: lower it from 100 %: with entities in front of and behind the outline, with and without shaders; (2) the same with a pack and a luminous outline: the outline fades with its bloom and goes to 0 with no gap under `#2b`; (3) the **form** opacity of a mob (body translucent) with an outline, to see that it still draws once (no double outline), with the pieces setting on and off; (4) a mob in the Limb scope and a mob with a Trail.
+
+### 13.30 The flat forms: the fixes of the model form (13.15/13.16 and 13.21/13.26) adapted
+
+Compile and the checks (`OutlineGeometryCheck`, `OutlineCheck`, `RenderLayersCheck`, `GlintCheck`, `SoftOpacity`, `ColorEffects`) pass. **None seen in game.**
+
+- **How the flat forms differ from the model form:** one draw (`draw`) holds the colour of the shells of each group, the body (the quad) and the glint, and a soft form queues the whole draw (`tryDefer`), shells included; a form with No shading queues it after the frame. The shells are a hollow ring in the plane of the quad, drawn by `OutlineFlatPass` through `ShellGroupPasses.each`, once for each group of render layers. The pack decision already honours "after the frame" (`OutlineImmediateLayers` asks `OutlineAfterComposite#usesPackProgram`), so no existing path needed to be touched for it.
+- **`FlatShellRoutes`** (new, `outline/geometry`), called by the billboard (image, video), the extruded form and the framebuffer **before** the draw of the form is queued or made: for each group of shells whose opacity is neither 0 nor opaque, the group is **queued apart**:
+  - **faint** (under 0.17 with a pack): after the frame (`deferPostComposite`) with the programs of the mod (`forcingNativePrograms`, `forcingOwnProgram`, `OutlineAfterComposite.run`): no alpha test, so the outline fades to 0 (13.21, 13.26). With any body.
+  - **translucent, with an opaque body** (opacity of the quad at 1): in the soft queue (`tryDefer`, no depth write), sorted with the other soft forms (13.15, 13.16). When the body is soft the shells stay in its own queued draw.
+  - The draw of the group is the same one the form makes (colour and glint) with the render layers of the group in scope again (`onlyMembership`) when it runs; the quad, its UV and the copy of the stack it uses are copies the form already makes for its own queued draw.
+  - The groups queued apart are **left out** of the draw of the form (`unrouted`, a key of render layers and opacity): in its live draw, its soft queue entry and the one after the frame of No shading. A preview, a picking draw and a replay of a queue route nothing.
+- **Not changed (on purpose):** the body of the quad, its glint, its effects and its queue; the contour (13.1). With the default (every effect reaching the body and the shells alike, an opaque form) nothing is routed and every draw is as it was.
+- **Limits:**
+  1. The shells of a **soft form** (body queued) that are not faint stay in its entry: they are sorted with the body as one, not apart.
+  2. The ring queued after the frame is tested against the depth of the scene; the form with No shading draws its own flat quad without that test (a zero-thickness quad does not match the depth of the pack), so a ring queued apart is stricter than the quad it surrounds.
+  3. The glint over a faint ring goes after the frame, where the bloom of the pack does not exist (as in the model form).
+  4. A **video** or **image** (billboard subclasses) go through the same code; they were not looked at apart.
+- **To check in game:** (1) a billboard, an extruded image and a framebuffer with an Outline (Geometry) and a Color Alpha in its layer, lowered from 100 %: with entities in front of and behind it, with and without shaders; (2) with a pack and a luminous outline: to 0 with no gap under `#2b`; (3) the form's own opacity with an outline (soft form): it still draws once; (4) No shading on and off.
