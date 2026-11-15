@@ -298,7 +298,7 @@ Read from the renderers; **the in-game sweep that the phase asks for has not bee
 
 | Form | Route when soft | Depth write | Faces | Provisional verdict |
 |---|---|---|---|---|
-| Billboard, image, video | `tryDefer` (and post-composite with No shading), sorted by the face of the quad | **no** (`false`) | one quad, both sides | **Fine.** The live draw at 100 % writes depth and the queued one does not; the queue orders it against the other soft forms. Expect the accepted pack-bloom displacement. |
+| Billboard, image, video | `tryDefer` (and post-composite with No shading), sorted by the face of the quad | **no** (`false`) | one quad, both sides | **Fine.** The live draw at 100 % writes depth and the queued one does not; the queue orders it against the other soft forms. Expect the accepted pack-bloom displacement (**only with the sky behind it**: see section 13.27 of `render-layers-output-layer-blueprint.md`). |
 | Framebuffer | the same as the billboard | no | one quad, both sides | **Fine**, same note; its content is a flat buffer, so the transparency is the one of the quad. |
 | Extruded | `tryDefer` and post-composite | **yes, at every soft alpha** | a mesh (the extruded pixels) | **Small limit.** It behaves as the model form does above 0.9 at all alphas: the nearest surface wins, so the inner and back faces never show through at 50 %. Not a jump; a different look from a sorted translucent mesh. |
 | Item | `tryDefer` and post-composite | yes | vanilla baked quads | **Small limit**, same as the extruded. |
