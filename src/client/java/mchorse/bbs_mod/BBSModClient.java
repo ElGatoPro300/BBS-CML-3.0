@@ -21,6 +21,7 @@ import mchorse.bbs_mod.api.client.events.RegisterPreviewOverlaysEvent;
 import mchorse.bbs_mod.api.client.events.RegisterTrackPresentationEvent;
 import mchorse.bbs_mod.api.client.events.RegisterValueWidgetsEvent;
 import mchorse.bbs_mod.api.events.AddonShutdownEvent;
+import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
 import mchorse.bbs_mod.audio.SoundManager;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -44,6 +45,7 @@ import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
@@ -644,6 +646,8 @@ public class BBSModClient implements ClientModInitializer
             BBSMod.setRegistryManager(handler.getRegistryManager());
             BBSMod.setClientRegistryManager(handler.getRegistryManager());
         });
+
+        ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
 
         /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->

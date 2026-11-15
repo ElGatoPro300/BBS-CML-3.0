@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.list;
 
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -19,6 +20,7 @@ import java.util.function.Function;
 public class UIDataPathList extends UIList<DataPath>
 {
     private Function<DataPath, Icon> fileIconProvider;
+    private Function<DataPath, String> filmBadgeIdProvider;
     /**
      * A list of paths.
      */
@@ -411,6 +413,11 @@ public class UIDataPathList extends UIList<DataPath>
         return true;
     }
 
+    public void setFilmBadgeIdProvider(Function<DataPath, String> filmBadgeIdProvider)
+    {
+        this.filmBadgeIdProvider = filmBadgeIdProvider;
+    }
+
     @Override
     protected void renderElementPart(UIContext context, DataPath element, int i, int x, int y, boolean hover, boolean selected)
     {
@@ -420,6 +427,18 @@ public class UIDataPathList extends UIList<DataPath>
         context.batcher.icon(icon, x, y);
 
         super.renderElementPart(context, element, i, x + 12, y, hover, selected);
+
+        if (!element.folder && this.filmBadgeIdProvider != null)
+        {
+            String filmId = this.filmBadgeIdProvider.apply(element);
+
+            if (filmId != null && !filmId.isEmpty())
+            {
+                int labelWidth = context.batcher.getFont().getWidth(element.getLast());
+
+                AssetLockUi.renderFilmBadge(context, filmId, x + 16 + labelWidth, y + this.scroll.scrollItemSize / 2F);
+            }
+        }
     }
 
     @Override

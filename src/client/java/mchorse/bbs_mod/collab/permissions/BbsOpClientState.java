@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.collab.permissions;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -96,6 +97,11 @@ public final class BbsOpClientState
         if (!isConnected())
         {
             return true;
+        }
+
+        if ((domain == BbsOpDomain.FILM || domain == BbsOpDomain.RECORD) && AssetLockClient.isCurrentFilmLocked())
+        {
+            return false;
         }
 
         if (level <= BbsOpStore.LEVEL_VIEW_ONLY)

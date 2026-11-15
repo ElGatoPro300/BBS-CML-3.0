@@ -5,6 +5,8 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.network.CollabLockClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionClientNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -61,6 +63,7 @@ public class ClientNetwork
         isBBSModOnServer = false;
         crusher.reset();
         BbsOpClientState.reset();
+        AssetLockClient.reset();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -90,6 +93,7 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER), (payload, context) -> handleAnimationStateModelBlockPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
         CollabPermissionClientNetwork.registerClient();
+        CollabLockClientNetwork.registerClient();
     }
 
     /* Handlers */

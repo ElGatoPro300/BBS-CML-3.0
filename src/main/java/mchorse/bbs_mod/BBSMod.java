@@ -71,6 +71,7 @@ import mchorse.bbs_mod.camera.clips.overwrite.DollyClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -717,12 +718,15 @@ public class BBSMod implements ModInitializer
             worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile();
             setRegistryManager(event.getRegistryManager());
             BbsOpManager.onServerStarted(event);
+            AssetLockManager.onServerStarted(event);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
             ServerNetwork.sendHandshake(server, sender);
             BbsOpManager.onPlayerJoin(server, handler.getPlayer());
+            AssetLockManager.onPlayerJoin(server, handler.getPlayer());
         });
+        AssetLockManager.registerBlockEvents();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUuid()));
 
         ActionHandler.registerHandlers(actions);
@@ -742,10 +746,15 @@ public class BBSMod implements ModInitializer
             runnables.clear();
         });
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(BbsOpManager::onServerStopping);
+        ServerLifecycleEvents.SERVER_STOPPING.register((server) ->
+        {
+            BbsOpManager.onServerStopping(server);
+            AssetLockManager.onServerStopping(server);
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->
         {
             BbsOpManager.onServerStopped();
+            AssetLockManager.onServerStopped();
             actions.reset();
             ServerNetwork.reset();
         });

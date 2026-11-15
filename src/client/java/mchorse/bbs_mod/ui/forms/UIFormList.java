@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.forms;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.forms.FormCategories;
@@ -542,8 +544,20 @@ public class UIFormList extends UIElement
 
         this.drag.update(context);
         boolean canEditForms = BbsOpClientState.canUsePanels() && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR);
+        boolean canEditSelected = canEditForms;
+        Form selectedForm = this.getSelected();
 
-        this.edit.setEnabled(canEditForms);
+        if (canEditSelected && selectedForm instanceof ModelForm modelForm)
+        {
+            String modelId = modelForm.model.get();
+
+            if (modelId != null && !AssetLockClient.canEdit(AssetLockType.MODEL, modelId))
+            {
+                canEditSelected = false;
+            }
+        }
+
+        this.edit.setEnabled(canEditSelected);
         this.addCategory.setEnabled(canEditForms);
 
         super.render(context);

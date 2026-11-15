@@ -3,6 +3,9 @@ package mchorse.bbs_mod.ui.forms.categories;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.cubic.model.ModelManager;
@@ -24,6 +27,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -74,14 +78,20 @@ public class UIFormCategory extends UIElement
                 });
             }
 
-            if (this.selected instanceof ModelForm)
+            if (this.selected instanceof ModelForm modelForm)
             {
                 menu.action(Icons.FOLDER, UIKeys.FORMS_CATEGORIES_CONTEXT_OPEN_MODEL_FOLDER, () ->
                 {
-                    ModelForm form = (ModelForm) this.selected;
-
-                    UIUtils.openFolder(BBSMod.getAssetsPath(ModelManager.MODELS_PREFIX + form.model.get() + "/"));
+                    UIUtils.openFolder(BBSMod.getAssetsPath(ModelManager.MODELS_PREFIX + modelForm.model.get() + "/"));
                 });
+
+                if (AssetLockClient.canManage())
+                {
+                    menu.action(Icons.LOCKED, AssetLockUi.lockActionLabel(AssetLockType.MODEL), () ->
+                    {
+                        AssetLockUi.openMenu(this.getContext(), AssetLockType.MODEL, modelForm.model.get());
+                    });
+                }
             }
 
             if (canEditForms)
@@ -154,6 +164,29 @@ public class UIFormCategory extends UIElement
                 }
             }
         });
+    }
+
+    @Override
+    public UIContextMenu createContextMenu(UIContext context)
+    {
+        if (!BbsOpClientState.canEdit(BbsOpDomain.MORPH) || isSelectedModelLocked(this.selected))
+        {
+            return null;
+        }
+
+        return super.createContextMenu(context);
+    }
+
+    private static boolean isSelectedModelLocked(Form form)
+    {
+        if (!(form instanceof ModelForm modelForm))
+        {
+            return false;
+        }
+
+        String id = modelForm.model.get();
+
+        return id != null && !AssetLockClient.canEdit(AssetLockType.MODEL, id);
     }
 
     public void setSection(UIFormSection section)

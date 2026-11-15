@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
@@ -49,6 +52,7 @@ public class OpenAssetListingView
         this.names = new OpenAssetBandedPathList((paths) -> this.refreshMosaic());
         this.names.openOnSingleClick(false);
         this.names.multi();
+        this.names.setFilmBadgeIdProvider((p) -> this.host.source().thumbnailRepository() != null ? p.toString() : null);
 
         this.listWrap = new OpenAssetListingPane(drag, this.names);
         this.viewMode = new UIIcon(Icons.LIST, (b) -> this.setList(!this.list));
@@ -189,11 +193,14 @@ public class OpenAssetListingView
     {
         this.mosaic.removeAll();
 
+        boolean films = this.host.source().thumbnailRepository() != null;
+
         for (DataPath path : this.names.getVisibleList())
         {
             this.mosaic.add(new UIAssetTile(path, this.host.iconFor(path), OpenAssetLayout.TILE_H,
                 (p) -> this.names.getCurrent().contains(p), this.names::pick, this::openEntry)
-                .filmThumbnail(this.host.source().thumbnailRepository(), path.toString()));
+                .filmThumbnail(this.host.source().thumbnailRepository(), path.toString())
+                .filmLock(films && !path.folder ? path.toString() : null));
         }
 
         this.mosaic.resize();
@@ -283,19 +290,49 @@ public class OpenAssetListingView
             return;
         }
 
+        boolean films = this.host.source().thumbnailRepository() != null;
+        boolean editable = true;
+
+        if (films)
+        {
+            for (DataPath path : selected)
+            {
+                if (!AssetLockUi.isFilmEditableInList(path.toString(), path.folder))
+                {
+                    editable = false;
+
+                    break;
+                }
+            }
+        }
+
         if (selected.size() == 1)
         {
             DataPath one = selected.get(0);
 
-            menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
+            if (editable)
+            {
+                menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
+            }
 
             if (!one.folder)
             {
                 menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.host::dupeSelected);
+
+                if (films && AssetLockClient.canManage())
+                {
+                    String filmId = one.toString();
+
+                    menu.action(Icons.LOCKED, AssetLockUi.lockActionLabel(AssetLockType.FILM),
+                        () -> AssetLockUi.openMenu(this.listWrap.getContext(), AssetLockType.FILM, filmId));
+                }
             }
         }
 
-        menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.host::removeSelected);
+        if (editable)
+        {
+            menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.host::removeSelected);
+        }
     }
 
     public interface Host

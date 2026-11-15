@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -185,6 +186,8 @@ public class FormUtilsClient
             }
             else renderer.renderUI(context, x1, y1, x2, y2);
         }
+
+        AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
     }
 
     public static void render(Form form, FormRenderingContext context)

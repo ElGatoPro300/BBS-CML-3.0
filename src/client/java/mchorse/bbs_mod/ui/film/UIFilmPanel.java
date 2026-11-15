@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -704,6 +705,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void close()
     {
+        AssetLockClient.setCurrentFilm(null);
+
         if (this.freeCamera != null)
         {
             this.freeCamera.close();
@@ -783,6 +786,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         Film previous = this.data;
 
+        AssetLockClient.setCurrentFilm(data != null ? data.getId() : null);
         this.notifyServer(ActionState.STOP);
         super.fill(data);
         this.notifyServer(ActionState.RESTART);

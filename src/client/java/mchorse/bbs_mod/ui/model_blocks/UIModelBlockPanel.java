@@ -6,6 +6,11 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
+import mchorse.bbs_mod.collab.locks.UIModelBlockLockSection;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
@@ -106,6 +111,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public UIToggle shadow;
     public UIToggle global;
     public UIToggle lookAt;
+    public final UIModelBlockLockSection lockSection = new UIModelBlockLockSection(
+        () -> this.modelBlock,
+        () -> this.scrollView.resize()
+    );
     public final Map<EquipmentSlot, UIItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     public UIPropTransform transform;
 
@@ -331,6 +340,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.shadow,
             this.global,
             this.lookAt,
+            this.lockSection,
             UI.label(UIKeys.MODEL_BLOCKS_EQUIPMENT).background().marginTop(UIConstants.SECTION_GAP),
             UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.MAINHAND, UIKeys.MODELS_ITEMS_MAIN), this.equipmentColumn(EquipmentSlot.OFFHAND, UIKeys.MODELS_ITEMS_OFF), this.equipmentColumn(EquipmentSlot.HEAD, UIKeys.MODEL_BLOCKS_ARMOR_HEAD)),
             UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.CHEST, UIKeys.MODEL_BLOCKS_ARMOR_CHEST), this.equipmentColumn(EquipmentSlot.LEGS, UIKeys.MODEL_BLOCKS_ARMOR_LEGS), this.equipmentColumn(EquipmentSlot.FEET, UIKeys.MODEL_BLOCKS_ARMOR_FEET)),
@@ -601,6 +611,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     public void fill(ModelBlockEntity modelBlock, boolean select)
     {
+        if (this.isModelBlockLocked(modelBlock))
+        {
+            AssetLockUi.notifyModelBlockLocked(this.getContext());
+            modelBlock = null;
+        }
+
         if (modelBlock != null)
         {
             this.toSave.add(modelBlock);
@@ -618,6 +634,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.fillData();
         }
 
+        this.lockSection.refresh();
         this.scrollView.setVisible(modelBlock != null);
         if (this.teleport != null)
         {
@@ -647,9 +664,15 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
+    private boolean isModelBlockLocked(ModelBlockEntity entity)
+    {
+        return entity != null
+            && !AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(entity.getWorld(), entity.getPos()));
+    }
+
     private void save(ModelBlockEntity modelBlock)
     {
-        if (modelBlock != null && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS))
+        if (modelBlock != null && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS) && !this.isModelBlockLocked(modelBlock))
         {
             ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
         }
@@ -657,7 +680,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     private void saveIfNotEditing(ModelBlockEntity modelBlock)
     {
-        if (modelBlock != null && !this.isEditing(modelBlock) && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS))
+        if (modelBlock != null && !this.isEditing(modelBlock)
+            && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS)
+            && !this.isModelBlockLocked(modelBlock))
         {
             this.save(modelBlock);
         }
@@ -666,7 +691,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public boolean canUseGizmo()
     {
         return this.modelBlock != null && UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
-            && !this.isEditing(this.modelBlock) && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS);
+            && !this.isEditing(this.modelBlock)
+            && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS)
+            && !this.isModelBlockLocked(this.modelBlock);
     }
 
     @Override
@@ -774,9 +801,14 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         this.renderPickingPreview(context);
 
+        this.lockSection.refresh();
+
         super.render(context);
 
-        ReadOnlyOverlay.ensureAttached(this.scrollView, !BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS));
+        ReadOnlyOverlay.ensureAttached(
+            this.scrollView,
+            !BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS) || this.isModelBlockLocked(this.modelBlock)
+        );
     }
 
     private void renderPickingPreview(UIContext context)

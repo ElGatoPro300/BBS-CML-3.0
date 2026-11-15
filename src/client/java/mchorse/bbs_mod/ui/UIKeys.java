@@ -2030,4 +2030,31 @@ public class UIKeys
     public static final IKey COLLAB_BBSOP_DOMAIN_RECORD = L10n.lang("bbs.collab.bbsop.domain.record");
     public static final IKey COLLAB_BBSOP_DOMAIN_TEXTURES = L10n.lang("bbs.collab.bbsop.domain.textures");
     public static final IKey COLLAB_BBSOP_DOMAIN_UPLOAD = L10n.lang("bbs.collab.bbsop.domain.upload");
+
+    /* Collab asset locks */
+    public static final IKey COLLAB_LOCKS_BADGE_LOCKED = L10n.lang("bbs.collab.locks.badge.locked");
+    public static final IKey COLLAB_LOCKS_MENU_ALL = L10n.lang("bbs.collab.locks.menu.all");
+    public static final IKey COLLAB_LOCKS_MENU_BLACKLIST = L10n.lang("bbs.collab.locks.menu.blacklist");
+    public static final IKey COLLAB_LOCKS_MENU_BLACKLIST_EDIT = L10n.lang("bbs.collab.locks.menu.blacklist_edit");
+    public static final IKey COLLAB_LOCKS_MENU_LOCK_FILM = L10n.lang("bbs.collab.locks.menu.lock_film");
+    public static final IKey COLLAB_LOCKS_MENU_LOCK_MODEL = L10n.lang("bbs.collab.locks.menu.lock_model");
+    public static final IKey COLLAB_LOCKS_MENU_UNLOCK = L10n.lang("bbs.collab.locks.menu.unlock");
+    public static final IKey COLLAB_LOCKS_MENU_WHITELIST = L10n.lang("bbs.collab.locks.menu.whitelist");
+    public static final IKey COLLAB_LOCKS_MENU_WHITELIST_EDIT = L10n.lang("bbs.collab.locks.menu.whitelist_edit");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_ALL_HINT = L10n.lang("bbs.collab.locks.model_block.all_hint");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_BLACKLIST = L10n.lang("bbs.collab.locks.model_block.blacklist");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_BLACKLIST_MEMBERS = L10n.lang("bbs.collab.locks.model_block.blacklist_members");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_BLACKLIST_MEMBERS_OFF = L10n.lang("bbs.collab.locks.model_block.blacklist_members_off");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_LOCK = L10n.lang("bbs.collab.locks.model_block.lock");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_WHITELIST = L10n.lang("bbs.collab.locks.model_block.whitelist");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_WHITELIST_MEMBERS = L10n.lang("bbs.collab.locks.model_block.whitelist_members");
+    public static final IKey COLLAB_LOCKS_MODEL_BLOCK_WHITELIST_MEMBERS_OFF = L10n.lang("bbs.collab.locks.model_block.whitelist_members_off");
+    public static final IKey COLLAB_LOCKS_NOTIFY_FILM_LOCKED = L10n.lang("bbs.collab.locks.notify.film_locked");
+    public static final IKey COLLAB_LOCKS_NOTIFY_MODEL_BLOCK_LOCKED = L10n.lang("bbs.collab.locks.notify.model_block_locked");
+    public static final IKey COLLAB_LOCKS_NOTIFY_MODEL_LOCKED = L10n.lang("bbs.collab.locks.notify.model_locked");
+    public static final IKey COLLAB_LOCKS_PICKER_BLACKLIST_TITLE = L10n.lang("bbs.collab.locks.picker.blacklist.title");
+    public static final IKey COLLAB_LOCKS_PICKER_CANCEL = L10n.lang("bbs.collab.locks.picker.cancel");
+    public static final IKey COLLAB_LOCKS_PICKER_EMPTY = L10n.lang("bbs.collab.locks.picker.empty");
+    public static final IKey COLLAB_LOCKS_PICKER_SAVE = L10n.lang("bbs.collab.locks.picker.save");
+    public static final IKey COLLAB_LOCKS_PICKER_WHITELIST_TITLE = L10n.lang("bbs.collab.locks.picker.whitelist.title");
 }

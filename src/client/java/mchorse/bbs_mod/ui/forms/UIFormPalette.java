@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.ui.forms;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
@@ -155,9 +158,24 @@ public class UIFormPalette extends UIElement implements IUIFormList
     {
         boolean entering = !this.editor.isEditing();
 
-        if (entering && (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR)))
+        if (entering)
         {
-            return;
+            if (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR))
+            {
+                return;
+            }
+
+            Form selected = this.list.getSelected();
+
+            if (selected instanceof ModelForm modelForm)
+            {
+                String modelId = modelForm.model.get();
+
+                if (modelId != null && !AssetLockClient.canEdit(AssetLockType.MODEL, modelId))
+                {
+                    return;
+                }
+            }
         }
 
         this.events.emit(new UIToggleEditorEvent(this, entering));

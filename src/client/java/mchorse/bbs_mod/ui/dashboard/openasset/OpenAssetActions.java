@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
@@ -68,6 +69,14 @@ public class OpenAssetActions
 
         if (path == null)
         {
+            return;
+        }
+
+        if (this.host.source().thumbnailRepository() != null
+            && !AssetLockUi.isFilmEditableInList(path.toString(), path.folder))
+        {
+            AssetLockUi.notifyFilmLocked(this.host.getContext());
+
             return;
         }
 
@@ -141,6 +150,19 @@ public class OpenAssetActions
         if (selected.isEmpty())
         {
             return;
+        }
+
+        if (this.host.source().thumbnailRepository() != null)
+        {
+            for (DataPath path : selected)
+            {
+                if (!AssetLockUi.isFilmEditableInList(path.toString(), path.folder))
+                {
+                    AssetLockUi.notifyFilmLocked(this.host.getContext());
+
+                    return;
+                }
+            }
         }
 
         /* Only an empty folder will go, and the repository simply refuses the rest

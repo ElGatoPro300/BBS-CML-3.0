@@ -9,6 +9,9 @@ import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
@@ -165,6 +168,7 @@ public class ServerNetwork
         registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
         CollabPermissionNetwork.registerServer();
+        CollabLockNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -250,6 +254,15 @@ public class ServerNetwork
 
                     if (be instanceof ModelBlockEntity modelBlock)
                     {
+                        String blockId = AssetLockManager.modelBlockId(world, pos);
+
+                        if (!AssetLockManager.canEdit(player, AssetLockType.MODEL_BLOCK, blockId))
+                        {
+                            AssetLockManager.notifyLocked(server, player, AssetLockType.MODEL_BLOCK);
+
+                            return;
+                        }
+
                         modelBlock.updateForm(data, world);
                     }
                 });
@@ -368,6 +381,25 @@ public class ServerNetwork
                     default -> data.getString("id");
                 };
                 String destination = op == RepositoryOperation.RENAME || op == RepositoryOperation.RENAME_FOLDER ? data.getString("to") : source;
+                boolean folderWrite = op == RepositoryOperation.RENAME_FOLDER || op == RepositoryOperation.DELETE_FOLDER;
+                boolean lockAllowed = folderWrite
+                    ? AssetLockManager.canWriteFilmFolder(player, source, films.getKeys())
+                    : (op == RepositoryOperation.ADD_FOLDER
+                        || (AssetLockManager.canEdit(player, AssetLockType.FILM, source)
+                            && (destination.equals(source) || AssetLockManager.canEdit(player, AssetLockType.FILM, destination))));
+
+                if (!lockAllowed)
+                {
+                    AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+
                 FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUuid(), op, source, destination);
 
                 BBSMod.events.post(event);
@@ -407,13 +439,26 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.RENAME)
             {
-                boolean renamed = films.rename(data.getString("from"), data.getString("to"));
+                String from = data.getString("from");
+                String to = data.getString("to");
+                boolean renamed = films.rename(from, to);
+
+                if (renamed)
+                {
+                    AssetLockManager.rename(server, AssetLockType.FILM, from, to);
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE)
             {
-                boolean deleted = films.delete(data.getString("id"));
+                String id = data.getString("id");
+                boolean deleted = films.delete(id);
+
+                if (deleted)
+                {
+                    AssetLockManager.removeForAsset(server, AssetLockType.FILM, id);
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
@@ -429,7 +474,16 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.RENAME_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.renameFolder(data.getString("from"), data.getString("to"))));
+                String from = data.getString("from");
+                String to = data.getString("to");
+                boolean renamed = films.renameFolder(from, to);
+
+                if (renamed)
+                {
+                    AssetLockManager.renamePrefix(server, AssetLockType.FILM, from, to);
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE_FOLDER)
             {
@@ -455,6 +509,14 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                BBSMod.getActions().stopRecording(player);
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             if (recording)
             {
                 Film film = BBSMod.getFilms().load(filmId);
@@ -492,6 +554,13 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);
 
             if (actionPlayer != null)
@@ -524,6 +593,13 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             if (state == ActionState.SEEK)
             {
                 ActionPlayer actionPlayer = actions.getPlayer(filmId);
@@ -619,6 +695,13 @@ public class ServerNetwork
 
             server.execute(() ->
             {
+                if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+                {
+                    AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                    return;
+                }
+
                 BBSMod.getActions().syncData(filmId, new DataPath(path), data);
             });
         });
