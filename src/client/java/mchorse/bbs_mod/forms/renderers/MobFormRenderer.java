@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
@@ -43,6 +44,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -55,6 +57,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
@@ -434,8 +437,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             });
         }
 
+        /* The body has no opacity but a group of shells does (a Color Alpha in another render layer): the mob is then drawn with nothing visible, so its cuboids are collected and their
+         * shells are drawn (and go to the contour) when the scope closes */
+        boolean shellsShow = !picking && !context.ui && this.shellsShow(formOpacity, tint.a);
+
         /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
-        if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
+        if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN && !shellsShow)
         {
             return;
         }
@@ -457,7 +464,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             Color groupTint = boneTint;
             boolean groupTinted = !picking && (groupTint.a < 1F || groupTint.r < 1F || groupTint.g < 1F || groupTint.b < 1F);
 
-            if (!picking && !context.ui && SoftOpacityPolicy.classify(groupTint.a) == SoftClass.HIDDEN)
+            boolean invisible = !picking && !context.ui && SoftOpacityPolicy.classify(groupTint.a) == SoftClass.HIDDEN;
+
+            if (invisible && !shellsShow)
             {
                 return;
             }
@@ -471,6 +480,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             /* The outline of a group follows its opacity (what the outline was begun with is the opacity of the context) */
             float contextOpacity = (context.color >>> 24) / 255F;
             float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
+
+            if (invisible)
+            {
+                this.drawWithoutBody(new MobDraw(context.stack, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, null, false, context.ui,
+                    MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"), null, ColorPassPlan.EMPTY, bounds, null, -1, limbFilter, motion));
+
+                return;
+            }
 
             if (!picking && (this.form.noshadingOpacity.get() || noshadingDraw[0]) && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
             {
@@ -602,6 +619,42 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         return bones;
+    }
+
+    /** @return whether a group of shells of the outline has an opacity while the body has none: the mob is still drawn, to collect the cuboids its shells are made over */
+    private boolean shellsShow(float formOpacity, float bodyOpacity)
+    {
+        OutlineGeometryTable shells = OutlineGeometryModifiers.wholeTableOf(this.form);
+
+        if (shells == null || shells.isEmpty())
+        {
+            return false;
+        }
+
+        for (ColorElementPlans.Group group : ColorElementPlans.of(VanillaFormColorPass.wholePlanOf(this.form), null, shells, formOpacity, bodyOpacity, null).groups())
+        {
+            if (SoftOpacityPolicy.classify(group.opacity()) != SoftClass.HIDDEN)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The mob drawn with no colour and no depth, only to go through the hooks that collect its cuboids and send its layers to the contour (the same draw {@link #captureOutline} makes for a
+     * queued one): what is shown of an invisible mob are its shells and its contour. The contour takes the body at the opacity of its output layer, so the context does not fade it.
+     */
+    private void drawWithoutBody(MobDraw draw)
+    {
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.depthMask(false);
+
+            ModelOutlineRenderer.get().opacity(1F, () -> this.drawMob(draw));
+        }
     }
 
     /**

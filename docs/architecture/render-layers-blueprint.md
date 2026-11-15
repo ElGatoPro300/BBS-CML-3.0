@@ -274,4 +274,4 @@ The **Outline (Visual)** is an effect (role `EFFECT`: both lists). Its lists cho
 
 ## 19. Next: the output layer and the invisible body
 
-Implemented in [render-layers-output-layer-blueprint.md](render-layers-output-layer-blueprint.md) (OL1–OL5, model form; every other form is OL6): a second list "Capa del contorno" for the outline modifiers, the removal of the Excluded list (D-OL3, which supersedes the Excluded column of section 8) and a form that is invisible but keeps its outlines.
+Implemented in [render-layers-output-layer-blueprint.md](render-layers-output-layer-blueprint.md) (OL1–OL6, every form family): a second list "Capa del contorno" for the outline modifiers, the removal of the Excluded list (D-OL3, which supersedes the Excluded column of section 8) and a form that is invisible but keeps its outlines.

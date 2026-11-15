@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -113,7 +115,10 @@ public final class OutlineMobShells
         float bodyOpacity = ColorElementPlans.bodyOf(formPlan).alphaOfForm(opacity);
         ColorElementPlans elements = ColorElementPlans.of(formPlan, null, table, opacity, bodyOpacity, null);
 
-        if (table != null && !table.isEmpty() && !ShellGroupPasses.isWhole(elements, table, glint))
+        /* The contour of a Visual outline takes each group of shells by the render layers it belongs to, so the groups are told apart for it even when the effects are alike */
+        boolean byLayers = table != null && table.memberships().size() > 1 && ModelOutlineRenderer.get().isActive();
+
+        if (table != null && !table.isEmpty() && (byLayers || !ShellGroupPasses.isWhole(elements, table, glint)))
         {
             Scope grouped = beginGroups(form, picking, stack, light, formPlan, bounds, glint, elements, previous);
 
@@ -135,13 +140,17 @@ public final class OutlineMobShells
         root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
         root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
 
-        active = layers.isEmpty() ? null : new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
+        Scope scope = new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
-        return layers.isEmpty() ? new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds) : active;
+        /* A single group of shells is the one of the whole table */
+        scope.membership = table != null && table.memberships().size() == 1 ? table.memberships().get(0) : null;
+        active = layers.isEmpty() ? null : scope;
+
+        return scope;
     }
 
     /** What a group of shells is drawn with: its layers, and the opacity, effects and glints that reach it. */
-    private record GroupPass(OutlineMobLayers set, float opacity, GlintTable glint, ColorPassPlan plan)
+    private record GroupPass(OutlineMobLayers set, float opacity, GlintTable glint, ColorPassPlan plan, RenderLayerSet membership)
     {}
 
     /** @return the scope of a form whose groups of shells differ, or {@code null} when none has a layer to draw */
@@ -157,7 +166,7 @@ public final class OutlineMobShells
 
                 if (!set.isEmpty())
                 {
-                    passes.add(new GroupPass(set, group.opacity(), glint == null ? null : glint.forElement(group.membership()), group.plan()));
+                    passes.add(new GroupPass(set, group.opacity(), glint == null ? null : glint.forElement(group.membership()), group.plan(), group.membership()));
                 }
             });
         }
@@ -177,6 +186,7 @@ public final class OutlineMobShells
 
         active = new Scope(previous, first.set(), first.opacity(), toForm, light, root, first.glint(), first.plan(), bounds);
         active.others = List.copyOf(passes.subList(1, passes.size()));
+        active.membership = first.membership();
 
         return active;
     }
@@ -278,6 +288,8 @@ public final class OutlineMobShells
         private final ColorBounds mobBounds;
         /** The groups of shells after the first one, when the render layers give them other effects or opacity: each is drawn with its own (see {@link #draw}). */
         private List<GroupPass> others = List.of();
+        /** The render layers the shells of the group that is drawn belong to, or {@code null} when the scope does not tell them apart: the contour of a Visual outline takes them by it. */
+        private RenderLayerSet membership;
 
         private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint, ColorPassPlan plan, ColorBounds mobBounds)
         {
@@ -357,6 +369,7 @@ public final class OutlineMobShells
             float firstOpacity = this.opacity;
             GlintTable firstGlint = this.glint;
             ColorPassPlan firstPlan = this.plan;
+            RenderLayerSet firstMembership = this.membership;
 
             try
             {
@@ -364,6 +377,7 @@ public final class OutlineMobShells
 
                 for (GroupPass other : this.others)
                 {
+                    this.membership = other.membership();
                     this.set = other.set();
                     this.layers = other.set().layers;
                     this.opacity = other.opacity();
@@ -379,6 +393,7 @@ public final class OutlineMobShells
                 this.opacity = firstOpacity;
                 this.glint = firstGlint;
                 this.plan = firstPlan;
+                this.membership = firstMembership;
             }
         }
 
@@ -415,6 +430,7 @@ public final class OutlineMobShells
 
             try
             {
+                this.captureContour();
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, this::drawLayer);
 
                 this.drawFlat();
@@ -430,6 +446,112 @@ public final class OutlineMobShells
                     this.bodyMask = 0;
                 }
             }
+        }
+
+        /**
+         * The shells of the group in the silhouette of the Visual outlines that reach its render layers: the outermost layer, a box around each cuboid of the bones that have it, drawn with the
+         * mask program like the shells are (seen from inside) and cut by the silhouette of the body, so only what stands outside of the mob is in it. The flat parts, which the flat pass outlines,
+         * are not in it.
+         */
+        private void captureContour()
+        {
+            ModelOutlineRenderer contour = ModelOutlineRenderer.get();
+
+            if (this.membership == null || !contour.isActive() || BBSRendering.isIrisShadowPass())
+            {
+                return;
+            }
+
+            OutlineGeometryLayer outermost = null;
+
+            for (OutlineGeometryLayer layer : this.layers)
+            {
+                if (outermost == null || layer.inflate() > outermost.inflate())
+                {
+                    outermost = layer;
+                }
+            }
+
+            if (outermost == null || outermost.inflate() <= 0F)
+            {
+                return;
+            }
+
+            OutlineGeometryLayer layer = outermost;
+            int silhouette = this.bodyMask;
+
+            contour.captureShellGroup(this.membership, () -> contour.withBodyMask(silhouette, () -> this.drawMask(contour, layer)));
+        }
+
+        /** One draw of the boxes of a layer into the mask, by texture (the texels cut them to the shape of the cuboid when its UV are complete). */
+        private void drawMask(ModelOutlineRenderer contour, OutlineGeometryLayer layer)
+        {
+            Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
+
+            for (OutlineMobCuboid cuboid : this.cuboidsOf(layer))
+            {
+                if (this.opacityOf(cuboid) > 0F)
+                {
+                    groups.computeIfAbsent(cuboid.uvComplete ? this.textures.getOrDefault(cuboid.layer, 0) : 0, (key) -> new ArrayList<>()).add(cuboid);
+                }
+            }
+
+            if (groups.isEmpty())
+            {
+                return;
+            }
+
+            int bound = RenderSystem.getShaderTexture(0);
+            int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+            boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+            /* The shells are inverted boxes: seen from inside, the faces that look at the camera are left out */
+            RenderSystem.enableCull();
+
+            try
+            {
+                for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
+                {
+                    Mesh mesh = this.build(group.getValue(), layer.inflate() / 16F, new IdentityHashMap<>(), false, true);
+
+                    RenderSystem.setShaderTexture(0, group.getKey() > 0 ? group.getKey() : white);
+
+                    try (BuiltBuffer buffer = maskBuffer(mesh))
+                    {
+                        if (buffer != null)
+                        {
+                            contour.drawIntoMask(buffer);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (!culling)
+                {
+                    RenderSystem.disableCull();
+                }
+
+                RenderSystem.setShaderTexture(0, bound);
+            }
+        }
+
+        /** The boxes as a buffer for the mask: the plain UV (the mask program reads no side), white and opaque; {@code null} without a face. */
+        private static BuiltBuffer maskBuffer(Mesh mesh)
+        {
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+
+            for (int i = 0; i < mesh.at(); i++)
+            {
+                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
+                    .color(255, 255, 255, 255)
+                    .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
+                    .overlay(OverlayTexture.DEFAULT_UV)
+                    .light(0)
+                    .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
+            }
+
+            return builder.endNullable();
         }
 
         /** @return the texture of the silhouette of the body: the faces of the visible cuboids, with the texture they were drawn with */

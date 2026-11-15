@@ -1,6 +1,6 @@
 # Render layers: the output layer ("Capa del contorno") and the invisible body — blueprint
 
-> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10), OL4 ✅ (section 11), OL5 ✅ (section 12); only OL6 (the other forms) is pending is not implemented.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
+> **Status:** **Blueprint. OL1 ✅ (domain, section 8), OL2 ✅ (UI and strings, section 9), OL3 ✅ (section 10), OL4 ✅ (section 11), OL5 ✅ (section 12), OL6 ✅ (sections 13 to 13.4: every other form). All phases are implemented and none has been seen in game.** Decisions D-OL1 to D-OL6 were signed off in conversation (2026-11-15); the proposals P-OL1, P-OL2 and P-OL4 (section 3) were confirmed by the author (P-OL3 withdrawn).
 > Related: [render-layers-blueprint.md](render-layers-blueprint.md) (the series this extends: D-RL5, D-RL17, D-RL18, sections 15 to 17), [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md), [how-to-modifier.md](how-to-modifier.md) (section "Render layers").
 
 ## 1. Problem
@@ -63,7 +63,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | **OL3 ✅** | Medium–High | The contour reads the opacity of its output layer (P-OL4) and captures the silhouette of the body with alpha 1 when the contour has opacity. | `ElementOpacities` is read in `capture` and in `captureShells`; keep the default exactly as it is (output `{0}` = body). Watch the double count of the context opacity (the entries are no longer faded by it in `entriesOf`). |
 | **OL4 ✅** | **Very high** | The invisible body: `submit` does not discard when shells or a contour must show; the body calls are left out; the shells use the silhouette mask; the glint of the shells keeps working. Model form only. | The pipeline has many routes (live, Soft, No shading, queued replays): list every call that draws the body (`model.render`, the `first`, `added` and `draw` draws, the surfaces-only entry) and decide each in a table before editing. The soft queue replays with a snapshot: the flag "body hidden" must be in what is captured. The silhouette must be drawn even if the body is not (it is its own draw). Under a pack the limit above applies. |
 | **OL5 ✅** | Low | Docs: `how-to-modifier.md` (D-OL4: the output layer rule and the labels), README, the verification list below, the limits. | Update the main blueprint: D-RL5/D-RL18 say the excluded list is gone; section 8 loses the Excluded column. |
-| **OL6 (6a ✅, 6b flat ✅, 6c hulls ✅, 6d text ✅; mob cuboids pending)** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
+| **OL6 ✅ (6a shared, 6b flat, 6c hulls, 6d text, 6e mob cuboids)** | High (one family at a time) | The other forms (D-OL6): for each family, (a) its shells join the contour of a Visual outline (mask program, body silhouette, as the model form), (b) its outline and glint are drawn without the body, and (c) the form is not discarded at alpha 0 when something must show. In the order of 4.4. | The same checklist per family as the form parity rule asks. Each family has its own program choice (`selected`), body mask and queue; decide every draw in a table first. Do the model-form checks again on each. One family per request. |
 
 ## 6. Verification list (for the author, in game)
 
@@ -80,7 +80,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 |---|---|---|
 | The invisible body with a glint on the Geometry outline under a **shader pack** | The glint over the shells has no body mask there | It would need the pack program patched, or the glint deferred to after the frame (see section 17 of the main blueprint) |
 | The invisible body with shells, under **Soft** sorting or **No shading** | Drawn live: not sorted back to front, and the pack lights the shells of a No shading form | A hidden body is never queued (OL4, section 11); the queues would need the shells as their own entries |
-| The invisible body, and the shells in the contour, on the **other forms** (flat, hulls, mob, text) | Not done until OL6 | Each family draws its outline in its own way; model form first. **To be resolved before the blueprint is closed (D-OL6)** |
+| The invisible body, and the shells in the contour, on the **other forms** | Done in OL6 (sections 13 to 13.4); what is left are the limits listed there (queued draws, flat cuboids of a mob, walls of a flat shell, the glint under a pack) | Each family now takes them through its own path |
 
 ## 8. OL1 as implemented
 
@@ -155,7 +155,7 @@ One phase per request, each compiled and checked by script; the author tests at 
 | Framebuffer | Yes (`captureLayer(Supplier)`) | The flat shells are hollow rings, and at alpha 0 the form is drawn live (it is not soft), so its shells already draw; the quad at alpha 0 writes nothing | **Done (6b)** | Nothing |
 | Billboard, Image, Video, Extruded | **Was no** (own immediate draw, not through a `RenderLayer`); **done (6b)** | Same as the framebuffer | **Done (6b)** | Nothing |
 | Item, Block (hull), Structure | Yes, through vanilla layers (the mixin) | **Done (6c)** | **Done (6c)** (a block or item that draws cuboids, a chest or a shield, is the mob family) | Nothing |
-| Mob (cuboids of a mob, block entity, item, structure) | Yes, through vanilla layers | Mob discards at HIDDEN (`MobFormRenderer:438, 460`) | No | A long `drawLayer`, medium to high |
+| Mob (cuboids of a mob, block entity, item, structure) | Yes, through vanilla layers | **Done (6e)** (block entity and item cuboids were already drawn live at alpha 0) | **Done (6e)** | Nothing |
 | Label (text) | Yes, while it is drawn (the layers of the game) | **Done (6d)**: the study was wrong, `LabelFormRenderer:979` is only the background | **Done (6d)** | Nothing |
 | Particle, empty | n/a | n/a | n/a | Nothing |
 
@@ -200,3 +200,16 @@ One phase per request, each compiled and checked by script; the author tests at 
   2. Inside the scope of a group everything the draw puts through the layers goes to its silhouette, the glow of the outline included (the same glyphs, so the same silhouette).
   3. The contour of an invisible body is made from the quads of the text when it was drawn last (cached by lines); a text that changes every frame rebuilds them every frame, as its glint does.
   4. The shadow of the text (its offset copy) is not in the contour: it is drawn through the layers as part of the body, as before.
+
+### 13.4 OL6e: the cuboids of a mob (mob, block entity, item with a built-in model)
+
+- **Shells in the contour.** `OutlineMobShells.Scope` knows the render layers of the group it draws (`membership`, from `GroupPass`, or the only one of the table). At the start of `drawGroup` it calls `captureContour`: the **outermost layer** of the group, a box around each cuboid of the bones that have it (`cuboidsOf(layer)`, built with the same `build` the shells and the body mask use), is drawn into the mask with the mask program, **seen from inside** (the culling on, as the shells are drawn) and **cut by the silhouette of the body** (`ModelOutlineRenderer#withBodyMask`, now public, with `bodyMask` the scope already makes), so only what stands outside of the mob is in it and there are no lines inside. Texture by group as the shells have it (white when the UV of the cuboid are not complete). `ModelOutlineRenderer#captureShellGroup` (new; `captureShellDraws` uses it) gives it to the entries that cover the form and reach the group, under the id of the group and with its opacity or the one of the output layer.
+- **Groups by render layers.** When the table has several memberships and an outline scope is open, `begin` splits the groups by membership even if the effects are alike (as the text does), so each takes the contour by its layers; with one membership the scope does not split.
+- **Invisible body.** The mob discarded itself at HIDDEN (twice: the whole mob, and each group of bones). Now, when a group of shells has an opacity (`shellsShow`), `drawWithoutBody` draws the mob with **no colour and no depth** (the draw `captureOutline` already makes for a queued mob) so the scope collects its cuboids, and the shells are drawn when it closes with the mask of the silhouette of the body (it already hides the inner faces: `renderMask`). The contour takes the body at the opacity of its output layer (the context does not fade it). With no group with opacity the mob is discarded as before. A block entity or an item with a built-in model was already drawn live at alpha 0 (the layers discard what is nearly transparent), so it needed nothing.
+- **Checks:** client compile, `RenderLayersCheck`, `OutlineCheck`, `OutlineGeometryCheck`, `GlintCheck`, `ColorEffects`, `ModifierTypeContractCheck` pass. Not seen in game.
+- **Real limits of this phase:**
+  1. The **flat cuboids** (a part with no thickness that the flat pass outlines: a tail, a sheet) are not in the contour of the shells; their body is.
+  2. A mob **queued** (translucent, No shading) draws its shells at the close of its queue entry, outside the scope of the form: they are not in the contour then (as for the flat and hull families).
+  3. **Under a shader pack** the glint over the shells of an invisible mob depends on the patched program of the pack (`PackBodyMask`), as for the model.
+  4. The cuboids filters of the outline (minimum size, omit inner faces) are not applied to the contour: the silhouette is the whole box.
+  5. A **group of bones with an Alpha of its own** that is invisible draws nothing of its shells (a hidden bone has no outline, as before).

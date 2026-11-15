@@ -392,37 +392,50 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         for (RenderLayerSet membership : shells.memberships())
         {
-            Runnable made = null;
-            boolean asked = false;
+            Runnable made = draw.apply(membership);
 
-            for (Entry entry : group.entries)
+            if (made != null)
             {
-                if (!entry.layers || !entry.reach.reaches(membership))
-                {
-                    continue;
-                }
-
-                if (!asked)
-                {
-                    made = draw.apply(membership);
-                    asked = true;
-                }
-
-                if (made == null)
-                {
-                    break;
-                }
-
-                this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), made);
+                this.captureShellGroup(membership, made);
             }
         }
+    }
+
+    /**
+     * The shells of one group (the render layers they belong to) in the silhouette of the Visual outlines that reach those layers, under the id of the group and with its opacity (or the one
+     * of the output layer of each entry). Only the entries that cover the form take it.
+     *
+     * @param draw the draw of the shells into the mask, which uses {@link #drawIntoMask} for a buffer or the program of the mask itself
+     */
+    public void captureShellGroup(RenderLayerSet membership, Runnable draw)
+    {
+        Group group = this.active;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        for (Entry entry : group.entries)
+        {
+            if (entry.layers && entry.reach.reaches(membership))
+            {
+                this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), draw);
+            }
+        }
+    }
+
+    /** Draws a buffer into the mask of the contour that is being captured (from inside a draw given to {@link #captureShellGroup}). */
+    public void drawIntoMask(BuiltBuffer buffer)
+    {
+        this.layers.draw(buffer, BBSShaders.getOutlineMask());
     }
 
     /**
      * Runs a draw into the mask that leaves out what the silhouette of the body covers. The mask program is the mod's own, so it does this with a shader pack too, with nothing patched
      * (the redraw of a shell only sets it for a program that is not a pack's, which this is not).
      */
-    private void withBodyMask(int silhouette, Runnable draw)
+    public void withBodyMask(int silhouette, Runnable draw)
     {
         ShaderProgram mask = BBSShaders.getOutlineMask();
         GlUniform uniform = silhouette != 0 && mask != null ? mask.getUniform("UseMask") : null;
