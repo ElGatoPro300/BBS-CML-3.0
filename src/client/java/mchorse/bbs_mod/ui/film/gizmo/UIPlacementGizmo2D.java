@@ -66,6 +66,11 @@ public class UIPlacementGizmo2D
 
         Clip clip = this.panel.cameraEditor.getClip();
 
+        if (clip != null && clip.locked.get())
+        {
+            return null;
+        }
+
         if (clip instanceof IImageOverlayClip overlayClip && !VideoClip.isEditorReference(clip))
         {
             return new ImageOverlayPlaceable(overlayClip, this.panel);
@@ -91,7 +96,7 @@ public class UIPlacementGizmo2D
 
         for (Clip clip : this.panel.getData().camera.get())
         {
-            if (clip != activeSource && clip.isInside(cursor))
+            if (clip != activeSource && !clip.locked.get() && clip.isInside(cursor))
             {
                 if (clip instanceof IImageOverlayClip overlayClip && !VideoClip.isEditorReference(clip))
                 {
@@ -121,6 +126,11 @@ public class UIPlacementGizmo2D
 
         for (Clip clip : this.panel.getData().camera.get())
         {
+            if (clip.locked.get())
+            {
+                continue;
+            }
+
             if (active != null && clip == active.getSource())
             {
                 placeables.add(active);

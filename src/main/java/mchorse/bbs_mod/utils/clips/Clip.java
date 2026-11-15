@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 public abstract class Clip extends ValueGroup
 {
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
+    public final ValueBoolean locked = new ValueBoolean("locked", false);
     public final ValueString title = new ValueString("title", "");
     public final ValueInt layer = new ValueInt("layer", 0, 0, Integer.MAX_VALUE);
     public final ValueInt tick = new ValueInt("tick", 0, 0, Integer.MAX_VALUE);
@@ -19,6 +20,7 @@ public abstract class Clip extends ValueGroup
         super("");
 
         this.add(this.enabled);
+        this.add(this.locked);
         this.add(this.title);
         this.add(this.layer);
         this.add(this.tick);

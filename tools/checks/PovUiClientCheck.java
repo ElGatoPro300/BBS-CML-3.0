@@ -409,7 +409,7 @@ public final class PovUiClientCheck implements BBSAddonMod
         System.out.println("PASS: native POV hands, HUD, bodyparts and actions sections");
     }
 
-    private static void verifyVisualTimeline()
+    private static void verifyVisualTimeline() throws Exception
     {
         FilmHost host = new FilmHost();
         Film film = new Film();
@@ -439,6 +439,7 @@ public final class PovUiClientCheck implements BBSAddonMod
         {
             throw new AssertionError("The live POV notification inspector did not open in the shared action dock");
         }
+        PovUiClientCheckMaster.verify(host.actionEditor.clips, toast);
         host.actionEditor.setClips(replay.actions);
         if (host.actionEditor.clips.getFactory() != BBSMod.getFactoryActionClips() || host.actionEditor.getClip() != null)
         {

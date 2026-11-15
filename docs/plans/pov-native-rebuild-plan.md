@@ -176,6 +176,43 @@ Verification performed:
 
 ## Native port verification status
 
+### Master integration blueprint
+
+Integrate master 9694ab967 into the dedicated POV branch through the existing
+in-progress merge. Preserve its impact-frame pre/post depth capture and the POV
+world/replay depth scopes in BBSRendering.renderCoolStuff. Terrain capture runs
+before replay drawing, with both paths retaining their scoped framebuffer state.
+Update ReplayChannelSheetBuilder for master's permanent category tabs and All
+category, removing the obsolete replay-tabs switch. All includes enabled/authored
+POV sheets while the four POV categories retain their filtered channels. Native
+clip locking and pending-key interpolation remain shared by POV clips/editors.
+Verify compilation, All/POV categories, locking and inherited key extras in the
+actual client, impact effects with POV depth under vanilla/Iris, and full existing
+UI/data/world/export regressions. Preserve both branches' localized strings and
+run the import and language checks. No Gradle changes are required.
+
+The integration resolves the explicit BBSRendering conflict and the obsolete
+tabsEnabled/ReplayCategory.POV fallback left by the automatic merge. All now
+includes authored/enabled POV channels, with overlay authoring menus available
+there too. Dedicated Hands/HUD/Bodyparts/Actions filtering remains intact. Actual
+client checks pass All coverage, inherited pending color interpolation/no-shading
+extras, and locked POV clip move/delete protection followed by unlocked deletion.
+The new impact shader paints actual POV frames with terrain/scene depth textures
+under vanilla and Iris. Full prior world/export/audio checks also pass.
+Logs are build/pov-master-ui.log, build/pov-master-data.log and
+build/pov-master-world.log. All merged locale files pass key parity.
+
+### Outstanding functional gap
+
+Continuous moving emitters still reconstruct historical particles using the
+emitter transform sampled at the destination time. Correct reverse/random seeks
+need each birth's clip transform and actor position/yaw at its birth time. The
+existing bounded particle counts/history are performance policies, separate from
+this reconstruction issue. Compatibility checks currently cover Minecraft 1.21.1,
+vanilla and Iris 1.8.8 with Complementary. Other versions/packs are additional
+compatibility coverage. The port should not be described as fully complete while
+the moving-emitter reconstruction gap remains.
+
 The native port covers the reference workflows on the current Minecraft 1.21.1
 branch. The implementation uses the approved new format. The checks below record
 the tested behavior and bounded runtime policies.

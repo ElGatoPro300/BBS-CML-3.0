@@ -91,6 +91,30 @@ public class EffectsClip extends CameraClip
     public static final String EYE_OFFSET_X = "eye.offset_x";
     public static final String EYE_OFFSET_Y = "eye.offset_y";
 
+    /* Impact Frame */
+    public static final String IMPACT_STRENGTH = "impact.strength";
+    public static final String IMPACT_THRESHOLD = "impact.threshold";
+    public static final String IMPACT_CONTRAST = "impact.contrast";
+    public static final String IMPACT_EDGE_STRENGTH = "impact.edge_strength";
+    public static final String IMPACT_EDGE_THICKNESS = "impact.edge_thickness";
+    public static final String IMPACT_CENTER_X = "impact.center_x";
+    public static final String IMPACT_CENTER_Y = "impact.center_y";
+    public static final String IMPACT_BLAST_RADIUS = "impact.blast_radius";
+    public static final String IMPACT_RAYS_STRENGTH = "impact.rays_strength";
+    public static final String IMPACT_RAYS_DENSITY = "impact.rays_density";
+    public static final String IMPACT_SMEAR_STRENGTH = "impact.smear_strength";
+    public static final String IMPACT_LIGHTNING_STRENGTH = "impact.lightning_strength";
+    public static final String IMPACT_SLASH_STRENGTH = "impact.slash_strength";
+    public static final String IMPACT_SLASH_ANGLE = "impact.slash_angle";
+    public static final String IMPACT_SLASH_WIDTH = "impact.slash_width";
+    public static final String IMPACT_DEPTH_SPLIT = "impact.depth_split";
+    public static final String IMPACT_DEPTH_CUTOFF = "impact.depth_cutoff";
+    public static final String IMPACT_CORE_GLOW = "impact.core_glow";
+    public static final String IMPACT_INVERT = "impact.invert";
+    public static final String IMPACT_DARK_COLOR = "impact.dark_color";
+    public static final String IMPACT_LIGHT_COLOR = "impact.light_color";
+    public static final String IMPACT_CORE_COLOR = "impact.core_color";
+
     /* Effect Channel Groups */
     public static final List<String> GROUP_ABERRATION = List.of(
         ABERRATION_STRENGTH, ABERRATION_ANGLE, ABERRATION_DIRECTIONAL, ABERRATION_RADIUS,
@@ -135,9 +159,16 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_EYE = List.of(
         EYE_SIZE, EYE_WIDTH, EYE_SMOOTHNESS, EYE_COLOR, EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y
     );
+    public static final List<String> GROUP_IMPACT = List.of(
+        IMPACT_STRENGTH, IMPACT_THRESHOLD, IMPACT_CONTRAST, IMPACT_EDGE_STRENGTH, IMPACT_EDGE_THICKNESS,
+        IMPACT_CENTER_X, IMPACT_CENTER_Y, IMPACT_BLAST_RADIUS, IMPACT_RAYS_STRENGTH, IMPACT_RAYS_DENSITY,
+        IMPACT_SMEAR_STRENGTH, IMPACT_LIGHTNING_STRENGTH, IMPACT_SLASH_STRENGTH, IMPACT_SLASH_ANGLE,
+        IMPACT_SLASH_WIDTH, IMPACT_DEPTH_SPLIT, IMPACT_DEPTH_CUTOFF, IMPACT_CORE_GLOW, IMPACT_INVERT,
+        IMPACT_DARK_COLOR, IMPACT_LIGHT_COLOR, IMPACT_CORE_COLOR
+    );
 
     public static final List<String> CATEGORY_ORDER = List.of(
-        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "rain", "heat", "light_leak", "color", "letterbox", "eye"
+        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
@@ -177,6 +208,7 @@ public class EffectsClip extends CameraClip
             case "color" -> GROUP_COLOR;
             case "letterbox" -> GROUP_LETTERBOX;
             case "eye" -> GROUP_EYE;
+            case "impact" -> GROUP_IMPACT;
             default -> List.of();
         };
     }
@@ -205,7 +237,10 @@ public class EffectsClip extends CameraClip
             || VIGNETTE_COLOR.equals(id)
             || COLOR_TINT.equals(id)
             || LETTERBOX_COLOR.equals(id)
-            || EYE_COLOR.equals(id);
+            || EYE_COLOR.equals(id)
+            || IMPACT_DARK_COLOR.equals(id)
+            || IMPACT_LIGHT_COLOR.equals(id)
+            || IMPACT_CORE_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)

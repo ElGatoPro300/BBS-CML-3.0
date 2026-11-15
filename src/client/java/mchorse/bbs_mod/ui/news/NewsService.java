@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.news;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.news.AboutManifest;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
@@ -38,6 +39,11 @@ public final class NewsService
     private final Map<String, Long> attemptedImages = new HashMap<>();
     private List<NewsArticle> entries = List.of();
     private PriorityAnnouncement priority;
+    private AboutManifest about = AboutManifest.empty();
+    private boolean aboutLoading;
+    private boolean aboutSynced;
+    private int aboutGeneration;
+    private long aboutRefreshAt;
     private String language = "";
     private int generation;
     private int revision;
@@ -81,6 +87,8 @@ public final class NewsService
 
     public void refresh(String locale)
     {
+        this.refreshAbout(false);
+
         if (this.language.equals(locale) && System.currentTimeMillis() < this.refreshAt)
         {
             return;
@@ -224,6 +232,90 @@ public final class NewsService
     public PriorityAnnouncement priority()
     {
         return this.priority != null && this.priority.eligible(this.majorVersion, Instant.now()) ? this.priority : null;
+    }
+
+    public AboutManifest about()
+    {
+        return this.about;
+    }
+
+    public boolean aboutLoading()
+    {
+        return this.aboutLoading;
+    }
+
+    public boolean aboutSynced()
+    {
+        return this.aboutSynced;
+    }
+
+    public void refreshAbout(boolean force)
+    {
+        long now = System.currentTimeMillis();
+
+        if (!force && (this.aboutLoading || now < this.aboutRefreshAt))
+        {
+            return;
+        }
+
+        if (force)
+        {
+            this.attemptedImages.clear();
+        }
+
+        this.aboutRefreshAt = now + 300_000L;
+        this.aboutLoading = true;
+        this.revision++;
+        int request = ++this.aboutGeneration;
+
+        CompletableFuture.runAsync(() ->
+        {
+            AboutManifest cached = this.readAboutSafe(false);
+
+            if (cached != null)
+            {
+                MinecraftClient.getInstance().execute(() ->
+                {
+                    if (request == this.aboutGeneration)
+                    {
+                        this.about = cached;
+                        this.revision++;
+                    }
+                });
+            }
+
+            AboutManifest fetched = this.readAboutSafe(true);
+            AboutManifest resolved = fetched != null ? fetched : cached;
+
+            MinecraftClient.getInstance().execute(() ->
+            {
+                if (request == this.aboutGeneration)
+                {
+                    if (resolved != null)
+                    {
+                        this.about = resolved;
+                    }
+
+                    this.aboutSynced = fetched != null;
+                    this.aboutLoading = false;
+                    this.revision++;
+                }
+            });
+        });
+    }
+
+    private AboutManifest readAboutSafe(boolean online)
+    {
+        try
+        {
+            return this.source.readAbout(online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load About manifest (online={})", online, exception);
+
+            return null;
+        }
     }
 
     public boolean hasNews()
