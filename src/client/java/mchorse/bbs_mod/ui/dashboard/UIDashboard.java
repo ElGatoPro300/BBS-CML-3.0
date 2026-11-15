@@ -34,6 +34,7 @@ import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.news.NewsService;
+import mchorse.bbs_mod.ui.news.UIAboutOverlayPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
@@ -209,6 +210,11 @@ public class UIDashboard extends UIBaseMenu
     public void openAsset()
     {
         UIOverlay.addOverlay(this.context, new UIOpenAssetOverlayPanel(this), 520, 330);
+    }
+
+    public void openAbout()
+    {
+        UIOverlay.addOverlay(this.context, new UIAboutOverlayPanel(this.news), 0.72F, 0.85F);
     }
 
     public void openUtilityPanel()
