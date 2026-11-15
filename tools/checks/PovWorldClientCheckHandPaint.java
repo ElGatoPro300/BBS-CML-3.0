@@ -18,6 +18,7 @@ public final class PovWorldClientCheckHandPaint
     private BaseType off;
     private BaseType color;
     private BaseType paint;
+    private BaseType leftVisible;
     private Form previous;
     private ModelForm painted;
     private ColorEffects effects;
@@ -30,6 +31,7 @@ public final class PovWorldClientCheckHandPaint
             this.off = replay.pov.hand.offItem.toData();
             this.color = replay.pov.hand.color.toData();
             this.paint = replay.pov.hand.colorOverlay.toData();
+            this.leftVisible = replay.pov.hand.leftHandVisible.toData();
             this.previous = replay.pov.hand.baseForm.get();
             this.painted = new ModelForm();
             this.painted.model.set(tick == 84 ? "player/steve" : "emoticons/steve");
@@ -44,9 +46,12 @@ public final class PovWorldClientCheckHandPaint
             replay.pov.hand.offItem.insert(0F, "");
             replay.pov.hand.color.insert(0F, new Color(1F, 1F, 1F, 1F));
             replay.pov.hand.colorOverlay.insert(0F, new Color(0F, 1F, 0F, 1F));
+            replay.pov.hand.leftHandVisible.removeAll();
+            replay.pov.hand.leftHandVisible.insert(0F, true);
         }
         if (tick == 152) replay.pov.hand.color.get(0).setNoshadingOpacity(true);
-        if (tick == 85 || tick == 151 || tick == 153)
+        if (tick == 86 || tick == 154) replay.pov.hand.leftHandVisible.get(0).setValue(false);
+        if (tick == 85 || tick == 87 || tick == 151 || tick == 153 || tick == 155)
         {
             PovWorldClientCheck.require(this.painted.colorEffects.getRuntimeValue() == null && this.painted.colorEffects.get().equals(this.effects),
                 "POV hand paint leaked its runtime color effects into a shared form");
@@ -55,6 +60,8 @@ public final class PovWorldClientCheckHandPaint
             try (NativeImage image = ScreenshotRecorder.takeScreenshot(MinecraftClient.getInstance().getFramebuffer()))
             {
                 int green = 0;
+                int left = 0;
+                int right = 0;
                 for (int y = image.getHeight() / 2; y < image.getHeight(); y++)
                 {
                     for (int x = 0; x < image.getWidth(); x++)
@@ -63,22 +70,32 @@ public final class PovWorldClientCheckHandPaint
                         int r = pixel & 255;
                         int g = pixel >> 8 & 255;
                         int b = pixel >> 16 & 255;
-                        if (g > 70 && r < g / 2 && b < g / 2) green++;
+                        if (g > 70 && r < g / 2 && b < g / 2)
+                        {
+                            green++;
+                            if (x < image.getWidth() / 2) left++;
+                            else right++;
+                        }
                     }
                 }
                 PovWorldClientCheck.require(green > 1000, "Native hand paint did not reach the actual arm meshes: " + green);
+                boolean hidden = tick == 87 || tick == 155;
+                PovWorldClientCheck.require(right > 500 && (hidden ? left == 0 : left > 500),
+                    "Empty offhand or independent arm visibility failed: left=" + left + ", right=" + right);
                 image.writeTo(Path.of(System.getenv("BBS_POV_CHECK_RESULT")).getParent()
-                    .resolve(tick == 85 ? "hand-paint-cubic.png" : tick == 151 ? "hand-paint-bobj-iris.png" : "hand-paint-bobj-noshading-iris.png"));
+                    .resolve("hand-paint-" + tick + ".png"));
             }
             System.out.println("PASS: actual native hand paint and scoped color effects; model=" + this.painted.model.get());
         }
-        if (tick == 86 || tick == 154)
+        if ((tick == 88 || tick == 156) && this.painted != null)
         {
             replay.pov.hand.baseForm.set(this.previous);
             replay.pov.hand.mainItem.fromData(this.main);
             replay.pov.hand.offItem.fromData(this.off);
             replay.pov.hand.color.fromData(this.color);
             replay.pov.hand.colorOverlay.fromData(this.paint);
+            replay.pov.hand.leftHandVisible.fromData(this.leftVisible);
+            this.painted = null;
         }
     }
 }

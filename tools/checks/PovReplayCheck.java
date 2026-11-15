@@ -230,7 +230,8 @@ public final class PovReplayCheck implements BBSAddonMod
                     "cursor", "cursor_item", "cursor_x", "cursor_y", "cursor_texture", "cursor_crop", "cursor_scale", "inventory_slot", "record_effects", "record_bosses",
                     "heart_flash", "absorption_flash", "record_chat", "record_toasts", "chat_open", "chat_scroll", "chat_assistance", "chat_formatting", "chat_hovered_suggestion", "chat_selected_suggestion", "chat_ghost_text", "record_all", "record_camera_shake", "record_menus", "score", "record_guis",
                     "book_page", "book_pages", "book_page_number", "book_signing", "book_byline", "book_add_page", "selection", "game_mode", "record_screen_effects", "record_particles",
-                    "item_pose", "right_hand_visible", "left_hand_visible", "active_hand", "active_item", "use_time", "bob_phase", "bob_strength", "left_main_arm", "world_interaction", "replay_interaction", "show_use_particles"})
+                    "item_pose", "right_hand_visible", "left_hand_visible", "active_hand", "active_item", "use_time", "bob_phase", "bob_strength", "left_main_arm", "world_interaction", "replay_interaction", "show_use_particles",
+                    "add_status_effect", "add_boss_bar", "remove_overlay", "effect_amplifier", "effect_ambient", "effect_icon"})
                 {
                     String value = UIKeys.POV.get(key).get();
                     require(!value.isBlank() && !value.startsWith("bbs.ui.pov.") && !value.contains("\uFFFD"),
@@ -517,6 +518,7 @@ public final class PovReplayCheck implements BBSAddonMod
                 PovReplayCheckEffects.verify();
                 PovReplayCheckParticles.verify();
                 PovReplayCheckPointer.verify();
+                PovReplayCheckLongSeek.verify();
                 verifyLanguages();
                 result("PASS");
             }

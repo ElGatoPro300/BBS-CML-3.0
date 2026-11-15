@@ -5,6 +5,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,4 +31,8 @@ public interface PovHeldItemAccessor
     void bbs$drawPovHand(AbstractClientPlayerEntity player, float delta, float pitch, Hand hand,
         float swing, ItemStack stack, float equip, MatrixStack matrices,
         VertexConsumerProvider consumers, int light);
+
+    @Invoker("renderArmHoldingItem")
+    void bbs$drawPovEmptyArm(MatrixStack matrices, VertexConsumerProvider consumers, int light,
+        float equip, float swing, Arm arm);
 }

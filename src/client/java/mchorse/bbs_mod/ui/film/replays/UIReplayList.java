@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.pov.PovHandFormEditor;
+import mchorse.bbs_mod.ui.film.pov.PovHeldItemEditor;
 import mchorse.bbs_mod.ui.film.replays.process.ProcessReplaysHost;
 import mchorse.bbs_mod.ui.film.replays.process.UIProcessReplaysPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -850,7 +851,9 @@ public class UIReplayList extends UIList<ReplayListEntry>
         Form initial = replay.pov.hand.baseForm.get();
         UIFormPalette palette = this.openFormEditor(initial == null ? replay.form.get() : initial, editing, consumer,
             selected -> selected.pov.hand.baseForm);
-        if (palette != null) PovHandFormEditor.configure(palette);
+        if (palette != null) PovHandFormEditor.configure(palette, hand ->
+            PovHeldItemEditor.open(this.getParentContainer(), this.panel, replay,
+                new ArrayList<>(this.getSelectedReplays()), hand, this::updateFilmEditor));
     }
 
     private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)

@@ -174,9 +174,11 @@ Verification performed:
   passes. Resolution/temporal-target handling needs investigation before export sign-off.
 - Imports organized on every changed Java file; language parity passed.
 
-## Remaining feature parity
+## Native port verification status
 
-This is a working native core, not a completed adaptation of the entire addon.
+The native port covers the reference workflows on the current Minecraft 1.21.1
+branch. The implementation uses the approved new format. The checks below record
+the tested behavior and bounded runtime policies.
 
 - The current reference has nine visual action families: GUI, menu, camera shake,
   particles, boss bars, status effects, toasts, chat and screen effects. Recorded
@@ -191,8 +193,9 @@ This is a working native core, not a completed adaptation of the entire addon.
   cards. Command completion capture/playback now includes the actual native rows,
   selection, scroll, ghost suffix, syntax colors, tooltips and usage/error messages.
   History respects chat width, height and opacity options, clamps wrapped-line scrolling and preserves native message indicators.
-  Camera shake/boss/status tracks remain keyframes rather than dedicated action clips.
-  Existing native film overlays do not count as parity for these POV actions.
+  Camera shake, boss bars and status effects use replay-owned keyframe tracks.
+  The POV Actions/HUD timeline menu creates and removes authored boss/status rows
+  through native undo. Boss color and segmentation use localized choice controls.
 - Head-bone camera, configured Cubic/BOBJ first-person arms and model-arm attachments
   are implemented, as are root camera-space standalone bodyparts. Hand-bone
   gizmos/picking now share the native form editor's first-person scene. Cubic and
@@ -204,20 +207,23 @@ This is a working native core, not a completed adaptation of the entire addon.
 - Native Hands, HUD, Bodyparts and Actions keyframe categories share the existing
   dock. HUD component transforms, inventory grid and cursor presentation/editing
   are implemented, as is full inventory/container/creative GUI reconstruction.
-  Held-item editing in the dedicated hand viewport and the remaining editor checks
-  still require integration. The reference uses BBS's existing playback/video/
+  The dedicated held-item viewport now shares mesh picking, gizmos and undo with
+  the native form editor. Main/off edits preserve independent selected replays,
+  their source ticks and the other hand. Its preview uses resting hand placement.
+  The reference uses BBS's existing playback/video/
   perspective bindings. Native input locking and remapped bindings already pass.
-- Complete editor recording/undo interaction, long-take/seek regressions and final
-  Film-editor export initiation and editor audio-clip mixing remain to be exercised. Native world F4/game-loopback
-  video capture/encoding is verified below. The Iris framebuffer
-  identity correction is verified below. A scene/export
-  framebuffer check is not proof of encoder or audio synchronization correctness.
+- Actual editor replay-record and video-record buttons pass. A stopped take retains
+  authored item poses and supports complete native undo/redo. The 80,000-tick
+  persisted timeline passes random/reverse seeks, expiry, shifts and take merging.
+  Film export produces exactly 20 H.264 frames for 20 ticks at 20 FPS. Decoded AAC
+  verifies two overlapping clips at their authored starts and gains. F4 game-loopback
+  export also passes stream, duration and non-silent audio checks.
 - Addon coexistence and parity on other Minecraft branches are unverified. This
   implementation targets the current 1.21.1 branch and does not import addon saves.
 
-Next work can proceed under the existing authorization: inventory each reference
-action's data and native overlap, implement capture/sample/render adapters by family,
-and verify them before declaring full addon parity.
+Particle capture/simulation keeps the bounds documented in its implementation
+section. Shader checks cover vanilla and Iris 1.8.8 with the configured
+Complementary pack. Other packs and Minecraft versions require their own checks.
 
 ## Hurt/death camera increment
 
@@ -548,6 +554,86 @@ with shaders disabled/enabled. The reference supplies behavior, not copied class
 
 ## Current testing workflow
 
+### Empty offhand and editor-export verification blueprint
+
+The reference explicitly draws a visible empty logical offhand, which vanilla
+omits. Reuse HeldItemRenderer's arm invoker from PovHandPlayback for that case,
+retaining vanilla item/use/map pathways and the existing physical-arm visibility
+hook. Validate both painted arms and independent left visibility in actual vanilla
+and Iris frames. No global player or form settings are added.
+
+Exercise Film export through the real dashboard and record-video button after the
+paused-recording fixture. A companion fixture owns temporary film/audio assets and
+settings restoration. Generate two native WAV tones and overlapping AudioClips,
+then decode the resulting H.264/AAC stream to verify frame rate, exact frame count,
+duration, clip offsets and relative volumes. This supplements the existing F4
+loopback test. Reuse native Film/AudioRenderer/WaveWriter and encoder entry points.
+This is client verification with no Gradle or production audio changes planned.
+
+The normal editor export exposed a skipped initial frame. RenderTickCounterMixin
+advanced the film clock before its first encoder capture, producing 19 frames for
+20 ticks at 20 FPS. Capture the initial scene with zero elapsed time, then advance
+the existing deterministic export clock. Verify the complete 20-frame film plus
+F4 loopback synchronization, including final PBO delivery.
+
+Both empty physical arms and their independent visibility pass in vanilla/Iris.
+The actual movie button now produces 20/20 frames, 1280x720 at 20 FPS, with AAC
+48 kHz. Decoded 440/880 Hz amplitudes are 0.050/0.100, with the later tone absent
+before its authored start. The actual replay-record button/group overlay passes
+capture, authored-pose preservation and complete take undo/redo. F4 produces 27
+frames and 1.35 seconds of non-silent loopback AAC, with its audio device restored.
+Logs are build/pov-final-world.log and build/pov-final-data.log.
+
+Close the normal editor recording check through its actual replay-record button
+and group overlay, with a short countdown and stopped take. Verify POV samples
+merge, authored item poses survive, and one native film undo/redo restores both
+the earlier and captured POV values. Restore temporary countdown settings.
+An 80,000-tick persisted replay also checks reverse/random seeks, expiry timers,
+source-local clip shifts and bounded take replacement.
+
+### Held-item viewport editing blueprint
+
+Add main/off item buttons to the hand palette. Each opens a native ItemForm editor
+whose editable transform is the corresponding main/off PoseTransform before the
+vanilla resting item placement. Reuse the native item picker, mesh stencil, gizmo
+controller and form undo stack. Small protected factories on UIFormPalette and
+UIFormEditor allow a dedicated inspector containing supported stack/transform
+controls. The existing arm preview supplies reference arms without selectable IDs.
+The item renderer gains a handed draw entry point sharing its existing geometry,
+shader and picking pipeline. Scene matrices and rendered placement share one
+function. On completion, copy the edited pose into each selected replay at its
+mapped source tick, preserving the other hand and grouping native film undo.
+Opening or leaving the palette without edits must not write timeline data.
+Verify main/off handed placement, actual mesh selection, gizmo origin/gesture
+undo/redo, stack editing, independent selected replays and source-local commits in
+native client fixtures with vanilla/Iris rendering. Preview uses the same resting
+placement as the hand-model editor. Runtime use/swing animation remains sampled by
+the established playback pipeline.
+
+Both physical item sides pass actual stencil picking, shared gizmo origins,
+gesture undo/redo and one-shot completion in the UI and active vanilla/Iris world
+fixtures. Closing unchanged writes no sample. Multi-selection commits preserve
+the other hand and independent poses at each replay's mapped opening cursor.
+
+### Authored status and boss overlay blueprint
+
+Recorded overlay rows already have native timeline channels, but a new film needs
+an editor entry point to create them. Extend the existing POV Actions/HUD timeline
+context menu with a registry-ID status picker and a boss-row action. A focused
+PovOverlayMenus adapter creates source-local samples through BaseValue.edit and
+refreshes the existing channel list. The clicked row can be removed with native
+undo. Reuse BossBarContent and localized native timeline inspectors. Translate
+the new menu and effect-channel labels in every locale. Verify actual context
+actions, dynamic row add/remove undo/redo, persistence and deterministic expiry.
+No additional clip family or parallel overlay renderer is required.
+
+Actual creation menus, registry picker, source-local activation/expiry and dynamic
+row add/remove undo/redo pass. Boss palette and segmentation reuse native localized
+options. Effect and boss sheet labels show their editable property first, with
+the source/title afterward, so short label columns remain readable. All six new
+labels have 22 reviewed locale translations, parity/placeholder checks and native
+English/Spanish/Chinese UI renders. Log is build/pov-overlay-ui.log.
+
 ### Complete native hand-track editing blueprint
 
 Audit every direct PovHandTracks channel against the existing Hands sheet catalog.
@@ -745,8 +831,8 @@ all 21 H.264 frames at 1280-by-720/20 FPS and matched 1.05-second AAC game audio
 
 This operates on depth-writing visible geometry, like the reference. It does not
 reconstruct replay surfaces hidden behind earlier world geometry. Other shader
-packs and dedicated deferred/translucent/no-shading replay-material cases remain
-separate compatibility checks; they are not established by the opaque occluder test.
+packs require their own compatibility checks. The final world fixture separately
+checks translucent and no-shading model accessories, in addition to opaque depth.
 
 ### Rich notification and preset blueprint
 
@@ -977,8 +1063,10 @@ visually checked (`camera-parts-vanilla.png`, `camera-parts-iris.png`). Restorin
 temporary hand root/tracks leaves subsequent native-hand/GUI/effect tests passing.
 The export-depth restoration assertion now runs after normal world frames resume;
 checking at a fixed tick immediately after costly capture could precede the next
-render. Log: `build/pov-camera-parts-world-final.log`. Translucent/no-shading child
-materials and picking still need dedicated verification before broader parity claims.
+render. Log: `build/pov-camera-parts-world-final.log`. The final fixture extends
+this to visible translucent and no-shading BOBJ children, with serialized/runtime
+parent restoration, in vanilla and Iris. Native editor picking passes separately.
+Current combined log is `build/pov-final-world.log`.
 
 ### Export depth-target correction blueprint
 
@@ -1131,8 +1219,17 @@ uniform/surface results do not sign off encoded F4 output or that separate issue
    native chat/notification clips. The category switches the dock's clip collection
    and add-menu factory; returning to other replay categories restores gameplay
    actions. Each visual clip's **Edit keyframes** button opens content/layout tracks.
-7. Treat editor export/audio-clip mixing and advanced actions as unfinished until the remaining
-   verification/parity items above are closed.
+7. In POV Actions or HUD, right-click the timeline to add a status effect or boss
+   bar. Select one of its channels and use the same menu to remove the row.
+8. In the hand form editor, the item buttons open the main/off held-item viewport.
+   Edit the stack and its transform with native numeric controls or mesh gizmos,
+   then finish to author the selected replays at the opening cursor time.
+9. Use the normal replay-record button for takes and the video-record button for
+   movie export. POV data participates in native film undo/redo and audio mixing.
 
 Current local artifact: `build/libs/bbs-cml-3.0-beta-8-1.21.1.jar`.
-Other versioned JARs already present in that directory were not built or verified here.
+Final `./gradlew build`, native UI/data/world checks, import ordering and language
+parity pass. The artifact includes the native held-item/overlay editors and the
+addon license attribution. Fixture classes and addon implementation packages are
+absent from the built JAR. Worktree is `../BBS-CML-3.0-pov-port`, on
+`feature/bbs-pov-again`, so the original workspace can keep its separate branch.

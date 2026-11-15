@@ -67,7 +67,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
         this.list = new UIFormList(this);
         this.list.full(this);
 
-        this.editor = new UIFormEditor(this);
+        this.editor = this.createEditor();
         this.editor.full(this);
         this.editor.setVisible(false);
 
@@ -82,6 +82,11 @@ public class UIFormPalette extends UIElement implements IUIFormList
                 this.toggleEditor();
             }
         });
+    }
+
+    protected UIFormEditor createEditor()
+    {
+        return new UIFormEditor(this);
     }
 
     public void noBackground()

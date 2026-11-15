@@ -23,6 +23,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -32,6 +33,8 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.clips.UIPovCameraClip;
+import mchorse.bbs_mod.ui.film.pov.PovHeldItemEditor;
+import mchorse.bbs_mod.ui.film.pov.PovHeldItemPalette;
 import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.film.pov.UIPovChatClip;
@@ -59,6 +62,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
@@ -70,6 +75,7 @@ import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Hand;
 
 import org.joml.Matrix4f;
 
@@ -284,6 +290,35 @@ public final class PovUiClientCheck implements BBSAddonMod
             throw new AssertionError("The actual hand palette must preserve body forms and copy hands independently across selection");
         }
         palette.removeFromParent();
+        first.looping.set(7);
+        second.looping.set(11);
+        host.getRunner().ticks = 25;
+        for (Replay replay : List.of(first, second))
+        {
+            Pose pose = new Pose();
+            PoseTransform off = new PoseTransform();
+            off.translate.y = 0.4F;
+            pose.transforms.put("off", off);
+            replay.pov.hand.itemPose.insert(0F, pose);
+        }
+        PovHeldItemPalette held = PovHeldItemEditor.open(menu.main, host, first, List.of(first, second), Hand.MAIN_HAND, () -> {});
+        if (first.pov.hand.itemPose.getKeyframes().size() != 1 || second.pov.hand.itemPose.getKeyframes().size() != 1)
+            throw new AssertionError("Opening held-item editing mutated replay data");
+        ItemForm item = (ItemForm) held.editor.form;
+        item.transform.get().translate.y = 0.3F;
+        item.stack.set(new ItemStack(Items.SHIELD));
+        host.getRunner().ticks = 30;
+        held.exit();
+        Pose firstPose = first.pov.hand.itemPose.interpolate(4F);
+        Pose secondPose = second.pov.hand.itemPose.interpolate(3F);
+        if (firstPose == secondPose || firstPose.transforms.get("main").translate.y != 0.3F
+            || secondPose.transforms.get("main").translate.y != 0.3F || firstPose.transforms.get("off").translate.y != 0.4F
+            || secondPose.transforms.get("off").translate.y != 0.4F
+            || !HotbarClientItems.decode(first.pov.hand.mainItem.interpolate(4F)).isOf(Items.SHIELD)
+            || !HotbarClientItems.decode(second.pov.hand.mainItem.interpolate(3F)).isOf(Items.SHIELD))
+            throw new AssertionError("Held-item completion lost source-local ticks, independent copies, the other hand or item data");
+        firstPose.transforms.get("main").translate.x = 1F;
+        if (secondPose.transforms.get("main").translate.x != 0F) throw new AssertionError("Selected replay item poses share mutable state");
         System.out.println("PASS: actual POV hand palette targets independent hand forms across selected replays");
     }
 
@@ -497,10 +532,15 @@ public final class PovUiClientCheck implements BBSAddonMod
             clip.setVisible(false);
             itemEditor.setVisible(false);
             PovClientCheckHands.verify(menu, rendering, draw, framebuffer, output, width, height);
+            PovClientCheckHeldItems.verify(menu, rendering, draw, framebuffer, output, width, height);
             UIElement handTracks = PovUiClientCheckHandTracks.prepare(menu);
             handTracks.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
             renderLocalized(menu, rendering, draw, framebuffer, output, "hand-tracks-", width, height);
             handTracks.removeFromParent();
+            UIElement overlays = PovUiClientCheckOverlays.prepare(menu);
+            overlays.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
+            renderLocalized(menu, rendering, draw, framebuffer, output, "authored-overlays-", width, height);
+            overlays.removeFromParent();
             UIElement chatAssistance = PovUiClientCheckChat.prepare(menu);
             chatAssistance.relative(menu.main).xy(20, 20).wh(width - 40, height - 40);
             renderLocalized(menu, rendering, draw, framebuffer, output, "chat-assistance-", width, height);

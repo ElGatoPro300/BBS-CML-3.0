@@ -121,6 +121,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
     private final PovWorldClientCheckVideo encodedVideo = new PovWorldClientCheckVideo();
     private final PovWorldClientCheckCameraParts cameraParts = new PovWorldClientCheckCameraParts();
     private final PovWorldClientCheckPausedRecording pausedRecording = new PovWorldClientCheckPausedRecording();
+    private final PovWorldClientCheckEditorExport editorExport = new PovWorldClientCheckEditorExport();
     private final PovWorldClientCheckInput input = new PovWorldClientCheckInput();
     private final PovWorldClientCheckPointer pointer = new PovWorldClientCheckPointer();
     private final PovWorldClientCheckToasts toasts = new PovWorldClientCheckToasts();
@@ -157,6 +158,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
         this.depthOcclusion.restore();
         try
         {
+            this.editorExport.restore();
             this.pausedRecording.restore();
         }
         catch (Exception failure)
@@ -777,7 +779,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                     this.capture("stopped");
                     this.pausedRecording.start();
                 }
-                if (this.ticks > 240 && this.pausedRecording.step())
+                if (this.ticks > 240 && this.editorExport.step(this.pausedRecording, this.source))
                 {
                     this.finish(true, null);
                 }

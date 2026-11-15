@@ -211,7 +211,7 @@ public final class PovClientCheckHands
         if (pixels < 10) throw new AssertionError("Returning to ordinary orbit preview lost full-body stencil geometry: " + root.model.get());
     }
 
-    private static void render(UIBaseMenu menu, UIRenderingContext rendering, DrawContext draw, SimpleFramebuffer target, int x, int y)
+    public static void render(UIBaseMenu menu, UIRenderingContext rendering, DrawContext draw, SimpleFramebuffer target, int x, int y)
     {
         target.setClearColor(0.05F, 0.07F, 0.1F, 1F);
         target.clear(false);

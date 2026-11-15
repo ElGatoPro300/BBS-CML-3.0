@@ -184,16 +184,25 @@ public final class PovTimelineSheets
         {
             for (KeyframeChannel<?> channel : List.of(effect.visible, effect.duration, effect.amplifier, effect.ambient, effect.icon))
             {
-                /* Registry IDs and serialized property identifiers are imported data. */
-                add(sheets, channel, IKey.constant(effect.source.get() + "/" + channel.getId()));
+                IKey label = switch (channel.getId())
+                {
+                    case "visible" -> UIKeys.FORMS_EDITORS_GENERAL_VISIBLE;
+                    case "duration" -> UIKeys.CAMERA_PANELS_DURATION;
+                    default -> UIKeys.POV.get("effect_" + channel.getId());
+                };
+                add(sheets, channel, IKey.comp(List.of(label, IKey.constant(" / " + effect.source.get()))));
             }
         }
         for (PovOverlayTracks.Boss boss : tracks.bosses.getList())
         {
-            add(sheets, boss.visible, IKey.constant(boss.source.get()));
+            String text = boss.content.text.sample(0F, true);
+            IKey name = text.isBlank()
+                ? IKey.comp(List.of(UIKeys.BOSS_BAR.get("name"), IKey.constant(" " + (tracks.bosses.getList().indexOf(boss) + 1))))
+                : IKey.constant(text);
+            add(sheets, boss.visible, IKey.comp(List.of(UIKeys.FORMS_EDITORS_GENERAL_VISIBLE, IKey.constant(" / "), name)));
             for (HudProperty<?> property : boss.content.properties())
             {
-                add(sheets, property.track, IKey.comp(List.of(IKey.constant(boss.source.get() + " / "), L10n.lang(BossBarTracks.labelKey(property.getId())))));
+                add(sheets, property.track, IKey.comp(List.of(L10n.lang(BossBarTracks.labelKey(property.getId())), IKey.constant(" / "), name)));
             }
         }
         for (KeyframeChannel<Double> channel : tracks.bossSurface.channels())

@@ -28,6 +28,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovOverlayMenus;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
@@ -442,6 +443,11 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
             this.keyframeEditor.view.context(menu -> {
                 UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
+                if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD)
+                {
+                    PovOverlayMenus.add(menu, this.getContext(), this.replay,
+                        this.replay == null ? 0 : this.replay.getTick(this.filmPanel.getCursor()), clicked, this::updateChannelsList);
+                }
                 PoseTrackMenus.add(menu, this.keyframeEditor.view.getDopeSheet(), clicked, this::updateChannelsList);
                 Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
                 if (sheetForm instanceof ModelForm modelForm) {

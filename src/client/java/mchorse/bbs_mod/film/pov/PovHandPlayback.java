@@ -108,8 +108,16 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
-            held.bbs$drawPovHand(player, 0F, tracks.renderPitch.interpolate(tick, frame.entity() == null ? 0F : frame.entity().getPitch()),
-                hand, MathHelper.clamp(swing, 0F, 1F), item, MathHelper.clamp(equip, 0F, 1F), matrices, consumers, light);
+            if (!main && item.isEmpty() && !player.isInvisible())
+            {
+                held.bbs$drawPovEmptyArm(matrices, consumers, light, MathHelper.clamp(equip, 0F, 1F),
+                    MathHelper.clamp(swing, 0F, 1F), right ? Arm.RIGHT : Arm.LEFT);
+            }
+            else
+            {
+                held.bbs$drawPovHand(player, 0F, tracks.renderPitch.interpolate(tick, frame.entity() == null ? 0F : frame.entity().getPitch()),
+                    hand, MathHelper.clamp(swing, 0F, 1F), item, MathHelper.clamp(equip, 0F, 1F), matrices, consumers, light);
+            }
         }
         finally
         {

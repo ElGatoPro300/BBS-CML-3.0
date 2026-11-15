@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -32,6 +33,8 @@ public final class PovWorldClientCheckCameraParts
     private int started;
     private PovCameraClip camera;
     private boolean hands;
+    private int phase;
+    private ModelForm modelChild;
 
     public PovWorldClientCheckCameraParts()
     {
@@ -70,6 +73,7 @@ public final class PovWorldClientCheckCameraParts
         this.root.parts.add(blockPart);
         BodyPart modelPart = new BodyPart("1");
         ModelForm model = new ModelForm();
+        this.modelChild = model;
         model.model.set("emoticons/steve");
         modelPart.setForm(model);
         modelPart.transform.get().translate.set(-0.35F, 0.2F, 0F);
@@ -86,6 +90,7 @@ public final class PovWorldClientCheckCameraParts
         this.iris = tick == 160;
         this.started = tick;
         this.painted = false;
+        this.phase = 0;
     }
 
     public void steps(int tick, Replay replay, PovWorldClientCheck.Capture capture) throws Exception
@@ -96,12 +101,23 @@ public final class PovWorldClientCheckCameraParts
         }
         if (this.root != null && this.painted)
         {
-            capture.save("camera-parts" + (this.iris ? "-iris" : "-vanilla"));
+            capture.save("camera-parts-" + this.phase + (this.iris ? "-iris" : "-vanilla"));
             this.verifyPixels();
             PovWorldClientCheck.require(this.serialized.equals(this.root.toData()) && this.pose == this.root.pose.getRuntimeValue(),
                 "Camera bodyparts changed parent persistent/runtime pose data");
-            this.restore();
-            System.out.println("PASS: camera-attached native block/model accessories without arm meshes or held items; shaders=" + this.iris);
+            if (this.phase == 2)
+            {
+                this.restore();
+                System.out.println("PASS: camera-attached native block/model accessories, translucent/deferred and no-shading children without arm meshes; shaders=" + this.iris);
+            }
+            else
+            {
+                this.phase++;
+                this.modelChild.color.set(new Color(0F, 1F, 0F, 0.5F));
+                this.modelChild.noshadingOpacity.set(this.phase == 2);
+                this.serialized = this.root.toData();
+                this.painted = false;
+            }
         }
         if (this.root != null && tick - this.started > 7)
         {
@@ -126,6 +142,7 @@ public final class PovWorldClientCheckCameraParts
         try (NativeImage image = ScreenshotRecorder.takeScreenshot(MinecraftClient.getInstance().getFramebuffer()))
         {
             int red = 0;
+            int green = 0;
             for (int y = image.getHeight() / 4; y < image.getHeight() - 80; y++)
             {
                 for (int x = image.getWidth() / 5; x < image.getWidth() * 4 / 5; x++)
@@ -138,9 +155,12 @@ public final class PovWorldClientCheckCameraParts
                     {
                         red++;
                     }
+                    if (g > 40 && g > r && g > b * 1.2F) green++;
                 }
             }
             PovWorldClientCheck.require(red > 40, "Standalone camera redstone accessory did not paint visible pixels");
+            if (this.phase > 0) PovWorldClientCheck.require(green > 40,
+                "Deferred camera model accessory did not paint its translucent tint: phase=" + this.phase + ", green=" + green);
         }
     }
 }

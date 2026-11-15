@@ -4,6 +4,8 @@ import mchorse.bbs_mod.api.replays.TrackPresentation;
 import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 
 /** Boss content and transform channels use the shared semantic track registry. */
 public final class BossBarTracks
@@ -15,6 +17,14 @@ public final class BossBarTracks
     {
         return id.equals("text_size") ? "bbs.ui.camera.panels.subtitle.size"
             : id.equals("shadow") ? "bbs.ui.camera.panels.subtitle.text_shadow" : "bbs.ui.boss_bar." + id;
+    }
+
+    public static IKey optionLabel(String property, int index)
+    {
+        index = Math.max(0, Math.min(property.equals("palette") ? 6 : 4, index));
+        if (property.equals("palette")) return UIKeys.BOSS_BAR.get("palette_" + index);
+        return index == 0 ? UIKeys.BOSS_BAR.get("solid")
+            : UIKeys.BOSS_BAR.get("segments").format(switch (index) { case 1 -> 6; case 2 -> 10; case 3 -> 12; default -> 20; });
     }
 
     public static void register(TrackPresentationRegistry registry)

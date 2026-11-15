@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
+import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.effects.color.ui.UIColorEffectsKeyframeFactory;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
@@ -112,6 +114,12 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         return keyframe.getFactory() == KeyframeFactories.INTEGER ? new UIPovActiveHandKeyframeFactory(keyframe, editor) : null;
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createBossBarChoice(Keyframe keyframe, UIKeyframes editor)
+    {
+        return new UIBossBarChoiceKeyframeFactory(keyframe, editor);
+    }
+
     public static <T> void register(IKeyframeFactory<T> clazz, IUIKeyframeFactoryFactory<T> factory)
     {
         FACTORIES.put(clazz, factory);
@@ -163,6 +171,13 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         if (sheet == null || sheet.isBoneTrack)
         {
             return null;
+        }
+
+        if (sheet.channel.getFactory() == KeyframeFactories.DOUBLE
+            && sheet.channel.getParent() instanceof HudProperty<?> property && property.getParent() instanceof BossBarContent
+            && (property.getId().equals("palette") || property.getId().equals("style")))
+        {
+            return UIKeyframeFactory::createBossBarChoice;
         }
 
         boolean handSlot = sheet.channel.getParent() instanceof PovHandTracks && switch (sheet.channel.getId())

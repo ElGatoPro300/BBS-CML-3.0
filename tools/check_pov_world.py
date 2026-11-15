@@ -11,10 +11,50 @@ import sys
 
 from check_java_fixture import run_fixture
 
+
+def verify_editor_export(folder):
+    movie = Path((folder / "editor-video.txt").read_text(encoding="utf-8"))
+    frames = int((folder / "editor-frames.txt").read_text(encoding="utf-8"))
+    encoder = Path((folder / "editor-encoder.txt").read_text(encoding="utf-8"))
+    probe = encoder.with_name("ffprobe.exe" if os.name == "nt" else "ffprobe")
+    if not probe.is_file():
+        probe = shutil.which("ffprobe") or str(probe)
+    output = subprocess.check_output([str(probe), "-v", "error", "-count_frames", "-show_streams",
+                                      "-of", "json", str(movie)], text=True)
+    streams = json.loads(output)["streams"]
+    video = next(stream for stream in streams if stream["codec_type"] == "video")
+    audio = next(stream for stream in streams if stream["codec_type"] == "audio")
+    if (video["codec_name"], video["width"], video["height"], int(video["nb_read_frames"]), video["r_frame_rate"]) != ("h264", 1280, 720, frames, "20/1"):
+        raise SystemExit(f"Film editor video mismatch: {video}")
+    if frames != 20 or audio["codec_name"] != "aac" or int(audio["sample_rate"]) != 48000 or abs(float(audio["duration"]) - 1) > 0.05:
+        raise SystemExit(f"Film editor audio duration/format mismatch: {audio}, frames={frames}")
+    pcm = subprocess.check_output([str(encoder), "-v", "error", "-i", str(movie), "-vn", "-f", "f32le",
+                                   "-acodec", "pcm_f32le", "-ac", "1", "-ar", "48000", "-"])
+    samples = array.array("f")
+    samples.frombytes(pcm)
+    if sys.byteorder != "little":
+        samples.byteswap()
+
+    def amplitude(frequency, start, end):
+        begin, finish = int(start * 48000), int(end * 48000)
+        real = sum(samples[i] * math.cos(i * frequency * 2 * math.pi / 48000) for i in range(begin, finish))
+        imag = sum(samples[i] * math.sin(i * frequency * 2 * math.pi / 48000) for i in range(begin, finish))
+        return 2 * math.hypot(real, imag) / (finish - begin)
+
+    early_main, late_main = amplitude(440, 0.1, 0.35), amplitude(440, 0.65, 0.9)
+    early_second, late_second = amplitude(880, 0.1, 0.35), amplitude(880, 0.65, 0.9)
+    if not (0.035 < early_main < 0.065 and 0.035 < late_main < 0.065 and early_second < 0.004 and 0.075 < late_second < 0.125):
+        raise SystemExit(f"Film editor clip mixing/offset/volume mismatch: {early_main=}, {late_main=}, {early_second=}, {late_second=}")
+    subprocess.run([str(encoder), "-v", "error", "-y", "-i", str(movie), "-frames:v", "1",
+                    str(folder / "editor-encoded-frame.png")], check=True)
+    print(f"PASS: actual Film editor H.264/AAC export, {frames} frames, native clip offsets and volumes: {early_main:.4f}/{late_main:.4f}, {early_second:.4f}/{late_second:.4f}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--encode", action="store_true", help="Exercise the native video shortcut and verify the encoded stream with ffprobe")
     parser.add_argument("--game-audio", action="store_true", help="Include native loopback audio and verify its signal and film-time duration (implies --encode)")
+    parser.add_argument("--editor-export", action="store_true", help="Exercise the actual Film editor video button and verify overlapping audio-clip mixing")
     args = parser.parse_args()
     args.encode = args.encode or args.game_audio
     result = Path(__file__).resolve().parents[1] / "build/PovWorldClientCheck/result.txt"
@@ -23,6 +63,10 @@ if __name__ == "__main__":
     os.environ["BBS_POV_CHECK_RESULT"] = str(result)
     os.environ["BBS_POV_CHECK_ENCODE"] = "1" if args.encode else "0"
     os.environ["BBS_POV_CHECK_GAME_AUDIO"] = "1" if args.game_audio else "0"
+    os.environ["BBS_POV_CHECK_EDITOR_EXPORT"] = "1" if args.editor_export else "0"
+    if args.editor_export:
+        for name in ("editor-video.txt", "editor-frames.txt", "editor-encoder.txt"):
+            (result.parent / name).unlink(missing_ok=True)
     if args.encode:
         for name in ("encoded-video.txt", "encoded-frames.txt", "encoded-encoder.txt"):
             (result.parent / name).unlink(missing_ok=True)
@@ -30,6 +74,8 @@ if __name__ == "__main__":
     run_fixture("PovWorldClientCheck", True)
     if not result.is_file() or result.read_text(encoding="utf-8") != "PASS":
         raise SystemExit("POV world fixture failed or did not finish; inspect the client log")
+    if args.editor_export:
+        verify_editor_export(result.parent)
     if args.encode:
         movie = Path((result.parent / "encoded-video.txt").read_text(encoding="utf-8"))
         frames = int((result.parent / "encoded-frames.txt").read_text(encoding="utf-8"))

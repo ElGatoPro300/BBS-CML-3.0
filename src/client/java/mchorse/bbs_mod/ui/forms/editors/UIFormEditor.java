@@ -656,7 +656,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public boolean switchEditor(Form form)
     {
-        UIForm editor = createPanel(form);
+        UIForm editor = this.createFormPanel(form);
 
         if (editor == null)
         {
@@ -681,6 +681,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.refillState();
 
         return true;
+    }
+
+    protected UIForm createFormPanel(Form form)
+    {
+        return createPanel(form);
     }
 
     public Form finish()

@@ -51,6 +51,7 @@ public final class PovWorldClientCheckHandEditor
                 UIBaseMenu menu = new UIBaseMenu() {};
                 menu.context.setup(rendering);
                 PovClientCheckHands.verify(menu, rendering, draw, framebuffer, output, width, height);
+                PovClientCheckHeldItems.verify(menu, rendering, draw, framebuffer, output, width, height);
             }
             finally
             {
