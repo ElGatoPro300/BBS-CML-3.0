@@ -209,15 +209,21 @@ public final class ModelFormDrawPipeline
         boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(shellAlpha) != SoftClass.HIDDEN
             && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || everyLimbHidden(model, color.a));
 
+        /* An opaque body with shells that are translucent (a Color Alpha in their render layer only): the body is drawn now, writing its depth, and the shells go to the soft queue as an entry of their
+         * own, sorted with the other soft forms and tested against the depth of the scene, so the entities that are in front of the outline cover it and the ones behind it are seen through it */
+        boolean shellsSoft = stencilMap == null && !ui && shelled && !hidden && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(color.a) == SoftClass.OPAQUE
+            && SoftOpacityPolicy.classify(elements.lowestShellOpacity(color.a)) == SoftClass.SOFT;
+        OutlineGeometryTable bodyShells = shelled && !shellsSoft ? shells : null;
+
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shelled ? shells : null, shellTexture, elements),
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, bodyShells, shellTexture, elements),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
             /* The outline of a form drawn in pieces goes after the depth stamp: its color, and its glow (the halo), which the pieces cannot have in their own draw; the silhouette of the body hides both */
-            shelled ? this.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
+            bodyShells != null ? this.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
             hidden, shellAlpha);
 
         this.bodyHidden = hidden;
@@ -226,10 +232,29 @@ public final class ModelFormDrawPipeline
 
         if (!queued)
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, shelled ? shells : null, shellTexture, elements).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements).wrap(UnaryOperator.identity()).run();
         }
 
         this.bodyHidden = false;
+
+        if (shellsSoft)
+        {
+            ModelFormSoftDraw.Request shellRequest = new ModelFormSoftDraw.Request(model, newStack, shellAlpha, ui, false,
+                this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
+                (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shells, shellTexture, elements),
+                (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
+                null, true, shellAlpha);
+
+            /* The draw of the shells alone leaves the body out, as the one of a hidden body does; when it cannot be queued it is drawn now */
+            this.bodyHidden = true;
+
+            if (!this.softDraw.submit(shellRequest))
+            {
+                this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, shells, shellTexture, elements).wrap(UnaryOperator.identity()).run();
+            }
+
+            this.bodyHidden = false;
+        }
 
         if (stencilMap == null)
         {
