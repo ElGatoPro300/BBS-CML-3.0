@@ -82,6 +82,7 @@ public final class PovClientCheckBonusWindows
         }
         require(GLFW.glfwGetCurrentContext() == primaryContext && manager.getActive() == null,
             "Closing the native window leaked the scoped context");
+        PovClientCheckWindowPresentation.verify();
         System.out.println("PASS: native shared GLFW window, framebuffer/size hooks, modifier input, panel paint and context cleanup; " + suffix);
     }
 

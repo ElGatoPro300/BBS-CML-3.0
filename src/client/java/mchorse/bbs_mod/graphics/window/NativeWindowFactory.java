@@ -75,7 +75,7 @@ public final class NativeWindowFactory
         public Scope activate()
         {
             long previous = GLFW.glfwGetCurrentContext();
-            GLCapabilities capabilities = GL.getCapabilities();
+            GLCapabilities capabilities = previous == 0L ? null : GL.getCapabilities();
 
             GLFW.glfwMakeContextCurrent(this.handle);
             GL.setCapabilities(this.capabilities);
