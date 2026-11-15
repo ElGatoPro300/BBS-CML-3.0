@@ -123,6 +123,7 @@ public final class OutlineTextPass
             float tb = (emission > 0F ? (tint & 255) / 255F : 1F) * dim;
             int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * tr * 255F + 0.5F) << 16) | ((int) (color[1] * tg * 255F + 0.5F) << 8) | (int) (color[2] * tb * 255F + 0.5F);
             int lit = layer.style().luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+
             float depth = BEHIND + LAYER * (layers.size() - 1 - i);
 
             for (float[] point : points(layer.inflate(), budget))
@@ -134,7 +135,9 @@ public final class OutlineTextPass
             /* One draw for each layer: its emission is its own, and the layers outside are farther back, so the strict test still sorts them */
             if (drawn)
             {
-                flush.run(emission, depth);
+                /* The boost follows the opacity of the layer, as the other families' (OutlineGeometryRenderer#emissionOf): the pack adds it to the light of the pixel, which blends with the alpha but
+                 * saturates, so a faint outline with the full boost looked almost opaque, and more so than the one drawn after the frame, which has none (the step of the label at about 0.17) */
+                flush.run(emission * Math.max(0F, Math.min(1F, opacity)), depth);
                 drawn = false;
             }
         }

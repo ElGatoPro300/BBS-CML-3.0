@@ -216,11 +216,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             Runnable run = () -> this.withRoutes(Set.of(), key, () -> this.replay(kept, copy));
             boolean queued;
 
-            if (opacity < FlatShellRoutes.FAINT && OutlineAfterComposite.usesPackProgram())
-            {
-                queued = SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(run)));
-            }
-            else if (alpha >= 0.999F)
+            /* No route after the frame for the faint ones (13.38): the copies of the text, drawn by the layers of the text as the body is, keep their opacity down to 0 in the pass of the pack */
+            if (alpha >= 0.999F)
             {
                 queued = BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false) && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), run);
             }
@@ -850,6 +847,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null ? null : (layer, index, count) ->
         {
             if (!OutlineTextGeometry.eligible(layer))
+            {
+                return false;
+            }
+
+            /* The exact silhouette is drawn by the entity program of the pack, which drops what has under about 0.157 of opacity; the copies go through the layers of the text, as the body of the
+             * label does, which keeps its opacity down to 0: a faint outline in the pass of the pack is made of copies (no route after the frame, so no change of brightness) */
+            if (OutlineAfterComposite.usesPackProgram() && opacity < FlatShellRoutes.FAINT)
             {
                 return false;
             }
