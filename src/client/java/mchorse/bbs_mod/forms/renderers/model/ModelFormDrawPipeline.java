@@ -107,6 +107,8 @@ public final class ModelFormDrawPipeline
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     /** Whether the draw in progress leaves the body out because it has no opacity while its shells show (see {@link #renderGeometry}). */
     private boolean bodyHidden;
+    /** The opacity under which the program of a shader pack discards what it draws (measured in game with Complementary: a form is gone under about #28, 0.157; with a margin). */
+    private static final float PACK_ALPHA_TEST = 0.17F;
     /** Whether the silhouette of the body is made with every limb opaque (the body is hidden: the alphas of its limbs are not what the shells are hidden by). Render thread only. */
     private static boolean solidLimbs;
     private PlayerAnimationEntity itemEntity;
@@ -210,7 +212,8 @@ public final class ModelFormDrawPipeline
             && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || everyLimbHidden(model, color.a));
 
         /* An opaque body with shells that are translucent (a Color Alpha in their render layer only): the body is drawn now, writing its depth, and the shells go to the soft queue as an entry of their
-         * own, sorted with the other soft forms and tested against the depth of the scene, so the entities that are in front of the outline cover it and the ones behind it are seen through it */
+         * own, sorted with the other soft forms and tested against the depth of the scene, so the entities that are in front of the outline cover it and the ones behind it are seen through it.. With a
+         * pack the entry draws them in its pass too (see shellColor: the shells that have no glint stay there, where the pack blooms them) */
         boolean shellsSoft = stencilMap == null && !ui && shelled && !hidden && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(color.a) == SoftClass.OPAQUE
             && SoftOpacityPolicy.classify(elements.lowestShellOpacity(color.a)) == SoftClass.SOFT;
         OutlineGeometryTable bodyShells = shelled && !shellsSoft ? shells : null;
@@ -804,7 +807,7 @@ public final class ModelFormDrawPipeline
                     int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
 
 
-                    if (hidden != 0 && !VanillaFormColorPass.usesPack())
+                    if (hidden != 0 && (!VanillaFormColorPass.usesPack() || packGlintMasks()))
                     {
                         GlintModelPass.withBodyMask(hidden, glintOver);
                     }
@@ -929,7 +932,8 @@ public final class ModelFormDrawPipeline
                 {
                     /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
                      * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
-                    /* Shells that are not opaque (a Color Alpha in their render layer) write no depth: it would hide what is drawn after them behind the outline, which is seen through it */
+                    /* Shells that are not opaque (a Color Alpha in their render layer) write no depth: the queue of the soft forms draws them sorted, and the depth would hide what is drawn after them
+                     * behind the outline, which is seen through it */
                     if (!SoftReplay.isReplaying() && SoftOpacityPolicy.classify(shellAlpha) == SoftClass.OPAQUE)
                     {
                         int rim = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
@@ -1119,11 +1123,17 @@ public final class ModelFormDrawPipeline
      *
      * @return whether it was queued; otherwise the caller draws it now, as it did
      */
+    /** @return whether the glint program of the pack reads the silhouette of the body (it was patched): the glint over the shells then stays in the pass of the pack, behind the mask */
+    private static boolean packGlintMasks()
+    {
+        return VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeArmorEntityGlintProgram());
+    }
+
     private boolean deferShellGlint(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver)
     {
         Consumer<Runnable> pose = poseOf(model);
 
-        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
+        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
         {
             return false;
         }
@@ -1318,10 +1328,13 @@ public final class ModelFormDrawPipeline
         /* The body decides too: a translucent body does not paint over the inner faces of shells that are opaque (a Color Alpha in another render layer), and they would show through it */
         boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         /* A program of the pack that reads the silhouette of the body keeps the outline in the pass of the pack (its light, its bloom), hidden by it */
-        /* An invisible body leaves the glint over the shells with no mask in the pass of the pack (its program is not asked to hide it there): when the shells can be drawn after the frame, with the own
-         * program of the glint that reads the mask, they go there, the glint with them */
-        boolean afterFrame = this.bodyHidden && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
-        boolean inPassMask = translucent && !afterFrame && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
+        /* An invisible body leaves the glint over the shells with no mask in the pass of the pack (its program is not asked to hide it there): when there is a glint, and the shells can be drawn after the
+         * frame, with the own program of the glint that reads the mask, they go there, the glint with them. Without a glint they stay in the pass, where the pack blooms them */
+        boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
+        /* The program of the pack discards what has less than about a tenth of opacity (its alpha test), so an outline of a form that fades below that vanished at once, where the glint fades down to 0:
+         * when it can be drawn after the frame, with the own program (no alpha test), it goes there. It loses the bloom of the pack only in that last stretch of the fade */
+        boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
+        boolean inPassMask = translucent && !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;

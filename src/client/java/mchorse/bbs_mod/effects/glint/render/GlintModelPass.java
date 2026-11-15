@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -453,7 +454,12 @@ public final class GlintModelPass
          * the form (the mesh is drawn turned half a turn around Y); where the program was not patched the UV is the position projected on its face, as before */
         Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : recordedHull && form ? new Matrix4f() : null;
 
-        try (UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || recordedHull || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
+        /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
+         * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
+        ShaderProgram glintProgram = program.get();
+        PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(glintProgram, bodyMask, 1) : null;
+
+        try (PackBodyMask hidden = hiddenBy; UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || recordedHull || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
         {
             facing();
             bindGlintTexture(style, family);
