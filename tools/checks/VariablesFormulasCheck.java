@@ -404,9 +404,9 @@ public class VariablesFormulasCheck
         tracks.addGroup("H");
 
         check(root(tracks).equals("a b c [G] [H]"), "loose tracks come first, then the groups in the order they were made: " + root(tracks));
-        check(tracks.moveGroup("G", 1) && root(tracks).equals("a [G] b c [H]"), "a group takes the place of a row: " + root(tracks));
-        check(tracks.moveGroup("H", 0) && root(tracks).equals("[H] a [G] b c"), "a group moves to the top: " + root(tracks));
-        check(!tracks.moveGroup("H", 0) && !tracks.moveGroup("nope", 1), "no move, no change");
+        check(tracks.insertGroup("G", 1) && root(tracks).equals("a [G] b c [H]"), "a group takes the place of a row: " + root(tracks));
+        check(tracks.insertGroup("H", 0) && root(tracks).equals("[H] a [G] b c"), "a group moves to the top: " + root(tracks));
+        check(!tracks.insertGroup("H", 0) && !tracks.insertGroup("nope", 1), "no move, no change");
         check(tracks.renameGroup("G", "Rig") && root(tracks).equals("[H] a [Rig] b c"), "renaming keeps the place: " + root(tracks));
 
         tracks.removeTrack(a);
@@ -435,18 +435,18 @@ public class VariablesFormulasCheck
         VariableTrack z = drag.addTrack("z", 0);
 
         drag.addGroup("G");
-        drag.moveGroup("G", 1);
+        drag.insertGroup("G", 1);
         y.group.set("G");
 
         check(root(drag).equals("x [G] z"), "setup: " + root(drag));
-        check(drag.moveToRoot(x, 99) && root(drag).equals("[G] z x"), "a loose track jumps over a group to the end: " + root(drag));
-        check(drag.moveToRoot(y, 0) && y.group.get().isEmpty() && root(drag).equals("y [G] z x"), "a track of a group goes to the top of the root: " + root(drag));
-        check(drag.moveToRoot(y, 99) && root(drag).equals("[G] z x y"), "a track of the root goes to the end: " + root(drag));
-        check(!drag.moveToRoot(y, 99), "a track already at the end does not move");
+        check(drag.insertTrack(x, "", 99) && root(drag).equals("[G] z x"), "a loose track jumps over a group to the end: " + root(drag));
+        check(drag.insertTrack(y, "", 0) && y.group.get().isEmpty() && root(drag).equals("y [G] z x"), "a track of a group goes to the top of the root: " + root(drag));
+        check(drag.insertTrack(y, "", 99) && root(drag).equals("[G] z x y"), "a track of the root goes to the end: " + root(drag));
+        check(!drag.insertTrack(y, "", 99), "a track already at the end does not move");
 
         x.group.set("G");
 
-        check(drag.moveToRoot(x, 1) && x.group.get().isEmpty() && root(drag).equals("[G] x z y"), "a track leaves a group between two rows: " + root(drag));
+        check(drag.insertTrack(x, "", 1) && x.group.get().isEmpty() && root(drag).equals("[G] x z y"), "a track leaves a group between two rows: " + root(drag));
 
         VariableTracks gone = new VariableTracks("x");
         VariableTrack keep = gone.addTrack("keep", 0);

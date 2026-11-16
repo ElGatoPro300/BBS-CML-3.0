@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 /**
@@ -33,6 +34,22 @@ public interface IKeyframeTrackHeaderChrome
     public boolean onBeginDrag(UIKeyframeElement element, int mouseY, int listOriginY);
 
     public void onDragMove(int mouseY, double trackHeight);
+
+    /**
+     * Drawn over the whole timeline (label strip and graph) after every row, while a row is dragged: the place it would land.
+     *
+     * @param area        the area of the timeline
+     * @param trackHeight the height of a row
+     */
+    public default void renderDragOverlay(UIContext context, Area area, double trackHeight)
+    {
+    }
+
+    /** The drag moved; a chrome that needs the whole mouse (not only y) overrides this one. */
+    public default void onDragMove(UIContext context, double trackHeight)
+    {
+        this.onDragMove(context.mouseY, trackHeight);
+    }
 
     public boolean onEndDrag();
 

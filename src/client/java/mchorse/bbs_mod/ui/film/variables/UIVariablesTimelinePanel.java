@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.variables;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.variables.VariableDropZones;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
@@ -103,7 +104,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::elementAt, this::openGroupMenu, this::dropGroup));
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::openGroupMenu, this::dropGroup, new VariableDropFinder(this::currentStore, () -> this.editor.view)));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
@@ -383,104 +384,28 @@ public class UIVariablesTimelinePanel extends UIElement
         return index < 0 ? null : this.tracks.get(index);
     }
 
-    /** The place in the root of a row: a group, or a track that is not in a group; -1 for a row inside a group or no row. */
-    private int rootIndexOf(VariableTracks store, UIKeyframeElement target)
-    {
-        List<VariableTracks.RootItem> items = store.rootOrder();
-
-        for (int i = 0; i < items.size(); i++)
-        {
-            VariableTracks.RootItem item = items.get(i);
-
-            if (item.track() == null
-                ? target instanceof VariableGroupHeader header && header.name.equals(item.group())
-                : target instanceof UIKeyframeSheet sheet && this.trackOf(sheet) == item.track())
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    /** Whether the mouse is in the empty space of the timeline under the last row. */
-    private boolean belowRows()
-    {
-        UIContext context = this.getContext();
-        UIKeyframeDopeSheet sheet = this.editor.view.getDopeSheet();
-        int[] y = {sheet.getDopeSheetY()};
-
-        this.find(sheet.getElements(), -1, y, (int) sheet.getTrackHeight());
-
-        return this.editor.view.graphArea != null && this.editor.view.graphArea.isInside(context.mouseX, context.mouseY) && context.mouseY >= y[0];
-    }
-
     /**
-     * A track dropped on a row: on a track of a group it takes its place and joins that group; on a track of the root it takes its
-     * place there (leaving its group); on a group it joins that group (on its own group it leaves it, to the place of the group row); on the empty
-     * space under the rows it goes to the end of the root. One undo step each.
+     * A track dropped on a zone of the timeline: a gap of the root or of a group (also the end of a group, when it is dropped on the
+     * group row). One undo step.
      */
-    private void dropTrack(int from, UIKeyframeElement target)
+    private void dropTrack(int from, VariableDropZones.Zone zone)
     {
         VariableTracks store = this.currentStore();
 
-        if (store == null || from < 0 || from >= this.tracks.size())
+        if (store != null && from >= 0 && from < this.tracks.size())
         {
-            return;
-        }
-
-        VariableTrack track = this.tracks.get(from);
-
-        if (target instanceof UIKeyframeSheet sheet)
-        {
-            int to = this.sheets.indexOf(sheet);
-            int root = this.rootIndexOf(store, sheet);
-
-            if (root >= 0)
-            {
-                store.moveToRoot(track, root);
-            }
-            else if (to >= 0 && !store.moveTrack(track, to))
-            {
-                store.setTrackGroup(track, this.tracks.get(to).group.get());
-            }
-        }
-        else if (target instanceof VariableGroupHeader header)
-        {
-            if (header.name.equals(track.group.get()))
-            {
-                /* Dropped on the group it is already in: it leaves, to the place of the group row */
-                store.moveToRoot(track, this.rootIndexOf(store, header));
-            }
-            else
-            {
-                store.setTrackGroup(track, header.name);
-            }
-        }
-        else if (target == null && this.belowRows())
-        {
-            store.moveToRoot(track, Integer.MAX_VALUE);
+            store.insertTrack(this.tracks.get(from), zone.group(), zone.gap());
         }
     }
 
-    /**
-     * A group dropped on a row of the root takes its place: on another group, or on a track that is not in a group; on the empty space
-     * under the rows it goes to the end. A row inside a group is not a place of the root, so nothing happens there.
-     */
-    private void dropGroup(VariableGroupHeader group, UIKeyframeElement target)
+    /** A group dropped on a gap of the root. One undo step. */
+    private void dropGroup(VariableGroupHeader group, VariableDropZones.Zone zone)
     {
         VariableTracks store = this.currentStore();
 
-        if (store == null)
+        if (store != null)
         {
-            return;
-        }
-
-        int root = target == null ? (this.belowRows() ? Integer.MAX_VALUE : -1) : this.rootIndexOf(store, target);
-
-        if (root >= 0)
-        {
-            store.moveGroup(group.name, root);
+            store.insertGroup(group.name, zone.gap());
         }
     }
 

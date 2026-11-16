@@ -1090,7 +1090,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (chrome != null && chrome.isDragging())
         {
-            chrome.onDragMove(context.mouseY, this.trackHeight);
+            chrome.onDragMove(context, this.trackHeight);
 
             if (!Window.isMouseButtonPressed(0))
             {
@@ -2016,6 +2016,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             this.renderLabels(context, this.elements, 0, this.getDopeSheetY());
             this.renderExpandedLabel(context);
+        }
+
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
+
+        if (chrome != null && chrome.isDragging())
+        {
+            chrome.renderDragOverlay(context, this.keyframes.area, this.trackHeight);
         }
 
         this.dopeSheet.renderScrollbar(context.batcher);

@@ -508,7 +508,7 @@ Decisions: the title and color the author gave the old default group (key `""`) 
 Reported: with two empty groups above and a loose track below, the track cannot be put above the first group (it falls inside it), and the same under the last group. The drop only knew the row under the mouse, so a row had one meaning. Signed off by the developer. One phase per request; mark each ✅ when it lands. Variables timeline only for now (a later request may port groups and subgroup drag to the modifiers timeline).
 
 - **D1 ✅** Model and zones, no UI: `VariableTracks.insertTrack(track, container, gap)` / `insertGroup(group, gap)` and the pure `VariableDropZones` (mouse y over the rows → line or "into group").
-- **D2** UI: the zone follows the dragged row, a line is drawn (indented like its container), the group row is outlined for "into", and the drop uses `insertTrack` / `insertGroup`, replacing "drop on a row takes its place".
+- **D2 ✅** UI: the zone follows the dragged row, a line is drawn (indented like its container), the group row is outlined for "into", and the drop uses `insertTrack` / `insertGroup`, replacing "drop on a row takes its place".
 
 Decisions: a gap `i` is the line before row `i` of the container as it is now (the number of rows is the end); lines are indented as the container they are in, and the mouse x decides under the last track of an open group (indented = inside the group, not indented = after the group); a closed group offers before, into and after; a track over a group row has three zones (upper quarter before, middle into, lower quarter after the header, or the first place inside when it is open); a group has two halves and never goes inside another one; dropping on a row no longer "takes its place".
 
@@ -517,3 +517,17 @@ Decisions: a gap `i` is the line before row `i` of the container as it is now (t
 - **Model:** `insertTrack` writes the new order of a group in the places its tracks already had in the list, or goes through `moveRow` / `applyRoot` (V3) for the root; leaving the root or a group keeps the slots of the groups where they were. Returns `false` when the gap is next to the track (no move). `moveGroup` / `moveToRoot` stay until D2 replaces their callers.
 - **Zones:** `VariableDropZones.at(rows, mouseY, indented, draggingGroup)` takes the rows on screen (kind, group, y, height, how many tracks a group has, open) and returns `Zone(group, gap, lineY, depth, highlight)`. Above all rows is the first line; under all rows the end of the root, which is how a track goes under the last group.
 - Checks: new `check_variables_drop` (`tools/checks/VariablesDropCheck.java`: the reported cases with two empty groups, the single track in a single group, between groups, in and out of groups, group moves, every zone) plus `check_variables_formulas` and `check_variables_timeline` pass; compiles. No UI yet, so nothing to see in game. No strings.
+
+#### D2 implementation notes ✅ (series closed)
+
+- **Finder:** `VariableDropFinder` (client) reads the rows the dope sheet shows, with the places of its own geometry, and asks `VariableDropZones` for the zone under the mouse. The mouse counts as indented from 28 px right of the timeline's left edge. Outside the timeline there is no zone, so releasing there drops nothing.
+- **Chrome:** `IKeyframeTrackHeaderChrome` got a default `onDragMove(UIContext, trackHeight)` (the dope sheet calls it; the modifiers chrome is untouched). `VariableTrackHeaderChrome` keeps the zone while dragging, draws the line (2 px, with a small tab at its start, indented 10 px per level like the rows of a group) or the outline of the group for "into", and on release calls `insertTrack` / `insertGroup` with the zone.
+- **Removed:** `moveGroup` and `moveToRoot` (replaced by the insert methods; the checks were moved to them), `rootIndexOf`, `belowRows` and the highlight of the row under the mouse. `moveTrack` stays as the plain reorder of the list.
+- **Limit:** the line is drawn in the label column only, not across the graph. Not checked in game (look of the line and the outline, the 28 px indent threshold, long lists with scroll).
+- Checks: `check_variables_drop`, `check_variables_formulas` and `check_variables_timeline` pass; compiles. No strings.
+
+#### Fix after testing: the drop line was hardly visible
+
+- Reported: dragging a track before or after a group showed only a small piece of line at the left, as if the indent was ignored. Not reproduced here (no in-game run); the line was drawn by each row inside the label strip while the rows were still being drawn, so rows drawn later could cover it and only the 2 px stub survived.
+- Now `IKeyframeTrackHeaderChrome.renderDragOverlay` (default empty) is called by the dope sheet after all rows; `VariableTrackHeaderChrome` draws the line (2 px) from the indent of its container to the right edge of the timeline, graph included, with a 3 x 8 px tab at its start, and the group outline over the whole row. `renderExtras` no longer draws anything for the drop.
+- Not checked in game: if the line still looks wrong, or the 28 px threshold does not match where the mouse naturally goes, say so with what is on screen.

@@ -507,54 +507,6 @@ public class VariableTracks extends ValueList<VariableTrack>
     }
 
     /**
-     * Moves a group to another row of the root (an index of {@link #rootOrder}), taking the place of the row there; the order and the
-     * slots of the groups are rewritten. One undo step.
-     *
-     * @return whether the order changed
-     */
-    public boolean moveGroup(String group, int to)
-    {
-        List<RootItem> items = this.rootOrder();
-
-        for (int i = 0; i < items.size(); i++)
-        {
-            if (items.get(i).track() == null && group.equals(items.get(i).group()))
-            {
-                return this.moveRow(items, i, to, null);
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Puts a track at a row of the root (an index of {@link #rootOrder}; one past the last, or more, is the end), taking the place of
-     * the row there. A track of a group leaves it. The loose tracks and the groups keep the order they show. One undo step.
-     *
-     * @return whether anything changed
-     */
-    public boolean moveToRoot(VariableTrack track, int to)
-    {
-        List<RootItem> items = this.rootOrder();
-        int from = -1;
-
-        for (int i = 0; i < items.size(); i++)
-        {
-            if (items.get(i).track() == track)
-            {
-                from = i;
-            }
-        }
-
-        if (from < 0 && (!this.list.contains(track) || track.group.get().isEmpty()))
-        {
-            return false;
-        }
-
-        return this.moveRow(items, from, to, track);
-    }
-
-    /**
      * Puts a group at a gap of the root: gap {@code i} is the line before the row {@code i} of {@link #rootOrder} as it is now, and the
      * number of rows is the line after the last one. The group is never put inside another one. One undo step.
      *
