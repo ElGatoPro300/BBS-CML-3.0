@@ -22,6 +22,7 @@ public final class CollabEditSyncQueue
 {
     private static final Set<BaseValue> PENDING = new LinkedHashSet<>();
     private static boolean dirtySinceLastSave;
+    private static long editVersion;
 
     public static void add(BaseValue value)
     {
@@ -32,16 +33,29 @@ public final class CollabEditSyncQueue
 
         PENDING.add(value);
         dirtySinceLastSave = true;
+        editVersion++;
     }
 
     public static void markChanged()
     {
         dirtySinceLastSave = true;
+        editVersion++;
     }
 
     public static void markCommitted()
     {
         dirtySinceLastSave = false;
+        editVersion++;
+    }
+
+    public static long editVersion()
+    {
+        return editVersion;
+    }
+
+    public static void flushNow(UIFilmPanel panel)
+    {
+        flush(panel);
     }
 
     public static boolean hasDirtyEdits()
@@ -101,6 +115,7 @@ public final class CollabEditSyncQueue
     {
         PENDING.clear();
         dirtySinceLastSave = false;
+        editVersion++;
     }
 
     private CollabEditSyncQueue()

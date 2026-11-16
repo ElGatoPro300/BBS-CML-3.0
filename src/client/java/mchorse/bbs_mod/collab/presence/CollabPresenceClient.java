@@ -415,6 +415,17 @@ public final class CollabPresenceClient
         return new HashMap<>(PLAYER_COLORS);
     }
 
+    public static void clearFilmBranchState(String filmId)
+    {
+        if (filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        REPLAY_FORM_LOCKS.remove(filmId);
+        REPLAY_SELECTIONS.keySet().removeIf((uuid) -> filmId.equals(FILM_SELECTIONS.get(uuid)));
+    }
+
     public static void reset()
     {
         PLAYER_COLORS.clear();

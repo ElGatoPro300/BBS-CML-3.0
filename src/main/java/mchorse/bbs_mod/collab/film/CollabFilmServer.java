@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.collab.film;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
@@ -84,6 +85,7 @@ public final class CollabFilmServer
         if (server != null)
         {
             broadcastFilmDeleted(server, filmId, actorId);
+            CollabCommitNetwork.onFilmDeleted(server, filmId);
         }
     }
 
@@ -100,6 +102,7 @@ public final class CollabFilmServer
         if (server != null)
         {
             broadcastFilmRenamed(server, from, to, actorId);
+            CollabCommitNetwork.onFilmRenamed(server, from, to);
         }
     }
 
@@ -126,6 +129,39 @@ public final class CollabFilmServer
         String key = branchKey(filmId, branch);
 
         return WORKING_FILMS.computeIfAbsent(key, (k) -> CollabFilmBranchBridge.working(filmId, branch));
+    }
+
+    public static void applyBranchStateNow(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch, MapType data)
+    {
+        if (filmId == null || filmId.isEmpty() || data == null)
+        {
+            return;
+        }
+
+        String resolved = branch == null || branch.isEmpty() ? CollabFilmBranchBridge.defaultBranch(filmId) : branch;
+        String key = branchKey(filmId, resolved);
+        ScheduledFuture<?> pending = PENDING_SAVES.remove(key);
+
+        if (pending != null)
+        {
+            pending.cancel(false);
+        }
+
+        if (player != null)
+        {
+            CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), resolved);
+        }
+
+        replaceWorkingFilmData(filmId, resolved, data);
+
+        Film working = WORKING_FILMS.get(key);
+
+        if (working != null)
+        {
+            CollabFilmBranchBridge.save(filmId, resolved, working);
+        }
+
+        LAST_SAVED_SNAPSHOTS.put(key, data);
     }
 
     public static void replaceWorkingFilmData(String filmId, String branch, MapType data)
@@ -202,6 +238,11 @@ public final class CollabFilmServer
 
     public static void handleFilmSaveSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, String sentBranch)
     {
+        handleFilmSaveSync(server, player, bytes, filmId, sentBranch, false);
+    }
+
+    public static void handleFilmSaveSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, String sentBranch, boolean commitOnSave)
+    {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM) || bytes == null || filmId == null || filmId.isEmpty())
         {
             return;
@@ -243,6 +284,12 @@ public final class CollabFilmServer
         CollabFilmBranchBridge.setWorking(filmId, branch, merged);
         CollabFilmBranchBridge.save(filmId, branch, stored);
         LAST_SAVED_SNAPSHOTS.put(branchKey(filmId, branch), merged);
+
+        if (commitOnSave)
+        {
+            CollabCommitNetwork.commitAfterSave(server, player, filmId, branch, merged);
+        }
+
         broadcastFilmSaved(server, filmId, branch, merged, player.getUuid());
     }
 
@@ -296,6 +343,7 @@ public final class CollabFilmServer
         String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
 
         CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), branch);
+        CollabCommitNetwork.syncFilmBranchState(server, player, filmId);
 
         UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch);
 

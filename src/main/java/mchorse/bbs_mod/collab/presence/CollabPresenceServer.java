@@ -3,6 +3,7 @@ package mchorse.bbs_mod.collab.presence;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
 import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
+import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.film.Film;
 
@@ -110,6 +111,8 @@ public final class CollabPresenceServer
         {
             resetDamageAcrossWorlds(server);
         }
+
+        CollabCommitNetwork.onPlayerDisconnect(server, player, prevFilm, prevScreenFilm);
     }
 
     public static void reset()
@@ -256,11 +259,14 @@ public final class CollabPresenceServer
                 String branch = CollabFilmBranchBridge.branchOf(filmId, playerId);
 
                 recordEditorEntry(filmId, playerId, branch);
+                CollabCommitNetwork.syncFilmBranchState(server, player, filmId);
+                CollabCommitNetwork.broadcastPlayerCommitPositions(server, filmId);
             }
 
             if (prev != null && !prev.equals(filmId))
             {
                 broadcastCursorSnapshot(server, prev);
+                CollabCommitNetwork.broadcastPlayerCommitPositions(server, prev);
             }
 
             broadcastFilmSelections(server);
@@ -350,6 +356,7 @@ public final class CollabPresenceServer
         server.execute(() ->
         {
             UUID playerId = player.getUuid();
+            String prev = PLAYER_FILM_SCREEN.get(playerId);
             boolean wasEmpty = PLAYER_FILM_SCREEN.isEmpty();
 
             if (filmId == null || filmId.isEmpty())
@@ -359,6 +366,11 @@ public final class CollabPresenceServer
                 if (PLAYER_FILM_SCREEN.isEmpty())
                 {
                     resetDamageAcrossWorlds(server);
+                }
+
+                if (prev != null && !prev.isEmpty())
+                {
+                    CollabCommitNetwork.broadcastPlayerCommitPositions(server, prev);
                 }
             }
             else
@@ -377,6 +389,13 @@ public final class CollabPresenceServer
                         }
                     }
                 }
+
+                if (prev != null && !prev.isEmpty() && !prev.equals(filmId))
+                {
+                    CollabCommitNetwork.broadcastPlayerCommitPositions(server, prev);
+                }
+
+                CollabCommitNetwork.broadcastPlayerCommitPositions(server, filmId);
             }
         });
     }
@@ -561,7 +580,63 @@ public final class CollabPresenceServer
         CollabFilmNetwork.send(recipient, CollabFilmNetwork.CLIENT_REPLAY_SELECTIONS, out);
     }
 
-    private static void broadcastReplayFormLocks(MinecraftServer server)
+    public static boolean isTrackingFilm(UUID playerId, String filmId)
+    {
+        return playerId != null
+            && filmId != null
+            && (filmId.equals(PLAYER_EDITING_FILM.get(playerId)) || filmId.equals(PLAYER_FILM_SCREEN.get(playerId)));
+    }
+
+    public static Set<String> getAllTrackedFilms()
+    {
+        Set<String> tracked = new LinkedHashSet<>();
+
+        for (String film : PLAYER_EDITING_FILM.values())
+        {
+            if (film != null && !film.isEmpty())
+            {
+                tracked.add(film);
+            }
+        }
+
+        for (String film : PLAYER_FILM_SCREEN.values())
+        {
+            if (film != null && !film.isEmpty())
+            {
+                tracked.add(film);
+            }
+        }
+
+        return tracked;
+    }
+
+    public static void onPlayerBranchCheckout(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch)
+    {
+        if (player == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        UUID playerId = player.getUuid();
+
+        PLAYER_CURSORS.remove(playerId);
+        PLAYER_REPLAY_SELECTIONS.remove(playerId);
+
+        if (filmId.equals(PLAYER_EDITING_FILM.get(playerId)))
+        {
+            recordEditorEntry(filmId, playerId, branch);
+        }
+
+        if (server != null)
+        {
+            broadcastCursorSnapshot(server, filmId);
+            broadcastFilmSelections(server);
+            broadcastReplaySelections(server, filmId);
+            CollabCommitNetwork.broadcastPlayerCommitPositions(server, filmId);
+        }
+    }
+
+    public static void broadcastReplayFormLocks(MinecraftServer server)
     {
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
         {

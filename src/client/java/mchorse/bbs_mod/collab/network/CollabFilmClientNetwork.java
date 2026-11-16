@@ -335,6 +335,11 @@ public final class CollabFilmClientNetwork
 
     public static void sendFilmSaveSync(String filmId, Film film)
     {
+        sendFilmSaveSync(filmId, film, false);
+    }
+
+    public static void sendFilmSaveSync(String filmId, Film film, boolean commitOnSave)
+    {
         if (!isConnected() || filmId == null || filmId.isEmpty() || film == null)
         {
             return;
@@ -346,6 +351,7 @@ public final class CollabFilmClientNetwork
         {
             buf.writeString(filmId);
             buf.writeString(CollabFilmCache.getFilmBranch(filmId));
+            buf.writeBoolean(commitOnSave);
         });
     }
 
@@ -525,7 +531,12 @@ public final class CollabFilmClientNetwork
         CollabRecordingSync.reset();
     }
 
-    private static void send(Identifier channel, PacketByteBuf buf)
+    static CompressedClientPacketCrusher crusher()
+    {
+        return CRUSHER;
+    }
+
+    static void send(Identifier channel, PacketByteBuf buf)
     {
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(channel)));
     }

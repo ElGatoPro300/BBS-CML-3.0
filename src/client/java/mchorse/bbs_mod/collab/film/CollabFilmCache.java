@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.collab.film;
 
+import mchorse.bbs_mod.collab.commits.FilmCommitClient;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -25,6 +27,7 @@ public final class CollabFilmCache
 {
     private static final int MAX_CACHED_FILMS = 8;
     private static final int BACKUP_SLOTS = 10;
+    private static final long BRANCH_CHECKOUT_TIMEOUT_MS = 5000L;
 
     private static final Map<String, MapType> FILM_DATA_CACHE = Collections.synchronizedMap(new LinkedHashMap<String, MapType>(16, 0.75F, true)
     {
@@ -36,6 +39,7 @@ public final class CollabFilmCache
     });
 
     private static final ConcurrentHashMap<String, String> FILM_BRANCHES = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, String> PENDING_BRANCH_CHECKOUTS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Integer> BACKUP_SLOTS_BY_FILM = new ConcurrentHashMap<>();
     private static volatile String activeCachedLoadFilmId = "";
 
@@ -46,12 +50,89 @@ public final class CollabFilmCache
 
     public static void setFilmBranch(String filmId, String branch)
     {
-        if (filmId == null || filmId.isEmpty() || branch == null || branch.isEmpty())
+        if (filmId == null || filmId.isEmpty())
         {
             return;
         }
 
-        FILM_BRANCHES.put(filmId, branch);
+        String previous;
+
+        if (branch == null || branch.isEmpty())
+        {
+            previous = FILM_BRANCHES.remove(filmId);
+        }
+        else
+        {
+            previous = FILM_BRANCHES.put(filmId, branch);
+            FilmCommitClient.setCurrentBranch(filmId, branch);
+        }
+
+        if (previous != null && !previous.equals(branch))
+        {
+            CollabPresenceClient.clearFilmBranchState(filmId);
+        }
+    }
+
+    public static void markPendingCheckout(String filmId, String branch)
+    {
+        if (filmId != null && !filmId.isEmpty() && branch != null && !branch.isEmpty())
+        {
+            PENDING_BRANCH_CHECKOUTS.put(filmId, branch + '\t' + System.currentTimeMillis());
+        }
+    }
+
+    public static void clearPendingCheckout(String filmId)
+    {
+        if (filmId != null)
+        {
+            PENDING_BRANCH_CHECKOUTS.remove(filmId);
+        }
+    }
+
+    public static String pendingCheckoutBranch(String filmId)
+    {
+        String pending = filmId == null ? null : PENDING_BRANCH_CHECKOUTS.get(filmId);
+
+        if (pending == null)
+        {
+            return null;
+        }
+
+        int tab = pending.indexOf('\t');
+        long at;
+
+        try
+        {
+            at = Long.parseLong(tab < 0 ? pending : pending.substring(tab + 1));
+        }
+        catch (NumberFormatException ignored)
+        {
+            PENDING_BRANCH_CHECKOUTS.remove(filmId);
+
+            return null;
+        }
+
+        if (System.currentTimeMillis() - at > BRANCH_CHECKOUT_TIMEOUT_MS)
+        {
+            PENDING_BRANCH_CHECKOUTS.remove(filmId);
+
+            return null;
+        }
+
+        return tab < 0 ? pending : pending.substring(0, tab);
+    }
+
+    public static MapType getCachedFilmData(String filmId, String branch)
+    {
+        if (filmId == null || filmId.isEmpty() || branch == null || branch.isEmpty())
+        {
+            return null;
+        }
+
+        synchronized (FILM_DATA_CACHE)
+        {
+            return FILM_DATA_CACHE.get(cacheKey(filmId, branch));
+        }
     }
 
     public static MapType getCachedFilmData(String filmId)
@@ -115,6 +196,8 @@ public final class CollabFilmCache
         }
 
         FILM_BRANCHES.remove(filmId);
+        PENDING_BRANCH_CHECKOUTS.remove(filmId);
+        FilmCommitClient.evictFilm(filmId);
     }
 
     public static void rename(String oldId, String newId)
@@ -152,6 +235,9 @@ public final class CollabFilmCache
 
             FILM_DATA_CACHE.putAll(moved);
         }
+
+        PENDING_BRANCH_CHECKOUTS.remove(oldId);
+        FilmCommitClient.renameFilm(oldId, newId);
     }
 
     public static void beginCachedLoad(String filmId)
@@ -204,6 +290,7 @@ public final class CollabFilmCache
         }
 
         FILM_BRANCHES.clear();
+        PENDING_BRANCH_CHECKOUTS.clear();
         BACKUP_SLOTS_BY_FILM.clear();
         activeCachedLoadFilmId = "";
     }

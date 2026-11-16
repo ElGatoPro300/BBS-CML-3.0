@@ -46,6 +46,7 @@ import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
+import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.cubic.model.ModelManager;
@@ -718,6 +719,7 @@ public class BBSModClient implements ClientModInitializer
             films.updateRecordingNotices();
             CollabPresenceClient.stepCursors();
             CollabPresenceClient.flushPendingCursor();
+            CollabCommitClientNetwork.tickCommitColors();
 
             if (videos != null)
             {

@@ -1,0 +1,555 @@
+package mchorse.bbs_mod.collab.network;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.commits.FilmBranchStore;
+import mchorse.bbs_mod.collab.commits.FilmCommit;
+import mchorse.bbs_mod.collab.commits.FilmCommitService;
+import mchorse.bbs_mod.collab.commits.FilmCommitStorage;
+import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
+import mchorse.bbs_mod.data.DataStorageUtils;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.network.ServerNetwork;
+
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+
+/**
+ * Server network registry and packet router for per-film commit graphs, diffs, branches,
+ * personal branch checkouts, rollbacks, and squashes.
+ *
+ * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
+ */
+public final class CollabCommitNetwork
+{
+    public static final Identifier CLIENT_FILM_BRANCH_STATE = Identifier.of(BBSMod.MOD_ID, "collab_film_branch_state");
+    public static final Identifier CLIENT_FILM_BRANCH = Identifier.of(BBSMod.MOD_ID, "collab_film_branch");
+    public static final Identifier CLIENT_COMMITS = Identifier.of(BBSMod.MOD_ID, "collab_commits");
+    public static final Identifier CLIENT_COMMIT_INDEX = Identifier.of(BBSMod.MOD_ID, "collab_commit_index");
+    public static final Identifier CLIENT_COMMIT_ADDED = Identifier.of(BBSMod.MOD_ID, "collab_commit_added");
+    public static final Identifier CLIENT_COMMIT_DIFF = Identifier.of(BBSMod.MOD_ID, "collab_commit_diff");
+    public static final Identifier CLIENT_COMMIT_RENAMED = Identifier.of(BBSMod.MOD_ID, "collab_commit_renamed");
+    public static final Identifier CLIENT_COMMIT_COLOR = Identifier.of(BBSMod.MOD_ID, "collab_commit_color");
+    public static final Identifier CLIENT_COMMIT_SELECTIONS = Identifier.of(BBSMod.MOD_ID, "collab_commit_selections");
+    public static final Identifier CLIENT_PLAYER_COMMIT_POSITIONS = Identifier.of(BBSMod.MOD_ID, "collab_player_commit_positions");
+    public static final Identifier CLIENT_COMMIT_REJECTED = Identifier.of(BBSMod.MOD_ID, "collab_commit_rejected");
+    public static final Identifier CLIENT_COMMIT_HEAD = Identifier.of(BBSMod.MOD_ID, "collab_commit_head");
+
+    public static final Identifier SERVER_COMMITS_QUERY = Identifier.of(BBSMod.MOD_ID, "collab_commits_query_c2s");
+    public static final Identifier SERVER_COMMIT_INDEX = Identifier.of(BBSMod.MOD_ID, "collab_commit_index_c2s");
+    public static final Identifier SERVER_COMMIT_DIFF = Identifier.of(BBSMod.MOD_ID, "collab_commit_diff_c2s");
+    public static final Identifier SERVER_COMMIT_HEAD = Identifier.of(BBSMod.MOD_ID, "collab_commit_head_c2s");
+    public static final Identifier SERVER_COMMIT_RENAME = Identifier.of(BBSMod.MOD_ID, "collab_commit_rename_c2s");
+    public static final Identifier SERVER_COMMIT_SELECTION = Identifier.of(BBSMod.MOD_ID, "collab_commit_selection_c2s");
+    public static final Identifier SERVER_COMMIT_COLOR = Identifier.of(BBSMod.MOD_ID, "collab_commit_color_c2s");
+    public static final Identifier SERVER_COMMIT_REVERT = Identifier.of(BBSMod.MOD_ID, "collab_commit_revert_c2s");
+    public static final Identifier SERVER_COMMIT_SQUASH = Identifier.of(BBSMod.MOD_ID, "collab_commit_squash_c2s");
+    public static final Identifier SERVER_COMMIT_CREATE = Identifier.of(BBSMod.MOD_ID, "collab_commit_create_c2s");
+    public static final Identifier SERVER_BRANCH_CREATE = Identifier.of(BBSMod.MOD_ID, "collab_branch_create_c2s");
+    public static final Identifier SERVER_BRANCH_CHECKOUT = Identifier.of(BBSMod.MOD_ID, "collab_branch_checkout_c2s");
+
+    private static final long BRANCH_DATA_FRESH_MS = 3000L;
+
+    private static final ConcurrentHashMap<UUID, CommitSelection> PLAYER_COMMIT_SELECTIONS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, String> LAST_BRANCH_STATE_SENT = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Long> LAST_BRANCH_STATE_AT = new ConcurrentHashMap<>();
+
+    private static volatile Predicate<UUID> playerInCoopPredicate;
+
+    private record CommitSelection(String filmId, String commitId)
+    {}
+
+    public static void setPlayerInCoopPredicate(Predicate<UUID> predicate)
+    {
+        playerInCoopPredicate = predicate;
+    }
+
+    public static void registerServer()
+    {
+        FilmBranchStore.install();
+
+        ServerNetwork.registerS2C(CLIENT_FILM_BRANCH_STATE);
+        ServerNetwork.registerS2C(CLIENT_FILM_BRANCH);
+        ServerNetwork.registerS2C(CLIENT_COMMITS);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_INDEX);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_ADDED);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_DIFF);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_RENAMED);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_COLOR);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_SELECTIONS);
+        ServerNetwork.registerS2C(CLIENT_PLAYER_COMMIT_POSITIONS);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_REJECTED);
+        ServerNetwork.registerS2C(CLIENT_COMMIT_HEAD);
+
+        ServerNetwork.registerC2S(SERVER_COMMITS_QUERY);
+        ServerNetwork.registerC2S(SERVER_COMMIT_INDEX);
+        ServerNetwork.registerC2S(SERVER_COMMIT_DIFF);
+        ServerNetwork.registerC2S(SERVER_COMMIT_HEAD);
+        ServerNetwork.registerC2S(SERVER_COMMIT_RENAME);
+        ServerNetwork.registerC2S(SERVER_COMMIT_SELECTION);
+        ServerNetwork.registerC2S(SERVER_COMMIT_COLOR);
+        ServerNetwork.registerC2S(SERVER_COMMIT_REVERT);
+        ServerNetwork.registerC2S(SERVER_COMMIT_SQUASH);
+        ServerNetwork.registerC2S(SERVER_COMMIT_CREATE);
+        ServerNetwork.registerC2S(SERVER_BRANCH_CREATE);
+        ServerNetwork.registerC2S(SERVER_BRANCH_CHECKOUT);
+
+        CollabCommitReceivers.register();
+    }
+
+    static boolean isPlayerInCoop(UUID playerId)
+    {
+        Predicate<UUID> predicate = playerInCoopPredicate;
+
+        return predicate != null && playerId != null && predicate.test(playerId);
+    }
+
+    static void updateCommitSelection(MinecraftServer server, UUID playerId, String filmId, String commitId)
+    {
+        if (commitId.isEmpty() || filmId.isEmpty() || FilmCommitService.branchOfCommit(filmId, commitId) == null)
+        {
+            CommitSelection removed = PLAYER_COMMIT_SELECTIONS.remove(playerId);
+
+            if (removed != null)
+            {
+                broadcastCommitSelections(server, removed.filmId());
+            }
+
+            return;
+        }
+
+        CommitSelection previous = PLAYER_COMMIT_SELECTIONS.put(playerId, new CommitSelection(filmId, commitId));
+
+        if (previous != null && !previous.filmId().equals(filmId))
+        {
+            broadcastCommitSelections(server, previous.filmId());
+        }
+
+        broadcastCommitSelections(server, filmId);
+    }
+
+    public static void onPlayerJoin(MinecraftServer server, ServerPlayerEntity joining)
+    {
+        if (server == null || joining == null)
+        {
+            return;
+        }
+
+        sendAllCommitSelections(joining);
+        sendAllPlayerCommitPositions(server, joining);
+    }
+
+    public static void onPlayerDisconnect(MinecraftServer server, ServerPlayerEntity player, String prevEditingFilm, String prevScreenFilm)
+    {
+        if (server == null || player == null)
+        {
+            return;
+        }
+
+        UUID playerId = player.getUuid();
+
+        LAST_BRANCH_STATE_SENT.remove(playerId);
+        LAST_BRANCH_STATE_AT.remove(playerId);
+
+        CommitSelection gone = PLAYER_COMMIT_SELECTIONS.remove(playerId);
+
+        if (gone != null)
+        {
+            broadcastCommitSelections(server, gone.filmId());
+        }
+
+        if (prevEditingFilm != null && !prevEditingFilm.isEmpty())
+        {
+            broadcastPlayerCommitPositions(server, prevEditingFilm);
+        }
+
+        if (prevScreenFilm != null && !prevScreenFilm.isEmpty() && !prevScreenFilm.equals(prevEditingFilm))
+        {
+            broadcastPlayerCommitPositions(server, prevScreenFilm);
+        }
+    }
+
+    public static void onServerStopping()
+    {
+        FilmBranchStore.saveAll();
+    }
+
+    public static void onServerStopped()
+    {
+        PLAYER_COMMIT_SELECTIONS.clear();
+        LAST_BRANCH_STATE_SENT.clear();
+        LAST_BRANCH_STATE_AT.clear();
+        FilmCommitStorage.unload();
+        FilmBranchStore.unload();
+    }
+
+    public static void onFilmDeleted(MinecraftServer server, String filmId)
+    {
+        FilmCommitStorage.deleteFilm(filmId);
+        FilmBranchStore.forgetFilm(filmId);
+        PLAYER_COMMIT_SELECTIONS.entrySet().removeIf((entry) -> filmId.equals(entry.getValue().filmId()));
+        broadcastCommitSelections(server, filmId);
+    }
+
+    public static void onFilmRenamed(MinecraftServer server, String oldId, String newId)
+    {
+        FilmCommitStorage.renameFilm(oldId, newId);
+        FilmBranchStore.renameFilm(oldId, newId);
+
+        for (Map.Entry<UUID, CommitSelection> entry : PLAYER_COMMIT_SELECTIONS.entrySet())
+        {
+            if (oldId.equals(entry.getValue().filmId()))
+            {
+                PLAYER_COMMIT_SELECTIONS.put(entry.getKey(), new CommitSelection(newId, entry.getValue().commitId()));
+            }
+        }
+
+        broadcastCommitSelections(server, oldId);
+        broadcastCommitSelections(server, newId);
+        broadcastPlayerCommitPositions(server, oldId);
+        broadcastPlayerCommitPositions(server, newId);
+    }
+
+    public static void markBranchStateDelivered(ServerPlayerEntity player, String filmId, String branch)
+    {
+        if (player == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        LAST_BRANCH_STATE_SENT.put(player.getUuid(), branchKey(filmId, branch));
+        LAST_BRANCH_STATE_AT.put(player.getUuid(), Long.valueOf(System.currentTimeMillis()));
+    }
+
+    public static void syncFilmBranchState(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    {
+        if (server == null || player == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        String branch = FilmBranchStore.playerBranch(filmId, player.getUuid());
+        String key = branchKey(filmId, branch);
+        Long at = LAST_BRANCH_STATE_AT.get(player.getUuid());
+        boolean fresh = key.equals(LAST_BRANCH_STATE_SENT.get(player.getUuid()))
+            && at != null
+            && System.currentTimeMillis() - at.longValue() <= BRANCH_DATA_FRESH_MS;
+
+        if (fresh)
+        {
+            sendFilmBranchMeta(server, player, filmId, branch);
+        }
+        else
+        {
+            sendFilmBranchState(server, player, filmId);
+        }
+    }
+
+    public static void sendFilmBranchState(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    {
+        if (server == null || player == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        String branch = FilmBranchStore.playerBranch(filmId, player.getUuid());
+        MapType data = FilmBranchStore.workingData(filmId, branch);
+
+        if (data != null)
+        {
+            sendFilmBranchStateTo(player, filmId, branch, data);
+            markBranchStateDelivered(player, filmId, branch);
+        }
+
+        sendFilmBranchMeta(server, player, filmId, branch);
+    }
+
+    public static void commitAfterSave(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch, MapType merged)
+    {
+        if (server == null || player == null || filmId == null || merged == null)
+        {
+            return;
+        }
+
+        FilmCommit commit = FilmCommitService.commit(
+            filmId,
+            merged,
+            player.getUuid().toString(),
+            player.getGameProfile().getName(),
+            System.currentTimeMillis(),
+            "",
+            branch
+        );
+
+        if (commit == null)
+        {
+            return;
+        }
+
+        broadcastCommitAdded(server, filmId, commit);
+        broadcastPlayerCommitPositions(server, filmId);
+    }
+
+    public static void broadcastPlayerCommitPositions(MinecraftServer server, String filmId)
+    {
+        if (server == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            sendPlayerCommitPositionsTo(server, recipient, filmId);
+        }
+    }
+
+    public static void broadcastCommitAdded(MinecraftServer server, String filmId, FilmCommit commit)
+    {
+        if (server == null || commit == null)
+        {
+            return;
+        }
+
+        byte[] bytes = DataStorageUtils.writeToBytes(commit.toData());
+
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            CollabFilmNetwork.sendCompressed(recipient, CLIENT_COMMIT_ADDED, bytes, (out) -> out.writeString(filmId));
+        }
+    }
+
+    private static void sendFilmBranchMeta(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch)
+    {
+        sendFilmBranchLabel(player, filmId, branch);
+        sendCommits(player, FilmCommitService.list(filmId), filmId, branch);
+        sendCommitSelectionsTo(player, filmId);
+        sendPlayerCommitPositionsTo(server, player, filmId);
+    }
+
+    private static void sendFilmBranchLabel(ServerPlayerEntity player, String filmId, String branch)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeString(filmId);
+        buf.writeString(branch == null ? "" : branch);
+        CollabFilmNetwork.send(player, CLIENT_FILM_BRANCH, buf);
+    }
+
+    private static void sendFilmBranchStateTo(ServerPlayerEntity player, String filmId, String branch, MapType data)
+    {
+        byte[] bytes = DataStorageUtils.writeToBytes(data);
+
+        CollabFilmNetwork.sendCompressed(player, CLIENT_FILM_BRANCH_STATE, bytes, (out) ->
+        {
+            out.writeString(filmId);
+            out.writeString(branch == null ? "" : branch);
+        });
+    }
+
+    static void broadcastCommits(MinecraftServer server, String filmId, MapType graph)
+    {
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            sendCommits(recipient, graph, filmId, FilmBranchStore.playerBranch(filmId, recipient.getUuid()));
+        }
+    }
+
+    static void sendCommits(ServerPlayerEntity recipient, MapType graph, String filmId, String branch)
+    {
+        MapType base = graph == null ? emptyGraph(filmId) : graph;
+        MapType perPlayer = new MapType();
+        String branchValue = branch == null ? "" : branch;
+        String head = FilmCommitService.branchHead(filmId, branchValue);
+
+        perPlayer.combine(base);
+        perPlayer.putString("current", branchValue);
+        perPlayer.putString("head", head == null ? "" : head);
+
+        byte[] bytes = DataStorageUtils.writeToBytes(perPlayer);
+
+        CollabFilmNetwork.sendCompressed(recipient, CLIENT_COMMITS, bytes, (out) ->
+        {
+            out.writeString(filmId);
+            out.writeString(branchValue);
+        });
+    }
+
+    static void broadcastCommitRenamed(MinecraftServer server, String filmId, String commitId, String message)
+    {
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            PacketByteBuf out = PacketByteBufs.create();
+
+            out.writeString(filmId);
+            out.writeString(commitId);
+            out.writeString(message);
+            CollabFilmNetwork.send(recipient, CLIENT_COMMIT_RENAMED, out);
+        }
+    }
+
+    static void broadcastCommitColor(MinecraftServer server, String filmId, String commitId, int color)
+    {
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            PacketByteBuf out = PacketByteBufs.create();
+
+            out.writeString(filmId);
+            out.writeString(commitId);
+            out.writeInt(color);
+            CollabFilmNetwork.send(recipient, CLIENT_COMMIT_COLOR, out);
+        }
+    }
+
+    private static void broadcastCommitSelections(MinecraftServer server, String filmId)
+    {
+        if (server == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        {
+            sendCommitSelectionsTo(recipient, filmId);
+        }
+    }
+
+    static void sendCommitSelectionsTo(ServerPlayerEntity recipient, String filmId)
+    {
+        List<Map.Entry<UUID, CommitSelection>> entries = new ArrayList<>();
+
+        for (Map.Entry<UUID, CommitSelection> entry : PLAYER_COMMIT_SELECTIONS.entrySet())
+        {
+            if (filmId.equals(entry.getValue().filmId()))
+            {
+                entries.add(entry);
+            }
+        }
+
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeString(filmId);
+        out.writeInt(entries.size());
+
+        for (Map.Entry<UUID, CommitSelection> entry : entries)
+        {
+            out.writeUuid(entry.getKey());
+            out.writeString(entry.getValue().commitId());
+        }
+
+        CollabFilmNetwork.send(recipient, CLIENT_COMMIT_SELECTIONS, out);
+    }
+
+    private static void sendAllCommitSelections(ServerPlayerEntity player)
+    {
+        Set<String> films = new HashSet<>();
+
+        for (CommitSelection selection : PLAYER_COMMIT_SELECTIONS.values())
+        {
+            films.add(selection.filmId());
+        }
+
+        for (String filmId : films)
+        {
+            sendCommitSelectionsTo(player, filmId);
+        }
+    }
+
+    static void sendPlayerCommitPositionsTo(MinecraftServer server, ServerPlayerEntity recipient, String filmId)
+    {
+        Map<UUID, String> positions = new LinkedHashMap<>();
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        {
+            UUID uuid = player.getUuid();
+
+            if (!CollabPresenceServer.isTrackingFilm(uuid, filmId))
+            {
+                continue;
+            }
+
+            String branch = FilmBranchStore.playerBranch(filmId, uuid);
+            String head = FilmCommitService.branchHead(filmId, branch);
+
+            if (head != null && !head.isEmpty())
+            {
+                positions.put(uuid, head);
+            }
+        }
+
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeString(filmId);
+        out.writeInt(positions.size());
+
+        for (Map.Entry<UUID, String> entry : positions.entrySet())
+        {
+            out.writeUuid(entry.getKey());
+            out.writeString(entry.getValue());
+        }
+
+        CollabFilmNetwork.send(recipient, CLIENT_PLAYER_COMMIT_POSITIONS, out);
+    }
+
+    private static void sendAllPlayerCommitPositions(MinecraftServer server, ServerPlayerEntity recipient)
+    {
+        for (String filmId : CollabPresenceServer.getAllTrackedFilms())
+        {
+            sendPlayerCommitPositionsTo(server, recipient, filmId);
+        }
+    }
+
+    static void rejectCommit(ServerPlayerEntity player, int reason)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeByte(reason);
+        CollabFilmNetwork.send(player, CLIENT_COMMIT_REJECTED, out);
+    }
+
+    static MapType emptyGraph(String filmId)
+    {
+        MapType graph = new MapType();
+
+        graph.putString("film", filmId);
+        graph.putString("head", "");
+        graph.put("commits", new ListType());
+        graph.put("branches", new MapType());
+
+        return graph;
+    }
+
+    static MapType readFilmPayload(byte[] bytes)
+    {
+        if (bytes == null || bytes.length == 0)
+        {
+            return null;
+        }
+
+        BaseType data = DataStorageUtils.readFromBytes(bytes);
+
+        return data != null && data.isMap() ? data.asMap() : null;
+    }
+
+    private static String branchKey(String filmId, String branch)
+    {
+        return filmId + "|" + (branch == null || branch.isEmpty() ? FilmBranchStore.defaultBranchOf(filmId) : branch);
+    }
+
+    private CollabCommitNetwork()
+    {}
+}

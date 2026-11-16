@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
@@ -102,6 +103,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
     public UIFreeCameraPanel freeCamera;
+    public UIFilmCommitsView commitsView;
 
     public UIIcon duplicateFilm;
 
@@ -209,6 +211,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         };
         this.preview = new UIFilmPreview(this);
         this.freeCamera = new UIFreeCameraPanel(this);
+        this.commitsView = new UIFilmCommitsView(() -> this.data == null ? "" : this.data.getId());
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
         this.panelById.put(PANEL_EDIT_AREA_ID, this.editArea);
@@ -230,6 +233,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
         this.panelById.put(UIFreeCameraPanel.ID, this.freeCamera);
+        this.panelById.put(UIFilmCommitsView.ID, this.commitsView);
         this.dock = new FilmDockLayout(this);
 
         this.tickLogic = new FilmEditorTickLogic(FilmPanelHostWiring.tickLogic(this));
@@ -412,6 +416,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             case PANEL_PREVIEW_ID: return Icons.VIDEO_CAMERA;
             case UIFreeCameraPanel.ID: return Icons.CAMERA;
+            case UIFilmCommitsView.ID: return Icons.GRAPH;
             case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
@@ -935,7 +940,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
             {
                 CollabEditSyncQueue.markCommitted();
-                CollabFilmClientNetwork.sendFilmSaveSync(filmId, this.data);
+                CollabFilmClientNetwork.sendFilmSaveSync(filmId, this.data, true);
             }
         }
     }

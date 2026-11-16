@@ -42,6 +42,42 @@ import java.util.Map;
  */
 public final class CollabFilmSyncClient
 {
+    public static void handleFilmBranchLabel(String filmId, String branch)
+    {
+        if (filmId == null || filmId.isEmpty() || branch == null || branch.isEmpty())
+        {
+            return;
+        }
+
+        CollabFilmCache.setFilmBranch(filmId, branch);
+    }
+
+    public static void handleFilmBranchState(String filmId, String branch, BaseType data)
+    {
+        if (filmId == null || filmId.isEmpty() || data == null || !data.isMap())
+        {
+            return;
+        }
+
+        CollabFilmCache.clearPendingCheckout(filmId);
+
+        if (branch != null && !branch.isEmpty())
+        {
+            CollabFilmCache.setFilmBranch(filmId, branch);
+        }
+
+        String effectiveBranch = branch != null && !branch.isEmpty() ? branch : CollabFilmCache.getFilmBranch(filmId);
+        MapType cached = CollabFilmCache.getCachedFilmData(filmId, effectiveBranch);
+        boolean unchanged = cached != null && cached.equals(data);
+
+        CollabFilmCache.putCachedFilmData(filmId, effectiveBranch, data);
+
+        if (!unchanged)
+        {
+            applyFullFilmPacket(filmId, data, true);
+        }
+    }
+
     public static void handleFilmSavedSync(String filmId, String branch, BaseType data)
     {
         if (filmId == null || filmId.isEmpty() || data == null || !data.isMap())
@@ -49,7 +85,28 @@ public final class CollabFilmSyncClient
             return;
         }
 
+        String pending = CollabFilmCache.pendingCheckoutBranch(filmId);
         String previousBranch = CollabFilmCache.getFilmBranch(filmId);
+
+        if (branch != null && !branch.isEmpty())
+        {
+            if (!previousBranch.isEmpty() && !branch.equals(previousBranch) && !branch.equals(pending))
+            {
+                return;
+            }
+
+            if (pending != null && branch.equals(pending))
+            {
+                CollabFilmCache.clearPendingCheckout(filmId);
+            }
+        }
+        else if (pending != null)
+        {
+            return;
+        }
+
+        boolean branchChanged = branch != null && !branch.isEmpty()
+            && (previousBranch.isEmpty() || !previousBranch.equals(branch));
 
         if (branch != null && !branch.isEmpty())
         {
@@ -59,15 +116,18 @@ public final class CollabFilmSyncClient
         String effectiveBranch = branch != null && !branch.isEmpty() ? branch : CollabFilmCache.getFilmBranch(filmId);
 
         CollabFilmCache.putCachedFilmData(filmId, effectiveBranch, data);
+        applyFullFilmPacket(filmId, data, branchChanged);
+    }
 
-        boolean branchChanged = branch != null && !branch.isEmpty() && !branch.equals(previousBranch);
+    private static void applyFullFilmPacket(String filmId, BaseType data, boolean force)
+    {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         boolean openVisible = panel != null && panel.getData() != null && filmId.equals(panel.getData().getId()) && panel.isVisible();
 
         if (openVisible)
         {
-            applyFullFilmUpdate(panel, data.asMap(), branchChanged);
+            applyFullFilmUpdate(panel, data.asMap(), force);
             notifyFilmSyncApplied(panel, filmId);
             CollabEditSyncQueue.markChanged();
             CollabEditSyncQueue.markCommitted();

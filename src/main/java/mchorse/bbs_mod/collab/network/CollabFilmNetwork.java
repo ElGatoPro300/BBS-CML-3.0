@@ -135,8 +135,9 @@ public final class CollabFilmNetwork
             {
                 String filmId = header.readString();
                 String branch = header.isReadable() ? header.readString(80) : "";
+                boolean commitOnSave = header.isReadable() && header.readBoolean();
 
-                server.execute(() -> CollabFilmServer.handleFilmSaveSync(server, player, bytes, filmId, branch));
+                server.execute(() -> CollabFilmServer.handleFilmSaveSync(server, player, bytes, filmId, branch, commitOnSave));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_DATA_SYNC), (payload, context) ->
@@ -301,7 +302,7 @@ public final class CollabFilmNetwork
         CollabFilmServer.reset();
     }
 
-    private static CompressedServerPacketCrusher crusher(ServerPlayerEntity player)
+    public static CompressedServerPacketCrusher crusher(ServerPlayerEntity player)
     {
         return CRUSHERS.computeIfAbsent(player.getUuid(), (id) -> new CompressedServerPacketCrusher());
     }

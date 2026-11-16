@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -236,24 +237,32 @@ final class FilmLayoutController
         {
             hidden.remove(id);
 
-            if (UIFreeCameraPanel.ID.equals(id))
+            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
             {
                 PanelPlacement placement = this.settings.getPlacement(ValueEditorLayout.FILM, id);
 
                 if (placement == null)
                 {
-                    placement = new PanelPlacement(List.of("preview"), EditorLayoutNode.EDGE_RIGHT, 0.5F, false);
+                    placement = UIFreeCameraPanel.ID.equals(id)
+                        ? new PanelPlacement(List.of("preview"), EditorLayoutNode.EDGE_RIGHT, 0.5F, false)
+                        : new PanelPlacement(List.of("editArea"), -1, 0.5F, false);
                 }
 
-                root = PanelPlacement.apply(root, id, placement, "preview");
+                String anchor = UIFreeCameraPanel.ID.equals(id) ? "preview" : "editArea";
+
+                root = PanelPlacement.apply(root, id, placement, anchor);
             }
         }
         else
         {
-            if (UIFreeCameraPanel.ID.equals(id))
+            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
             {
                 this.settings.setPlacement(ValueEditorLayout.FILM, id, PanelPlacement.describe(root, id));
-                this.panel.freeCamera.setActive(false);
+
+                if (UIFreeCameraPanel.ID.equals(id))
+                {
+                    this.panel.freeCamera.setActive(false);
+                }
             }
 
             hidden.add(id);

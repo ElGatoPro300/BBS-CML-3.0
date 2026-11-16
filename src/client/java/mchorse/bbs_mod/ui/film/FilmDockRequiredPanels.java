@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
@@ -25,7 +26,8 @@ public final class FilmDockRequiredPanels
         "replayProps",
         "replayTimeline",
         "actionTimeline",
-        UIFreeCameraPanel.ID
+        UIFreeCameraPanel.ID,
+        UIFilmCommitsView.ID
     );
 
     /**
@@ -35,7 +37,8 @@ public final class FilmDockRequiredPanels
      */
     private static final Map<String, String> LEGACY_RENAMES = Map.of(
         "cameraTimeline", "main",
-        "bbs_bonus:free_camera", UIFreeCameraPanel.ID
+        "bbs_bonus:free_camera", UIFreeCameraPanel.ID,
+        UIFilmCommitsView.LEGACY_ID, UIFilmCommitsView.ID
     );
 
     private static final List<String> LEGACY_DROP = List.of(

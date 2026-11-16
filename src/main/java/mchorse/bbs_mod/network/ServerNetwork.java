@@ -12,6 +12,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
+import mchorse.bbs_mod.collab.commits.FilmLoadContext;
 import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
 import mchorse.bbs_mod.collab.film.CollabFilmServer;
 import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.network.CollabAssetNetwork;
 import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
+import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
@@ -216,6 +218,7 @@ public class ServerNetwork
         CollabBehaviorNetwork.registerServer();
         CollabAssetNetwork.registerServer();
         CollabFilmNetwork.registerServer();
+        CollabCommitNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -469,7 +472,18 @@ public class ServerNetwork
             if (op == RepositoryOperation.LOAD)
             {
                 String id = data.getString("id");
-                Film film = films.load(id);
+                Film film;
+
+                FilmLoadContext.set(player);
+
+                try
+                {
+                    film = films.load(id);
+                }
+                finally
+                {
+                    FilmLoadContext.clear();
+                }
 
                 if (film == null)
                 {
@@ -479,6 +493,7 @@ public class ServerNetwork
                 {
                     MapType loaded = film.toData().asMap();
                     loaded.putString(FilmLoadEvent.LOADED_ID, film.getId());
+                    CollabCommitNetwork.markBranchStateDelivered(player, id, CollabFilmBranchBridge.branchOf(id, player.getUuid()));
                     sendManagerData(player, callbackId, op, loaded);
                 }
             }
@@ -486,7 +501,18 @@ public class ServerNetwork
             {
                 String id = data.getString("id");
                 MapType filmData = data.getMap("data");
-                boolean saved = films.save(id, filmData);
+                boolean saved;
+
+                FilmLoadContext.set(player);
+
+                try
+                {
+                    saved = films.save(id, filmData);
+                }
+                finally
+                {
+                    FilmLoadContext.clear();
+                }
 
                 if (saved)
                 {
@@ -496,6 +522,7 @@ public class ServerNetwork
                     String branch = CollabFilmBranchBridge.branchOf(id, player.getUuid());
 
                     CollabFilmServer.replaceWorkingFilmData(id, branch, filmData);
+                    CollabCommitNetwork.commitAfterSave(server, player, id, branch, filmData);
                     CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUuid());
                     CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }

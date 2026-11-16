@@ -5,6 +5,8 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.modifiers.TranslateClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.collab.commits.CommitUi;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -94,6 +96,11 @@ public class FilmShellActions
         {
             UIOverlay.addOverlay(context, new UIUndoHistoryOverlay(panel), 200, 0.6F);
         });
+
+        if (CollabFilmClientNetwork.isConnected())
+        {
+            menu.action(Icons.GRAPH, UIKeys.COLLAB_COMMITS_OPEN_HISTORY, () -> CommitUi.openFilm(data.getId()));
+        }
 
         menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_MOVE_TITLE, () ->
         {
