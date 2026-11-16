@@ -15,20 +15,21 @@ public final class ModifierFolderHeader extends UIKeyframeGroup
     public final String name;
     public final String prefix;
     public final boolean locked;
+    public final boolean muted;
 
     /** @param color RGB, or -1 for the automatic colour of the name */
-    public ModifierFolderHeader(String name, String prefix, int color, boolean locked, boolean collapsed)
+    public ModifierFolderHeader(String name, String prefix, int color, boolean locked, boolean muted, boolean collapsed)
     {
         super(IKey.constant(name));
 
         this.name = name;
         this.prefix = prefix;
         this.locked = locked;
+        this.muted = muted;
         this.collapsed = collapsed;
         this.hierarchyGuides = true;
         this.color = colorOf(name, color);
         this.icon = Icons.FOLDER;
-        this.badge = locked ? Icons.LOCKED : null;
     }
 
     /** The colour a folder is shown with: the one it has, or the automatic one of its name. */

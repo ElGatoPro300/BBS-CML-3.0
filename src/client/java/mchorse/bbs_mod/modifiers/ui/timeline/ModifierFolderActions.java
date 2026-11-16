@@ -122,13 +122,14 @@ public final class ModifierFolderActions
     /** The entries of a folder row: rename, colour, lock, remove. */
     public void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, ModifierFolderHeader header)
     {
-        this.fillFolder(menu, editor, header.name, header.color, header.locked);
+        this.fillFolder(menu, editor, header.name, header.color, header.locked, false);
     }
 
     /**
-     * @param color the colour the folder is shown with, where the picker starts
+     * @param color    the colour the folder is shown with, where the picker starts
+     * @param withLock whether the menu has the entry that locks and unlocks the folder (a list with no padlock button)
      */
-    public void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, String folder, int color, boolean locked)
+    public void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, String folder, int color, boolean locked, boolean withLock)
     {
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () ->
             this.askName(UIKeys.FILM_VARIABLES_RENAME_GROUP, folder, (name) -> editor.renameFolder(folder, name))
@@ -143,16 +144,21 @@ public final class ModifierFolderActions
                 })
             )
         );
-        menu.action(
-            locked ? Icons.UNLOCKED : Icons.LOCKED,
-            locked ? UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK : UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_LOCK,
-            () -> this.write(() ->
-            {
-                editor.setLocked(folder, !locked);
 
-                return true;
-            })
-        );
+        if (withLock)
+        {
+            menu.action(
+                locked ? Icons.UNLOCKED : Icons.LOCKED,
+                locked ? UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK : UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_LOCK,
+                () -> this.write(() ->
+                {
+                    editor.setLocked(folder, !locked);
+
+                    return true;
+                })
+            );
+        }
+
         menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE, Colors.RED, () -> this.removeFolder(editor, folder));
     }
 

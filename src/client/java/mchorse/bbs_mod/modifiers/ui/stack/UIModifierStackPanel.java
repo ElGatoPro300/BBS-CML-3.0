@@ -224,7 +224,7 @@ public class UIModifierStackPanel extends UIElement
         {
             boolean locked = row.definition() != null && row.definition().locked();
 
-            this.folderActions.fillFolder(menu, editor, row.folder(), ModifierFolderHeader.colorOf(row.folder(), row.definition() == null ? -1 : row.definition().color()), locked);
+            this.folderActions.fillFolder(menu, editor, row.folder(), ModifierFolderHeader.colorOf(row.folder(), row.definition() == null ? -1 : row.definition().color()), locked, true);
         }
         else if (row != null)
         {

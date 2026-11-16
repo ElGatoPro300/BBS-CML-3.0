@@ -139,6 +139,7 @@ final class ModifierFolderArranger
                     prefix,
                     folder == null ? -1 : folder.color(),
                     folder != null && folder.locked(),
+                    folder != null && folder.muted(),
                     layout != null && layout.isModifierTrackFolded(ModifiersConstants.modifierFolderFoldKey(prefix, row.folder()), false)
                 );
                 held = pending;

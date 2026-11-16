@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -34,6 +36,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
     private Consumer<Runnable> writeGuard = Runnable::run;
     private ModifierFolderDrag folderDrag;
+    private Function<ModifierFolderHeader, ModifierFolderEditor> folderEditors = (header) -> null;
 
     /**
      * Where the tracks of a nested region sit on the label strip.
@@ -80,6 +83,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public void setFolderDrag(ModifierFolderDrag folderDrag)
     {
         this.folderDrag = folderDrag;
+    }
+
+    /** The editor of the folders a header belongs to (the film or its region), for the eye and the padlock of a folder. */
+    public void setFolderEditors(Function<ModifierFolderHeader, ModifierFolderEditor> folderEditors)
+    {
+        this.folderEditors = folderEditors == null ? (header) -> null : folderEditors;
     }
 
     private boolean folders()
@@ -150,12 +159,26 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int extraButtons(UIKeyframeElement element)
     {
-        return this.applies(element) && this.modifierOf(element) != null ? 2 : 0;
+        return this.applies(element) && (element instanceof ModifierFolderHeader || this.modifierOf(element) != null) ? 2 : 0;
+    }
+
+    /** The eye of a modifier is dimmed while the eye of its folder is off: it stays, but it no longer decides. */
+    @Override
+    public boolean extraButtonDimmed(UIKeyframeElement element, int index)
+    {
+        Modifier modifier = this.modifierOf(element);
+
+        return index == 0 && modifier != null && ModifierFolderMute.inMutedFolder(modifier);
     }
 
     @Override
     public Icon extraButtonIcon(UIKeyframeElement element, int index)
     {
+        if (element instanceof ModifierFolderHeader folder)
+        {
+            return index == 0 ? (folder.muted ? Icons.INVISIBLE : Icons.VISIBLE) : (folder.locked ? Icons.LOCKED : Icons.UNLOCKED);
+        }
+
         Modifier modifier = this.modifierOf(element);
 
         if (modifier == null)
@@ -174,6 +197,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean extraButtonActive(UIKeyframeElement element, int index)
     {
+        if (element instanceof ModifierFolderHeader folder)
+        {
+            return index == 0 ? folder.muted : folder.locked;
+        }
+
         Modifier modifier = this.modifierOf(element);
 
         return modifier != null && (index == 0 ? modifier.muted.get() : modifier.locked.get());
@@ -182,6 +210,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean onExtraButton(UIKeyframeElement element, int index)
     {
+        if (element instanceof ModifierFolderHeader folder)
+        {
+            return this.toggleFolder(folder, index);
+        }
+
         Modifier modifier = this.modifierOf(element);
 
         if (modifier == null || index < 0 || index > 1)
@@ -198,6 +231,38 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             else
             {
                 modifier.locked.set(!modifier.locked.get());
+            }
+        });
+
+        Runnable committed = this.onToggleCommitted != null ? this.onToggleCommitted : this.onReorderCommitted;
+
+        if (committed != null)
+        {
+            committed.run();
+        }
+
+        return true;
+    }
+
+    /** The eye (0) or the padlock (1) of a folder. */
+    private boolean toggleFolder(ModifierFolderHeader folder, int index)
+    {
+        ModifierFolderEditor editor = this.folderEditors.apply(folder);
+
+        if (editor == null || index < 0 || index > 1)
+        {
+            return false;
+        }
+
+        this.writeGuard.accept(() ->
+        {
+            if (index == 0)
+            {
+                editor.setMuted(folder.name, !folder.muted);
+            }
+            else
+            {
+                editor.setLocked(folder.name, !folder.locked);
             }
         });
 
@@ -407,7 +472,8 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     {
         if (element instanceof ModifierFolderHeader folder)
         {
-            return 36 + (folder.locked ? 18 : 0);
+            /* On hover the eye and the padlock are the buttons at the left, so the state icons at the right are not drawn */
+            return 36 + (hover ? 0 : 16 * ((folder.muted ? 1 : 0) + (folder.locked ? 1 : 0)));
         }
 
         if (!(element instanceof ModifierTrackGroup group))
@@ -439,6 +505,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th, boolean hover)
     {
+        if (element instanceof ModifierFolderHeader folder)
+        {
+            this.renderFolderState(context, folder, lx, y, w, th, hover);
+
+            return;
+        }
+
         int index = this.topLevelIndex(element);
         int highlight = this.dragHighlightIndex();
 
@@ -456,7 +529,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
             if (state.muted.get())
             {
-                context.batcher.icon(Icons.INVISIBLE, Colors.setA(Colors.WHITE, 0.7F), stateX, y + th / 2 - 8);
+                context.batcher.icon(Icons.INVISIBLE, Colors.setA(Colors.WHITE, ModifierFolderMute.inMutedFolder(state) ? 0.35F : 0.7F), stateX, y + th / 2 - 8);
                 stateX -= 16;
             }
 
@@ -477,6 +550,29 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
                 iconX,
                 y + th / 2 - group.ownershipIcon.h / 2
             );
+        }
+    }
+
+    /** The eye and the padlock of a folder when they are on, left of its folder icon (the buttons replace them on hover). */
+    private void renderFolderState(UIContext context, ModifierFolderHeader folder, int lx, int y, int w, int th, boolean hover)
+    {
+        if (hover || th < 12 || (!folder.muted && !folder.locked))
+        {
+            return;
+        }
+
+        int x = lx + w - (folder.children.isEmpty() ? 16 : 34) - 18;
+        int tint = Colors.setA(Colors.WHITE, 0.7F);
+
+        if (folder.muted)
+        {
+            context.batcher.icon(Icons.INVISIBLE, tint, x, y + th / 2 - 8);
+            x -= 16;
+        }
+
+        if (folder.locked)
+        {
+            context.batcher.icon(Icons.LOCKED, tint, x, y + th / 2 - 8);
         }
     }
 

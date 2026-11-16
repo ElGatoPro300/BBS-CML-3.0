@@ -1701,7 +1701,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             int x = extraX + i * 18;
             boolean hover = rowHover && context.mouseX >= x && context.mouseX < x + 18;
-            int tint = hover ? Colors.WHITE : (chrome.extraButtonActive(element, i) ? Colors.ACTIVE | Colors.A100 : muted);
+            int tint = hover ? Colors.WHITE : (chrome.extraButtonActive(element, i) ? BBSSettings.primaryColor(Colors.A100) : muted);
+
+            if (chrome.extraButtonDimmed(element, i))
+            {
+                tint = Colors.mulA(tint, 0.5F);
+            }
             Icon icon = chrome.extraButtonIcon(element, i);
 
             if (icon != null)

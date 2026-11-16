@@ -70,6 +70,12 @@ public interface IKeyframeTrackHeaderChrome
         return null;
     }
 
+    /** Drawn at half strength: the button still works but something above it (a folder) overrides its effect. */
+    public default boolean extraButtonDimmed(UIKeyframeElement element, int index)
+    {
+        return false;
+    }
+
     /** Lit when the state the button toggles is on (e.g. the padlock is closed). */
     public default boolean extraButtonActive(UIKeyframeElement element, int index)
     {

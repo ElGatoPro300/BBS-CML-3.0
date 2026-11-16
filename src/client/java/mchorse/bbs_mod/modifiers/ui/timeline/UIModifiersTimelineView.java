@@ -156,6 +156,9 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange
         );
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
+        this.headerChrome.setFolderEditors((header) -> header.prefix.isEmpty()
+            ? ModifierFolderEditors.root(this.host, this.trackModel)
+            : ModifierFolderEditors.region(this.trackModel, header.prefix));
         this.headerChrome.setFolderDrag(new ModifierFolderDrag(host, () -> this.trackModel, this::keyframesView));
         this.folderActions = new ModifierFolderActions(
             this::getContext,
