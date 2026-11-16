@@ -38,6 +38,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -445,6 +446,31 @@ public class BBSRendering
         renderingWorld = false;
     }
 
+    private static ClipContext resolveActiveEffectsContext()
+    {
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            return controller.getContext();
+        }
+
+        UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
+
+        if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            return panel.getRunner().getContext();
+        }
+
+        return null;
+    }
+
+    public static void onBeforeEntities()
+    {
+        try (WorldRenderScope scope = new WorldRenderScope())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
+    }
+
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
     public static void onWorldGeometryComplete()
     {
@@ -575,6 +601,11 @@ public class BBSRendering
 
             InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()));
 
+            if (isIrisShadersEnabled() && !isIrisShadowPass())
+            {
+                effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+            }
+
             if (Minecraft.getInstance().screen instanceof UIScreen screen)
             {
                 screen.renderInWorld(worldRenderContext);
@@ -582,6 +613,11 @@ public class BBSRendering
 
             BBSModClient.getFilms().render(worldRenderContext);
 
+            if (!isIrisShadowPass())
+            {
+                /* Capture the target that received the replays, before later passes clear or replace its depth. */
+                effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
+            }
         }
     }
 

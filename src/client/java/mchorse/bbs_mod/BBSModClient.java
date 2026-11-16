@@ -595,6 +595,14 @@ public class BBSModClient implements ClientModInitializer
         keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
         keyZoom = this.createKeyMouse("zoom", 2);
 
+        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register((context) ->
+        {
+            if (!BBSRendering.isIrisShadersEnabled())
+            {
+                BBSRendering.onBeforeEntities();
+            }
+        });
+
         LevelRenderEvents.AFTER_SOLID_FEATURES.register((context) ->
         {
             BBSRendering.renderCoolStuff(context);

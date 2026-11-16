@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.news;
 
+import mchorse.bbs_mod.news.AboutManifest;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
@@ -28,6 +29,7 @@ final class NewsSource
 {
     private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
     private static final String PRIORITY = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Priority_Panel/priority_announcement";
+    private static final String ABOUT = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/About_Panel/about.json";
     private final Path folder;
     private final Path assets;
 
@@ -146,6 +148,25 @@ final class NewsSource
 
         return Files.isRegularFile(cache) && Files.size(cache) <= 256 * 1024
             ? PriorityAnnouncement.parse(Files.readString(cache)) : null;
+    }
+
+    AboutManifest readAbout(boolean online) throws IOException
+    {
+        Path cache = this.folder.resolve("about.json");
+
+        if (online)
+        {
+            byte[] bytes = download(ABOUT, 512 * 1024);
+            AboutManifest manifest = AboutManifest.parse(new String(bytes, StandardCharsets.UTF_8));
+            write(cache, bytes);
+
+            return manifest;
+        }
+
+        cache = this.cached(cache.getFileName().toString());
+
+        return Files.isRegularFile(cache) && Files.size(cache) <= 512 * 1024
+            ? AboutManifest.parse(Files.readString(cache)) : null;
     }
 
     Path image(String url) throws Exception

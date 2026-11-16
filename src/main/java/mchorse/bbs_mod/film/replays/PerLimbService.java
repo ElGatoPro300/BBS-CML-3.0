@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 public class PerLimbService
 {
@@ -68,5 +72,36 @@ public class PerLimbService
         }
         String key = pose + ".bones." + bone;
         return formPath == null || formPath.isEmpty() ? key : formPath + FormUtils.PATH_SEPARATOR + key;
+    }
+
+    /**
+     * Resolves the keyframe whose interpolation/extras a new keyframe at {@code tick} should inherit
+     * before insertion: the enclosing segment in {@code channel}, or for an empty pose-bone track
+     * its parent pose channel's segment at {@code tick}.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static Keyframe findExtraSource(KeyframeChannel channel, float tick)
+    {
+        KeyframeSegment segment = channel.find(tick);
+
+        if (segment != null)
+        {
+            return segment.a;
+        }
+
+        PoseBonePath path = parsePoseBonePath(channel.getId());
+
+        if (path != null && channel.getParent() instanceof ValueGroup group
+            && group.get(path.propertyKey()) instanceof KeyframeChannel parentChannel)
+        {
+            KeyframeSegment parentSegment = parentChannel.find(tick);
+
+            if (parentSegment != null)
+            {
+                return parentSegment.a;
+            }
+        }
+
+        return null;
     }
 }

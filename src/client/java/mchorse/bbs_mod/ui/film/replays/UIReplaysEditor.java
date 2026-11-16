@@ -103,6 +103,11 @@ public class UIReplaysEditor extends UIElement {
     private Set<String> trackParentIds = Collections.emptySet();
 
     public enum ReplayCategory {
+        ALL(
+                Icons.LIST,
+                L10n.lang("bbs.ui.film.replays.category.all"),
+                L10n.lang("bbs.ui.film.replays.category.all.tooltip")
+        ),
         PLAYER(
                 Icons.PLAYER,
                 L10n.lang("bbs.ui.film.replays.category.player"),
@@ -246,20 +251,38 @@ public class UIReplaysEditor extends UIElement {
         this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory);
         this.iconBar.relative(this).x(0).y(0).w(this.getLabelWidth()).h(20);
 
-        this.setCategory(ReplayCategory.PLAYER);
+        this.setCategory(ReplayCategory.ALL);
 
         this.keys()
-                .register(Keys.REPLAYS_TAB_1, () -> this.setCategory(ReplayCategory.PLAYER))
+                .register(Keys.REPLAYS_TAB_1, () -> this.setCategory(ReplayCategory.ALL))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_2, () -> this.setCategory(ReplayCategory.MODEL))
+                .register(Keys.REPLAYS_TAB_2, () -> this.setCategory(ReplayCategory.PLAYER))
                 .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys()
-                .register(Keys.REPLAYS_TAB_3, () -> this.setCategory(ReplayCategory.POSE))
+                .register(Keys.REPLAYS_TAB_3, () -> this.setCategory(ReplayCategory.ACTIONS))
+                .category(UIKeys.FILM_REPLAY_TITLE);
+        this.keys()
+                .register(Keys.REPLAYS_TAB_4, () -> this.setCategory(ReplayCategory.MODEL))
+                .category(UIKeys.FILM_REPLAY_TITLE);
+        this.keys()
+                .register(Keys.REPLAYS_TAB_5, () -> this.setCategory(ReplayCategory.POSE))
+                .category(UIKeys.FILM_REPLAY_TITLE);
+        this.keys()
+                .register(Keys.REPLAYS_CYCLE_TAB, this::cycleCategory)
                 .category(UIKeys.FILM_REPLAY_TITLE);
 
         this.add(this.iconBar);
         this.markContainer();
+    }
+
+    private void cycleCategory()
+    {
+        ReplayCategory[] values = ReplayCategory.values();
+        int direction = Window.isShiftPressed() ? -1 : 1;
+        int index = MathUtils.cycler(this.category.ordinal() + direction, 0, values.length - 1);
+
+        this.setCategory(values[index]);
     }
 
     private void setCategory(ReplayCategory c) {
@@ -363,8 +386,7 @@ public class UIReplaysEditor extends UIElement {
             return;
         }
 
-        boolean tabsEnabled = BBSSettings.editorReplayTabs.get();
-        ReplayChannelSheetBuilder.Result built = ReplayChannelSheetBuilder.build(this.replay, this.category, tabsEnabled);
+        ReplayChannelSheetBuilder.Result built = ReplayChannelSheetBuilder.build(this.replay, this.category);
         List<UIKeyframeSheet> sheets = built.sheets;
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = built.poseTabs;
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = built.poseTabMetas;
@@ -516,7 +538,7 @@ public class UIReplaysEditor extends UIElement {
                 }
             });
 
-            this.trackElements = tabsEnabled && this.category == ReplayCategory.ACTIONS
+            this.trackElements = this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
                     this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()))
                 : UIKeyframeTrackLayout.arrange(sheets,
@@ -824,10 +846,9 @@ public class UIReplaysEditor extends UIElement {
 
     @Override
     public void render(UIContext context) {
-        /* Hide category bar when tabs are disabled or "edit track" overlay is open */
+        /* Hide category bar when "edit track" overlay is open */
         this.iconBar.setVisible(
             this.timelineVisible
-            && BBSSettings.editorReplayTabs.get()
                 && (this.keyframeEditor == null || !this.keyframeEditor.view.isEditing())
         );
 

@@ -2,28 +2,17 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL33;
-import org.lwjgl.system.MemoryUtil;
 
-import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.FloatBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -51,37 +40,10 @@ public class EffectsShader
             return;
         }
 
-        int vs = this.compileShader(GL20.GL_VERTEX_SHADER, this.source("scene_effects.vsh"));
-        int fs = this.compileShader(GL20.GL_FRAGMENT_SHADER, this.source("scene_effects.fsh"));
+        this.program = PostProcessShaderHelper.compileProgram("scene_effects.vsh", "scene_effects.fsh");
 
-        if (vs == 0 || fs == 0)
+        if (this.program == 0)
         {
-            if (vs != 0)
-            {
-                GL20.glDeleteShader(vs);
-            }
-            if (fs != 0)
-            {
-                GL20.glDeleteShader(fs);
-            }
-            this.delete();
-            this.failed = true;
-            return;
-        }
-
-        this.program = GL20.glCreateProgram();
-        GL20.glAttachShader(this.program, vs);
-        GL20.glAttachShader(this.program, fs);
-        GL20.glBindAttribLocation(this.program, 0, "a_pos");
-        GL20.glBindAttribLocation(this.program, 1, "a_uv");
-        GL20.glLinkProgram(this.program);
-
-        GL20.glDeleteShader(vs);
-        GL20.glDeleteShader(fs);
-
-        if (GL20.glGetProgrami(this.program, GL20.GL_LINK_STATUS) == GL11.GL_FALSE)
-        {
-            LoggerFactory.getLogger(EffectsShader.class).error("Scene effect shader link failed: {}", GL20.glGetProgramInfoLog(this.program));
             this.delete();
             this.failed = true;
             return;
@@ -126,53 +88,11 @@ public class EffectsShader
         this.uHeatScale = GL20.glGetUniformLocation(this.program, "u_heatScale");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
 
-        float[] quad = new float[] {
-            -1F, -1F,  0F, 0F,
-             1F, -1F,  1F, 0F,
-             1F,  1F,  1F, 1F,
-            -1F, -1F,  0F, 0F,
-             1F,  1F,  1F, 1F,
-            -1F,  1F,  0F, 1F,
-        };
+        int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
 
-        FloatBuffer buffer = MemoryUtil.memAllocFloat(quad.length);
-        buffer.put(quad).flip();
-
-        this.vao = GL30.glGenVertexArrays();
-        this.vbo = GL15.glGenBuffers();
-
-        GL30.glBindVertexArray(this.vao);
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vbo);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer, GL15.GL_STATIC_DRAW);
-
-        GL20.glEnableVertexAttribArray(0);
-        GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 4 * Float.BYTES, 0L);
-
-        GL20.glEnableVertexAttribArray(1);
-        GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, 4 * Float.BYTES, 2L * Float.BYTES);
-
-        GL30.glBindVertexArray(0);
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
-
-        MemoryUtil.memFree(buffer);
-
+        this.vao = quadHandles[0];
+        this.vbo = quadHandles[1];
         this.initialized = true;
-    }
-
-    private int compileShader(int type, String src)
-    {
-        int id = GL20.glCreateShader(type);
-        GL20.glShaderSource(id, src);
-        GL20.glCompileShader(id);
-
-        if (GL20.glGetShaderi(id, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE)
-        {
-            LoggerFactory.getLogger(EffectsShader.class).error("Scene effect shader compilation failed: {}", GL20.glGetShaderInfoLog(id));
-            GL20.glDeleteShader(id);
-            return 0;
-        }
-
-        return id;
     }
 
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues)
@@ -214,31 +134,8 @@ public class EffectsShader
 
         Minecraft mc = Minecraft.getInstance();
         RenderTarget fb = mc.getMainRenderTarget();
-        int fbW = fb.width;
-        int fbH = fb.height;
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-
-        if (this.tempTex == null)
-        {
-            this.tempTex = new Texture();
-            this.tempTex.setFormat(TextureFormat.RGBA_U8);
-            this.tempTex.setFilter(GL11.GL_LINEAR);
-            this.tempTex.setWrap(GL12.GL_CLAMP_TO_EDGE);
-        }
-
-        int target = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
-        this.tempTex.bind();
-
-        if (this.tempTex.width != fbW || this.tempTex.height != fbH)
-        {
-            this.tempTex.setSize(fbW, fbH);
-        }
-
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
-        this.tempTex.unbind();
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
+        this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
 
         GlStateManager._glUseProgram(this.program);
 
@@ -263,9 +160,9 @@ public class EffectsShader
         GL20.glUniform1f(this.uSaturation, values != null && values.containsKey(EffectsClip.GRADE_SATURATION) ? values.get(EffectsClip.GRADE_SATURATION).floatValue() : 0F);
         GL20.glUniform1f(this.uHue, values != null && values.containsKey(EffectsClip.GRADE_HUE) ? values.get(EffectsClip.GRADE_HUE).floatValue() : 0F);
 
-        this.uploadColorUniform(this.uLift, colorValues, EffectsClip.GRADE_LIFT);
-        this.uploadColorUniform(this.uGamma, colorValues, EffectsClip.GRADE_GAMMA);
-        this.uploadColorUniform(this.uGain, colorValues, EffectsClip.GRADE_GAIN);
+        PostProcessShaderHelper.uploadColorUniform(this.uLift, colorValues, EffectsClip.GRADE_LIFT, 0x00000000);
+        PostProcessShaderHelper.uploadColorUniform(this.uGamma, colorValues, EffectsClip.GRADE_GAMMA, 0x00000000);
+        PostProcessShaderHelper.uploadColorUniform(this.uGain, colorValues, EffectsClip.GRADE_GAIN, 0x00000000);
 
         /* Film Grain */
         float grainStr = values != null && values.containsKey(EffectsClip.GRAIN_STRENGTH) ? values.get(EffectsClip.GRAIN_STRENGTH).floatValue() : 0F;
@@ -303,68 +200,9 @@ public class EffectsShader
         GL20.glUniform1f(this.uHeatSpeed, values != null && values.containsKey(EffectsClip.HEAT_SPEED) ? values.get(EffectsClip.HEAT_SPEED).floatValue() : 1F);
         GL20.glUniform1f(this.uHeatScale, values != null && values.containsKey(EffectsClip.HEAT_SCALE) ? values.get(EffectsClip.HEAT_SCALE).floatValue() : 10F);
 
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        GlStateManager._disableBlend();
-
-        /* Native GUI samplers can require mipmaps that this scene copy does not have. */
-        int sampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 0);
-        GL33.glBindSampler(0, 0);
-        try
-        {
-            GL30.glBindVertexArray(this.vao);
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
-            GL30.glBindVertexArray(0);
-        }
-        finally
-        {
-            GL33.glBindSampler(0, sampler);
-        }
-
-        GlStateManager._glUseProgram(0);
-        this.tempTex.unbind();
-
-        GlStateManager._enableBlend();
+        PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
 
         return true;
-    }
-
-    private void uploadColorUniform(int location, Map<String, Integer> colorValues, String key)
-    {
-        if (location == -1)
-        {
-            return;
-        }
-
-        if (colorValues != null && colorValues.containsKey(key))
-        {
-            int c = colorValues.get(key);
-            float r = ((c >> 16) & 0xFF) / 255F;
-            float g = ((c >> 8) & 0xFF) / 255F;
-            float b = (c & 0xFF) / 255F;
-            GL20.glUniform3f(location, r, g, b);
-        }
-        else
-        {
-            GL20.glUniform3f(location, 0F, 0F, 0F);
-        }
-    }
-
-    private String source(String name)
-    {
-        try (InputStream stream = EffectsShader.class.getResourceAsStream("/assets/bbs/shaders/core/" + name))
-        {
-            if (stream == null)
-            {
-                throw new IOException(name);
-            }
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        catch (IOException exception)
-        {
-            LoggerFactory.getLogger(EffectsShader.class).error("Unable to load scene effect shader", exception);
-            return "";
-        }
     }
 
     public void delete()
