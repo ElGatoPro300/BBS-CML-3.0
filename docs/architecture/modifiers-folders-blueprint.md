@@ -1,6 +1,6 @@
 # Modifiers timeline — folders (groups of modifiers)
 
-> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **No phase started.**
+> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅.**
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (evaluation order, anchors, `moveVisual`, timeline undo),
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (regions),
 > [variables-timeline-blueprint.md](variables-timeline-blueprint.md) (groups of variables: the model, the drop zones, the drag line and the undo fix this port reuses).
@@ -78,7 +78,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 
 | Phase | Reasoning | Scope | Verification |
 |-------|-----------|-------|--------------|
-| **M1** | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
+| **M1** ✅ | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
 | **M2** | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
 | **M3** | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
 | **M4** | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
@@ -113,4 +113,12 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 
 ## 9. Phase notes
 
-(Empty: no phase has landed.)
+### M1 implementation notes ✅
+
+- **Verified:** `Replay.form` is a `ValueForm` inside the replay's own data, so the form of a replay is a copy inside the film. An edit made from the film may write both sides of the replay (its context side and the form copy) and never touches the form asset. F5 is refined: **edits are written on every side that has the folder; a new folder is written on the film side** (the form side when there is no context stack, as in a region or the form editor).
+- **Data:** `Modifier.group` (`group`, written only when not empty). `ModifierFolders` (new, `modifiers/folders`) holds the definitions `{name, color, locked, runsBefore, runsAfter}` of one side; it is registered next to the stack by `Form` (`modifier_folders`, form side; regions are forms too), `Replay` and `AnimationState` (`context_modifier_folders`, film side), written only when not empty and cleared on load when the key is absent (as the variables groups). Old data loads as before.
+- **Rows:** `ModifierFolderLayout.rows(order, folders)` turns the evaluation order into rows (folder header, loose modifier, modifier in a folder). A folder sits where its first modifier is and gathers the rest after it; an empty folder is placed before the modifier its `runsBefore` names, else after the one `runsAfter` names, else at the end.
+- **Edits:** `ModifierFolderEditor` (create, create with a modifier, rename, colour, lock, remove with or without its modifiers, `moveModifier(modifier, folder, gap)`, `moveFolder(name, gap)`; gaps as in the variables timeline). Each edit builds the rows it wants and `ModifierOrderWriter` writes them: the form stack is reordered, the film modifiers are re-anchored to the form modifiers around them (as the drag does) and the context stack is reordered, so no modifier changes owner. New `ModifierStack.reorder(order)` reorders a stack as one change without the lock rules; the editor applies them: F7 (a locked folder does not move and takes or gives no modifier, its members can be reordered inside), F8 (a folder moves whole, also with locked members, but not between two locked modifiers outside it), and `ModifierLockRules` for a single modifier. Removing a folder removes locked modifiers too; the caller can pass its own remover (M2 passes the one that also cleans keyframes).
+- **Undo:** each public edit is bracketed by `preNotify` / `postNotify` of the `root` the caller gives (the owner whose data holds the stacks and the folders: the replay, or the form of a region), so it is one undo step. The check runs with no root; the undo itself is checked in game in M2.
+- **Checks:** new `tools/check_modifier_folders.py` (`ModifierFoldersCheck`: rows, empty folders and anchors, moves with form and film members, owners unchanged, lock rules, rename / colour / both sides, remove with and without modifiers, regions, sparse data). `check_modifier_stack_gate`, `check_modifier_type_contract` and the variables checks pass; `compileClientJava` passes. `check_color_modifiers` fails with "the Limb scope is for the effects, not the mask" with or without these changes (existing, not from M1); `check_java_fixture` and `check_model_fog_textures` need arguments / PIL.
+- **Not covered yet:** anything visible (M2), the drop zones over modifier rows (M3), the settings and strings (M4). `UnknownModifier` rows get the same `group` handling as any modifier.

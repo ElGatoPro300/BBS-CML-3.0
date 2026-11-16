@@ -10,6 +10,9 @@ import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Ordered, polymorphic list of modifiers. Index 0 is the top of the stack
  * (the first row of the panel) and is evaluated first, as in Blender. Elements are serialized with a type key through
@@ -114,6 +117,54 @@ public class ModifierStack extends ValueList<Modifier>
         this.list.add(to, this.list.remove(from));
         this.sync();
         this.postNotify();
+    }
+
+    /**
+     * Puts the modifiers in another order, as one change. The order is a permutation of the modifiers of the stack (the same ones);
+     * anything else is refused. The lock rules are not applied here: the caller decides (a folder moves whole).
+     *
+     * @return whether the order changed
+     */
+    public boolean reorder(List<Modifier> order)
+    {
+        if (order == null || order.size() != this.list.size())
+        {
+            return false;
+        }
+
+        boolean same = true;
+
+        for (int i = 0; i < order.size(); i++)
+        {
+            boolean present = false;
+
+            for (Modifier modifier : this.list)
+            {
+                present |= modifier == order.get(i);
+            }
+
+            if (!present)
+            {
+                return false;
+            }
+
+            same &= order.get(i) == this.list.get(i);
+        }
+
+        if (same)
+        {
+            return false;
+        }
+
+        List<Modifier> next = new ArrayList<>(order);
+
+        this.preNotify();
+        this.list.clear();
+        this.list.addAll(next);
+        this.sync();
+        this.postNotify();
+
+        return true;
     }
 
     @Override

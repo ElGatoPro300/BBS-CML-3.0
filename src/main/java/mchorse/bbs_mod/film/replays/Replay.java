@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
@@ -56,6 +57,8 @@ public class Replay extends ValueGroup
     public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
     /** Film-only modifier slots (timeline Add); does not grow {@link Form#modifiers}. */
     public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+    /** The folders of the film modifiers (the film side of the modifiers timeline); written only when not empty. */
+    public final ModifierFolders contextFolders = new ModifierFolders(ModifiersConstants.CONTEXT_FOLDERS_ID);
     /** Local tracks of the variables timeline ({@code bbs.local.*} of this replay); written only when there are tracks. */
     public final VariableTracks localVariables = new VariableTracks("local_variables");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
@@ -92,6 +95,7 @@ public class Replay extends ValueGroup
     public void fromData(BaseType data)
     {
         this.localVariables.clearIfAbsent(data);
+        this.contextFolders.clearIfAbsent(data);
 
         super.fromData(data);
 
@@ -103,7 +107,7 @@ public class Replay extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        return VariableTracks.persists(value) && super.canPersist(value);
+        return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
     }
 
     /** The global tracks of the film this replay is in, or {@code null} when it is in none. */
@@ -123,6 +127,7 @@ public class Replay extends ValueGroup
         this.add(this.properties);
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
+        this.add(this.contextFolders);
         this.add(this.localVariables);
         this.add(this.localVariables.groups);
         this.add(this.actions);

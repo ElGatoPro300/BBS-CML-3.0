@@ -16,6 +16,12 @@ public final class ModifiersConstants
      */
     public static final String CONTEXT_STACK_ID = "context_modifiers";
 
+    /** Id of the folders next to {@link #STACK_ID} (the form side). */
+    public static final String FOLDERS_ID = "modifier_folders";
+
+    /** Id of the folders next to {@link #CONTEXT_STACK_ID} (the film side). */
+    public static final String CONTEXT_FOLDERS_ID = "context_modifier_folders";
+
     /**
      * Value / NBT id for film-owned Clip-modifiers workspace stack
      * ({@link mchorse.bbs_mod.film.Film#clipModifiers}). Not on Replay.

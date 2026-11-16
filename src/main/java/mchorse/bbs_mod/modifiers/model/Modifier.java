@@ -39,6 +39,11 @@ public abstract class Modifier extends ValueGroup
     public final ValueString runsBefore = new ValueString("runs_before", "");
     /** Fallback anchor: the form modifier this one runs right after, used when {@link #runsBefore} no longer resolves. */
     public final ValueString runsAfter = new ValueString("runs_after", "");
+    /**
+     * The folder of the modifiers timeline this modifier is in (empty = none). The folders of a side are kept in
+     * {@link mchorse.bbs_mod.modifiers.folders.ModifierFolders}; left out of the stored data while empty. Not animatable.
+     */
+    public final ValueString group = new ValueString("group", "");
     public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
     /**
      * Transform-channel mask for DATA-style modifiers. Always persisted; UI is
@@ -69,6 +74,7 @@ public abstract class Modifier extends ValueGroup
         this.add(this.locked);
         this.add(this.runsBefore);
         this.add(this.runsAfter);
+        this.add(this.group);
         this.add(this.targetFilter);
         this.add(this.componentMask);
         this.add(this.replayBindings);
@@ -80,6 +86,11 @@ public abstract class Modifier extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
+        if (value == this.group)
+        {
+            return !this.group.get().isEmpty();
+        }
+
         return value != this.renderLayers || !this.renderLayers.isDefault();
     }
 

@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
@@ -80,6 +81,8 @@ public abstract class Form extends ValueGroup
     public final BodyPartManager parts = new BodyPartManager("parts");
     public final AnimationStates states = new AnimationStates("states");
     public final ModifierStack modifiers = new ModifierStack(ModifiersConstants.STACK_ID, ModifierStackKind.FORM);
+    /** The folders of the modifiers of this form (the form side of the modifiers timeline); written only when not empty. */
+    public final ModifierFolders modifierFolders = new ModifierFolders(ModifiersConstants.FOLDERS_ID);
     /** What a migration found in the data of the form (old properties that became modifiers), kept only until the tracks that go with it are converted. Never saved. */
     public final transient MapType legacy = new MapType();
 
@@ -155,6 +158,13 @@ public abstract class Form extends ValueGroup
         this.add(this.parts);
         this.add(this.states);
         this.add(this.modifiers);
+        this.add(this.modifierFolders);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return ModifierFolders.persists(value) && super.canPersist(value);
     }
 
     public Object getRenderer()
@@ -397,6 +407,8 @@ public abstract class Form extends ValueGroup
     @Override
     public void fromData(BaseType data)
     {
+        this.modifierFolders.clearIfAbsent(data);
+
         if (data instanceof MapType map)
         {
             /* Compatibility with older forms */

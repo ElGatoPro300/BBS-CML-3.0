@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
@@ -26,6 +27,8 @@ public class AnimationState extends ValueGroup
     public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
     /** State-only modifier slots (Modifiers timeline Add); does not grow the form stack. */
     public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.STATE);
+    /** The folders of the modifiers of this state; written only when not empty. */
+    public final ModifierFolders contextFolders = new ModifierFolders(ModifiersConstants.CONTEXT_FOLDERS_ID);
     public final ValueBoolean main = new ValueBoolean("main", false);
     public final ValueInt keybind = new ValueInt("keybind", 0);
     public final ValueInt duration = new ValueInt("duration", 100);
@@ -57,6 +60,7 @@ public class AnimationState extends ValueGroup
     public void fromData(BaseType data)
     {
         this.localVariables.clearIfAbsent(data);
+        this.contextFolders.clearIfAbsent(data);
 
         super.fromData(data);
     }
@@ -64,7 +68,7 @@ public class AnimationState extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        return VariableTracks.persists(value) && super.canPersist(value);
+        return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
     }
 
     private VariableTracks globalVariables()
@@ -98,6 +102,7 @@ public class AnimationState extends ValueGroup
         this.add(this.properties);
         this.add(this.modifierKeyframes);
         this.add(this.contextModifiers);
+        this.add(this.contextFolders);
         this.add(this.localVariables);
         this.add(this.localVariables.groups);
 
