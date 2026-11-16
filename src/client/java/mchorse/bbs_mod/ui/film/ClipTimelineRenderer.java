@@ -101,6 +101,16 @@ public class ClipTimelineRenderer
 
             renderer.renderClip(context, this.host.getClipsElement(), clip, clipArea, selected, this.host.getDelegate().getClip() == clip);
 
+            if (clip.locked.get())
+            {
+                if (clipArea.w >= 16)
+                {
+                    context.batcher.icon(Icons.LOCKED, Colors.A75, clipArea.ex() - 3, clipArea.my(), 1F, 0.5F);
+                }
+
+                continue;
+            }
+
             int clipHandle = this.host.getClipHandle(clip, context, h);
             int color = this.host.getGrabMode() != 0 ? Colors.WHITE : Colors.A75;
 

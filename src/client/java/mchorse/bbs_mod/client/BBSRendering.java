@@ -30,6 +30,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -433,9 +434,32 @@ public class BBSRendering
         renderingWorld = false;
     }
 
+    private static ClipContext resolveActiveEffectsContext()
+    {
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            return controller.getContext();
+        }
+
+        UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
+
+        if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            return panel.getRunner().getContext();
+        }
+
+        return null;
+    }
+
+    public static void onBeforeEntities()
+    {
+        effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+    }
+
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
     public static void onWorldGeometryComplete()
     {
+        effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
         ModelGlowRenderer.get().finishWorld();
         ModelOutlineRenderer.get().finishWorld();
     }
@@ -574,6 +598,11 @@ public class BBSRendering
         }
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
+
+        if (isIrisShadersEnabled() && !isIrisShadowPass())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
 
         if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
         {

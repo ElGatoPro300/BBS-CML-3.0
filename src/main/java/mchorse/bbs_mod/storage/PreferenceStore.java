@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.storage;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -8,11 +10,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /** Per-option overrides and optimistic merging, including unknown keys from older ports. */
 public final class PreferenceStore
 {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
     private final Path shared;
     private final Path local;
     private JsonObject overrides = new JsonObject();
@@ -69,7 +76,7 @@ public final class PreferenceStore
 
         AtomicFiles.locked(this.local, () ->
         {
-            AtomicFiles.replace(this.local, next.toString().getBytes(StandardCharsets.UTF_8));
+            AtomicFiles.replace(this.local, format(next).getBytes(StandardCharsets.UTF_8));
             return null;
         });
         this.overrides = next;
@@ -146,7 +153,7 @@ public final class PreferenceStore
 
             if (!disk.equals(before))
             {
-                AtomicFiles.replace(this.shared, disk.toString().getBytes(StandardCharsets.UTF_8));
+                AtomicFiles.replace(this.shared, format(disk).getBytes(StandardCharsets.UTF_8));
             }
             return null;
         });
@@ -155,7 +162,7 @@ public final class PreferenceStore
         {
             AtomicFiles.locked(this.local, () ->
             {
-                AtomicFiles.replace(this.local, nextOverrides.toString().getBytes(StandardCharsets.UTF_8));
+                AtomicFiles.replace(this.local, format(nextOverrides).getBytes(StandardCharsets.UTF_8));
                 return null;
             });
         }
@@ -232,5 +239,45 @@ public final class PreferenceStore
                 put(target, category, key, get(source, category, key));
             }
         }
+    }
+
+    private static String format(JsonObject object)
+    {
+        return GSON.toJson(sort(object)) + "\n";
+    }
+
+    private static JsonObject sort(JsonObject source)
+    {
+        JsonObject sorted = new JsonObject();
+        List<String> categories = new ArrayList<>(source.keySet());
+
+        Collections.sort(categories);
+
+        for (String category : categories)
+        {
+            JsonElement element = source.get(category);
+
+            if (element != null && element.isJsonObject())
+            {
+                JsonObject group = element.getAsJsonObject();
+                JsonObject sortedGroup = new JsonObject();
+                List<String> keys = new ArrayList<>(group.keySet());
+
+                Collections.sort(keys);
+
+                for (String key : keys)
+                {
+                    sortedGroup.add(key, group.get(key));
+                }
+
+                sorted.add(category, sortedGroup);
+            }
+            else if (element != null)
+            {
+                sorted.add(category, element);
+            }
+        }
+
+        return sorted;
     }
 }

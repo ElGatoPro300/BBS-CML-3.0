@@ -11,7 +11,17 @@ public final class EffectsParameters
                 EffectsClip.LENS_RADIUS_X, EffectsClip.LENS_RADIUS_Y, EffectsClip.LENS_HARDNESS,
                 EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SPEED, EffectsClip.EYE_WIDTH,
                 EffectsClip.EYE_ZOOM, EffectsClip.LETTERBOX_ZOOM -> 1D;
-            case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS -> 0.5D;
+            case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS,
+                EffectsClip.IMPACT_THRESHOLD, EffectsClip.IMPACT_CENTER_X,
+                EffectsClip.IMPACT_CENTER_Y -> 0.5D;
+            case EffectsClip.IMPACT_CONTRAST -> 0.95D;
+            case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH -> 0.8D;
+            case EffectsClip.IMPACT_EDGE_THICKNESS -> 1.5D;
+            case EffectsClip.IMPACT_BLAST_RADIUS -> 0.35D;
+            case EffectsClip.IMPACT_RAYS_DENSITY -> 45D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> -15D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.08D;
+            case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.2D;
             case EffectsClip.HEAT_SCALE -> 10D;
             default -> 0D;
         };
@@ -19,7 +29,11 @@ public final class EffectsParameters
 
     public static int neutralColor(String id)
     {
-        return EffectsClip.COLOR_TINT.equals(id) ? 0xFFFFFFFF : 0xFF000000;
+        if (EffectsClip.IMPACT_CORE_COLOR.equals(id))
+        {
+            return 0xFFFFF4CC;
+        }
+        return EffectsClip.COLOR_TINT.equals(id) || EffectsClip.IMPACT_LIGHT_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
     }
 
     public static double min(String id)
@@ -37,6 +51,12 @@ public final class EffectsParameters
         {
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
+            case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.005D;
+            case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
+            case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
+            case EffectsClip.IMPACT_RAYS_DENSITY -> 4D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> -180D;
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> -360D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> -4096D;
@@ -50,6 +70,10 @@ public final class EffectsParameters
         {
             return 1D;
         }
+        if (EffectsClip.IMPACT_BLAST_RADIUS.equals(id))
+        {
+            return 2D;
+        }
         if (EffectsClip.EYE_WIDTH.equals(id))
         {
             return 4D;
@@ -61,10 +85,15 @@ public final class EffectsParameters
         return switch (id)
         {
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> 360D;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;
+            case EffectsClip.IMPACT_RAYS_DENSITY -> 150D;
             case EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SCALE -> 100D;
             case EffectsClip.HEAT_SPEED -> 20D;
+            case EffectsClip.IMPACT_EDGE_THICKNESS -> 5D;
+            case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> 1.5D;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.5D;
             default -> 1D;
         };
     }
