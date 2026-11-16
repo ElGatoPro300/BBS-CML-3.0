@@ -529,5 +529,11 @@ Decisions: a gap `i` is the line before row `i` of the container as it is now (t
 #### Fix after testing: the drop line was hardly visible
 
 - Reported: dragging a track before or after a group showed only a small piece of line at the left, as if the indent was ignored. Not reproduced here (no in-game run); the line was drawn by each row inside the label strip while the rows were still being drawn, so rows drawn later could cover it and only the 2 px stub survived.
-- Now `IKeyframeTrackHeaderChrome.renderDragOverlay` (default empty) is called by the dope sheet after all rows; `VariableTrackHeaderChrome` draws the line (2 px) from the indent of its container to the right edge of the timeline, graph included, with a 3 x 8 px tab at its start, and the group outline over the whole row. `renderExtras` no longer draws anything for the drop.
+- Now `IKeyframeTrackHeaderChrome.renderDragOverlay` (default empty) is called by the dope sheet after all rows; `VariableTrackHeaderChrome` draws the line (2 px, in the primary color of the UI) from the indent of its container to the right edge of the timeline, graph included, with a 3 x 8 px tab at its start, and the group outline over the whole row. `renderExtras` no longer draws anything for the drop.
 - Not checked in game: if the line still looks wrong, or the 28 px threshold does not match where the mouse naturally goes, say so with what is on screen.
+
+#### Fix after testing: undo / redo of moving rows
+
+- Cause: the undo step saves the data of the value that notified the change. The moves of rows (`insertTrack`, `insertGroup`, `moveTrack`, `removeTrack`) notified the list of tracks, whose data holds the tracks but not the groups (a sibling value, where the order and slots of the groups live), so undo brought back the tracks and left the groups where they were, or recorded nothing for a group-only move.
+- Fix: those edits now start and end on the owner of the list (`root()` / `commit()` in `VariableTracks`, as rename / remove group and `setTrackGroup` already did), whose data holds both, and still bump the revision of the list. One undo step each.
+- Checks (domain) pass and it compiles, but the undo history is only visible in the film editor: to check in game (move a group, a track out of a group, a track between groups; undo and redo each).

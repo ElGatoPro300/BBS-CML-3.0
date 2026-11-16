@@ -48,6 +48,22 @@ public class VariableTracks extends ValueList<VariableTrack>
         return this.revision;
     }
 
+    /**
+     * What an edit of the order notifies: the owner of this list, whose data holds the tracks and the groups together, so one undo
+     * step brings both back (a notification of this list alone would save only the tracks).
+     */
+    private BaseValue root()
+    {
+        return this.getParent() == null ? this : this.getParent();
+    }
+
+    /** Ends an edit started with {@code root().preNotify()}. */
+    private void commit()
+    {
+        this.revision += 1L;
+        this.root().postNotify();
+    }
+
     @Override
     public void postNotify(BaseValue value, int flag)
     {
@@ -206,11 +222,11 @@ public class VariableTracks extends ValueList<VariableTrack>
         Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
 
         this.leaveRoot(next, track);
-        this.preNotify();
+        this.root().preNotify();
         this.list.remove(track);
         this.groups.setDirect(next);
         this.sync();
-        this.postNotify();
+        this.commit();
     }
 
     /**
@@ -231,7 +247,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
 
         this.leaveRoot(next, track);
-        this.preNotify();
+        this.root().preNotify();
 
         /* Dropped on a track of another group, the track joins that group */
         track.group.set(target.group.get());
@@ -240,7 +256,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         this.joinRoot(next, track);
         this.groups.setDirect(next);
         this.sync();
-        this.postNotify();
+        this.commit();
 
         return true;
     }
@@ -576,7 +592,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
 
         this.leaveRoot(next, track);
-        this.preNotify();
+        this.root().preNotify();
         track.group.set(to);
 
         List<Integer> places = new ArrayList<>();
@@ -596,7 +612,7 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         this.groups.setDirect(next);
         this.sync();
-        this.postNotify();
+        this.commit();
 
         return true;
     }
@@ -618,7 +634,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         RootItem item = from >= 0 ? items.remove(from) : new RootItem("", joining);
 
         items.add(target, item);
-        this.preNotify();
+        this.root().preNotify();
 
         if (joining != null)
         {
@@ -627,7 +643,7 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         this.applyRoot(items);
         this.sync();
-        this.postNotify();
+        this.commit();
 
         return true;
     }

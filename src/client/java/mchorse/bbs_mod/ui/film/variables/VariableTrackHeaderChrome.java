@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.variables;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.variables.VariableDropZones.Zone;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
@@ -175,7 +176,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return;
         }
 
-        int color = Colors.A100 | Colors.ACTIVE;
+        int color = BBSSettings.primaryColor(Colors.A100);
 
         context.batcher.clip(area.x, area.y, area.ex(), area.ey(), context);
 
@@ -183,7 +184,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         {
             int height = (int) trackHeight;
 
-            context.batcher.box(area.x, this.zone.lineY(), area.ex(), this.zone.lineY() + height, Colors.setA(Colors.ACTIVE, 0.25F));
+            context.batcher.box(area.x, this.zone.lineY(), area.ex(), this.zone.lineY() + height, Colors.setA(color, 0.25F));
             context.batcher.outline(area.x, this.zone.lineY(), area.ex(), this.zone.lineY() + height, color, 1);
         }
         else
