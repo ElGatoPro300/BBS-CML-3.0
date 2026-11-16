@@ -106,11 +106,11 @@ public class UIModifierStackPanel extends UIElement
 
         if (form == null)
         {
-            this.list.setStack(null);
+            this.list.setSource(null, null);
         }
         else
         {
-            this.list.setStack(form.modifiers);
+            this.list.setSource(form.modifiers, form.modifierFolders);
         }
 
         this.updateEmptyHint();
@@ -133,7 +133,7 @@ public class UIModifierStackPanel extends UIElement
     {
         super.collectUndoData(data);
 
-        data.putInt("index", this.list.getIndex());
+        data.putInt("index", this.list.getSelectedStackIndex());
         data.putBool("layers", this.inspector instanceof UIModifierInspectorFrame frame && frame.isLayersOpen());
     }
 
@@ -142,7 +142,7 @@ public class UIModifierStackPanel extends UIElement
     {
         super.applyUndoData(data);
 
-        if (this.form == null || !this.list.pick(data.getInt("index")))
+        if (this.form == null || !this.list.pickModifier(data.getInt("index")))
         {
             return;
         }
@@ -204,7 +204,7 @@ public class UIModifierStackPanel extends UIElement
 
         if (index >= 0)
         {
-            this.list.pick(index);
+            this.list.pickModifier(index);
         }
     }
 
@@ -215,7 +215,7 @@ public class UIModifierStackPanel extends UIElement
             return;
         }
 
-        Modifier current = this.list.getCurrentFirst();
+        Modifier current = this.list.getSelectedModifier();
 
         if (current == null)
         {
@@ -303,8 +303,8 @@ public class UIModifierStackPanel extends UIElement
     private void updateEmptyHint()
     {
         boolean hasForm = this.form != null;
-        boolean empty = !hasForm || this.form.modifiers.size() == 0;
-        boolean hasSelection = this.list.getCurrentFirst() != null;
+        boolean empty = !hasForm || (this.form.modifiers.size() == 0 && this.form.modifierFolders.get().isEmpty());
+        boolean hasSelection = this.list.getSelectedModifier() != null;
 
         this.addButton.setVisible(hasForm);
         this.addButton.setEnabled(hasForm);
