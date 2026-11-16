@@ -160,6 +160,36 @@ public class UIModifierList extends UIList<ModifierListRow>
         return false;
     }
 
+    /** Selects a modifier (and tells the callback); {@code false} when it is not a row (folded away). */
+    public boolean pickModifier(Modifier modifier)
+    {
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (this.list.get(i).modifier() == modifier && modifier != null)
+            {
+                return this.pick(i);
+            }
+        }
+
+        return false;
+    }
+
+    /** The name of the selected folder, or {@code null} when a modifier or nothing is selected. */
+    public String getSelectedFolder()
+    {
+        ModifierListRow row = this.getCurrentFirst();
+
+        return row != null && row.header() ? row.folder() : null;
+    }
+
+    /** The row under the mouse, or {@code null}. */
+    public ModifierListRow rowAtCursor(UIContext context)
+    {
+        int index = this.getIndexAtCursor(context);
+
+        return this.exists(index) ? this.list.get(index) : null;
+    }
+
     private int stackIndexOf(Modifier modifier)
     {
         List<Modifier> all = this.stack.getAllTyped();

@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  * modifier in a folder or out of it. Every write runs inside the host's {@code editForm} (one undo step) and ends by rebuilding the
  * timeline. Like the variables timeline, a name is asked with a prompt and a colour with the usual picker.
  */
-final class ModifierFolderActions
+public final class ModifierFolderActions
 {
     private final Supplier<UIContext> context;
     private final Consumer<Runnable> guard;
@@ -43,7 +43,7 @@ final class ModifierFolderActions
      * @param changed rebuilds the timeline after a write
      * @param remover removes one modifier the way the timeline does (its keys, its ownership)
      */
-    ModifierFolderActions(Supplier<UIContext> context, Consumer<Runnable> guard, Runnable changed, Consumer<Modifier> remover)
+    public ModifierFolderActions(Supplier<UIContext> context, Consumer<Runnable> guard, Runnable changed, Consumer<Modifier> remover)
     {
         this.context = context;
         this.guard = guard;
@@ -52,7 +52,7 @@ final class ModifierFolderActions
     }
 
     /** The entry that makes an empty folder. */
-    void fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
+    public void fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
     {
         menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () ->
             this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name))
@@ -60,7 +60,7 @@ final class ModifierFolderActions
     }
 
     /** The entries of a modifier row: into a folder, into a new one, out of its folder. */
-    void fillModifier(ContextMenuManager menu, ModifierFolderEditor editor, Modifier modifier)
+    public void fillModifier(ContextMenuManager menu, ModifierFolderEditor editor, Modifier modifier)
     {
         String current = modifier.group.get();
 
@@ -120,42 +120,50 @@ final class ModifierFolderActions
     }
 
     /** The entries of a folder row: rename, colour, lock, remove. */
-    void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, ModifierFolderHeader header)
+    public void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, ModifierFolderHeader header)
+    {
+        this.fillFolder(menu, editor, header.name, header.color, header.locked);
+    }
+
+    /**
+     * @param color the colour the folder is shown with, where the picker starts
+     */
+    public void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, String folder, int color, boolean locked)
     {
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () ->
-            this.askName(UIKeys.FILM_VARIABLES_RENAME_GROUP, header.name, (name) -> editor.renameFolder(header.name, name))
+            this.askName(UIKeys.FILM_VARIABLES_RENAME_GROUP, folder, (name) -> editor.renameFolder(folder, name))
         );
         menu.action(Icons.COLOR, UIKeys.FILM_VARIABLES_COLOR, () ->
-            UIMouseColorPicker.open(this.context.get(), header.color, (rgb) ->
+            UIMouseColorPicker.open(this.context.get(), color, (rgb) ->
                 this.write(() ->
                 {
-                    editor.setColor(header.name, rgb);
+                    editor.setColor(folder, rgb);
 
                     return true;
                 })
             )
         );
         menu.action(
-            header.locked ? Icons.UNLOCKED : Icons.LOCKED,
-            header.locked ? UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK : UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_LOCK,
+            locked ? Icons.UNLOCKED : Icons.LOCKED,
+            locked ? UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK : UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_LOCK,
             () -> this.write(() ->
             {
-                editor.setLocked(header.name, !header.locked);
+                editor.setLocked(folder, !locked);
 
                 return true;
             })
         );
-        menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE, Colors.RED, () -> this.remove(editor, header));
+        menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE, Colors.RED, () -> this.removeFolder(editor, folder));
     }
 
-    /** Removes the folder and the modifiers in it, after asking when it has any. */
-    private void remove(ModifierFolderEditor editor, ModifierFolderHeader header)
+    /** Removes a folder as the option of the modifiers says: with its modifiers (asking first when it has any) or leaving them out of any folder. */
+    public void removeFolder(ModifierFolderEditor editor, String folder)
     {
         int count = 0;
 
         for (Row row : editor.rows())
         {
-            if (!row.header() && row.folder().equals(header.name))
+            if (!row.header() && row.folder().equals(folder))
             {
                 count += 1;
             }
@@ -164,12 +172,12 @@ final class ModifierFolderActions
         /* With the option off the modifiers stay where they are, outside any folder: nothing to confirm */
         if (!BBSSettings.modifiersRemoveFolderDeletesModifiers.get())
         {
-            this.write(() -> editor.removeFolder(header.name, false, null));
+            this.write(() -> editor.removeFolder(folder, false, null));
 
             return;
         }
 
-        Runnable remove = () -> this.write(() -> editor.removeFolder(header.name, true, this.remover));
+        Runnable remove = () -> this.write(() -> editor.removeFolder(folder, true, this.remover));
 
         if (count == 0)
         {

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -17,6 +18,8 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierFolderActions;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierFolderHeader;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -25,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -49,6 +53,7 @@ public class UIModifierStackPanel extends UIElement
     private UIElement inspector;
     /** Optional: mark form undo unmergeable around structural binding writes. */
     private Runnable markUndoUnmergeable;
+    private final ModifierFolderActions folderActions;
 
     public UIModifierStackPanel()
     {
@@ -58,6 +63,8 @@ public class UIModifierStackPanel extends UIElement
 
         this.list = new UIModifierList((selected) -> this.onSelection(selected));
         this.list.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_REORDER_HINT, Direction.LEFT);
+        this.folderActions = new ModifierFolderActions(this::getContext, Runnable::run, this::onFoldersChanged, this::removeFolderMember);
+        this.list.context(this::fillContextMenu);
 
         this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY)
             .color(Colors.GRAY)
@@ -153,6 +160,56 @@ public class UIModifierStackPanel extends UIElement
         }
     }
 
+    /** The folders of the form (the form side only: this editor has no context stack). */
+    private ModifierFolderEditor folderEditor()
+    {
+        return new ModifierFolderEditor(this.form.modifiers, null, this.form.modifierFolders, null, null);
+    }
+
+    private void fillContextMenu(ContextMenuManager menu)
+    {
+        if (this.form == null)
+        {
+            return;
+        }
+
+        ModifierFolderEditor editor = this.folderEditor();
+        ModifierListRow row = this.list.rowAtCursor(this.getContext());
+
+        if (row != null && row.header())
+        {
+            boolean locked = row.definition() != null && row.definition().locked();
+
+            this.folderActions.fillFolder(menu, editor, row.folder(), ModifierFolderHeader.colorOf(row.folder(), row.definition() == null ? -1 : row.definition().color()), locked);
+        }
+        else if (row != null)
+        {
+            this.folderActions.fillModifier(menu, editor, row.modifier());
+        }
+
+        this.folderActions.fillAdd(menu, editor);
+    }
+
+    /** After a folder edit the rows are rebuilt; the modifier that was selected stays selected. */
+    private void onFoldersChanged()
+    {
+        Modifier selected = this.list.getSelectedModifier();
+
+        this.clearInspector();
+        this.refresh();
+
+        if (selected != null)
+        {
+            this.list.pickModifier(selected);
+        }
+    }
+
+    /** Removes a modifier of a removed folder as the Remove button does (promoted into the contexts when keyed). */
+    private void removeFolderMember(Modifier modifier)
+    {
+        ModifierOwnershipUi.removeOrPromoteFromForm(this.getContext(), this.form, modifier);
+    }
+
     public void refresh()
     {
         this.list.refreshFromStack();
@@ -212,6 +269,15 @@ public class UIModifierStackPanel extends UIElement
     {
         if (this.form == null)
         {
+            return;
+        }
+
+        String folder = this.list.getSelectedFolder();
+
+        if (folder != null)
+        {
+            this.folderActions.removeFolder(this.folderEditor(), folder);
+
             return;
         }
 
@@ -304,7 +370,7 @@ public class UIModifierStackPanel extends UIElement
     {
         boolean hasForm = this.form != null;
         boolean empty = !hasForm || (this.form.modifiers.size() == 0 && this.form.modifierFolders.get().isEmpty());
-        boolean hasSelection = this.list.getSelectedModifier() != null;
+        boolean hasSelection = this.list.getSelectedModifier() != null || this.list.getSelectedFolder() != null;
 
         this.addButton.setVisible(hasForm);
         this.addButton.setEnabled(hasForm);
