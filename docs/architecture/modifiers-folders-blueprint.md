@@ -1,0 +1,116 @@
+# Modifiers timeline — folders (groups of modifiers)
+
+> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **No phase started.**
+> **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (evaluation order, anchors, `moveVisual`, timeline undo),
+> [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (regions),
+> [variables-timeline-blueprint.md](variables-timeline-blueprint.md) (groups of variables: the model, the drop zones, the drag line and the undo fix this port reuses).
+
+---
+
+## 1. Problem and goal
+
+The variables timeline has folders of tracks that can be created, renamed, coloured, locked in place, dragged, deleted and undone, with a drop line indented like its container. The modifiers timeline has none: every row is a modifier (a `ModifierTrackGroup` with its inner tracks), plus region headers. Port the folders so modifiers can be organised the same way.
+
+A folder in the modifiers timeline is **not only visual**: it is a contiguous stretch of the evaluation order, so moving a folder moves every modifier inside it (they run in a different order).
+
+---
+
+## 2. Terms
+
+| Term | Meaning |
+|------|---------|
+| **Folder** | A named group of modifiers shown as a foldable row above its modifiers. One level only (no subfolders). |
+| **Row** | For dragging, a modifier is one row (folded or not): its inner tracks (`enabled`, dope, companion tracks) always move with it. |
+| **Stack** | The form stack (`Form#modifiers`), the context stack of the replay (film) or of an animation state, or the stack of a body-part region. |
+| **Member** | A modifier whose `group` names the folder. |
+| **Side** | Where a folder definition is stored: the form side or the film side. |
+
+---
+
+## 3. Decisions (signed off)
+
+| # | Decision |
+|---|----------|
+| F1 | **Folders order the evaluation.** A folder is a contiguous stretch of the merged evaluation order; moving a folder moves all its members as one undo step. |
+| F2 | **Mixed owners allowed.** A folder may hold form modifiers and film modifiers. Moving it re-anchors the film members and reorders the form stack for the form members, reusing the reorder logic of the order-anchors series (A1: ownership never changes). |
+| F3 | **Body parts keep their own hierarchy.** Each region has its own folders, which only contain and see the modifiers of that region's stack. They are never mixed with the base form or the film. |
+| F4 | **Membership is stored on each modifier:** `Modifier.group` (a name, written only when not empty), as `VariableTrack.group`. It works for form, film and region modifiers alike. |
+| F5 | **A folder definition** (name, colour, lock, and an anchor when empty) is stored per side (form side / film side), joined by name. Where both sides define it, **the film side wins**. Editing a folder from the film writes only to the film; the form asset is never touched (to verify in M1: the replay form is a copy inside the film). |
+| F6 | **Empty folders are allowed.** An empty folder stores an anchor like a context modifier does: `runsBefore` = instance id of the modifier right below it, `runsAfter` = the one right above it (fallback); if neither resolves it sits at the end. When it receives its first modifier the anchor is no longer used. |
+| F7 | **Lock.** A folder has a padlock like a modifier. A locked folder cannot be dragged. Its members can still be dragged and reordered **inside** it; no modifier can be dropped into it or taken out of it while it is locked. |
+| F8 | **Lock rules between modifiers stay.** A folder can always be moved whole, even with locked members, but it cannot land between two locked modifiers outside it (`ModifierLockRules`). |
+| F9 | **Removing a folder** follows a setting in a new *Modifiers* group of options (as *Variables* has): default **removes the folder and its modifiers** (with a confirmation that counts them); off: the modifiers stay, outside any folder, in the same place. **Locked modifiers are removed too.** |
+| F10 | **Contiguity.** A modifier dropped between two members of a folder becomes a member. A drop line that would split a folder (outside it, between two of its members) is not offered. |
+| F11 | **No subfolders.** A modifier is in one folder or at the root. |
+| F12 | **Drop line, zones and colour** as in the variables timeline: the line is indented as its container, the middle of a folder row means *into it* and the colour is the primary colour of the UI. A modifier is one row for the zones; "after an unfolded modifier" is drawn under its last inner track. |
+| F13 | **Undo / redo:** every folder edit (create, rename, colour, lock, move, remove, membership) is one undo step and notifies the owner whose data holds both the modifiers and the definitions (as in the variables undo fix). |
+| F14 | **UI strings** in the 22 languages in the same change, reviewed per language. |
+| F15 | **Not in scope now:** folders in the modifiers panel of the form editor (a list, not the timeline), and the folders of a form following a rename into a film that uses the form. Kept as an optional later series (§8). |
+
+---
+
+## 4. Design
+
+### 4.1 Domain (pure Java, zero UI)
+
+- `Modifier.group` (`ValueString`, default `""`, sparse).
+- A folder store per stack side (the owner adds it next to the stack, so it is saved and undone with it): a list of definitions `{name, colour, locked, runsBefore, runsAfter}` in order; sparse, absent when empty (old data loads as before).
+- A pure *folder layout* over the merged evaluation order (`ModifierEvaluationOrder`): rows are folders and loose modifiers; the modifiers of a folder are contiguous; an empty folder is placed by its anchor. Same role as `VariableTracks.rootOrder()`.
+- Positional edits like `VariableTracks.insertTrack` / `insertGroup`: *insert modifier into folder at gap*, *insert folder at gap of the root*. They rewrite the stacks and anchors through the existing move logic, as one undo step.
+- The drop zones: reuse `VariableDropZones` as is (rows: loose modifier, folder, modifier in folder).
+
+### 4.2 Adapter / UI
+
+- Build the folder rows in the sheet builder through a **new small class** (`UIModifiersTimelineView` has 3277 lines and `ModifierKeyframeSheetBuilder` 1068: do not grow them).
+- A folder header class like `VariableGroupHeader`; menu: *Add folder*, *Move to folder*, *Remove from folder*, rename, colour, lock, remove.
+- Drag: `ModifierTrackHeaderChrome` / `ModifierTrackDragProcessor` get the zone finder and the overlay (`renderDragOverlay` already exists in `IKeyframeTrackHeaderChrome`).
+- Settings: a `BBSSettings` option under `modifiers` for the removal behaviour.
+
+### 4.3 Relationship to the variables series
+
+Variables is the model: `group` on the item, definitions apart, order by slots, `insert*` by gap, zones by pure arithmetic, the overlay drawn after the rows, undo through the owner. Here the order of the folders comes from the evaluation order instead of slots.
+
+---
+
+## 5. Phases
+
+One phase per request; each compiles (`./gradlew compileClientJava`), its checks pass, this blueprint is updated and the phase marked ✅, then **stop**. No commits by the agent.
+
+| Phase | Reasoning | Scope | Verification |
+|-------|-----------|-------|--------------|
+| **M1** | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
+| **M2** | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
+| **M3** | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
+| **M4** | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
+
+---
+
+## 6. Edge cases to cover in M1
+
+- A film modifier anchored (`runsBefore`) to a form modifier that moves into a folder or out of it.
+- A folder with form and film members when the form modifier is deleted or reordered from the form side.
+- Two sides defining the same folder name with different colour or lock (film wins).
+- A member whose folder definition does not exist (shown as a folder with the default look, as variables do).
+- An empty folder whose anchor no longer resolves (goes to the end).
+- Region stacks: a folder of a region never gets a modifier of another stack.
+- Instance ids that exist on both stacks (existing skip rule).
+
+---
+
+## 7. Verification checklist (in game, by the last phase)
+
+Create a folder; add a form and a film modifier to it; fold it; drag it above and below other modifiers and check the playback order changed with it; lock it and try to drag it, to drop in, to take out, to drag a member inside; undo / redo each; remove it with the option on and off; the same inside a body-part region; reload the film.
+
+---
+
+## 8. Optional / future
+
+- Folders in the modifiers panel of the form editor, with the same organisation (its own drop line in `UIModifierList`).
+- The folders of a form following a rename or a reorder into the films that use the form (today an edit in the film never changes the form, and the reverse is not planned).
+- Subfolders (together with the same in variables).
+
+---
+
+## 9. Phase notes
+
+(Empty: no phase has landed.)
