@@ -88,7 +88,7 @@ final class ModifierFolderActions
                     /* Each folder is listed with its name, its colour bar and its gradient */
                     sub.action(Icons.NONE, IKey.constant(name), ModifierFolderHeader.colorOf(name, folder == null ? -1 : folder.color()), () ->
                         this.write(() -> editor.moveModifier(modifier, name, Integer.MAX_VALUE))
-                    );
+                    ).withoutIcon();
                 }
             }));
         }

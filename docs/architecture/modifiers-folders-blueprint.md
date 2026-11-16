@@ -157,3 +157,8 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 ### Change after testing: *Move to group* is a submenu
 
 - The menu of a modifier no longer has one *Move to group: name* entry per folder. It has one entry, *Move to group* (key `bbs.ui.forms.editors.modifiers.folder.move_to`, 22 languages), that opens a cascading submenu (`UISubmenuAction`, the one the creator menus use) listing the other folders of the container, each as an entry with its name, its colour bar and its gradient (`ColorfulContextAction`; the automatic colour of a folder is `ModifierFolderHeader.colorOf`). *Move to a new group* and *Remove from group* stay as they were. The submenu needs a cascading root list: `ModifierFolderActions.cascadeRoot` uses the one the manager has or sets a new `UIDropdownList` at the mouse. Not checked in game (look of the root menu, the cascade, a long list).
+
+### Fixes after testing: the submenu of *Move to group*
+
+- **Stayed open:** `UISubmenuAction` opened its submenu on hover and nothing closed it when the mouse left. It now closes when the mouse is neither over its row nor inside the submenu chain (`UIDropdownList.isInsideChain` is public for that). This also applies to the other menus that use `UISubmenuAction` (the creator menus), which had the same behaviour.
+- **Margin:** the folder names started 22 px from the left edge (room for an icon the rows do not have). `ContextAction.withoutIcon()` (new, opt-in) draws no icon and starts the label at 8 px (the colour bar and gradient are unchanged) and the row is 12 px narrower; the folder entries use it. Other menus are unchanged. Not checked in game.

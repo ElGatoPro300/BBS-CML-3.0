@@ -240,7 +240,7 @@ public class UIDropdown extends UICirculate
         }
 
         /** A click anywhere down the chain belongs to this list, so it stays open. */
-        private boolean isInsideChain(UIContext context)
+        public boolean isInsideChain(UIContext context)
         {
             if (this.area.isInside(context))
             {
