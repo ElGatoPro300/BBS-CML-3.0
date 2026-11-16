@@ -481,24 +481,89 @@ public class VariableTracks extends ValueList<VariableTrack>
     public boolean moveGroup(String group, int to)
     {
         List<RootItem> items = this.rootOrder();
-        int from = -1;
 
         for (int i = 0; i < items.size(); i++)
         {
             if (items.get(i).track() == null && group.equals(items.get(i).group()))
             {
+                return this.moveRow(items, i, to, null);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Puts a track at a row of the root (an index of {@link #rootOrder}; one past the last, or more, is the end), taking the place of
+     * the row there. A track of a group leaves it. The loose tracks and the groups keep the order they show. One undo step.
+     *
+     * @return whether anything changed
+     */
+    public boolean moveToRoot(VariableTrack track, int to)
+    {
+        List<RootItem> items = this.rootOrder();
+        int from = -1;
+
+        for (int i = 0; i < items.size(); i++)
+        {
+            if (items.get(i).track() == track)
+            {
                 from = i;
             }
         }
 
-        if (from < 0 || to < 0 || to >= items.size() || from == to)
+        if (from < 0 && (!this.list.contains(track) || track.group.get().isEmpty()))
         {
             return false;
         }
 
-        RootItem item = items.remove(from);
+        return this.moveRow(items, from, to, track);
+    }
 
-        items.add(to, item);
+    /**
+     * Takes the row {@code from} of the root out (or, when {@code from} is -1, a track that is in a group) and puts it at {@code to};
+     * rewrites the order of the loose tracks in the list and the order and slots of the groups.
+     */
+    private boolean moveRow(List<RootItem> items, int from, int to, VariableTrack joining)
+    {
+        int size = items.size() - (from < 0 ? 0 : 1);
+        int target = Math.max(0, Math.min(to, size));
+
+        if (from >= 0 && from == target)
+        {
+            return false;
+        }
+
+        RootItem item = from >= 0 ? items.remove(from) : new RootItem("", joining);
+
+        items.add(target, item);
+        this.preNotify();
+
+        if (joining != null)
+        {
+            joining.group.set("");
+        }
+
+        this.applyRoot(items);
+        this.sync();
+        this.postNotify();
+
+        return true;
+    }
+
+    /** Writes a root order: the loose tracks take the places of the loose tracks in the list, and each group gets its order and slot. */
+    private void applyRoot(List<RootItem> items)
+    {
+        List<Integer> places = new ArrayList<>();
+        List<VariableTrack> sequence = new ArrayList<>();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (this.list.get(i).group.get().isEmpty())
+            {
+                places.add(i);
+            }
+        }
 
         Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>();
         VariableGroupNames.Style old = this.groups.get().get("");
@@ -513,6 +578,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         {
             if (row.track() != null)
             {
+                sequence.add(row.track());
                 loose += 1;
             }
             else
@@ -521,9 +587,12 @@ public class VariableTracks extends ValueList<VariableTrack>
             }
         }
 
-        this.groups.set(next);
+        for (int k = 0; k < places.size() && k < sequence.size(); k++)
+        {
+            this.list.set(places.get(k), sequence.get(k));
+        }
 
-        return true;
+        this.groups.setDirect(next);
     }
 
     /** The place of a loose track among the loose tracks, or -1 when it is in a group. */

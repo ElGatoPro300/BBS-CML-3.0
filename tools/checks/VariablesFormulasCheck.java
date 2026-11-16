@@ -429,6 +429,25 @@ public class VariablesFormulasCheck
 
         check(loaded.style("Rig").slot() == tracks.groups.style("Rig").slot() && loaded.style("H").slot() == 0, "the slots save and load");
 
+        VariableTracks drag = new VariableTracks("d");
+        VariableTrack x = drag.addTrack("x", 0);
+        VariableTrack y = drag.addTrack("y", 0);
+        VariableTrack z = drag.addTrack("z", 0);
+
+        drag.addGroup("G");
+        drag.moveGroup("G", 1);
+        y.group.set("G");
+
+        check(root(drag).equals("x [G] z"), "setup: " + root(drag));
+        check(drag.moveToRoot(x, 99) && root(drag).equals("[G] z x"), "a loose track jumps over a group to the end: " + root(drag));
+        check(drag.moveToRoot(y, 0) && y.group.get().isEmpty() && root(drag).equals("y [G] z x"), "a track of a group goes to the top of the root: " + root(drag));
+        check(drag.moveToRoot(y, 99) && root(drag).equals("[G] z x y"), "a track of the root goes to the end: " + root(drag));
+        check(!drag.moveToRoot(y, 99), "a track already at the end does not move");
+
+        x.group.set("G");
+
+        check(drag.moveToRoot(x, 1) && x.group.get().isEmpty() && root(drag).equals("[G] x z y"), "a track leaves a group between two rows: " + root(drag));
+
         VariableTracks old = new VariableTracks("o");
 
         old.addTrack("x", 0);

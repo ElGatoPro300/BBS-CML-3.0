@@ -35,11 +35,11 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     /**
      * @param rows       the sheets in list order
-     * @param drop       receives the place of the dragged track and the row it was dropped on
+     * @param drop       receives the place of the dragged track and the row it was dropped on ({@code null}: on no row)
      * @param changeKind receives the place of the track whose type button was clicked
      * @param elementAt  the row (track or group) under a mouse y, or {@code null}
      * @param groupMenu  opens the menu of a group
-     * @param dropGroup  receives a dragged group and the row it was dropped on
+     * @param dropGroup  receives a dragged group and the row it was dropped on ({@code null}: on no row)
      */
     VariableTrackHeaderChrome(
         Supplier<List<? extends UIKeyframeElement>> rows,
@@ -124,7 +124,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public boolean onEndDrag()
     {
         UIKeyframeElement dragged = this.dragged();
-        boolean moved = dragged != null && this.target != null && this.target != dragged;
+        boolean moved = dragged != null && this.target != dragged;
 
         if (moved && this.draggedGroup != null)
         {

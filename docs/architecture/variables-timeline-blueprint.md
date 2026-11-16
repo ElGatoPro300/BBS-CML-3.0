@@ -470,7 +470,7 @@ Signed off by the developer. One phase per request; mark each ✅ when it lands.
 
 - **V1 ✅** No default group: tracks with no group sit at the root of the timeline; a new timeline starts empty; *Add variable* creates inside the group of the row under the mouse, or at the root.
 - **V2 ✅** Order of groups and loose tracks interleaved: each group keeps a `slot` (how many loose tracks precede it), stored with the group order of `VariableGroupNames`; sparse, optional, old films load as before.
-- **V3** Full drag: tracks between the root and groups and inside a group; a drop on an empty area sends a track to the end of the root; groups draggable with their own handle. No subgroups.
+- **V3 ✅** Full drag: tracks between the root and groups and inside a group; a drop on an empty area sends a track to the end of the root; groups draggable with their own handle. No subgroups.
 - **V4** *Variables* section in the settings, with what removing a group does: delete its variables (default) or move them to the root.
 
 Decisions: the title and color the author gave the old default group (key `""`) are ignored on load, the data stays in the file; groups may stay empty; translations in the 22 languages in the same change.
@@ -488,3 +488,10 @@ Decisions: the title and color the author gave the old default group (key `""`) 
 - **Panel:** `arrange` builds the root from `rootOrder()`. The group row has a drag handle: dropped on another group or on a loose track it takes that place; dropped on a row inside a group nothing happens.
 - **Limit (V3):** a loose track dropped on a group joins it, so it cannot yet jump over a group while staying loose; V3 adds the drop on empty area and the insertion between rows.
 - Checks: `check_variables_formulas` (`checkRootOrder`: default order, moves, rename, removal, join and leave, save and load of slots, no slot) and `check_variables_timeline` pass; compiles. Not checked in game. No new strings.
+
+#### V3 implementation notes ✅
+
+- **Model:** `VariableTracks.moveToRoot(track, rootIndex)` puts a track at a row of the root (one past the last or more = the end); a track of a group leaves it. `moveGroup` and `moveToRoot` share `moveRow` / `applyRoot`, which rewrite the order of the loose tracks in the list and the order and slots of the groups in one undo step, so a loose track can now jump over a group.
+- **Panel / chrome:** a track dropped on a loose track takes its place in the root (leaving its group); on a track of a group it takes its place and joins that group (as before); on a group it joins it; on the empty space under the rows (inside the graph area) it goes to the end of the root. A group dropped on the empty space goes to the end. The chrome now reports a drop on no row (`null`); the panel ignores it outside the empty space under the rows.
+- Order inside a group is the list order, changed by dropping on a track of the same group. No subgroups.
+- Checks: `check_variables_formulas` (`moveToRoot` cases added) and `check_variables_timeline` pass; compiles. Not checked in game. No new strings.

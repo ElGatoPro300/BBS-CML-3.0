@@ -383,9 +383,42 @@ public class UIVariablesTimelinePanel extends UIElement
         return index < 0 ? null : this.tracks.get(index);
     }
 
+    /** The place in the root of a row: a group, or a track that is not in a group; -1 for a row inside a group or no row. */
+    private int rootIndexOf(VariableTracks store, UIKeyframeElement target)
+    {
+        List<VariableTracks.RootItem> items = store.rootOrder();
+
+        for (int i = 0; i < items.size(); i++)
+        {
+            VariableTracks.RootItem item = items.get(i);
+
+            if (item.track() == null
+                ? target instanceof VariableGroupHeader header && header.name.equals(item.group())
+                : target instanceof UIKeyframeSheet sheet && this.trackOf(sheet) == item.track())
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /** Whether the mouse is in the empty space of the timeline under the last row. */
+    private boolean belowRows()
+    {
+        UIContext context = this.getContext();
+        UIKeyframeDopeSheet sheet = this.editor.view.getDopeSheet();
+        int[] y = {sheet.getDopeSheetY()};
+
+        this.find(sheet.getElements(), -1, y, (int) sheet.getTrackHeight());
+
+        return this.editor.view.graphArea != null && this.editor.view.graphArea.isInside(context.mouseX, context.mouseY) && context.mouseY >= y[0];
+    }
+
     /**
-     * A track dropped on a row: on another track it takes its place (and its group, or the root); on a group it joins that group.
-     * One undo step each.
+     * A track dropped on a row: on a track of a group it takes its place and joins that group; on a track of the root it takes its
+     * place there (leaving its group); on a group it joins that group; on the empty space under the rows it goes to the end of the
+     * root. One undo step each.
      */
     private void dropTrack(int from, UIKeyframeElement target)
     {
@@ -401,8 +434,13 @@ public class UIVariablesTimelinePanel extends UIElement
         if (target instanceof UIKeyframeSheet sheet)
         {
             int to = this.sheets.indexOf(sheet);
+            int root = this.rootIndexOf(store, sheet);
 
-            if (to >= 0 && !store.moveTrack(track, to))
+            if (root >= 0)
+            {
+                store.moveToRoot(track, root);
+            }
+            else if (to >= 0 && !store.moveTrack(track, to))
             {
                 store.setTrackGroup(track, this.tracks.get(to).group.get());
             }
@@ -411,11 +449,15 @@ public class UIVariablesTimelinePanel extends UIElement
         {
             store.setTrackGroup(track, header.name);
         }
+        else if (target == null && this.belowRows())
+        {
+            store.moveToRoot(track, Integer.MAX_VALUE);
+        }
     }
 
     /**
-     * A group dropped on a row of the root takes its place: on another group, or on a track that is not in a group. A row inside a
-     * group is not a place of the root, so nothing happens there.
+     * A group dropped on a row of the root takes its place: on another group, or on a track that is not in a group; on the empty space
+     * under the rows it goes to the end. A row inside a group is not a place of the root, so nothing happens there.
      */
     private void dropGroup(VariableGroupHeader group, UIKeyframeElement target)
     {
@@ -426,21 +468,11 @@ public class UIVariablesTimelinePanel extends UIElement
             return;
         }
 
-        List<VariableTracks.RootItem> items = store.rootOrder();
+        int root = target == null ? (this.belowRows() ? Integer.MAX_VALUE : -1) : this.rootIndexOf(store, target);
 
-        for (int i = 0; i < items.size(); i++)
+        if (root >= 0)
         {
-            VariableTracks.RootItem item = items.get(i);
-            boolean same = item.track() == null
-                ? target instanceof VariableGroupHeader header && header.name.equals(item.group())
-                : target instanceof UIKeyframeSheet sheet && this.trackOf(sheet) == item.track();
-
-            if (same)
-            {
-                store.moveGroup(group.name, i);
-
-                return;
-            }
+            store.moveGroup(group.name, root);
         }
     }
 
