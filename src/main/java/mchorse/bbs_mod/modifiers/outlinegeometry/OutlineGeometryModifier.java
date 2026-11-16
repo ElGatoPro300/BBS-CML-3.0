@@ -442,7 +442,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     @Override
     public void contributeOutlineGeometry(OutlineGeometryTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
         );
 

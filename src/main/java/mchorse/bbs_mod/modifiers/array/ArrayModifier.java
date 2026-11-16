@@ -157,7 +157,7 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     {
         String id = this.instanceId.get();
 
-        if (this.muted.get() || !ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, this.enabled.get()))
+        if (this.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, this.enabled.get()))
         {
             return 0D;
         }

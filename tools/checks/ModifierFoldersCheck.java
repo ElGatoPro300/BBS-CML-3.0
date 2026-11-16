@@ -1,4 +1,8 @@
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
@@ -8,7 +12,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.SettingsBuilder;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -194,6 +200,72 @@ public class ModifierFoldersCheck
         check(ids(host.form).equals(List.of("f1", "f2", "f3")) && ids(host.context).equals(List.of("c1", "c2")), "the owners never change");
     }
 
+    private static void checkMute()
+    {
+        /* A form (f1 f2) and an animation state that holds the context modifiers (c1 c2): the owner of the context stack and its folders,
+         * as a replay is */
+        AnimationState replay = new AnimationState("r");
+        Form form = new LabelForm();
+
+        for (String id : List.of("f1", "f2"))
+        {
+            form.modifiers.addModifier(modifier(id));
+        }
+
+        for (String id : List.of("c1", "c2"))
+        {
+            replay.contextModifiers.addModifier(modifier(id));
+        }
+
+        ModifierFolderEditor editor = new ModifierFolderEditor(form.modifiers, replay.contextModifiers, form.modifierFolders, replay.contextFolders, null);
+        Modifier f1 = form.modifiers.findByInstanceId("f1");
+        Modifier f2 = form.modifiers.findByInstanceId("f2");
+        Modifier c1 = replay.contextModifiers.findByInstanceId("c1");
+        Modifier c2 = replay.contextModifiers.findByInstanceId("c2");
+
+        editor.createFolderWith("A", f1);
+        editor.moveModifier(c1, "A", 1);
+
+        check(!f1.isMuted() && !c1.isMuted(), "a folder with its eye on mutes nothing");
+
+        editor.setMuted("A", true);
+
+        check(f1.isMuted() && c1.isMuted() && !f2.isMuted() && !c2.isMuted(), "the eye of a folder mutes its modifiers, form and film, and no others");
+        check(!f1.muted.get() && !c1.muted.get(), "their own eye is not touched");
+        check(form.modifierFolders.find("A").muted() && replay.contextFolders.find("A").muted(), "the folder is muted on both sides, so a modifier of the form sees it by itself");
+
+        f1.muted.set(true);
+        editor.setMuted("A", false);
+
+        check(f1.isMuted() && !c1.isMuted(), "turning the eye of the folder on gives each modifier its own eye back");
+        ModifierFolders loaded = new ModifierFolders("modifier_folders");
+
+        editor.setMuted("A", true);
+        loaded.fromData(form.modifierFolders.toData());
+
+        check(loaded.find("A").muted() && form.modifierFolders.toData().asList().get(0).asMap().getBool("muted"), "a muted folder saves and loads");
+
+        editor.setMuted("A", false);
+
+        check(!form.modifierFolders.toData().asList().get(0).asMap().has("muted"), "an eye that is on writes no key");
+
+        f1.muted.set(false);
+        editor.setMuted("A", true);
+        editor.removeFromFolder(c1);
+
+        check(f1.isMuted() && !c1.isMuted(), "a modifier taken out of a muted folder is applied again");
+
+        /* A form on its own, or a region: only its own side */
+        Form single = new LabelForm();
+        ModifierFolderEditor alone = new ModifierFolderEditor(single.modifiers, null, single.modifierFolders, null, null);
+
+        single.modifiers.addModifier(modifier("s1"));
+        alone.createFolderWith("B", single.modifiers.findByInstanceId("s1"));
+        alone.setMuted("B", true);
+
+        check(single.modifiers.findByInstanceId("s1").isMuted() && single.modifierFolders.find("B").muted(), "a form on its own mutes by its own folders");
+    }
+
     private static void checkLocks()
     {
         Host host = new Host();
@@ -321,12 +393,14 @@ public class ModifierFoldersCheck
 
     public static void main(String[] args)
     {
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "modifier-folders-check.json")));
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
         checkRows();
         checkMoves();
         checkSteps();
         checkReportedDrops();
+        checkMute();
         checkLocks();
         checkEdits();
         checkEmptyAnchors();

@@ -108,7 +108,7 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     @Override
     public void contributeOutline(OutlineTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
         );
 

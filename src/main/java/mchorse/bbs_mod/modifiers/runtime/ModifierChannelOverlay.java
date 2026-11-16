@@ -228,7 +228,7 @@ public final class ModifierChannelOverlay
         ModifierKeyframeBank bank = maps == null
             ? ModifierKeyframeBank.COMPACT
             : maps.getActiveBank(instanceId);
-        boolean enabled = !shake.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
             context, maps, instanceId, "enabled", tick, shake.enabled.get()
         );
 

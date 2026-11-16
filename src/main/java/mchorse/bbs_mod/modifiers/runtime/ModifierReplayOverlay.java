@@ -90,7 +90,7 @@ public final class ModifierReplayOverlay
 
         for (Modifier modifier : ModifierEvaluationOrder.merge(formModifiers, contextModifiers))
         {
-            if (!(modifier instanceof ShakeModifier shake) || shake.muted.get())
+            if (!(modifier instanceof ShakeModifier shake) || shake.isMuted())
             {
                 continue;
             }

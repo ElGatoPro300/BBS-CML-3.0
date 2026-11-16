@@ -23,34 +23,40 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
      * One folder.
      *
      * @param color      RGB, or -1 for the automatic one
+     * @param muted      the eye of the folder: while it is off none of the modifiers in it is applied (their own eye is kept)
      * @param runsBefore instance id of the modifier right below the folder (used only while it is empty), or an empty text
      * @param runsAfter  instance id of the modifier right above the folder (the fallback of {@code runsBefore})
      */
-    public record Folder(String name, int color, boolean locked, String runsBefore, String runsAfter)
+    public record Folder(String name, int color, boolean locked, boolean muted, String runsBefore, String runsAfter)
     {
         public static Folder of(String name)
         {
-            return new Folder(name, -1, false, "", "");
+            return new Folder(name, -1, false, false, "", "");
         }
 
         public Folder withName(String name)
         {
-            return new Folder(name, this.color, this.locked, this.runsBefore, this.runsAfter);
+            return new Folder(name, this.color, this.locked, this.muted, this.runsBefore, this.runsAfter);
         }
 
         public Folder withColor(int color)
         {
-            return new Folder(this.name, color, this.locked, this.runsBefore, this.runsAfter);
+            return new Folder(this.name, color, this.locked, this.muted, this.runsBefore, this.runsAfter);
         }
 
         public Folder withLocked(boolean locked)
         {
-            return new Folder(this.name, this.color, locked, this.runsBefore, this.runsAfter);
+            return new Folder(this.name, this.color, locked, this.muted, this.runsBefore, this.runsAfter);
+        }
+
+        public Folder withMuted(boolean muted)
+        {
+            return new Folder(this.name, this.color, this.locked, muted, this.runsBefore, this.runsAfter);
         }
 
         public Folder withAnchors(String runsBefore, String runsAfter)
         {
-            return new Folder(this.name, this.color, this.locked, runsBefore, runsAfter);
+            return new Folder(this.name, this.color, this.locked, this.muted, runsBefore, runsAfter);
         }
     }
 
@@ -194,6 +200,11 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
                 map.putBool("locked", true);
             }
 
+            if (folder.muted())
+            {
+                map.putBool("muted", true);
+            }
+
             if (!folder.runsBefore().isEmpty())
             {
                 map.putString("runs_before", folder.runsBefore());
@@ -230,6 +241,7 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
                     map.getString("name"),
                     map.has("color") ? map.getInt("color") : -1,
                     map.getBool("locked", false),
+                    map.getBool("muted", false),
                     map.getString("runs_before", ""),
                     map.getString("runs_after", "")
                 ));

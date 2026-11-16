@@ -53,7 +53,7 @@ public final class OverlayPoseApplier
         float tick = env.tick();
         String instanceId = overlay.instanceId.get();
 
-        if (overlay.muted.get() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, overlay.enabled.get()))
+        if (overlay.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, overlay.enabled.get()))
         {
             return;
         }

@@ -41,7 +41,7 @@ public final class TrailFactors
         String id = trail.instanceId.get();
 
         /* The eye button wins over the keys of enabled, with no fade. */
-        if (trail.muted.get())
+        if (trail.isMuted())
         {
             return 0D;
         }

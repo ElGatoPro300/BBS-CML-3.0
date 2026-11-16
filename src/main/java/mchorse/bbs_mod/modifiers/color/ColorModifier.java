@@ -36,7 +36,7 @@ public abstract class ColorModifier extends Modifier
     /** Whether the modifier takes part: it is not muted and its (keyed) {@code enabled} is on. */
     protected boolean active(ModifierEnv env)
     {
-        return !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        return !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get());
     }
 

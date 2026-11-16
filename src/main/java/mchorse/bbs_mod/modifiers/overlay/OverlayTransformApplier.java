@@ -48,7 +48,7 @@ public final class OverlayTransformApplier
 
         String instanceId = overlay.instanceId.get();
 
-        if (overlay.muted.get() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, overlay.enabled.get()))
+        if (overlay.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, overlay.enabled.get()))
         {
             return;
         }

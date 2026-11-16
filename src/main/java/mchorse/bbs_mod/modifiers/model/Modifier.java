@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.model;
 
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -82,6 +83,15 @@ public abstract class Modifier extends ValueGroup
     }
 
     public abstract Link getType();
+
+    /**
+     * Whether the modifier does nothing: its own eye is off ({@link #muted}) or the eye of its folder is. The playback reads this, not
+     * {@code muted}; the eye of the modifier is kept while its folder is off.
+     */
+    public boolean isMuted()
+    {
+        return this.muted.get() || ModifierFolderMute.inMutedFolder(this);
+    }
 
     @Override
     protected boolean canPersist(BaseValue value)

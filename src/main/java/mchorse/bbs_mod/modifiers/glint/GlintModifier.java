@@ -139,7 +139,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
     @Override
     public void contributeGlint(GlintTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
         );
 

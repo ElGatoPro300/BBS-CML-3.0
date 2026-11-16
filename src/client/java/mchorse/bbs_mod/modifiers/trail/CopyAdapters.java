@@ -45,7 +45,7 @@ public final class CopyAdapters
         for (Modifier modifier : ordered)
         {
             if (modifier instanceof TrailModifier trail
-                && !trail.muted.get()
+                && !trail.isMuted()
                 && ModifierParamResolver.resolveBooleanHost(context, maps, trail.instanceId.get(), "enabled", tick, trail.enabled.get()))
             {
                 return trail;

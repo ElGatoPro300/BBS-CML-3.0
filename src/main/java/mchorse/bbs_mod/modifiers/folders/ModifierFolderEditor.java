@@ -193,6 +193,38 @@ public final class ModifierFolderEditor
         this.end();
     }
 
+    /**
+     * Turns the eye of a folder on or off. A modifier only sees the folders of its own side, so the folder is written on both sides
+     * (the form copy and the film) when the host has both.
+     */
+    public void setMuted(String name, boolean muted)
+    {
+        ModifierFolders.Folder shown = this.folder(name);
+
+        this.begin();
+
+        for (ModifierFolders side : this.sides())
+        {
+            ModifierFolders.Folder own = side.find(name);
+
+            if (own != null)
+            {
+                side.put(own.withMuted(muted));
+            }
+            else if (this.form != null && this.context != null)
+            {
+                side.put((shown == null ? ModifierFolders.Folder.of(name) : shown).withMuted(muted));
+            }
+        }
+
+        if (this.sides().stream().noneMatch((side) -> side.find(name) != null))
+        {
+            this.update(name, (folder) -> folder.withMuted(muted));
+        }
+
+        this.end();
+    }
+
     public void setLocked(String name, boolean locked)
     {
         this.begin();

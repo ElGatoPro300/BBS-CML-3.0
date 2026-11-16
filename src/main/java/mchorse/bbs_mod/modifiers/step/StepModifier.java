@@ -72,7 +72,7 @@ public class StepModifier extends Modifier
     /** Whether the modifier takes part at a tick: not muted and its keyed {@code enabled} on. */
     public boolean isActive(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
-        return !this.muted.get() && ModifierParamResolver.resolveBooleanHost(
+        return !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             keyContext, maps, this.instanceId.get(), "enabled", tick, this.enabled.get()
         );
     }
