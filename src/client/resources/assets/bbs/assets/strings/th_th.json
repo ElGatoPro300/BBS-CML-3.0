@@ -1625,6 +1625,7 @@
     "bbs.ui.forms.editors.modifiers.folder.add": "เพิ่มกลุ่มตัวปรับแต่ง",
     "bbs.ui.forms.editors.modifiers.folder.add_with": "ย้ายไปยังกลุ่มใหม่",
     "bbs.ui.forms.editors.modifiers.folder.lock": "ล็อกกลุ่ม",
+    "bbs.ui.forms.editors.modifiers.folder.move_to": "ย้ายไปยังกลุ่ม",
     "bbs.ui.forms.editors.modifiers.folder.remove": "ลบกลุ่ม",
     "bbs.ui.forms.editors.modifiers.folder.remove_message": "ลบกลุ่มนี้และตัวปรับแต่ง %s ตัวของกลุ่มหรือไม่",
     "bbs.ui.forms.editors.modifiers.folder.unlock": "ปลดล็อกกลุ่ม",

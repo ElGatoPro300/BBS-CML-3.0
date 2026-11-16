@@ -4,14 +4,18 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.input.color.UIMouseColorPicker;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.context.UISubmenuAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -60,14 +64,33 @@ final class ModifierFolderActions
     {
         String current = modifier.group.get();
 
+        List<String> targets = new ArrayList<>();
+
         for (String name : this.names(editor))
         {
             if (!name.equals(current))
             {
-                menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(name), () ->
-                    this.write(() -> editor.moveModifier(modifier, name, Integer.MAX_VALUE))
-                );
+                targets.add(name);
             }
+        }
+
+        /* One entry that opens the list of folders, so many folders do not fill the menu */
+        if (!targets.isEmpty())
+        {
+            UIDropdown.UIDropdownList root = this.cascadeRoot(menu);
+
+            menu.action(new UISubmenuAction(root, Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_MOVE_TO, (sub) ->
+            {
+                for (String name : targets)
+                {
+                    ModifierFolders.Folder folder = editor.folder(name);
+
+                    /* Each folder is listed with its name, its colour bar and its gradient */
+                    sub.action(Icons.NONE, IKey.constant(name), ModifierFolderHeader.colorOf(name, folder == null ? -1 : folder.color()), () ->
+                        this.write(() -> editor.moveModifier(modifier, name, Integer.MAX_VALUE))
+                    );
+                }
+            }));
         }
 
         menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD_WITH, () ->
@@ -78,6 +101,22 @@ final class ModifierFolderActions
         {
             menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> this.write(() -> editor.removeFromFolder(modifier)));
         }
+    }
+
+    /** The menu a submenu hangs off: the one the manager has when it is already a list that can cascade, else a new one at the mouse. */
+    private UIDropdown.UIDropdownList cascadeRoot(ContextMenuManager menu)
+    {
+        if (menu.menu instanceof UIDropdown.UIDropdownList list)
+        {
+            return list;
+        }
+
+        UIContext context = this.context.get();
+        UIDropdown.UIDropdownList root = new UIDropdown.UIDropdownList(new Area(context.mouseX, context.mouseY, 0, 0), true);
+
+        menu.custom(root);
+
+        return root;
     }
 
     /** The entries of a folder row: rename, colour, lock, remove. */

@@ -1018,6 +1018,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.remove");
     public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.folder.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_ADD_WITH = L10n.lang("bbs.ui.forms.editors.modifiers.folder.add_with");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_MOVE_TO = L10n.lang("bbs.ui.forms.editors.modifiers.folder.move_to");
     public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_LOCK = L10n.lang("bbs.ui.forms.editors.modifiers.folder.lock");
     public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.folder.remove");
     public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE_MESSAGE = L10n.lang("bbs.ui.forms.editors.modifiers.folder.remove_message");

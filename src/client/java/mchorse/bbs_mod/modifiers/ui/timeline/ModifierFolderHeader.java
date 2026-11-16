@@ -26,8 +26,14 @@ public final class ModifierFolderHeader extends UIKeyframeGroup
         this.locked = locked;
         this.collapsed = collapsed;
         this.hierarchyGuides = true;
-        this.color = color >= 0 ? color : Colors.HSVtoRGB(Math.floorMod(name.hashCode() * 137, 360) / 360F, 0.45F, 0.9F).getRGBColor();
+        this.color = colorOf(name, color);
         this.icon = locked ? Icons.LOCKED : null;
+    }
+
+    /** The colour a folder is shown with: the one it has, or the automatic one of its name. */
+    public static int colorOf(String name, int color)
+    {
+        return color >= 0 ? color : Colors.HSVtoRGB(Math.floorMod(name.hashCode() * 137, 360) / 360F, 0.45F, 0.9F).getRGBColor();
     }
 
     public String foldKey()

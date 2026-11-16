@@ -1625,6 +1625,7 @@
     "bbs.ui.forms.editors.modifiers.folder.add": "Modifikatorgruppe hinzufügen",
     "bbs.ui.forms.editors.modifiers.folder.add_with": "In neue Gruppe verschieben",
     "bbs.ui.forms.editors.modifiers.folder.lock": "Gruppe sperren",
+    "bbs.ui.forms.editors.modifiers.folder.move_to": "In Gruppe verschieben",
     "bbs.ui.forms.editors.modifiers.folder.remove": "Gruppe entfernen",
     "bbs.ui.forms.editors.modifiers.folder.remove_message": "Diese Gruppe und ihre %s Modifikatoren entfernen?",
     "bbs.ui.forms.editors.modifiers.folder.unlock": "Gruppe entsperren",

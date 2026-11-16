@@ -1625,6 +1625,7 @@
     "bbs.ui.forms.editors.modifiers.folder.add": "Modifikator qrupu əlavə et",
     "bbs.ui.forms.editors.modifiers.folder.add_with": "Yeni qrupa köçür",
     "bbs.ui.forms.editors.modifiers.folder.lock": "Qrupu kilidlə",
+    "bbs.ui.forms.editors.modifiers.folder.move_to": "Qrupa köçür",
     "bbs.ui.forms.editors.modifiers.folder.remove": "Qrupu sil",
     "bbs.ui.forms.editors.modifiers.folder.remove_message": "Bu qrup və onun %s modifikatoru silinsin?",
     "bbs.ui.forms.editors.modifiers.folder.unlock": "Qrupun kilidini aç",
