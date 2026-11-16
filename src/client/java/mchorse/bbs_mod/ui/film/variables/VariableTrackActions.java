@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -39,13 +40,17 @@ final class VariableTrackActions
         this.texts = texts;
     }
 
-    /** Asks for a name and adds a track of that kind with a first key at tick 0, so there is something to see and drag. */
-    void add(VariableTracks store, VariableKind kind)
+    /**
+     * Asks for a name and adds a track of that kind with a first key at tick 0, so there is something to see and drag.
+     *
+     * @param group the group the track is created in, or {@code ""} to leave it at the root of the timeline
+     */
+    void add(VariableTracks store, VariableKind kind, String group)
     {
         UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
             UIKeys.FILM_VARIABLES_NEW_TITLE,
             UIKeys.FILM_VARIABLES_NAME_MESSAGE,
-            (text) -> this.create(store, kind, text.trim())
+            (text) -> this.create(store, kind, text.trim(), group)
         );
 
         prompt.text.setText(suggest(store));
@@ -72,7 +77,7 @@ final class VariableTrackActions
         UIOverlay.addOverlay(this.context.get(), prompt);
     }
 
-    /** @param shown the title the row shows now (the default group has no name of its own, only a title) */
+    /** @param shown the name the row shows now */
     void renameGroup(VariableTracks store, String group, String shown)
     {
         UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
@@ -82,12 +87,7 @@ final class VariableTrackActions
             {
                 String name = text.trim();
 
-                if (group.isEmpty())
-                {
-                    /* The default group keeps a title, an empty text gives the built-in one back */
-                    store.setDefaultGroupTitle(name);
-                }
-                else if (!name.isEmpty() && !name.equals(group) && !store.renameGroup(group, name))
+                if (!name.isEmpty() && !name.equals(group) && !store.renameGroup(group, name))
                 {
                     this.context.get().notifyError(UIKeys.FILM_VARIABLES_GROUP_NAME_TAKEN);
                 }
@@ -158,14 +158,14 @@ final class VariableTrackActions
         Window.setClipboard(scope.formulaName(track.getName()));
     }
 
-    private void create(VariableTracks store, VariableKind kind, String name)
+    private void create(VariableTracks store, VariableKind kind, String name, String group)
     {
         if (!this.valid(store, null, name))
         {
             return;
         }
 
-        VariableTrack track = store.addTrack(name, kind);
+        VariableTrack track = store.addTrack(name, VariableTrack.randomColor(ThreadLocalRandom.current()), kind, group);
 
         if (track == null)
         {

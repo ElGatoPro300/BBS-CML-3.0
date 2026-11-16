@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * A group of variables: a foldable row in the timeline that lists its tracks. The default group (an empty name) holds the tracks
- * with no group; the author can rename it and give it a color like any other.
+ * A group of variables: a foldable row in the timeline that lists its tracks. The tracks with no group are not in a group: they
+ * sit at the root of the timeline, next to the groups.
  */
 final class VariableGroupHeader extends UIKeyframeGroup
 {
@@ -29,8 +29,4 @@ final class VariableGroupHeader extends UIKeyframeGroup
         return PREFIX + this.name;
     }
 
-    boolean isDefault()
-    {
-        return this.name.isEmpty();
-    }
 }

@@ -164,8 +164,17 @@ public class VariableTracks extends ValueList<VariableTrack>
         return this.addTrack(name, color, VariableKind.FLOAT);
     }
 
-    /** Adds a track of a kind at the end; {@code null} when the name is not valid or taken. */
+    /** Adds a track of a kind at the end, outside every group; {@code null} when the name is not valid or taken. */
     public VariableTrack addTrack(String name, int color, VariableKind kind)
+    {
+        return this.addTrack(name, color, kind, "");
+    }
+
+    /**
+     * Adds a track of a kind at the end, in a group ({@code ""} for none: the track sits at the root of the timeline); {@code null}
+     * when the name is not valid or taken. The group is set before the track is added, so it is one undo step.
+     */
+    public VariableTrack addTrack(String name, int color, VariableKind kind, String group)
     {
         if (this.check(name, null) != VariableTrackNames.Result.OK)
         {
@@ -177,6 +186,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         track.name.set(name);
         track.color.set(color);
         track.kind.set(kind == null ? VariableKind.FLOAT.id : kind.id);
+        track.group.set(group == null ? "" : group);
 
         this.preNotify();
         this.add(track);
@@ -305,7 +315,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         return true;
     }
 
-    /** The color of a group (RGB), or -1 for the automatic one; {@code ""} is the default group. */
+    /** The color of a group (RGB), or -1 for the automatic one. */
     public int groupColor(String name)
     {
         return this.groups.style(name).color();
@@ -316,19 +326,6 @@ public class VariableTracks extends ValueList<VariableTrack>
         VariableGroupNames.Style style = this.groups.style(name);
 
         this.putStyle(name, new VariableGroupNames.Style(style.title(), rgb & 0xFFFFFF));
-    }
-
-    /** The title the author gave the default group, or an empty text for the built-in one. */
-    public String defaultGroupTitle()
-    {
-        return this.groups.style("").title();
-    }
-
-    public void setDefaultGroupTitle(String title)
-    {
-        VariableGroupNames.Style style = this.groups.style("");
-
-        this.putStyle("", new VariableGroupNames.Style(title == null ? "" : title.trim(), style.color()));
     }
 
     /** Renames a group and moves its tracks to the new name, as one undo step; {@code false} when the new name is empty or taken. */
@@ -369,7 +366,7 @@ public class VariableTracks extends ValueList<VariableTrack>
         return true;
     }
 
-    /** Removes a group; its tracks go back to the default group. One undo step. */
+    /** Removes a group; its tracks go back to the root of the timeline. One undo step. */
     public void removeGroup(String name)
     {
         BaseValue root = this.getParent() == null ? this : this.getParent();

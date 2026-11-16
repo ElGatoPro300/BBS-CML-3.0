@@ -2,10 +2,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.modifiers.MathClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
 import mchorse.bbs_mod.film.variables.VariableGroupNames;
+import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
@@ -337,21 +340,38 @@ public class VariablesFormulasCheck
 
         tracks.removeGroup("Other");
 
-        check(a.group.get().isEmpty() && b.group.get().isEmpty() && !tracks.allGroups().contains("Other"), "removing a group sends its tracks back to the default group");
+        check(a.group.get().isEmpty() && b.group.get().isEmpty() && !tracks.allGroups().contains("Other"), "removing a group sends its tracks back to the root");
 
         tracks.addGroup("Tint");
         tracks.setGroupColor("Tint", 0x336699);
-        tracks.setDefaultGroupTitle("  Mine ");
 
         check(tracks.groupColor("Tint") == 0x336699 && tracks.groupColor("Other") == -1 && tracks.groupColor("") == -1, "a group keeps its color; the automatic one is -1");
-        check(tracks.defaultGroupTitle().equals("Mine") && tracks.allGroups().contains("Tint") && !tracks.allGroups().contains(""), "the default group keeps a title and is not listed as a group");
+
+        VariableGroupNames legacy = new VariableGroupNames("legacy");
+        MapType legacyEntry = new MapType();
+        ListType legacyList = new ListType();
+
+        legacyEntry.putString("name", "");
+        legacyEntry.putString("title", "Mine");
+        legacyList.add(legacyEntry);
+        legacy.fromData(legacyList);
+
+        check(legacy.names().isEmpty(), "the default group of an old film is not listed as a group");
+
+        VariableTracks rooted = new VariableTracks("r");
+        VariableTrack inside = rooted.addTrack("in", 0, VariableKind.FLOAT, "Rig");
+        VariableTrack outside = rooted.addTrack("out", 0);
+
+        check(inside != null && inside.group.get().equals("Rig") && rooted.allGroups().equals(List.of("Rig")), "a track can be created inside a group");
+        check(outside != null && outside.group.get().isEmpty() && !outside.toData().asMap().has("group"), "a track created without a group sits at the root and writes no group key");
+        check(tracks.allGroups().contains("Tint") && !tracks.allGroups().contains(""), "the root is not listed as a group");
         check(tracks.renameGroup("Tint", "Hue") && tracks.groupColor("Hue") == 0x336699 && tracks.groupColor("Tint") == -1, "renaming a group keeps its color");
 
         VariableGroupNames loadedGroups = new VariableGroupNames("g");
 
         loadedGroups.fromData(tracks.groups.toData());
 
-        check(loadedGroups.style("Hue").color() == 0x336699 && loadedGroups.style("").title().equals("Mine"), "colors and the default title save and load");
+        check(loadedGroups.style("Hue").color() == 0x336699, "colors save and load");
 
         VariableTrack loose = new VariableTrack("9");
 

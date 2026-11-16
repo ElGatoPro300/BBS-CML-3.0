@@ -463,3 +463,21 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 
 - `bbs.ui.film.variables.kind_bool` is in the 22 languages (the 20 of B3 completed, each translated, not copied). `organize_lang.py --parity` no longer lists it; the JSON files parse.
 - Series closed: B1 model, B2 formulas, B3 UI, B4 languages. Still to check in game (see B3).
+
+### Series: variables at the root and ordered groups (2026-11-16)
+
+Signed off by the developer. One phase per request; mark each ✅ when it lands.
+
+- **V1 ✅** No default group: tracks with no group sit at the root of the timeline; a new timeline starts empty; *Add variable* creates inside the group of the row under the mouse, or at the root.
+- **V2** Order of groups and loose tracks interleaved: each group keeps a `slot` (how many loose tracks precede it), stored with the group order of `VariableGroupNames`; sparse, optional, old films load as before.
+- **V3** Full drag: tracks between the root and groups and inside a group; a drop on an empty area sends a track to the end of the root; groups draggable with their own handle. No subgroups.
+- **V4** *Variables* section in the settings, with what removing a group does: delete its variables (default) or move them to the root.
+
+Decisions: the title and color the author gave the old default group (key `""`) are ignored on load, the data stays in the file; groups may stay empty; translations in the 22 languages in the same change.
+
+#### V1 implementation notes ✅
+
+- `VariableTracks.addTrack(name, color, kind, group)` sets the group before the track is added (one undo step); `defaultGroupTitle` / `setDefaultGroupTitle` are gone. `VariableGroupNames` still reads the `""` entry but nothing lists it.
+- Panel: `arrange` no longer builds the *Custom* row; root tracks are plain sheets before the groups (their place among groups comes with V2). Every group can be removed. `VariableTrackActions.add` takes the group. No new strings; `track_group.custom` stays (used elsewhere).
+- Removing a group still moves its variables to the root until V4.
+- Checks: `check_variables_formulas` (create in a group, root writes no key, old default entry ignored) and `check_variables_timeline` pass; `compileClientJava` passes. Not checked in game.

@@ -11,8 +11,9 @@ import java.util.TreeSet;
 
 /**
  * The groups the author made in one store of the variables timeline, with how each one looks (so an empty group survives, and a
- * group keeps its color). A track points to its group by name ({@link VariableTrack#group}). The key {@code ""} is the default group
- * of the timeline, which only keeps a title and a color the author gave it. Sparse: written only when not empty. Zero-UI.
+ * group keeps its color). A track points to its group by name ({@link VariableTrack#group}). The key {@code ""} was the default group
+ * of films saved before the root existed: it is ignored (its data is kept in the file, not used). Tracks with no group sit at the root
+ * of the timeline. Sparse: written only when not empty. Zero-UI.
  */
 public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroupNames.Style>>
 {

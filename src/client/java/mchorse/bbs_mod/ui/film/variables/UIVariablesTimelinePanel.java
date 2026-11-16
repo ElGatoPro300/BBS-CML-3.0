@@ -6,7 +6,6 @@ import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -282,8 +281,8 @@ public class UIVariablesTimelinePanel extends UIElement
     }
 
     /**
-     * Puts the sheets in their groups: the tracks with no group in the default group of the timeline, then one folded row per group of
-     * the author (empty ones included). The fold state of each group is kept across rebuilds.
+     * Puts the sheets in their groups: the tracks with no group at the root, then one foldable row per group of the author (empty
+     * ones included). The fold state of each group is kept across rebuilds.
      */
     private void arrange(VariableTracks store)
     {
@@ -305,23 +304,21 @@ public class UIVariablesTimelinePanel extends UIElement
             }
         }
 
-        /* The default group takes the tracks with no group; it has the title and the color the author gave it, if any */
-        String custom = store == null ? "" : store.defaultGroupTitle();
-        IKey defaultTitle = custom.isEmpty() ? L10n.lang("bbs.ui.keyframes.track_group.custom") : IKey.constant(custom);
-        VariableGroupHeader fallback = new VariableGroupHeader("", defaultTitle, store == null ? -1 : store.groupColor(""), this.collapsed.getOrDefault(VariableGroupHeader.PREFIX, false));
+        /* The tracks with no group sit at the root, before the groups */
+        List<UIKeyframeElement> elements = new ArrayList<>();
 
         for (int i = 0; i < this.tracks.size(); i++)
         {
             VariableGroupHeader header = headers.get(this.tracks.get(i).group.get());
 
-            (header == null ? fallback : header).add(this.sheets.get(i));
-        }
-
-        List<UIKeyframeElement> elements = new ArrayList<>();
-
-        if (!fallback.children.isEmpty())
-        {
-            elements.add(fallback);
+            if (header == null)
+            {
+                elements.add(this.sheets.get(i));
+            }
+            else
+            {
+                header.add(this.sheets.get(i));
+            }
         }
 
         elements.addAll(headers.values());
@@ -329,7 +326,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.getDopeSheet().replaceElements(elements);
     }
 
-    /** The row under a mouse y: a track, a group of the author, or one of the timeline's own groups. */
+    /** The row under a mouse y: a track or a group. */
     private UIKeyframeElement elementAt(int mouseY)
     {
         UIKeyframeDopeSheet sheet = this.editor.view.getDopeSheet();
@@ -384,8 +381,8 @@ public class UIVariablesTimelinePanel extends UIElement
     }
 
     /**
-     * A track dropped on a row: on another track it takes its place (and its group); on a group of the author it joins that group;
-     * on the default group of the timeline it leaves its group. One undo step each.
+     * A track dropped on a row: on another track it takes its place (and its group, or the root); on a group it joins that group.
+     * One undo step each.
      */
     private void dropTrack(int from, UIKeyframeElement target)
     {
@@ -413,7 +410,7 @@ public class UIVariablesTimelinePanel extends UIElement
         }
     }
 
-    /** The menu of a group of the author, from its button. */
+    /** The menu of a group, from its button. */
     private void openGroupMenu(VariableGroupHeader header)
     {
         VariableTracks store = this.currentStore();
@@ -426,16 +423,12 @@ public class UIVariablesTimelinePanel extends UIElement
         this.getContext().replaceContextMenu((menu) -> this.fillGroupActions(menu, store, header));
     }
 
-    /** Rename and color for every group (the default one included); only the groups of the author can be removed. */
+    /** Rename, color and remove a group. */
     private void fillGroupActions(ContextMenuManager menu, VariableTracks store, VariableGroupHeader header)
     {
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () -> this.actions.renameGroup(store, header.name, header.title.get()));
         menu.action(Icons.COLOR, UIKeys.FILM_VARIABLES_COLOR, () -> this.actions.colorGroup(store, header.name, header.color));
-
-        if (!header.isDefault())
-        {
-            menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE_GROUP, Colors.RED, () -> store.removeGroup(header.name));
-        }
+        menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE_GROUP, Colors.RED, () -> store.removeGroup(header.name));
     }
 
     /* Warnings */
@@ -503,7 +496,7 @@ public class UIVariablesTimelinePanel extends UIElement
 
         if (store != null)
         {
-            this.actions.add(store, VariableKind.FLOAT);
+            this.actions.add(store, VariableKind.FLOAT, "");
         }
     }
 
@@ -553,7 +546,10 @@ public class UIVariablesTimelinePanel extends UIElement
         UIKeyframeElement hit = this.elementAt(this.getContext().mouseY);
         VariableTrack track = hit instanceof UIKeyframeSheet sheet ? this.trackOf(sheet) : null;
 
-        this.fillAddActions(menu);
+        /* A variable is created where the menu was opened: in the group of the row, or at the root */
+        String addGroup = hit instanceof VariableGroupHeader header ? header.name : track == null ? "" : track.group.get();
+
+        this.fillAddActions(menu, addGroup);
 
         if (hit instanceof VariableGroupHeader header)
         {
@@ -584,13 +580,13 @@ public class UIVariablesTimelinePanel extends UIElement
         menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE, Colors.RED, () -> this.actions.remove(store, this.scope, track));
     }
 
-    private void fillAddActions(ContextMenuManager menu)
+    private void fillAddActions(ContextMenuManager menu, String group)
     {
         VariableTracks store = this.currentStore();
 
         if (store != null)
         {
-            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT));
+            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT, group));
             menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_ADD_GROUP, () -> this.actions.addGroup(store));
         }
     }
