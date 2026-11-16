@@ -132,7 +132,11 @@ public class UIClips extends UIElement
 
             if (hasSelected)
             {
+                Clip current = this.delegate.getClip();
+                boolean locked = current != null && current.locked.get();
+
                 this.actions.addConverters(menu, context);
+                menu.action(locked ? Icons.UNLOCKED : Icons.LOCKED, locked ? UIKeys.CAMERA_TIMELINE_CONTEXT_UNLOCK : UIKeys.CAMERA_TIMELINE_CONTEXT_LOCK, this.actions::toggleLocked);
                 menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, this.actions::cut);
                 menu.action(Icons.MOVE_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, this.actions::shiftToCursor);
                 menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, this.actions::shiftDurationToCursor);

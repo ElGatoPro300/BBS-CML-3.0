@@ -146,6 +146,9 @@ public class Keys
     public static final KeyCombo REPLAYS_TAB_1 = new KeyCombo("tab_1", UIKeys.FILM_REPLAY_TAB_1, InputCodes.KEY_1).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_TAB_2 = new KeyCombo("tab_2", UIKeys.FILM_REPLAY_TAB_2, InputCodes.KEY_2).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_TAB_3 = new KeyCombo("tab_3", UIKeys.FILM_REPLAY_TAB_3, InputCodes.KEY_3).categoryKey("replays_editor");
+    public static final KeyCombo REPLAYS_TAB_4 = new KeyCombo("tab_4", UIKeys.FILM_REPLAY_TAB_4, InputCodes.KEY_4).categoryKey("replays_editor");
+    public static final KeyCombo REPLAYS_TAB_5 = new KeyCombo("tab_5", UIKeys.FILM_REPLAY_TAB_5, InputCodes.KEY_5).categoryKey("replays_editor");
+    public static final KeyCombo REPLAYS_CYCLE_TAB = new KeyCombo("cycle_tab", UIKeys.FILM_REPLAY_CYCLE_TAB, InputCodes.KEY_TAB).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_DUPE = new KeyCombo("replays_dupe", UIKeys.SCENE_REPLAYS_CONTEXT_DUPE, InputCodes.KEY_D, InputCodes.KEY_LEFT_CONTROL).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_SELECT_ALL = new KeyCombo("replays_select_all", UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, InputCodes.KEY_A, InputCodes.KEY_LEFT_CONTROL).categoryKey("replays_editor");
 

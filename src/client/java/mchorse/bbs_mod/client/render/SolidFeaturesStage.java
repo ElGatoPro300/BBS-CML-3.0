@@ -41,6 +41,11 @@ public final class SolidFeaturesStage
 
         pending = null;
 
+        if (!BBSRendering.isIrisShadowPass())
+        {
+            BBSRendering.onBeforeEntities();
+        }
+
         DeferredWorldDraws.flush();
         BBSRendering.renderCoolStuff(context);
         ChromaSkyRenderer.renderBillboard();

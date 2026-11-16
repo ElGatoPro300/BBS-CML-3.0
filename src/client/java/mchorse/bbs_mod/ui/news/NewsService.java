@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.news;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.news.AboutManifest;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,10 +39,41 @@ public final class NewsService
     private final Map<String, Long> attemptedImages = new HashMap<>();
     private List<NewsArticle> entries = List.of();
     private PriorityAnnouncement priority;
+    private AboutManifest about = AboutManifest.empty();
+    private boolean aboutLoading;
+    private boolean aboutSynced;
+    private int aboutGeneration;
+    private long aboutRefreshAt;
     private String language = "";
     private int generation;
     private int revision;
     private long refreshAt;
+
+    private static List<String> candidates(String locale)
+    {
+        if (locale == null || locale.isBlank() || "en_us".equals(locale))
+        {
+            return List.of("");
+        }
+
+        List<String> list = new ArrayList<>();
+        list.add(locale);
+
+        int underscore = locale.indexOf('_');
+
+        if (underscore > 0)
+        {
+            String language = locale.substring(0, underscore);
+            String fallback = language + "_" + language;
+
+            if (!fallback.equals(locale))
+            {
+                list.add(fallback);
+            }
+        }
+
+        return list;
+    }
 
     public List<NewsArticle> entries()
     {
@@ -54,6 +87,8 @@ public final class NewsService
 
     public void refresh(String locale)
     {
+        this.refreshAbout(false);
+
         if (this.language.equals(locale) && System.currentTimeMillis() < this.refreshAt)
         {
             return;
@@ -105,9 +140,16 @@ public final class NewsService
         List<NewsArticle> articles = "en_us".equals(locale) ? base : NewsCatalog.merge(base, this.read(locale, online));
         PriorityAnnouncement priority = this.readPriority("", online);
 
-        if (priority != null && !"en_us".equals(locale))
+        if (!"en_us".equals(locale))
         {
-            priority = priority.localize(this.readPriority(locale, online));
+            PriorityAnnouncement localized = this.readPriority(locale, online);
+
+            if (localized != null)
+            {
+                priority = priority != null && priority.id().equals(localized.id())
+                    ? priority.localize(localized)
+                    : localized;
+            }
         }
 
         return new Snapshot(articles, priority);
@@ -115,30 +157,66 @@ public final class NewsService
 
     private PriorityAnnouncement readPriority(String locale, boolean online)
     {
-        try
+        for (String candidate : candidates(locale))
         {
-            return this.source.readPriority(locale, online);
-        }
-        catch (Exception exception)
-        {
-            LOGGER.debug("Unable to load priority announcement for {} (online={})", locale, online, exception);
+            try
+            {
+                PriorityAnnouncement announcement = this.source.readPriority(candidate, online);
 
-            return online ? this.readPriority(locale, false) : null;
+                if (announcement != null)
+                {
+                    return announcement;
+                }
+            }
+            catch (Exception exception)
+            {
+                LOGGER.debug("Unable to load priority announcement for {} (online={})", candidate, online, exception);
+
+                if (online)
+                {
+                    PriorityAnnouncement cached = this.readPriority(candidate, false);
+
+                    if (cached != null)
+                    {
+                        return cached;
+                    }
+                }
+            }
         }
+
+        return null;
     }
 
     private List<NewsArticle> read(String locale, boolean online)
     {
-        try
+        for (String candidate : candidates(locale))
         {
-            return this.source.read(locale, online);
-        }
-        catch (Exception exception)
-        {
-            LOGGER.debug("Unable to load news feed for {} (online={})", locale, online, exception);
+            try
+            {
+                List<NewsArticle> articles = this.source.read(candidate, online);
 
-            return online ? this.read(locale, false) : List.of();
+                if (!articles.isEmpty())
+                {
+                    return articles;
+                }
+            }
+            catch (Exception exception)
+            {
+                LOGGER.debug("Unable to load news feed for {} (online={})", candidate, online, exception);
+
+                if (online)
+                {
+                    List<NewsArticle> cached = this.read(candidate, false);
+
+                    if (!cached.isEmpty())
+                    {
+                        return cached;
+                    }
+                }
+            }
         }
+
+        return List.of();
     }
 
     private void publish(int request, Snapshot loaded)
@@ -154,6 +232,90 @@ public final class NewsService
     public PriorityAnnouncement priority()
     {
         return this.priority != null && this.priority.eligible(this.majorVersion, Instant.now()) ? this.priority : null;
+    }
+
+    public AboutManifest about()
+    {
+        return this.about;
+    }
+
+    public boolean aboutLoading()
+    {
+        return this.aboutLoading;
+    }
+
+    public boolean aboutSynced()
+    {
+        return this.aboutSynced;
+    }
+
+    public void refreshAbout(boolean force)
+    {
+        long now = System.currentTimeMillis();
+
+        if (!force && (this.aboutLoading || now < this.aboutRefreshAt))
+        {
+            return;
+        }
+
+        if (force)
+        {
+            this.attemptedImages.clear();
+        }
+
+        this.aboutRefreshAt = now + 300_000L;
+        this.aboutLoading = true;
+        this.revision++;
+        int request = ++this.aboutGeneration;
+
+        CompletableFuture.runAsync(() ->
+        {
+            AboutManifest cached = this.readAboutSafe(false);
+
+            if (cached != null)
+            {
+                Minecraft.getInstance().execute(() ->
+                {
+                    if (request == this.aboutGeneration)
+                    {
+                        this.about = cached;
+                        this.revision++;
+                    }
+                });
+            }
+
+            AboutManifest fetched = this.readAboutSafe(true);
+            AboutManifest resolved = fetched != null ? fetched : cached;
+
+            Minecraft.getInstance().execute(() ->
+            {
+                if (request == this.aboutGeneration)
+                {
+                    if (resolved != null)
+                    {
+                        this.about = resolved;
+                    }
+
+                    this.aboutSynced = fetched != null;
+                    this.aboutLoading = false;
+                    this.revision++;
+                }
+            });
+        });
+    }
+
+    private AboutManifest readAboutSafe(boolean online)
+    {
+        try
+        {
+            return this.source.readAbout(online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load About manifest (online={})", online, exception);
+
+            return null;
+        }
     }
 
     public boolean hasNews()
