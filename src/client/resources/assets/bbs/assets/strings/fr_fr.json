@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Affiche la ligne avec l'icône, le nom et l'id du modificateur (et l'aide des variables) en haut de l'inspecteur au lieu du bas.",
     "bbs.config.modifiers.outline_faint_after_frame": "Contour (Géométrie) : contours faibles après le frame",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Désactivé (par défaut) : avec un shader pack, un contour dont la forme s'estompe sous environ un sixième d'opacité disparaît d'un coup, comme la forme elle-même (le programme du pack écarte ce qui est si faible). Activé : ce contour faible est dessiné après le frame avec le programme du mod, il s'estompe donc jusqu'à 0, mais il perd la lumière et le bloom du pack et peut paraître plus brillant que juste au-dessus de cette opacité. Ne compte qu'avec un shader pack et un contour translucide.",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers": "Retirer un groupe supprime ses modificateurs",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Quand vous retirez un groupe de modificateurs, ses modificateurs sont supprimés avec lui (les verrouillés aussi), après confirmation. Désactivez cette option pour les garder où ils sont, hors de tout groupe. Retirer un groupe peut être annulé.",
     "bbs.config.modifiers.show_companion_tracks": "Afficher les pistes companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "En mode multi-pistes, affiche aussi les canaux companion secondaires (portée, masque et cibles de limbs) sur la timeline. Désactivé par défaut.",
     "bbs.config.modifiers.title": "Modificateurs",

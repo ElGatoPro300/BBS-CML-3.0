@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Pokazuje wiersz z ikoną, nazwą i identyfikatorem modyfikatora (oraz pomoc o zmiennych) na górze inspektora zamiast na dole.",
     "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometria): słabe kontury po klatce",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Wyłączone (domyślnie): z shader packiem kontur, którego forma blednie poniżej około jednej szóstej krycia, znika naraz, tak jak sama forma (program packa odrzuca coś tak słabego). Włączone: taki słaby kontur jest rysowany po klatce programem moda, więc blednie do 0, ale traci światło i bloom packa i może wyglądać jaśniej niż tuż powyżej tego krycia. Ma znaczenie tylko z shader packiem i półprzezroczystym konturem.",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers": "Usunięcie grupy usuwa jej modyfikatory",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Po usunięciu grupy modyfikatorów jej modyfikatory są usuwane razem z nią (także zablokowane) po potwierdzeniu. Wyłącz, aby zostawić je na miejscu, poza grupami. Usunięcie grupy można cofnąć.",
     "bbs.config.modifiers.show_companion_tracks": "Pokaż ścieżki companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "W trybie wielu ścieżek pokaż też dodatkowe kanały companion (zakres, maska i cele limbs) na osi czasu. Domyślnie wyłączone.",
     "bbs.config.modifiers.title": "Modyfikatory",

@@ -1,6 +1,6 @@
 # Modifiers timeline — folders (groups of modifiers)
 
-> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅, M2 ✅, M3 ✅.**
+> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅, M2 ✅, M3 ✅, M4 ✅ (series closed; in-game checklist pending).**
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (evaluation order, anchors, `moveVisual`, timeline undo),
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (regions),
 > [variables-timeline-blueprint.md](variables-timeline-blueprint.md) (groups of variables: the model, the drop zones, the drag line and the undo fix this port reuses).
@@ -81,7 +81,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | **M1** ✅ | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
 | **M2** ✅ | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
 | **M3** ✅ | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
-| **M4** | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
+| **M4** ✅ | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
 
 ---
 
@@ -145,3 +145,11 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 - **Locks:** a locked modifier or a locked folder does not show a handle / start a drag; the editor refuses the rest (a locked folder takes and gives no modifiers; a folder cannot land between two locked modifiers outside it). A folder header with a handle also gets room for its padlock (`trailingWidth`).
 - **Chrome:** `ModifierTrackHeaderChrome` uses the new drag whenever the host has folders; the old index-based drag stays as the path of the Clip workspace (no folders). A drop outside the timeline drops nothing. The mouse counts as indented from 28 px right of the left edge (as in variables).
 - **Check:** `ModifierFoldersCheck` now has the reported cases of the variables series for modifiers (two empty folders: above the first, between them, under the last, into one) and the owners never change; the zones are those of `check_variables_drop`. Compile passes. **Not checked in game**: the drag handle of folders, the line in the film, regions, locked folders, undo / redo of a drag, the 28 px threshold.
+
+
+### M4 implementation notes ✅ (series closed)
+
+- **Setting:** `BBSSettings.modifiersRemoveFolderDeletesModifiers` (`remove_folder_deletes_modifiers`, default on) in the existing *Modifiers* category, as the *Variables* one. On: removing a folder removes its modifiers too (locked ones as well), asking first when it has any (a count). Off: the modifiers stay where they are, outside any folder, with no confirmation. `ModifierFolderActions.remove` reads it; the domain does not.
+- **Strings:** 2 keys (`bbs.config.modifiers.remove_folder_deletes_modifiers` and its `-comment`) in the 22 languages; the words for *group* and *modifier* are each language's own. The category title already existed. Not reviewed by native speakers: th, ur, fa, he, az, hu, vi.
+- **Undo:** every edit (create, rename, colour, lock, move, remove, membership) runs inside `host.editForm`, as the reorder does, so the film undo sees the folders and the stacks of the replay (and the form copy) as one step; the domain edits themselves notify nothing. To check in game: undo and redo of a drag, a folder move with form and film members, a rename, a colour (several steps while the picker moves, as in variables), a removal with and without modifiers, and the same in a region.
+- **Series checklist (in game):** the one of section 7 plus the setting page, the confirmation text with a count, and the language switch of the new texts.

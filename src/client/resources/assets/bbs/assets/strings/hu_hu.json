@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "A módosító ikonját, nevét és azonosítóját tartalmazó sort (és a változók súgóját) az inspektor tetején jeleníti meg az alja helyett.",
     "bbs.config.modifiers.outline_faint_after_frame": "Körvonal (Geometria): halvány körvonalak a képkocka után",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Kikapcsolva (alapértelmezett): shader packkel az a körvonal, amelynek formája körülbelül egyhatod átlátszatlanság alá halványodik, egyszerre eltűnik, ahogy maga a forma is (a pack programja eldobja az ilyen halványat). Bekapcsolva: az ilyen halvány körvonal a képkocka után a mod programjával készül, így 0-ig halványodik, de elveszíti a pack fényét és bloomját, és fényesebbnek tűnhet, mint közvetlenül e fölött az átlátszatlanság fölött. Csak shader packkel és áttetsző körvonallal számít.",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers": "A csoport eltávolítása törli a módosítóit",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Egy módosítócsoport eltávolításakor a módosítói is törlődnek (a zároltak is), megerősítés után. Kapcsold ki, hogy a helyükön maradjanak, csoporton kívül. A csoport eltávolítása visszavonható.",
     "bbs.config.modifiers.show_companion_tracks": "Companion sávok megjelenítése",
     "bbs.config.modifiers.show_companion_tracks-comment": "Többsávos módban a timeline-on a másodlagos companion csatornákat is mutatja (hatókör, maszk és limb célok). Alapból ki.",
     "bbs.config.modifiers.title": "Módosítók",

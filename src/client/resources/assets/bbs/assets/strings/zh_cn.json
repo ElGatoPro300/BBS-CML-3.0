@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "把包含修改器图标、名称和 ID 的行（以及变量帮助）显示在检查器顶部，而不是底部。",
     "bbs.config.modifiers.outline_faint_after_frame": "轮廓（几何）：帧后绘制微弱轮廓",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "关闭（默认）：使用光影包时，形态透明度降到约六分之一以下，其轮廓会像形态本身一样瞬间消失（光影包的程序会丢弃这么弱的内容）。开启：这种微弱轮廓会在帧之后用模组的程序绘制，因此能渐隐到 0，但会失去光影包的光照和泛光，且可能比略高于该透明度时更亮。仅在使用光影包且轮廓半透明时有影响。",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers": "移除组时删除其修饰器",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "移除修饰器组时，经确认后其中的修饰器（包括已锁定的）会一并移除。关闭后，修饰器将保留在原位置，不再属于任何组。移除组可以撤销。",
     "bbs.config.modifiers.show_companion_tracks": "显示 companion 轨道",
     "bbs.config.modifiers.show_companion_tracks-comment": "在多轨模式下，同时在时间轴上显示次要 companion 通道（作用域、遮罩与肢体目标）。默认关闭。",
     "bbs.config.modifiers.title": "修饰器",

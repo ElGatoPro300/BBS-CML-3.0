@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Menampilkan baris berisi ikon, nama, dan id pengubah (serta bantuan variabel) di bagian atas inspektur, bukan di bagian bawah.",
     "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometri): kontur redup setelah frame",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Nonaktif (bawaan): dengan shader pack, kontur yang bentuknya memudar di bawah sekitar seperenam opasitas menghilang sekaligus, seperti bentuknya sendiri (program pack membuang yang seredup itu). Aktif: kontur redup itu digambar setelah frame dengan program mod, sehingga memudar sampai 0, tetapi kehilangan cahaya dan bloom pack dan bisa tampak lebih terang daripada tepat di atas opasitas itu. Hanya berpengaruh dengan shader pack dan kontur tembus pandang.",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers": "Menghapus grup juga menghapus modifier-nya",
+    "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Saat Anda menghapus grup modifier, modifier di dalamnya ikut terhapus (termasuk yang terkunci) setelah konfirmasi. Nonaktifkan untuk membiarkannya di tempatnya, di luar grup mana pun. Penghapusan grup dapat dibatalkan.",
     "bbs.config.modifiers.show_companion_tracks": "Tampilkan track companion",
     "bbs.config.modifiers.show_companion_tracks-comment": "Dalam mode multi-track, juga tampilkan saluran companion sekunder (scope, mask, dan target limb) di timeline. Nonaktif secara default.",
     "bbs.config.modifiers.title": "Modifier",

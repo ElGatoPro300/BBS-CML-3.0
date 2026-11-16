@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
@@ -119,6 +120,14 @@ final class ModifierFolderActions
             {
                 count += 1;
             }
+        }
+
+        /* With the option off the modifiers stay where they are, outside any folder: nothing to confirm */
+        if (!BBSSettings.modifiersRemoveFolderDeletesModifiers.get())
+        {
+            this.write(() -> editor.removeFolder(header.name, false, null));
+
+            return;
         }
 
         Runnable remove = () -> this.write(() -> editor.removeFolder(header.name, true, this.remover));
