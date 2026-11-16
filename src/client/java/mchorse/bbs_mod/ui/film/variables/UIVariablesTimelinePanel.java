@@ -417,8 +417,8 @@ public class UIVariablesTimelinePanel extends UIElement
 
     /**
      * A track dropped on a row: on a track of a group it takes its place and joins that group; on a track of the root it takes its
-     * place there (leaving its group); on a group it joins that group; on the empty space under the rows it goes to the end of the
-     * root. One undo step each.
+     * place there (leaving its group); on a group it joins that group (on its own group it leaves it, to the place of the group row); on the empty
+     * space under the rows it goes to the end of the root. One undo step each.
      */
     private void dropTrack(int from, UIKeyframeElement target)
     {
@@ -447,7 +447,15 @@ public class UIVariablesTimelinePanel extends UIElement
         }
         else if (target instanceof VariableGroupHeader header)
         {
-            store.setTrackGroup(track, header.name);
+            if (header.name.equals(track.group.get()))
+            {
+                /* Dropped on the group it is already in: it leaves, to the place of the group row */
+                store.moveToRoot(track, this.rootIndexOf(store, header));
+            }
+            else
+            {
+                store.setTrackGroup(track, header.name);
+            }
         }
         else if (target == null && this.belowRows())
         {
