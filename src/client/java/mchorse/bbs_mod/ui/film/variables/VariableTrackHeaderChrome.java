@@ -17,8 +17,8 @@ import java.util.function.Supplier;
 
 /**
  * The chrome at the left of the variable rows. A track has a drag handle (to reorder it, or to drop it on another group) and a button
- * to change its type; a group of the author has a button for its menu (rename, remove). Dragging a track picks the row under the
- * mouse, a track or a group, highlights it, and the drop is made when the mouse is released.
+ * to change its type; a group has a drag handle (to put it in another place of the root) and a button for its menu (rename, remove).
+ * Dragging picks the row under the mouse, a track or a group, highlights it, and the drop is made when the mouse is released.
  */
 final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 {
@@ -27,8 +27,10 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final IntConsumer changeKind;
     private final IntFunction<UIKeyframeElement> elementAt;
     private final Consumer<VariableGroupHeader> groupMenu;
+    private final BiConsumer<VariableGroupHeader, UIKeyframeElement> dropGroup;
 
     private int from = -1;
+    private VariableGroupHeader draggedGroup;
     private UIKeyframeElement target;
 
     /**
@@ -36,14 +38,16 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
      * @param drop       receives the place of the dragged track and the row it was dropped on
      * @param changeKind receives the place of the track whose type button was clicked
      * @param elementAt  the row (track or group) under a mouse y, or {@code null}
-     * @param groupMenu  opens the menu of a group of the author
+     * @param groupMenu  opens the menu of a group
+     * @param dropGroup  receives a dragged group and the row it was dropped on
      */
     VariableTrackHeaderChrome(
         Supplier<List<? extends UIKeyframeElement>> rows,
         BiConsumer<Integer, UIKeyframeElement> drop,
         IntConsumer changeKind,
         IntFunction<UIKeyframeElement> elementAt,
-        Consumer<VariableGroupHeader> groupMenu
+        Consumer<VariableGroupHeader> groupMenu,
+        BiConsumer<VariableGroupHeader, UIKeyframeElement> dropGroup
     )
     {
         this.rows = rows;
@@ -51,6 +55,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         this.changeKind = changeKind;
         this.elementAt = elementAt;
         this.groupMenu = groupMenu;
+        this.dropGroup = dropGroup;
     }
 
     @Override
@@ -62,7 +67,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean hasDragHandle(UIKeyframeElement element)
     {
-        return this.topLevelIndex(element) >= 0;
+        return this.topLevelIndex(element) >= 0 || element instanceof VariableGroupHeader;
     }
 
     @Override
@@ -99,15 +104,16 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public boolean onBeginDrag(UIKeyframeElement element, int mouseY, int listOriginY)
     {
         this.from = this.topLevelIndex(element);
+        this.draggedGroup = element instanceof VariableGroupHeader header ? header : null;
         this.target = null;
 
-        return this.from >= 0;
+        return this.from >= 0 || this.draggedGroup != null;
     }
 
     @Override
     public void onDragMove(int mouseY, double trackHeight)
     {
-        if (this.from >= 0)
+        if (this.isDragging())
         {
             /* The row the mouse is over, asked to the dope sheet's own geometry */
             this.target = this.elementAt.apply(mouseY);
@@ -117,15 +123,20 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean onEndDrag()
     {
-        UIKeyframeElement dragged = this.from >= 0 && this.from < this.rows.get().size() ? this.rows.get().get(this.from) : null;
+        UIKeyframeElement dragged = this.dragged();
         boolean moved = dragged != null && this.target != null && this.target != dragged;
 
-        if (moved)
+        if (moved && this.draggedGroup != null)
+        {
+            this.dropGroup.accept(this.draggedGroup, this.target);
+        }
+        else if (moved)
         {
             this.drop.accept(this.from, this.target);
         }
 
         this.from = -1;
+        this.draggedGroup = null;
         this.target = null;
 
         return moved;
@@ -134,7 +145,17 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean isDragging()
     {
-        return this.from >= 0;
+        return this.from >= 0 || this.draggedGroup != null;
+    }
+
+    private UIKeyframeElement dragged()
+    {
+        if (this.draggedGroup != null)
+        {
+            return this.draggedGroup;
+        }
+
+        return this.from >= 0 && this.from < this.rows.get().size() ? this.rows.get().get(this.from) : null;
     }
 
     @Override
@@ -146,7 +167,7 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
-        if (this.from >= 0 && element == this.target && element != this.rows.get().get(this.from))
+        if (this.isDragging() && element == this.target && element != this.dragged())
         {
             context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
         }

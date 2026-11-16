@@ -28,6 +28,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -102,7 +103,7 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::elementAt, this::openGroupMenu));
+        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::elementAt, this::openGroupMenu, this::dropGroup));
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
@@ -304,24 +305,26 @@ public class UIVariablesTimelinePanel extends UIElement
             }
         }
 
-        /* The tracks with no group sit at the root, before the groups */
+        /* The root holds the tracks with no group and the groups, in the order the store says */
+        Map<VariableTrack, UIKeyframeSheet> bySheet = new IdentityHashMap<>();
         List<UIKeyframeElement> elements = new ArrayList<>();
 
         for (int i = 0; i < this.tracks.size(); i++)
         {
             VariableGroupHeader header = headers.get(this.tracks.get(i).group.get());
 
-            if (header == null)
-            {
-                elements.add(this.sheets.get(i));
-            }
-            else
+            if (header != null)
             {
                 header.add(this.sheets.get(i));
             }
+
+            bySheet.put(this.tracks.get(i), this.sheets.get(i));
         }
 
-        elements.addAll(headers.values());
+        for (VariableTracks.RootItem item : store == null ? List.<VariableTracks.RootItem>of() : store.rootOrder())
+        {
+            elements.add(item.track() == null ? headers.get(item.group()) : bySheet.get(item.track()));
+        }
         this.arranged = elements;
         this.editor.view.getDopeSheet().replaceElements(elements);
     }
@@ -401,12 +404,43 @@ public class UIVariablesTimelinePanel extends UIElement
 
             if (to >= 0 && !store.moveTrack(track, to))
             {
-                track.group.set(this.tracks.get(to).group.get());
+                store.setTrackGroup(track, this.tracks.get(to).group.get());
             }
         }
         else if (target instanceof VariableGroupHeader header)
         {
-            track.group.set(header.name);
+            store.setTrackGroup(track, header.name);
+        }
+    }
+
+    /**
+     * A group dropped on a row of the root takes its place: on another group, or on a track that is not in a group. A row inside a
+     * group is not a place of the root, so nothing happens there.
+     */
+    private void dropGroup(VariableGroupHeader group, UIKeyframeElement target)
+    {
+        VariableTracks store = this.currentStore();
+
+        if (store == null)
+        {
+            return;
+        }
+
+        List<VariableTracks.RootItem> items = store.rootOrder();
+
+        for (int i = 0; i < items.size(); i++)
+        {
+            VariableTracks.RootItem item = items.get(i);
+            boolean same = item.track() == null
+                ? target instanceof VariableGroupHeader header && header.name.equals(item.group())
+                : target instanceof UIKeyframeSheet sheet && this.trackOf(sheet) == item.track();
+
+            if (same)
+            {
+                store.moveGroup(group.name, i);
+
+                return;
+            }
         }
     }
 
@@ -565,13 +599,13 @@ public class UIVariablesTimelinePanel extends UIElement
         {
             if (!group.equals(track.group.get()))
             {
-                menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(group), () -> track.group.set(group));
+                menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(group), () -> store.setTrackGroup(track, group));
             }
         }
 
         if (!track.group.get().isEmpty())
         {
-            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> track.group.set(""));
+            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> store.setTrackGroup(track, ""));
         }
 
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME, () -> this.actions.rename(store, this.scope, track));

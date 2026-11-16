@@ -203,8 +203,12 @@ public class VariableTracks extends ValueList<VariableTrack>
             return;
         }
 
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        this.leaveRoot(next, track);
         this.preNotify();
         this.list.remove(track);
+        this.groups.setDirect(next);
         this.sync();
         this.postNotify();
     }
@@ -224,13 +228,17 @@ public class VariableTracks extends ValueList<VariableTrack>
         }
 
         VariableTrack target = this.list.get(to);
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
 
+        this.leaveRoot(next, track);
         this.preNotify();
 
         /* Dropped on a track of another group, the track joins that group */
         track.group.set(target.group.get());
         this.list.remove(from);
         this.list.add(to, track);
+        this.joinRoot(next, track);
+        this.groups.setDirect(next);
         this.sync();
         this.postNotify();
 
@@ -323,9 +331,7 @@ public class VariableTracks extends ValueList<VariableTrack>
 
     public void setGroupColor(String name, int rgb)
     {
-        VariableGroupNames.Style style = this.groups.style(name);
-
-        this.putStyle(name, new VariableGroupNames.Style(style.title(), rgb & 0xFFFFFF));
+        this.putStyle(name, this.groups.style(name).withColor(rgb & 0xFFFFFF));
     }
 
     /** Renames a group and moves its tracks to the new name, as one undo step; {@code false} when the new name is empty or taken. */
@@ -347,10 +353,15 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         root.preNotify();
 
-        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>();
 
-        next.put(clean, next.getOrDefault(from, VariableGroupNames.Style.NONE));
-        next.remove(from);
+        /* The group keeps its place in the order */
+        for (Map.Entry<String, VariableGroupNames.Style> entry : this.groups.get().entrySet())
+        {
+            next.put(entry.getKey().equals(from) ? clean : entry.getKey(), entry.getValue());
+        }
+
+        next.putIfAbsent(clean, VariableGroupNames.Style.NONE);
         this.groups.set(next);
 
         for (VariableTrack track : this.list)
@@ -376,16 +387,214 @@ public class VariableTracks extends ValueList<VariableTrack>
         Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
 
         next.remove(name);
-        this.groups.set(next);
 
         for (VariableTrack track : this.list)
         {
             if (name.equals(track.group.get()))
             {
                 track.group.set("");
+                this.joinRoot(next, track);
             }
         }
 
+        this.groups.set(next);
+        root.postNotify();
+    }
+
+    /** One row of the root of the timeline: a loose track ({@code group} empty) or a group ({@code track} null). */
+    public record RootItem(String group, VariableTrack track)
+    {
+    }
+
+    /**
+     * The rows of the root in the order the timeline shows them: the loose tracks in list order with the groups between them. A group
+     * sits after as many loose tracks as its slot says (no slot: after all of them); groups with the same slot keep the order they
+     * were made in, and the ones only tracks point to come last.
+     */
+    public List<RootItem> rootOrder()
+    {
+        List<VariableTrack> loose = new ArrayList<>();
+
+        for (VariableTrack track : this.list)
+        {
+            if (track.group.get().isEmpty())
+            {
+                loose.add(track);
+            }
+        }
+
+        List<String> names = new ArrayList<>();
+
+        for (String name : this.groups.get().keySet())
+        {
+            if (!name.isEmpty())
+            {
+                names.add(name);
+            }
+        }
+
+        for (String name : this.allGroups())
+        {
+            if (!names.contains(name))
+            {
+                names.add(name);
+            }
+        }
+
+        /* Stable: equal slots keep the order of the names */
+        names.sort((a, b) -> Integer.compare(this.slotOf(a), this.slotOf(b)));
+
+        List<RootItem> items = new ArrayList<>();
+        int next = 0;
+
+        for (int i = 0; i < loose.size(); i++)
+        {
+            while (next < names.size() && this.slotOf(names.get(next)) <= i)
+            {
+                items.add(new RootItem(names.get(next++), null));
+            }
+
+            items.add(new RootItem("", loose.get(i)));
+        }
+
+        while (next < names.size())
+        {
+            items.add(new RootItem(names.get(next++), null));
+        }
+
+        return items;
+    }
+
+    private int slotOf(String group)
+    {
+        int slot = this.groups.style(group).slot();
+
+        return slot < 0 ? Integer.MAX_VALUE : slot;
+    }
+
+    /**
+     * Moves a group to another row of the root (an index of {@link #rootOrder}), taking the place of the row there; the order and the
+     * slots of the groups are rewritten. One undo step.
+     *
+     * @return whether the order changed
+     */
+    public boolean moveGroup(String group, int to)
+    {
+        List<RootItem> items = this.rootOrder();
+        int from = -1;
+
+        for (int i = 0; i < items.size(); i++)
+        {
+            if (items.get(i).track() == null && group.equals(items.get(i).group()))
+            {
+                from = i;
+            }
+        }
+
+        if (from < 0 || to < 0 || to >= items.size() || from == to)
+        {
+            return false;
+        }
+
+        RootItem item = items.remove(from);
+
+        items.add(to, item);
+
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>();
+        VariableGroupNames.Style old = this.groups.get().get("");
+        int loose = 0;
+
+        if (old != null)
+        {
+            next.put("", old);
+        }
+
+        for (RootItem row : items)
+        {
+            if (row.track() != null)
+            {
+                loose += 1;
+            }
+            else
+            {
+                next.put(row.group(), this.groups.style(row.group()).withSlot(loose));
+            }
+        }
+
+        this.groups.set(next);
+
+        return true;
+    }
+
+    /** The place of a loose track among the loose tracks, or -1 when it is in a group. */
+    private int looseIndex(VariableTrack track)
+    {
+        int index = 0;
+
+        for (VariableTrack other : this.list)
+        {
+            if (other == track)
+            {
+                return track.group.get().isEmpty() ? index : -1;
+            }
+
+            if (other.group.get().isEmpty())
+            {
+                index += 1;
+            }
+        }
+
+        return -1;
+    }
+
+    /** Call before a loose track leaves the root: the groups after it come one slot closer. */
+    private void leaveRoot(Map<String, VariableGroupNames.Style> map, VariableTrack track)
+    {
+        this.shiftSlots(map, this.looseIndex(track), -1);
+    }
+
+    /** Call after a track is loose (and in the list): the groups after it go one slot farther. */
+    private void joinRoot(Map<String, VariableGroupNames.Style> map, VariableTrack track)
+    {
+        this.shiftSlots(map, this.looseIndex(track), 1);
+    }
+
+    private void shiftSlots(Map<String, VariableGroupNames.Style> map, int index, int delta)
+    {
+        if (index < 0)
+        {
+            return;
+        }
+
+        for (Map.Entry<String, VariableGroupNames.Style> entry : map.entrySet())
+        {
+            int slot = entry.getValue().slot();
+
+            if (slot > index)
+            {
+                entry.setValue(entry.getValue().withSlot(slot + delta));
+            }
+        }
+    }
+
+    /** Puts a track in a group ({@code ""}: the root), keeping the groups where they are on screen. One undo step. */
+    public void setTrackGroup(VariableTrack track, String group)
+    {
+        String clean = group == null ? "" : group;
+
+        if (!this.list.contains(track) || clean.equals(track.group.get()))
+        {
+            return;
+        }
+
+        BaseValue root = this.getParent() == null ? this : this.getParent();
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        root.preNotify();
+        this.leaveRoot(next, track);
+        track.group.set(clean);
+        this.joinRoot(next, track);
+        this.groups.setDirect(next);
         root.postNotify();
     }
 

@@ -469,7 +469,7 @@ This blueprint amendment is ready for developer sign-off before **VT1b**.
 Signed off by the developer. One phase per request; mark each ✅ when it lands.
 
 - **V1 ✅** No default group: tracks with no group sit at the root of the timeline; a new timeline starts empty; *Add variable* creates inside the group of the row under the mouse, or at the root.
-- **V2** Order of groups and loose tracks interleaved: each group keeps a `slot` (how many loose tracks precede it), stored with the group order of `VariableGroupNames`; sparse, optional, old films load as before.
+- **V2 ✅** Order of groups and loose tracks interleaved: each group keeps a `slot` (how many loose tracks precede it), stored with the group order of `VariableGroupNames`; sparse, optional, old films load as before.
 - **V3** Full drag: tracks between the root and groups and inside a group; a drop on an empty area sends a track to the end of the root; groups draggable with their own handle. No subgroups.
 - **V4** *Variables* section in the settings, with what removing a group does: delete its variables (default) or move them to the root.
 
@@ -481,3 +481,10 @@ Decisions: the title and color the author gave the old default group (key `""`) 
 - Panel: `arrange` no longer builds the *Custom* row; root tracks are plain sheets before the groups (their place among groups comes with V2). Every group can be removed. `VariableTrackActions.add` takes the group. No new strings; `track_group.custom` stays (used elsewhere).
 - Removing a group still moves its variables to the root until V4.
 - Checks: `check_variables_formulas` (create in a group, root writes no key, old default entry ignored) and `check_variables_timeline` pass; `compileClientJava` passes. Not checked in game.
+
+#### V2 implementation notes ✅
+
+- **Model:** `VariableGroupNames.Style` has a third field, `slot` (`slot` key, written only when >= 0; -1 = after all loose tracks). `VariableTracks.rootOrder()` merges the loose tracks (list order) and the groups (sorted by slot, equal slots keep the order of the group map) into `RootItem` rows; `moveGroup(group, rootIndex)` takes the place of the row there and rewrites order and slots (one undo step); `setTrackGroup(track, group)` replaces `track.group.set` in the UI and keeps the groups where they are on screen. `removeTrack`, `moveTrack` and `removeGroup` shift the slots the same way, and `renameGroup` keeps the group's place.
+- **Panel:** `arrange` builds the root from `rootOrder()`. The group row has a drag handle: dropped on another group or on a loose track it takes that place; dropped on a row inside a group nothing happens.
+- **Limit (V3):** a loose track dropped on a group joins it, so it cannot yet jump over a group while staying loose; V3 adds the drop on empty area and the insertion between rows.
+- Checks: `check_variables_formulas` (`checkRootOrder`: default order, moves, rename, removal, join and leave, save and load of slots, no slot) and `check_variables_timeline` pass; compiles. Not checked in game. No new strings.

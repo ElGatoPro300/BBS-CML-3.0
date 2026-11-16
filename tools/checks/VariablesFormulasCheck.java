@@ -381,6 +381,62 @@ public class VariablesFormulasCheck
         check(tracks.allGroups().contains("Gone"), "a group a track points to exists even if not listed");
     }
 
+    private static String root(VariableTracks tracks)
+    {
+        StringBuilder text = new StringBuilder();
+
+        for (VariableTracks.RootItem item : tracks.rootOrder())
+        {
+            text.append(item.track() == null ? "[" + item.group() + "]" : item.track().getName()).append(' ');
+        }
+
+        return text.toString().trim();
+    }
+
+    private static void checkRootOrder()
+    {
+        VariableTracks tracks = new VariableTracks("t");
+        VariableTrack a = tracks.addTrack("a", 0);
+
+        tracks.addTrack("b", 0);
+        tracks.addTrack("c", 0);
+        tracks.addGroup("G");
+        tracks.addGroup("H");
+
+        check(root(tracks).equals("a b c [G] [H]"), "loose tracks come first, then the groups in the order they were made: " + root(tracks));
+        check(tracks.moveGroup("G", 1) && root(tracks).equals("a [G] b c [H]"), "a group takes the place of a row: " + root(tracks));
+        check(tracks.moveGroup("H", 0) && root(tracks).equals("[H] a [G] b c"), "a group moves to the top: " + root(tracks));
+        check(!tracks.moveGroup("H", 0) && !tracks.moveGroup("nope", 1), "no move, no change");
+        check(tracks.renameGroup("G", "Rig") && root(tracks).equals("[H] a [Rig] b c"), "renaming keeps the place: " + root(tracks));
+
+        tracks.removeTrack(a);
+
+        check(root(tracks).equals("[H] [Rig] b c"), "removing a loose track keeps the groups where they were: " + root(tracks));
+
+        VariableTrack b = tracks.find("b");
+
+        tracks.setTrackGroup(b, "Rig");
+
+        check(root(tracks).equals("[H] [Rig] c") && b.group.get().equals("Rig"), "a track joins a group: " + root(tracks));
+
+        tracks.setTrackGroup(b, "");
+
+        check(root(tracks).equals("[H] [Rig] b c") || root(tracks).equals("[H] [Rig] c b"), "a track leaves a group to the root: " + root(tracks));
+
+        VariableGroupNames loaded = new VariableGroupNames("g");
+
+        loaded.fromData(tracks.groups.toData());
+
+        check(loaded.style("Rig").slot() == tracks.groups.style("Rig").slot() && loaded.style("H").slot() == 0, "the slots save and load");
+
+        VariableTracks old = new VariableTracks("o");
+
+        old.addTrack("x", 0);
+        old.addGroup("Z");
+
+        check(old.groups.style("Z").slot() < 0 && root(old).equals("x [Z]"), "a group with no slot goes after the loose tracks");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "variables-formulas-check.json")));
@@ -395,6 +451,7 @@ public class VariablesFormulasCheck
         checkReferences();
         checkConvert();
         checkGroups();
+        checkRootOrder();
 
         System.out.println(failures == 0 ? "VariablesFormulasCheck ok" : "VariablesFormulasCheck FAILED (" + failures + ")");
 

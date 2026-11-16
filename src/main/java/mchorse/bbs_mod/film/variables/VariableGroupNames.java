@@ -17,10 +17,23 @@ import java.util.TreeSet;
  */
 public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroupNames.Style>>
 {
-    /** The look of a group: a title (the default group only; a group of the author is titled by its name) and a color (-1 is automatic). */
-    public record Style(String title, int color)
+    /**
+     * The look and place of a group: a title (only the old default group used it; a group is titled by its name), a color (-1 is
+     * automatic) and a slot, the number of loose tracks before the group at the root of the timeline (-1 puts it after all of them).
+     */
+    public record Style(String title, int color, int slot)
     {
-        public static final Style NONE = new Style("", -1);
+        public static final Style NONE = new Style("", -1, -1);
+
+        public Style withColor(int rgb)
+        {
+            return new Style(this.title, rgb, this.slot);
+        }
+
+        public Style withSlot(int slot)
+        {
+            return new Style(this.title, this.color, slot);
+        }
     }
 
     public VariableGroupNames(String id)
@@ -76,6 +89,11 @@ public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroup
                 map.putInt("color", entry.getValue().color());
             }
 
+            if (entry.getValue().slot() >= 0)
+            {
+                map.putInt("slot", entry.getValue().slot());
+            }
+
             list.add(map);
         }
 
@@ -102,7 +120,7 @@ public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroup
             {
                 MapType map = type.asMap();
 
-                this.value.put(map.getString("name"), new Style(map.getString("title", ""), map.has("color") ? map.getInt("color") : -1));
+                this.value.put(map.getString("name"), new Style(map.getString("title", ""), map.has("color") ? map.getInt("color") : -1, map.has("slot") ? map.getInt("slot") : -1));
             }
         }
     }
