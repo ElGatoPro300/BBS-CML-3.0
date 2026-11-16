@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -32,6 +33,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
     private Consumer<Runnable> writeGuard = Runnable::run;
+    private ModifierFolderDrag folderDrag;
 
     /**
      * Where the tracks of a nested region sit on the label strip.
@@ -71,6 +73,20 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         this.writeGuard = writeGuard == null ? Runnable::run : writeGuard;
     }
 
+    /**
+     * The drag of the timelines with folders (drop zones, line, folders); without it, or when it is not {@code enabled}, the rows are
+     * reordered by index as before.
+     */
+    public void setFolderDrag(ModifierFolderDrag folderDrag)
+    {
+        this.folderDrag = folderDrag;
+    }
+
+    private boolean folders()
+    {
+        return this.folderDrag != null && this.folderDrag.enabled();
+    }
+
     public void setRegionLayout(Function<String, RegionLayout> regionLayout)
     {
         this.regionLayout = regionLayout == null ? (prefix) -> null : regionLayout;
@@ -79,7 +95,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean applies(UIKeyframeElement element)
     {
-        return element instanceof ModifierTrackGroup;
+        return element instanceof ModifierTrackGroup || element instanceof ModifierFolderHeader;
     }
 
     @Override
@@ -90,12 +106,23 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
+        if (element instanceof ModifierFolderHeader header)
+        {
+            return !header.locked && this.folders();
+        }
+
         String id = this.instanceId(element);
         ModifierTrackListModel trackModel = this.model.get();
 
         if (id == null || trackModel == null)
         {
             return false;
+        }
+
+        /* With folders a lone modifier can still go into a folder */
+        if (this.folders())
+        {
+            return trackModel.findModifier(id) != null;
         }
 
         String prefix = trackModel.regionPrefixOf(id);
@@ -224,6 +251,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
+        if (this.folders())
+        {
+            return this.folderDrag.begin(element);
+        }
+
         Modifier locked = this.modifierOf(element);
 
         if (locked != null && locked.locked.get())
@@ -265,8 +297,42 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     }
 
     @Override
+    public void onDragMove(UIContext context, double trackHeight)
+    {
+        if (this.folderDrag != null && this.folderDrag.isDragging())
+        {
+            this.folderDrag.move(context);
+
+            return;
+        }
+
+        this.onDragMove(context.mouseY, trackHeight);
+    }
+
+    @Override
+    public void renderDragOverlay(UIContext context, Area area, double trackHeight)
+    {
+        if (this.folderDrag != null && this.folderDrag.isDragging())
+        {
+            this.folderDrag.renderOverlay(context, area, trackHeight);
+        }
+    }
+
+    @Override
     public boolean onEndDrag()
     {
+        if (this.folderDrag != null && this.folderDrag.isDragging())
+        {
+            boolean changed = this.folderDrag.end(this.writeGuard);
+
+            if (changed && this.onReorderCommitted != null)
+            {
+                this.onReorderCommitted.run();
+            }
+
+            return changed;
+        }
+
         boolean[] moved = {false};
 
         this.writeGuard.accept(() -> moved[0] = this.drag.commit(this.model.get()));
@@ -282,7 +348,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean isDragging()
     {
-        return this.drag.isDragging();
+        return this.drag.isDragging() || (this.folderDrag != null && this.folderDrag.isDragging());
     }
 
     @Override
@@ -339,6 +405,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int trailingWidth(UIKeyframeElement element, boolean hover)
     {
+        if (element instanceof ModifierFolderHeader folder)
+        {
+            return 18 + (folder.locked ? 18 : 0);
+        }
+
         if (!(element instanceof ModifierTrackGroup group))
         {
             return 0;

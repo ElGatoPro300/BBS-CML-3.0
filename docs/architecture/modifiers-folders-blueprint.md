@@ -1,6 +1,6 @@
 # Modifiers timeline — folders (groups of modifiers)
 
-> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅, M2 ✅.**
+> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅, M2 ✅, M3 ✅.**
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (evaluation order, anchors, `moveVisual`, timeline undo),
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (regions),
 > [variables-timeline-blueprint.md](variables-timeline-blueprint.md) (groups of variables: the model, the drop zones, the drag line and the undo fix this port reuses).
@@ -80,7 +80,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 |-------|-----------|-------|--------------|
 | **M1** ✅ | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
 | **M2** ✅ | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
-| **M3** | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
+| **M3** ✅ | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
 | **M4** | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
 
 ---
@@ -135,3 +135,13 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 - **Limits, by design until M3:** the drag handle of a modifier still reorders by visual index (`moveVisual`); with folders its heights are flattened so it keeps working, but it does not know folders (a drop can hop over a folder or land inside the stretch of one and the layout heals it). M3 replaces it with the zones and the line. The panel of a modifier and the list in the form editor do not show folders (later series).
 - **Limit:** a timeline with no modifier shows no folders (the sheets are not built when the track model is empty), so an empty folder made then appears with the first modifier.
 - Checks: `check_modifier_folders` (now also `moveStep` and `removeFromFolder`), `check_modifier_stack_gate`, `check_modifier_type_contract`, variables checks pass; `compileClientJava` passes. **Not checked in game** (the view, the menu, fold, undo, regions).
+
+
+### M3 implementation notes ✅
+
+- **Reused from the variables series:** `VariableDropZones` as is (the zones: upper / lower half of a row, three zones over a folder, the mouse x under the last row of an open folder, a folder never goes into a folder) and the line drawn after every row in the primary colour. The drawing is now shared: `UIDropZoneOverlay` (new, `ui/framework/elements/input/keyframes`), used by `VariableTrackHeaderChrome` (its own copy is gone) and by the modifiers chrome. The drop is the same idea as `insertTrack` / `insertGroup`: `ModifierFolderEditor.moveModifier(modifier, container, gap)` and `moveFolder(name, gap)`.
+- **Drag:** `ModifierFolderDrag` (new, client) starts on the handle of a modifier group or of a folder header, finds the zone under the mouse on every move, and on release writes it inside `host.editForm` (one undo step). A modifier is one row with all its inner tracks (the whole expanded block is the row, so the upper half is "before" and the lower half "after"). The places of the rows come from the dope sheet's geometry (`measureElementHeight`, the same walk as the draw), the order of the rows from `ModifierFolderEditor.rows()`; a modifier with no group (no channels) or folded away is a row with no height so the gaps still match the editor's.
+- **Regions:** a modifier or a folder of a nested region is dragged only inside its region (its own editor and rows); the line is shifted one level. Region headers are not drop targets.
+- **Locks:** a locked modifier or a locked folder does not show a handle / start a drag; the editor refuses the rest (a locked folder takes and gives no modifiers; a folder cannot land between two locked modifiers outside it). A folder header with a handle also gets room for its padlock (`trailingWidth`).
+- **Chrome:** `ModifierTrackHeaderChrome` uses the new drag whenever the host has folders; the old index-based drag stays as the path of the Clip workspace (no folders). A drop outside the timeline drops nothing. The mouse counts as indented from 28 px right of the left edge (as in variables).
+- **Check:** `ModifierFoldersCheck` now has the reported cases of the variables series for modifiers (two empty folders: above the first, between them, under the last, into one) and the owners never change; the zones are those of `check_variables_drop`. Compile passes. **Not checked in game**: the drag handle of folders, the line in the film, regions, locked folders, undo / redo of a drag, the 28 px threshold.

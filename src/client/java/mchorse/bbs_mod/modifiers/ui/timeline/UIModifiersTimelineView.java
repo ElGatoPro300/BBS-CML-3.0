@@ -61,6 +61,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBooleanKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
@@ -155,6 +156,7 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange
         );
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
+        this.headerChrome.setFolderDrag(new ModifierFolderDrag(host, () -> this.trackModel, this::keyframesView));
         this.folderActions = new ModifierFolderActions(
             this::getContext,
             (write) -> this.host.editForm(write),
@@ -1031,6 +1033,11 @@ public class UIModifiersTimelineView extends UIElement
         {
             BBSSettings.editorLayoutSettings.setModifierTrackFolded(folder.foldKey(), group.collapsed);
         }
+    }
+
+    private UIKeyframes keyframesView()
+    {
+        return this.keyframeEditor.view;
     }
 
     /** What decides a rebuild of the rows for the folders: where each modifier is and how each folder looks (also after an undo). */

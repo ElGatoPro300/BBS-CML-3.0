@@ -176,6 +176,24 @@ public class ModifierFoldersCheck
         check(host.editor.removeFromFolder(host.m("f3")) && show(host.editor).equals("f1 c1 f3 [B f2] c2") && host.editor.removeFromFolder(host.m("f2")) && show(host.editor).equals("f1 c1 f3 f2 [B] c2"), "a first modifier leaves above its folder, the only one left too (the folder stays, empty): " + show(host.editor));
     }
 
+    private static void checkReportedDrops()
+    {
+        /* Two empty folders above and a loose modifier below: it can go above the first, between them and under the last */
+        Host host = new Host();
+
+        host.editor.createFolder("A");
+        host.editor.createFolder("B");
+        host.editor.moveFolder("A", 0);
+        host.editor.moveFolder("B", 1);
+
+        check(show(host.editor).equals("[A] [B] f1 c1 f2 f3 c2"), "setup: " + show(host.editor));
+        check(host.editor.moveModifier(host.m("f1"), "", 0) && show(host.editor).equals("f1 [A] [B] c1 f2 f3 c2"), "a modifier goes above the first of two empty folders: " + show(host.editor));
+        check(host.editor.moveModifier(host.m("f1"), "", 2) && show(host.editor).equals("[A] f1 [B] c1 f2 f3 c2"), "...between them: " + show(host.editor));
+        check(host.editor.moveModifier(host.m("f1"), "", 3) && show(host.editor).equals("[A] [B] f1 c1 f2 f3 c2"), "...and under the last: " + show(host.editor));
+        check(host.editor.moveModifier(host.m("f1"), "A", 0) && show(host.editor).equals("[A f1] [B] c1 f2 f3 c2"), "...or into one: " + show(host.editor));
+        check(ids(host.form).equals(List.of("f1", "f2", "f3")) && ids(host.context).equals(List.of("c1", "c2")), "the owners never change");
+    }
+
     private static void checkLocks()
     {
         Host host = new Host();
@@ -308,6 +326,7 @@ public class ModifierFoldersCheck
         checkRows();
         checkMoves();
         checkSteps();
+        checkReportedDrops();
         checkLocks();
         checkEdits();
         checkEmptyAnchors();

@@ -1,15 +1,14 @@
 package mchorse.bbs_mod.ui.film.variables;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.variables.VariableDropZones.Zone;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIDropZoneOverlay;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -26,8 +25,6 @@ import java.util.function.Supplier;
  */
 final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 {
-    /** The indent of the rows inside a group (the dope sheet shifts them by this much). */
-    private static final int LINE_INDENT = 10;
 
     private final Supplier<List<? extends UIKeyframeElement>> rows;
     private final BiConsumer<Integer, Zone> drop;
@@ -164,39 +161,11 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         return -1;
     }
 
-    /**
-     * The outline of the group a row would go into, or the line of the place it would land at, across the label strip and the graph;
-     * the line starts at the indent of its container.
-     */
+    /** The outline of the group a row would go into, or the line of the place it would land at (indented as its container). */
     @Override
     public void renderDragOverlay(UIContext context, Area area, double trackHeight)
     {
-        if (this.zone == null)
-        {
-            return;
-        }
-
-        int color = BBSSettings.primaryColor(Colors.A100);
-
-        context.batcher.clip(area.x, area.y, area.ex(), area.ey(), context);
-
-        if (this.zone.into())
-        {
-            int height = (int) trackHeight;
-
-            context.batcher.box(area.x, this.zone.lineY(), area.ex(), this.zone.lineY() + height, Colors.setA(color, 0.25F));
-            context.batcher.outline(area.x, this.zone.lineY(), area.ex(), this.zone.lineY() + height, color, 1);
-        }
-        else
-        {
-            int x = area.x + this.zone.depth() * LINE_INDENT;
-            int y = this.zone.lineY();
-
-            context.batcher.box(x, y - 1, area.ex(), y + 1, color);
-            context.batcher.box(x, y - 4, x + 3, y + 4, color);
-        }
-
-        context.batcher.unclip(context);
+        UIDropZoneOverlay.render(context, area, this.zone, trackHeight, 0);
     }
 
     /** The button at the left: the type of a track, the menu of a group of the author. */
