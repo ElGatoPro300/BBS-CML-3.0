@@ -12,12 +12,14 @@ public class DataStringifier
     public boolean numericTypes = true;
     public boolean keywordBooleans;
     public String indent = "    ";
+    public boolean sortKeys;
 
     public void jsonLike()
     {
         this.wrapKeysInQuotes = true;
         this.numericTypes = false;
         this.keywordBooleans = true;
+        this.sortKeys = true;
     }
 
     public String toString(BaseType base)
@@ -73,8 +75,11 @@ public class DataStringifier
         }
 
         int i = 0;
+        Iterable<String> keys = this.sortKeys
+            ? map.elements.keySet().stream().sorted().toList()
+            : map.elements.keySet();
 
-        for (String key : map.elements.keySet())
+        for (String key : keys)
         {
             this.writeIndent(builder, indent);
             this.writeIndent(builder, this.indent);
@@ -95,7 +100,7 @@ public class DataStringifier
                 builder.append(' ');
             }
 
-            toString(map.get(key), builder, indent + this.indent);
+            this.toString(map.get(key), builder, indent + this.indent);
 
             if (i < map.size() - 1)
             {

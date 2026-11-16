@@ -94,6 +94,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
     public IUIClipsDelegate editor;
 
     public UIToggle enabled;
+    public UIToggle locked;
     public UITextbox title;
     public UITrackpad layer;
     public UITrackpad tick;
@@ -192,6 +193,10 @@ public abstract class UIClip <T extends Clip> extends UIElement
         {
             value.set(b.getValue());
         }));
+        this.locked = new UIToggle(UIKeys.CAMERA_PANELS_LOCKED, (b) -> this.editor.editMultiple(this.clip.locked, (value) ->
+        {
+            value.set(b.getValue());
+        }));
         this.title = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.title, value -> value.set(t)));
         this.title.tooltip(UIKeys.CAMERA_PANELS_TITLE_TOOLTIP);
         this.layer = new UITrackpad((v) -> this.editor.editMultiple(this.clip.layer, v.intValue()));
@@ -225,7 +230,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     protected void registerPanels()
     {
-        this.titleSection = new UISection(UIKeys.CAMERA_PANELS_TITLE, this.title, this.enabled);
+        this.titleSection = new UISection(UIKeys.CAMERA_PANELS_TITLE, this.title, UI.row(this.enabled, this.locked));
         this.metricsSection = new UISection(UIKeys.CAMERA_PANELS_METRICS, UI.row(this.layer, this.tick), this.duration);
 
         this.panels.add(this.titleSection, this.metricsSection);
@@ -258,6 +263,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         TimeUtilsClient.configure(this.duration, 1);
 
         this.enabled.setValue(this.clip.enabled.get());
+        this.locked.setValue(this.clip.locked.get());
         this.title.setText(this.clip.title.get());
         this.title.placeholder(IKey.constant(this.editor.getClipDisplayName(this.clip)));
         this.layer.setValue(this.clip.layer.get());
