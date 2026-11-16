@@ -464,7 +464,10 @@ public class BBSRendering
 
     public static void onBeforeEntities()
     {
-        effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        try (WorldRenderScope scope = new WorldRenderScope())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
     }
 
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
@@ -473,7 +476,6 @@ public class BBSRendering
         try (RenderPassState state = new RenderPassState())
         {
             mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
-            effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
         }
@@ -620,6 +622,12 @@ public class BBSRendering
             }
 
             BBSModClient.getFilms().render(worldRenderContext);
+
+            if (!isIrisShadowPass())
+            {
+                /* Capture the target that received the replays, before later passes clear or replace its depth. */
+                effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
+            }
         }
     }
 

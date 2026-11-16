@@ -6,8 +6,10 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
+import net.minecraft.client.input.Input;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.util.PlayerInput;
+import net.minecraft.util.math.Vec2f;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.glfw.GLFW;
 
 @Mixin(KeyboardInput.class)
-public class KeyboardInputMixin
+public class KeyboardInputMixin extends Input
 {
     private static float getMovementMultiplier(boolean positive, boolean negative)
     {
@@ -33,9 +35,8 @@ public class KeyboardInputMixin
             menu instanceof UIDashboard dashboard &&
             dashboard.getPanels().panel instanceof UIFilmPanel filmPanel &&
             filmPanel.getController().isControlling()
-        ) {
-            KeyboardInput input = (KeyboardInput) (Object) this;
-
+        )
+        {
             boolean forward = Window.isKeyPressed(GLFW.GLFW_KEY_W);
             boolean backward = Window.isKeyPressed(GLFW.GLFW_KEY_S);
             boolean left = Window.isKeyPressed(GLFW.GLFW_KEY_A);
@@ -44,7 +45,9 @@ public class KeyboardInputMixin
             boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
             boolean sprint = false;
 
-            input.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
+            this.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
+            /* Minecraft derives locomotion separately from the button snapshot. */
+            this.movementVector = new Vec2f(getMovementMultiplier(left, right), getMovementMultiplier(forward, backward)).normalize();
         }
     }
 }
