@@ -74,6 +74,13 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         return this.topLevelIndex(element) >= 0 || element instanceof VariableGroupHeader;
     }
 
+    /** A group row keeps room for its folder icon and fold arrow, so its name stops before them. */
+    @Override
+    public int trailingWidth(UIKeyframeElement element)
+    {
+        return element instanceof VariableGroupHeader ? 36 : 0;
+    }
+
     @Override
     public boolean hasExpandToggle(UIKeyframeElement element)
     {

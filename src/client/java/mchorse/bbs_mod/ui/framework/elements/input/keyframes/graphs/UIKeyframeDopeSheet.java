@@ -1464,9 +1464,17 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
         }
 
+        int iconX = lx + w - (showFold ? 34 : 16);
+
         if (group.icon != null && th >= 12)
         {
-            context.batcher.icon(group.icon, lx + w - (showFold ? 34 : 16), my - 8);
+            context.batcher.icon(group.icon, iconX, my - 8);
+            iconX -= 18;
+        }
+
+        if (group.badge != null && th >= 12)
+        {
+            context.batcher.icon(group.badge, iconX, my - 8);
         }
     }
 

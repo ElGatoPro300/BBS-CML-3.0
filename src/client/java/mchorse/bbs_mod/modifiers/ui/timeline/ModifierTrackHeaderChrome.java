@@ -407,7 +407,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     {
         if (element instanceof ModifierFolderHeader folder)
         {
-            return 18 + (folder.locked ? 18 : 0);
+            return 36 + (folder.locked ? 18 : 0);
         }
 
         if (!(element instanceof ModifierTrackGroup group))

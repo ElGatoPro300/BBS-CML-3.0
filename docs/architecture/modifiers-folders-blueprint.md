@@ -162,3 +162,7 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 
 - **Stayed open:** `UISubmenuAction` opened its submenu on hover and nothing closed it when the mouse left. It now closes when the mouse is neither over its row nor inside the submenu chain (`UIDropdownList.isInsideChain` is public for that). This also applies to the other menus that use `UISubmenuAction` (the creator menus), which had the same behaviour.
 - **Margin:** the folder names started 22 px from the left edge (room for an icon the rows do not have). `ContextAction.withoutIcon()` (new, opt-in) draws no icon and starts the label at 8 px (the colour bar and gradient are unchanged) and the row is 12 px narrower; the folder entries use it. Other menus are unchanged. Not checked in game.
+
+### Detail: folder icon
+
+- The folder row shows a folder icon left of the fold arrow (`UIKeyframeGroup.icon`) and, when locked, the padlock as `UIKeyframeGroup.badge` next to it; the room for them is part of `trailingWidth` of the folder header. The variables timeline got the same icon and the hierarchy line (see its blueprint). Not checked in game.

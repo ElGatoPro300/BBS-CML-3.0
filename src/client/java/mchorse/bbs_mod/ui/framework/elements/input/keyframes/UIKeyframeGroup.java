@@ -17,8 +17,10 @@ public class UIKeyframeGroup extends UIKeyframeElement
      * {@link #children}). Used by modifiers expanded package tracks.
      */
     public UIKeyframeSheet packageSheet;
-    /** Optional icon drawn on the header row, left of the fold arrow (for example the padlock of a locked group). */
+    /** Optional icon drawn on the header row, left of the fold arrow (the folder icon of a group of tracks). */
     public Icon icon;
+    /** Optional second icon, left of {@link #icon} (for example the padlock of a locked group). */
+    public Icon badge;
 
     public UIKeyframeGroup(IKey title)
     {

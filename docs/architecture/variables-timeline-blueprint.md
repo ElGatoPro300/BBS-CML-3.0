@@ -537,3 +537,7 @@ Decisions: a gap `i` is the line before row `i` of the container as it is now (t
 - Cause: the undo step saves the data of the value that notified the change. The moves of rows (`insertTrack`, `insertGroup`, `moveTrack`, `removeTrack`) notified the list of tracks, whose data holds the tracks but not the groups (a sibling value, where the order and slots of the groups live), so undo brought back the tracks and left the groups where they were, or recorded nothing for a group-only move.
 - Fix: those edits now start and end on the owner of the list (`root()` / `commit()` in `VariableTracks`, as rename / remove group and `setTrackGroup` already did), whose data holds both, and still bump the revision of the list. One undo step each.
 - Checks (domain) pass and it compiles, but the undo history is only visible in the film editor: to check in game (move a group, a track out of a group, a track between groups; undo and redo each).
+
+#### Detail: hierarchy lines and folder icon for groups
+
+- The rows inside a group of variables now draw the tree guide line (`hierarchyGuides`), as the modifiers timeline does. Both timelines show a folder icon left of the fold arrow of a group row (`UIKeyframeGroup.icon`; a locked folder of modifiers also shows its padlock, now `UIKeyframeGroup.badge`, one step further left). The name of a group row stops before the icons (`trailingWidth`). Not checked in game.

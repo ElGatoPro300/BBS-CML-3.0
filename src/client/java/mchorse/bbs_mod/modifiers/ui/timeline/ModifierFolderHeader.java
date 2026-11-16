@@ -27,7 +27,8 @@ public final class ModifierFolderHeader extends UIKeyframeGroup
         this.collapsed = collapsed;
         this.hierarchyGuides = true;
         this.color = colorOf(name, color);
-        this.icon = locked ? Icons.LOCKED : null;
+        this.icon = Icons.FOLDER;
+        this.badge = locked ? Icons.LOCKED : null;
     }
 
     /** The colour a folder is shown with: the one it has, or the automatic one of its name. */

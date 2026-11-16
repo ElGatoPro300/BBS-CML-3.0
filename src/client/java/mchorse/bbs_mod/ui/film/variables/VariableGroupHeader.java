@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.variables;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
@@ -21,6 +22,8 @@ final class VariableGroupHeader extends UIKeyframeGroup
 
         this.name = name;
         this.collapsed = collapsed;
+        this.hierarchyGuides = true;
+        this.icon = Icons.FOLDER;
         this.color = color >= 0 ? color : Colors.HSVtoRGB(Math.floorMod(name.hashCode() * 137, 360) / 360F, 0.45F, 0.9F).getRGBColor();
     }
 
