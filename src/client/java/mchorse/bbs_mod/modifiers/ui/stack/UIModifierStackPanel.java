@@ -63,8 +63,10 @@ public class UIModifierStackPanel extends UIElement
 
         this.list = new UIModifierList((selected) -> this.onSelection(selected));
         this.list.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_REORDER_HINT, Direction.LEFT);
-        this.folderActions = new ModifierFolderActions(this::getContext, Runnable::run, this::onFoldersChanged, this::removeFolderMember);
+        this.folderActions = new ModifierFolderActions(this::getContext, this::guardedWrite, this::onFoldersChanged, this::removeFolderMember);
         this.list.context(this::fillContextMenu);
+        this.list.setOnReordered(this::onFoldersChanged);
+        this.list.setBeforeReorder(this::markUnmergeable);
 
         this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY)
             .color(Colors.GRAY)
@@ -190,10 +192,26 @@ public class UIModifierStackPanel extends UIElement
         this.folderActions.fillAdd(menu, editor);
     }
 
-    /** After a folder edit the rows are rebuilt; the modifier that was selected stays selected. */
+    /** A folder edit is its own undo step: it never merges with the edit before it. */
+    private void markUnmergeable()
+    {
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+    }
+
+    private void guardedWrite(Runnable write)
+    {
+        this.markUnmergeable();
+        write.run();
+    }
+
+    /** After a folder edit the rows are rebuilt; the modifier or the folder that was selected stays selected. */
     private void onFoldersChanged()
     {
         Modifier selected = this.list.getSelectedModifier();
+        String folder = this.list.getSelectedFolder();
 
         this.clearInspector();
         this.refresh();
@@ -201,6 +219,11 @@ public class UIModifierStackPanel extends UIElement
         if (selected != null)
         {
             this.list.pickModifier(selected);
+        }
+        else if (folder != null)
+        {
+            this.list.selectFolderRow(folder);
+            this.updateEmptyHint();
         }
     }
 

@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.variables.VariableDropZones;
+import mchorse.bbs_mod.film.variables.VariableDropZones.Kind;
+import mchorse.bbs_mod.film.variables.VariableDropZones.Row;
+import mchorse.bbs_mod.film.variables.VariableDropZones.Zone;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
-import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -11,6 +16,7 @@ import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierFolderHeader;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIDropZoneOverlay;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -24,8 +30,9 @@ import java.util.function.Consumer;
 /**
  * The modifiers of a form's {@link ModifierStack} as rows, in evaluation order (the first row is applied first), with the folders the
  * form keeps: a folder is a foldable header row and its modifiers follow it, indented, with a hierarchy line. Clicking a header folds
- * it (the fold is kept apart from the one of the film timeline) and selects no modifier. Without folders the rows are the stack and
- * can be dragged to reorder it, as before.
+ * it (the fold is kept apart from the one of the film timeline) and selects no modifier. A row is dragged to move it: the place it
+ * would land is found from the mouse ({@link VariableDropZones}, as in the timelines), drawn as a line indented like its container or
+ * as the outline of the folder it would go into, and written when the mouse is released through {@link ModifierFolderEditor}.
  */
 public class UIModifierList extends UIList<ModifierListRow>
 {
@@ -42,9 +49,20 @@ public class UIModifierList extends UIList<ModifierListRow>
 
     private final Consumer<List<Modifier>> selection;
 
+    /** How far the mouse must move, pressed on a row, before it is a drag. */
+    private static final int DRAG_THRESHOLD = 4;
+
     private ModifierStack stack;
     private ModifierFolders folders;
-    private boolean hasFolders;
+    private Runnable onReordered = () -> {};
+    private Runnable beforeReorder = () -> {};
+
+    /* The press that may become a drag */
+    private int pressed = -1;
+    private int pressX;
+    private int pressY;
+    private boolean dragActive;
+    private Zone zone;
 
     /** @param callback receives the selected modifier (a list of one), or an empty list when a folder or nothing is selected */
     public UIModifierList(Consumer<List<Modifier>> callback)
@@ -54,7 +72,18 @@ public class UIModifierList extends UIList<ModifierListRow>
         this.selection = callback;
         this.callback = this::onRows;
         this.scroll.scrollItemSize = UIStringList.DEFAULT_HEIGHT;
-        this.sorting();
+    }
+
+    /** Runs just before a drag writes, so the owner can make that write its own undo step. */
+    public void setBeforeReorder(Runnable beforeReorder)
+    {
+        this.beforeReorder = beforeReorder == null ? () -> {} : beforeReorder;
+    }
+
+    /** Runs after a drag changed the order or the folders, so the owner can rebuild what depends on them. */
+    public void setOnReordered(Runnable onReordered)
+    {
+        this.onReordered = onReordered == null ? () -> {} : onReordered;
     }
 
     /** A stack with no folders. */
@@ -76,27 +105,24 @@ public class UIModifierList extends UIList<ModifierListRow>
     public void refreshFromStack()
     {
         this.clear();
-        this.hasFolders = false;
 
         if (this.stack == null)
         {
             return;
         }
 
-        List<Row> layout = new ModifierFolderEditor(this.stack, null, this.folders, null, null).rows();
+        List<ModifierFolderLayout.Row> layout = new ModifierFolderEditor(this.stack, null, this.folders, null, null).rows();
         List<ModifierListRow> rows = new ArrayList<>();
 
         for (int i = 0; i < layout.size(); i++)
         {
-            Row row = layout.get(i);
+            ModifierFolderLayout.Row row = layout.get(i);
 
             if (row.header())
             {
-                this.hasFolders = true;
-
                 int members = 0;
 
-                for (Row other : layout)
+                for (ModifierFolderLayout.Row other : layout)
                 {
                     members += !other.header() && other.folder().equals(row.folder()) ? 1 : 0;
                 }
@@ -210,11 +236,9 @@ public class UIModifierList extends UIList<ModifierListRow>
     {
         ModifierListRow row = rows.isEmpty() ? null : rows.get(0);
 
+        /* A header only selects no modifier; it folds when the mouse is released without a drag */
         if (row != null && row.header())
         {
-            this.toggleFold(row.folder(), !row.collapsed());
-            this.refreshFromStack();
-            this.selectFolder(row.folder());
             this.selection.accept(new ArrayList<>());
 
             return;
@@ -228,6 +252,12 @@ public class UIModifierList extends UIList<ModifierListRow>
         }
 
         this.selection.accept(modifiers);
+    }
+
+    /** Selects the row of a folder without telling the callback; nothing when the folder is not a row. */
+    public void selectFolderRow(String folder)
+    {
+        this.selectFolder(folder);
     }
 
     private void selectFolder(String folder)
@@ -259,22 +289,147 @@ public class UIModifierList extends UIList<ModifierListRow>
         }
     }
 
-    /* Reordering (without folders; with them it comes with the drag of the folders) */
+    /* Dragging */
 
     @Override
-    protected void handleSwap(int from, int to)
+    public boolean subMouseClicked(UIContext context)
     {
-        if (this.stack == null || this.hasFolders)
+        boolean handled = super.subMouseClicked(context);
+
+        /* The press on the scrollbar scrolls; it is not the press of a row */
+        if (context.mouseButton == 0 && this.area.isInside(context) && !this.scroll.dragging)
         {
-            return;
+            this.pressed = this.getIndexAtCursor(context);
+            this.pressX = context.mouseX;
+            this.pressY = context.mouseY;
+            this.dragActive = false;
+            this.zone = null;
         }
 
-        this.stack.moveModifier(this.stackIndexOf(this.list.get(from).modifier()), this.stackIndexOf(this.list.get(to).modifier()));
-        this.refreshFromStack();
-        this.setIndex(to);
+        return handled;
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        int pressedRow = this.pressed;
+        boolean wasDrag = this.dragActive;
+        Zone landed = this.zone;
+
+        this.pressed = -1;
+        this.dragActive = false;
+        this.zone = null;
+
+        if (pressedRow >= 0 && this.exists(pressedRow) && this.stack != null)
+        {
+            ModifierListRow row = this.list.get(pressedRow);
+
+            if (wasDrag && landed != null)
+            {
+                this.drop(row, landed);
+            }
+            else if (!wasDrag && row.header() && this.getIndexAtCursor(context) == pressedRow)
+            {
+                this.toggleFold(row.folder(), !row.collapsed());
+                this.refreshFromStack();
+                this.selectFolder(row.folder());
+            }
+        }
+
+        return super.subMouseReleased(context);
+    }
+
+    private void drop(ModifierListRow row, Zone landed)
+    {
+        ModifierFolderEditor editor = new ModifierFolderEditor(this.stack, null, this.folders, null, null);
+
+        this.beforeReorder.run();
+
+        boolean changed = row.header()
+            ? editor.moveFolder(row.folder(), landed.gap())
+            : editor.moveModifier(row.modifier(), landed.group(), landed.gap());
+
+        if (changed)
+        {
+            this.onReordered.run();
+        }
+    }
+
+    /** A long list scrolls while a row is dragged near its top or bottom edge. */
+    private void autoScroll(UIContext context)
+    {
+        int rowH = this.scroll.scrollItemSize;
+        int speed = Math.max(2, rowH / 4);
+
+        if (context.mouseY < this.area.y + rowH / 2)
+        {
+            this.scroll.scrollBy(-speed);
+        }
+        else if (context.mouseY > this.area.ey() - rowH / 2)
+        {
+            this.scroll.scrollBy(speed);
+        }
+    }
+
+    /** Whether a row can be dragged: a locked modifier or a locked folder stays where it is. */
+    private boolean draggable(ModifierListRow row)
+    {
+        return row.header() ? row.definition() == null || !row.definition().locked() : !row.modifier().locked.get();
+    }
+
+    /** Where the dragged row would land, found from the mouse over the rows the list shows. */
+    private Zone zoneAt(UIContext context, boolean draggingFolder)
+    {
+        if (!this.area.isInside(context))
+        {
+            return null;
+        }
+
+        int rowH = this.scroll.scrollItemSize;
+        List<Row> rows = new ArrayList<>();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            ModifierListRow row = this.list.get(i);
+            int y = this.area.y + i * rowH - (int) this.scroll.getScroll();
+
+            if (row.header())
+            {
+                rows.add(new Row(Kind.GROUP, row.folder(), y, rowH, row.members(), !row.collapsed()));
+            }
+            else
+            {
+                rows.add(new Row(row.folder().isEmpty() ? Kind.ROOT_TRACK : Kind.GROUP_TRACK, row.folder(), y, rowH, 0, false));
+            }
+        }
+
+        return VariableDropZones.at(rows, context.mouseY, context.mouseX >= this.area.x + INDENT + 8, draggingFolder);
     }
 
     /* Rendering */
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.pressed >= 0 && this.exists(this.pressed) && !this.dragActive && Window.isMouseButtonPressed(0)
+            && Math.max(Math.abs(context.mouseX - this.pressX), Math.abs(context.mouseY - this.pressY)) >= DRAG_THRESHOLD)
+        {
+            this.dragActive = this.stack != null && !this.isFiltering() && this.draggable(this.list.get(this.pressed));
+        }
+
+        if (this.dragActive)
+        {
+            this.zone = this.zoneAt(context, this.list.get(this.pressed).header());
+            this.autoScroll(context);
+        }
+
+        super.render(context);
+
+        if (this.dragActive)
+        {
+            UIDropZoneOverlay.render(context, this.area, this.zone, this.scroll.scrollItemSize, 0);
+        }
+    }
 
     @Override
     protected void renderElementPart(UIContext context, ModifierListRow row, int i, int x, int y, boolean hover, boolean selected)
