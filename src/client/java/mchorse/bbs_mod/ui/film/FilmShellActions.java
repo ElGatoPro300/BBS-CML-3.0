@@ -6,7 +6,11 @@ import mchorse.bbs_mod.camera.clips.modifiers.TranslateClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.collab.commits.CommitUi;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.coop.UICoopInvitePanel;
+import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -25,6 +29,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+
+import net.minecraft.client.MinecraftClient;
 
 import java.util.Map;
 import java.util.Set;
@@ -100,6 +106,26 @@ public class FilmShellActions
         if (CollabFilmClientNetwork.isConnected())
         {
             menu.action(Icons.GRAPH, UIKeys.COLLAB_COMMITS_OPEN_HISTORY, () -> CommitUi.openFilm(data.getId()));
+
+            if (BbsOpClientState.canInviteCoop() && !CoopSessionClient.isInSession() && data.replays.getList().size() >= 2)
+            {
+                menu.action(Icons.USER, UIKeys.COLLAB_COOP_MENU_REQUEST, () ->
+                {
+                    UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 240, 220);
+                });
+            }
+
+            CoopSessionClient.Room room = CoopSessionClient.room;
+
+            if (room != null && room.isRecording())
+            {
+                MinecraftClient mc = MinecraftClient.getInstance();
+
+                if (mc.player != null && room.host.equals(mc.player.getUuid()))
+                {
+                    menu.action(Icons.CLOSE, UIKeys.COLLAB_COOP_MENU_DISBAND, () -> CollabCoopClientNetwork.sendCancel(room.id));
+                }
+            }
         }
 
         menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_MOVE_TITLE, () ->

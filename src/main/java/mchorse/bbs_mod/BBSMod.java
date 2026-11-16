@@ -73,7 +73,9 @@ import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.commits.FilmBranchStore;
+import mchorse.bbs_mod.collab.coop.CoopSessionManager;
 import mchorse.bbs_mod.collab.film.CollabFilmServer;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
 import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
@@ -731,6 +733,8 @@ public class BBSMod implements ModInitializer
             BehaviorLogManager.onServerStarted(event);
             CollabAssetSyncServer.onServerStarted();
             FilmBranchStore.install();
+            CollabFilmWriteGuard.setExtraLockPredicate(CoopSessionManager::isFilmLockedForEditing);
+            CollabCommitNetwork.setPlayerInCoopPredicate(CoopSessionManager::isPlayerInSession);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
         {
@@ -746,6 +750,7 @@ public class BBSMod implements ModInitializer
         {
             CollabAssetSyncServer.onPlayerDisconnect(handler.getPlayer());
             CollabFilmNetwork.onPlayerDisconnect(server, handler.getPlayer());
+            CoopSessionManager.onDisconnect(handler.getPlayer().getUuid(), server);
         });
         AssetLockManager.registerBlockEvents();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUuid()));
@@ -759,6 +764,8 @@ public class BBSMod implements ModInitializer
 
         ServerTickEvents.END_SERVER_TICK.register((server) ->
         {
+            CoopSessionManager.sweep(server);
+
             for (Runnable runnable : runnables)
             {
                 runnable.run();
@@ -785,6 +792,7 @@ public class BBSMod implements ModInitializer
             CollabAssetSyncServer.onServerStopped();
             CollabFilmNetwork.onServerStopped();
             CollabCommitNetwork.onServerStopped();
+            CoopSessionManager.reset();
             actions.reset();
             ServerNetwork.reset();
         });

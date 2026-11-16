@@ -79,6 +79,16 @@ public final class CommitUi
 
         if (commit.message != null && !commit.message.isEmpty())
         {
+            if ("\u0001coop".equals(commit.message))
+            {
+                return UIKeys.COLLAB_COMMITS_AUTO_COOP.get();
+            }
+
+            if (commit.message.startsWith("\u0001coop_switch:"))
+            {
+                return UIKeys.COLLAB_COMMITS_AUTO_COOP_SWITCH.format(commit.message.substring("\u0001coop_switch:".length())).get();
+            }
+
             return commit.message;
         }
 

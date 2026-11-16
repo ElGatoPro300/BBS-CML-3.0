@@ -12,6 +12,7 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
@@ -702,6 +703,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void applyRecordedKeyframes(Recorder recorder, Film film)
     {
+        if (film == null || (CoopSessionClient.isInSession() && (CoopSessionClient.room == null || !film.getId().equals(CoopSessionClient.room.filmId))))
+        {
+            if (CoopSessionClient.isCoopTakeActive())
+            {
+                CoopSessionClient.sendTakeDirect(recorder);
+            }
+
+            return;
+        }
+
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
 
         Replay replay = film == null || recorder == null ? null : CollectionUtils.getSafe(film.replays.getList(), recorder.exception);

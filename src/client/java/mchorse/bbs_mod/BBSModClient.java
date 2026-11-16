@@ -45,6 +45,7 @@ import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
@@ -1227,6 +1228,18 @@ public class BBSModClient implements ClientModInitializer
 
     private void keyRecordReplay()
     {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            Recorder coopRecorder = getFilms().stopRecording();
+
+            if (coopRecorder != null && !coopRecorder.hasNotStarted())
+            {
+                CoopSessionClient.sendTakeDirect(coopRecorder);
+            }
+
+            return;
+        }
+
         UIDashboard dashboard = getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         Film film = panel == null ? null : panel.getData();

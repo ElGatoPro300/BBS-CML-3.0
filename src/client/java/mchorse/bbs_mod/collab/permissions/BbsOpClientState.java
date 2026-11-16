@@ -92,6 +92,11 @@ public final class BbsOpClientState
         return !isConnected() || level >= BbsOpStore.LEVEL_EDITOR;
     }
 
+    public static boolean canInviteCoop()
+    {
+        return isConnected() && level >= BbsOpStore.LEVEL_EDITOR;
+    }
+
     public static boolean canEdit(BbsOpDomain domain)
     {
         if (!isConnected())

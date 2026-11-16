@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -540,6 +541,13 @@ public class BBSRendering
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
 
         BBSModClient.getFilms().renderHud(batcher2D, tickDelta);
+        CoopSessionClient.pollPopupKeys();
+        CoopSessionClient.update();
+
+        if (UIScreen.getCurrentMenu() == null && CoopSessionClient.pendingInvite != null)
+        {
+            CoopSessionClient.renderPopup(batcher2D, drawContext.getScaledWindowWidth(), drawContext.getScaledWindowHeight());
+        }
 
         if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
         {

@@ -2184,4 +2184,24 @@ public class UIKeys
     public static final IKey COLLAB_COMMITS_AUTO_REVERT = L10n.lang("bbs.collab.commits.auto_revert");
     public static final IKey COLLAB_COMMITS_AUTO_SAVED = L10n.lang("bbs.collab.commits.auto_saved");
     public static final IKey COLLAB_COMMITS_AUTO_SUMMARY = L10n.lang("bbs.collab.commits.auto_summary");
+    public static final IKey COLLAB_COMMITS_AUTO_COOP = L10n.lang("bbs.collab.commits.auto_coop");
+    public static final IKey COLLAB_COMMITS_AUTO_COOP_SWITCH = L10n.lang("bbs.collab.commits.auto_coop_switch");
+
+    /* Collab Coop Recording */
+    public static final IKey COLLAB_COOP_KEY_ACCEPT = L10n.lang("bbs.collab.coop.key.accept");
+    public static final IKey COLLAB_COOP_KEY_DENY = L10n.lang("bbs.collab.coop.key.deny");
+    public static final IKey COLLAB_COOP_MENU_REQUEST = L10n.lang("bbs.collab.coop.menu.request");
+    public static final IKey COLLAB_COOP_MENU_DISBAND = L10n.lang("bbs.collab.coop.menu.disband");
+    public static final IKey COLLAB_COOP_INVITE_TITLE = L10n.lang("bbs.collab.coop.invite.title");
+    public static final IKey COLLAB_COOP_INVITE_SEND = L10n.lang("bbs.collab.coop.invite.send");
+    public static final IKey COLLAB_COOP_INVITE_CANCEL = L10n.lang("bbs.collab.coop.invite.cancel");
+    public static final IKey COLLAB_COOP_INVITE_EMPTY = L10n.lang("bbs.collab.coop.invite.empty");
+    public static final IKey COLLAB_COOP_POPUP_REQUEST = L10n.lang("bbs.collab.coop.popup.request");
+    public static final IKey COLLAB_COOP_POPUP_FILM = L10n.lang("bbs.collab.coop.popup.film");
+    public static final IKey COLLAB_COOP_POPUP_ACCEPT = L10n.lang("bbs.collab.coop.popup.accept");
+    public static final IKey COLLAB_COOP_POPUP_DENY = L10n.lang("bbs.collab.coop.popup.deny");
+    public static final IKey COLLAB_COOP_ROOM_TITLE = L10n.lang("bbs.collab.coop.room.title");
+    public static final IKey COLLAB_COOP_ROOM_START = L10n.lang("bbs.collab.coop.room.start");
+    public static final IKey COLLAB_COOP_ROOM_LEAVE = L10n.lang("bbs.collab.coop.room.leave");
+    public static final IKey COLLAB_COOP_ROOM_REPLAY = L10n.lang("bbs.collab.coop.room.replay");
 }

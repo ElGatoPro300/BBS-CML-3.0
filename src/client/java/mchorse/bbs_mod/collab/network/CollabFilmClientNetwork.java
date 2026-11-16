@@ -508,12 +508,22 @@ public final class CollabFilmClientNetwork
 
     public static void sendRecordingFinished(String filmId, int replayIndex, Replay replay)
     {
-        if (!isConnected() || filmId == null || filmId.isEmpty() || replay == null)
+        if (replay == null)
         {
             return;
         }
 
-        CRUSHER.send((PlayerEntity) MinecraftClient.getInstance().player, CollabFilmNetwork.SERVER_RECORDING_FINISHED, replay.toData(), (buf) ->
+        sendRecordingFinishedData(filmId, replayIndex, replay.toData());
+    }
+
+    public static void sendRecordingFinishedData(String filmId, int replayIndex, BaseType replayData)
+    {
+        if (!isConnected() || filmId == null || filmId.isEmpty() || replayData == null)
+        {
+            return;
+        }
+
+        CRUSHER.send((PlayerEntity) MinecraftClient.getInstance().player, CollabFilmNetwork.SERVER_RECORDING_FINISHED, replayData, (buf) ->
         {
             buf.writeString(filmId);
             buf.writeString(CollabFilmCache.getFilmBranch(filmId));

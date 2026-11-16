@@ -42,7 +42,7 @@ public final class CollabFilmWriteGuard
         return canWrite(player, filmId, branch, false);
     }
 
-    public static boolean canWrite(ServerPlayerEntity player, String filmId, String branch, boolean recording)
+    public static boolean canWriteBase(ServerPlayerEntity player, String filmId, boolean recording)
     {
         if (player == null || filmId == null || filmId.isEmpty())
         {
@@ -64,12 +64,12 @@ public final class CollabFilmWriteGuard
             return false;
         }
 
-        if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
-        {
-            return false;
-        }
+        return AssetLockManager.canEdit(player, AssetLockType.FILM, filmId);
+    }
 
-        return !isExtraLocked(filmId, branch);
+    public static boolean canWrite(ServerPlayerEntity player, String filmId, String branch, boolean recording)
+    {
+        return canWriteBase(player, filmId, recording) && !isExtraLocked(filmId, branch);
     }
 
     public static boolean canWriteFolder(ServerPlayerEntity player, String folder)

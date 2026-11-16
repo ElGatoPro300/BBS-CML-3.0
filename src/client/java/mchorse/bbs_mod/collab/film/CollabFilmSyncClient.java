@@ -551,7 +551,7 @@ public final class CollabFilmSyncClient
         panel.replayEditor.setReplay(target, true, false);
     }
 
-    private static void saveReceivedFilm(String filmId, MapType data)
+    public static void saveReceivedFilm(String filmId, MapType data)
     {
         try
         {

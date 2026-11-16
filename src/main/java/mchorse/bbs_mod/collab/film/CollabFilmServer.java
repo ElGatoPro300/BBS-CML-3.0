@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.collab.film;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.coop.CoopSessionManager;
 import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
@@ -24,6 +25,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -497,7 +499,7 @@ public final class CollabFilmServer
     {
         String branch = resolveBranch(filmId, player == null ? null : player.getUuid(), sentBranch);
 
-        if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch, true))
+        if (branch == null || !CollabFilmWriteGuard.canWriteBase(player, filmId, true))
         {
             return;
         }
@@ -505,6 +507,17 @@ public final class CollabFilmServer
         BaseType parsed = DataStorageUtils.readFromBytes(bytes);
 
         if (parsed == null || !parsed.isMap())
+        {
+            return;
+        }
+
+        /* Coop takes submit while the branch is locked against single-player writes. */
+        if (CoopSessionManager.onRecordingFinished(server, player, filmId, replayIndex, parsed.asMap()))
+        {
+            return;
+        }
+
+        if (CollabFilmWriteGuard.isExtraLocked(filmId, branch))
         {
             return;
         }
@@ -645,6 +658,55 @@ public final class CollabFilmServer
                 out.writeString(branch);
             });
         }
+    }
+
+    public static void saveBranchDataNow(String filmId, String branch, MapType data)
+    {
+        if (filmId == null || filmId.isEmpty() || data == null)
+        {
+            return;
+        }
+
+        replaceWorkingFilmData(filmId, branch, data);
+        saveNow(filmId, branch, data);
+    }
+
+    public static void mergeReplayInto(Replay target, MapType takeData)
+    {
+        ReplayStructureHelper.mergeReplayData(
+            target,
+            takeData,
+            BBSMod.getFactoryActionClips(),
+            CollabFilmServer::isCommandActionClip
+        );
+    }
+
+    public static void commitCoopMerge(MinecraftServer server, String filmId, String branch, Film film, Collection<UUID> participants)
+    {
+        if (server == null || filmId == null || film == null)
+        {
+            return;
+        }
+
+        MapType filmData = film.toData().asMap();
+
+        CollabFilmBranchBridge.setWorking(filmId, branch, filmData);
+        saveNow(filmId, branch, filmData);
+
+        if (participants != null)
+        {
+            for (UUID uuid : participants)
+            {
+                ServerPlayerEntity p = server.getPlayerManager().getPlayer(uuid);
+
+                if (p != null)
+                {
+                    sendFullFilmTo(p, filmId, branch, filmData);
+                }
+            }
+        }
+
+        broadcastFilmSaved(server, filmId, branch, filmData, null);
     }
 
     private static void sendFullFilmTo(ServerPlayerEntity recipient, String filmId, String branch, MapType data)

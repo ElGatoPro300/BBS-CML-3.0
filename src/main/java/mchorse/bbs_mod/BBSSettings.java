@@ -273,6 +273,8 @@ public class BBSSettings {
 	public static ValueInt assetSyncMaxMb;
 
 	public static ValueInt behaviorLogLimit;
+	/** Cooperative recording invite response timeout in seconds. */
+	public static ValueInt coopInviteSeconds;
 
 	public static ValueBoolean devMode;
 	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
@@ -733,6 +735,9 @@ public class BBSSettings {
 
 		builder.category("behaviors");
 		behaviorLogLimit = builder.getInt("behavior_log_limit", 1000, 100, 50000);
+
+		builder.category("coop");
+		coopInviteSeconds = builder.getInt("coop_invite_seconds", 60, 10, 600);
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);

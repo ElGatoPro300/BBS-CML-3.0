@@ -2,6 +2,7 @@ package mchorse.bbs_mod.collab.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.resources.Link;
@@ -61,6 +62,19 @@ public final class CollabRecordingSync
 
         suppressFullSaveUntil = System.currentTimeMillis() + POST_RECORD_SAVE_SUPPRESS_MS;
         CollabFilmClientNetwork.sendRecordingFinished(film.getId(), replayIndex, replay);
+    }
+
+    public static void finishSessionData(String filmId, int replayIndex, MapType replayData)
+    {
+        recordingSessionActive = false;
+
+        if (!CollabFilmClientNetwork.isConnected() || filmId == null || filmId.isEmpty() || replayData == null)
+        {
+            return;
+        }
+
+        suppressFullSaveUntil = System.currentTimeMillis() + POST_RECORD_SAVE_SUPPRESS_MS;
+        CollabFilmClientNetwork.sendRecordingFinishedData(filmId, replayIndex, replayData);
     }
 
     public static void cancelSession()

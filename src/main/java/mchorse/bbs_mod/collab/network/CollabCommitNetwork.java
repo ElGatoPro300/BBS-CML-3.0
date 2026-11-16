@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.collab.network;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.commits.FilmBranchStore;
 import mchorse.bbs_mod.collab.commits.FilmCommit;
 import mchorse.bbs_mod.collab.commits.FilmCommitService;
 import mchorse.bbs_mod.collab.commits.FilmCommitStorage;
+import mchorse.bbs_mod.collab.film.CollabFilmServer;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
 import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -17,6 +21,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
@@ -277,6 +283,101 @@ public final class CollabCommitNetwork
         }
 
         sendFilmBranchMeta(server, player, filmId, branch);
+    }
+
+    public static void sendBranchFilmTo(ServerPlayerEntity player, String filmId, String branch)
+    {
+        if (player == null || filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        MapType data;
+
+        try
+        {
+            data = FilmBranchStore.workingData(filmId, branch);
+        }
+        catch (RuntimeException exception)
+        {
+            return;
+        }
+
+        if (data == null)
+        {
+            return;
+        }
+
+        sendFilmBranchStateTo(player, filmId, branch, data);
+        markBranchStateDelivered(player, filmId, branch);
+    }
+
+    public static boolean prepareCoopBranchSwitch(MinecraftServer server, ServerPlayerEntity player, String filmId, String targetBranch, MapType incomingData, String sentBranch)
+    {
+        if (server == null || player == null || filmId == null || filmId.isEmpty() || targetBranch == null || targetBranch.isEmpty())
+        {
+            return false;
+        }
+
+        String current = FilmBranchStore.playerBranch(filmId, player.getUuid());
+        MapType filteredIncoming = incomingData;
+
+        if (filteredIncoming != null && sentBranch != null && !sentBranch.isEmpty() && !sentBranch.equals(current))
+        {
+            filteredIncoming = null;
+        }
+
+        if (targetBranch.equals(current))
+        {
+            return true;
+        }
+
+        if (CollabFilmWriteGuard.isExtraLocked(filmId, current))
+        {
+            return false;
+        }
+
+        MapType data = filteredIncoming != null ? filteredIncoming : FilmBranchStore.workingData(filmId, current);
+
+        if (data == null)
+        {
+            return false;
+        }
+
+        String authorName = player.getGameProfile().getName();
+        FilmCommit commit = FilmCommitService.commit(
+            filmId,
+            data,
+            player.getUuid().toString(),
+            authorName,
+            System.currentTimeMillis(),
+            "\u0001coop_switch:" + targetBranch,
+            current
+        );
+
+        if (commit != null || filteredIncoming != null)
+        {
+            CollabFilmServer.saveBranchDataNow(filmId, current, data);
+        }
+
+        if (commit != null)
+        {
+            broadcastCommitAdded(server, filmId, commit);
+            BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, filmId,
+                new ArrayList<>(), Map.of("commit", commit.id, "branch", current, "coop", "accept"));
+        }
+
+        if (!FilmBranchStore.setBranch(filmId, player.getUuid(), targetBranch) || !targetBranch.equals(FilmBranchStore.playerBranch(filmId, player.getUuid())))
+        {
+            return false;
+        }
+
+        CollabPresenceServer.onPlayerBranchCheckout(server, player, filmId, targetBranch);
+        sendFilmBranchState(server, player, filmId);
+        broadcastPlayerCommitPositions(server, filmId);
+        player.sendMessage(Text.translatable("bbs.collab.coop.notify.branch_switched", current, targetBranch).formatted(Formatting.GREEN), false);
+
+        return true;
     }
 
     public static void commitAfterSave(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch, MapType merged)

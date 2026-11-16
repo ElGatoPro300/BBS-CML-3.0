@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
@@ -611,7 +612,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     protected void handleSwap(int from, int to)
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }
@@ -853,7 +854,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void pasteReplay(MapType data)
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }
@@ -963,9 +964,14 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
+    private boolean canEditStructure()
+    {
+        return BbsOpClientState.canEditPanel(this.panel) && !CoopSessionClient.isInSession();
+    }
+
     public void addReplay()
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }
@@ -975,7 +981,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }
@@ -991,7 +997,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void dupeReplay()
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }
@@ -1001,7 +1007,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void removeReplay()
     {
-        if (!BbsOpClientState.canEditPanel(this.panel))
+        if (!this.canEditStructure())
         {
             return;
         }

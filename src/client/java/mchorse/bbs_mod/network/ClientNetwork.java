@@ -6,10 +6,12 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.behaviors.CollabBehaviorClient;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.collab.network.CollabAssetClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabBehaviorClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionClientNetwork;
@@ -109,6 +111,7 @@ public class ClientNetwork
         CollabAssetSyncClient.reset();
         CollabFilmClientNetwork.reset();
         CollabCommitClientNetwork.reset();
+        CoopSessionClient.reset();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -143,6 +146,7 @@ public class ClientNetwork
         CollabAssetClientNetwork.registerClient();
         CollabFilmClientNetwork.registerClient();
         CollabCommitClientNetwork.registerClient();
+        CollabCoopClientNetwork.registerClient();
     }
 
     /* Handlers */

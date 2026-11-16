@@ -21,6 +21,7 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.network.CollabAssetNetwork;
 import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
 import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
+import mchorse.bbs_mod.collab.network.CollabCoopNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.collab.network.CollabLockNetwork;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
@@ -219,6 +220,7 @@ public class ServerNetwork
         CollabAssetNetwork.registerServer();
         CollabFilmNetwork.registerServer();
         CollabCommitNetwork.registerServer();
+        CollabCoopNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
