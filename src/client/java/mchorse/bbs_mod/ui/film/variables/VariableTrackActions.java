@@ -11,11 +11,10 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.input.color.UIColorPicker;
+import mchorse.bbs_mod.ui.framework.elements.input.color.UIMouseColorPicker;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -29,9 +28,6 @@ import java.util.function.Supplier;
  */
 final class VariableTrackActions
 {
-    private static final int PICKER_WIDTH = 200;
-    private static final int PICKER_HEIGHT = 85;
-
     private final Supplier<UIContext> context;
     private final Supplier<List<String>> texts;
 
@@ -179,15 +175,7 @@ final class VariableTrackActions
 
     private void pickColor(int current, IntConsumer apply)
     {
-        UIContext context = this.context.get();
-        UIColorPicker picker = new UIColorPicker((color) -> apply.accept(color & Colors.RGB));
-
-        picker.wh(PICKER_WIDTH, PICKER_HEIGHT);
-        picker.setColor(Colors.A100 | current);
-        context.menu.overlay.add(picker);
-        picker.setup(context.globalX(context.mouseX), context.globalY(context.mouseY));
-        picker.bounds(context.menu.main, 2);
-        picker.resize();
+        UIMouseColorPicker.open(this.context.get(), current, apply);
     }
 
     /** Puts the name formulas use ({@code bbs.global.speed}) on the clipboard. */

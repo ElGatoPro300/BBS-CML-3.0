@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -35,6 +36,15 @@ public interface ModifierTimelineHost
      * Film/state-only stack for timeline Add. Never the form stack.
      */
     ModifierStack getContextModifierStack();
+
+    /**
+     * The folders of the context stack (the film side of the folders of the timeline); {@code null} when the host has none (the Clip
+     * workspace).
+     */
+    default ModifierFolders getContextFolders()
+    {
+        return null;
+    }
 
     /**
      * Film Modifiers timeline Clip workspace (film-owned stack, no form mirror).

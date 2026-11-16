@@ -1463,6 +1463,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
             context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
         }
+
+        if (group.icon != null && th >= 12)
+        {
+            context.batcher.icon(group.icon, lx + w - (showFold ? 34 : 16), my - 8);
+        }
     }
 
     private boolean isGroupFoldArrowHit(UIContext context, int y, int labelWidth)

@@ -101,6 +101,12 @@ public final class ModifiersConstants
     }
 
     /** Fold key of the timeline group of a nested body-part form ({@code region/<chain>}). */
+    /** Fold key of a folder of the modifiers timeline: the body-part chain it is in ({@code ""} for the root) and its name. */
+    public static String modifierFolderFoldKey(String prefix, String name)
+    {
+        return "folder/" + (prefix == null ? "" : prefix) + "/" + name;
+    }
+
     public static String modifierRegionFoldKey(String prefix)
     {
         return prefix == null || prefix.isEmpty() ? "" : "region/" + prefix;

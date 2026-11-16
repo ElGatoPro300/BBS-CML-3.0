@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -546,6 +547,14 @@ public class UIAnimationStateEditor extends UIElement
             AnimationState current = UIAnimationStateEditor.this.state;
 
             return current == null ? null : current.contextModifiers;
+        }
+
+        @Override
+        public ModifierFolders getContextFolders()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.contextFolders;
         }
 
         @Override

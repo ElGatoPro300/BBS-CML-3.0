@@ -159,6 +159,23 @@ public class ModifierFoldersCheck
         check(host.editor.moveModifier(host.m("f1"), "", 0) && show(host.editor).equals("f1 [B c2 f3] c1 f2"), "a modifier goes above a folder: " + show(host.editor));
     }
 
+    private static void checkSteps()
+    {
+        Host host = new Host();
+
+        host.editor.createFolderWith("B", host.m("f2"));
+        host.editor.moveModifier(host.m("f3"), "B", 1);
+
+        check(show(host.editor).equals("f1 c1 [B f2 f3] c2"), "setup: " + show(host.editor));
+        check(host.editor.moveStep(host.m("c1"), 1) && show(host.editor).equals("f1 [B f2 f3] c1 c2"), "a loose modifier passes a whole folder: " + show(host.editor));
+        check(host.editor.moveStep(host.m("c1"), -1) && show(host.editor).equals("f1 c1 [B f2 f3] c2"), "...and back: " + show(host.editor));
+        check(!host.editor.moveStep(host.m("f1"), -1) && !host.editor.moveStep(host.m("c2"), 1), "no step past the ends");
+        check(host.editor.moveStep(host.m("f2"), 1) && show(host.editor).equals("f1 c1 [B f3 f2] c2"), "a modifier steps inside its folder: " + show(host.editor));
+        check(!host.editor.moveStep(host.m("f2"), 1) && !host.editor.moveStep(host.m("f3"), -1), "a modifier does not step out of its folder");
+
+        check(host.editor.removeFromFolder(host.m("f3")) && show(host.editor).equals("f1 c1 f3 [B f2] c2") && host.editor.removeFromFolder(host.m("f2")) && show(host.editor).equals("f1 c1 f3 f2 [B] c2"), "a first modifier leaves above its folder, the only one left too (the folder stays, empty): " + show(host.editor));
+    }
+
     private static void checkLocks()
     {
         Host host = new Host();
@@ -290,6 +307,7 @@ public class ModifierFoldersCheck
 
         checkRows();
         checkMoves();
+        checkSteps();
         checkLocks();
         checkEdits();
         checkEmptyAnchors();

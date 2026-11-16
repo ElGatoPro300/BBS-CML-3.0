@@ -1,0 +1,203 @@
+package mchorse.bbs_mod.modifiers.ui.timeline;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.color.UIMouseColorPicker;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * What the modifiers timeline does with folders from its context menu: add, rename, colour, lock and remove a folder, and put a
+ * modifier in a folder or out of it. Every write runs inside the host's {@code editForm} (one undo step) and ends by rebuilding the
+ * timeline. Like the variables timeline, a name is asked with a prompt and a colour with the usual picker.
+ */
+final class ModifierFolderActions
+{
+    private final Supplier<UIContext> context;
+    private final Consumer<Runnable> guard;
+    private final Runnable changed;
+    private final Consumer<Modifier> remover;
+
+    /**
+     * @param guard   runs a write as one undo step ({@code host.editForm})
+     * @param changed rebuilds the timeline after a write
+     * @param remover removes one modifier the way the timeline does (its keys, its ownership)
+     */
+    ModifierFolderActions(Supplier<UIContext> context, Consumer<Runnable> guard, Runnable changed, Consumer<Modifier> remover)
+    {
+        this.context = context;
+        this.guard = guard;
+        this.changed = changed;
+        this.remover = remover;
+    }
+
+    /** The entry that makes an empty folder. */
+    void fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
+    {
+        menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () ->
+            this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name))
+        );
+    }
+
+    /** The entries of a modifier row: into a folder, into a new one, out of its folder. */
+    void fillModifier(ContextMenuManager menu, ModifierFolderEditor editor, Modifier modifier)
+    {
+        String current = modifier.group.get();
+
+        for (String name : this.names(editor))
+        {
+            if (!name.equals(current))
+            {
+                menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(name), () ->
+                    this.write(() -> editor.moveModifier(modifier, name, Integer.MAX_VALUE))
+                );
+            }
+        }
+
+        menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD_WITH, () ->
+            this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD_WITH, "", (name) -> editor.createFolderWith(name, modifier))
+        );
+
+        if (!current.isEmpty())
+        {
+            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> this.write(() -> editor.removeFromFolder(modifier)));
+        }
+    }
+
+    /** The entries of a folder row: rename, colour, lock, remove. */
+    void fillFolder(ContextMenuManager menu, ModifierFolderEditor editor, ModifierFolderHeader header)
+    {
+        menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () ->
+            this.askName(UIKeys.FILM_VARIABLES_RENAME_GROUP, header.name, (name) -> editor.renameFolder(header.name, name))
+        );
+        menu.action(Icons.COLOR, UIKeys.FILM_VARIABLES_COLOR, () ->
+            UIMouseColorPicker.open(this.context.get(), header.color, (rgb) ->
+                this.write(() ->
+                {
+                    editor.setColor(header.name, rgb);
+
+                    return true;
+                })
+            )
+        );
+        menu.action(
+            header.locked ? Icons.UNLOCKED : Icons.LOCKED,
+            header.locked ? UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK : UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_LOCK,
+            () -> this.write(() ->
+            {
+                editor.setLocked(header.name, !header.locked);
+
+                return true;
+            })
+        );
+        menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE, Colors.RED, () -> this.remove(editor, header));
+    }
+
+    /** Removes the folder and the modifiers in it, after asking when it has any. */
+    private void remove(ModifierFolderEditor editor, ModifierFolderHeader header)
+    {
+        int count = 0;
+
+        for (Row row : editor.rows())
+        {
+            if (!row.header() && row.folder().equals(header.name))
+            {
+                count += 1;
+            }
+        }
+
+        Runnable remove = () -> this.write(() -> editor.removeFolder(header.name, true, this.remover));
+
+        if (count == 0)
+        {
+            remove.run();
+
+            return;
+        }
+
+        UIOverlay.addOverlay(this.context.get(), new UIConfirmOverlayPanel(
+            UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE_MESSAGE.format(count),
+            (ok) ->
+            {
+                if (ok)
+                {
+                    remove.run();
+                }
+            }
+        ));
+    }
+
+    /** The names of the folders of a container, in the order they are shown. */
+    private List<String> names(ModifierFolderEditor editor)
+    {
+        List<String> names = new ArrayList<>();
+
+        for (Row row : editor.rows())
+        {
+            if (row.header())
+            {
+                names.add(row.folder());
+            }
+        }
+
+        return names;
+    }
+
+    /** Asks for a name; the edit returns {@code false} when the name cannot be used. */
+    private void askName(IKey title, String initial, Predicate<String> edit)
+    {
+        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(title, UIKeys.FILM_VARIABLES_GROUP_NAME_MESSAGE, (text) ->
+        {
+            String name = text.trim();
+
+            if (name.isEmpty() || name.equals(initial))
+            {
+                return;
+            }
+
+            boolean[] done = {false};
+
+            this.guard.accept(() -> done[0] = edit.test(name));
+
+            if (done[0])
+            {
+                this.changed.run();
+            }
+            else
+            {
+                this.context.get().notifyError(UIKeys.FILM_VARIABLES_GROUP_NAME_TAKEN);
+            }
+        });
+
+        prompt.text.setText(initial);
+        UIOverlay.addOverlay(this.context.get(), prompt);
+    }
+
+    private void write(BooleanSupplier edit)
+    {
+        boolean[] done = {false};
+
+        this.guard.accept(() -> done[0] = edit.getAsBoolean());
+
+        if (done[0])
+        {
+            this.changed.run();
+        }
+    }
+}

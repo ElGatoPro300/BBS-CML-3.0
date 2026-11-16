@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,8 @@ public class UIKeyframeGroup extends UIKeyframeElement
      * {@link #children}). Used by modifiers expanded package tracks.
      */
     public UIKeyframeSheet packageSheet;
+    /** Optional icon drawn on the header row, left of the fold arrow (for example the padlock of a locked group). */
+    public Icon icon;
 
     public UIKeyframeGroup(IKey title)
     {

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -158,6 +159,19 @@ public class UIModifiersTimelinePanel extends UIElement
             Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
 
             return replay == null ? null : replay.contextModifiers;
+        }
+
+        @Override
+        public ModifierFolders getContextFolders()
+        {
+            if (this.isClipModifiersWorkspace())
+            {
+                return null;
+            }
+
+            Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
+
+            return replay == null ? null : replay.contextFolders;
         }
 
         @Override

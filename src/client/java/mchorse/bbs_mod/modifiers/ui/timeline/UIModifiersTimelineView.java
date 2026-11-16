@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
@@ -83,6 +84,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -142,6 +144,8 @@ public class UIModifiersTimelineView extends UIElement
      */
     private SelectionRestore preferredFoldSelection;
 
+    private final ModifierFolderActions folderActions;
+
     public UIModifiersTimelineView(ModifierTimelineHost host)
     {
         this.host = host;
@@ -151,6 +155,12 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange
         );
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
+        this.folderActions = new ModifierFolderActions(
+            this::getContext,
+            (write) -> this.host.editForm(write),
+            this::afterStackChange,
+            this::removeFolderMember
+        );
         this.headerChrome.setOnToggleCommitted(() ->
         {
             this.resyncKeepingSelection();
@@ -230,7 +240,7 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
         this.trackModel.bindRegions(ModifierRegionDiscovery.discover(form));
 
-        String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint();
+        String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint() + "\0" + this.folderFingerprint();
         boolean identityChanged = form != this.lastForm
             || maps != this.lastMaps
             || contextStack != this.lastContextStack;
@@ -889,6 +899,18 @@ public class UIModifiersTimelineView extends UIElement
             this::ownershipIcon,
             this.host.getForm()
         );
+        ModifierFolderEditor folders = ModifierFolderEditors.root(this.host, this.trackModel);
+
+        if (folders != null)
+        {
+            elements = ModifierFolderArranger.arrange(
+                elements,
+                folders,
+                this.trackModel.regionSlot(),
+                (prefix) -> ModifierFolderEditors.region(this.trackModel, prefix),
+                BBSSettings.editorLayoutSettings
+            );
+        }
 
         for (UIKeyframeElement element : elements)
         {
@@ -1005,6 +1027,42 @@ public class UIModifiersTimelineView extends UIElement
         {
             BBSSettings.editorLayoutSettings.setModifierTrackFolded(region.foldKey(), group.collapsed);
         }
+        else if (group instanceof ModifierFolderHeader folder)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackFolded(folder.foldKey(), group.collapsed);
+        }
+    }
+
+    /** What decides a rebuild of the rows for the folders: where each modifier is and how each folder looks (also after an undo). */
+    private String folderFingerprint()
+    {
+        ModifierFolderEditor root = ModifierFolderEditors.root(this.host, this.trackModel);
+
+        return root == null ? "" : ModifierFolderArranger.fingerprint(root, ModifierFolderEditors.regions(this.trackModel));
+    }
+
+    /** Removes a modifier of a folder the way the timeline removes one (its keys, its ownership; a nested one is promoted when keyed). */
+    private void removeFolderMember(Modifier modifier)
+    {
+        String instanceId = modifier.instanceId.get();
+        ModifierTrackOwnership ownership = this.trackModel.ownershipOf(instanceId);
+
+        if (ownership == ModifierTrackOwnership.NESTED)
+        {
+            this.removeNestedModifier(this.getContext(), this.host.getForm(), modifier);
+        }
+        else
+        {
+            this.removeModifier(this.getContext(), this.host.getForm(), modifier, ownership, this.host.getModifierKeyframes());
+        }
+    }
+
+    /** One row up or down in its container (a folder or the root), as the context menu asks; the old reorder when there are no folders. */
+    private boolean stepModifier(Modifier modifier, int step, BooleanSupplier fallback)
+    {
+        ModifierFolderEditor editor = ModifierFolderEditors.of(this.host, this.trackModel, modifier.instanceId.get());
+
+        return editor != null ? editor.moveStep(modifier, step) : fallback.getAsBoolean();
     }
 
     /**
@@ -1280,9 +1338,9 @@ public class UIModifiersTimelineView extends UIElement
                 return group.packageSheet;
             }
 
-            if (element instanceof ModifierRegionGroup region)
+            if (element instanceof UIKeyframeGroup container && !(element instanceof ModifierTrackGroup))
             {
-                UIKeyframeSheet nested = this.findPackageSheet(region.children, instanceId);
+                UIKeyframeSheet nested = this.findPackageSheet(container.children, instanceId);
 
                 if (nested != null)
                 {
@@ -2503,6 +2561,18 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         UIContext context = this.getContext();
+        ModifierFolderEditor rootFolders = ModifierFolderEditors.root(this.host, this.trackModel);
+
+        if (context != null && rootFolders != null
+            && ModifierFolderArranger.elementAt(this.keyframeEditor.view.getDopeSheet(), context.mouseY) instanceof ModifierFolderHeader folderRow)
+        {
+            ModifierFolderEditor owner = folderRow.prefix.isEmpty() ? rootFolders : ModifierFolderEditors.region(this.trackModel, folderRow.prefix);
+
+            if (owner != null)
+            {
+                this.folderActions.fillFolder(menu, owner, folderRow);
+            }
+        }
 
         if (context != null && !this.trackModel.isEmpty())
         {
@@ -2526,7 +2596,7 @@ public class UIModifiersTimelineView extends UIElement
                         {
                             this.host.editForm(() ->
                             {
-                                if (this.trackModel.moveVisual(visual, visual - 1))
+                                if (this.stepModifier(modifier, -1, () -> this.trackModel.moveVisual(visual, visual - 1)))
                                 {
                                     this.afterStackChange();
                                 }
@@ -2540,12 +2610,19 @@ public class UIModifiersTimelineView extends UIElement
                         {
                             this.host.editForm(() ->
                             {
-                                if (this.trackModel.moveVisual(visual, visual + 1))
+                                if (this.stepModifier(modifier, 1, () -> this.trackModel.moveVisual(visual, visual + 1)))
                                 {
                                     this.afterStackChange();
                                 }
                             });
                         });
+                    }
+
+                    ModifierFolderEditor modifierFolders = ModifierFolderEditors.of(this.host, this.trackModel, instanceId);
+
+                    if (modifierFolders != null)
+                    {
+                        this.folderActions.fillModifier(menu, modifierFolders, modifier);
                     }
 
                     ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
@@ -2604,7 +2681,7 @@ public class UIModifiersTimelineView extends UIElement
                         {
                             this.host.editForm(() ->
                             {
-                                if (this.trackModel.moveInRegion(regionPrefix, local, local - 1))
+                                if (this.stepModifier(modifier, -1, () -> this.trackModel.moveInRegion(regionPrefix, local, local - 1)))
                                 {
                                     this.afterStackChange();
                                 }
@@ -2618,12 +2695,19 @@ public class UIModifiersTimelineView extends UIElement
                         {
                             this.host.editForm(() ->
                             {
-                                if (this.trackModel.moveInRegion(regionPrefix, local, local + 1))
+                                if (this.stepModifier(modifier, 1, () -> this.trackModel.moveInRegion(regionPrefix, local, local + 1)))
                                 {
                                     this.afterStackChange();
                                 }
                             });
                         });
+                    }
+
+                    ModifierFolderEditor nestedFolders = ModifierFolderEditors.of(this.host, this.trackModel, instanceId);
+
+                    if (nestedFolders != null)
+                    {
+                        this.folderActions.fillModifier(menu, nestedFolders, modifier);
                     }
 
                     ModifierKeyframeMaps nestedMaps = this.host.getModifierKeyframes();
@@ -2652,6 +2736,11 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
+
+        if (rootFolders != null)
+        {
+            this.folderActions.fillAdd(menu, rootFolders);
+        }
 
         if (!clipWorkspace && this.hasBodyPartForms(form))
         {
@@ -2916,15 +3005,12 @@ public class UIModifiersTimelineView extends UIElement
                     return null;
                 }
 
-                List<Integer> heights = new ArrayList<>();
+                List<Integer> heights = ModifierFolderArranger.modifierHeights(region.children, dope);
                 int children = 0;
 
                 for (UIKeyframeElement child : region.children)
                 {
-                    int height = dope.measureElementHeight(child);
-
-                    heights.add(height);
-                    children += height;
+                    children += dope.measureElementHeight(child);
                 }
 
                 /* Header row = whole group minus its children. */
@@ -2976,47 +3062,9 @@ public class UIModifiersTimelineView extends UIElement
 
     private List<Integer> measureTopLevelHeights()
     {
-        List<Integer> heights = new ArrayList<>();
         UIKeyframeDopeSheet dope = this.keyframeEditor.view.getDopeSheet();
 
-        if (dope == null)
-        {
-            return heights;
-        }
-
-        /* Region headers are not concat entries: fold their height into the next entry. */
-        int pending = 0;
-
-        for (UIKeyframeElement element : dope.getElements())
-        {
-            int height = dope.measureElementHeight(element);
-
-            if (element instanceof ModifierRegionGroup)
-            {
-                pending += height;
-
-                continue;
-            }
-
-            heights.add(height + pending);
-            pending = 0;
-        }
-
-        if (pending > 0)
-        {
-            if (heights.isEmpty())
-            {
-                heights.add(pending);
-            }
-            else
-            {
-                int last = heights.size() - 1;
-
-                heights.set(last, heights.get(last) + pending);
-            }
-        }
-
-        return heights;
+        return dope == null ? new ArrayList<>() : ModifierFolderArranger.modifierHeights(dope.getElements(), dope);
     }
 
     private void openPicker(Form form)

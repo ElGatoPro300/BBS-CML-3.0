@@ -1016,6 +1016,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_NOT_FOUND = L10n.lang("bbs.ui.forms.editors.modifiers.not_found");
     public static final IKey FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.promoted_to_context");
     public static final IKey FORMS_EDITORS_MODIFIERS_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.remove");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.folder.add");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_ADD_WITH = L10n.lang("bbs.ui.forms.editors.modifiers.folder.add_with");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_LOCK = L10n.lang("bbs.ui.forms.editors.modifiers.folder.lock");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.folder.remove");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_REMOVE_MESSAGE = L10n.lang("bbs.ui.forms.editors.modifiers.folder.remove_message");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FOLDER_UNLOCK = L10n.lang("bbs.ui.forms.editors.modifiers.folder.unlock");
     public static final IKey FORMS_EDITORS_MODIFIERS_REORDER_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.reorder_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE = L10n.lang("bbs.ui.forms.editors.modifiers.scope");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.scope.body_part");

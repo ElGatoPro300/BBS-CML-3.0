@@ -1,6 +1,6 @@
 # Modifiers timeline — folders (groups of modifiers)
 
-> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅.**
+> **Status:** **Design signed off (2026-11-17).** One phase per request; mark each ✅ when it lands. **M1 ✅, M2 ✅.**
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (evaluation order, anchors, `moveVisual`, timeline undo),
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (regions),
 > [variables-timeline-blueprint.md](variables-timeline-blueprint.md) (groups of variables: the model, the drop zones, the drag line and the undo fix this port reuses).
@@ -79,7 +79,7 @@ One phase per request; each compiles (`./gradlew compileClientJava`), its checks
 | Phase | Reasoning | Scope | Verification |
 |-------|-----------|-------|--------------|
 | **M1** ✅ | **Very high** | Domain: `Modifier.group`, definitions per side, folder layout over the evaluation order, contiguity, anchors of empty folders, positional insert, move of a whole folder (form + film members), remove with or without its modifiers, lock rules (F7, F8); verify that the replay form is a copy. | New check (`tools/checks`), existing modifier checks, `compileClientJava`. |
-| **M2** | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
+| **M2** ✅ | **High** | View in the film timeline: folder rows in a new builder class, fold state, context menu (add, move, remove from, rename, colour, lock, remove), the regions with their own folders. | Compile; in game. |
 | **M3** | **High** | Drag: zone finder, line with indent, outline *into*, primary colour; drop of modifiers and folders; locked folders. | Compile; check of the zones with modifier rows; in game. |
 | **M4** | **Medium** | *Modifiers* option for the removal behaviour, confirmation, strings ×22, undo review. | `organize_lang.py --parity`, placeholders; in game. |
 
@@ -122,3 +122,16 @@ Create a folder; add a form and a film modifier to it; fold it; drag it above an
 - **Undo:** each public edit is bracketed by `preNotify` / `postNotify` of the `root` the caller gives (the owner whose data holds the stacks and the folders: the replay, or the form of a region), so it is one undo step. The check runs with no root; the undo itself is checked in game in M2.
 - **Checks:** new `tools/check_modifier_folders.py` (`ModifierFoldersCheck`: rows, empty folders and anchors, moves with form and film members, owners unchanged, lock rules, rename / colour / both sides, remove with and without modifiers, regions, sparse data). `check_modifier_stack_gate`, `check_modifier_type_contract` and the variables checks pass; `compileClientJava` passes. `check_color_modifiers` fails with "the Limb scope is for the effects, not the mask" with or without these changes (existing, not from M1); `check_java_fixture` and `check_model_fog_textures` need arguments / PIL.
 - **Not covered yet:** anything visible (M2), the drop zones over modifier rows (M3), the settings and strings (M4). `UnknownModifier` rows get the same `group` handling as any modifier.
+
+
+### M2 implementation notes ✅
+
+- **Reused from the variables series:** the shape of the actions (prompt for a name, confirm for a removal, the usual colour picker, one write = one undo step, the strings *Rename group*, *Change color*, *Move to group*, *Remove from group*, the name prompt and the taken-name error). The colour picker is now shared: `UIMouseColorPicker` (new, `ui/framework/elements/input/color`), and `VariableTrackActions` uses it instead of its own copy.
+- **Rows:** `ModifierFolderHeader` is a foldable group (like `ModifierRegionGroup`) that holds the `ModifierTrackGroup` of its members; `ModifierFolderArranger` turns what the sheet builder made into loose groups and folder headers from `ModifierFolderEditor.rows()`, and does the same inside each nested region with the region's own editor and folders. Regions stay where the builder put them (after `regionSlot` modifiers), outside the folders. `UIKeyframeGroup` got an optional `icon` (drawn left of the fold arrow): a locked folder shows the padlock.
+- **Hosts:** `ModifierTimelineHost.getContextFolders()` (film replay: `Replay.contextFolders`; animation state: `AnimationState.contextFolders`; the Clip workspace has none, so it has no folders). `ModifierFolderEditors` builds the editor of the film (form stack + context stack, the form copy's folders and the film's) or of a region. Every write runs inside `host.editForm` and rebuilds the timeline, as a reorder does.
+- **Menu:** right click on a folder row: rename, colour, lock / unlock, remove (with the modifiers; a confirmation when it has any). On a modifier: move to a folder, move to a new folder, remove from its folder. Empty area: *Add modifier group*. *Move up* / *Move down* now go through `ModifierFolderEditor.moveStep` (new, with `removeFromFolder`; one row inside the container, a whole folder at the root); the old reorder stays as the fallback when the host has no folders. Removing a folder uses the timeline's own removal of a modifier (its keys; a nested one is promoted when keyed).
+- **Strings:** 6 keys `bbs.ui.forms.editors.modifiers.folder.*` (`add`, `add_with`, `lock`, `unlock`, `remove`, `remove_message`) in the 22 languages, using each language's existing word for *group* and *modifier*; placeholders checked. Languages without a native reviewer (th, ur, fa, he, az, hu, vi) are to be read by a speaker.
+- **Fold state:** kept in the editor layout under `folder/<region prefix>/<name>` (`ModifiersConstants.modifierFolderFoldKey`), like the regions: shared by every film that uses the same folder name, not film data.
+- **Limits, by design until M3:** the drag handle of a modifier still reorders by visual index (`moveVisual`); with folders its heights are flattened so it keeps working, but it does not know folders (a drop can hop over a folder or land inside the stretch of one and the layout heals it). M3 replaces it with the zones and the line. The panel of a modifier and the list in the form editor do not show folders (later series).
+- **Limit:** a timeline with no modifier shows no folders (the sheets are not built when the track model is empty), so an empty folder made then appears with the first modifier.
+- Checks: `check_modifier_folders` (now also `moveStep` and `removeFromFolder`), `check_modifier_stack_gate`, `check_modifier_type_contract`, variables checks pass; `compileClientJava` passes. **Not checked in game** (the view, the menu, fold, undo, regions).

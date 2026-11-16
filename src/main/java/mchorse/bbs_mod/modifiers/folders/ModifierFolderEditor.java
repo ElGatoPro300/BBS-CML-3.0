@@ -337,6 +337,62 @@ public final class ModifierFolderEditor
         return this.commit(rows, desired, null);
     }
 
+    /**
+     * Moves a modifier one row up ({@code step} -1) or down (1) inside its container, passing a whole folder at the root. It does not
+     * leave its folder (the drag does that).
+     *
+     * @return whether it moved
+     */
+    public boolean moveStep(Modifier modifier, int step)
+    {
+        List<Node> nodes = this.nodes(this.rows());
+
+        for (int i = 0; i < nodes.size(); i++)
+        {
+            Node node = nodes.get(i);
+
+            if (node.modifier == modifier)
+            {
+                int to = i + step;
+
+                return to >= 0 && to < nodes.size() && this.moveModifier(modifier, "", step > 0 ? to + 1 : to);
+            }
+
+            int member = this.identityIndex(node.members, modifier);
+
+            if (member >= 0)
+            {
+                int to = member + step;
+
+                return to >= 0 && to < node.members.size() && this.moveModifier(modifier, node.folder, step > 0 ? to + 1 : to);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Takes a modifier out of its folder to the root: above the folder when it is its first modifier, else right below it.
+     *
+     * @return whether it moved (a locked folder keeps it)
+     */
+    public boolean removeFromFolder(Modifier modifier)
+    {
+        List<Node> nodes = this.nodes(this.rows());
+
+        for (int i = 0; i < nodes.size(); i++)
+        {
+            int member = this.identityIndex(nodes.get(i).members, modifier);
+
+            if (member >= 0)
+            {
+                return this.moveModifier(modifier, "", member == 0 ? i : i + 1);
+            }
+        }
+
+        return false;
+    }
+
     /* Internals */
 
     private boolean allowsFolderMove(List<Row> desired, Node moved)
