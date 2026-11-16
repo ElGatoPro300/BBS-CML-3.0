@@ -2,6 +2,7 @@ package mchorse.bbs_mod;
 
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.permissions.BbsOpCommand;
+import mchorse.bbs_mod.collab.permissions.CollabModelCommands;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -74,6 +75,7 @@ public class BBSCommands
 
         dispatcher.register(bbs);
         BbsOpCommand.register(dispatcher);
+        CollabModelCommands.register(dispatcher);
     }
 
     private static void registerStructureSaveCommand(LiteralArgumentBuilder<ServerCommandSource> bbs, CommandManager.RegistrationEnvironment environment, Predicate<ServerCommandSource> hasPermissions)

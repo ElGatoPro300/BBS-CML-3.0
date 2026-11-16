@@ -30,6 +30,11 @@ public final class ReplayStructureHelper
 {
     public static void mergeFilms(Film stored, Film incoming, UnaryOperator<Form> formCopier)
     {
+        mergeFilms(stored, incoming, formCopier, new MapType());
+    }
+
+    public static void mergeFilms(Film stored, Film incoming, UnaryOperator<Form> formCopier, MapType povBaseline)
+    {
         if (stored == null || incoming == null)
         {
             return;
@@ -50,6 +55,8 @@ public final class ReplayStructureHelper
             }
 
             Replay storedReplay = storedReplays.get(i);
+
+            CollabPovMerge.apply(storedReplay.pov, incomingReplay.pov.toData().asMap(), povBaseline.get(String.valueOf(i)));
 
             for (KeyframeChannel<?> channel : incomingReplay.keyframes.getChannels())
             {
@@ -92,6 +99,11 @@ public final class ReplayStructureHelper
         if (replay == null || data == null)
         {
             return;
+        }
+
+        if (data.get("pov") instanceof MapType pov)
+        {
+            CollabPovMerge.apply(replay.pov, pov, data.get(CollabPovMerge.BASE_KEY));
         }
 
         if (data.has("keyframes"))

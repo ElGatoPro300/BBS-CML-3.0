@@ -169,15 +169,11 @@ public class UIElement implements IUIElement, IUndoElement
 
     public <T extends UIElement> T getParent(Class<T> clazz)
     {
-        UIElement element = this;
-
-        while (element != null)
+        for (UIElement element = this.getParent(); element != null; element = element.getParent())
         {
-            element = element.getParent();
-
-            if (element.getClass() == clazz)
+            if (clazz.isInstance(element))
             {
-                return (T) element;
+                return clazz.cast(element);
             }
         }
 

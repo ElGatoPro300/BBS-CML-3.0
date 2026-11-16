@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "????????%s?",
+    "bbs.collab.assets.restore_success": "????? %s ?????????????????",
     "bbs.collab.assets.upload_rejected": "[BBS] 已拒绝上传“%s”（缺少权限、已被锁定或模型已被删除）。",
     "bbs.collab.bbsop.command.grant_allowed": "已为 %2$s 允许 %1$s",
     "bbs.collab.bbsop.command.grant_denied": "已为 %2$s 禁止 %1$s",

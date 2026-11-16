@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "Ge?ersiz model yolu: %s.",
+    "bbs.collab.assets.restore_success": "%s modelinin silinme i?areti kald?r?ld?. Silinen dosyalar geri y?klenmez.",
     "bbs.collab.assets.upload_rejected": "[BBS] '%s' yüklemesi reddedildi (izin eksik, kilitli veya silinmiş model).",
     "bbs.collab.bbsop.command.grant_allowed": "%2$s için %1$s izin verildi",
     "bbs.collab.bbsop.command.grant_denied": "%2$s için %1$s reddedildi",

@@ -54,9 +54,6 @@ public final class CollabFilmNetwork
     public static final Identifier SERVER_FILM_SAVE_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_save_sync_c2s");
     public static final Identifier SERVER_FILM_DATA_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_data_sync_c2s");
     public static final Identifier SERVER_UNDO_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_undo_sync_c2s");
-    public static final Identifier SERVER_FILM_DELETED = Identifier.of(BBSMod.MOD_ID, "collab_film_deleted_c2s");
-    public static final Identifier SERVER_FILM_RENAMED = Identifier.of(BBSMod.MOD_ID, "collab_film_renamed_c2s");
-    public static final Identifier SERVER_FILM_LIST_CHANGED = Identifier.of(BBSMod.MOD_ID, "collab_film_list_changed_c2s");
     public static final Identifier SERVER_FILM_JOIN_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_film_join_request_c2s");
     public static final Identifier SERVER_FILM_JOIN_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_film_join_snapshot_c2s");
     public static final Identifier SERVER_FILM_LEAVE_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_film_leave_snapshot_c2s");
@@ -92,9 +89,6 @@ public final class CollabFilmNetwork
         ServerNetwork.registerC2S(SERVER_FILM_SAVE_SYNC);
         ServerNetwork.registerC2S(SERVER_FILM_DATA_SYNC);
         ServerNetwork.registerC2S(SERVER_UNDO_SYNC);
-        ServerNetwork.registerC2S(SERVER_FILM_DELETED);
-        ServerNetwork.registerC2S(SERVER_FILM_RENAMED);
-        ServerNetwork.registerC2S(SERVER_FILM_LIST_CHANGED);
         ServerNetwork.registerC2S(SERVER_FILM_JOIN_REQUEST);
         ServerNetwork.registerC2S(SERVER_FILM_JOIN_SNAPSHOT);
         ServerNetwork.registerC2S(SERVER_FILM_LEAVE_SNAPSHOT);
@@ -179,22 +173,6 @@ public final class CollabFilmNetwork
                 CollabUndoServer.handleUndoSync(server, player, inner);
             });
         });
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_DELETED), (payload, context) ->
-        {
-            String filmId = payload.asPacketByteBuf().readString();
-
-            context.server().execute(() -> CollabFilmServer.markFilmDeleted(context.server(), filmId, context.player().getUuid()));
-        });
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_RENAMED), (payload, context) ->
-        {
-            PacketByteBuf buf = payload.asPacketByteBuf();
-            String from = buf.readString();
-            String to = buf.readString();
-
-            context.server().execute(() -> CollabFilmServer.markFilmRenamed(context.server(), from, to, context.player().getUuid()));
-        });
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_LIST_CHANGED),
-            (payload, context) -> context.server().execute(() -> CollabFilmServer.broadcastFilmListChanged(context.server(), context.player().getUuid())));
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_JOIN_REQUEST), (payload, context) ->
         {
             String filmId = payload.asPacketByteBuf().readString();

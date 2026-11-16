@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "Jalur model tidak valid: %s.",
+    "bbs.collab.assets.restore_success": "Penanda penghapusan model %s telah dihapus. Berkas yang dihapus tidak dipulihkan.",
     "bbs.collab.assets.upload_rejected": "[BBS] Unggahan ditolak untuk '%s' (tidak ada izin, terkunci, atau model dihapus).",
     "bbs.collab.bbsop.command.grant_allowed": "Mengizinkan %s untuk %s",
     "bbs.collab.bbsop.command.grant_denied": "Menolak %s untuk %s",

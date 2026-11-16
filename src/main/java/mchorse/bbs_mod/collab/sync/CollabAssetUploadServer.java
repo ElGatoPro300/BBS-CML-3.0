@@ -19,15 +19,13 @@ import net.minecraft.text.Text;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.FileTime;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
@@ -164,9 +162,8 @@ final class CollabAssetUploadServer
         }
 
         Path dest = AssetPaths.resolveSafe(assetsFolder, relPath);
-        Path tmp = AssetPaths.resolveSafe(assetsFolder, relPath + AssetPaths.UPLOAD_TEMP_SUFFIX);
 
-        if (dest == null || tmp == null)
+        if (dest == null)
         {
             return;
         }
@@ -176,11 +173,8 @@ final class CollabAssetUploadServer
             if (seq == 0)
             {
                 closeQuietly(PENDING_UPLOADS.remove(uploadKey));
-                Files.createDirectories(tmp.getParent());
-
-                FileChannel ch = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
-
-                PENDING_UPLOADS.put(uploadKey, new PendingUpload(player.getUuid(), tmp, ch));
+                AssetUploadTransfer transfer = new AssetUploadTransfer(dest, player.getUuid(), totalSlices, totalSize, CollabAssetSyncServer.getMaxAssetBytes());
+                PENDING_UPLOADS.put(uploadKey, new PendingUpload(player.getUuid(), transfer, expectedSha1, clientMtime, baseMtime));
             }
 
             PendingUpload pending = PENDING_UPLOADS.get(uploadKey);
@@ -190,27 +184,28 @@ final class CollabAssetUploadServer
                 return;
             }
 
-            writeFullBuffer(pending.channel, slice);
+            if (!Objects.equals(pending.sha1, expectedSha1) || pending.clientMtime != clientMtime || pending.baseMtime != baseMtime)
+            {
+                throw new IOException("Upload metadata changed between slices");
+            }
 
-            if (seq < totalSlices - 1)
+            if (!pending.transfer.append(seq, totalSlices, totalSize, slice))
             {
                 return;
             }
 
-            PENDING_UPLOADS.remove(uploadKey);
-            pending.channel.close();
-            finalizeUpload(server, player, tmp, dest, relPath, totalSize, expectedSha1, clientMtime, baseMtime);
+            try
+            {
+                finalizeUpload(server, player, pending.transfer.getTemporary(), dest, relPath, totalSize, pending.sha1, pending.clientMtime, pending.baseMtime);
+            }
+            finally
+            {
+                closeQuietly(PENDING_UPLOADS.remove(uploadKey));
+            }
         }
         catch (Exception e)
         {
             closeQuietly(PENDING_UPLOADS.remove(uploadKey));
-
-            try
-            {
-                Files.deleteIfExists(tmp);
-            }
-            catch (IOException ignored)
-            {}
         }
     }
 
@@ -335,16 +330,6 @@ final class CollabAssetUploadServer
         return BbsOpDomain.MODEL_EDITOR;
     }
 
-    private static void writeFullBuffer(FileChannel channel, byte[] data) throws IOException
-    {
-        ByteBuffer bb = ByteBuffer.wrap(data);
-
-        while (bb.hasRemaining())
-        {
-            channel.write(bb);
-        }
-    }
-
     private static void closeQuietly(PendingUpload pending)
     {
         if (pending == null)
@@ -354,23 +339,12 @@ final class CollabAssetUploadServer
 
         try
         {
-            pending.channel.close();
+            pending.transfer.close();
         }
         catch (Exception ignored)
         {}
     }
 
-    private static final class PendingUpload
-    {
-        final UUID owner;
-        final Path tempPath;
-        final FileChannel channel;
-
-        PendingUpload(UUID owner, Path tempPath, FileChannel channel)
-        {
-            this.owner = owner;
-            this.tempPath = tempPath;
-            this.channel = channel;
-        }
-    }
+    private record PendingUpload(UUID owner, AssetUploadTransfer transfer, String sha1, long clientMtime, long baseMtime)
+    {}
 }

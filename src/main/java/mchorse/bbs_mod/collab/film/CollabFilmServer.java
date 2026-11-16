@@ -13,9 +13,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
@@ -45,7 +43,6 @@ public final class CollabFilmServer
 {
     private static final long SAVE_DEBOUNCE_MS = 1000L;
     private static final long RECORDING_BASELINE_DEDUP_MS = 2000L;
-    private static final String ACTION_COMMAND_CLIP = "command";
 
     private static final Set<String> DELETED_FILMS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<String, Film> WORKING_FILMS = new ConcurrentHashMap<>();
@@ -273,7 +270,7 @@ public final class CollabFilmServer
 
         if (stored != null)
         {
-            ReplayStructureHelper.mergeFilms(stored, incoming, FormUtils::copy);
+            ReplayStructureHelper.mergeFilms(stored, incoming, FormUtils::copy, incomingData.getMap(CollabPovMerge.BASE_KEY));
         }
         else
         {
@@ -540,7 +537,7 @@ public final class CollabFilmServer
             replays.get(replayIndex),
             parsed.asMap(),
             BBSMod.getFactoryActionClips(),
-            CollabFilmServer::isCommandActionClip
+            null
         );
 
         MapType savedData = film.toData().asMap();
@@ -677,7 +674,7 @@ public final class CollabFilmServer
             target,
             takeData,
             BBSMod.getFactoryActionClips(),
-            CollabFilmServer::isCommandActionClip
+            null
         );
     }
 
@@ -832,13 +829,6 @@ public final class CollabFilmServer
         }
 
         return actual;
-    }
-
-    private static boolean isCommandActionClip(Clip clip)
-    {
-        Link type = BBSMod.getFactoryActionClips().getType(clip);
-
-        return type != null && ACTION_COMMAND_CLIP.equals(type.path);
     }
 
     private static String branchKey(String filmId, String branch)

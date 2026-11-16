@@ -719,7 +719,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         if (replay != null)
         {
-            CollabRecordingSync.stripTrailingCommands(replay);
             CollabRecordingSync.finishSession(film, replay);
         }
     }

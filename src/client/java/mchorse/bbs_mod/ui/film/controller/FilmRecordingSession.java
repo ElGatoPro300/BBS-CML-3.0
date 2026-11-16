@@ -252,7 +252,6 @@ public class FilmRecordingSession
                 }
             });
 
-            CollabRecordingSync.stripTrailingCommands(replay);
             CollabRecordingSync.finishSession(panel.getData(), replay);
 
             this.recordingOld = null;

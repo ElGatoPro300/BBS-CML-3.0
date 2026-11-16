@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "Invalid model path: %s.",
+    "bbs.collab.assets.restore_success": "Deletion mark cleared for model %s. Deleted files are not restored.",
     "bbs.collab.assets.upload_rejected": "[BBS] Upload rejected for '%s' (missing permission, locked, or deleted model).",
     "bbs.collab.bbsop.command.grant_allowed": "Allowed %s for %s",
     "bbs.collab.bbsop.command.grant_denied": "Denied %s for %s",

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
 import mchorse.bbs_mod.collab.film.CollabFilmSyncClient;
+import mchorse.bbs_mod.collab.film.CollabPovMerge;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.collab.film.CollabUndoGuard;
 import mchorse.bbs_mod.collab.film.CollabUndoSync;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.collab.presence.CollabPresenceTypes;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -347,7 +349,10 @@ public final class CollabFilmClientNetwork
 
         PlayerEntity player = MinecraftClient.getInstance().player;
 
-        CRUSHER.send(player, CollabFilmNetwork.SERVER_FILM_SAVE_SYNC, film.toData(), (buf) ->
+        MapType payload = film.toData().asMap();
+        payload.put(CollabPovMerge.BASE_KEY, CollabPovMerge.filmBaseline(CollabFilmCache.getCachedFilmData(filmId)));
+
+        CRUSHER.send(player, CollabFilmNetwork.SERVER_FILM_SAVE_SYNC, payload, (buf) ->
         {
             buf.writeString(filmId);
             buf.writeString(CollabFilmCache.getFilmBranch(filmId));

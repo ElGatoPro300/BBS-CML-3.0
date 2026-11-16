@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "Nieprawid?owa ?cie?ka modelu: %s.",
+    "bbs.collab.assets.restore_success": "Usuni?to znacznik usuni?cia modelu %s. Usuni?te pliki nie zostaj? przywr?cone.",
     "bbs.collab.assets.upload_rejected": "[BBS] Odrzucono przesyłanie '%s' (brak uprawnień, zasób zablokowany lub model usunięty).",
     "bbs.collab.bbsop.command.grant_allowed": "Zezwolono na %s dla %s",
     "bbs.collab.bbsop.command.grant_denied": "Odmówiono %s dla %s",

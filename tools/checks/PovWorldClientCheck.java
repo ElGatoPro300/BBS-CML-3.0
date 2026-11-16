@@ -95,6 +95,7 @@ import java.util.UUID;
 /** A temporary world and source film; the test leaves existing films and worlds untouched. */
 public final class PovWorldClientCheck implements BBSAddonMod
 {
+    private final PovWorldClientCheckCollab collab = new PovWorldClientCheckCollab();
     private boolean started;
     private boolean stopped;
     private int ticks;
@@ -669,6 +670,7 @@ public final class PovWorldClientCheck implements BBSAddonMod
                 this.screenEffects.steps(this.ticks, this::capture);
                 this.particles.steps(this.ticks, this::capture);
                 this.bonusViews.steps(this.ticks);
+                this.collab.steps(this.ticks);
                 this.menus.steps(this.ticks, this.source, this::capture);
                 this.pointer.steps(this.ticks);
                 this.toasts.steps(this.ticks);

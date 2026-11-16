@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "??? ?? ??: %s.",
+    "bbs.collab.assets.restore_success": "%s ??? ?? ??? ??????. ??? ??? ???? ????.",
     "bbs.collab.assets.upload_rejected": "[BBS] '%s' 업로드가 거부되었습니다 (권한 없음, 잠금 상태 또는 삭제된 모델).",
     "bbs.collab.bbsop.command.grant_allowed": "%2$s에게 %1$s 허용됨",
     "bbs.collab.bbsop.command.grant_denied": "%2$s에게 %1$s 거부됨",

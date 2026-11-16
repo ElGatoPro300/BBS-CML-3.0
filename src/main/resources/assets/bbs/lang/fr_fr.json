@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "Chemin de mod?le invalide : %s.",
+    "bbs.collab.assets.restore_success": "La marque de suppression du mod?le %s a ?t? retir?e. Les fichiers supprim?s ne sont pas restaur?s.",
     "bbs.collab.assets.upload_rejected": "[BBS] Envoi refusé pour '%s' (permission manquante, verrouillé ou modèle supprimé).",
     "bbs.collab.bbsop.command.grant_allowed": "%s autorisé pour %s",
     "bbs.collab.bbsop.command.grant_denied": "%s refusé pour %s",

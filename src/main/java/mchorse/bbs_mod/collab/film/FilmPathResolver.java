@@ -30,9 +30,14 @@ public final class FilmPathResolver
 
     public static BaseValue resolveValue(ValueGroup root, List<String> path)
     {
-        if (root == null || path == null || path.isEmpty())
+        if (root == null || path == null)
         {
             return null;
+        }
+
+        if (path.isEmpty())
+        {
+            return root;
         }
 
         int start = 0;

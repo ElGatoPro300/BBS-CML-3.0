@@ -1,4 +1,6 @@
 {
+    "bbs.collab.assets.restore_invalid": "???ng d?n m? h?nh kh?ng h?p l?: %s.",
+    "bbs.collab.assets.restore_success": "?? g? d?u x?a c?a m? h?nh %s. C?c t?p ?? x?a kh?ng ???c kh?i ph?c.",
     "bbs.collab.assets.upload_rejected": "[BBS] Đã từ chối tải lên '%s' (thiếu quyền, bị khóa hoặc mô hình đã bị xóa).",
     "bbs.collab.bbsop.command.grant_allowed": "Đã cho phép %s cho %s",
     "bbs.collab.bbsop.command.grant_denied": "Đã từ chối %s cho %s",
