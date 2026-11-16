@@ -555,6 +555,101 @@ public class VariableTracks extends ValueList<VariableTrack>
     }
 
     /**
+     * Puts a group at a gap of the root: gap {@code i} is the line before the row {@code i} of {@link #rootOrder} as it is now, and the
+     * number of rows is the line after the last one. The group is never put inside another one. One undo step.
+     *
+     * @return whether the order changed
+     */
+    public boolean insertGroup(String group, int gap)
+    {
+        List<RootItem> items = this.rootOrder();
+        int from = -1;
+
+        for (int i = 0; i < items.size(); i++)
+        {
+            if (items.get(i).track() == null && group.equals(items.get(i).group()))
+            {
+                from = i;
+            }
+        }
+
+        return from >= 0 && this.moveRow(items, from, gap > from ? gap - 1 : gap, null);
+    }
+
+    /**
+     * Puts a track at a gap of a container: the root ({@code ""}, gaps of {@link #rootOrder}) or a group (gaps of
+     * {@link #groupTracks}). Gap {@code i} is the line before the row {@code i} as it is now; the number of rows is the line after the
+     * last one. The track leaves the group or the root it was in. One undo step.
+     *
+     * @return whether anything changed
+     */
+    public boolean insertTrack(VariableTrack track, String group, int gap)
+    {
+        String to = group == null ? "" : group;
+
+        if (!this.list.contains(track))
+        {
+            return false;
+        }
+
+        if (to.isEmpty())
+        {
+            List<RootItem> items = this.rootOrder();
+            int from = -1;
+
+            for (int i = 0; i < items.size(); i++)
+            {
+                if (items.get(i).track() == track)
+                {
+                    from = i;
+                }
+            }
+
+            int target = from >= 0 && gap > from ? gap - 1 : gap;
+
+            return this.moveRow(items, from, target, from < 0 ? track : null);
+        }
+
+        List<VariableTrack> order = this.groupTracks(to);
+        int from = order.indexOf(track);
+
+        order.remove(track);
+        order.add(Math.max(0, Math.min(from >= 0 && gap > from ? gap - 1 : gap, order.size())), track);
+
+        if (from >= 0 && order.equals(this.groupTracks(to)))
+        {
+            return false;
+        }
+
+        Map<String, VariableGroupNames.Style> next = new LinkedHashMap<>(this.groups.get());
+
+        this.leaveRoot(next, track);
+        this.preNotify();
+        track.group.set(to);
+
+        List<Integer> places = new ArrayList<>();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (to.equals(this.list.get(i).group.get()))
+            {
+                places.add(i);
+            }
+        }
+
+        for (int k = 0; k < places.size() && k < order.size(); k++)
+        {
+            this.list.set(places.get(k), order.get(k));
+        }
+
+        this.groups.setDirect(next);
+        this.sync();
+        this.postNotify();
+
+        return true;
+    }
+
+    /**
      * Takes the row {@code from} of the root out (or, when {@code from} is -1, a track that is in a group) and puts it at {@code to};
      * rewrites the order of the loose tracks in the list and the order and slots of the groups.
      */

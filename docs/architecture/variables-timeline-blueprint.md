@@ -502,3 +502,18 @@ Decisions: the title and color the author gave the old default group (key `""`) 
 - **Model:** `VariableTracks.groupTracks(name)` and `removeGroup(name, deleteTracks)` (one undo step; the old `removeGroup(name)` keeps moving the tracks to the root). The domain does not read the setting: `VariableTrackActions.removeGroup` does.
 - **Strings:** 4 keys in the 22 languages (`bbs.config.variables.title`, `.remove_group_deletes_variables`, its `-comment`, `bbs.ui.film.variables.remove_group_message` with two `%s`). Placeholders checked in every file; the languages written without a native reviewer (th, ur, fa, he, az, hu, vi) should be read by a speaker.
 - Checks: `check_variables_formulas` (delete with the group, leaves the others) passes; compiles. Not checked in game (setting page, confirm, language switch).
+
+### Series: drop lines in the variables timeline (2026-11-17)
+
+Reported: with two empty groups above and a loose track below, the track cannot be put above the first group (it falls inside it), and the same under the last group. The drop only knew the row under the mouse, so a row had one meaning. Signed off by the developer. One phase per request; mark each ✅ when it lands. Variables timeline only for now (a later request may port groups and subgroup drag to the modifiers timeline).
+
+- **D1 ✅** Model and zones, no UI: `VariableTracks.insertTrack(track, container, gap)` / `insertGroup(group, gap)` and the pure `VariableDropZones` (mouse y over the rows → line or "into group").
+- **D2** UI: the zone follows the dragged row, a line is drawn (indented like its container), the group row is outlined for "into", and the drop uses `insertTrack` / `insertGroup`, replacing "drop on a row takes its place".
+
+Decisions: a gap `i` is the line before row `i` of the container as it is now (the number of rows is the end); lines are indented as the container they are in, and the mouse x decides under the last track of an open group (indented = inside the group, not indented = after the group); a closed group offers before, into and after; a track over a group row has three zones (upper quarter before, middle into, lower quarter after the header, or the first place inside when it is open); a group has two halves and never goes inside another one; dropping on a row no longer "takes its place".
+
+#### D1 implementation notes ✅
+
+- **Model:** `insertTrack` writes the new order of a group in the places its tracks already had in the list, or goes through `moveRow` / `applyRoot` (V3) for the root; leaving the root or a group keeps the slots of the groups where they were. Returns `false` when the gap is next to the track (no move). `moveGroup` / `moveToRoot` stay until D2 replaces their callers.
+- **Zones:** `VariableDropZones.at(rows, mouseY, indented, draggingGroup)` takes the rows on screen (kind, group, y, height, how many tracks a group has, open) and returns `Zone(group, gap, lineY, depth, highlight)`. Above all rows is the first line; under all rows the end of the root, which is how a track goes under the last group.
+- Checks: new `check_variables_drop` (`tools/checks/VariablesDropCheck.java`: the reported cases with two empty groups, the single track in a single group, between groups, in and out of groups, group moves, every zone) plus `check_variables_formulas` and `check_variables_timeline` pass; compiles. No UI yet, so nothing to see in game. No strings.
