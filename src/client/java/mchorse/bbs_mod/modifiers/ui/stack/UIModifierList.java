@@ -97,14 +97,31 @@ public class UIModifierList extends UIList<ModifierListRow>
      */
     public void setSource(ModifierStack stack, ModifierFolders folders)
     {
+        boolean same = stack == this.stack;
+
         this.stack = stack;
         this.folders = folders;
         this.refreshFromStack();
+
+        /* Another form starts at the top; the same one keeps where it was scrolled to */
+        if (!same)
+        {
+            this.scroll.setScroll(0D);
+        }
     }
 
+    /** Rebuilds the rows from the stack and the folders, keeping the scroll (an edit or a fold must not send the list to the top). */
     public void refreshFromStack()
     {
+        double scrolled = this.scroll.getScroll();
+
         this.clear();
+        this.fill();
+        this.scroll.setScroll(scrolled);
+    }
+
+    private void fill()
+    {
 
         if (this.stack == null)
         {

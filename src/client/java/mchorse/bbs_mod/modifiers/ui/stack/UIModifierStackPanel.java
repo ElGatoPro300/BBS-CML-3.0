@@ -26,11 +26,14 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -40,6 +43,12 @@ import java.util.List;
 public class UIModifierStackPanel extends UIElement
 {
     private static final int VISIBLE_ROWS = 6;
+    private static final int MIN_ROWS = 3;
+    private static final int MAX_ROWS = 30;
+    private static final int RESIZER_H = 6;
+
+    /** The height of the list the author chose (without the margins and the bar), kept for the session; 0 = the default. */
+    private static int savedListHeight;
     private static final int LIST_INSET = 2;
 
     public final UIButton addButton;
@@ -89,17 +98,50 @@ public class UIModifierStackPanel extends UIElement
             }
         };
 
-        int listH = UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS;
+        /* The height of the list is the one the author dragged it to, kept while the game runs; else six rows */
+        int listH = savedListHeight > 0 ? savedListHeight : UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS;
 
-        this.listZone.h(listH + LIST_INSET * 2);
-        this.list.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2);
-        this.emptyHint.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2);
+        this.listZone.h(listH + LIST_INSET * 2 + RESIZER_H);
+        this.list.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2 - RESIZER_H);
+        this.emptyHint.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2 - RESIZER_H);
         this.listZone.add(this.list, this.emptyHint);
+        this.listZone.add(this.createListResizer());
 
         this.previewControls = new UIModifierPreviewControls();
 
         this.column(4).vertical().stretch();
         this.add(UI.row(this.addButton, this.removeButton), this.listZone, this.previewControls);
+    }
+
+    /** The bar under the list: dragging it up or down sets how many rows the list shows. */
+    private UIDraggable createListResizer()
+    {
+        UIDraggable resizer = new UIDraggable((context) ->
+        {
+            int rowH = UIStringList.DEFAULT_HEIGHT;
+            int height = context.mouseY - this.listZone.area.y - LIST_INSET - RESIZER_H;
+            int clamped = Math.max(rowH * MIN_ROWS, Math.min(rowH * MAX_ROWS, height));
+
+            savedListHeight = clamped;
+            this.listZone.h(clamped + LIST_INSET * 2 + RESIZER_H);
+
+            if (this.getRoot() != null)
+            {
+                this.getRoot().resize();
+            }
+        });
+
+        resizer.cursors(GLFW.GLFW_VRESIZE_CURSOR, GLFW.GLFW_VRESIZE_CURSOR);
+        resizer.relative(this.listZone).x(0F).y(1F, -RESIZER_H).w(1F).h(RESIZER_H);
+        resizer.rendering((context) ->
+        {
+            int grip = Colors.setA(Colors.WHITE, resizer.area.isInside(context) ? 0.8F : 0.35F);
+            int midX = resizer.area.mx();
+
+            context.batcher.box(midX - 12, resizer.area.my() - 1, midX + 12, resizer.area.my() + 1, grip);
+        });
+
+        return resizer;
     }
 
     public void setPreviewClock(ModifierPreviewClock clock)
