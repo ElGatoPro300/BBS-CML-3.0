@@ -19,9 +19,14 @@ public class ColorfulContextAction extends ContextAction
     @Override
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
     {
-        super.renderBackground(context, x, y, w, h, hover, selected);
+        float factor = this.updateHighlight(hover);
+        float leftAlpha = 0.22F + 0.38F * factor;
+        float rightAlpha = 0.18F * factor;
+        int accent = Colors.setA(this.color, 0.85F + 0.15F * factor);
+        int left = Colors.setA(this.color, leftAlpha);
+        int right = Colors.setA(this.color, rightAlpha);
 
-        context.batcher.box(x, y, x + 2, y + h, Colors.A100 | this.color);
-        context.batcher.gradientHBox(x + 2, y, x + 24, y + h, Colors.A25 | this.color, this.color);
+        context.batcher.box(x, y, x + 2, y + h, accent);
+        context.batcher.gradientHBox(x + 2, y, x + w, y + h, left, right);
     }
 }

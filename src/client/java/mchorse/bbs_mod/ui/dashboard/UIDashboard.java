@@ -8,7 +8,6 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
@@ -35,11 +34,11 @@ import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.news.NewsService;
+import mchorse.bbs_mod.ui.news.UIAboutOverlayPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -55,7 +54,6 @@ import net.minecraft.util.math.Vec3d;
 
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -122,7 +120,6 @@ public class UIDashboard extends UIBaseMenu
         /* Register keys */
         IKey category = UIKeys.DASHBOARD_CATEGORY;
 
-        this.main.keys().register(Keys.CYCLE_PANELS, this::cyclePanels).category(category);
         this.overlay.keys().register(Keys.TOGGLE_VISIBILITY, this::toggleInterface).category(category);
         this.overlay.keys().register(Keys.OPEN_UTILITY_PANEL, this::openUtilityPanel);
 
@@ -211,6 +208,11 @@ public class UIDashboard extends UIBaseMenu
     public void openAsset()
     {
         UIOverlay.addOverlay(this.context, new UIOpenAssetOverlayPanel(this), 520, 330);
+    }
+
+    public void openAbout()
+    {
+        UIOverlay.addOverlay(this.context, new UIAboutOverlayPanel(this.news), 0.72F, 0.85F);
     }
 
     public void openUtilityPanel()
@@ -372,18 +374,6 @@ public class UIDashboard extends UIBaseMenu
 
         this.orbit.setup(camera);
         this.camera.setup(BBSModClient.getCameraController().camera, 0F);
-    }
-
-    private void cyclePanels()
-    {
-        List<UIDashboardPanel> panels = this.panels.getVisiblePanels();
-
-        int direction = Window.isShiftPressed() ? -1 : 1;
-        int index = panels.indexOf(this.panels.panel);
-        int newIndex = MathUtils.cycler(index + direction, panels);
-
-        this.setPanel(panels.get(newIndex));
-        UIUtils.playClick();
     }
 
     public UIDashboardPanels getPanels()
