@@ -3,14 +3,15 @@ package mchorse.bbs_mod.collab.commits;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.dashboard.UIDashboard;
-import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UISplitter;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -18,16 +19,15 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Multi-film commit history dashboard panel: left column lists films with commits and
- * branch/commit actions, right pane renders the timeline DAG, and the bottom pane displays
- * commit diffs or uncommitted working changes.
- *
- * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
+ * Dedicated CML 3.0 window overlay for multi-film commit history, branching,
+ * diff inspection, and working tree management.
  */
-public class UICommitsPanel extends UIDashboardPanel
+public final class UICommitsOverlayPanel extends UIWindowOverlayPanel
 {
-    public static final int BAR_HEIGHT = 20;
-    private static final int ACTIONS_H = 114;
+    private static final int PADDING = 8;
+    private static final int GAP = 6;
+    private static final int MIN_TOP_H = 150;
+    private static final int MIN_INFO_H = 100;
 
     private final UIElement body;
     private final UIElement topPane;
@@ -41,11 +41,23 @@ public class UICommitsPanel extends UIDashboardPanel
     private final UISplitter horizontalSplitter;
 
     private int seen = -1;
-    private boolean requested;
+    private boolean lastShowInfo;
 
-    public UICommitsPanel(UIDashboard dashboard)
+    public UICommitsOverlayPanel()
     {
-        super(dashboard);
+        this("");
+    }
+
+    public UICommitsOverlayPanel(String initialFilmId)
+    {
+        super(UIKeys.COLLAB_COMMITS_TITLE);
+
+        this.resizable(560, 340);
+
+        this.refresh = new UIIcon(Icons.REFRESH, (b) -> this.requestAll());
+        this.refresh.tooltip(UIKeys.COLLAB_BEHAVIORS_REFRESH, Direction.BOTTOM);
+        this.icons.addBefore(this.close, this.refresh);
+        this.icons.resize();
 
         this.graph = new UICommitGraph();
         this.actions = new UICommitActions(() -> this.graph);
@@ -55,46 +67,46 @@ public class UICommitsPanel extends UIDashboardPanel
             this.actions.update();
         });
         this.info = new UICommitInfo();
-        this.refresh = new UIIcon(Icons.REFRESH, (b) -> this.requestAll());
 
         this.films.graph = this.graph;
         this.graph.listener = (node) ->
         {
             this.info.show(this.graph.actionFilm(), node);
             this.actions.update();
+            this.layoutSplitters();
         };
         this.graph.context((menu) -> CommitUi.fillGraphContextMenu(menu, this.getContext(), this.graph, this.actions, true));
 
         this.leftPane = new UIElement();
-        this.films.relative(this.leftPane).x(0).y(0).w(1F).h(1F, -ACTIONS_H);
-        this.actions.relative(this.leftPane).x(0).y(1F, -ACTIONS_H).w(1F).h(ACTIONS_H);
+        this.films.relative(this.leftPane).x(0).y(0).w(1F).h(1F, -(UICommitActions.HEIGHT + GAP));
+        this.actions.relative(this.leftPane).x(0).y(1F, -UICommitActions.HEIGHT).w(1F).h(UICommitActions.HEIGHT);
         this.leftPane.add(this.films, this.actions);
 
         this.topPane = new UIElement();
-        this.verticalSplitter = new UISplitter(this.leftPane, this.graph, false, 0.24F)
-            .minFirst(130)
-            .minSecond(200)
-            .thickness(4)
+        this.verticalSplitter = new UISplitter(this.leftPane, this.graph, false, 0.25F)
+            .minFirst(155)
+            .minSecond(220)
+            .thickness(GAP)
             .key("collab.commits.left", this.topPane);
         this.topPane.add(this.leftPane, this.verticalSplitter, this.graph);
 
         this.body = new UIElement();
-        this.body.relative(this).x(0).y(BAR_HEIGHT).w(1F).h(1F, -BAR_HEIGHT);
+        this.body.relative(this.content).x(PADDING).y(PADDING).w(1F, -PADDING * 2).h(1F, -PADDING * 2);
         this.horizontalSplitter = new UISplitter(this.topPane, this.info, true, 0.68F)
-            .minFirst(140)
-            .minSecond(90)
-            .thickness(4)
+            .minFirst(MIN_TOP_H)
+            .minSecond(MIN_INFO_H)
+            .thickness(GAP)
             .key("collab.commits.bottom", this.body);
         this.body.add(this.topPane, this.horizontalSplitter, this.info);
 
-        this.refresh.relative(this).x(2).y(2).wh(16, 16);
-        this.add(this.refresh, this.body);
-    }
+        this.content.add(this.body);
 
-    @Override
-    public boolean needsBackground()
-    {
-        return true;
+        if (initialFilmId != null && !initialFilmId.isEmpty())
+        {
+            this.focusFilm(initialFilmId);
+        }
+
+        this.requestAll();
     }
 
     public void focusFilm(String filmId)
@@ -102,6 +114,7 @@ public class UICommitsPanel extends UIDashboardPanel
         this.graph.showOnly(filmId);
         this.info.film(this.graph.actionFilm());
         this.actions.update();
+        this.layoutSplitters();
     }
 
     public void requestAll()
@@ -117,14 +130,23 @@ public class UICommitsPanel extends UIDashboardPanel
     }
 
     @Override
+    protected void renderBackground(UIContext context)
+    {
+        super.renderBackground(context);
+
+        this.renderPaneArea(context, this.films.area);
+        this.renderPaneArea(context, this.actions.area);
+        this.renderPaneArea(context, this.graph.area);
+
+        if (this.info.isVisible())
+        {
+            this.renderPaneArea(context, this.info.area);
+        }
+    }
+
+    @Override
     public void render(UIContext context)
     {
-        if (!this.requested)
-        {
-            this.requested = true;
-            this.requestAll();
-        }
-
         if (this.seen != FilmCommitClient.version())
         {
             this.seen = FilmCommitClient.version();
@@ -136,13 +158,16 @@ public class UICommitsPanel extends UIDashboardPanel
             this.actions.update();
         }
 
-        int chrome = Colors.A50 | (BBSSettings.chromeSurface() & 0xFFFFFF);
-
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + BAR_HEIGHT, chrome);
-        context.batcher.text(UIKeys.COLLAB_COMMITS_TITLE.get(), this.area.x + 22, this.area.y + 6, Colors.LIGHTER_GRAY);
-        context.batcher.box(this.area.x, this.area.y + BAR_HEIGHT - 1, this.area.ex(), this.area.y + BAR_HEIGHT, BBSSettings.dividerColor());
-
+        this.layoutSplitters();
         super.render(context);
+    }
+
+    private void renderPaneArea(UIContext context, Area area)
+    {
+        if (area.w > 0 && area.h > 0)
+        {
+            this.renderPane(context, area.x, area.y, area.ex(), area.ey());
+        }
     }
 
     private void layoutSplitters()
@@ -150,12 +175,31 @@ public class UICommitsPanel extends UIDashboardPanel
         int bw = this.body.area.w;
         int bh = this.body.area.h;
 
-        if (bw > 0 && bh > 0)
+        if (bw <= 0 || bh <= 0)
+        {
+            return;
+        }
+
+        boolean showInfo = this.info.hasContent() && bh >= MIN_TOP_H + MIN_INFO_H + GAP;
+
+        if (showInfo != this.lastShowInfo)
+        {
+            this.lastShowInfo = showInfo;
+            this.info.setVisible(showInfo);
+            this.horizontalSplitter.setVisible(showInfo);
+        }
+
+        if (showInfo)
         {
             this.horizontalSplitter.layout(0, 0, bw, bh);
             this.topPane.resize();
             this.horizontalSplitter.resize();
             this.info.resize();
+        }
+        else
+        {
+            this.topPane.relative(this.body).xy(0, 0).wh(bw, bh);
+            this.topPane.resize();
         }
 
         int tw = this.topPane.area.w;
@@ -205,13 +249,13 @@ public class UICommitsPanel extends UIDashboardPanel
             int boxY = y + (s - 9) / 2;
             boolean shown = this.isShown(entry);
 
-            context.batcher.box(x + 4, boxY, x + 13, boxY + 9, shown ? BBSSettings.primaryColor() : Colors.A25);
+            context.batcher.box(x + 6, boxY, x + 15, boxY + 9, shown ? BBSSettings.primaryColor() : Colors.A25);
 
             int textY = y + (s - context.batcher.getFont().getHeight()) / 2;
             String count = String.valueOf(entry.count);
             int countX = x + this.area.w - 8 - context.batcher.getFont().getWidth(count);
 
-            context.batcher.text(this.name(entry), x + 18, textY, shown ? Colors.WHITE : Colors.GRAY);
+            context.batcher.text(this.name(entry), x + 20, textY, shown ? Colors.WHITE : Colors.GRAY);
             context.batcher.text(count, countX, textY, Colors.GRAY);
         }
 

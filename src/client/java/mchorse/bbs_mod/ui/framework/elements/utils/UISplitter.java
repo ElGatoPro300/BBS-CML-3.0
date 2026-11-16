@@ -107,30 +107,40 @@ public class UISplitter extends UIDraggable
         {
             if (this.first != null)
             {
-                this.first.xy(x, y).wh(w, split);
+                this.bindRoot(this.first).xy(x, y).wh(w, split);
             }
 
-            this.xy(x, y + split).wh(w, this.thickness);
+            this.bindRoot(this).xy(x, y + split).wh(w, this.thickness);
 
             if (this.second != null)
             {
-                this.second.xy(x, y + secondStart).wh(w, secondSize);
+                this.bindRoot(this.second).xy(x, y + secondStart).wh(w, secondSize);
             }
         }
         else
         {
             if (this.first != null)
             {
-                this.first.xy(x, y).wh(split, h);
+                this.bindRoot(this.first).xy(x, y).wh(split, h);
             }
 
-            this.xy(x + split, y).wh(this.thickness, h);
+            this.bindRoot(this).xy(x + split, y).wh(this.thickness, h);
 
             if (this.second != null)
             {
-                this.second.xy(x + secondStart, y).wh(secondSize, h);
+                this.bindRoot(this.second).xy(x + secondStart, y).wh(secondSize, h);
             }
         }
+    }
+
+    private UIElement bindRoot(UIElement element)
+    {
+        if (this.layoutRoot != null)
+        {
+            element.relative(this.layoutRoot);
+        }
+
+        return element;
     }
 
     private void onDrag(UIContext context)
@@ -142,7 +152,8 @@ public class UISplitter extends UIDraggable
             return;
         }
 
-        int origin = this.horizontal ? this.lastY : this.lastX;
+        int rootOffset = this.layoutRoot == null ? 0 : (this.horizontal ? this.layoutRoot.area.y : this.layoutRoot.area.x);
+        int origin = rootOffset + (this.horizontal ? this.lastY : this.lastX);
         int mouse = this.horizontal ? context.mouseY : context.mouseX;
         int offset = mouse - origin;
         int maxFirst = Math.max(this.minFirst, total - this.minSecond - this.thickness);

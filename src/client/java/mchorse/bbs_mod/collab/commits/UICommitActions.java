@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.collab.commits;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.film.Film;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Supplier;
 
@@ -19,6 +21,8 @@ import java.util.function.Supplier;
  */
 public class UICommitActions extends UIElement
 {
+    public static final int HEIGHT = 118;
+
     private final Supplier<UICommitGraph> graphs;
     private final UITextbox message;
     private final UIButton commit;
@@ -28,6 +32,9 @@ public class UICommitActions extends UIElement
     private final UIButton revert;
 
     private String branchBase = "";
+    private boolean canCommit;
+    private boolean canBranchAction;
+    private boolean canRevertAction;
 
     public UICommitActions(Supplier<UICommitGraph> graphs)
     {
@@ -38,19 +45,18 @@ public class UICommitActions extends UIElement
         this.message.placeholder(UIKeys.COLLAB_COMMITS_MESSAGE);
 
         this.commit = new UIButton(UIKeys.COLLAB_COMMITS_COMMIT, (b) -> this.commit());
-        this.branch = new UITextbox(FilmCommit.MAX_BRANCH, (t) ->
-        {});
+        this.branch = new UITextbox(FilmCommit.MAX_BRANCH, (t) -> this.update());
         this.branch.placeholder(UIKeys.COLLAB_COMMITS_BRANCH);
         this.branchCreate = new UIButton(UIKeys.COLLAB_COMMITS_BRANCH_CREATE, (b) -> this.createBranch());
         this.branchCheckout = new UIButton(UIKeys.COLLAB_COMMITS_BRANCH_CHECKOUT, (b) -> this.checkout());
         this.revert = new UIButton(UIKeys.COLLAB_COMMITS_REVERT_SELECTED, (b) -> this.revert());
 
-        this.message.relative(this).x(4).y(4).w(1F, -8).h(18);
-        this.commit.relative(this).x(4).y(26).w(1F, -8).h(18);
-        this.branch.relative(this).x(4).y(48).w(1F, -8).h(18);
-        this.branchCreate.relative(this).x(4).y(70).w(0.5F, -6).h(18);
-        this.branchCheckout.relative(this).x(0.5F).y(70).w(0.5F, -6).h(18);
-        this.revert.relative(this).x(4).y(92).w(1F, -8).h(18);
+        this.message.relative(this).x(6).y(6).w(1F, -12).h(18);
+        this.commit.relative(this).x(6).y(28).w(1F, -12).h(18);
+        this.branch.relative(this).x(6).y(50).w(1F, -12).h(18);
+        this.branchCreate.relative(this).x(6).y(72).w(0.5F, -8).h(18);
+        this.branchCheckout.relative(this).x(0.5F, 2).y(72).w(0.5F, -8).h(18);
+        this.revert.relative(this).x(6).y(94).w(1F, -12).h(18);
 
         this.add(this.message, this.commit, this.branch, this.branchCreate, this.branchCheckout, this.revert);
 
@@ -82,24 +88,42 @@ public class UICommitActions extends UIElement
         UICommitGraph.Node node = graph.selected();
         String target = film.isEmpty() ? "" : graph.commitBranch(film);
 
-        this.commit.setEnabled(!film.isEmpty());
+        this.canCommit = !film.isEmpty();
+        this.canBranchAction = !film.isEmpty() && !name.isEmpty();
+        this.canRevertAction = CommitUi.canRevert(node);
+
         this.commit.label = target.isEmpty()
             ? UIKeys.COLLAB_COMMITS_COMMIT
             : UIKeys.COLLAB_COMMITS_COMMIT_TO.format(target);
-        this.branchCreate.setEnabled(!film.isEmpty() && !name.isEmpty());
-        this.branchCheckout.setEnabled(!film.isEmpty() && !name.isEmpty());
 
-        boolean canRevert = CommitUi.canRevert(node);
+        /* Use muted surface styling instead of UIButton.setEnabled(false) so CML 3.0's disabled lock icon does not overlap button text. */
+        styleActionButton(this.commit, this.canCommit);
+        styleActionButton(this.branchCreate, this.canBranchAction);
+        styleActionButton(this.branchCheckout, this.canBranchAction);
+        styleActionButton(this.revert, this.canRevertAction);
 
-        this.revert.setEnabled(canRevert);
-
-        if (node != null && !canRevert)
+        if (node != null && !this.canRevertAction)
         {
             this.revert.tooltip(UIKeys.COLLAB_COMMITS_REVERT_SAME_BRANCH);
         }
         else
         {
             this.revert.removeTooltip();
+        }
+    }
+
+    private static void styleActionButton(UIButton button, boolean active)
+    {
+        if (active)
+        {
+            button.custom = false;
+            button.textColor(Colors.WHITE, true);
+        }
+        else
+        {
+            int surface = BBSSettings.isSurfaceBlur() ? 0x33000000 : BBSSettings.surfaceRecessed();
+
+            button.color(surface, surface).textColor(Colors.GRAY, false);
         }
     }
 
@@ -112,6 +136,11 @@ public class UICommitActions extends UIElement
 
     private void commit()
     {
+        if (!this.canCommit)
+        {
+            return;
+        }
+
         UICommitGraph graph = this.graphs.get();
         String film = graph.actionFilm();
 
@@ -129,6 +158,11 @@ public class UICommitActions extends UIElement
 
     private void createBranch()
     {
+        if (!this.canBranchAction)
+        {
+            return;
+        }
+
         String film = this.graphs.get().actionFilm();
         String name = this.branchText();
 
@@ -142,6 +176,11 @@ public class UICommitActions extends UIElement
 
     private void checkout()
     {
+        if (!this.canBranchAction)
+        {
+            return;
+        }
+
         String film = this.graphs.get().actionFilm();
         String name = this.branchText();
 
@@ -156,6 +195,11 @@ public class UICommitActions extends UIElement
 
     private void revert()
     {
+        if (!this.canRevertAction)
+        {
+            return;
+        }
+
         UICommitGraph.Node node = this.graphs.get().selected();
         UIContext context = this.getContext();
 

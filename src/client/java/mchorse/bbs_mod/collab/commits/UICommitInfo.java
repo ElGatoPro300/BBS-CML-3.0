@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -542,15 +543,31 @@ public class UICommitInfo extends UIElement
 
     private void renderValues(UIContext context, Line line, int textY)
     {
+        if (line.values.isEmpty())
+        {
+            return;
+        }
+
+        FontRenderer font = context.batcher.getFont();
+        int leftReserve = line.label.isEmpty() ? 12 : font.getWidth(line.label) + 18;
+        int minX = this.body.x + leftReserve;
         int x = this.body.ex() - 10;
 
         for (int i = line.values.size() - 1; i >= 0; i--)
         {
             Segment segment = line.values.get(i);
-            int width = context.batcher.getFont().getWidth(segment.text);
+            int available = x - minX;
+
+            if (available <= 16)
+            {
+                break;
+            }
+
+            String text = font.limitToWidth(segment.text, available);
+            int width = font.getWidth(text);
 
             x -= width;
-            context.batcher.textShadow(segment.text, x, textY, segment.color);
+            context.batcher.textShadow(text, x, textY, segment.color);
             x -= 5;
         }
     }

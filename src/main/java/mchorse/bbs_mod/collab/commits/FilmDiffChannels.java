@@ -206,7 +206,14 @@ public final class FilmDiffChannels
 
         if (value.isString())
         {
-            return value.asString();
+            String s = value.asString();
+
+            if (s.startsWith("data:image/"))
+            {
+                return "[image]";
+            }
+
+            return s.length() > 64 ? s.substring(0, 61) + "..." : s;
         }
 
         if (value.isNumeric())

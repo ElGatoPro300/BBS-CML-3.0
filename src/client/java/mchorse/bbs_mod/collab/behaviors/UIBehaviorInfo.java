@@ -40,12 +40,19 @@ public class UIBehaviorInfo extends UIElement
     private final Scroll scroll;
     private final Area targetHitbox = new Area();
     private BehaviorEntry entry;
+    private Runnable onJump;
 
     public UIBehaviorInfo(UIDashboard dashboard)
+    {
+        this(dashboard, null);
+    }
+
+    public UIBehaviorInfo(UIDashboard dashboard, Runnable onJump)
     {
         super();
 
         this.dashboard = dashboard;
+        this.onJump = onJump;
         this.scroll = new Scroll(this.area, 1, ScrollDirection.VERTICAL);
     }
 
@@ -89,6 +96,11 @@ public class UIBehaviorInfo extends UIElement
         {
             if (this.jumpToTarget(this.entry))
             {
+                if (this.onJump != null)
+                {
+                    this.onJump.run();
+                }
+
                 return true;
             }
         }
@@ -108,8 +120,6 @@ public class UIBehaviorInfo extends UIElement
     public void render(UIContext context)
     {
         this.targetHitbox.set(0, 0, 0, 0);
-
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
 
         if (this.entry == null)
         {

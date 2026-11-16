@@ -56,16 +56,7 @@ public final class CommitUi
             return false;
         }
 
-        UICommitsPanel history = dashboard.getPanel(UICommitsPanel.class);
-
-        if (history == null)
-        {
-            return false;
-        }
-
-        dashboard.setPanel(history);
-        history.focusFilm(filmId == null ? "" : filmId);
-        history.requestAll();
+        dashboard.openFilmCommits(filmId == null ? "" : filmId);
 
         return true;
     }

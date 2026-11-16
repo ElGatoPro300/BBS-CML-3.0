@@ -2,13 +2,14 @@ package mchorse.bbs_mod.collab.behaviors;
 
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
-import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UISplitter;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -16,16 +17,16 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.UUID;
 
 /**
- * Dashboard panel presenting server audit logs (edits, downloads, uploads),
- * per-player {@code /bbsop} privilege controls, and target jump navigation.
+ * Dedicated CML 3.0 window overlay for browsing server behavior logs,
+ * per-player {@code /bbsop} permissions, and target jump links.
  */
-public class UIServerBehaviorsPanel extends UIDashboardPanel
+public final class UIServerBehaviorsOverlayPanel extends UIWindowOverlayPanel
 {
+    private static final int PADDING = 8;
     private static final int BAR_HEIGHT = 20;
-    private static final int MARGIN = 8;
+    private static final int GAP = 6;
     private static final long POLL_INTERVAL_MS = 3000L;
 
-    public final UIElement bar;
     public final UITextbox search;
     public final UIIcon sortButton;
     public final UIIcon refreshButton;
@@ -35,35 +36,43 @@ public class UIServerBehaviorsPanel extends UIDashboardPanel
     public final UISplitter playerSplitter;
     public final UISplitter detailsSplitter;
 
-    private final UIElement content;
+    private final UIElement bar;
+    private final UIElement splitArea;
     private final UIElement rightPane;
 
     private BehaviorSort sort = BehaviorSort.TIME;
     private long lastObservedUpdateMs = -1L;
-    private long lastPollMs = 0L;
+    private long lastPollMs;
     private UUID selectedPlayerId;
     private boolean allPlayersSelected = true;
 
-    public UIServerBehaviorsPanel(UIDashboard dashboard)
+    public UIServerBehaviorsOverlayPanel(UIDashboard dashboard)
     {
-        super(dashboard);
+        super(UIKeys.COLLAB_BEHAVIORS_TITLE);
 
-        this.search = new UITextbox(120, (text) -> this.refreshEntries()).placeholder(UIKeys.COLLAB_BEHAVIORS_SEARCH);
-        this.sortButton = new UIIcon(this.sort.icon, (b) -> this.toggleSort());
-        this.sortButton.tooltip(this.sort.label, Direction.BOTTOM);
+        this.resizable(520, 300);
+
         this.refreshButton = new UIIcon(Icons.REFRESH, (b) ->
         {
             CollabBehaviorClient.requestRefresh(true);
             this.lastPollMs = System.currentTimeMillis();
         });
         this.refreshButton.tooltip(UIKeys.COLLAB_BEHAVIORS_REFRESH, Direction.BOTTOM);
+        this.icons.addBefore(this.close, this.refreshButton);
+        this.icons.resize();
+
+        this.search = new UITextbox(120, (text) -> this.refreshEntries()).placeholder(UIKeys.COLLAB_BEHAVIORS_SEARCH);
+        this.search.relative(this.content).xy(0, 0).w(1F, -24).h(BAR_HEIGHT);
+
+        this.sortButton = new UIIcon(this.sort.icon, (b) -> this.toggleSort());
+        this.sortButton.tooltip(this.sort.label, Direction.BOTTOM);
+        this.sortButton.wh(BAR_HEIGHT, BAR_HEIGHT);
 
         this.bar = new UIElement();
-        this.bar.relative(this).x(MARGIN).y(MARGIN).w(1F, -MARGIN * 2).h(BAR_HEIGHT).row(4).height(BAR_HEIGHT);
-        this.search.h(BAR_HEIGHT);
-        this.sortButton.wh(BAR_HEIGHT, BAR_HEIGHT);
-        this.refreshButton.wh(BAR_HEIGHT, BAR_HEIGHT);
-        this.bar.add(this.search, this.sortButton, this.refreshButton);
+        this.bar.relative(this.content).x(PADDING).y(PADDING).w(1F, -PADDING * 2).h(BAR_HEIGHT);
+        this.search.resetFlex().relative(this.bar).xy(0, 0).w(1F, -(BAR_HEIGHT + 4)).h(BAR_HEIGHT);
+        this.sortButton.relative(this.bar).x(1F, -BAR_HEIGHT).y(0).wh(BAR_HEIGHT, BAR_HEIGHT);
+        this.bar.add(this.search, this.sortButton);
 
         this.playerList = new UIPlayerBehaviorList((selected) ->
         {
@@ -83,39 +92,32 @@ public class UIServerBehaviorsPanel extends UIDashboardPanel
             this.refreshEntries();
         }, () -> CollabBehaviorClient.requestRefresh(false));
 
-        this.infoPane = new UIBehaviorInfo(dashboard);
+        this.infoPane = new UIBehaviorInfo(dashboard, this::close);
         this.behaviorList = new UIBehaviorList((selected) ->
         {
             this.infoPane.setEntry(selected.isEmpty() ? null : selected.get(0));
         });
 
         this.rightPane = new UIElement();
-        this.detailsSplitter = new UISplitter(this.behaviorList, this.infoPane, false, 0.58F)
-            .minFirst(140)
-            .minSecond(140)
-            .thickness(4)
+        this.detailsSplitter = new UISplitter(this.behaviorList, this.infoPane, false, 0.56F)
+            .minFirst(160)
+            .minSecond(160)
+            .thickness(GAP)
             .key("behaviors.details", this.rightPane);
         this.rightPane.add(this.behaviorList, this.detailsSplitter, this.infoPane);
 
-        this.content = new UIElement();
-        this.content.relative(this).x(MARGIN).y(MARGIN + BAR_HEIGHT + 6).w(1F, -MARGIN * 2).h(1F, -(MARGIN * 2 + BAR_HEIGHT + 6));
+        this.splitArea = new UIElement();
+        this.splitArea.relative(this.content).x(PADDING).y(PADDING + BAR_HEIGHT + GAP).w(1F, -PADDING * 2).h(1F, -(PADDING * 2 + BAR_HEIGHT + GAP));
 
         this.playerSplitter = new UISplitter(this.playerList, this.rightPane, false, 0.24F)
-            .minFirst(120)
-            .minSecond(220)
-            .thickness(4)
-            .key("behaviors.players", this.content);
-        this.content.add(this.playerList, this.playerSplitter, this.rightPane);
+            .minFirst(130)
+            .minSecond(280)
+            .thickness(GAP)
+            .key("behaviors.players", this.splitArea);
+        this.splitArea.add(this.playerList, this.playerSplitter, this.rightPane);
 
-        this.add(this.bar, this.content);
-    }
+        this.content.add(this.bar, this.splitArea);
 
-    @Override
-    public void appear()
-    {
-        super.appear();
-
-        this.lastObservedUpdateMs = -1L;
         CollabBehaviorClient.requestRefresh(true);
         this.lastPollMs = System.currentTimeMillis();
         this.syncFromClient();
@@ -127,6 +129,16 @@ public class UIServerBehaviorsPanel extends UIDashboardPanel
         super.resize();
 
         this.layoutSplitters();
+    }
+
+    @Override
+    protected void renderBackground(UIContext context)
+    {
+        super.renderBackground(context);
+
+        this.renderPaneArea(context, this.playerList.area);
+        this.renderPaneArea(context, this.behaviorList.area);
+        this.renderPaneArea(context, this.infoPane.area);
     }
 
     @Override
@@ -146,22 +158,31 @@ public class UIServerBehaviorsPanel extends UIDashboardPanel
         }
 
         this.layoutSplitters();
+
         super.render(context);
 
         if (!CollabBehaviorClient.isManager() && CollabBehaviorClient.getEntries().isEmpty() && CollabBehaviorClient.getPlayers().isEmpty())
         {
             FontRenderer font = context.batcher.getFont();
-            String msg = UIKeys.COLLAB_BEHAVIORS_NO_PERMISSION.get();
+            String msg = font.limitToWidth(UIKeys.COLLAB_BEHAVIORS_NO_PERMISSION.get(), Math.max(80, this.content.area.w - 32));
             int textW = font.getWidth(msg);
 
-            context.batcher.textShadow(msg, this.area.x + (this.area.w - textW) / 2, this.area.y + this.area.h / 2 - font.getHeight() / 2, Colors.LIGHTEST_GRAY);
+            context.batcher.textShadow(msg, this.content.area.mx() - textW / 2, this.content.area.my() - font.getHeight() / 2, Colors.LIGHTER_GRAY);
+        }
+    }
+
+    private void renderPaneArea(UIContext context, Area area)
+    {
+        if (area.w > 0 && area.h > 0)
+        {
+            this.renderPane(context, area.x, area.y, area.ex(), area.ey());
         }
     }
 
     private void layoutSplitters()
     {
-        int w = this.content.area.w;
-        int h = this.content.area.h;
+        int w = this.splitArea.area.w;
+        int h = this.splitArea.area.h;
 
         if (w <= 0 || h <= 0)
         {

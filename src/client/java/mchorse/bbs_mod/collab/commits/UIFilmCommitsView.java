@@ -17,7 +17,6 @@ public class UIFilmCommitsView extends UIElement
     public static final String ID = "commits";
     public static final String LEGACY_ID = "bbs_together_commits";
 
-    private static final int ACTIONS_H = 114;
     private static final int MIN_GRAPH_H = 80;
     private static final int MIN_INFO_H = 60;
 
@@ -107,12 +106,12 @@ public class UIFilmCommitsView extends UIElement
             return;
         }
 
-        int actionsH = h >= ACTIONS_H * 2 ? ACTIONS_H : 0;
+        int actionsH = h >= UICommitActions.HEIGHT * 2 ? UICommitActions.HEIGHT : 0;
         int topH = Math.max(0, h - actionsH);
         boolean showInfo = this.info.hasContent() && topH >= MIN_GRAPH_H + MIN_INFO_H + 4;
 
-        this.topPane.xy(0, 0).wh(w, topH);
-        this.actions.xy(0, topH).wh(w, actionsH);
+        this.topPane.relative(this).xy(0, 0).wh(w, topH);
+        this.actions.relative(this).xy(0, topH).wh(w, actionsH);
         this.actions.setVisible(actionsH > 0);
         this.info.setVisible(showInfo);
         this.splitter.setVisible(showInfo);
@@ -128,7 +127,7 @@ public class UIFilmCommitsView extends UIElement
         }
         else
         {
-            this.graph.xy(0, 0).wh(w, topH);
+            this.graph.relative(this.topPane).xy(0, 0).wh(w, topH);
             this.graph.resize();
         }
 

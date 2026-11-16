@@ -423,6 +423,8 @@ public class UIMenuBar extends UIElement
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
             UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+        this.row(menu, Icons.GLOBE, UIKeys.COLLAB_BEHAVIORS_TITLE, this.dashboard::openServerBehaviors);
+        this.row(menu, Icons.GRAPH, UIKeys.COLLAB_COMMITS_TITLE, this.dashboard::openFilmCommits);
         if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel
             && panel.getData() != null && panel instanceof DashboardWindowActions actions)
         {
