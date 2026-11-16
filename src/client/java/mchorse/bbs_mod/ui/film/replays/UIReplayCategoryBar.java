@@ -41,7 +41,14 @@ public class UIReplayCategoryBar extends UITabStrip
                         this.area.render(context.batcher, selected ? Colors.setA(BBSSettings.primaryColor.get(), 0.22F) : Colors.A12);
                     }
 
-                    context.batcher.box(this.area.ex() - 1, this.area.y + 4, this.area.ex(), this.area.ey() - 4, Colors.A12);
+                    if (category == ReplayCategory.ALL)
+                    {
+                        context.batcher.box(this.area.ex() - 1, this.area.y + 3, this.area.ex(), this.area.ey() - 3, Colors.setA(Colors.WHITE, 0.25F));
+                    }
+                    else
+                    {
+                        context.batcher.box(this.area.ex() - 1, this.area.y + 4, this.area.ex(), this.area.ey() - 4, Colors.A12);
+                    }
 
                     if (this.area.w < 62)
                     {

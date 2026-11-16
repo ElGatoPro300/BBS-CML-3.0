@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -117,7 +118,7 @@ public interface IUIKeyframeGraph
     public default Keyframe addKeyframe(UIKeyframeSheet sheet, float tick, Object value)
     {
         KeyframeSegment segment = sheet.channel.find(tick);
-        Keyframe extra = null;
+        Keyframe extra = value == null ? PerLimbService.findExtraSource(sheet.channel, tick) : null;
         BaseValueBasic property = sheet.property;
 
         if (value == null)
@@ -125,7 +126,6 @@ public interface IUIKeyframeGraph
             if (segment != null)
             {
                 value = segment.createInterpolated();
-                extra = segment.a;
             }
             else if (property != null)
             {
