@@ -448,6 +448,19 @@ public class VariablesFormulasCheck
 
         check(drag.moveToRoot(x, 1) && x.group.get().isEmpty() && root(drag).equals("[G] x z y"), "a track leaves a group between two rows: " + root(drag));
 
+        VariableTracks gone = new VariableTracks("x");
+        VariableTrack keep = gone.addTrack("keep", 0);
+
+        gone.addTrack("one", 0, VariableKind.FLOAT, "G");
+        gone.addTrack("two", 0, VariableKind.FLOAT, "G");
+        gone.addGroup("G");
+
+        check(gone.groupTracks("G").size() == 2, "the tracks of a group are listed");
+
+        gone.removeGroup("G", true);
+
+        check(gone.size() == 1 && gone.find("keep") == keep && gone.allGroups().isEmpty() && keep.getId().equals("0"), "removing a group with its tracks leaves the others");
+
         VariableTracks old = new VariableTracks("o");
 
         old.addTrack("x", 0);

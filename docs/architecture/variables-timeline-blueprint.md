@@ -471,7 +471,7 @@ Signed off by the developer. One phase per request; mark each ✅ when it lands.
 - **V1 ✅** No default group: tracks with no group sit at the root of the timeline; a new timeline starts empty; *Add variable* creates inside the group of the row under the mouse, or at the root.
 - **V2 ✅** Order of groups and loose tracks interleaved: each group keeps a `slot` (how many loose tracks precede it), stored with the group order of `VariableGroupNames`; sparse, optional, old films load as before.
 - **V3 ✅** Full drag: tracks between the root and groups and inside a group; a drop on an empty area sends a track to the end of the root; groups draggable with their own handle. No subgroups.
-- **V4** *Variables* section in the settings, with what removing a group does: delete its variables (default) or move them to the root.
+- **V4 ✅** *Variables* section in the settings, with what removing a group does: delete its variables (default) or move them to the root.
 
 Decisions: the title and color the author gave the old default group (key `""`) are ignored on load, the data stays in the file; groups may stay empty; translations in the 22 languages in the same change.
 
@@ -495,3 +495,10 @@ Decisions: the title and color the author gave the old default group (key `""`) 
 - **Panel / chrome:** a track dropped on a loose track takes its place in the root (leaving its group); on a track of a group it takes its place and joins that group (as before); on a group it joins it; on the empty space under the rows (inside the graph area) it goes to the end of the root. A group dropped on the empty space goes to the end. The chrome now reports a drop on no row (`null`); the panel ignores it outside the empty space under the rows.
 - Order inside a group is the list order, changed by dropping on a track of the same group. No subgroups.
 - Checks: `check_variables_formulas` (`moveToRoot` cases added) and `check_variables_timeline` pass; compiles. Not checked in game. No new strings.
+
+#### V4 implementation notes ✅ (series closed)
+
+- **Setting:** category `variables` in `BBSSettings` with `variablesRemoveGroupDeletesVariables` (`remove_group_deletes_variables`, default on); icon in `UISettingsOverlayPanel`. On: removing a group deletes its variables with it, after a confirmation that shows how many and how many formula references (only when the group has variables). Off: they go to the root, as in V1-V3. The two choices are one boolean.
+- **Model:** `VariableTracks.groupTracks(name)` and `removeGroup(name, deleteTracks)` (one undo step; the old `removeGroup(name)` keeps moving the tracks to the root). The domain does not read the setting: `VariableTrackActions.removeGroup` does.
+- **Strings:** 4 keys in the 22 languages (`bbs.config.variables.title`, `.remove_group_deletes_variables`, its `-comment`, `bbs.ui.film.variables.remove_group_message` with two `%s`). Placeholders checked in every file; the languages written without a native reviewer (th, ur, fa, he, az, hu, vi) should be read by a speaker.
+- Checks: `check_variables_formulas` (delete with the group, leaves the others) passes; compiles. Not checked in game (setting page, confirm, language switch).

@@ -494,7 +494,7 @@ public class UIVariablesTimelinePanel extends UIElement
     {
         menu.action(Icons.EDIT, UIKeys.FILM_VARIABLES_RENAME_GROUP, () -> this.actions.renameGroup(store, header.name, header.title.get()));
         menu.action(Icons.COLOR, UIKeys.FILM_VARIABLES_COLOR, () -> this.actions.colorGroup(store, header.name, header.color));
-        menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE_GROUP, Colors.RED, () -> store.removeGroup(header.name));
+        menu.action(Icons.REMOVE, UIKeys.FILM_VARIABLES_REMOVE_GROUP, Colors.RED, () -> this.actions.removeGroup(store, this.scope, header.name));
     }
 
     /* Warnings */

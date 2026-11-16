@@ -377,8 +377,34 @@ public class VariableTracks extends ValueList<VariableTrack>
         return true;
     }
 
+    /** The tracks of a group, in list order. */
+    public List<VariableTrack> groupTracks(String name)
+    {
+        List<VariableTrack> tracks = new ArrayList<>();
+
+        for (VariableTrack track : this.list)
+        {
+            if (name.equals(track.group.get()))
+            {
+                tracks.add(track);
+            }
+        }
+
+        return tracks;
+    }
+
     /** Removes a group; its tracks go back to the root of the timeline. One undo step. */
     public void removeGroup(String name)
+    {
+        this.removeGroup(name, false);
+    }
+
+    /**
+     * Removes a group and, when asked, the tracks in it; otherwise they go back to the root of the timeline. One undo step.
+     *
+     * @param deleteTracks whether the tracks of the group are removed with it
+     */
+    public void removeGroup(String name, boolean deleteTracks)
     {
         BaseValue root = this.getParent() == null ? this : this.getParent();
 
@@ -388,12 +414,20 @@ public class VariableTracks extends ValueList<VariableTrack>
 
         next.remove(name);
 
-        for (VariableTrack track : this.list)
+        if (deleteTracks)
         {
-            if (name.equals(track.group.get()))
+            this.list.removeAll(this.groupTracks(name));
+            this.sync();
+        }
+        else
+        {
+            for (VariableTrack track : this.list)
             {
-                track.group.set("");
-                this.joinRoot(next, track);
+                if (name.equals(track.group.get()))
+                {
+                    track.group.set("");
+                    this.joinRoot(next, track);
+                }
             }
         }
 

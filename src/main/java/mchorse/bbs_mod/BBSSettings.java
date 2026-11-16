@@ -64,6 +64,7 @@ public class BBSSettings {
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
 	public static ValueBoolean modifiersEnabled;
+	public static ValueBoolean variablesRemoveGroupDeletesVariables;
 	public static ValueBoolean modifiersShowCompanionTracks;
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
@@ -673,6 +674,9 @@ public class BBSSettings {
 		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 64, 0, 4096);
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
+
+		builder.category("variables");
+		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);

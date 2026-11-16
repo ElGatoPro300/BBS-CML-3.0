@@ -641,6 +641,7 @@ public class UIKeys
     public static final IKey FILM_VARIABLES_ADD_GROUP = L10n.lang("bbs.ui.film.variables.add_group");
     public static final IKey FILM_VARIABLES_RENAME_GROUP = L10n.lang("bbs.ui.film.variables.rename_group");
     public static final IKey FILM_VARIABLES_REMOVE_GROUP = L10n.lang("bbs.ui.film.variables.remove_group");
+    public static final IKey FILM_VARIABLES_REMOVE_GROUP_MESSAGE = L10n.lang("bbs.ui.film.variables.remove_group_message");
     public static final IKey FILM_VARIABLES_GROUP_NAME_MESSAGE = L10n.lang("bbs.ui.film.variables.group_name_message");
     public static final IKey FILM_VARIABLES_GROUP_NAME_TAKEN = L10n.lang("bbs.ui.film.variables.group_name_taken");
     public static final IKey FILM_VARIABLES_MOVE_TO_GROUP = L10n.lang("bbs.ui.film.variables.move_to_group");

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.variables;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableScope;
@@ -120,6 +121,43 @@ final class VariableTrackActions
                 if (ok)
                 {
                     store.removeTrack(track);
+                }
+            }
+        );
+
+        UIOverlay.addOverlay(this.context.get(), confirm);
+    }
+
+    /**
+     * Removes a group. With the setting on, its variables are deleted with it, after asking when it has any; with it off they go
+     * back to the root of the timeline.
+     */
+    void removeGroup(VariableTracks store, VariableScope scope, String group)
+    {
+        List<VariableTrack> tracks = store.groupTracks(group);
+
+        if (tracks.isEmpty() || !BBSSettings.variablesRemoveGroupDeletesVariables.get())
+        {
+            store.removeGroup(group, false);
+
+            return;
+        }
+
+        int references = 0;
+
+        for (VariableTrack track : tracks)
+        {
+            references += this.references(scope, track);
+        }
+
+        UIConfirmOverlayPanel confirm = new UIConfirmOverlayPanel(
+            UIKeys.FILM_VARIABLES_REMOVE_GROUP,
+            UIKeys.FILM_VARIABLES_REMOVE_GROUP_MESSAGE.format(tracks.size(), references),
+            (ok) ->
+            {
+                if (ok)
+                {
+                    store.removeGroup(group, true);
                 }
             }
         );
