@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -45,6 +46,7 @@ public class BBSShaders
 
     public static void setup()
     {
+        FormUtilsClient.resetColorShaders();
         if (model != null) model.close();
         if (colorEffects != null) colorEffects.close();
         if (glowCapture != null) glowCapture.close();

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
+import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
@@ -47,6 +48,12 @@ public final class FluidDrawQueue
         boolean sphere
     )
     {
+        return this.enqueue(mesh, stack, shader, overlay, light, texture, color, sphere, ColorEffects.DEFAULT);
+    }
+
+    public boolean enqueue(FluidSurface mesh, MatrixStack stack, Supplier<ShaderProgram> shader, int overlay,
+        int light, Link texture, Color color, boolean sphere, ColorEffects effects)
+    {
         if (this.active == null || this.active.count >= 256)
         {
             return false;
@@ -71,6 +78,7 @@ public final class FluidDrawQueue
         command.overlay = overlay;
         command.light = light;
         command.sphere = sphere;
+        command.effects = effects;
 
         float x = stack.peek().getPositionMatrix().m30();
         float y = stack.peek().getPositionMatrix().m31();
@@ -113,7 +121,8 @@ public final class FluidDrawQueue
                         command.texture,
                         command.color,
                         command.sphere,
-                        false
+                        false,
+                        command.effects
                     );
                 }
             }
@@ -145,6 +154,7 @@ public final class FluidDrawQueue
         private int overlay;
         private int light;
         private boolean sphere;
+        private ColorEffects effects;
         private float distance;
     }
 }

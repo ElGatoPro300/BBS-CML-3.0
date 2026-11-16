@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
@@ -47,6 +48,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         MatrixStackUtils.multiply(matrices, uiMatrix);
         matrices.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, false);
+
         matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
         matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
@@ -54,8 +57,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0);
-        consumers.draw();
+        colors.run(() ->
+        {
+            MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0);
+            consumers.draw();
+        });
         consumers.setUI(false);
         consumers.setSubstitute(null);
 
@@ -72,6 +78,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     public void renderHeldItem(FormRenderingContext context, boolean leftHanded)
     {
         boolean picking = context.isPicking();
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, picking);
         Color tint = new Color().set(context.color);
         ItemStack stack = this.form.stack.get();
         ModelTransformationMode mode = this.form.modelTransform.get();
@@ -86,7 +93,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         if (picking)
         {
-            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, leftHanded);
+            colors.run(() -> this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, leftHanded));
         }
         else
         {
@@ -96,7 +103,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
              * later, back to front, sorted by its origin, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, leftHanded)))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> colors.run(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, leftHanded))))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -104,9 +111,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, leftHanded)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> colors.run(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, leftHanded))))
             {
-                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, leftHanded);
+                colors.run(() -> this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, leftHanded));
             }
         }
 

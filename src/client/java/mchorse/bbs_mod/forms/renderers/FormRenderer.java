@@ -3,10 +3,13 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
@@ -48,6 +51,11 @@ public abstract class FormRenderer <T extends Form>
     public T getForm()
     {
         return this.form;
+    }
+
+    public boolean supportsColorEffects()
+    {
+        return true;
     }
 
     public List<String> getBones()
@@ -135,7 +143,8 @@ public abstract class FormRenderer <T extends Form>
 
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
         {
-            this.render3D(context);
+            ColorEffects effects = this.form instanceof ModelForm ? ColorEffects.DEFAULT : this.form.colorEffects.get();
+            new FormColorDraw(effects, context.stack, isPicking).run(() -> this.render3D(context));
 
             if (isPicking)
             {

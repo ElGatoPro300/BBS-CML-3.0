@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -10,7 +12,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -39,6 +40,12 @@ public final class FluidMeshRenderer
         boolean sphere,
         boolean picking
     )
+    {
+        draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, ColorEffects.DEFAULT);
+    }
+
+    public static void draw(FluidSurface surface, MatrixStack stack, Supplier<ShaderProgram> shader, int overlay,
+        int light, Link texture, Color color, boolean sphere, boolean picking, ColorEffects effects)
     {
         try (RenderPassState state = new RenderPassState())
         {
@@ -103,7 +110,7 @@ public final class FluidMeshRenderer
                     .normal(normal.x, normal.y, normal.z);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            new FormColorDraw(effects, stack, picking).buffer(builder.end());
         }
     }
 }

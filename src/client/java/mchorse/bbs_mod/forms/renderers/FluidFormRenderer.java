@@ -293,11 +293,11 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         Link texture = this.form.texture.get();
 
         if (defer && !picking && !BBSRendering.isIrisShadowPass()
-            && BBSModClient.getFluidDraws().enqueue(surface, stack, shader, overlay, light, texture, color, sphere))
+            && BBSModClient.getFluidDraws().enqueue(surface, stack, shader, overlay, light, texture, color, sphere, this.form.colorEffects.get()))
         {
             return;
         }
 
-        FluidMeshRenderer.draw(surface, stack, shader, overlay, light, texture, color, sphere, picking);
+        FluidMeshRenderer.draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, this.form.colorEffects.get());
     }
 }

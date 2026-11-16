@@ -80,6 +80,14 @@ public class FormUtilsClient
         register(FluidForm.class, FluidFormRenderer::new);
     }
 
+    public static void resetColorShaders()
+    {
+        if (customVertexConsumerProvider != null)
+        {
+            customVertexConsumerProvider.getColorShaders().close();
+        }
+    }
+
     public static CustomVertexConsumerProvider getProvider()
     {
         if (customVertexConsumerProvider == null)

@@ -70,6 +70,7 @@
         "PovClientInputMixin",
         "ResourceReloadLoggerMixin",
         "RenderLayerMixin",
+        "FormColorProviderMixin",
         "ClientWorldPropertiesMixin",
         "sodium.ColorAttributeMixin",
         "iris.EntityVertexMixin",

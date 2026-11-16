@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
@@ -102,7 +103,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.updateTexture(context.getTransition());
             emitter.lastGlobal.set(new Vector3f(0, 0, 0));
             emitter.rotation.identity();
-            emitter.renderUI(stack, context.getTransition());
+            emitter.renderUI(stack, context.getTransition(), new FormColorDraw(this.form.colorEffects.get(), stack, false)::buffer);
 
             stack.pop();
         }
@@ -111,6 +112,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     @Override
     public void render3D(FormRenderingContext context)
     {
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, context.isPicking());
         this.ensureEmitter(MinecraftClient.getInstance().world, context.transition);
 
         ParticleEmitter emitter = this.emitter;
@@ -159,7 +161,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     : this.getShader(context, GameRenderer::getParticleProgram, BBSShaders::getPickerParticlesProgram);
 
                 emitter.setupCameraProperties(context.camera);
-                emitter.render(format, shader, context.stack, context.overlay, context.getTransition());
+                emitter.render(format, shader, context.stack, context.overlay, context.getTransition(), colors::buffer);
             }
 
             context.stack.pop();
