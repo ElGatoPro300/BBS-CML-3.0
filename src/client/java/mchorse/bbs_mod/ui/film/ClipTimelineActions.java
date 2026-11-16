@@ -250,7 +250,7 @@ public class ClipTimelineActions
 
         for (Clip clip : selectedClips)
         {
-            if (!clip.isInside(offset))
+            if (clip.locked.get() || !clip.isInside(offset))
             {
                 continue;
             }
@@ -398,12 +398,21 @@ public class ClipTimelineActions
         });
     }
 
+    private List<Clip> getUnlockedSelection()
+    {
+        List<Clip> unlocked = new ArrayList<>(this.host.getClipsFromSelection());
+
+        unlocked.removeIf((c) -> c.locked.get());
+
+        return unlocked;
+    }
+
     /**
      * Move clips to cursor.
      */
     public void shiftToCursor()
     {
-        List<Clip> clips = this.host.getClipsFromSelection();
+        List<Clip> clips = this.getUnlockedSelection();
 
         if (clips.isEmpty())
         {
@@ -432,7 +441,7 @@ public class ClipTimelineActions
      */
     public void shiftDurationToCursor()
     {
-        List<Clip> clips = this.host.getClipsFromSelection();
+        List<Clip> clips = this.getUnlockedSelection();
 
         if (clips.isEmpty())
         {
@@ -462,7 +471,7 @@ public class ClipTimelineActions
      */
     public void removeSelected()
     {
-        List<Clip> selectedClips = this.host.getClipsFromSelection();
+        List<Clip> selectedClips = this.getUnlockedSelection();
 
         if (selectedClips.isEmpty())
         {
@@ -492,6 +501,28 @@ public class ClipTimelineActions
         for (Clip clip : clips)
         {
             clip.enabled.set(!clip.enabled.get());
+        }
+
+        this.host.getDelegate().fillData();
+    }
+
+    /**
+     * Toggle locked option of all selected clips
+     */
+    public void toggleLocked()
+    {
+        List<Clip> clips = this.host.getClipsFromSelection();
+
+        if (clips.isEmpty())
+        {
+            return;
+        }
+
+        boolean lock = clips.stream().anyMatch((c) -> !c.locked.get());
+
+        for (Clip clip : clips)
+        {
+            clip.locked.set(lock);
         }
 
         this.host.getDelegate().fillData();

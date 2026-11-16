@@ -73,12 +73,33 @@ public class ClipTimelineDragController
         this.grabbedOffsets.clear();
     }
 
+    private List<Clip> getUnlockedSelection()
+    {
+        List<Clip> unlocked = new ArrayList<>(this.host.getClipsFromSelection());
+
+        unlocked.removeIf((c) -> c.locked.get());
+
+        return unlocked;
+    }
+
     public void beginGrab(Clip clip, UIContext context, int mouseX, int mouseY)
     {
+        if (clip.locked.get())
+        {
+            return;
+        }
+
+        List<Clip> unlocked = this.getUnlockedSelection();
+
+        if (unlocked.isEmpty())
+        {
+            return;
+        }
+
         this.grabMode = this.host.getClipHandle(clip, context, this.host.getLayerHeight());
         this.canGrab = false;
         this.grabbing = true;
-        this.grabbedClips = this.host.getClipsFromSelection();
+        this.grabbedClips = unlocked;
         this.otherClips = new ArrayList<>(this.host.getClips().get());
         this.otherClips.removeIf(this.grabbedClips::contains);
         this.snappingPoints.clear();
@@ -118,7 +139,7 @@ public class ClipTimelineDragController
         this.grabbedData.clear();
         this.grabbedOffsets.clear();
 
-        for (Clip selectedClip : this.host.getClipsFromSelection())
+        for (Clip selectedClip : this.grabbedClips)
         {
             this.grabbedData.add(new Vector3i(selectedClip.tick.get(), selectedClip.layer.get(), selectedClip.duration.get()));
             this.grabbedOffsets.add(this.getClipOffset(selectedClip));
@@ -150,7 +171,7 @@ public class ClipTimelineDragController
 
     public void moveSelectedBy(int dx)
     {
-        List<Clip> selected = this.host.getClipsFromSelection();
+        List<Clip> selected = this.getUnlockedSelection();
 
         if (selected.isEmpty())
         {
