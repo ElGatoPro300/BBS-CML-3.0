@@ -16,9 +16,16 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
  * @param keyContext which keys apply (form defaults, a film replay, a clip, ...)
  * @param maps       the keyframe maps of the host, or {@code null} without keys (form editor, live entities)
  * @param instance   the instance of the generator above the modifier ({@link InstanceContext#ROOT} when none)
+ * @param framebufferBoundary whether a framebuffer form lies between the stack of the modifier and the form it is evaluated for: what that form draws is
+ *                   another scene, drawn into its own target, so the Form scope with Include body parts does not go in
  */
-public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance)
+public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance, boolean framebufferBoundary)
 {
+    public ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance)
+    {
+        this(tick, keyContext, maps, instance, false);
+    }
+
     /** The rule overrides the host left for this evaluation, or {@code null}. */
     public ModifierOverrides overrides()
     {
@@ -27,11 +34,11 @@ public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, Modifi
 
     public ModifierEnv withTick(float other)
     {
-        return new ModifierEnv(other, this.keyContext, this.maps, this.instance);
+        return new ModifierEnv(other, this.keyContext, this.maps, this.instance, this.framebufferBoundary);
     }
 
     public ModifierEnv withInstance(InstanceContext other)
     {
-        return new ModifierEnv(this.tick, this.keyContext, this.maps, other);
+        return new ModifierEnv(this.tick, this.keyContext, this.maps, other, this.framebufferBoundary);
     }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -75,11 +76,11 @@ public final class ModifierStackWalk
 
         for (int i = 0; i < chain.depth(); i++)
         {
-            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), relevant, visitor, context, maps, tick, ticks, order, instance);
+            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), crossesFramebuffer(chain, i), relevant, visitor, context, maps, tick, ticks, order, instance);
         }
 
-        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", relevant, visitor, context, maps, tick, ticks, order, instance);
-        walkStack(split.tail(), chain.prefixFrom(0), relevant, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", false, relevant, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(split.tail(), chain.prefixFrom(0), crossesFramebuffer(chain, 0), relevant, visitor, context, maps, tick, ticks, order, instance);
 
         return true;
     }
@@ -146,9 +147,24 @@ public final class ModifierStackWalk
         return false;
     }
 
+    /** @return whether a framebuffer form is among the ancestors from this one down to the host: what lies below it is drawn into its own target */
+    private static boolean crossesFramebuffer(ModifierHostChain chain, int from)
+    {
+        for (int i = from; i < chain.depth(); i++)
+        {
+            if (chain.ancestor(i) instanceof FramebufferForm)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void walkStack(
         List<Modifier> stack,
         String prefix,
+        boolean framebufferBoundary,
         Predicate<Modifier> relevant,
         Visitor visitor,
         ModifierKeyframeContext context,
@@ -177,7 +193,7 @@ public final class ModifierStackWalk
                 tick = StepTimeline.formTime(order, modifier, context, maps, tick);
             }
 
-            visitor.visit(modifier, prefix, new ModifierEnv(tick, context, maps, instance));
+            visitor.visit(modifier, prefix, new ModifierEnv(tick, context, maps, instance, framebufferBoundary));
         }
     }
 }
