@@ -18,7 +18,7 @@ import java.util.List;
 public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz, float cycles)
 {
     /** The most colors a gradient has. */
-    public static final int MAX_STOPS = 8;
+    public static final int MAX_STOPS = 16;
     /** The range of how many times the colors repeat over the height of the form: 0 is no repeat at all (one color), and the top is a limit of the stripes. */
     public static final float MIN_CYCLES = 0F;
     public static final float MAX_CYCLES = 100F;
@@ -26,10 +26,14 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
     public static final int MIN_STOPS = 2;
     /** The colors a new gradient gives to its first, second, ... color. */
     public static final int[] DEFAULT_COLORS = {
-        0xFF00E5FF, 0xFFFF00E5, 0xFFFFE500, 0xFF00FF66, 0xFFFF7A00, 0xFF3D5AFF, 0xFFFF6EC7, 0xFFFFFFFF
+        0xFF00E5FF, 0xFFFF00E5, 0xFFFFE500, 0xFF00FF66, 0xFFFF7A00, 0xFF3D5AFF, 0xFFFF6EC7, 0xFFFFFFFF,
+        0xFF7CFC00, 0xFFFF3B3B, 0xFF00BFFF, 0xFFFFB347, 0xFFB388FF, 0xFF00FF9D, 0xFFFFD1DC, 0xFF8A8A8A
     };
-    /** Where they lie by default: each one halves the gap left by the ones before, so any count of 2, 4 or 8 is even. */
-    public static final float[] DEFAULT_POSITIONS = {0F, 0.5F, 0.25F, 0.75F, 0.125F, 0.625F, 0.375F, 0.875F};
+    /** Where they lie by default: each one halves the gap left by the ones before, so any count of 2, 4, 8 or 16 is even. */
+    public static final float[] DEFAULT_POSITIONS = {
+        0F, 0.5F, 0.25F, 0.75F, 0.125F, 0.625F, 0.375F, 0.875F,
+        0.0625F, 0.5625F, 0.3125F, 0.8125F, 0.1875F, 0.6875F, 0.4375F, 0.9375F
+    };
 
     /** A gradient of the first two default colors, not moved. */
     public static final OutlineGradient DEFAULT = of(

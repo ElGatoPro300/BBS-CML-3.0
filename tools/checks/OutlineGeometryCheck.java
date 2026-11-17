@@ -198,9 +198,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 49 + 10 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 49 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 89 + 10 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 89 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 15 + 24 + 49 + 10, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 15 + 24 + 89 + 10, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
@@ -211,15 +211,15 @@ public class OutlineGeometryCheck
             grouped.addAll(group.params());
         }
 
-        check(groups.size() == 10 + 8 + 2 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
+        check(groups.size() == 10 + 16 + 2 && groups.get(0).id().equals(OutlineGeometryModifierType.GROUP_COLOR) && groups.get(0).params().equals(List.of("color_r", "color_g", "color_b", "color_a")), "the main color is the first group of tracks, with its four channels");
         check(groups.get(1).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW) && groups.get(1).params().equals(List.of("rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic")), "the rainbow is a group of its own");
         check(groups.get(2).id().equals(OutlineGeometryModifierType.faceGroupId(OutlineFace.FRONT)) && groups.get(2).params().equals(List.of("face_front_r", "face_front_g", "face_front_b", "face_front_a")) && groups.get(7).id().equals("face_bottom"), "each side has its own group with its four channels, in the order of the sides");
         check(groups.get(8).id().equals(OutlineGeometryModifierType.GROUP_TEXTURE) && groups.get(8).params().equals(List.of("texture_mix", "texture")) && type.getAnimatableParams().contains("texture") && !type.getAnimatableParams().contains("texture_mode"), "the mix amount and the image are keyed, in a group of their own; the mode is a stored value");
         check(groups.get(9).id().equals(OutlineGeometryModifierType.GROUP_GLOW) && groups.get(9).params().equals(List.of("glow", "glow_radius")) && type.getAnimatableParams().contains("glow") && type.getAnimatableParams().contains("glow_radius"), "the glow and its radius are keyed, in a group of their own");
-        check(grouped.size() == 4 + 5 + 24 + 2 + 2 + 40 + 10 + 9 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
+        check(grouped.size() == 4 + 5 + 24 + 2 + 2 + 80 + 10 + 9 && !grouped.contains("width") && !grouped.contains("enabled") && type.getDopeTrackParams().containsAll(grouped), "every color track is in exactly one group and the width is a plain track");
 
-        /* The gradient: up to eight colors with four channels and a position each, and a transform; one group of tracks per color */
-        check(groups.get(10).id().equals("gradient_1") && groups.get(10).params().equals(List.of("gradient_1_r", "gradient_1_g", "gradient_1_b", "gradient_1_a", "gradient_1_pos")) && groups.get(17).id().equals("gradient_8") && groups.get(18).id().equals(OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM) && groups.get(18).params().size() == 10 && groups.get(18).params().get(9).equals("gradient_scale") && groups.get(19).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW_TRANSFORM) && groups.get(19).params().equals(List.of(OutlineGeometryModifier.RAINBOW_TRANSFORM)), "each color of the gradient is a group of five tracks, followed by the group of the transform");
+        /* The gradient: up to sixteen colors with four channels and a position each, and a transform; one group of tracks per color */
+        check(groups.get(10).id().equals("gradient_1") && groups.get(10).params().equals(List.of("gradient_1_r", "gradient_1_g", "gradient_1_b", "gradient_1_a", "gradient_1_pos")) && groups.get(25).id().equals("gradient_16") && groups.get(26).id().equals(OutlineGeometryModifierType.GROUP_GRADIENT_TRANSFORM) && groups.get(26).params().size() == 10 && groups.get(26).params().get(9).equals("gradient_scale") && groups.get(27).id().equals(OutlineGeometryModifierType.GROUP_RAINBOW_TRANSFORM) && groups.get(27).params().equals(List.of(OutlineGeometryModifier.RAINBOW_TRANSFORM)), "each color of the gradient is a group of five tracks, followed by the group of the transform");
         check(type.getAnimatableParams().containsAll(grouped) && !type.getAnimatableParams().contains("gradient_count") && modifier.get("gradient_3_pos") == modifier.gradientPart(2, 4) && modifier.get("gradient_ry") == modifier.gradientTransform(4), "the tracks of the gradient are keyed and the count is a stored value");
 
         OutlineGeometryModifier gm = new OutlineGeometryModifier();
@@ -238,7 +238,7 @@ public class OutlineGeometryCheck
 
         gm.gradientCount.set(99);
 
-        check(gm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient().stops().size() == OutlineGradient.MAX_STOPS, "a count above the limit still gives eight colors");
+        check(gm.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).gradient().stops().size() == OutlineGradient.MAX_STOPS, "a count above the limit still gives sixteen colors");
 
         gm.gradientCount.set(3);
         gm.setGradientColor(2, 0xFF123456);
@@ -266,7 +266,7 @@ public class OutlineGeometryCheck
         gm.gradientCount.set(3);
 
         check(type.showsDopeParam(gm, "gradient_3_r") && !type.dopeLayoutKey(gm).equals(layoutTwo) && type.dopeLayoutKey(gm).equals(type.dopeLayoutKey(gm)), "adding a color shows its tracks, and the key that makes the timeline rebuild changes");
-        check(OutlineGeometryModifier.gradientStopOf("gradient_8_pos") == 7 && OutlineGeometryModifier.gradientStopOf("gradient_1_r") == 0 && OutlineGeometryModifier.gradientStopOf("gradient_tx") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_9_r") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_1_x") == -1 && OutlineGeometryModifier.gradientStopOf("face_front_r") == -1 && OutlineGeometryModifier.gradientStopOf(null) == -1, "a track names the color it belongs to, and no other id does");
+        check(OutlineGeometryModifier.gradientStopOf("gradient_8_pos") == 7 && OutlineGeometryModifier.gradientStopOf("gradient_1_r") == 0 && OutlineGeometryModifier.gradientStopOf("gradient_tx") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_9_r") == 8 && OutlineGeometryModifier.gradientStopOf("gradient_16_pos") == 15 && OutlineGeometryModifier.gradientStopOf("gradient_17_r") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_0_r") == -1 && OutlineGeometryModifier.gradientStopOf("gradient_1_x") == -1 && OutlineGeometryModifier.gradientStopOf("face_front_r") == -1 && OutlineGeometryModifier.gradientStopOf(null) == -1, "a track names the color it belongs to, and no other id does");
 
         /* The domain: numbers in range, the loop, the fade */
         OutlineGradient odd = OutlineGradient.of(List.of(
@@ -278,12 +278,12 @@ public class OutlineGeometryCheck
 
         List<OutlineGradient.Stop> many = new java.util.ArrayList<>();
 
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 20; i++)
         {
-            many.add(new OutlineGradient.Stop(0xFFFFFFFF, i / 12F));
+            many.add(new OutlineGradient.Stop(0xFFFFFFFF, i / 20F));
         }
 
-        check(OutlineGradient.of(many, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == OutlineGradient.MAX_STOPS, "a gradient has at most eight colors");
+        check(OutlineGradient.of(many, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == OutlineGradient.MAX_STOPS, "a gradient has at most sixteen colors");
 
         OutlineGradient loop = OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFF0000, 0F), new OutlineGradient.Stop(0xFF0000FF, 0.5F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F);
         int middle = loop.colorAt(0.25F);

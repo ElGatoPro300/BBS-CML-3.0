@@ -44,7 +44,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public static final String GRADIENT_SCALE = "gradient_scale";
     /** The parts of one color of the gradient: its four channels and its position. */
     public static final String[] GRADIENT_PARTS = {"r", "g", "b", "a", "pos"};
-    private static final Pattern GRADIENT_PARAM = Pattern.compile("gradient_[1-8]_(r|g|b|a|pos)");
+    private static final Pattern GRADIENT_PARAM = Pattern.compile("gradient_([1-9]|1[0-6])_(r|g|b|a|pos)");
 
     public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
@@ -209,7 +209,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** The color (counting from 0) that a track of the gradient belongs to, or -1 for any other id. */
     public static int gradientStopOf(String paramId)
     {
-        return paramId != null && GRADIENT_PARAM.matcher(paramId).matches() ? paramId.charAt("gradient_".length()) - '1' : -1;
+        return paramId != null && GRADIENT_PARAM.matcher(paramId).matches() ? Integer.parseInt(paramId.substring("gradient_".length(), paramId.indexOf('_', "gradient_".length()))) - 1 : -1;
     }
 
     /** One stored part of one color of the gradient. */
