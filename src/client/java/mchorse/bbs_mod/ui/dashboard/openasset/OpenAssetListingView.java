@@ -193,6 +193,13 @@ public class OpenAssetListingView
     {
         this.mosaic.removeAll();
 
+        if (this.host.source() == null)
+        {
+            this.mosaic.resize();
+
+            return;
+        }
+
         boolean films = this.host.source().thumbnailRepository() != null;
 
         for (DataPath path : this.names.getVisibleList())

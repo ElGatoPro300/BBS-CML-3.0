@@ -68,7 +68,7 @@ public class HandRendererMixin
         }
     }
 
-    @Inject(method = "isHandTranslucent", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "isHandTranslucent(Lnet/minecraft/util/Hand;)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void bbs$povTranslucency(Hand hand, CallbackInfoReturnable<Boolean> info)
     {
         PovPlaybackFrame frame = PovPlaybackFrame.current(MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta());
