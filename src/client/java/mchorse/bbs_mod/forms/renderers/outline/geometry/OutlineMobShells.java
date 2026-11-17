@@ -94,6 +94,8 @@ public final class OutlineMobShells
     static final float FAINT = 0.17F;
     /** The scope that is collecting now, or {@code null}. */
     private static Scope active;
+    /** The scope that collects the cuboids of a mob only to draw its faces into the silhouette of a group (see {@link #beginMask}), or {@code null}. */
+    private static Scope maskScope;
 
     private OutlineMobShells()
     {}
@@ -209,6 +211,11 @@ public final class OutlineMobShells
         {
             active.add(cuboid, entry.getPositionMatrix(), layer, bone);
         }
+
+        if (maskScope != null)
+        {
+            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone);
+        }
     }
 
     /**
@@ -250,6 +257,34 @@ public final class OutlineMobShells
              * a banner) holds the sprite of the model, whose UV the cuboid does not know: such a layer has no texture to follow, and its cuboids are outlined whole */
             active.textures.putIfAbsent(layer, OutlineAtlases.isAtlas(texture) ? 0 : texture);
         }
+
+        if (maskScope != null)
+        {
+            maskScope.textures.putIfAbsent(layer, OutlineAtlases.isAtlas(texture) ? 0 : texture);
+        }
+    }
+
+    /**
+     * Begins collecting the cuboids of a mob that is drawn as part of the silhouette of a group of forms: when the scope is closed their faces are drawn flat into the mask that is being
+     * made. The picking draw of the mob is not trusted for it (with a shader pack it did not reach the mask), and the faces of the cuboids are what the outline of the mob is cut by when it
+     * is alone.
+     *
+     * @param stack the stack the form is drawn with, before the renderer of the mob moves it
+     */
+    public static Scope beginMask(Form form, MatrixStack stack, int light, ColorBounds bounds)
+    {
+        Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
+        MatrixStack root = new MatrixStack();
+
+        root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+
+        Scope scope = new Scope(active, OutlineMobLayers.of(form, true, ColorPassPlan.EMPTY), 1F, toForm, light, root, null, ColorPassPlan.EMPTY, bounds);
+
+        scope.maskOnly = true;
+        maskScope = scope;
+
+        return scope;
     }
 
     public static final class Scope implements AutoCloseable
@@ -259,6 +294,8 @@ public final class OutlineMobShells
         List<OutlineGeometryLayer> layers;
         float opacity;
         final List<OutlineMobCuboid> cuboids = new ArrayList<>();
+        /** Whether the scope only collects the cuboids to draw their faces into the silhouette of a group (see {@link #beginMask}). */
+        boolean maskOnly;
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
         private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
         /** The texture each layer of the game was bound to when it drew. */
@@ -350,6 +387,18 @@ public final class OutlineMobShells
 
             this.closed = true;
             active = this.previous;
+
+            if (this.maskOnly)
+            {
+                maskScope = null;
+
+                if (!this.cuboids.isEmpty())
+                {
+                    OutlineMobMask.drawInto(this.maskParts());
+                }
+
+                return;
+            }
 
             if (this.cuboids.isEmpty() || this.layers.isEmpty())
             {

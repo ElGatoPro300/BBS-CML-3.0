@@ -360,6 +360,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     protected void render3D(FormRenderingContext context)
     {
+        /* The silhouette of a group of forms: the faces of the cuboids drawn are what goes into it */
+        if (context.maskPass)
+        {
+            try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, context.light, this.mobBounds()))
+            {
+                this.renderMob(context);
+            }
+
+            return;
+        }
+
         /* The Outline (Geometry): the cuboids drawn while the mob is drawn are collected, and their shells are drawn when it is done */
         ColorPassPlan outlinePlan = context.isPicking() ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
         Color outlineTint = new Color().set(context.color);

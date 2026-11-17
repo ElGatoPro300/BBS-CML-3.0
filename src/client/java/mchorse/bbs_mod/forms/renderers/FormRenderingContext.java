@@ -53,6 +53,8 @@ public class FormRenderingContext
     public Set<String> limbBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
+    /** The draw is the silhouette of a group of forms (see OutlineGroupShells): a mob collects its cuboids and draws their faces flat, whatever its picking draw does with the program of a shader pack. */
+    public boolean maskPass;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
     public Map<Form, CopyLimbDeltas> limbDeltas;
     /** Trail copies: extra draw steps modifiers asked for (a renderer that knows them runs them); {@code null} for none. */
@@ -97,6 +99,7 @@ public class FormRenderingContext
         this.limbDeltas = null;
         this.drawEffects = null;
         this.bodyPartNesting = 0;
+        this.maskPass = false;
         this.world = new MatrixStack();
 
         if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
@@ -140,6 +143,7 @@ public class FormRenderingContext
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;
         copy.bodyPartNesting = this.bodyPartNesting;
+        copy.maskPass = true;
 
         return copy;
     }

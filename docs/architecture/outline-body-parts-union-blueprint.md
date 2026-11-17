@@ -286,3 +286,5 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - A form alone (no frame) has no premask and draws as it always did.
 - Still not covered: label and text, and what a pack does to mobs, hulls and flat forms.
 - If a case fails in game that the old design handled, the tag is the way back to look at it; nothing else needs to be reverted.
+
+**Fix after R4: the mob in the silhouette under a shader pack.** A probe of the silhouette (removed) showed that with a pack the picking draw of a mob did not reach the mask (coverage 0.73 % against 2.09 % without a pack; only the model part was there), so the contours of the mob were not cut and its inner faces showed. Now `FormRenderingContext.maskPass` (set by `maskCopy()`) makes `MobFormRenderer.render3D` open `OutlineMobShells.beginMask`, which only collects the cuboids the mob draws and, when closed, draws their faces flat into the mask (`OutlineMobMask.drawInto`, the silhouette a mob alone is cut by). With it the coverage under a pack is 2.63 % and the mask shows the mob and its part. Other families under a pack have not been measured.
