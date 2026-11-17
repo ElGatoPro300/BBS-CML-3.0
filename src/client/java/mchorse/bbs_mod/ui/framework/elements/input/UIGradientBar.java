@@ -9,6 +9,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +41,15 @@ public abstract class UIGradientBar extends UIElement
 
         this.context((menu) ->
         {
+            /* The color under the mouse is the one the menu is about: it is picked first, so Remove takes that one */
+            UIContext context = this.getContext();
+            int under = context == null ? -1 : this.handleAt(context);
+
+            if (under >= 0)
+            {
+                this.select(under);
+            }
+
             menu.action(Icons.ADD, UIKeys.SNOWSTORM_LIGHTING_CONTEXT_ADD_STOP, this::addAtMouse);
 
             if (this.canRemove() && this.selected >= 0)
@@ -181,6 +192,34 @@ public abstract class UIGradientBar extends UIElement
         this.handle.set(x - HANDLE_W / 2, this.inner.ey() - 7, HANDLE_W, HANDLE_H);
 
         return this.handle;
+    }
+
+    /** The color whose handle is under the mouse, or -1. */
+    private int handleAt(UIContext context)
+    {
+        for (int i = 0; i < this.stopCount(); i++)
+        {
+            if (this.handleOf(i).isInside(context))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /** Delete takes out the picked color while the mouse is over the bar. */
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        if (context.isPressed(GLFW.GLFW_KEY_DELETE) && this.area.isInside(context) && this.canRemove() && this.selected >= 0)
+        {
+            this.removeSelected();
+
+            return true;
+        }
+
+        return super.subKeyPressed(context);
     }
 
     @Override
