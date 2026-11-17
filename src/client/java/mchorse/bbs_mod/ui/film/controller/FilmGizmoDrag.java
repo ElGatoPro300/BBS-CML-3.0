@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
@@ -52,6 +54,22 @@ final class FilmGizmoDrag
         this.tick = this.replay == null ? 0F : this.replay.getTick(host.panel().getCursor()) + this.transition;
     }
 
+    private GizmoDrag createDrag()
+    {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null)
+        {
+            return GizmoDrag.fromRenderedGizmo(scope.camera, scope.area);
+        }
+
+        Camera camera = new Camera();
+
+        this.host.panel().copyViewportCamera(camera);
+
+        return GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+    }
+
     public GizmoDrag build(UIPropTransform transform)
     {
         if (transform == null || transform.getTransform() == null || this.replay == null || this.form == null || this.bone == null)
@@ -59,10 +77,7 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Camera camera = new Camera();
-
-        this.host.panel().copyViewportCamera(camera);
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+        GizmoDrag drag = this.createDrag();
 
         if (drag == null)
         {
@@ -102,10 +117,8 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Camera camera = new Camera();
 
-        this.host.panel().copyViewportCamera(camera);
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+        GizmoDrag drag = this.createDrag();
 
         if (drag == null)
         {
