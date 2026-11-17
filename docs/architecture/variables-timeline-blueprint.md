@@ -541,3 +541,9 @@ Decisions: a gap `i` is the line before row `i` of the container as it is now (t
 #### Detail: hierarchy lines and folder icon for groups
 
 - The rows inside a group of variables now draw the tree guide line (`hierarchyGuides`), as the modifiers timeline does. Both timelines show a folder icon left of the fold arrow of a group row (`UIKeyframeGroup.icon`; a locked folder of modifiers also shows its padlock, now `UIKeyframeGroup.badge`, one step further left). The name of a group row stops before the icons (`trailingWidth`). Not checked in game.
+
+#### Padlock of groups of variables
+
+- **Model:** `VariableGroupNames.Style.locked` (key `locked`, written only when true; `groupLocked` / `setGroupLocked` in `VariableTracks`). Same rules as the padlock of the modifier folders: a locked group does not move (`insertGroup`), takes no track and gives none back (`insertTrack`, `setTrackGroup`); the tracks inside can still be reordered, the other groups still move around it, and a locked group can still be renamed, coloured and removed (with its variables, as the *Variables* option says).
+- **UI:** the group row has a padlock button on hover next to the menu button (`VariableTrackHeaderChrome`: two extra buttons; the selected icon uses the primary colour of the UI), and when locked it shows at the right, left of the folder icon, without hover. A locked group has no drag handle. There is no menu entry for the padlock (as in the film timeline); the menu of a track leaves out *Move to group* targets and *Remove from group* the padlock forbids.
+- **Check:** `check_variables_drop` (`checkLocks`) and the other variables checks pass; compiles. Not checked in game.

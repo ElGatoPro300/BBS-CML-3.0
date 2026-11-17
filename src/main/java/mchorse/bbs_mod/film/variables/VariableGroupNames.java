@@ -19,20 +19,26 @@ public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroup
 {
     /**
      * The look and place of a group: a title (only the old default group used it; a group is titled by its name), a color (-1 is
-     * automatic) and a slot, the number of loose tracks before the group at the root of the timeline (-1 puts it after all of them).
+     * automatic), a slot, the number of loose tracks before the group at the root of the timeline (-1 puts it after all of them), and the
+     * padlock: a locked group does not move, takes no track and gives none back (its tracks can still be reordered inside it).
      */
-    public record Style(String title, int color, int slot)
+    public record Style(String title, int color, int slot, boolean locked)
     {
-        public static final Style NONE = new Style("", -1, -1);
+        public static final Style NONE = new Style("", -1, -1, false);
 
         public Style withColor(int rgb)
         {
-            return new Style(this.title, rgb, this.slot);
+            return new Style(this.title, rgb, this.slot, this.locked);
         }
 
         public Style withSlot(int slot)
         {
-            return new Style(this.title, this.color, slot);
+            return new Style(this.title, this.color, slot, this.locked);
+        }
+
+        public Style withLocked(boolean locked)
+        {
+            return new Style(this.title, this.color, this.slot, locked);
         }
     }
 
@@ -94,6 +100,11 @@ public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroup
                 map.putInt("slot", entry.getValue().slot());
             }
 
+            if (entry.getValue().locked())
+            {
+                map.putBool("locked", true);
+            }
+
             list.add(map);
         }
 
@@ -120,7 +131,7 @@ public class VariableGroupNames extends BaseValueBasic<Map<String, VariableGroup
             {
                 MapType map = type.asMap();
 
-                this.value.put(map.getString("name"), new Style(map.getString("title", ""), map.has("color") ? map.getInt("color") : -1, map.has("slot") ? map.getInt("slot") : -1));
+                this.value.put(map.getString("name"), new Style(map.getString("title", ""), map.has("color") ? map.getInt("color") : -1, map.has("slot") ? map.getInt("slot") : -1, map.getBool("locked", false)));
             }
         }
     }

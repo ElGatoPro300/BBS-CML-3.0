@@ -3,6 +3,7 @@ import mchorse.bbs_mod.film.variables.VariableDropZones;
 import mchorse.bbs_mod.film.variables.VariableDropZones.Kind;
 import mchorse.bbs_mod.film.variables.VariableDropZones.Row;
 import mchorse.bbs_mod.film.variables.VariableDropZones.Zone;
+import mchorse.bbs_mod.film.variables.VariableGroupNames;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
@@ -92,6 +93,43 @@ public class VariablesDropCheck
         check(single.insertTrack(only, "", 0) && root(single).equals("only [G]"), "the only track of the only group can leave it: " + root(single));
     }
 
+    private static void checkLocks()
+    {
+        VariableTracks tracks = new VariableTracks("t");
+        VariableTrack loose = tracks.addTrack("loose", 0);
+        VariableTrack in = tracks.addTrack("in", 0, VariableKind.FLOAT, "A");
+        VariableTrack in2 = tracks.addTrack("in2", 0, VariableKind.FLOAT, "A");
+
+        tracks.addGroup("A");
+        tracks.addGroup("B");
+
+        check(!tracks.groupLocked("A"), "a group starts unlocked");
+
+        tracks.setGroupLocked("A", true);
+
+        check(tracks.groupLocked("A") && !tracks.groupLocked("B"), "a group can be locked");
+        check(!tracks.insertGroup("A", 0), "a locked group does not move: " + root(tracks));
+        check(!tracks.insertTrack(loose, "A", 0) && loose.group.get().isEmpty(), "a locked group takes no track");
+        check(!tracks.insertTrack(in, "", 0) && !tracks.insertTrack(in, "B", 0) && in.group.get().equals("A"), "a locked group gives no track back");
+
+        tracks.setTrackGroup(in, "");
+        tracks.setTrackGroup(loose, "A");
+
+        check(in.group.get().equals("A") && loose.group.get().isEmpty(), "the menu moves respect the padlock too");
+        check(tracks.insertTrack(in2, "A", 0) && root(tracks).contains("[A in2 in]"), "the tracks of a locked group can be reordered inside it: " + root(tracks));
+        check(tracks.insertGroup("B", 0), "the other groups still move around it");
+
+        VariableGroupNames loaded = new VariableGroupNames("g");
+
+        loaded.fromData(tracks.groups.toData());
+
+        check(loaded.style("A").locked() && !loaded.style("B").locked(), "the padlock saves and loads");
+
+        tracks.setGroupLocked("A", false);
+
+        check(!tracks.groups.toData().asList().get(0).asMap().has("locked") && tracks.insertGroup("A", 0), "an unlocked group writes no key and moves again");
+    }
+
     private static List<Row> rows()
     {
         /* Rows of 20: loose x, open group G (a, b), collapsed group H (one track), loose y */
@@ -156,6 +194,7 @@ public class VariablesDropCheck
         KeyframeFactories.setup();
 
         checkInsert();
+        checkLocks();
         checkZones();
 
         System.out.println(failures == 0 ? "VariablesDropCheck ok" : "VariablesDropCheck FAILED (" + failures + ")");

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -32,6 +33,8 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Consumer<VariableGroupHeader> groupMenu;
     private final BiConsumer<VariableGroupHeader, Zone> dropGroup;
     private final VariableDropFinder finder;
+
+    private Consumer<VariableGroupHeader> groupLock = (header) -> {};
 
     private int from = -1;
     private VariableGroupHeader draggedGroup;
@@ -68,17 +71,41 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         return element instanceof UIKeyframeGroup || this.topLevelIndex(element) >= 0;
     }
 
+    /** What the padlock button of a group does (locks or unlocks it). */
+    void setGroupLock(Consumer<VariableGroupHeader> groupLock)
+    {
+        this.groupLock = groupLock;
+    }
+
     @Override
     public boolean hasDragHandle(UIKeyframeElement element)
     {
-        return this.topLevelIndex(element) >= 0 || element instanceof VariableGroupHeader;
+        return this.topLevelIndex(element) >= 0 || (element instanceof VariableGroupHeader header && !header.locked);
     }
 
-    /** A group row keeps room for its folder icon and fold arrow, so its name stops before them. */
+    /** A group row keeps room for its folder icon and fold arrow (and the padlock when it is on), so its name stops before them. */
     @Override
-    public int trailingWidth(UIKeyframeElement element)
+    public int trailingWidth(UIKeyframeElement element, boolean hover)
     {
-        return element instanceof VariableGroupHeader ? 36 : 0;
+        if (element instanceof VariableGroupHeader header)
+        {
+            /* On hover the padlock is the button at the left, so the one at the right is not drawn */
+            return 36 + (header.locked && !hover ? 16 : 0);
+        }
+
+        return 0;
+    }
+
+    /** The padlock of a locked group, left of its folder icon (the button replaces it on hover). */
+    @Override
+    public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th, boolean hover)
+    {
+        if (element instanceof VariableGroupHeader header && header.locked && !hover && th >= 12)
+        {
+            int x = lx + w - (header.children.isEmpty() ? 16 : 34) - 18;
+
+            context.batcher.icon(Icons.LOCKED, Colors.setA(Colors.WHITE, 0.7F), x, y + th / 2 - 8);
+        }
     }
 
     @Override
@@ -179,13 +206,24 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int extraButtons(UIKeyframeElement element)
     {
-        return this.topLevelIndex(element) >= 0 || element instanceof VariableGroupHeader ? 1 : 0;
+        return element instanceof VariableGroupHeader ? 2 : this.topLevelIndex(element) >= 0 ? 1 : 0;
     }
 
     @Override
     public Icon extraButtonIcon(UIKeyframeElement element, int index)
     {
-        return element instanceof VariableGroupHeader ? Icons.EDIT : Icons.REFRESH;
+        if (element instanceof VariableGroupHeader header)
+        {
+            return index == 0 ? Icons.EDIT : (header.locked ? Icons.LOCKED : Icons.UNLOCKED);
+        }
+
+        return Icons.REFRESH;
+    }
+
+    @Override
+    public boolean extraButtonActive(UIKeyframeElement element, int index)
+    {
+        return index == 1 && element instanceof VariableGroupHeader header && header.locked;
     }
 
     @Override
@@ -193,7 +231,14 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     {
         if (element instanceof VariableGroupHeader header)
         {
-            this.groupMenu.accept(header);
+            if (index == 1)
+            {
+                this.groupLock.accept(header);
+            }
+            else
+            {
+                this.groupMenu.accept(header);
+            }
 
             return true;
         }

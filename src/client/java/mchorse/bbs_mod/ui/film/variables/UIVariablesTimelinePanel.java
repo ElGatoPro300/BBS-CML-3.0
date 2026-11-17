@@ -104,7 +104,10 @@ public class UIVariablesTimelinePanel extends UIElement
         this.editor.view.duration(host::getDuration);
         this.editor.view.backgroundRenderer((context) -> host.renderBackground(context, this.editor.view));
         this.editor.view.context(this::fillContextMenu);
-        this.editor.view.trackHeaderChrome(new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::openGroupMenu, this::dropGroup, new VariableDropFinder(this::currentStore, () -> this.editor.view)));
+        VariableTrackHeaderChrome chrome = new VariableTrackHeaderChrome(() -> this.sheets, this::dropTrack, this::openKindMenu, this::openGroupMenu, this::dropGroup, new VariableDropFinder(this::currentStore, () -> this.editor.view));
+
+        chrome.setGroupLock(this::toggleGroupLock);
+        this.editor.view.trackHeaderChrome(chrome);
         this.editor.relative(this).x(0).y(0).w(1F).h(1F);
 
         this.scopeBar = new UIVariableScopeBar(host.getScopes(), () -> this.scope, this::setScope);
@@ -302,7 +305,7 @@ public class UIVariablesTimelinePanel extends UIElement
         {
             for (String name : store.allGroups())
             {
-                headers.put(name, new VariableGroupHeader(name, IKey.constant(name), store.groupColor(name), this.collapsed.getOrDefault(VariableGroupHeader.PREFIX + name, false)));
+                headers.put(name, new VariableGroupHeader(name, IKey.constant(name), store.groupColor(name), store.groupLocked(name), this.collapsed.getOrDefault(VariableGroupHeader.PREFIX + name, false)));
             }
         }
 
@@ -406,6 +409,17 @@ public class UIVariablesTimelinePanel extends UIElement
         if (store != null)
         {
             store.insertGroup(group.name, zone.gap());
+        }
+    }
+
+    /** The padlock button of a group: locks it or unlocks it. One undo step. */
+    private void toggleGroupLock(VariableGroupHeader header)
+    {
+        VariableTracks store = this.currentStore();
+
+        if (store != null)
+        {
+            store.setGroupLocked(header.name, !header.locked);
         }
     }
 
@@ -562,13 +576,13 @@ public class UIVariablesTimelinePanel extends UIElement
 
         for (String group : store.allGroups())
         {
-            if (!group.equals(track.group.get()))
+            if (!group.equals(track.group.get()) && !store.groupLocked(group) && !store.groupLocked(track.group.get()))
             {
                 menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_MOVE_TO_GROUP.format(group), () -> store.setTrackGroup(track, group));
             }
         }
 
-        if (!track.group.get().isEmpty())
+        if (!track.group.get().isEmpty() && !store.groupLocked(track.group.get()))
         {
             menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_UNGROUP, () -> store.setTrackGroup(track, ""));
         }

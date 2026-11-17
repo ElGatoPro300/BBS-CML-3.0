@@ -345,6 +345,23 @@ public class VariableTracks extends ValueList<VariableTrack>
         return this.groups.style(name).color();
     }
 
+    /** Whether a group is locked: it does not move, takes no track and gives none back. */
+    public boolean groupLocked(String name)
+    {
+        return this.groups.style(name).locked();
+    }
+
+    public void setGroupLocked(String name, boolean locked)
+    {
+        this.putStyle(name, this.groups.style(name).withLocked(locked));
+    }
+
+    /** Whether the padlock of a group allows a track to go from one container to another ({@code ""}: the root). */
+    private boolean allowsMove(String from, String to)
+    {
+        return from.equals(to) || (!this.groupLocked(from) && !this.groupLocked(to));
+    }
+
     public void setGroupColor(String name, int rgb)
     {
         this.putStyle(name, this.groups.style(name).withColor(rgb & 0xFFFFFF));
@@ -530,6 +547,11 @@ public class VariableTracks extends ValueList<VariableTrack>
      */
     public boolean insertGroup(String group, int gap)
     {
+        if (this.groupLocked(group))
+        {
+            return false;
+        }
+
         List<RootItem> items = this.rootOrder();
         int from = -1;
 
@@ -555,7 +577,7 @@ public class VariableTracks extends ValueList<VariableTrack>
     {
         String to = group == null ? "" : group;
 
-        if (!this.list.contains(track))
+        if (!this.list.contains(track) || !this.allowsMove(track.group.get(), to))
         {
             return false;
         }
@@ -748,7 +770,7 @@ public class VariableTracks extends ValueList<VariableTrack>
     {
         String clean = group == null ? "" : group;
 
-        if (!this.list.contains(track) || clean.equals(track.group.get()))
+        if (!this.list.contains(track) || clean.equals(track.group.get()) || !this.allowsMove(track.group.get(), clean))
         {
             return;
         }

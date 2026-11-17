@@ -14,13 +14,15 @@ final class VariableGroupHeader extends UIKeyframeGroup
     static final String PREFIX = "vg:";
 
     final String name;
+    final boolean locked;
 
     /** @param color RGB, or -1 for the automatic color of the name */
-    VariableGroupHeader(String name, IKey title, int color, boolean collapsed)
+    VariableGroupHeader(String name, IKey title, int color, boolean locked, boolean collapsed)
     {
         super(title);
 
         this.name = name;
+        this.locked = locked;
         this.collapsed = collapsed;
         this.hierarchyGuides = true;
         this.icon = Icons.FOLDER;
