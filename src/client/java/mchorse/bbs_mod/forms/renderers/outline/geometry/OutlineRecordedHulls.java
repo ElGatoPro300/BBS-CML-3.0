@@ -395,7 +395,7 @@ public final class OutlineRecordedHulls
         {
             OutlineImmediateLayers.runPainted(layers, writeDepth, (program, pack, layer) ->
             {
-                OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base);
+                OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base, false);
 
                 try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, grown(bounds, layer.inflate()), stack))
                 {
@@ -597,7 +597,7 @@ public final class OutlineRecordedHulls
                 {
                     if (layer.inflate() > 0F && only.test(layer.style()))
                     {
-                        OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, atlas, base);
+                        OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, atlas, base, false);
 
                         paint = effect ? paint.asEffect() : paint;
                         paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);

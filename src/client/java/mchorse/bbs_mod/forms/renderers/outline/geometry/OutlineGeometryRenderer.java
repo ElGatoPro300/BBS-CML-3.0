@@ -479,7 +479,7 @@ public final class OutlineGeometryRenderer
             this.table = table;
             this.opacity = opacity;
             this.color = color;
-            this.painter = new OutlineLayerPaint(program, pack, instance == null ? null : ModelColorBounds.of(instance.model), color, tint, redraw, mask, light, texture, 0, this.base);
+            this.painter = new OutlineLayerPaint(program, pack, instance == null ? null : ModelColorBounds.of(instance.model), color, tint, redraw, mask, light, texture, 0, this.base, instance != null && instance.model instanceof BOBJModel);
         }
 
         @Override

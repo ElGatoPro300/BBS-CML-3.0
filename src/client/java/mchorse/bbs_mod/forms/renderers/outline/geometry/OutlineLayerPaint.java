@@ -66,6 +66,8 @@ final class OutlineLayerPaint
     private final int gameTexture;
     /** The matrix of the form: what the stack holds before the transform of any group. */
     private final Matrix4f base;
+    /** Whether the shells are the hull of a BOBJ mesh: it is the whole mesh pushed out, so no geometry cuts it to the texels of the image (a shell of cubes is cut by its geometry). */
+    private final boolean hull;
     /** Whether the glow is the redraw of an effect of the form (the tint of the glow of the layer is not in it: the effect brings its own color). */
     private boolean effect;
     /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
@@ -73,7 +75,7 @@ final class OutlineLayerPaint
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
     private boolean multiplying;
 
-    OutlineLayerPaint(ShaderProgram program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base)
+    OutlineLayerPaint(ShaderProgram program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
     {
         this.program = program;
         this.pack = pack;
@@ -86,6 +88,7 @@ final class OutlineLayerPaint
         this.texture = texture;
         this.gameTexture = gameTexture;
         this.base = base;
+        this.hull = hull;
     }
 
     /** @return this painter, for the redraw of an effect of the form (a glow or a luminous paint that a mask or a limb restricts) */
@@ -308,6 +311,15 @@ final class OutlineLayerPaint
         /* The gradient as the texture would take the place of the silhouette of the atlas, which is what a shader pack cuts the outline to the texels by: the geometry of a hull is not cut
          * (a shell of cubes is), so the gradient goes by the color of the vertices there and the silhouette stays bound */
         if (byTexture && this.pack && this.gameTexture > 0 && style.alphaMask() && style.texture() == null && OutlineSilhouette.ofGame(this.gameTexture) != 0)
+        {
+            byTexture = false;
+        }
+
+        /* The same for the hull of a BOBJ mesh, whose image is a texture of its own and not the atlas of the game: with the gradient as the texture the silhouette of that image is not bound, and the
+         * hull would be painted over every layer the image leaves empty (the invisible overlay layers, the hoods) */
+        Link silhouetteImage = this.imageOf(style);
+
+        if (byTexture && this.pack && this.hull && style.alphaMask() && silhouetteImage != null && OutlineSilhouette.of(silhouetteImage) != 0)
         {
             byTexture = false;
         }
