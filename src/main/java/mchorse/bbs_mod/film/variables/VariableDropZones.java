@@ -9,7 +9,7 @@ import java.util.List;
  *
  * <p>Over a track of the root or of a group the upper half is the line before it and the lower half the line after it. Over a group
  * row a track has three zones (upper quarter: before the group; middle: into the group; lower quarter: after its header), a group
- * only two halves, as a group never goes inside another one. Under the last track of an open group the line is inside the group when
+ * only two halves of its whole block (header and tracks), as a group never goes inside another one. Under the last track of an open group the line is inside the group when
  * the mouse is indented and after the group when it is not.</p>
  */
 public final class VariableDropZones
@@ -99,9 +99,9 @@ public final class VariableDropZones
                     case ROOT_TRACK:
                         return fraction < 0.5D ? new Zone("", rootGap(rows, i), row.y(), 0, -1) : new Zone("", rootGap(rows, i) + 1, row.y() + row.height(), 0, -1);
                     case GROUP:
-                        return group(rows, i, fraction, indented, draggingGroup);
+                        return group(rows, i, mouseY, fraction, indented, draggingGroup);
                     default:
-                        return groupTrack(rows, i, fraction, indented, draggingGroup);
+                        return groupTrack(rows, i, mouseY, fraction, indented, draggingGroup);
                 }
             }
         }
@@ -109,14 +109,18 @@ public final class VariableDropZones
         return null;
     }
 
-    private static Zone group(List<Row> rows, int index, double fraction, boolean indented, boolean draggingGroup)
+    private static Zone group(List<Row> rows, int index, int mouseY, double fraction, boolean indented, boolean draggingGroup)
     {
         Row row = rows.get(index);
         int gap = rootGap(rows, index);
 
         if (draggingGroup)
         {
-            return fraction < 0.5D ? new Zone("", gap, row.y(), 0, -1) : new Zone("", gap + 1, end(rows, index, index), 0, -1);
+            /* A group is one block (its header and its tracks): the upper half of the block is before it, the lower half after it,
+             * wherever in the block the mouse is, so the line does not jump from row to row */
+            int bottom = end(rows, index, index);
+
+            return mouseY < (row.y() + bottom) / 2D ? new Zone("", gap, row.y(), 0, -1) : new Zone("", gap + 1, bottom, 0, -1);
         }
 
         if (fraction < 0.25D)
@@ -139,7 +143,7 @@ public final class VariableDropZones
         return new Zone("", gap + 1, row.y() + row.height(), 0, -1);
     }
 
-    private static Zone groupTrack(List<Row> rows, int index, double fraction, boolean indented, boolean draggingGroup)
+    private static Zone groupTrack(List<Row> rows, int index, int mouseY, double fraction, boolean indented, boolean draggingGroup)
     {
         Row row = rows.get(index);
         int header = headerOf(rows, index);
@@ -149,8 +153,10 @@ public final class VariableDropZones
         if (draggingGroup)
         {
             int gap = rootGap(rows, header);
+            int top = rows.get(header).y();
+            int bottom = end(rows, header, index);
 
-            return fraction < 0.5D ? new Zone("", gap, rows.get(header).y(), 0, -1) : new Zone("", gap + 1, end(rows, header, index), 0, -1);
+            return mouseY < (top + bottom) / 2D ? new Zone("", gap, top, 0, -1) : new Zone("", gap + 1, bottom, 0, -1);
         }
 
         if (fraction < 0.5D)

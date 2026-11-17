@@ -172,9 +172,20 @@ public class VariablesDropCheck
         check(VariableDropZones.at(rows, 97, false, false).depth() == 0 && VariableDropZones.at(rows, 55, false, false).depth() == 1, "the lines of a group are indented");
 
         check(is(VariableDropZones.at(rows, 25, false, true), "", 1, 20, false), "a group over the upper half of a group: before it");
-        check(is(VariableDropZones.at(rows, 35, false, true), "", 2, 80, false), "a group over the lower half of a group: after it and its tracks");
-        check(is(VariableDropZones.at(rows, 45, false, true), "", 1, 20, false), "a group over the upper half of a track of a group: before that group");
-        check(is(VariableDropZones.at(rows, 70, false, true), "", 2, 80, false), "a group over the lower half of its last track: after the group");
+        check(is(VariableDropZones.at(rows, 35, false, true), "", 1, 20, false), "a group over the header of an open group: the upper half of the block, before it");
+        check(is(VariableDropZones.at(rows, 45, false, true), "", 1, 20, false), "a group over a track in the upper half of the block: before that group");
+        check(is(VariableDropZones.at(rows, 55, false, true), "", 2, 80, false), "a group over a track in the lower half of the block: after the group");
+        check(is(VariableDropZones.at(rows, 70, false, true), "", 2, 80, false), "a group over its last track: after the group");
+
+        for (int y = 20; y < 50; y += 5)
+        {
+            check(is(VariableDropZones.at(rows, y, false, true), "", 1, 20, false), "the line does not jump while the mouse goes over the upper half of a block: y " + y);
+        }
+
+        for (int y = 50; y < 80; y += 5)
+        {
+            check(is(VariableDropZones.at(rows, y, false, true), "", 2, 80, false), "...nor over the lower half: y " + y);
+        }
 
         List<Row> empty = List.of(
             new Row(Kind.GROUP, "A", 0, 20, 0, true),
