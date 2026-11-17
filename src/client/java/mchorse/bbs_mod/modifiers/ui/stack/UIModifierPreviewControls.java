@@ -119,7 +119,12 @@ public class UIModifierPreviewControls extends UIElement
         this.tickLabel.relative(this).xy(0, SECOND_ROW_Y).w(this.tickLabelWidth).h(BUTTON_SIZE);
         this.tickTrackpad.relative(this).xy(this.tickLabelWidth + GAP, SECOND_ROW_Y).w(1F, -(this.tickLabelWidth + GAP)).h(BUTTON_SIZE);
 
-        this.resize();
+        /* Only the children whose size depends on the labels are laid out again. Resizing this element, or the panel that holds it,
+         * would place it a second time in the column of its container: one slot lower, which leaves an empty gap above it */
+        this.timeline.resize();
+        this.limitLabel.resize();
+        this.tickLabel.resize();
+        this.tickTrackpad.resize();
     }
 
     /** Rewrites the field only when the displayed tick changes, and never while the user types. */
