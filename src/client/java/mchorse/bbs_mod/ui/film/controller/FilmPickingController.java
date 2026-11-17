@@ -308,6 +308,9 @@ public class FilmPickingController implements GizmoViewport
 
     private boolean updatePickingStencil(UIContext context, Area area)
     {
+        /* Only a placement captured by this picking pass may be drawn in this view. */
+        Gizmo.INSTANCE.forgetPlacement();
+
         if (this.host.panel().isFlying() || this.worldRenderContext == null)
         {
             this.stencil.clearPicking();

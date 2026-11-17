@@ -24,6 +24,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /** Detect even a single input-time gizmo draw into another view's framebuffer. */
@@ -111,6 +112,23 @@ public final class PovClientCheckSecondaryPicking
                     {
                         if (differentPixels(before, drawn) == 0) throw new AssertionError("Gizmo regression check had no visible positive control");
                     }
+
+                    /* A deselected view must discard its old placement without clearing the primary view. */
+                    Field localPlacement = FreeViewInteraction.class.getDeclaredField("gizmoState");
+                    localPlacement.setAccessible(true);
+                    localPlacement.set(interaction, Gizmo.INSTANCE.captureView());
+                    Method render = FreeViewInteraction.class.getDeclaredMethod("render", UIContext.class);
+                    render.setAccessible(true);
+                    render.invoke(interaction, menu.context);
+                    GizmoViewState deselected = (GizmoViewState) localPlacement.get(interaction);
+                    if (deselected.hasLastRenderMatrix() || deselected.hasLastSphereMatrix())
+                    {
+                        throw new AssertionError("Deselected secondary view retained its previous gizmo placement");
+                    }
+                    if (!Gizmo.INSTANCE.captureView().hasLastRenderMatrix())
+                    {
+                        throw new AssertionError("Secondary deselection cleared the primary gizmo placement");
+                    }
                 }
             }
             finally
@@ -124,7 +142,7 @@ public final class PovClientCheckSecondaryPicking
             Gizmo.INSTANCE.restoreView(previous);
             UIBaseMenu.renderAxes = axes;
         }
-        System.out.println("PASS: actual secondary click leaves primary pixels unchanged; visible gizmo positive control");
+        System.out.println("PASS: secondary click isolation, visible gizmo control and stale placement removal after deselection");
     }
 
     private static int differentPixels(NativeImage before, NativeImage after)
