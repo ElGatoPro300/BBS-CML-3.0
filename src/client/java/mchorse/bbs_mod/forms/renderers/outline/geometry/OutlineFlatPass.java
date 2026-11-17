@@ -601,6 +601,31 @@ public final class OutlineFlatPass
     }
 
     /**
+     * Draws the image of a flat form, flat, into the silhouette of a group that is being made (see {@link OutlineGroupShells}): the texels it leaves transparent are not in it. The picking draw of
+     * a flat form is not trusted for it, since with a shader pack it did not reach the mask; the quad is known here and drawn with the program the faces of a mob are drawn with.
+     */
+    public static void drawIntoMask(MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture)
+    {
+        int[] order = {0, 2, 1, 1, 2, 3};
+        float[] drawn = new float[order.length * 3];
+        float[] uvs = new float[order.length * 2];
+        Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+        Vector3f position = new Vector3f();
+
+        for (int i = 0; i < order.length; i++)
+        {
+            matrix.transformPosition(position.set(quadXY[order[i] * 2], quadXY[order[i] * 2 + 1], 0F));
+            drawn[i * 3] = position.x;
+            drawn[i * 3 + 1] = position.y;
+            drawn[i * 3 + 2] = position.z;
+            uvs[i * 2] = uvXY[order[i] * 2];
+            uvs[i * 2 + 1] = uvXY[order[i] * 2 + 1];
+        }
+
+        OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(texture == null ? 0 : texture.id, drawn, uvs, new int[order.length], order.length)));
+    }
+
+    /**
      * The glint of the modifiers over the outline of the form: the sheet and the walls of the layers drawn by the exact shape, and the sheet of the shell for the others, drawn with the
      * program the glint hands them (see {@link OutlineFlatWalls#glint}).
      */

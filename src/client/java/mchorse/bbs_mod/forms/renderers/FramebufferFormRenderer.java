@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
@@ -542,6 +543,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
 
         FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
+
+        /* The silhouette of a group of forms is being made: the image goes into it as it is */
+        if (picking && OutlineBodyMask.drawing())
+        {
+            OutlineFlatPass.drawIntoMask(drawStack, quadXY, uvXY, texture);
+        }
 
         /* The colour modifiers act on the image of the framebuffer like on a billboard: the opacity goes to the
          * colour, the effects are drawn as passes of the quad */

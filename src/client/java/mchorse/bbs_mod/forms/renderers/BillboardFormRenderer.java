@@ -14,6 +14,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -223,6 +224,12 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
+
+        /* The silhouette of a group of forms is being made: the image goes into it as it is */
+        if (picking && OutlineBodyMask.drawing())
+        {
+            OutlineFlatPass.drawIntoMask(drawStack, quadXY, uvXY, texture);
+        }
 
         /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the quad */
         ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);

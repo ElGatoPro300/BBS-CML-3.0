@@ -973,8 +973,9 @@ public final class ModelFormDrawPipeline
 
                         if (!bodyOff)
                         {
-                            /* The depth of the shells goes only outside the silhouette of the whole group when there is one: what stands inside it belongs to the bodies */
-                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture, OutlineGroupShells.usesPremask() && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.premask() : 0);
+                            /* The depth of the shells goes only outside the silhouette of the whole group when there is one, with a pack too: what stands inside it belongs to the bodies, and the depth of a hidden shell would
+                             * reject what is drawn after it (the image of a body part behind it) */
+                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture, OutlineGroupShells.premask());
                         }
                         else if (rim != 0 && !VanillaFormColorPass.usesPack())
                         {

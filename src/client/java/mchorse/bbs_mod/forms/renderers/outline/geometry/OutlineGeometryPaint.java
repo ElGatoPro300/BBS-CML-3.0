@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.RenderClock;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -168,9 +169,13 @@ final class OutlineGeometryPaint
         setInt(program, "UseMask", on ? 1 : 0);
     }
 
+    /** The mask of the program of a shader pack that is hiding the shell being drawn (see {@link #groupMask}), or {@code null}. */
+    private static PackBodyMask packMask;
+
     /**
      * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form discards its fragments where any body
-     * of the group is.
+     * of the group is. The own program of the outline reads it as it reads the silhouette of a mob; the program of a shader pack reads it where it was patched for it (see
+     * {@link PackBodyMask}), and where it was not the shell is hidden by the depth only.
      *
      * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
      */
@@ -178,19 +183,40 @@ final class OutlineGeometryPaint
     {
         int mask = OutlineGroupShells.premask();
 
-        if (mask == 0 || program.getUniform("UseMask") == null)
+        if (mask == 0)
         {
             return false;
         }
 
-        RenderSystem.setShaderTexture(3, mask);
-        mask(program, true);
+        if (program.getUniform("UseMask") != null)
+        {
+            RenderSystem.setShaderTexture(3, mask);
+            mask(program, true);
+            packMask = null;
 
-        return true;
+            return true;
+        }
+
+        if (PackBodyMask.supports(program))
+        {
+            packMask = new PackBodyMask(program, mask);
+
+            return true;
+        }
+
+        return false;
     }
 
     static void groupMaskOff(ShaderProgram program)
     {
+        if (packMask != null)
+        {
+            packMask.close();
+            packMask = null;
+
+            return;
+        }
+
         RenderSystem.setShaderTexture(3, 0);
         mask(program, false);
     }
