@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "Ruta de modelo no v?lida: %s.",
-    "bbs.collab.assets.restore_success": "Se elimin? la marca de borrado del modelo %s. Los archivos eliminados no se recuperan.",
+    "bbs.collab.assets.restore_invalid": "Ruta de modelo no válida: %s.",
+    "bbs.collab.assets.restore_success": "Se eliminó la marca de borrado del modelo %s. Los archivos eliminados no se recuperan.",
     "bbs.collab.assets.upload_rejected": "[BBS] Subida rechazada para '%s' (sin permiso, bloqueado o modelo eliminado).",
     "bbs.collab.bbsop.command.grant_allowed": "Permitido %s para %s",
     "bbs.collab.bbsop.command.grant_denied": "Denegado %s para %s",

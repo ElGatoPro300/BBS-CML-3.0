@@ -110,7 +110,7 @@
     "bbs.collab.commits.revert_delete": "Apagar e repor",
     "bbs.collab.commits.revert_keep": "Manter e repor",
     "bbs.collab.commits.revert_message": "Restaure o filme para esta revisão guardada. Escolha se pretende eliminar ou manter as revisões posteriores no histórico.",
-    "bbs.collab.commits.revert_same_branch": "Apenas as revisões na sua ramifica??o atual podem ser redefinidas",
+    "bbs.collab.commits.revert_same_branch": "Apenas as revisões na sua ramificação atual podem ser redefinidas",
     "bbs.collab.commits.revert_selected": "Repor para revisão selecionada",
     "bbs.collab.commits.revert_title": "Repor para esta revisão",
     "bbs.collab.commits.squash": "Combine as revisões nesta revisão (%s)",

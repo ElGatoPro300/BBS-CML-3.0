@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "????????%s?",
-    "bbs.collab.assets.restore_success": "????? %s ?????????????????",
+    "bbs.collab.assets.restore_invalid": "無效的模型路徑：%s。",
+    "bbs.collab.assets.restore_success": "已清除模型 %s 的刪除標記。已刪除的檔案不會還原。",
     "bbs.collab.assets.upload_rejected": "[BBS] 已拒絕上傳「%s」（缺少權限、已被鎖定或模型已被刪除）。",
     "bbs.collab.bbsop.command.grant_allowed": "已為 %2$s 允許 %1$s",
     "bbs.collab.bbsop.command.grant_denied": "已為 %2$s 拒絕 %1$s",

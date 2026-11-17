@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "?rv?nytelen modell?tvonal: %s.",
-    "bbs.collab.assets.restore_success": "A(z) %s modell t?rl?si jel?l?se elt?vol?tva. A t?r?lt f?jlok nem ?llnak helyre.",
+    "bbs.collab.assets.restore_invalid": "Érvénytelen modellútvonal: %s.",
+    "bbs.collab.assets.restore_success": "A(z) %s modell törlési jelölése eltávolítva. A törölt fájlok nem állnak helyre.",
     "bbs.collab.assets.upload_rejected": "[BBS] A(z) '%s' feltöltése elutasítva (hiányzó jogosultság, zárolt vagy törölt modell).",
     "bbs.collab.bbsop.command.grant_allowed": "%s engedélyezve számára: %s",
     "bbs.collab.bbsop.command.grant_denied": "%s megtagadva tőle: %s",

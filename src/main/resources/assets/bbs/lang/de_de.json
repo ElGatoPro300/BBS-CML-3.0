@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "Ung?ltiger Modellpfad: %s.",
-    "bbs.collab.assets.restore_success": "Die L?schmarkierung f?r Modell %s wurde entfernt. Gel?schte Dateien werden nicht wiederhergestellt.",
+    "bbs.collab.assets.restore_invalid": "Ungültiger Modellpfad: %s.",
+    "bbs.collab.assets.restore_success": "Die Löschmarkierung für Modell %s wurde entfernt. Gelöschte Dateien werden nicht wiederhergestellt.",
     "bbs.collab.assets.upload_rejected": "[BBS] Upload für '%s' abgelehnt (fehlende Berechtigung, gesperrt oder Modell gelöscht).",
     "bbs.collab.bbsop.command.grant_allowed": "%s für %s erlaubt",
     "bbs.collab.bbsop.command.grant_denied": "%s für %s verweigert",

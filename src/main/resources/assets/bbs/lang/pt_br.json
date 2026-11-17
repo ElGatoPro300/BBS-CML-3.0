@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "Caminho de modelo inv?lido: %s.",
-    "bbs.collab.assets.restore_success": "A marca de exclus?o do modelo %s foi removida. Os arquivos exclu?dos n?o s?o restaurados.",
+    "bbs.collab.assets.restore_invalid": "Caminho de modelo inválido: %s.",
+    "bbs.collab.assets.restore_success": "A marca de exclusão do modelo %s foi removida. Os arquivos excluídos não são restaurados.",
     "bbs.collab.assets.upload_rejected": "[BBS] Envio rejeitado para '%s' (sem permissão, bloqueado ou modelo excluído).",
     "bbs.collab.bbsop.command.grant_allowed": "Permitido %s para %s",
     "bbs.collab.bbsop.command.grant_denied": "Negado %s para %s",
@@ -18,7 +18,7 @@
     "bbs.collab.commits.checkout_reason.missing_branch": "ramo não encontrado",
     "bbs.collab.commits.checkout_reason.save_failed": "falha ao salvar a seleção do ramo",
     "bbs.collab.commits.squash_rejected": "[BBS] Não é possível combinar revisões nesta revisão: outro ramo faz referência a este intervalo de histórico ou a revisão não está mais no ramo atual.",
-    "bbs.collab.coop.error.branch_switch": "[BBS] Não foi possível confirmar seu ramifica??o atual e mudar para o ramifica??o de gravação cooperativa; o convite não foi aceito.",
+    "bbs.collab.coop.error.branch_switch": "[BBS] Não foi possível confirmar a sua ramificação atual e mudar para a ramificação de gravação cooperativa; o convite não foi aceito.",
     "bbs.collab.coop.error.busy": "[BBS] Você ou um dos jogadores convidados já está em uma sessão.",
     "bbs.collab.coop.error.film_busy": "[BBS] Este filme já possui uma sessão de gravação ativa.",
     "bbs.collab.coop.error.no_film": "[BBS] Esse filme não existe no servidor.",

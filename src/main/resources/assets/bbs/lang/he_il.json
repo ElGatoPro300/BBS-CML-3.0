@@ -1,6 +1,6 @@
 {
-    "bbs.collab.assets.restore_invalid": "???? ???? ?? ????: %s.",
-    "bbs.collab.assets.restore_success": "????? ?????? ?? ????? %s ????. ?????? ?????? ???? ????????.",
+    "bbs.collab.assets.restore_invalid": "נתיב מודל לא תקין: %s.",
+    "bbs.collab.assets.restore_success": "סימון המחיקה עבור המודל %s הוסר. קבצים שנמחקו אינם משוחזרים.",
     "bbs.collab.assets.upload_rejected": "[BBS] ההעלאה של '%s' נדחתה (חסרה הרשאה, נכס נעול או מודל שנמחק).",
     "bbs.collab.bbsop.command.grant_allowed": "%s הותר עבור %s",
     "bbs.collab.bbsop.command.grant_denied": "%s נדחה עבור %s",
