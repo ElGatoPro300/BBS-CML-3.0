@@ -95,6 +95,10 @@ public abstract class UIGradientBar extends UIElement
     protected void stopPicked(int index)
     {}
 
+    /** A stop starts to move (the mouse went past the threshold): what follows, up to {@link #dragEnded}, is one drag. */
+    protected void dragStarted()
+    {}
+
     /** A drag of a stop ended. */
     protected void dragEnded()
     {}
@@ -272,6 +276,7 @@ public abstract class UIGradientBar extends UIElement
         if (this.dragging == 0 && Math.abs(context.mouseX - this.lastX) > DRAG_THRESHOLD)
         {
             this.dragging = 1;
+            this.dragStarted();
         }
         else if (this.dragging == 1 && this.selected >= 0 && this.selected < this.stopCount())
         {

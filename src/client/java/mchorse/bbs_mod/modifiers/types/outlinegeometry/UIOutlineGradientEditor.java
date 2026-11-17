@@ -10,11 +10,14 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIGradientBar;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The Gradient section of the inspector of an Outline (Geometry): a bar that shows the gradient with its colors as handles (drag one to move
@@ -26,6 +29,12 @@ import java.util.List;
  */
 final class UIOutlineGradientEditor
 {
+    /**
+     * The color that was picked on each modifier, kept while the game runs: a write to a track rebuilds the panel (and with it this
+     * editor), which would otherwise pick the first color again.
+     */
+    private static final Map<String, Integer> PICKED = new HashMap<>();
+
     private final UIOutlineGeometryModifierPanel panel;
     private final UITrackpad scale;
     private final UIColor[] colors = new UIColor[OutlineGradient.MAX_STOPS];
@@ -38,6 +47,7 @@ final class UIOutlineGradientEditor
 
     private OutlineGeometryModifier outline;
     private boolean suppress;
+    private boolean dragging;
     private int shown = -1;
 
     /** The bar of the gradient: its colors and positions are the ones the tracks have at the playhead. */
@@ -100,6 +110,19 @@ final class UIOutlineGradientEditor
             UIOutlineGradientEditor.this.showStop(index);
         }
 
+        /* A drag is one undo step: what it writes along the way is batched and submitted when the mouse is released */
+        @Override
+        protected void dragStarted()
+        {
+            UIOutlineGradientEditor.this.beginDrag();
+        }
+
+        @Override
+        protected void dragEnded()
+        {
+            UIOutlineGradientEditor.this.endDrag();
+        }
+
         @Override
         protected boolean cyclic()
         {
@@ -129,13 +152,18 @@ final class UIOutlineGradientEditor
             color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_color"));
             position.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_position"));
             position.w(64);
+            /* The positions run from 0 to 1: a drag of the field moves a color in small steps */
+            position.values(0.05D, 0.01D, 0.25D);
 
             this.colors[stop] = color;
             this.positions[stop] = position;
-            this.colorRows[stop] = UI.row(2,
-                UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1), 20).w(46),
-                color, position
-            );
+            UILabel label = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1), 20);
+
+            /* Centered vertically, so it lines up with the controls of its row */
+            label.labelAnchor(0F, 0.5F);
+            label.w(46);
+
+            this.colorRows[stop] = UI.row(2, label, color, position);
         }
 
         this.colorBox.add(this.bar, this.rowBox);
@@ -186,7 +214,7 @@ final class UIOutlineGradientEditor
             this.suppress = false;
         }
 
-        this.showStop(this.bar.selected());
+        this.showStop(this.bar.selected() >= 0 ? this.bar.selected() : PICKED.getOrDefault(this.outline.instanceId.get(), 0));
     }
 
     /* What the bar shows: the values the tracks have at the playhead (a key, or what a variable gives) */
@@ -230,11 +258,16 @@ final class UIOutlineGradientEditor
         int count = this.outline == null ? OutlineGradient.MIN_STOPS : this.outline.gradientCount.get();
         int picked = Math.max(0, Math.min(count - 1, stop));
 
-        if (picked != stop && this.bar.selected() != picked)
+        if (this.bar.selected() != picked)
         {
             this.bar.select(picked);
 
             return;
+        }
+
+        if (this.outline != null)
+        {
+            PICKED.put(this.outline.instanceId.get(), picked);
         }
 
         if (picked == this.shown)
@@ -249,6 +282,39 @@ final class UIOutlineGradientEditor
     }
 
     /* Edits */
+
+    private void beginDrag()
+    {
+        ModifierAnimatableSink sink = this.panel.sink();
+
+        this.dragging = true;
+
+        if (sink != null)
+        {
+            sink.beginEdit();
+        }
+        else if (this.outline != null)
+        {
+            this.outline.preNotify();
+        }
+    }
+
+    private void endDrag()
+    {
+        ModifierAnimatableSink sink = this.panel.sink();
+
+        if (sink != null)
+        {
+            /* A no-op when no drag began (a click on a handle) */
+            sink.endEdit();
+        }
+        else if (this.outline != null && this.dragging)
+        {
+            this.outline.postNotify();
+        }
+
+        this.dragging = false;
+    }
 
     private void writePosition(int stop, float position)
     {
