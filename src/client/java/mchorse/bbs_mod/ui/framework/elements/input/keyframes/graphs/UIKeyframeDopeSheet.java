@@ -57,7 +57,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     /* Narrowest a track name is cut to when the icons leave no room (Alt + hover shows it in full) */
     private static final int MIN_LABEL_WIDTH = 12;
 
-    /** The gradient of a row at rest (for the timelines that tint their rows): the one of the hover (0.35 to 0.08), softer. */
+    /** The gradient of a row at rest, in every timeline: the one of the hover (0.35 to 0.08), softer. */
     private static final float REST_TINT_START = 0.16F;
     private static final float REST_TINT_END = 0.03F;
 
@@ -1427,7 +1427,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
         }
-        else if (chrome != null && chrome.tintsRows())
+        else
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, REST_TINT_START), Colors.setA(group.color, REST_TINT_END));
         }
@@ -1531,7 +1531,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
         }
-        else if (chrome != null && chrome.tintsRows())
+        else
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, REST_TINT_START), Colors.setA(sheet.color, REST_TINT_END));
         }

@@ -102,12 +102,6 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     }
 
     @Override
-    public boolean tintsRows()
-    {
-        return true;
-    }
-
-    @Override
     public boolean applies(UIKeyframeElement element)
     {
         return element instanceof ModifierTrackGroup || element instanceof ModifierFolderHeader;
