@@ -66,6 +66,12 @@ final class VariableTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     }
 
     @Override
+    public boolean tintsRows()
+    {
+        return true;
+    }
+
+    @Override
     public boolean applies(UIKeyframeElement element)
     {
         return element instanceof UIKeyframeGroup || this.topLevelIndex(element) >= 0;

@@ -12,6 +12,15 @@ public interface IKeyframeTrackHeaderChrome
 {
     public boolean applies(UIKeyframeElement element);
 
+    /**
+     * Whether the rows of this timeline always show a soft gradient of their colour at the left (the hover one, weaker), not only
+     * while the mouse is over them.
+     */
+    public default boolean tintsRows()
+    {
+        return false;
+    }
+
     public boolean hasDragHandle(UIKeyframeElement element);
 
     /**

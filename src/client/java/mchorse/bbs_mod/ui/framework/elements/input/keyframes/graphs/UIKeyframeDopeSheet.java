@@ -57,6 +57,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     /* Narrowest a track name is cut to when the icons leave no room (Alt + hover shows it in full) */
     private static final int MIN_LABEL_WIDTH = 12;
 
+    /** The gradient of a row at rest (for the timelines that tint their rows): the one of the hover (0.35 to 0.08), softer. */
+    private static final float REST_TINT_START = 0.16F;
+    private static final float REST_TINT_END = 0.03F;
+
     public final UIPoseTrackTree poseTree = new UIPoseTrackTree();
     /* The eye of a pose track: whether it applies to a sheet, whether it is on, and what clicking it does (none for the hosts without it) */
     private Predicate<UIKeyframeSheet> poseEyeApplies;
@@ -1423,6 +1427,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
         }
+        else if (chrome != null && chrome.tintsRows())
+        {
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, REST_TINT_START), Colors.setA(group.color, REST_TINT_END));
+        }
 
         if (chrome != null && chrome.applies(group))
         {
@@ -1522,6 +1530,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         else if (hover)
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
+        }
+        else if (chrome != null && chrome.tintsRows())
+        {
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, REST_TINT_START), Colors.setA(sheet.color, REST_TINT_END));
         }
 
         if (chrome != null && chrome.applies(sheet))
