@@ -29,8 +29,8 @@ import java.util.function.Consumer;
 
 /**
  * The modifiers of a form's {@link ModifierStack} as rows, in evaluation order (the first row is applied first), with the folders the
- * form keeps: a folder is a foldable header row and its modifiers follow it, indented, with a hierarchy line. Clicking a header folds
- * it (the fold is kept apart from the one of the film timeline) and selects no modifier. A row is dragged to move it: the place it
+ * form keeps: a folder is a foldable header row and its modifiers follow it, indented, with a hierarchy line. Clicking the fold arrow of a
+ * header folds it (the fold is kept apart from the one of the film timeline); clicking elsewhere on it only selects it (no modifier). A row is dragged to move it: the place it
  * would land is found from the mouse ({@link VariableDropZones}, as in the timelines), drawn as a line indented like its container or
  * as the outline of the folder it would go into, and written when the mouse is released through {@link ModifierFolderEditor}.
  */
@@ -253,7 +253,7 @@ public class UIModifierList extends UIList<ModifierListRow>
     {
         ModifierListRow row = rows.isEmpty() ? null : rows.get(0);
 
-        /* A header only selects no modifier; it folds when the mouse is released without a drag */
+        /* A header selects no modifier; it folds only from its arrow (see subMouseReleased) */
         if (row != null && row.header())
         {
             this.selection.accept(new ArrayList<>());
@@ -345,7 +345,7 @@ public class UIModifierList extends UIList<ModifierListRow>
             {
                 this.drop(row, landed);
             }
-            else if (!wasDrag && row.header() && this.getIndexAtCursor(context) == pressedRow)
+            else if (!wasDrag && row.header() && this.getIndexAtCursor(context) == pressedRow && this.onChevron(this.pressX) && this.onChevron(context.mouseX))
             {
                 this.toggleFold(row.folder(), !row.collapsed());
                 this.refreshFromStack();
@@ -354,6 +354,12 @@ public class UIModifierList extends UIList<ModifierListRow>
         }
 
         return super.subMouseReleased(context);
+    }
+
+    /** Whether an x is over the fold arrow at the right end of a folder row: only there a click folds or unfolds it. */
+    private boolean onChevron(int mouseX)
+    {
+        return mouseX >= this.area.ex() - HEADER_ICON_W - 4;
     }
 
     private void drop(ModifierListRow row, Zone landed)
