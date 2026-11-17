@@ -1,6 +1,6 @@
 # Outlines across body parts — one contour for the whole
 
-> **Status:** **Decisions of section 5 signed off (as proposed).** **P2a ✅.** **Phases reordered (after P1): P2 cubic rest and translucent, P3 BOBJ and mobs, P4 flat / hulls, P5 shader packs, P6 Visual outline, P7 closure.** **P0 ✅ (read-only; the findings are in section 2b; not yet measured in game).** **P1 ✅ (implemented, compiles, outline checks green; in-game verification pending; see 4b).** One phase per request; mark each ✅ when it lands.
+> **Status:** **Decisions of section 5 signed off (as proposed).** **P2a ✅, P2b ✅ (color effects only; translucent and layer split left, P2c).** **Phases reordered (after P1): P2 cubic rest and translucent, P3 BOBJ and mobs, P4 flat / hulls, P5 shader packs, P6 Visual outline, P7 closure.** **P0 ✅ (read-only; the findings are in section 2b; not yet measured in game).** **P1 ✅ (implemented, compiles, outline checks green; in-game verification pending; see 4b).** One phase per request; mark each ✅ when it lands.
 > **Related:** [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (two passes, shells, nesting, OG4 layered order),
 > [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (mob / BOBJ / flat forms),
 > [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the Visual outline, mask views),
@@ -83,7 +83,8 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 | **P1 ✅ — Group silhouette (cubic models)** | A small object owned by the outline renderer for one frame: the union mask of the bodies of the forms that share a modifier group (domain-free, client only). The body mask of a form is merged into it as the form draws; the geometry shells of every form of the group read the union instead of their own mask. Cubic models only; the group is the owner plus the body parts the modifier reaches (`LimbReach` / the `includeBodyParts` option). | The captured player with a player on its head shows only the outer rim in game; a single form is unchanged |
 | **Gate before P2** | Nothing is written until the author has tried P1 in game (the list of section 4b) and said how it looks; a fault found there (draw order, light of the flat body, shared pose) is fixed in P1 first, because every later phase builds on it. | P1 verified or corrected |
 | **P2a ✅ — Cubic: glow and the glint over the shells** | Implemented (not verified in game): in the group, after the color, the halo (`OutlineGeometryRenderer.glow` with the union mask), then the depth, then the glint over the shells (`withBodyMask(mask)`, tested equal to that depth, the same order as a glint drawn after the body). `canGroupShells` no longer excludes glint or glow. |  |
-| **P2b — Cubic: color effects, render-layer split, translucent** | What is left of the old P2: forms with color effects on the shells (the outline is part of the color draw there), the split by render layers (a pass per group with its opacity) and translucent forms (their own silhouette replaced by the union; the soft queue ends after the group). To be read first. | A cubic form with parts and any of those cases shows only the outer rim |
+| **P2b ✅ (partly) — Cubic: color effects** | Implemented (not verified in game): a form whose color effects with a shader step (tint, paint, grade, masks) reach the shells now joins the group: the shells are drawn at the end with the same two draws the first pass uses (`FIRST` with the union mask for the first, `PAINT` for the added ones) through `ModelSurfaceColorPass.render`, while the body keeps its own pass. Left out on purpose: effects that only add glow / luminous paints to the shells (they keep the old path), the split by render layers (by default every shell is in layer 0, so it only matters when the author separates layers; a group with plain shells and opaque alpha would change nothing) and **translucent forms**, which need a decision: their shells are sorted with the soft queue, which ends after the group, and a union silhouette would have to leave out translucent bodies. Read in **P2c**: see section 4d (no code; options A and B). | A cubic form with a tint or a paint on the body and the outline and a body part shows only the outer rim |
+| _(old P2b text)_ | What is left of the old P2: forms with color effects on the shells (the outline is part of the color draw there), the split by render layers (a pass per group with its opacity) and translucent forms (their own silhouette replaced by the union; the soft queue ends after the group). To be read first. | A cubic form with parts and any of those cases shows only the outer rim |
 | _(old P2 text)_ | The cubic family finished: shells with glow, glint, luminous and color effects (those passes are deferred together and in the same order as today), the split by render layers, and translucent forms (their own body silhouette is replaced by the union; the part of the draw that goes to the soft queue and ends after the group is the difficulty, so it is read first). Replaces the old "draw order" phase: the order (all bodies, then the shells) is the rule of the frame. | A cubic form with parts and any of those effects shows only the outer rim; the cases of P1 are unchanged |
 | **PG — Gradient anchored to the owner** | Section 4c. Own phase: independent of the group of shells, touches the domain table (a flag per contribution) and `OutlineGradientPaint.row`. | A gradient runs unbroken from the base to its body parts |
 | **P3 — BOBJ and mobs** | One adapter each for the `OutlineGroupShells` interface (body draw, shell draw given the mask): BOBJ (`OutlineBobjHull`, `OutlineBobjMiter`, own mask) and mobs (`OutlineMob*`, bone by bone routing, `OutlineMobMask`). | A BOBJ or a mob with a part, and a mixed group (cubic base, mob part), show only the outer rim |
@@ -124,6 +125,26 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 2. A part whose own modifier makes a layer keeps its own gradient frame. *Proposed: yes.*
 3. If the owner is not a model form (no bounds), the parts keep their own frame. *Proposed: yes.*
 4. It applies whether or not the shells are in the group (it is independent of P2–P5), so it can go first or last. *Proposed: right after P2, because it is the more visible one.*
+
+---
+
+## 4d. P2c read (translucent cubic forms) — findings and options, no code
+
+**What the code does.** A translucent form never draws its shells at the time of its own draw: `ModelFormSoftDraw.submit` splits it limb by limb into the soft queue (or the post-composite queue) and the replays run **after** the group has closed, sorted by distance (`deferBones`, `deferForm`). Inside each replay the shells already use a **silhouette mask of the own body** (`bodySilhouette` in `shellColor`, `firstMask`, `shellMask`, the glint masks): they are not order dependent on the body, which is why the union idea fits them. What does not fit is the lifetime: `OutlineGroupShells` flushes at the end of the form draw, and `OutlineBodyMask` has one shared texture that every `render` clears.
+
+**What it would take (option B).**
+1. A frame token captured when a translucent form builds its draw (while the frame is open) and kept in the closures that run later.
+2. At the close of the frame, the bodies of the translucent members are drawn flat into a **mask texture of the group**, not the shared one (a small pool, freed at the next frame), because the queues run later in the same frame.
+3. `bodySilhouette` (about six call sites: `captureShells`, `shellEffects`, `shellColor`, `meshDrawBody`, the glint branches) returns that texture when the draw belongs to a group, and the own silhouette otherwise.
+4. Mixed groups (an opaque base with a translucent part, or the reverse): the opaque members are flushed as today; the union mask must include every body of the group whichever queue draws it, so the flush has to know both kinds.
+
+**Risks.** The lifetime of the textures across the queue; six call sites that must agree; the opaque-and-translucent mix; nothing of it can be checked here, only in game, with the soft queue, with and without a pack.
+
+**Options.**
+- **A (recommended now).** Leave translucent forms with per-form contours, written as a known limit; spend the effort on what the author needs first: PG (the gradient anchored to the owner) and P3 / P4 (the other types of body parts under one base, which the author asked to handle).
+- **B.** The design above, as phases P2c-1 (mask textures of the group and the token), P2c-2 (the call sites), P2c-3 (the mixed groups), each verified in game before the next.
+
+**Status:** waiting for the author to choose A or B.
 
 ---
 

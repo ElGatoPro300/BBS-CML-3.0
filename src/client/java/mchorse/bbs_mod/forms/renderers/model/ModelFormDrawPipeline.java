@@ -667,14 +667,14 @@ public final class ModelFormDrawPipeline
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
             /* The shells of a form with body parts are left for the end of its group, to be drawn with the silhouette of every body of it (see OutlineGroupShells) */
-            boolean grouped = shellFirst && this.canGroupShells(model, shells, colorPlan, color, shellAlpha, stencilMap, splitColor, bodyOff);
+            boolean grouped = outlineTable != null && this.canGroupShells(model, shells, colorPlan, color, shellAlpha, stencilMap, splitColor, bodyOff);
 
             if (grouped)
             {
-                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, program, glintTable, elements, modelTexture);
+                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, program, glintTable, elements, modelTexture, colorPlan, colorBounds, color);
             }
 
-            ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? draw
+            ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor || grouped ? draw
                 : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
@@ -695,7 +695,7 @@ public final class ModelFormDrawPipeline
             AtomicReference<Runnable> glintFirst = new AtomicReference<>();
             /* The silhouette of a translucent body (see below), which hides the outline of this draw where the body is */
             int[] firstMask = {0};
-            ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor ? draw : (selected, tint, illumination) ->
+            ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor || grouped ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
@@ -1064,12 +1064,12 @@ public final class ModelFormDrawPipeline
         return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && model.model instanceof Model
             && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
-            && !splitColor && colorPlan.isEmpty()
+            && !splitColor && (colorPlan.isEmpty() || !colorPlan.shaderSteps().isEmpty())
             && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
     }
 
     /** Leaves the body and the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
-    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture)
+    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture, ColorPassPlan colorPlan, ColorBounds colorBounds, Color color)
     {
         Consumer<Runnable> pose = poseOf(model);
         MatrixStack copy = SoftFlatDraw.copyOf(stack);
@@ -1099,9 +1099,22 @@ public final class ModelFormDrawPipeline
                 try
                 {
                     /* The order of a form that draws its outline after its body: the color, the halo, the depth the glint is tested against, and the glint (it discards what the silhouette covers) */
-                    OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, null, mask);
+                    if (colorPlan.isEmpty())
+                    {
+                        OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, null, mask);
+                    }
+                    else
+                    {
+                        /* A color effect that reaches the shells draws them in its own passes, with the program of the model, as the first draw of the form does before its body */
+                        ModelSurfaceColorPass.Draw first = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, texture, OutlineGeometryRenderer.Redraw.FIRST, null, mask));
+                        ModelSurfaceColorPass.Draw added = (selected, tint, illumination) ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT);
 
-                    if (shells.hasGlow())
+                        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) -> ModelSurfaceColorPass.render(plan, colorBounds, false, copy, program, color, light, first, added));
+                    }
+
+                    if (shells.hasGlow() && colorPlan.isEmpty())
                     {
                         OutlineGeometryRenderer.glow(model, copy, shells, opacity, texture, program, mask);
                     }
