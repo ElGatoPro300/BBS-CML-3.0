@@ -270,12 +270,56 @@ public final class OutlineGeometryRenderer
         return limbs;
     }
 
+    /** The layers of every limb of a cubic model, each once, the outermost first (the order a limb draws its own layers in). */
+    private static List<OutlineGeometryLayer> layerOrder(OutlineGeometryTable table, ModelInstance instance)
+    {
+        List<OutlineGeometryLayer> layers = new ArrayList<>();
+
+        for (String limb : limbsOf(instance))
+        {
+            for (OutlineGeometryLayer layer : table.drawOrder(limb))
+            {
+                if (!layers.contains(layer))
+                {
+                    layers.add(layer);
+                }
+            }
+        }
+
+        /* Stable: layers with the same distance keep the order a limb gives them */
+        layers.sort((a, b) -> Float.compare(b.inflate(), a.inflate()));
+
+        return layers;
+    }
+
     /** Walks the model with the renderer: the groups of a cubic model, or the mesh of a BOBJ one, turned half a turn as its body is. */
     private static void walk(ShellRenderer renderer, ModelInstance instance, MatrixStack stack)
     {
         if (instance.model instanceof Model cubic)
         {
-            CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+            List<OutlineGeometryLayer> layers = layerOrder(renderer.table, instance);
+
+            if (layers.size() <= 1)
+            {
+                CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+
+                return;
+            }
+
+            /* One walk per layer, the outermost first, so a layer is painted over every group before the next one is: the shells of two layers (two outlines) nest as a whole, and
+             * the shells of a group do not end up over the inner layer of another group (the order of the groups would show as the lines of one outline crossing the other) */
+            try
+            {
+                for (OutlineGeometryLayer layer : layers)
+                {
+                    renderer.onlyLayer = layer;
+                    CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+                }
+            }
+            finally
+            {
+                renderer.onlyLayer = null;
+            }
         }
         else if (instance.model instanceof BOBJModel bobj)
         {
@@ -456,6 +500,8 @@ public final class OutlineGeometryRenderer
         private final int mask;
         /** The layers a redraw is limited to, or {@code null} for all. */
         private final Predicate<OutlineGeometryStyle> only;
+        /** The one layer this walk draws (see {@link #walk}), or {@code null} for the layers of each group. */
+        private OutlineGeometryLayer onlyLayer;
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
@@ -497,6 +543,11 @@ public final class OutlineGeometryRenderer
             for (OutlineGeometryLayer layer : layers)
             {
                 if (this.only != null && !this.only.test(layer.style()))
+                {
+                    continue;
+                }
+
+                if (this.onlyLayer != null && !layer.equals(this.onlyLayer))
                 {
                     continue;
                 }
