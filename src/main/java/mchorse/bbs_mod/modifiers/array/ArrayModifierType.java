@@ -57,7 +57,7 @@ public class ArrayModifierType implements IModifierType
         return List.of(
             "fit_type", "count", "length", "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "offset_space",
             "object_replay", "object_mode", "object_member", "delay", "delay_position", "later_use_copy_time",
-            "min_opacity", "reverse_opacity", "fade_in", "shadows", "propagate", "envelope"
+            "min_opacity", "reverse_opacity", "fade_in", "shadows", "envelope"
         );
     }
 
@@ -99,11 +99,10 @@ public class ArrayModifierType implements IModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
-    /** The Include body parts option (propagate) makes the copies of a Form-scope Array draw the body parts too. */
     @Override
-    public boolean reachesBodyPartsInFormScope(Modifier modifier)
+    public boolean supportsIncludeBodyParts()
     {
-        return modifier instanceof ArrayModifier array && array.propagate.get();
+        return true;
     }
 
     /** A particle form has no body to leave copies of. */

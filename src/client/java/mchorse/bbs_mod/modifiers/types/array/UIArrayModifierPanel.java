@@ -37,7 +37,7 @@ import java.util.function.BiConsumer;
 /**
  * Inspector for {@link ArrayModifier}. Animatable parameters (length, offsets, delay, opacity, fade in,
  * reverse) go through the timeline sink when one is mounted; the rest (fit type, count, space, delay of the
- * position, curve, shadows, propagate, copy time) are plain stored values.
+ * position, curve, shadows, copy time) are plain stored values.
  */
 public class UIArrayModifierPanel extends UIModifierPanel
 {
@@ -58,7 +58,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
     public final UIToggle reverseOpacity;
     public final UITrackpad fadeIn;
     public final UIToggle shadows;
-    public final UIToggle propagate;
     public final UIToggle laterUseCopyTime;
 
     private final UIReplayPicker objectPicker = new UIReplayPicker(this::setObject, this::relayoutInspector);
@@ -148,9 +147,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
         this.shadows = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, "shadows", (a, v) -> a.shadows.set(v));
         this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
-
-        this.propagate = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE, "propagate", (a, v) -> a.propagate.set(v));
-        this.propagate.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE_TOOLTIP);
 
         this.laterUseCopyTime = this.boolToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, "later_use_copy_time", (a, v) -> a.laterUseCopyTime.set(v)
@@ -266,7 +262,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.array.reverseOpacity.get()));
         this.fadeIn.setValue(this.readFloat("fade_in", this.array.fadeIn.get()));
         this.shadows.setValue(this.readBoolean("shadows", this.array.shadows.get()));
-        this.propagate.setValue(this.readBoolean("propagate", this.array.propagate.get()));
         this.laterUseCopyTime.setValue(this.readBoolean("later_use_copy_time", this.array.laterUseCopyTime.get()));
         this.rebuildCountSection();
         this.rebuildOffsetSection();
@@ -377,7 +372,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             this.countSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_COUNT, this.count));
         }
 
-        this.countSection.fields.add(this.shadows, this.propagate);
+        this.countSection.fields.add(this.shadows);
         this.relayoutInspector();
     }
 

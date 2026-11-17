@@ -210,7 +210,12 @@ public class GlintCheck
         byForm.contributeGlint(new GlintTarget(null, owned, ""), env);
         byForm.contributeGlint(new GlintTarget(null, nested, "bp/3/"), env);
 
-        check(owned.coversForm() && nested.isEmpty(), "a form scope modifier covers its own form, and what hangs from it follows the group of the owner");
+        check(owned.coversForm() && nested.coversForm(), "a form scope modifier covers its own form and, by default, what hangs from it");
+        byForm.targetFilter.includeBodyParts.set(false);
+        GlintTable excluded = new GlintTable();
+        byForm.contributeGlint(new GlintTarget(null, excluded, "bp/3/"), env);
+        check(excluded.isEmpty(), "without Include body parts, what hangs from the form follows the group of the owner");
+        byForm.targetFilter.includeBodyParts.set(true);
         check(owned.layers().get(0).geometryOnly() && owned.stylesOf("limb/holder", false).isEmpty() && owned.stylesOf("limb/head", true).size() == 1, "a form scope modifier leaves out the limbs without geometry by default");
 
         byForm.geometryOnly.set(false);

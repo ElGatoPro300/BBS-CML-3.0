@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Mapowanie",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Forma odczytuje połysk na całej formie jako jeden ciągły wzór, w każdym zakresie. UV modelu daje każdej ścianie skórki własny fragment, jak w podstawowej grze. Paczka shaderów zawsze rysuje UV modelu.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Tylko jeśli paczka shaderów to obsługuje.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Uwzględnij części ciała",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Zakres Form: dotyczy także części ciała formy.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ten modyfikator jest niezgodny z powiązanym celem.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Odznacz wszystkie kości",

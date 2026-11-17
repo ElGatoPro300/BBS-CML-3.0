@@ -74,8 +74,6 @@ public class ArrayModifierClientDescriptor implements IModifierClientDescriptor
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME;
             case "shadows":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS;
-            case "propagate":
-                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE;
             case "object_replay":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT;
             case "object_mode":

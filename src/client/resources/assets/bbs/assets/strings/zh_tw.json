@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "映射",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "「形態」在任何範圍內都把光澤當作一個連續圖樣鋪在整個形態上。「模型 UV」像原版一樣，讓外觀的每個面各取自己的一小塊。光影包一律使用模型 UV 繪製。",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* 僅在光影包支援時有效。",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "包含身體部件",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Form 範圍：同時作用於該 form 的身體部件。",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修改器與關聯目標不相容。",
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在時間軸上仍有關鍵幀。請先清除關鍵幀，然後再刪除。",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "取消選取所有骨骼",

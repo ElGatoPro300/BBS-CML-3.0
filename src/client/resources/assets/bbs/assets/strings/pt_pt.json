@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Mapeamento",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Forma lê o brilho sobre toda a forma como um padrão contínuo, em qualquer âmbito. UV do modelo dá a cada face da skin o seu próprio pedaço, como no vanilla. Um shaderpack desenha sempre o UV do modelo.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Apenas se o shaderpack o suportar.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Incluir partes do corpo",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Âmbito Form: aplica-se também às partes do corpo do form.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador não é compatível com o alvo associado.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador ainda tem keys na timeline. Limpe as keys primeiro e depois remova.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Desselecionar todos os ossos",

@@ -30,7 +30,7 @@ import java.util.function.BiConsumer;
 /**
  * Inspector for {@link TrailModifier}. Animatable parameters (delay, opacity,
  * freeze, interval, fade-in, reverse) go through the timeline sink when one is
- * mounted; the rest (copies, interpolation, anchor, shadows, propagate, copy
+ * mounted; the rest (copies, interpolation, anchor, shadows, copy
  * time) are plain stored values.
  */
 public class UITrailModifierPanel extends UIModifierPanel
@@ -65,7 +65,6 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UICirculate freezeMode;
     public final UIToggle shadows;
     public final UITrackpad fadeIn;
-    public final UIToggle propagate;
     public final UIToggle laterUseCopyTime;
 
     private TrailModifier trail;
@@ -254,9 +253,6 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.fadeIn.limit(0D);
         this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
 
-        this.propagate = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE, (t, v) -> t.propagate.set(v));
-        this.propagate.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE_TOOLTIP);
-
         this.laterUseCopyTime = this.plainToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, (t, v) -> t.laterUseCopyTime.set(v)
         );
@@ -394,7 +390,6 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.freezeMode.setValue(TrailFreezeMode.fromIndex(this.trail.freezeMode.get()).ordinal());
         this.shadows.setValue(this.trail.shadows.get());
         this.fadeIn.setValue(this.readFloat("fade_in", this.trail.fadeIn.get()));
-        this.propagate.setValue(this.trail.propagate.get());
         this.laterUseCopyTime.setValue(this.trail.laterUseCopyTime.get());
         this.spacing.setValue(this.trail.spacing.get());
         this.transition.setValue(this.readFloat("transition", this.trail.transition.get()));
@@ -480,7 +475,6 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.copiesSection.fields.add(
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity),
             this.shadows,
-            this.propagate,
             this.laterUseCopyTime,
             this.limitLife,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE, this.maxLife),

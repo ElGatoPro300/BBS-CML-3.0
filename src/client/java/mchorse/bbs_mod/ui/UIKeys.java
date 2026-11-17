@@ -1185,8 +1185,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.separation_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows_tooltip");
-    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.propagate");
-    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.propagate_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_INCLUDE_BODY_PARTS = L10n.lang("bbs.ui.forms.editors.modifiers.include_body_parts");
+    public static final IKey FORMS_EDITORS_MODIFIERS_INCLUDE_BODY_PARTS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.include_body_parts_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME = L10n.lang("bbs.ui.forms.editors.modifiers.trail.later_copy_time");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_ARRAY_SECTION_COUNT = L10n.lang("bbs.ui.forms.editors.modifiers.array.section.count");

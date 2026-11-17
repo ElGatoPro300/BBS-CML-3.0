@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "매핑",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "폼은 모든 범위에서 반짝임을 폼 전체에 걸친 하나의 연속된 무늬로 읽습니다. 모델 UV는 바닐라처럼 스킨의 각 면에 자기만의 조각을 줍니다. 셰이더 팩은 항상 모델 UV로 그립니다.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* 셰이더 팩이 지원하는 경우에만 적용됩니다.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "바디 파트 포함",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Form 범위: 폼의 바디 파트에도 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.incompatible": "이 수정자는 연결된 대상과 호환되지 않습니다.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "이 수정자에는 타임라인 키가 남아 있습니다. 먼저 키를 지운 다음 제거하세요.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "모든 본 선택 해제",

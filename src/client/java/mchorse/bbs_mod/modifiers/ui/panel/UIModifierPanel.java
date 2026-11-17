@@ -127,6 +127,8 @@ public abstract class UIModifierPanel extends UIElement
     /** Stable header rows so filter chrome can be remounted in canonical order. */
     private UIElement envelopeRow;
     private UIElement scopeRow;
+    /** Scope Form of a type that can reach the body parts: the option that includes them. */
+    private final UIToggle includeBodyParts;
     /** Compact-only limb weight row under the bone tree. */
     private UIElement limbWeightRow;
     /** Body-part chain of the form picked in the limb tree ({@code ""} = owner form). */
@@ -192,6 +194,14 @@ public abstract class UIModifierPanel extends UIElement
         this.wireAnimatableTrackpad(this.envelope, "envelope");
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
+        this.includeBodyParts = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_INCLUDE_BODY_PARTS, true, (b) ->
+        {
+            if (this.modifier != null && !this.suppressTargetSync)
+            {
+                this.modifier.targetFilter.includeBodyParts.set(b.getValue());
+            }
+        });
+        this.includeBodyParts.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_INCLUDE_BODY_PARTS_TOOLTIP);
         this.componentMask = new UIModifierComponentMaskSection();
         this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginAddBinding());
         this.replayBindings = new UIModifierReplayBindingsSection();
@@ -400,6 +410,7 @@ public abstract class UIModifierPanel extends UIElement
         this.componentMask.removeFromParent();
         this.addReplayBinding.removeFromParent();
         this.replayBindings.removeFromParent();
+        this.includeBodyParts.removeFromParent();
 
         for (UIElement element : this.typeControlElements)
         {
@@ -446,6 +457,14 @@ public abstract class UIModifierPanel extends UIElement
 
             this.scopeRow.setVisible(true);
             after = this.scopeRow;
+
+            /* Scope Form of a type that can reach the body parts of the form: the option to include them goes right under the scope */
+            if (this.showsIncludeBodyParts())
+            {
+                this.includeBodyParts.setValue(this.modifier.targetFilter.includeBodyParts.get());
+                this.addAfter(after, this.includeBodyParts);
+                after = this.includeBodyParts;
+            }
         }
         else
         {
@@ -1065,6 +1084,18 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         return Float.isNaN(best) ? first : best;
+    }
+
+    private boolean showsIncludeBodyParts()
+    {
+        if (this.modifier == null || this.displayedScope() != ModifierScope.FORM)
+        {
+            return false;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        return type != null && type.supportsIncludeBodyParts();
     }
 
     private void cycleScope()

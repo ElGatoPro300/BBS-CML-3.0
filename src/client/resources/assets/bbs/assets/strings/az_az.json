@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Xəritələmə",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Forma parıltını hər əhatədə bütün forma üzrə tək fasiləsiz naxış kimi oxuyur. Modelin UV-si vanilla kimi skinin hər üzünə öz parçasını verir. Şeyder paketi həmişə modelin UV-si ilə çəkir.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Yalnız şeyder paketi dəstəkləyərsə.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Bədən hissələrini daxil et",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Form əhatəsi: formun bədən hissələrinə də tətbiq olunur.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu modifikator əlaqəli hədəflə uyğun deyil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu dəyişdiricinin timeline-da hələ key-ləri var. Əvvəl key-ləri təmizləyin, sonra silin.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Bütün sümüklərin seçimini ləğv et",

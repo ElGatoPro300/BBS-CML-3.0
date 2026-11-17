@@ -79,4 +79,11 @@ public abstract class ColorModifierType implements IModifierType
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
+
+    /** The Form scope can also reach the body parts of the form (the option Include body parts). */
+    @Override
+    public boolean supportsIncludeBodyParts()
+    {
+        return true;
+    }
 }

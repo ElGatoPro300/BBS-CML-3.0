@@ -141,7 +141,12 @@ public class OutlineCheck
         byForm.contributeOutline(new OutlineTarget(null, owned, ""), env);
         byForm.contributeOutline(new OutlineTarget(null, nested, "bp/3/"), env);
 
-        check(owned.coversForm() && nested.isEmpty(), "a form scope modifier outlines its own form, and what hangs from it follows the group of the owner");
+        check(owned.coversForm() && nested.coversForm(), "a form scope modifier outlines its own form and, by default, what hangs from it");
+        byForm.targetFilter.includeBodyParts.set(false);
+        OutlineTable excluded = new OutlineTable();
+        byForm.contributeOutline(new OutlineTarget(null, excluded, "bp/3/"), env);
+        check(excluded.isEmpty(), "without Include body parts, what hangs from the form follows the group of the owner");
+        byForm.targetFilter.includeBodyParts.set(true);
 
         OutlineModifier byLimb = new OutlineModifier();
         OutlineTable limbs = new OutlineTable();

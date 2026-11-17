@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.array;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -69,7 +70,6 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     public final ValueBoolean shadows = new ValueBoolean("shadows", false);
     public final ValueFloat fadeIn = new ValueFloat("fade_in", 0F, 0F, 10000F);
     /** Scope Form: also copy the body parts of the form. */
-    public final ValueBoolean propagate = new ValueBoolean("propagate", true);
     /** Modifiers after the Array evaluate at the copy's own time instead of the current tick. */
     public final ValueBoolean laterUseCopyTime = new ValueBoolean("later_use_copy_time", false);
 
@@ -95,7 +95,6 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         this.add(this.reverseOpacity);
         this.add(this.shadows);
         this.add(this.fadeIn);
-        this.add(this.propagate);
         this.add(this.laterUseCopyTime);
     }
 
@@ -222,10 +221,22 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         return this;
     }
 
+    /** Data saved before the option was common to every type: its own key {@code propagate} is the common {@code include_body_parts}. */
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        if (data != null && data.isMap() && data.asMap().has("propagate"))
+        {
+            this.targetFilter.includeBodyParts.set(data.asMap().getBool("propagate"));
+        }
+    }
+
     @Override
     public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), "propagate", tick, this.propagate.get());
+        return this.targetFilter.includeBodyParts.get();
     }
 
     @Override

@@ -53,8 +53,8 @@ public record LimbReach(boolean whole, List<String> limbs)
 
         if (scope == ModifierScope.FORM)
         {
-            /* The owner form only: what hangs from it follows the group of the owner */
-            return prefix.isEmpty() ? WHOLE : NONE;
+            /* The owner form, and the forms that hang from it when the modifier includes the body parts */
+            return prefix.isEmpty() || modifier.targetFilter.includeBodyParts.get() ? WHOLE : NONE;
         }
 
         if (scope != ModifierScope.LIMB)

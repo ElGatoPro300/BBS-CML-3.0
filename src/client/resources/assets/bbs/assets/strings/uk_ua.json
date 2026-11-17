@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Проєкція",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "«Форма» читає сяйво на всій формі як єдиний неперервний візерунок у будь-якій області. «UV моделі» дає кожній грані скіна свій фрагмент, як у ваніллі. Шейдерпак завжди малює UV моделі.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Лише якщо шейдерпак це підтримує.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Включати частини тіла",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Область Form: діє також на частини тіла форми.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Цей модифікатор несумісний із пов’язаною ціллю.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "У цього модифікатора ще є ключі на таймлайні. Спочатку очистіть ключі, потім видаліть.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Зняти вибір з усіх кісток",

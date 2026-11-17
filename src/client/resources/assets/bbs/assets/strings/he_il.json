@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "מיפוי",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "צורה קוראת את הברק על פני כל הצורה כדוגמה רציפה אחת, בכל טווח. UV של המודל נותן לכל פאה של הסקין חתיכה משלה, כמו בוניל. חבילת שיידרים תמיד מציירת את ה-UV של המודל.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* רק אם חבילת השיידרים תומכת בכך.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "כלול חלקי גוף",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "תחום Form: חל גם על חלקי הגוף של הטופס.",
     "bbs.ui.forms.editors.modifiers.incompatible": "המשנה אינו תואם למטרה המשויכת.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "בטל את בחירת כל העצמות",

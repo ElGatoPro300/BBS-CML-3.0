@@ -34,7 +34,6 @@ public final class ArrayVariables
         param("delay_position", ValueType.BOOL, 0D, "array.delay_position"),
         param("later_use_copy_time", ValueType.BOOL, 0D, "trail.later_copy_time"),
         param("shadows", ValueType.BOOL, 0D, "trail.shadows"),
-        param("propagate", ValueType.BOOL, 1D, "trail.propagate"),
         param("min_opacity", ValueType.FLOAT, 1D, "trail.min_opacity"),
         param("fade_in", ValueType.FLOAT, 0D, "trail.fade_in"),
         param("reverse_opacity", ValueType.BOOL, 0D, "trail.reverse_opacity"),

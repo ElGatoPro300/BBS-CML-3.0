@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Ánh xạ",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Form đọc ánh sáng trên toàn form như một họa tiết liền mạch, ở mọi phạm vi. UV của mô hình cho mỗi mặt của skin một mảnh riêng, như vanilla. Shader pack luôn vẽ theo UV của mô hình.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Chỉ khi shader pack hỗ trợ.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Bao gồm các bộ phận cơ thể",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Phạm vi Form: cũng áp dụng cho các bộ phận cơ thể của form.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier này không tương thích với mục tiêu liên kết.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier này vẫn còn key trên timeline. Hãy xóa key trước rồi mới gỡ.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Bỏ chọn tất cả xương",

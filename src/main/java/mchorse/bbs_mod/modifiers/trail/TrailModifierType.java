@@ -82,11 +82,10 @@ public class TrailModifierType implements IModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
-    /** The Include body parts option (propagate) makes the copies of a Form-scope Trail draw the body parts too. */
     @Override
-    public boolean reachesBodyPartsInFormScope(Modifier modifier)
+    public boolean supportsIncludeBodyParts()
     {
-        return modifier instanceof TrailModifier trail && trail.propagate.get();
+        return true;
     }
 
     /** A particle form has no body to leave copies of. */

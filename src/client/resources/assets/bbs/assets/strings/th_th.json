@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "การแมป",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "ฟอร์มอ่านประกายทั่วทั้งฟอร์มเป็นลวดลายต่อเนื่องเดียวในทุกขอบเขต UV ของโมเดลให้แต่ละหน้าของสกินมีชิ้นส่วนของตัวเองเหมือนเกมต้นฉบับ ชุดเชเดอร์จะวาดด้วย UV ของโมเดลเสมอ",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* เฉพาะเมื่อชุดเชเดอร์รองรับ",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "รวมส่วนของร่างกาย",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "ขอบเขตฟอร์ม: มีผลกับส่วนของร่างกายของฟอร์มด้วย",
     "bbs.ui.forms.editors.modifiers.incompatible": "ตัวปรับแต่งนี้ไม่เข้ากันกับเป้าหมายที่เกี่ยวข้อง",
     "bbs.ui.forms.editors.modifiers.keep_keys": "ตัวปรับแต่งนี้ยังมีคีย์บนไทม์ไลน์ ล้างคีย์ก่อนแล้วค่อยลบ",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "ยกเลิกการเลือกกระดูกทั้งหมด",

@@ -463,7 +463,7 @@ public class ArrayModifierCheck
         saved.reverseOpacity.set(true);
         saved.shadows.set(true);
         saved.fadeIn.set(5F);
-        saved.propagate.set(false);
+        saved.targetFilter.includeBodyParts.set(false);
         saved.laterUseCopyTime.set(true);
         saved.objectReplay.set("replay-uid");
         saved.objectMode.set(1F);
@@ -477,7 +477,7 @@ public class ArrayModifierCheck
             loaded.fitType.get() == 1 && loaded.count.get() == 12 && near(loaded.length.get(), 7.5D) && near(loaded.relativeX.get(), -2D)
                 && near(loaded.constantZ.get(), 0.25D) && loaded.offsetSpace.get() == 1 && near(loaded.delay.get(), 3D) && loaded.delayPosition.get()
                 && near(loaded.minOpacity.get(), 0.4D) && loaded.reverseOpacity.get() && loaded.shadows.get() && near(loaded.fadeIn.get(), 5D)
-                && !loaded.propagate.get() && loaded.laterUseCopyTime.get() && "replay-uid".equals(loaded.objectReplay.get()) && loaded.objectMode.get() == 1 && "1/arm".equals(loaded.objectMember.get()),
+                && !loaded.targetFilter.includeBodyParts.get() && loaded.laterUseCopyTime.get() && "replay-uid".equals(loaded.objectReplay.get()) && loaded.objectMode.get() == 1 && "1/arm".equals(loaded.objectMember.get()),
             "a saved Array loads with the same values"
         );
 
@@ -485,7 +485,7 @@ public class ArrayModifierCheck
 
         plain.fromData(new ArrayModifier().toData());
 
-        check(plain.fitType.get() == 0 && plain.count.get() == 5 && near(plain.relativeX.get(), 1D) && plain.propagate.get() && !plain.delayPosition.get(), "a default Array loads by default");
+        check(plain.fitType.get() == 0 && plain.count.get() == 5 && near(plain.relativeX.get(), 1D) && plain.targetFilter.includeBodyParts.get() && !plain.delayPosition.get(), "a default Array loads by default");
 
         /* The offset object: where another replay stands in the frame of the carrier */
         ArrayObjectOffset.Place origin = new ArrayObjectOffset.Place(0D, 0D, 0D, 0D);
@@ -537,14 +537,15 @@ public class ArrayModifierCheck
         ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "offset_space"), KeyframeFactories.FLOAT)).insert(0F, 1F);
         ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "delay_position"), KeyframeFactories.BOOLEAN)).insert(0F, true);
         ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "shadows"), KeyframeFactories.BOOLEAN)).insert(0F, true);
-        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "propagate"), KeyframeFactories.BOOLEAN)).insert(0F, false);
         ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "later_use_copy_time"), KeyframeFactories.BOOLEAN)).insert(0F, true);
 
         ArraySettings atZero = keyed.settings(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
 
         check(atZero.count() == 3 && atZero.fitType() == ArrayFitType.FIXED_COUNT, "the count is read from its keys, not the stored one");
         check(atZero.space() == ArraySpace.WORLD && atZero.delayPosition() && atZero.shadows(), "the space and the toggles are read from their keys");
+        keyed.targetFilter.includeBodyParts.set(false);
         check(!keyed.copiesBodyParts(ModifierKeyframeContext.FILM_REPLAY, maps, 0F) && keyed.laterUsesCopyTime(ModifierKeyframeContext.FILM_REPLAY, maps, 0F), "the options the adapters read come from their keys");
+        keyed.targetFilter.includeBodyParts.set(true);
         check(keyed.copiesBodyParts(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F) && !keyed.laterUsesCopyTime(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F), "without keys the stored options are used");
 
         /* The keyed text of the object: the replay at the tick, not the stored one */

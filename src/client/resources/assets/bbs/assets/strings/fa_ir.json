@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "نگاشت",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "«فرم» درخشش را در هر دامنه‌ای روی کل فرم به‌صورت یک الگوی پیوسته می‌خواند. «UV مدل» مانند نسخهٔ اصلی به هر وجه پوسته تکهٔ خودش را می‌دهد. بستهٔ شیدر همیشه با UV مدل رسم می‌کند.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* فقط اگر بستهٔ شیدر پشتیبانی کند.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "شامل کردن اجزای بدن",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "حوزه فرم: روی اجزای بدن فرم هم اعمال می‌شود.",
     "bbs.ui.forms.editors.modifiers.incompatible": "این اصلاح‌گر با هدف مرتبط سازگار نیست.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "لغو انتخاب همهٔ استخوان‌ها",

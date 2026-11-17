@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
 import java.util.Collections;
@@ -16,6 +17,11 @@ public class ModifierTargetFilter extends ValueGroup
 {
     public final ValueString scope = new ValueString("scope", ModifierScope.FORM.id);
     public final ValueStringKeys targets = new ValueStringKeys("targets");
+    /**
+     * Scope Form: whether the modifier also acts on the body parts of the form (the forms that hang from it), not only on the form
+     * itself. Read by the types that support it ({@link mchorse.bbs_mod.modifiers.registry.IModifierType#supportsIncludeBodyParts()}).
+     */
+    public final ValueBoolean includeBodyParts = new ValueBoolean("include_body_parts", true);
 
     public ModifierTargetFilter(String id)
     {
@@ -23,6 +29,7 @@ public class ModifierTargetFilter extends ValueGroup
 
         this.add(this.scope);
         this.add(this.targets);
+        this.add(this.includeBodyParts);
     }
 
     public ModifierScope getScope()

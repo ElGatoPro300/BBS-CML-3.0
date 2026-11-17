@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Mappage",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Forme lit la lueur sur toute la forme comme un motif continu, dans chaque portée. UV du modèle donne à chaque face du skin son propre morceau, comme vanilla. Un shaderpack dessine toujours l'UV du modèle.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Uniquement si le shaderpack le prend en charge.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Inclure les parties du corps",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Portée Form : s’applique aussi aux parties du corps du form.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ce modificateur n’est pas compatible avec la cible associée.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ce modificateur a encore des keys sur la timeline. Effacez les keys d’abord, puis supprimez.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Désélectionner tous les os",

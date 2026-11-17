@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "میپنگ",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "«فارم» ہر دائرے میں چمک کو پورے فارم پر ایک مسلسل نمونے کے طور پر پڑھتا ہے۔ «ماڈل UV» اصل ورژن کی طرح سکن کے ہر رخ کو اپنا الگ ٹکڑا دیتا ہے۔ شیڈر پیک ہمیشہ ماڈل UV سے ڈرا کرتا ہے۔",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* صرف اس صورت میں جب شیڈر پیک اسے سپورٹ کرے۔",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "جسمانی اجزاء شامل کریں",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "فارم کا دائرہ: فارم کے جسمانی اجزاء پر بھی لاگو ہوتا ہے۔",
     "bbs.ui.forms.editors.modifiers.incompatible": "یہ موڈيفائر منسلک ہدف سے مطابقت نہیں رکھتا۔",
     "bbs.ui.forms.editors.modifiers.keep_keys": "اس موڈیفائر میں ابھی ٹائم لائن کیز ہیں۔ پہلے کلیدیں صاف کریں، پھر ہٹائیں۔",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "تمام ہڈیوں کا انتخاب ختم کریں",

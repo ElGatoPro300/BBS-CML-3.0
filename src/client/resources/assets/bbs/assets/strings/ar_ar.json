@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "الإسقاط",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "«الشكل» يقرأ اللمعان على الشكل كله كنمط متصل واحد في كل نطاق. «UV النموذج» يعطي كل وجه من الجلد قطعته الخاصة كما في النسخة الأصلية. حزمة الشيدرز ترسم دائمًا بـ UV النموذج.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* فقط إذا كانت حزمة الشيدرز تدعم ذلك.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "تضمين أجزاء الجسم",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "نطاق النموذج: يُطبَّق أيضًا على أجزاء الجسم التابعة للنموذج.",
     "bbs.ui.forms.editors.modifiers.incompatible": "هذا المعدّل غير متوافق مع الهدف المرتبط.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "لا يزال لهذا المعدّل مفاتيح على الخط الزمني. امسح المفاتيح أولاً ثم احذفه.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "إلغاء تحديد كل العظام",

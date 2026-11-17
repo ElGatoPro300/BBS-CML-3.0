@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Pemetaan",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Form membaca kilau di seluruh form sebagai satu pola yang berkesinambungan, di setiap cakupan. UV model memberi tiap sisi skin potongannya sendiri, seperti di vanilla. Shader pack selalu menggambar UV model.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Hanya jika shader pack mendukungnya.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Sertakan bagian tubuh",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Cakupan Form: berlaku juga pada bagian tubuh dari form.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier ini tidak kompatibel dengan target terkait.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier ini masih punya key di timeline. Hapus key dulu, lalu buang.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Batalkan pilihan semua tulang",

@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Zuordnung",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Form liest den Schimmer über die ganze Form als ein durchgehendes Muster, in jedem Bereich. Modell-UV gibt jeder Fläche des Skins ihren eigenen Ausschnitt, wie in Vanilla. Ein Shaderpack zeichnet immer das Modell-UV.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Nur wenn das Shaderpack es unterstützt.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Körperteile einbeziehen",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Bereich Form: wirkt auch auf die Körperteile des Forms.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Dieser Modifikator ist mit dem zugehörigen Ziel nicht kompatibel.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Dieser Modifier hat noch Timeline-Keys. Keys zuerst löschen, dann entfernen.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Alle Knochen abwählen",

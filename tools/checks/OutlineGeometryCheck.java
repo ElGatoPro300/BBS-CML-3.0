@@ -335,7 +335,12 @@ public class OutlineGeometryCheck
         byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, owned, ""), env);
         byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, nested, "bp/3/"), env);
 
-        check(owned.hasForm() && owned.layersOf("limb/head").size() == 1 && nested.isEmpty(), "a form scope modifier outlines its own form, and what hangs from it follows the group of the owner");
+        check(owned.hasForm() && owned.layersOf("limb/head").size() == 1 && nested.hasForm(), "a form scope modifier outlines its own form and, by default, what hangs from it");
+        byForm.targetFilter.includeBodyParts.set(false);
+        OutlineGeometryTable excluded = new OutlineGeometryTable();
+        byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, excluded, "bp/3/"), env);
+        check(excluded.isEmpty(), "without Include body parts, what hangs from the form follows the group of the owner");
+        byForm.targetFilter.includeBodyParts.set(true);
 
         OutlineGeometryModifier byLimb = new OutlineGeometryModifier();
         OutlineGeometryTable limbs = new OutlineGeometryTable();

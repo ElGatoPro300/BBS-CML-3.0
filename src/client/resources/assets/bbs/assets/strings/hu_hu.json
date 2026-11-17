@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Leképezés",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "A Forma a csillogást az egész formán egyetlen folytonos mintaként olvassa, minden hatókörben. A Modell UV a skin minden lapjának saját darabot ad, mint a vanilla. A shadercsomag mindig a Modell UV-t rajzolja.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Csak ha a shadercsomag támogatja.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Testrészek bevonása",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Form hatókör: a form testrészeire is vonatkozik.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ez a módosító nem kompatibilis a kapcsolódó céllal.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ennek a módosítónak még vannak kulcsai az idővonalon. Először töröld a kulcsokat, aztán távolítsd el.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Összes csont kijelölésének törlése",

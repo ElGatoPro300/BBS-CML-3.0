@@ -1641,6 +1641,8 @@
     "bbs.ui.forms.editors.modifiers.glint.mapping_label": "Eşleme",
     "bbs.ui.forms.editors.modifiers.glint.mapping_note": "Form, parıltıyı her kapsamda tüm form üzerinde tek bir sürekli desen olarak okur. Model UV'si, vanilla'daki gibi kaplamanın her yüzüne kendi parçasını verir. Gölgelendirici paketi her zaman Model UV'sini çizer.",
     "bbs.ui.forms.editors.modifiers.glint.shader_note": "* Yalnızca gölgelendirici paketi destekliyorsa.",
+    "bbs.ui.forms.editors.modifiers.include_body_parts": "Vücut parçalarını dahil et",
+    "bbs.ui.forms.editors.modifiers.include_body_parts_tooltip": "Form kapsamı: formun vücut parçalarına da uygulanır.",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu değiştirici ilişkili hedefle uyumlu değil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",
     "bbs.ui.forms.editors.modifiers.limb.deselect_all": "Tüm kemiklerin seçimini kaldır",

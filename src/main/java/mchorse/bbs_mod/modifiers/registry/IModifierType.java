@@ -293,6 +293,16 @@ public interface IModifierType
      */
     public default boolean reachesBodyPartsInFormScope(Modifier modifier)
     {
+        return this.supportsIncludeBodyParts() && modifier.targetFilter.includeBodyParts.get();
+    }
+
+    /**
+     * Whether the Form scope of this type can also act on the body parts of the form, with the option "Include body parts"
+     * ({@link mchorse.bbs_mod.modifiers.model.ModifierTargetFilter#includeBodyParts}). The inspector shows the option for these types only.
+     * Default: no.
+     */
+    public default boolean supportsIncludeBodyParts()
+    {
         return false;
     }
 }
