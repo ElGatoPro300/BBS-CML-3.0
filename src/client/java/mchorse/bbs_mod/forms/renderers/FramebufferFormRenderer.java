@@ -23,6 +23,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
@@ -242,7 +243,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
 
-        try
+        /* The forms inside are drawn into the framebuffer: the shells they leave for the end of their group are drawn there too, not after it */
+        try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
         {
             this.renderFramebuffer(context, framebuffer);
         }

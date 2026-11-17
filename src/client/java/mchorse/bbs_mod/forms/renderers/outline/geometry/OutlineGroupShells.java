@@ -45,6 +45,20 @@ public final class OutlineGroupShells
     }
 
     /**
+     * Opens a frame of its own even when one is open: for the forms that draw their body parts into another target (a framebuffer form), whose shells have to be drawn there, with the matrices of
+     * that draw, and not at the end of the frame of the form that holds them. The frame that was open is back when the scope closes.
+     */
+    public static Scope isolate()
+    {
+        Frame frame = new Frame();
+
+        frame.outer = active;
+        active = frame;
+
+        return new Scope(frame);
+    }
+
+    /**
      * Leaves the draw of a form for the end of the frame.
      *
      * @param body   draws the body of the form flat into the silhouette (it runs inside {@link OutlineBodyMask#render})
@@ -76,13 +90,15 @@ public final class OutlineGroupShells
                 return;
             }
 
-            active = null;
+            active = this.frame.outer;
             this.frame.flush();
         }
     }
 
     private static final class Frame
     {
+        /** The frame that was open when this one was isolated from it, or {@code null}. */
+        private Frame outer;
         private final List<Runnable> bodies = new ArrayList<>();
         private final List<IntConsumer> shells = new ArrayList<>();
 
