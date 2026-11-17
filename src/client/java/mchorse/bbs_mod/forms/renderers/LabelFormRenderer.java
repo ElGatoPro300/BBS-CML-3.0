@@ -940,13 +940,16 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             /* On a screen (the preview of the editor, the menu of a model block) the glint program of a shader pack stretches the glint of the sheet and the walls (it reads their UV as they
              * come and gets an orthographic projection), and no frame is composed there: the program of BBS draws it, as without a pack */
+            /* The glint is hidden where the outline is: by the silhouette of the group of forms the label belongs to (0 for a label alone, which hides nothing) */
+            int whole = OutlineGroupShells.premask();
+
             if (OutlineAfterComposite.usesPackProgram() && isScreen())
             {
-                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light)));
+                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> GlintModelPass.withBodyMask(whole, () -> OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light))));
             }
             else
             {
-                OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light);
+                GlintModelPass.withBodyMask(whole, () -> OutlineTextGeometry.glint(glint, glinted, this.form, root, glintMatrix, opacity, light));
             }
         }
     }

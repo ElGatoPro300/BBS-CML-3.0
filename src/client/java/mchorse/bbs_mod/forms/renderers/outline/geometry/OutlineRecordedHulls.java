@@ -796,10 +796,16 @@ public final class OutlineRecordedHulls
         }
 
         MatrixStack kept = SoftFlatDraw.copyOf(stack);
+        OutlineGroupShells.Frame group = OutlineGroupShells.current();
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->
         {
-            int again = maskOf(handle, kept);
+            /* The silhouette of the group of forms the hull belongs to, if it has one, hides the glint as it hid the outline; the one of the hull alone otherwise */
+            int[] whole = {0};
+
+            OutlineGroupShells.within(group, () -> whole[0] = OutlineGroupShells.premask());
+
+            int again = whole[0] != 0 ? whole[0] : maskOf(handle, kept);
 
             try
             {
@@ -892,7 +898,8 @@ public final class OutlineRecordedHulls
             /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
             if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
             {
-                OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
+                /* The glint is hidden where the outline is: by the silhouette of the group of forms the sprite belongs to (0 for a form alone) */
+                GlintModelPass.withBodyMask(OutlineGroupShells.premask(), () -> OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null));
             }
         });
     }
