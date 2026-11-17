@@ -294,7 +294,9 @@ public final class OutlineShellBuilder
                 int at = 0;
                 WallMesh wallMesh = new WallMesh(wallCount);
 
-                for (int i = 0; i < group.cubes.size(); i++)
+                /* The shells of the cubes of a group go in one draw with no depth between them, so the last one emitted is on top: the biggest cube (an overlay around another) goes first and
+                 * the one inside it last, which is the nearer of the two shells seen from outside */
+                for (int i : emitOrder(group.cubes))
                 {
                     at = emit(group.cubes.get(i), inflate, keep[i], rects[i], anchors[i], walls[i], wallMesh, filters.plainUv(), filters.ownUv(), vertices, normals, texCoords, sides, at);
                 }
@@ -335,6 +337,38 @@ public final class OutlineShellBuilder
         }
 
         return shells;
+    }
+
+    /** The indices of the cubes of a group in the order their shells are emitted: the biggest first (volume with the inflate of the cube); equal cubes keep their place. */
+    private static int[] emitOrder(List<ModelCube> cubes)
+    {
+        int[] order = new int[cubes.size()];
+        float[] volumes = new float[order.length];
+
+        for (int i = 0; i < order.length; i++)
+        {
+            ModelCube cube = cubes.get(i);
+
+            order[i] = i;
+            volumes[i] = (cube.size.x + cube.inflate * 2F) * (cube.size.y + cube.inflate * 2F) * (cube.size.z + cube.inflate * 2F);
+        }
+
+        /* A group has a few cubes, and the insertion sort is stable */
+        for (int i = 1; i < order.length; i++)
+        {
+            int value = order[i];
+            int j = i - 1;
+
+            while (j >= 0 && volumes[order[j]] < volumes[value])
+            {
+                order[j + 1] = order[j];
+                j -= 1;
+            }
+
+            order[j + 1] = value;
+        }
+
+        return order;
     }
 
     /** The value of a channel of the four corners of a face (around it) at {@code s}, {@code t} between them. */

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
@@ -33,6 +34,7 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -270,6 +272,11 @@ public final class OutlineGeometryRenderer
         return limbs;
     }
 
+    /** A group that the walk found and that is drawn when it is over: the group, the matrices it is drawn with and its size for the order. */
+    private record PendingGroup(ModelGroup group, Matrix4f position, Matrix3f normal, float size)
+    {
+    }
+
     /** The layers of every limb of a cubic model, each once, the outermost first (the order a limb draws its own layers in). */
     private static List<OutlineGeometryLayer> layerOrder(OutlineGeometryTable table, ModelInstance instance)
     {
@@ -302,6 +309,7 @@ public final class OutlineGeometryRenderer
             if (layers.size() <= 1)
             {
                 CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+                renderer.flush();
 
                 return;
             }
@@ -314,6 +322,7 @@ public final class OutlineGeometryRenderer
                 {
                     renderer.onlyLayer = layer;
                     CubicRenderer.processRenderModel(renderer, null, stack, cubic);
+                    renderer.flush();
                 }
             }
             finally
@@ -502,6 +511,8 @@ public final class OutlineGeometryRenderer
         private final Predicate<OutlineGeometryStyle> only;
         /** The one layer this walk draws (see {@link #walk}), or {@code null} for the layers of each group. */
         private OutlineGeometryLayer onlyLayer;
+        /** The groups of the walk in course, noted until {@link #flush}. */
+        private final List<PendingGroup> pending = new ArrayList<>();
         private final boolean color;
         private final Link texture;
         /** The matrix of the form: what the stack holds before the transform of any group. */
@@ -528,6 +539,10 @@ public final class OutlineGeometryRenderer
             this.painter = new OutlineLayerPaint(program, pack, instance == null ? null : ModelColorBounds.of(instance.model), color, tint, redraw, mask, light, texture, 0, this.base, instance != null && instance.model instanceof BOBJModel);
         }
 
+        /**
+         * The walk only notes what each group has to draw (the group and the matrices it is drawn with): {@link #flush} draws them, the biggest first. The shells have no depth between
+         * them, so the last one drawn is on top; a shell of a bigger group (the hat around a head) is further from the viewer than the one inside it, and must not be painted over it.
+         */
         @Override
         public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
         {
@@ -536,6 +551,53 @@ public final class OutlineGeometryRenderer
                 return false;
             }
 
+            Matrix4f position = new Matrix4f(stack.peek().getPositionMatrix());
+
+            this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.peek().getNormalMatrix()), (float) Math.abs(position.determinant()) * volumeOf(group)));
+
+            return false;
+        }
+
+        /** Draws the groups noted since the last flush, the biggest first (the order of the walk for equal sizes), and forgets them. */
+        private void flush()
+        {
+            if (this.pending.isEmpty())
+            {
+                return;
+            }
+
+            this.pending.sort((a, b) -> Float.compare(b.size(), a.size()));
+
+            /* One stack, given the matrices of each group in turn: nothing of the groups is copied but those two matrices */
+            MatrixStack drawing = new MatrixStack();
+
+            for (PendingGroup pending : this.pending)
+            {
+                drawing.peek().getPositionMatrix().set(pending.position());
+                drawing.peek().getNormalMatrix().set(pending.normal());
+                this.drawGroup(drawing, pending.group());
+            }
+
+            this.pending.clear();
+        }
+
+        /** The size of a group for the order of its shells: its biggest cube, grown by its inflate. */
+        private static float volumeOf(ModelGroup group)
+        {
+            float biggest = 0F;
+
+            for (ModelCube cube : group.cubes)
+            {
+                float volume = (cube.size.x + cube.inflate * 2F) * (cube.size.y + cube.inflate * 2F) * (cube.size.z + cube.inflate * 2F);
+
+                biggest = Math.max(biggest, volume);
+            }
+
+            return biggest;
+        }
+
+        private void drawGroup(MatrixStack stack, ModelGroup group)
+        {
             String limb = LimbTarget.boneId(group.id);
             /* The depth too is written by every layer, the nearest winning per pixel: an effect that tests against it reaches each ring */
             List<OutlineGeometryLayer> layers = this.table.drawOrder(limb);
@@ -603,8 +665,6 @@ public final class OutlineGeometryRenderer
                     }, false, layer.style(), layer.inflate(), opacity);
                 }
             }
-
-            return false;
         }
 
         /**
