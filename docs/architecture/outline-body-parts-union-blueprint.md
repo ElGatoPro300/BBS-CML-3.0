@@ -233,3 +233,24 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - Shader packs (Iris): the mask and the shells run in the pass the pack leaves open; every change is checked with and without a pack.
 - A body part that is large or far from the base (a floating form): the union is by pixel, so it is right by construction; a part that only touches the rim at a distance gives a rim around both, as expected.
 - Translucent bodies (opacity < 1): the existing rule (the silhouette leaves out translucent bodies) is kept; P1 must not make a translucent base hide the contour of its body part.
+
+---
+
+## 6. Refactor R — one group mask from a pre-pass (R0 read, no code)
+
+**Why.** Sections 4b–4h make every family leave its shells for the end of the group (deferral, registered bodies, copies of stacks and poses, queues that enter the group again, adapters per family). That is what keeps glow, bloom, glint, translucency and packs out. The shells already take a silhouette mask (`UseMask`, `PackBodyMask`, `firstMask` / `shellMask`); only the **content** of the mask is wrong for a group (the own body, not all of them). If the union exists **before** any form of the group draws, every form can draw exactly as it does today and be given that mask. Safety tag of the current design: `outline-union-v1` (commit `92ccbdca`).
+
+**R0 findings (read, not measured).**
+- The editor already renders the same renderer chain a second time each frame for picking: `BaseFilmController` builds a `FormRenderingContext` with `.stencilMap(...)` and calls the renderers (`FormRenderer.render` → `render3D` → `renderBodyParts`) into a framebuffer of its own (`StencilFormFramebuffer`). So a second render of a subtree per frame has a precedent (`applyStates` / `undoStates`, `captureMatrices`, `updateStencilMap` run twice).
+- Picking support by family (mentions of `stencilMap` / `picking`): Model, Mob, Billboard, Extruded, Framebuffer, Block, Item, Structure, Label, Particle handle it; **Video, VanillaParticle, Trail and Anchor have little or none** (no geometry of their own or not made for it).
+- The picker programs (`picker_models.fsh`, `picker_billboard.fsh`) write the index in RGB with **alpha 1 and discard texels under alpha 0.1**: their output is already an alpha-cut silhouette, and `OutlineBodyMask` is an alpha mask, so the same texture can be read by the shells with a shader that reads alpha, or the picker can be given a flat variant.
+- The picker programs are the mod's own, drawn into its own framebuffer: a shader pack does not touch them, so the silhouette would be the same with and without a pack (the point of the refactor for P5).
+- Open questions, not answered by the reading: (1) which render state the picker programs expect in the world (matrices, viewport, fog) and what `StencilFormFramebuffer` sets; (2) the cost of one extra flat render of the subtree per group per frame; (3) bodies that are hidden or fade (the picker draws them at alpha 1 above 0.1: is that the silhouette wanted for a translucent body, or does the old rule — a translucent body hides nothing — stay?); (4) the families without picking support (video, label text?) and what a group without them should do (keep the old per-form contour); (5) whether trails and copies (`CopyFilmRenderer`) enter the pre-pass.
+
+**Phases (proposed).**
+- **R1 — Group mask provider.** At `FormRenderer.render` of a form with parts, render the subtree into a mask target of the group with a throwaway `StencilMap` (a flat variant of the picker output), once per frame, kept in a slot of `OutlineBodyMask`. Behind a setting, off by default. No change to any draw yet.
+- **R2 — Use it for the cubic and BOBJ forms.** `bodySilhouette` and the places that pass `mask = 0` give the group mask when there is one; the deferral is not used when the setting is on. Verify in game with and without a pack, with glow, glint, translucency.
+- **R3 — The other families**, one by one, only where they already take a mask (mobs, hulls, flat forms); the rest keep the old contour.
+- **R4 — Remove the deferral** (`OutlineGroupShells.defer` / `addBody` / `within`, `deferGroupShells`, the adapters of 4e–4h) in a commit of its own once R2–R3 are verified. The parts of the plan that are independent (the common option, the framebuffer boundary, PG, P6) stay.
+
+**What to decide before R1.** Whether the setting stays as a switch or the pre-pass replaces the deferral at once; what to do with the families that have no picking support.
