@@ -62,6 +62,14 @@ public final class OutlineGroupShells
         return frame == null ? 0 : frame.premask();
     }
 
+    /** Wraps a draw that a queue replays after the frame closed, so it runs inside the group it was submitted from: it gets the silhouette of the whole group and its anchor, as a live draw does. */
+    public static Runnable bind(Runnable draw)
+    {
+        Frame frame = active != null ? active : entered;
+
+        return frame == null || draw == null ? draw : () -> within(frame, draw);
+    }
+
     /** Runs a draw as part of a frame that may be closed already (the draw of a queue): {@link #premask()} gives the silhouette of that frame while it runs. */
     public static void within(Frame frame, Runnable draw)
     {

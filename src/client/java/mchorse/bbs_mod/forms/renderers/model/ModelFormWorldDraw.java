@@ -110,6 +110,13 @@ public final class ModelFormWorldDraw
             Color color = form.color.get().copy();
 
             color.mul(context.color);
+
+            /* The silhouette of a group of forms is made of the whole bodies: the opacity of the form must not thin it out (a body that has under the alpha test of the draw would leave the mask) */
+            if (context.maskPass)
+            {
+                color.a = 1F;
+            }
+
             model.model.resetPose();
 
             BakedPose baked = context.bakedPoses == null ? null : context.bakedPoses.get(form);
@@ -161,7 +168,7 @@ public final class ModelFormWorldDraw
             float formOpacity = color.a;
             Map<String, Float> poseAlphas = null;
 
-            if (!colorPlan.isEmpty())
+            if (!colorPlan.isEmpty() && !context.maskPass)
             {
                 /* The body takes the alphas that reach the render layer 0 */
                 ColorPassPlan bodyPlan = ColorElementPlans.bodyOf(colorPlan);
