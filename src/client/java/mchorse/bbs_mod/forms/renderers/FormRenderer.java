@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineProbe;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -137,6 +138,13 @@ public abstract class FormRenderer <T extends Form>
         }
 
         boolean isPicking = context.stencilMap != null;
+
+        /* TEMPORARY measurement of a picking pass of the tree as a silhouette (see OutlineProbe) */
+        if (!isPicking && !BBSRendering.isIrisShadowPass())
+        {
+            OutlineProbe.maybeRun(this, this.form, context);
+        }
+
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 

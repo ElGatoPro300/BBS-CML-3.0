@@ -113,6 +113,47 @@ public class FormRenderingContext
         return this;
     }
 
+    /** TEMPORARY (see OutlineProbe): a copy of the context with stacks of its own, to draw the same form again with another purpose. */
+    public FormRenderingContext probeCopy()
+    {
+        FormRenderingContext copy = new FormRenderingContext();
+
+        copy.type = this.type;
+        copy.entity = this.entity;
+        copy.stack = copyOf(this.stack);
+        copy.world = copyOf(this.world);
+        copy.light = this.light;
+        copy.overlay = this.overlay;
+        copy.transition = this.transition;
+        copy.animationTick = this.animationTick;
+        copy.previewTick = this.previewTick;
+        copy.camera.copy(this.camera);
+        copy.ui = this.ui;
+        copy.color = this.color;
+        copy.modelRenderer = this.modelRenderer;
+        copy.matchWorldLookAt = this.matchWorldLookAt;
+        copy.bakedPoses = this.bakedPoses;
+        copy.mobStates = this.mobStates;
+        copy.stepGroups = this.stepGroups;
+        copy.limbBones = this.limbBones;
+        copy.skipBodyParts = this.skipBodyParts;
+        copy.limbDeltas = this.limbDeltas;
+        copy.drawEffects = this.drawEffects;
+        copy.bodyPartNesting = this.bodyPartNesting;
+
+        return copy;
+    }
+
+    private static MatrixStack copyOf(MatrixStack stack)
+    {
+        MatrixStack copy = new MatrixStack();
+
+        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+
+        return copy;
+    }
+
     /** @return whether the form is drawn as the body part of another form */
     public boolean isBodyPart()
     {
