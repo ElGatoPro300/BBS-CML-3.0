@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -157,7 +158,11 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F))
+        /* The shells of the outline (Geometry) of a form and of its body parts are drawn as one when the last part is drawn */
+        boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
+
+        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
+            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells))
         {
             this.render3D(context);
 

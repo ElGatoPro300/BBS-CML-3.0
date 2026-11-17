@@ -1,6 +1,6 @@
 # Outlines across body parts — one contour for the whole
 
-> **Status:** **Decisions of section 5 signed off (as proposed).** **P0 ✅ (read-only; the findings are in section 2b; not yet measured in game).** One phase per request; mark each ✅ when it lands.
+> **Status:** **Decisions of section 5 signed off (as proposed).** **P0 ✅ (read-only; the findings are in section 2b; not yet measured in game).** **P1 ✅ (implemented, compiles, outline checks green; in-game verification pending; see 4b).** One phase per request; mark each ✅ when it lands.
 > **Related:** [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (two passes, shells, nesting, OG4 layered order),
 > [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (mob / BOBJ / flat forms),
 > [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the Visual outline, mask views),
@@ -80,11 +80,23 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 | Phase | Content | Done when |
 |-------|---------|-----------|
 | **P0 ✅ — Read and measure** | No behaviour change. Trace, for a base form with one body part and an Outline (Geometry) with Include body parts on: the order of draws (base body, base shells, part body, part shells), what each mask holds, and which fragments produce the interior lines. Same trace for the Outline (Visual) with and without a geometry outline on the same form. Confirm or correct H1 and H2, and list which forms families are affected (cubic, mob, BOBJ, flat). Output: findings added to this document and the exact call sites to change. | H1 / H2 settled in writing; no code |
-| **P1 — Group silhouette (cubic models)** | A small object owned by the outline renderer for one frame: the union mask of the bodies of the forms that share a modifier group (domain-free, client only). The body mask of a form is merged into it as the form draws; the geometry shells of every form of the group read the union instead of their own mask. Cubic models only; the group is the owner plus the body parts the modifier reaches (`LimbReach` / the `includeBodyParts` option). | The captured player with a player on its head shows only the outer rim in game; a single form is unchanged |
+| **P1 ✅ — Group silhouette (cubic models)** | A small object owned by the outline renderer for one frame: the union mask of the bodies of the forms that share a modifier group (domain-free, client only). The body mask of a form is merged into it as the form draws; the geometry shells of every form of the group read the union instead of their own mask. Cubic models only; the group is the owner plus the body parts the modifier reaches (`LimbReach` / the `includeBodyParts` option). | The captured player with a player on its head shows only the outer rim in game; a single form is unchanged |
 | **P2 — Draw order of the group** | If P1 shows that a shell can still be drawn before the mask of a later body part exists, make the order explicit: bodies of the group first into the mask, then the shells (still before the visible body for shader packs). Keeps the OG4 order between nested layers. | No interior line depends on the order of the parts (swap the order of two body parts and compare) |
 | **P3 — Visual outline** | Apply the same union to the Visual outline wherever P0 found a seam (probably the shells that enter its silhouette, `captureShells`). Nothing is done here if P0 shows the Visual outline already unions. | A Visual outline over a form with body parts has no interior line |
 | **P4 — Other families** | Mob, BOBJ, flat forms, item / block / structure hulls: same union, one family at a time, each with its own check. | Per family: the rim only |
 | **P5 — Checks and closure** | Java check for the union rule (pure part: which forms belong to a group, the merge of masks as data); the existing outline checks stay green; the options that disable it (Include body parts off must give the old per-form contours); notes in `outline-geometry-modifier-blueprint.md` and the README index; in-game checklist. | Checks pass; in-game list written |
+
+---
+
+## 4b. P1 as implemented
+
+- **`OutlineGroupShells`** (client, `forms/renderers/outline/geometry`): a frame of one frame-of-the-game. `FormRenderer.render` opens it for a form that has body parts (not in picking or shadow passes); the body parts join the open frame. Forms leave `(body draw, shell draw)` in it; when the scope closes, after the last part, it renders all the bodies flat into **one** `OutlineBodyMask` silhouette and then draws each form's shells (color, then depth) hidden where the silhouette is set.
+- **`ModelFormDrawPipeline`** (`canGroupShells`, `deferGroupShells`, the `grouped` flag in `meshDrawBody`): a draw is deferred only in the plain case: cubic model, opaque (form and shells), no shader pack, no glint, no glow or luminous layer, no color effect, no split by render layers, drawn live (not a soft replay). Then the shell color pass before the body and the shell depth pass after it are skipped, and the pair is deferred with the pose, a copy of the matrices and the shape keys of that moment (the light state of the draw is put back for each). Everything else draws as before.
+- **`OutlineGeometryTable.hasGlow()`** added for the condition.
+- Decision 2 (a part with an outline of its own keeps its contour) is **not** done in P1: every form of the frame that draws plain shells joins the union, so a part's own outline is hidden wherever any body of the group covers it. To revisit with P3 (groups and ids).
+- Not covered yet (they keep the old per-form behavior): translucent forms, shader packs, glint / glow / luminous / color effects on the shells, render-layer splits, BOBJ, mobs, flat forms, hulls.
+- Cost: one extra flat render of the body of each deferred form per frame.
+- **In-game checks to do:** a player with a player body part on the head and a gradient Outline (Geometry): only the outer rim; a single form with no parts unchanged; two parts side by side; a part that sticks out of the base; toggling Include body parts off; the form editor preview.
 
 ---
 

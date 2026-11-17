@@ -89,6 +89,20 @@ public final class OutlineGeometryTable
         return styles::contains;
     }
 
+    /** @return whether some layer has a glow (a halo, or a darkening) */
+    public boolean hasGlow()
+    {
+        for (Contribution contribution : this.contributions)
+        {
+            if (!contribution.hidden && contribution.style.glow() != 0F)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return whether some layer is luminous */
     public boolean hasLuminous()
     {

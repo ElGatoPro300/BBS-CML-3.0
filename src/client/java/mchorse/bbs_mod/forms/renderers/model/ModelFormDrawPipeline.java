@@ -44,6 +44,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
@@ -665,6 +666,14 @@ public final class ModelFormDrawPipeline
 
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
+            /* The shells of a form with body parts are left for the end of its group, to be drawn with the silhouette of every body of it (see OutlineGroupShells) */
+            boolean grouped = shellFirst && this.canGroupShells(model, shells, colorPlan, glintTable, color, shellAlpha, stencilMap, splitColor, bodyOff);
+
+            if (grouped)
+            {
+                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials);
+            }
+
             ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? draw
                 : (selected, tint, illumination) ->
                 geometry.apply(() ->
@@ -727,7 +736,7 @@ public final class ModelFormDrawPipeline
             /* The glint over the shells goes after the frame once, not for every pass of the colour effects (see deferShellGlint) */
             boolean[] shellGlintDeferred = {false};
 
-            if (shells != null && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
+            if (shells != null && !grouped && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
             {
                 Runnable pass = () ->
                 {
@@ -929,7 +938,7 @@ public final class ModelFormDrawPipeline
              * order of the queue. */
             Runnable shellDepth = () ->
             {
-                if (shells != null && SoftReplay.drawsLive())
+                if (shells != null && !grouped && SoftReplay.drawsLive())
                 {
                     /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
                      * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
@@ -1044,6 +1053,62 @@ public final class ModelFormDrawPipeline
                 }
             };
         };
+    }
+
+    /**
+     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic form with no shader pack, no glint,
+     * no glow and no color effect, drawn live in a group that is open. Everything else keeps drawing its shells before its body.
+     */
+    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
+    {
+        return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && model.model instanceof Model
+            && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
+            && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
+            && !splitColor && colorPlan.isEmpty() && glintTable == null && !shells.hasLuminous() && !shells.hasGlow()
+            && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
+    }
+
+    /** Leaves the body and the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
+    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        Consumer<Runnable> pose = poseOf(model);
+        MatrixStack copy = SoftFlatDraw.copyOf(stack);
+        ShapeKeys frozen = keys.copy();
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+        Consumer<Runnable> later = (draw) -> pose.accept(() ->
+        {
+            gameRenderer.getLightmapTextureManager().enable();
+            gameRenderer.getOverlayTexture().setupOverlayColor();
+
+            try
+            {
+                draw.run();
+            }
+            finally
+            {
+                gameRenderer.getOverlayTexture().teardownOverlayColor();
+                gameRenderer.getLightmapTextureManager().disable();
+            }
+        });
+
+        OutlineGroupShells.defer(() -> later.accept(() -> withCulling(model, () ->
+            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials))),
+            (mask) -> later.accept(() ->
+            {
+                try
+                {
+                    OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, null, mask);
+                    OutlineGeometryRenderer.drawDepth(model, copy, shells, texture, mask);
+                }
+                finally
+                {
+                    if (mask != 0)
+                    {
+                        RenderSystem.setShaderTexture(3, 0);
+                    }
+                }
+            }));
     }
 
     /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
