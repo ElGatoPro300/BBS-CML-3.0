@@ -144,7 +144,7 @@ public final class CopyAdapters
         return new double[] {width, Math.max(0.01D, form.hitboxHeight.get()), width};
     }
 
-    /** Scope Form without "propagate": the copies leave the body parts out. */
+    /** Scope Form without Include body parts: the copies leave the body parts out. */
     public static boolean skipsBodyParts(CopyGenerator generator, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return generator.scope(context, maps, tick) == ModifierScope.FORM && !generator.copiesBodyParts(context, maps, tick);
