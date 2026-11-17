@@ -15,6 +15,9 @@ import java.util.function.IntConsumer;
 public final class OutlineGroupShells
 {
     private static Frame active;
+    /** The group whose draw is running now, whenever it runs (a replay of the soft queue runs after the frame closed): see {@link #within}. */
+    private static Frame entered;
+    private static int nextSlot;
 
     private OutlineGroupShells()
     {}
@@ -23,6 +26,50 @@ public final class OutlineGroupShells
     public static boolean isOpen()
     {
         return active != null;
+    }
+
+    /** @return the frame that is open, for a draw that will run later (a queue) and has to enter it again, or {@code null} */
+    public static Frame current()
+    {
+        return active;
+    }
+
+    /**
+     * Leaves the body of a form in the frame without leaving its shells: a form whose shells are drawn later, by a queue (a translucent one), hides them with the silhouette of the whole,
+     * and the silhouette needs its body.
+     */
+    public static void addBody(Runnable body)
+    {
+        if (active != null)
+        {
+            active.bodies.add(body);
+        }
+    }
+
+    /** Runs a draw as part of a frame that may be closed already (the draw of a queue): {@link #unionMask()} gives the silhouette of that frame while it runs. */
+    public static void within(Frame frame, Runnable draw)
+    {
+        Frame previous = entered;
+
+        entered = frame;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            entered = previous;
+        }
+    }
+
+    /**
+     * @return the texture of the silhouette of every body of the frame the running draw belongs to, or 0 when it belongs to none, the frame is still open (its bodies are not all
+     *         there) or the mask could not be made: the draw then uses the silhouette of its own body
+     */
+    public static int unionMask()
+    {
+        return entered == null ? 0 : entered.mask();
     }
 
     /**
@@ -59,16 +106,14 @@ public final class OutlineGroupShells
     }
 
     /**
-     * Leaves the draw of a form for the end of the frame.
+     * Leaves the shells of a form for the end of the frame (its body is left with {@link #addBody}).
      *
-     * @param body   draws the body of the form flat into the silhouette (it runs inside {@link OutlineBodyMask#render})
      * @param shells draws the color and the depth of the shells of the form, given the texture of the silhouette of the whole (0 for none)
      */
-    public static void defer(Runnable body, IntConsumer shells)
+    public static void defer(IntConsumer shells)
     {
         if (active != null)
         {
-            active.bodies.add(body);
             active.shells.add(shells);
         }
     }
@@ -91,16 +136,42 @@ public final class OutlineGroupShells
             }
 
             active = this.frame.outer;
+            this.frame.closed = true;
             this.frame.flush();
         }
     }
 
-    private static final class Frame
+    public static final class Frame
     {
+        private boolean closed;
+        private int slot = -1;
+
         /** The frame that was open when this one was isolated from it, or {@code null}. */
         private Frame outer;
         private final List<Runnable> bodies = new ArrayList<>();
         private final List<IntConsumer> shells = new ArrayList<>();
+
+        /** The silhouette of the bodies of the frame, in a slot of its own that it keeps while the queues draw (see {@link OutlineBodyMask#render(Runnable, int, Object)}). */
+        private int mask()
+        {
+            if (!this.closed || this.bodies.isEmpty())
+            {
+                return 0;
+            }
+
+            if (this.slot < 0)
+            {
+                this.slot = 1 + nextSlot++ % (OutlineBodyMask.SLOTS - 1);
+            }
+
+            return OutlineBodyMask.render(() ->
+            {
+                for (Runnable body : this.bodies)
+                {
+                    body.run();
+                }
+            }, this.slot, this);
+        }
 
         private void flush()
         {

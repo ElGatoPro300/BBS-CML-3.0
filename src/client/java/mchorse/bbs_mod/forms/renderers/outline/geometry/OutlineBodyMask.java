@@ -19,10 +19,15 @@ import java.nio.ByteBuffer;
  */
 public final class OutlineBodyMask
 {
-    private static int framebuffer;
-    private static int texture;
-    private static int width;
-    private static int height;
+    /** Slot 0 is the shared mask of a single draw; the others keep the union silhouette of a group of forms until its draws are done (see {@link OutlineGroupShells}). */
+    public static final int SLOTS = 4;
+
+    private static final int[] framebuffer = new int[SLOTS];
+    private static final int[] texture = new int[SLOTS];
+    private static final int[] width = new int[SLOTS];
+    private static final int[] height = new int[SLOTS];
+    /** What each slot holds the mask of, so a mask that is still in its slot is not drawn again. */
+    private static final Object[] owner = new Object[SLOTS];
     /** Whether the body is being drawn into the mask (see {@link #drawing()}). */
     private static boolean drawing;
 
@@ -46,9 +51,35 @@ public final class OutlineBodyMask
      */
     public static int render(Runnable body)
     {
+        return render(body, 0);
+    }
+
+    /**
+     * The same into a slot of its own.
+     *
+     * @param holder what the mask in the slot is for ({@code null} for the shared slot): a slot that already holds the mask of that holder is returned as it is
+     */
+    public static int render(Runnable body, int slot, Object holder)
+    {
+        if (holder != null && owner[slot] == holder && texture[slot] != 0)
+        {
+            return texture[slot];
+        }
+
+        int made = render(body, slot);
+
+        owner[slot] = made != 0 ? holder : null;
+
+        return made;
+    }
+
+    private static int render(Runnable body, int slot)
+    {
+        owner[slot] = null;
+
         Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
 
-        if (!ensure(main.textureWidth, main.textureHeight))
+        if (!ensure(slot, main.textureWidth, main.textureHeight))
         {
             return 0;
         }
@@ -64,7 +95,7 @@ public final class OutlineBodyMask
 
         try
         {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             RenderSystem.colorMask(true, true, true, true);
@@ -107,18 +138,18 @@ public final class OutlineBodyMask
             saved.restore();
         }
 
-        return texture;
+        return texture[slot];
     }
 
     /** Makes the texture and the framebuffer of the mask for a size, or keeps the ones it has. */
-    private static boolean ensure(int w, int h)
+    private static boolean ensure(int slot, int w, int h)
     {
         if (w <= 0 || h <= 0)
         {
             return false;
         }
 
-        if (framebuffer != 0 && width == w && height == h)
+        if (framebuffer[slot] != 0 && width[slot] == w && height[slot] == h)
         {
             return true;
         }
@@ -126,26 +157,26 @@ public final class OutlineBodyMask
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
-        if (framebuffer != 0)
+        if (framebuffer[slot] != 0)
         {
-            GL30.glDeleteFramebuffers(framebuffer);
-            GL11.glDeleteTextures(texture);
+            GL30.glDeleteFramebuffers(framebuffer[slot]);
+            GL11.glDeleteTextures(texture[slot]);
         }
 
-        texture = GL11.glGenTextures();
-        framebuffer = GL30.glGenFramebuffers();
-        width = w;
-        height = h;
+        texture[slot] = GL11.glGenTextures();
+        framebuffer[slot] = GL30.glGenFramebuffers();
+        width[slot] = w;
+        height[slot] = h;
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture[slot]);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL30.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL30.GL_CLAMP_TO_EDGE);
 
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture, 0);
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
+        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture[slot], 0);
 
         boolean complete = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
 
@@ -154,10 +185,10 @@ public final class OutlineBodyMask
 
         if (!complete)
         {
-            GL30.glDeleteFramebuffers(framebuffer);
-            GL11.glDeleteTextures(texture);
-            framebuffer = 0;
-            texture = 0;
+            GL30.glDeleteFramebuffers(framebuffer[slot]);
+            GL11.glDeleteTextures(texture[slot]);
+            framebuffer[slot] = 0;
+            texture[slot] = 0;
         }
 
         return complete;

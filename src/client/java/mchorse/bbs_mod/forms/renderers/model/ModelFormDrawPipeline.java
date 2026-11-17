@@ -209,6 +209,13 @@ public final class ModelFormDrawPipeline
             shellAlpha = Math.max(shellAlpha, group.opacity());
         }
 
+        /* The body goes into the silhouette of its group when the form has shells (see OutlineGroupShells): the shells of the group are hidden inside any of the bodies */
+        if (shelled && stencilMap == null && !ui && model.model instanceof Model && !VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass()
+            && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen())
+        {
+            OutlineGroupShells.addBody(groupBody(model, newStack, overlay, shapeKeys, textures, originalMaterials));
+        }
+
         /* A body is hidden when the form has no opacity, or when every limb that has geometry has none (the alphas of the limbs): there is nothing of it to draw either way */
         boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(shellAlpha) != SoftClass.HIDDEN
             && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || everyLimbHidden(model, color.a));
@@ -465,6 +472,14 @@ public final class ModelFormDrawPipeline
 
     private static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
+        /* A form of a group hides its shells where any body of the group is, not only its own */
+        int union = OutlineGroupShells.unionMask();
+
+        if (union != 0)
+        {
+            return union;
+        }
+
         int[] silhouette = {0};
         Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
             model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials)));
@@ -528,18 +543,26 @@ public final class ModelFormDrawPipeline
     /** The draw of the mesh, with the textures of the bones known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
     private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements)
     {
+        /* A replay of a queue runs after the group closed: the draw enters it again, so what hides its shells is the silhouette of the whole */
+        OutlineGroupShells.Frame group = outlineTable == null ? null : OutlineGroupShells.current();
         ModelFormSoftDraw.MeshDraw body = this.meshDrawBody(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements);
-
-        if (outlineTable == null || textures.isEmpty())
-        {
-            return body;
-        }
-
-        return (geometry) ->
+        ModelFormSoftDraw.MeshDraw inner = outlineTable == null || textures.isEmpty() ? body : (geometry) ->
         {
             Runnable draw = body.wrap(geometry);
 
             return () -> OutlineBoneTextures.with(textures, shellTexture, draw);
+        };
+
+        if (group == null)
+        {
+            return inner;
+        }
+
+        return (geometry) ->
+        {
+            Runnable draw = inner.wrap(geometry);
+
+            return () -> OutlineGroupShells.within(group, draw);
         };
     }
 
@@ -1068,15 +1091,13 @@ public final class ModelFormDrawPipeline
             && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
     }
 
-    /** Leaves the body and the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
-    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture, ColorPassPlan colorPlan, ColorBounds colorBounds, Color color)
+    /** Runs a draw of the group later, with the pose the model has now and the light state of the draw put back. */
+    private static Consumer<Runnable> groupLater(ModelInstance model)
     {
         Consumer<Runnable> pose = poseOf(model);
-        MatrixStack copy = SoftFlatDraw.copyOf(stack);
-        ShapeKeys frozen = keys.copy();
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
-        Consumer<Runnable> later = (draw) -> pose.accept(() ->
+        return (draw) -> pose.accept(() ->
         {
             gameRenderer.getLightmapTextureManager().enable();
             gameRenderer.getOverlayTexture().setupOverlayColor();
@@ -1091,10 +1112,26 @@ public final class ModelFormDrawPipeline
                 gameRenderer.getLightmapTextureManager().disable();
             }
         });
+    }
 
-        OutlineGroupShells.defer(() -> later.accept(() -> withCulling(model, () ->
-            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials))),
-            (mask) -> later.accept(() ->
+    /** The body of this draw in flat white, for the silhouette of its group: the matrices, the pose and the shape keys of now are kept for when the group asks for it. */
+    private static Runnable groupBody(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        MatrixStack copy = SoftFlatDraw.copyOf(stack);
+        ShapeKeys frozen = keys.copy();
+        Consumer<Runnable> later = groupLater(model);
+
+        return () -> later.accept(() -> withCulling(model, () ->
+            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials)));
+    }
+
+    /** Leaves the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
+    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture, ColorPassPlan colorPlan, ColorBounds colorBounds, Color color)
+    {
+        MatrixStack copy = SoftFlatDraw.copyOf(stack);
+        Consumer<Runnable> later = groupLater(model);
+
+        OutlineGroupShells.defer((mask) -> later.accept(() ->
             {
                 try
                 {
@@ -1485,8 +1522,15 @@ public final class ModelFormDrawPipeline
         /* The silhouette of the body hides the outline where the body (translucent as it is) is: the own program reads it with no shader pack, and the
          * patched program of the pack with one */
         int mask = 0;
+        int union = translucent && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.unionMask() : 0;
 
-        if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
+        if (union != 0)
+        {
+            /* A form of a group hides its shells where any body of the group is */
+            mask = union;
+            maskOut[0] = mask;
+        }
+        else if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
         {
             int[] silhouette = {0};
             Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
