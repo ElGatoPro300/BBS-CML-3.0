@@ -316,6 +316,25 @@ public record OutlineGeometryStyle(
         return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 
+    /**
+     * The same style for the layer a body part gets from the modifier of an ancestor form: its gradient (in the Gradient mode, or the Rainbow one that is a gradient) is laid along the height of
+     * the owner, so it runs on from the base to the part. Any other mode has nothing to lay, and the style is the same.
+     */
+    public OutlineGeometryStyle withInheritedGradient()
+    {
+        if (this.mode != OutlineGeometryColorMode.GRADIENT && !(this.mode == OutlineGeometryColorMode.RAINBOW && this.rainbowGradient))
+        {
+            return this;
+        }
+
+        return new OutlineGeometryStyle(
+            this.color, this.width, this.mode, this.faces,
+            this.rainbowSpeed, this.rainbowScale, this.rainbowGradient, this.rainbowPhase, this.minBlock, this.omitInner, this.alphaMask, this.tick, this.deterministic,
+            this.textureMode, this.textureMix, this.texture, this.luminous,
+            this.glow, this.glowRadius, this.glowTint, this.gradient.asInherited(), this.walls
+        );
+    }
+
     /** The same style with every alpha multiplied by an opacity (0 to 1): the outline of a copy that is fading. */
     public OutlineGeometryStyle withOpacity(float opacity)
     {
@@ -387,7 +406,9 @@ public record OutlineGeometryStyle(
         OutlineGradient moved = this.gradient;
 
         /* The transform of the rainbow is the one of the style; the clock moves it further along the gradient */
-        return OutlineGradient.of(stops, moved.tx(), moved.ty() + shift, moved.tz(), moved.rx(), moved.ry(), moved.rz(), moved.px(), moved.py(), moved.pz(), this.rainbowScale);
+        OutlineGradient rainbow = OutlineGradient.of(stops, moved.tx(), moved.ty() + shift, moved.tz(), moved.rx(), moved.ry(), moved.rz(), moved.px(), moved.py(), moved.pz(), this.rainbowScale);
+
+        return moved.inherited() ? rainbow.asInherited() : rainbow;
     }
 
     /** One channel of the rainbow, 0 to 255: the same function as the program of the shell. */

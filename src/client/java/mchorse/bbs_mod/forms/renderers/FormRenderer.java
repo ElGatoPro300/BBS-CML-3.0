@@ -162,7 +162,7 @@ public abstract class FormRenderer <T extends Form>
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
-            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells))
+            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form))
         {
             this.render3D(context);
 

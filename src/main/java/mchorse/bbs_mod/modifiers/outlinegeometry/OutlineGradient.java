@@ -14,8 +14,10 @@ import java.util.List;
  * @param rx    the rotation, in degrees (the three axes)
  * @param px    the pivot of the rotation, in blocks (the three axes)
  * @param cycles how many times the colors repeat over the height of the form (1: once)
+ * @param inherited whether the gradient comes from the modifier of an ancestor form (the layer of a body part that the modifier of its owner reaches): it is laid along the height of the owner
+ *                  form, not of the form it is drawn on, so it runs on from the base to the body parts
  */
-public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz, float cycles)
+public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, float rx, float ry, float rz, float px, float py, float pz, float cycles, boolean inherited)
 {
     /** The most colors a gradient has. */
     public static final int MAX_STOPS = 16;
@@ -85,7 +87,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 
         sorted.sort((a, b) -> Float.compare(a.position(), b.position()));
 
-        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(MIN_CYCLES, Math.min(MAX_CYCLES, cycles)) : 1F);
+        return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(MIN_CYCLES, Math.min(MAX_CYCLES, cycles)) : 1F, false);
     }
 
     private static float finite(float value)
@@ -109,7 +111,13 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
             faded.add(new Stop(OutlineFaceColors.fade(stop.argb(), opacity), stop.position()));
         }
 
-        return new OutlineGradient(faded, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.cycles);
+        return new OutlineGradient(faded, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.cycles, this.inherited);
+    }
+
+    /** The same gradient laid along the height of the owner form (see {@code inherited}). */
+    public OutlineGradient asInherited()
+    {
+        return this.inherited ? this : new OutlineGradient(this.stops, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.cycles, true);
     }
 
     /** Whether some color of the gradient can be seen. */

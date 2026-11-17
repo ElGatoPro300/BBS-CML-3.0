@@ -458,6 +458,9 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             return;
         }
 
-        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.renderLayers.included.get());
+        OutlineGeometryStyle style = this.style(env.keyContext(), env.maps(), env.tick());
+
+        /* A body part that the modifier of an ancestor reaches lays the gradient along the height of that owner, so it goes on from the base */
+        target.table().contribute(target.prefix().isEmpty() ? style : style.withInheritedGradient(), reach.limbs(), reach.whole(), this.renderLayers.included.get());
     }
 }

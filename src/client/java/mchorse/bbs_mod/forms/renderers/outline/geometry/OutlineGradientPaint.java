@@ -27,7 +27,19 @@ public final class OutlineGradientPaint
      */
     public static Vector4f row(OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
     {
+        float minY = (float) bounds.minY();
         float height = (float) bounds.sizeY();
+        OutlineGradientAnchor anchor = gradient.inherited() ? OutlineGradientAnchor.current() : null;
+
+        if (anchor != null)
+        {
+            /* A gradient of the owner on a body part: the height and the bottom are the owner's (with the growth of this layer), in the space of the owner */
+            float grow = Math.max(0F, (float) (bounds.sizeY() - anchor.self().sizeY()) / 2F);
+
+            height = (float) anchor.owner().sizeY() + 2F * grow;
+            minY = (float) anchor.owner().minY() - grow;
+            groupToModel = new Matrix4f(anchor.partToOwner()).mul(groupToModel);
+        }
 
         if (!(height > 1.0E-4F))
         {
@@ -44,7 +56,7 @@ public final class OutlineGradientPaint
 
         /* Form to gradient frame, after geometry to form; the row of the height of that frame, measured from the bottom of the form */
         Matrix4f chain = placement.invert().mul(groupToModel);
-        Vector4f normal = new Vector4f(0F, gradient.cycles() / height, 0F, (float) -bounds.minY() * gradient.cycles() / height);
+        Vector4f normal = new Vector4f(0F, gradient.cycles() / height, 0F, -minY * gradient.cycles() / height);
 
         return chain.transpose().transform(normal);
     }

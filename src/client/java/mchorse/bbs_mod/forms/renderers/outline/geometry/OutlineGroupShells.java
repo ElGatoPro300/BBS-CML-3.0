@@ -1,8 +1,14 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+
+import org.joml.Matrix4f;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * The shells of an outline (Geometry) of a form and of the body parts that hang from it, drawn as one: a form with body parts opens a
@@ -32,6 +38,39 @@ public final class OutlineGroupShells
     public static Frame current()
     {
         return active;
+    }
+
+    /**
+     * The anchor of the gradients that a form gets from the modifier of its owner (see {@link OutlineGradientAnchor}). The owner calls it too, to leave its box and its matrix in the frame
+     * for the parts that draw after it, and gets none.
+     *
+     * @param bounds the box of the model of the form being drawn (asked only when it is needed)
+     * @param base   the matrix of the form, what its stack holds before the transform of any group
+     * @return the anchor of a body part of the owner, or {@code null} for the owner itself and for a form of no frame
+     */
+    public static OutlineGradientAnchor anchorFor(Form form, Supplier<ColorBounds> bounds, Matrix4f base)
+    {
+        Frame frame = active;
+
+        if (frame == null || frame.owner == null)
+        {
+            return null;
+        }
+
+        if (frame.owner == form)
+        {
+            frame.ownerBounds = bounds.get();
+            frame.ownerBase = new Matrix4f(base);
+
+            return null;
+        }
+
+        if (frame.ownerBounds == null)
+        {
+            return null;
+        }
+
+        return new OutlineGradientAnchor(frame.ownerBounds, bounds.get(), new Matrix4f(frame.ownerBase).invert().mul(base));
     }
 
     /**
@@ -77,7 +116,7 @@ public final class OutlineGroupShells
      *
      * @param enabled whether the form has something to join (it has body parts, and it is not a picking or a shadow draw)
      */
-    public static Scope open(boolean enabled)
+    public static Scope open(boolean enabled, Form owner)
     {
         if (!enabled || active != null)
         {
@@ -85,6 +124,8 @@ public final class OutlineGroupShells
         }
 
         Frame frame = new Frame();
+
+        frame.owner = owner;
 
         active = frame;
 
@@ -144,6 +185,10 @@ public final class OutlineGroupShells
     public static final class Frame
     {
         private boolean closed;
+        /** The form that opened the frame, and its box and matrix once it drew (see {@link #anchorFor}). */
+        private Form owner;
+        private ColorBounds ownerBounds;
+        private Matrix4f ownerBase;
         private int slot = -1;
 
         /** The frame that was open when this one was isolated from it, or {@code null}. */

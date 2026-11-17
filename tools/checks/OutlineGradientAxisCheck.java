@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientPaint;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
@@ -49,6 +50,24 @@ public class OutlineGradientAxisCheck
 
         check(near(at(plain, 0F, 0F, 0F), 0F) && near(at(plain, 0F, 2F, 0F), 1F) && near(at(plain, 5F, 1F, -3F), 0.5F), "with no transform the coordinate is 0 at the bottom of the form and 1 at its top, and only the height counts");
         check(near(at(OutlineGradientPaint.row(gradient(0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F), below, identity), 0F, -1F, 0F), 0F) && near(at(OutlineGradientPaint.row(gradient(0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F), below, identity), 0F, 1F, 0F), 1F), "the bottom is the lowest point of the box, not the origin");
+
+        /* A gradient of the owner on a body part: the part sits 2 blocks above the owner and is half its height, and the colors go on from the top of the owner */
+        ColorBounds head = new ColorBounds(-0.25D, 0D, -0.25D, 0.25D, 1D, 0.25D);
+        OutlineGradientAnchor anchor = new OutlineGradientAnchor(person, head, new Matrix4f().translate(0F, 2F, 0F));
+        OutlineGradient inherited = gradient(0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).asInherited();
+        Vector4f own = OutlineGradientPaint.row(inherited, head, identity);
+        Vector4f[] anchored = new Vector4f[1];
+
+        OutlineGradientAnchor.with(anchor, () -> anchored[0] = OutlineGradientPaint.row(inherited, head, identity));
+        check(near(at(own, 0F, 0F, 0F), 0F) && near(at(own, 0F, 1F, 0F), 1F), "without an anchor a gradient that comes from an owner is laid along the form it is drawn on");
+        check(near(at(anchored[0], 0F, 0F, 0F), 1F) && near(at(anchored[0], 0F, 1F, 0F), 1.5F), "with an anchor the part goes on from the top of the owner: its bottom is where the owner ends");
+
+        /* A layer grown by 0.05 blocks: the box of the owner grows by as much */
+        ColorBounds grownHead = new ColorBounds(-0.3D, -0.05D, -0.3D, 0.3D, 1.05D, 0.3D);
+        Vector4f[] grown = new Vector4f[1];
+
+        OutlineGradientAnchor.with(anchor, () -> grown[0] = OutlineGradientPaint.row(inherited, grownHead, identity));
+        check(near(at(grown[0], 0F, -2.05F, 0F), 0F) && near(at(grown[0], 0F, 0.05F, 0F), 1F), "a grown layer stretches the owner by the same growth: 0 at its grown bottom and 1 at its grown top");
 
         Vector4f moved = OutlineGradientPaint.row(gradient(0F, 0.25F, 0F, 0F, 0F, 0F, 0F, 0F, 0F), person, identity);
 

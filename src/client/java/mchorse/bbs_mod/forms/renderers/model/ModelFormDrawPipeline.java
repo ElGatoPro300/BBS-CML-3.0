@@ -44,6 +44,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -148,7 +149,10 @@ public final class ModelFormDrawPipeline
             {
                 RenderSystem.disableCull();
             }
-            this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition);
+            /* The gradients a body part gets from the modifier of its owner are laid along the height of the owner (see OutlineGradientAnchor) */
+            OutlineGradientAnchor anchor = stencilMap != null ? null : OutlineGroupShells.anchorFor(this.form, () -> ModelColorBounds.of(model.model), stack.peek().getPositionMatrix());
+
+            OutlineGradientAnchor.with(anchor, () -> this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition));
         }
         finally
         {
@@ -553,7 +557,9 @@ public final class ModelFormDrawPipeline
             return () -> OutlineBoneTextures.with(textures, shellTexture, draw);
         };
 
-        if (group == null)
+        OutlineGradientAnchor anchor = outlineTable == null ? null : OutlineGradientAnchor.current();
+
+        if (group == null && anchor == null)
         {
             return inner;
         }
@@ -562,7 +568,17 @@ public final class ModelFormDrawPipeline
         {
             Runnable draw = inner.wrap(geometry);
 
-            return () -> OutlineGroupShells.within(group, draw);
+            return () -> OutlineGradientAnchor.with(anchor, () ->
+            {
+                if (group == null)
+                {
+                    draw.run();
+                }
+                else
+                {
+                    OutlineGroupShells.within(group, draw);
+                }
+            });
         };
     }
 
@@ -1131,7 +1147,9 @@ public final class ModelFormDrawPipeline
         MatrixStack copy = SoftFlatDraw.copyOf(stack);
         Consumer<Runnable> later = groupLater(model);
 
-        OutlineGroupShells.defer((mask) -> later.accept(() ->
+        OutlineGradientAnchor anchor = OutlineGradientAnchor.current();
+
+        OutlineGroupShells.defer((mask) -> OutlineGradientAnchor.with(anchor, () -> later.accept(() ->
             {
                 try
                 {
@@ -1173,7 +1191,7 @@ public final class ModelFormDrawPipeline
                         RenderSystem.setShaderTexture(3, 0);
                     }
                 }
-            }));
+            })));
     }
 
     /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
