@@ -191,20 +191,6 @@ public final class OutlineRecordedHulls
          * layer leaves them opaque): the silhouette of the form hides them, as for a body that is only translucent */
         boolean bodyHidden = opacity < OPAQUE;
 
-        /* The body of the hull, in the silhouette of its group, once for the draw whatever the groups of shells are */
-        Handle body = bodyHidden || picking || !OutlineGroupShells.isOpen() || OutlineImmediateLayers.layersOf(form, false).isEmpty() ? null : handle.get();
-
-        if (body != null && joinsGroup(body, 1F, picking, false))
-        {
-            Matrix4f model = new Matrix4f(stack.peek().getPositionMatrix());
-            OutlineMobMask.Mesh mesh = maskMeshOf(body);
-
-            if (mesh != null)
-            {
-                OutlineGroupShells.addBody(() -> OutlineMobMask.drawInto(mesh, atlas(), model));
-            }
-        }
-
         ShellGroupPasses.each(form, picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form), formOpacity, opacity, picking ? null : GlintModifierPlans.tableOf(form), (pass) ->
         {
             List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, picking);
@@ -221,19 +207,7 @@ public final class OutlineRecordedHulls
                 return;
             }
 
-            Handle made = handle.get();
-
-            /* An opaque hull in a group of forms leaves its shells for the end of the group, hidden by the silhouette of every body of it (see OutlineGroupShells) */
-            if (joinsGroup(made, pass.opacity(), picking, bodyHidden))
-            {
-                MatrixStack kept = SoftFlatDraw.copyOf(stack);
-
-                OutlineGroupShells.defer((union) -> drawHandle(made, layers, form, bounds, kept, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint(), bodyHidden, union));
-
-                return;
-            }
-
-            drawHandle(made, layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint(), bodyHidden, 0);
+            drawHandle(handle.get(), layers, form, bounds, stack, pass.opacity(), light, writeDepth, picking, pass.plan(), pass.glint(), bodyHidden);
         });
     }
 
@@ -252,7 +226,7 @@ public final class OutlineRecordedHulls
         Handle made = handle.get();
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() ->
-            drawHandle(made, layers, form, bounds, kept, pass.opacity(), light, false, picking, pass.plan(), pass.glint(), bodyHidden, 0))));
+            drawHandle(made, layers, form, bounds, kept, pass.opacity(), light, false, picking, pass.plan(), pass.glint(), bodyHidden))));
     }
 
     /**
@@ -389,19 +363,7 @@ public final class OutlineRecordedHulls
         return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
     }
 
-    /**
-     * Whether the shells of this draw can be left for the end of the group of the form: a hull of cubes (not a sprite), opaque, not see-through, drawn live with no shader pack, in a group that is open.
-     */
-    private static boolean joinsGroup(Handle handle, float opacity, boolean picking, boolean bodyHidden)
-    {
-        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && handle.flat == null && handle.hull != null && !handle.hull.isSeeThrough() && opacity >= OPAQUE && !bodyHidden && !picking
-            && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack();
-    }
-
-    /**
-     * @param union the silhouette of every body of the group the shells were left for, or 0 (the hull makes its own when the form is not opaque)
-     */
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden, int union)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
     {
         if (handle.flat != null)
         {
@@ -421,11 +383,11 @@ public final class OutlineRecordedHulls
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int mask = union != 0 ? union : OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
+        int whole = OutlineGroupShells.premask();
+        int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();
-
 
         GL11.glCullFace(GL11.GL_FRONT);
 
@@ -713,7 +675,6 @@ public final class OutlineRecordedHulls
              * the glint was on them. The own program reads the mask by the scope of the pass; the program of a pack, when the patch reached it, by this one (one unit under the mask by alpha).
              * A program that cannot hide them gets no glint over a form that is see-through: a glint on faces that are not seen is worse than none */
             boolean own = program == BBSShaders.getEnchantGlint();
-
 
             if (mask != 0 && !own && !PackBodyMask.supports(program))
             {

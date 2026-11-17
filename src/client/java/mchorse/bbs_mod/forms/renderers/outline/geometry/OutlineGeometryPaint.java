@@ -169,14 +169,14 @@ final class OutlineGeometryPaint
     }
 
     /**
-     * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form is drawn after the bodies of its group and discards
-     * its fragments where any of them is.
+     * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form discards its fragments where any body
+     * of the group is.
      *
      * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
      */
     static boolean groupMask(ShaderProgram program)
     {
-        int mask = OutlineGroupShells.unionMask();
+        int mask = OutlineGroupShells.premask();
 
         if (mask == 0 || program.getUniform("UseMask") == null)
         {

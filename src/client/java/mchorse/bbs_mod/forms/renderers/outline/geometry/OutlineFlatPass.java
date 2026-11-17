@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -196,60 +195,11 @@ public final class OutlineFlatPass
             return;
         }
 
-        List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
-
-        /* An opaque flat form drawn live in a group of forms leaves its shells for the end of the group, hidden by the silhouette of every body of it (see OutlineGroupShells) */
-        if (joinsGroup(opacity) && !own.isEmpty())
-        {
-            MatrixStack kept = SoftFlatDraw.copyOf(drawStack);
-            float[] quad = quadXY.clone();
-            float[] uv = uvXY.clone();
-            Matrix4f plane = new Matrix4f(drawStack.peek().getPositionMatrix());
-            int image = texture == null ? 0 : texture.id;
-
-            OutlineGroupShells.addBodyOnce(drawStack, () -> OutlineMobMask.drawInto(List.of(bodyPart(plane, quad, uv, image))));
-            OutlineGroupShells.defer((union) -> OutlineGroupShells.withMask(union, () -> drawNow(form, formPlan, kept, quad, uv, texture, still, light, opacity, own)));
-
-            return;
-        }
-
-        drawNow(form, formPlan, drawStack, quadXY, uvXY, texture, still, light, opacity, own);
-    }
-
-    /** Whether the shells of this draw can be left for the end of the group: opaque, drawn live (not by a replay of a queue), with no shader pack, in a group that is open. */
-    private static boolean joinsGroup(float opacity)
-    {
-        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && opacity >= 0.999F && !BBSRendering.isIrisShadowPass() && !BBSRendering.useIrisWorldEntityShader(true)
-            && !BBSModClient.getSoftTransparency().getQueue().isFlushing() && !BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
-    }
-
-    /** The two triangles of the image of a flat form as a part of the silhouette of the body (the texels it leaves transparent are not in it). */
-    private static OutlineMobMask.Part bodyPart(Matrix4f matrix, float[] quadXY, float[] uvXY, int texture)
-    {
-        int[] order = {0, 2, 1, 1, 2, 3};
-        float[] drawn = new float[order.length * 3];
-        float[] uvs = new float[order.length * 2];
-        Vector3f position = new Vector3f();
-
-        for (int i = 0; i < order.length; i++)
-        {
-            matrix.transformPosition(position.set(quadXY[order[i] * 2], quadXY[order[i] * 2 + 1], 0F));
-            drawn[i * 3] = position.x;
-            drawn[i * 3 + 1] = position.y;
-            drawn[i * 3 + 2] = position.z;
-            uvs[i * 2] = uvXY[order[i] * 2];
-            uvs[i * 2 + 1] = uvXY[order[i] * 2 + 1];
-        }
-
-        return new OutlineMobMask.Part(texture, drawn, uvs, new int[order.length], order.length);
-    }
-
-    private static void drawNow(Form form, ColorPassPlan formPlan, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, int light, float opacity, List<OutlineGeometryLayer> own)
-    {
         /* The world's light, whatever was set last (the previews of the forms list set theirs, turned by the cursor): the form, the shell and the sheet are lit with it */
         BBSRendering.setupMatchingWorldDiffuseLighting();
 
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
+        List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
 
         /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */
         ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(quadXY)).shaderSteps();
@@ -661,30 +611,8 @@ public final class OutlineFlatPass
             return;
         }
 
-        /* The glint over the shells goes after them: left for the end of the group with the shells, and hidden by the same silhouette */
-        if (joinsGroup(opacity) && !OutlineImmediateLayers.layersOf(form, false).isEmpty())
-        {
-            MatrixStack kept = SoftFlatDraw.copyOf(drawStack);
-            float[] quad = quadXY.clone();
-            float[] uv = uvXY.clone();
-
-            OutlineGroupShells.defer((union) -> OutlineGroupShells.withMask(union, () -> GlintModelPass.withBodyMask(union,
-                () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), kept, quad, uv, OutlineFlatImage.of(texture), still, opacity, light, space))));
-
-            return;
-        }
-
-        Runnable live = () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space);
-
-        /* With the silhouette of the whole made before, the glint is drawn where it is and hidden by it */
-        if (OutlineGroupShells.usesPremask() && !OutlineImmediateLayers.layersOf(form, false).isEmpty())
-        {
-            GlintModelPass.withBodyMask(OutlineGroupShells.premask(), live);
-
-            return;
-        }
-
-        live.run();
+        /* A form of a group is hidden by the silhouette of the whole (0 for a form alone) */
+        GlintModelPass.withBodyMask(OutlineGroupShells.premask(), () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space));
     }
 
     /**

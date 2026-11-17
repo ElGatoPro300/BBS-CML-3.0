@@ -279,3 +279,10 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - `OutlineGroupShells.unionMask()` gives the premask when the group has one.
 - Still not covered: label and text (own emit points, as before), translucent or queued forms of these families, and what a pack does to the shells of mobs, hulls and flat forms.
 - With the setting off nothing changed. **R4 (remove the deferral: `OutlineGroupShells.defer` / `addBody` / `within`, `deferGroupShells`, `groupBody`, `deferToGroup`, `joinsGroup`, `bodyPart`) waits for the in-game verification of R2 and R3.**
+
+**R4 done (not verified in game; the safety tag `outline-union-v1` has the design of sections 4b–4h).** The pre-pass is now the only way a group is cut:
+- **Removed:** the deferral and its registrations (`OutlineGroupShells.defer` / `addBody` / `addBodyOnce` / `withMask` / `unionMask`, the bodies and shells lists, `flush`), `canGroupShells`, `plainUnderPack`, `deferGroupShells`, `groupBody`, `groupLater` and the `grouped` flag of `meshDrawBody`; `deferToGroup` of the mobs; `joinsGroup` and the registered body of the hulls; `joinsGroup`, `bodyPart`, `drawNow` and the deferred glint of the flat pass; the two `drawInto` of `OutlineMobMask`; the setting `outline_group_mask` and its 22 strings (the pre-pass is always made for a group).
+- **Kept:** `OutlineGroupShells` as the frame of a group (`open`, `isolate`, `current`, `within`, `anchorFor`, `premask`, `usesPremask`); the slots of `OutlineBodyMask`; the places that now take `premask()` (`bodySilhouette`, the translucent branch of `shellColor`, the depth of the shells, mobs, hulls, the emit points of the flat shells, the glint of a flat form); the common option, the framebuffer boundary, PG, P6.
+- A form alone (no frame) has no premask and draws as it always did.
+- Still not covered: label and text, and what a pack does to mobs, hulls and flat forms.
+- If a case fails in game that the old design handled, the tag is the way back to look at it; nothing else needs to be reverted.

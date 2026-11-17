@@ -283,14 +283,12 @@ public final class OutlineMobShells
         private double queuedDistance;
         /** The texture of the silhouette of the body while the shells are drawn, or 0 (a mob that is not opaque). */
         int bodyMask;
-        /** The silhouette of every body of the group of forms this mob is in, while its shells are drawn at the end of the group (see {@link #deferToGroup}), or 0. */
-        private int unionMask;
         /** The glint of the modifiers of the form, or {@code null}: it is drawn over the outline too. */
         GlintTable glint;
         /** The light the mob is drawn with. */
         final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
-        MatrixStack root;
+        final MatrixStack root;
         /** The color plan of the form and the box of the mob its masks are measured in. */
         private ColorPassPlan plan;
         private final ColorBounds mobBounds;
@@ -371,48 +369,7 @@ public final class OutlineMobShells
                 return;
             }
 
-            if (this.deferToGroup())
-            {
-                return;
-            }
-
             this.draw();
-        }
-
-        /**
-         * A mob that is opaque and drawn live, with no shader pack, in a group of forms (it has body parts, or it is one) leaves its body and its shells for the end of the group: the shells
-         * are then hidden where any body of the group is (the silhouette of the whole), as the ones of the model forms are. Anything else draws as it did.
-         *
-         * @return whether the shells were left for the group
-         */
-        private boolean deferToGroup()
-        {
-            if (!OutlineGroupShells.isOpen() || OutlineGroupShells.usesPremask() || this.queued || this.replaying || this.opacity < 0.999F || BBSRendering.isIrisShadowPass() || VanillaFormColorPass.usesPack())
-            {
-                return false;
-            }
-
-            List<OutlineMobMask.Part> parts = this.maskParts();
-
-            /* The stack of the form moves on once the mob is drawn: the draw at the end of the group measures its masks and its halo from the one it had now */
-            this.root = SoftFlatDraw.copyOf(this.root);
-
-            OutlineGroupShells.addBody(() -> OutlineMobMask.drawInto(parts));
-            OutlineGroupShells.defer((mask) ->
-            {
-                this.unionMask = mask;
-
-                try
-                {
-                    this.draw();
-                }
-                finally
-                {
-                    this.unionMask = 0;
-                }
-            });
-
-            return true;
         }
 
         /** Draws the shells of each group (render layers) with the layers, opacity, effects and glints that reach it: the first is what the scope was made with. */
@@ -608,7 +565,10 @@ public final class OutlineMobShells
 
             /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
-            this.bodyMask = this.unionMask != 0 ? this.unionMask : OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : this.renderMask();
+            /* A mob of a group is hidden by the silhouette of the whole, a mob alone by its own */
+            int whole = OutlineGroupShells.premask();
+
+            this.bodyMask = whole != 0 ? whole : this.renderMask();
             this.findFieldCuboids();
 
             try

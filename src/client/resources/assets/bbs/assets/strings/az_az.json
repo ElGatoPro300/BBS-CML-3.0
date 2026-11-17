@@ -300,8 +300,6 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Dəyişdiricinin ikonu, adı və identifikatoru olan sətri (və dəyişən köməyini) inspektorun aşağısında deyil, yuxarısında göstərir.",
     "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Həndəsə): kadrdan sonra zəif konturlar",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Söndürülüb (susmaya görə): shader paketi ilə forması təxminən altıda bir qeyri-şəffaflıqdan aşağı solan kontur, formanın özü kimi birdən yox olur (paketin proqramı bu qədər zəifi atır). Aktiv: bu zəif kontur kadrdan sonra modun proqramı ilə çəkilir, buna görə 0-a qədər solur, lakin paketin işığını və bloom-unu itirir və bu qeyri-şəffaflığın bir az üstündən daha parlaq görünə bilər. Yalnız shader paketi və yarışəffaf kontur olduqda əhəmiyyətlidir.",
-    "bbs.config.modifiers.outline_group_mask": "Kontur: bütün qrupun siluyeti (eksperimental)",
-    "bbs.config.modifiers.outline_group_mask-comment": "Formu və onun bədən hissələrini bir daha düz şəkildə çəkərək konturların kəsildiyi bütün qrupun tək siluyetini yaradır. Bədən hissələrinin konturunun yeni üsulunun əsasıdır; hələlik tək başına heç nəyi dəyişmir. Susmaya görə söndürülüb.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Qrupu silmək onun modifikatorlarını da silir",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Modifikator qrupunu sildikdə təsdiqdən sonra onun modifikatorları da (kilidli olanlar daxil) silinir. Onları yerində, heç bir qrupdan kənarda saxlamaq üçün söndürün. Qrupun silinməsini geri qaytarmaq olar.",
     "bbs.config.modifiers.show_companion_tracks": "Companion trekləri göstər",

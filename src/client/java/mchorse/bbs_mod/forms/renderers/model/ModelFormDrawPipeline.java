@@ -213,13 +213,6 @@ public final class ModelFormDrawPipeline
             shellAlpha = Math.max(shellAlpha, group.opacity());
         }
 
-        /* The body goes into the silhouette of its group when the form has shells (see OutlineGroupShells): the shells of the group are hidden inside any of the bodies */
-        if (shelled && stencilMap == null && !ui && (model.model instanceof Model || model.model instanceof BOBJModel) && !BBSRendering.isIrisShadowPass()
-            && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask())
-        {
-            OutlineGroupShells.addBody(groupBody(model, newStack, overlay, shapeKeys, textures, originalMaterials));
-        }
-
         /* A body is hidden when the form has no opacity, or when every limb that has geometry has none (the alphas of the limbs): there is nothing of it to draw either way */
         boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(shellAlpha) != SoftClass.HIDDEN
             && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || everyLimbHidden(model, color.a));
@@ -477,7 +470,7 @@ public final class ModelFormDrawPipeline
     private static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         /* A form of a group hides its shells where any body of the group is, not only its own */
-        int union = OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : OutlineGroupShells.unionMask();
+        int union = OutlineGroupShells.premask();
 
         if (union != 0)
         {
@@ -705,15 +698,7 @@ public final class ModelFormDrawPipeline
 
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
-            /* The shells of a form with body parts are left for the end of its group, to be drawn with the silhouette of every body of it (see OutlineGroupShells) */
-            boolean grouped = outlineTable != null && this.canGroupShells(model, shells, colorPlan, glintTable, color, shellAlpha, stencilMap, splitColor, bodyOff);
-
-            if (grouped)
-            {
-                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, program, glintTable, elements, modelTexture, colorPlan, colorBounds, color);
-            }
-
-            ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor || grouped ? draw
+            ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? draw
                 : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
@@ -734,7 +719,7 @@ public final class ModelFormDrawPipeline
             AtomicReference<Runnable> glintFirst = new AtomicReference<>();
             /* The silhouette of a translucent body (see below), which hides the outline of this draw where the body is */
             int[] firstMask = {0};
-            ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor || grouped ? draw : (selected, tint, illumination) ->
+            ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
                     /* The outline goes before the body, as its own pass does: it writes no depth and the body paints over it wherever the body is, so only the rim around the silhouette
@@ -775,7 +760,7 @@ public final class ModelFormDrawPipeline
             /* The glint over the shells goes after the frame once, not for every pass of the colour effects (see deferShellGlint) */
             boolean[] shellGlintDeferred = {false};
 
-            if (shells != null && !grouped && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
+            if (shells != null && SoftReplay.drawsShell() && (splitColor ? anyPlain : shellPlain))
             {
                 Runnable pass = () ->
                 {
@@ -835,7 +820,7 @@ public final class ModelFormDrawPipeline
              * outline: drawn after the body, tested by depth, it showed the faces of the outline that sit in front of another part (under the head) */
             /* The glow of the outline goes here too, before the body, which paints over what it covers: after the body it showed the faces of the
              * outline that sit in front of another part (under the head), as the glint did */
-            if (shellFirst && !grouped)
+            if (shellFirst)
             {
                 OutlineGeometryRenderer.glow(model, newStack, shells, shellAlpha, shellTexture, program, shellMask[0] != 0 ? shellMask[0] : firstMask[0]);
             }
@@ -844,7 +829,7 @@ public final class ModelFormDrawPipeline
              * the outline is part of that draw */
             boolean shellGlint = shells != null && glintTable != null && SoftReplay.drawsShell();
 
-            if (shellGlint && !grouped)
+            if (shellGlint)
             {
                 /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                 GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
@@ -854,7 +839,6 @@ public final class ModelFormDrawPipeline
                 {
                     /* Its own program discards where the mask is set, as the color of the outline does; the program of a pack has no mask (its outline is cut by the pack) */
                     int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
-
 
                     if (hidden != 0 && (!VanillaFormColorPass.usesPack() || packGlintMasks()))
                     {
@@ -977,7 +961,7 @@ public final class ModelFormDrawPipeline
              * order of the queue. */
             Runnable shellDepth = () ->
             {
-                if (shells != null && !grouped && SoftReplay.drawsLive())
+                if (shells != null && SoftReplay.drawsLive())
                 {
                     /* A replay of the soft queue writes no depth of the outline: the depth of a translucent form waits for the order of the queue, and the depth of the hull written between the passes
                      * of a form of one entry changed which faces the glint of the near pass is seen on (the author found it with the switch of the experiment) */
@@ -1093,126 +1077,6 @@ public final class ModelFormDrawPipeline
                 }
             };
         };
-    }
-
-    /**
-     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic or BOBJ form with no shader pack and no color effect (luminous, glow and the glint over
-     * the shells are fine without a pack: they go in the group too), drawn live in a group that is open. Everything else keeps drawing its shells before its body.
-     */
-    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
-    {
-        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && shells != null && !shells.isEmpty() && (model.model instanceof Model || model.model instanceof BOBJModel)
-            && stencilMap == null && !BBSRendering.isIrisShadowPass() && (!VanillaFormColorPass.usesPack() || plainUnderPack(shells, colorPlan, glintTable))
-            && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
-            && !splitColor && (colorPlan.isEmpty() || !colorPlan.shaderSteps().isEmpty())
-            && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
-    }
-
-    /**
-     * Under a shader pack only the plainest shells join the group: the color of an opaque outline, with no glow, no luminous layer (the pack blooms them, and they are drawn after its frame), no glint and no color
-     * effect, whose pass and programs the pack owns. The program of the pack hides them by the silhouette of the group where it was patched to read it (see PackBodyMask) and by the depth where it was not.
-     */
-    private static boolean plainUnderPack(OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable)
-    {
-        return colorPlan.isEmpty() && glintTable == null && !shells.hasLuminous() && !shells.hasGlow();
-    }
-
-    /** Runs a draw of the group later, with the pose the model has now and the light state of the draw put back. */
-    private static Consumer<Runnable> groupLater(ModelInstance model)
-    {
-        Consumer<Runnable> pose = poseOf(model);
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-
-        return (draw) -> pose.accept(() ->
-        {
-            gameRenderer.getLightmapTextureManager().enable();
-            gameRenderer.getOverlayTexture().setupOverlayColor();
-
-            try
-            {
-                draw.run();
-            }
-            finally
-            {
-                gameRenderer.getOverlayTexture().teardownOverlayColor();
-                gameRenderer.getLightmapTextureManager().disable();
-            }
-        });
-    }
-
-    /** The body of this draw in flat white, for the silhouette of its group: the matrices, the pose and the shape keys of now are kept for when the group asks for it. */
-    private static Runnable groupBody(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
-    {
-        MatrixStack copy = SoftFlatDraw.copyOf(stack);
-        ShapeKeys frozen = keys.copy();
-        Consumer<Runnable> later = groupLater(model);
-
-        /* With a shader pack the body goes through the native programs of the game, as the silhouette of a translucent body does */
-        return () -> later.accept(() -> VanillaFormColorPass.forcingNativePrograms(() -> withCulling(model, () ->
-            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials))));
-    }
-
-    /** Leaves the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
-    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture, ColorPassPlan colorPlan, ColorBounds colorBounds, Color color)
-    {
-        MatrixStack copy = SoftFlatDraw.copyOf(stack);
-        Consumer<Runnable> later = groupLater(model);
-
-        OutlineGradientAnchor anchor = OutlineGradientAnchor.current();
-
-        OutlineGroupShells.defer((mask) -> OutlineGradientAnchor.with(anchor, () -> later.accept(() ->
-            {
-                try
-                {
-                    /* The order of a form that draws its outline after its body: the color, the halo, the depth the glint is tested against, and the glint (it discards what the silhouette covers) */
-                    if (colorPlan.isEmpty())
-                    {
-                        OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, null, mask);
-                    }
-                    else
-                    {
-                        /* A color effect that reaches the shells draws them in its own passes, with the program of the model, as the first draw of the form does before its body */
-                        ModelSurfaceColorPass.Draw first = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, texture, OutlineGeometryRenderer.Redraw.FIRST, null, mask));
-                        ModelSurfaceColorPass.Draw added = (selected, tint, illumination) ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT);
-
-                        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) -> ModelSurfaceColorPass.render(plan, colorBounds, false, copy, program, color, light, first, added));
-                    }
-
-                    if (shells.hasGlow() && colorPlan.isEmpty())
-                    {
-                        OutlineGeometryRenderer.glow(model, copy, shells, opacity, texture, program, mask);
-                    }
-
-                    OutlineGeometryRenderer.drawDepth(model, copy, shells, texture, mask);
-
-                    if (glintTable != null)
-                    {
-                        GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
-
-                        Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, opacity)), GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, layers, mask))));
-
-                        /* The hull of a BOBJ mesh makes its own Form mapping, as the glint over its outline does before the body */
-                        if (model.model instanceof BOBJModel)
-                        {
-                            GlintModelPass.supportingFormUv(() -> GlintModelPass.withModelMask(glintShell));
-                        }
-                        else
-                        {
-                            GlintModelPass.mirroringFormUv(glintShell);
-                        }
-                    }
-                }
-                finally
-                {
-                    if (mask != 0)
-                    {
-                        RenderSystem.setShaderTexture(3, 0);
-                    }
-                }
-            })));
     }
 
     /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
@@ -1561,8 +1425,8 @@ public final class ModelFormDrawPipeline
         /* The silhouette of the body hides the outline where the body (translucent as it is) is: the own program reads it with no shader pack, and the
          * patched program of the pack with one */
         int mask = 0;
-        /* A form of a group with the silhouette of the whole made before draws its shells hidden by it, opaque or not (and with a pack, where the program reads it) */
-        int union = OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : translucent && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.unionMask() : 0;
+        /* A form of a group draws its shells hidden by the silhouette of the whole, opaque or not (and with a pack, where the program reads it) */
+        int union = OutlineGroupShells.premask();
 
         if (union != 0)
         {
