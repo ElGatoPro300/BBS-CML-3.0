@@ -126,6 +126,43 @@ public abstract class UIGradientBar extends UIElement
         this.addStop(MathUtils.clamp(x, 0, this.range()));
     }
 
+    /** The color the gradient has at a position (0 to {@link #range()}), 0 when there are no stops. */
+    public int colorAt(float position)
+    {
+        List<Integer> order = this.sortedStops();
+
+        if (order.isEmpty())
+        {
+            return 0;
+        }
+
+        if (this.cyclic() && order.size() > 1)
+        {
+            return this.sample(order, position);
+        }
+
+        int first = order.get(0);
+        int last = order.get(order.size() - 1);
+
+        if (position <= this.stopPosition(first))
+        {
+            return this.stopColor(first);
+        }
+
+        for (int i = 1; i < order.size(); i++)
+        {
+            int previous = order.get(i - 1);
+            int next = order.get(i);
+
+            if (position <= this.stopPosition(next))
+            {
+                return blend(this.stopColor(previous), this.stopColor(next), span(this.stopPosition(previous), this.stopPosition(next), position));
+            }
+        }
+
+        return this.stopColor(last);
+    }
+
     /* Input */
 
     @Override

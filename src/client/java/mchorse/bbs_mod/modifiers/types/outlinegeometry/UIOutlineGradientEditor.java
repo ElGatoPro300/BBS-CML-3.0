@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.types.outlinegeometry;
 
-import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -8,43 +7,105 @@ import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UIGradientBar;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icon;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Gradient section of the inspector of an Outline (Geometry): the list of colors (each with its position, and the buttons that move it up
- * or down and remove it), the button that adds one, the scale, and the translation, rotation and pivot of the gradient. The colors, the
- * positions, the scale and the transform are keyed through the sink of the timeline like the rest of the panel; the number of colors is stored.
- * Moving or removing a color takes its keys with it, as one undo step: the tracks of the colors are by place in the list, so the keys of the
- * tracks are given to the places they move to.
+ * The Gradient section of the inspector of an Outline (Geometry): a bar that shows the gradient with its colors as handles (drag one to move
+ * it; right click adds a color at the mouse or removes the picked one), the color and the position of the picked color, the scale, and the
+ * translation, rotation and pivot of the gradient. The colors, the positions, the scale and the transform are keyed through the sink of the
+ * timeline like the rest of the panel, and a track driven by a variable shows the value it has at the playhead; the number of colors is
+ * stored. Removing a color takes its keys with it, as one undo step: the tracks of the colors are by place in the list, so the keys of the
+ * tracks are given to the places they move to. The order of the colors in the list does not matter, since they are used by position.
  */
 final class UIOutlineGradientEditor
 {
-    private static final int ICON = 20;
-
     private final UIOutlineGeometryModifierPanel panel;
     private final UITrackpad scale;
-    private final UIIcon add;
     private final UIColor[] colors = new UIColor[OutlineGradient.MAX_STOPS];
     private final UITrackpad[] positions = new UITrackpad[OutlineGradient.MAX_STOPS];
-    private final UIIcon[] ups = new UIIcon[OutlineGradient.MAX_STOPS];
-    private final UIIcon[] downs = new UIIcon[OutlineGradient.MAX_STOPS];
-    private final UIIcon[] removes = new UIIcon[OutlineGradient.MAX_STOPS];
     private final UIElement[] colorRows = new UIElement[OutlineGradient.MAX_STOPS];
     private final UIOutlineTransformGrid grid;
+    private final Bar bar = new Bar();
+    private final UIElement rowBox = UI.column(2);
     private final UIElement colorBox = UI.column(2);
 
     private OutlineGeometryModifier outline;
     private boolean suppress;
     private int shown = -1;
+
+    /** The bar of the gradient: its colors and positions are the ones the tracks have at the playhead. */
+    private final class Bar extends UIGradientBar
+    {
+        @Override
+        protected int stopCount()
+        {
+            return UIOutlineGradientEditor.this.outline == null ? 0 : Math.max(OutlineGradient.MIN_STOPS, Math.min(OutlineGradient.MAX_STOPS, UIOutlineGradientEditor.this.outline.gradientCount.get()));
+        }
+
+        @Override
+        protected int stopColor(int index)
+        {
+            return UIOutlineGradientEditor.this.color(index);
+        }
+
+        @Override
+        protected float stopPosition(int index)
+        {
+            return UIOutlineGradientEditor.this.position(index);
+        }
+
+        @Override
+        protected float range()
+        {
+            return 1F;
+        }
+
+        @Override
+        protected int moveStop(int index, float position)
+        {
+            UIOutlineGradientEditor.this.writePosition(index, position);
+            UIOutlineGradientEditor.this.positions[index].setValue(position);
+
+            return index;
+        }
+
+        @Override
+        protected void addStop(float position)
+        {
+            UIOutlineGradientEditor.this.addColorAt(position, this.colorAt(position));
+        }
+
+        @Override
+        protected void removeStop(int index)
+        {
+            UIOutlineGradientEditor.this.remove(index);
+        }
+
+        @Override
+        protected boolean canRemove()
+        {
+            return UIOutlineGradientEditor.this.outline != null && UIOutlineGradientEditor.this.outline.gradientCount.get() > OutlineGradient.MIN_STOPS;
+        }
+
+        @Override
+        protected void stopPicked(int index)
+        {
+            UIOutlineGradientEditor.this.showStop(index);
+        }
+
+        @Override
+        protected boolean cyclic()
+        {
+            return true;
+        }
+    }
 
     UIOutlineGradientEditor(UIOutlineGeometryModifierPanel panel)
     {
@@ -55,10 +116,6 @@ final class UIOutlineGradientEditor
         this.scale.limit(OutlineGradient.MIN_CYCLES);
         this.scale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_scale"));
         this.grid = new UIOutlineTransformGrid(panel, OutlineGeometryModifier.GRADIENT_TRANSFORM, "gradient");
-
-        this.add = new UIIcon(Icons.ADD, (b) -> this.addColor());
-        this.add.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ADD);
-        this.add.wh(ICON, ICON);
 
         for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
         {
@@ -75,36 +132,24 @@ final class UIOutlineGradientEditor
 
             this.colors[stop] = color;
             this.positions[stop] = position;
-            this.ups[stop] = this.icon(Icons.MOVE_UP, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_UP, () -> this.move(index, -1));
-            this.downs[stop] = this.icon(Icons.MOVE_DOWN, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_DOWN, () -> this.move(index, 1));
-            this.removes[stop] = this.icon(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_REMOVE, () -> this.remove(index));
             this.colorRows[stop] = UI.row(2,
-                UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1), ICON).w(46),
-                color, position, this.ups[stop], this.downs[stop], this.removes[stop]
+                UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_COLOR.format(stop + 1), 20).w(46),
+                color, position
             );
         }
+
+        this.colorBox.add(this.bar, this.rowBox);
     }
 
-    private UIIcon icon(Icon icon, IKey tooltip, Runnable action)
-    {
-        UIIcon button = new UIIcon(icon, (b) -> action.run());
-
-        button.tooltip(tooltip);
-        button.wh(ICON, ICON);
-
-        return button;
-    }
-
-    /** The section of the inspector: the colors, the button that adds one, the scale and the grid of the transform. */
+    /** The section of the inspector: the bar, the picked color, the scale and the grid of the transform. */
     UIElement section()
     {
         UIElement[] grid = this.grid.rows();
-        UIElement[] rows = new UIElement[3 + grid.length];
+        UIElement[] rows = new UIElement[2 + grid.length];
 
         rows[0] = this.colorBox;
-        rows[1] = UI.row(0, new UIElement(), this.add);
-        rows[2] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW.get("scale"), this.scale);
-        System.arraycopy(grid, 0, rows, 3, grid.length);
+        rows[1] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_ROW.get("scale"), this.scale);
+        System.arraycopy(grid, 0, rows, 2, grid.length);
 
         return UIModifierSections.section("outline_geometry.gradient", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_SECTION, false, rows);
     }
@@ -129,12 +174,7 @@ final class UIOutlineGradientEditor
         {
             for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
             {
-                this.colors[stop].setColor(UIOutlineGeometryModifierPanel.pack(
-                    this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 0), this.outline.gradientPart(stop, 0).get()),
-                    this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 1), this.outline.gradientPart(stop, 1).get()),
-                    this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 2), this.outline.gradientPart(stop, 2).get()),
-                    this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 3), this.outline.gradientPart(stop, 3).get())
-                ));
+                this.colors[stop].setColor(this.rawColor(stop));
                 this.positions[stop].setValue(this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 4), this.outline.gradientPart(stop, 4).get()));
             }
 
@@ -146,40 +186,92 @@ final class UIOutlineGradientEditor
             this.suppress = false;
         }
 
-        this.rebuildRows();
+        this.showStop(this.bar.selected());
     }
 
-    /** Shows the rows of the colors the gradient has, and no more, with the buttons that can be used. */
-    private void rebuildRows()
-    {
-        int count = this.outline == null ? OutlineGradient.MIN_STOPS : this.outline.gradientCount.get();
+    /* What the bar shows: the values the tracks have at the playhead (a key, or what a variable gives) */
 
-        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
+    private int rawColor(int stop)
+    {
+        return UIOutlineGeometryModifierPanel.pack(
+            this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 0), this.outline.gradientPart(stop, 0).get()),
+            this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 1), this.outline.gradientPart(stop, 1).get()),
+            this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 2), this.outline.gradientPart(stop, 2).get()),
+            this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 3), this.outline.gradientPart(stop, 3).get())
+        );
+    }
+
+    private int color(int stop)
+    {
+        return this.outline == null ? 0 : this.rawColor(stop);
+    }
+
+    /** The position of a color on the bar: a value past an end comes back at the other, as the gradient does (the colors repeat). */
+    private float position(int stop)
+    {
+        if (this.outline == null)
         {
-            this.ups[stop].setEnabled(stop > 0);
-            this.downs[stop].setEnabled(stop < count - 1);
-            this.removes[stop].setEnabled(count > OutlineGradient.MIN_STOPS);
+            return 0F;
         }
 
-        this.add.setEnabled(count < OutlineGradient.MAX_STOPS);
+        float value = this.panel.read(OutlineGeometryModifier.gradientParamId(stop, 4), this.outline.gradientPart(stop, 4).get());
 
-        if (count == this.shown)
+        if (!Float.isFinite(value))
+        {
+            return 0F;
+        }
+
+        return value >= 0F && value <= 1F ? value : value - (float) Math.floor(value);
+    }
+
+    /** Shows the color and the position of the picked color under the bar, and no other. */
+    private void showStop(int stop)
+    {
+        int count = this.outline == null ? OutlineGradient.MIN_STOPS : this.outline.gradientCount.get();
+        int picked = Math.max(0, Math.min(count - 1, stop));
+
+        if (picked != stop && this.bar.selected() != picked)
+        {
+            this.bar.select(picked);
+
+            return;
+        }
+
+        if (picked == this.shown)
         {
             return;
         }
 
-        this.shown = count;
-        this.colorBox.removeAll();
-
-        for (int stop = 0; stop < count; stop++)
-        {
-            this.colorBox.add(this.colorRows[stop]);
-        }
-
+        this.shown = picked;
+        this.rowBox.removeAll();
+        this.rowBox.add(this.colorRows[picked]);
         this.panel.relayout();
     }
 
-    private void addColor()
+    /* Edits */
+
+    private void writePosition(int stop, float position)
+    {
+        if (this.outline == null)
+        {
+            return;
+        }
+
+        ModifierAnimatableSink sink = this.panel.sink();
+
+        /* As the trackpad of the position does: a key at the playhead, or the stored value in the form editor */
+        if (sink != null)
+        {
+            sink.writeFloat(OutlineGeometryModifier.gradientParamId(stop, 4), position);
+        }
+        else
+        {
+            this.outline.gradientPart(stop, 4).set(position);
+        }
+    }
+
+    /** Adds a color at a position, with the color the gradient has there. It starts with no keys. */
+    private void addColorAt(float position, int argb)
     {
         if (this.outline == null)
         {
@@ -198,28 +290,15 @@ final class UIOutlineGradientEditor
         /* The new color starts from its defaults, with no keys */
         sourceOf[count] = -1;
         this.apply(sourceOf, count + 1);
-    }
 
-    private void move(int index, int direction)
-    {
-        if (this.outline == null)
+        BaseValue.edit(this.outline, (modifier) ->
         {
-            return;
-        }
+            modifier.setGradientColor(count, argb);
+            modifier.gradientPart(count, 4).set(position);
+        });
 
-        int other = index + direction;
-        int count = this.outline.gradientCount.get();
-
-        if (other < 0 || other >= count)
-        {
-            return;
-        }
-
-        int[] sourceOf = this.identity();
-
-        sourceOf[index] = other;
-        sourceOf[other] = index;
-        this.apply(sourceOf, count);
+        this.fillFields();
+        this.bar.select(count);
     }
 
     private void remove(int index)
@@ -246,6 +325,7 @@ final class UIOutlineGradientEditor
 
         sourceOf[count - 1] = -1;
         this.apply(sourceOf, count - 1);
+        this.bar.select(Math.min(index, count - 2));
     }
 
     private int[] identity()
