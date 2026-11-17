@@ -50,6 +50,12 @@ public final class OutlineTable
      */
     public void contribute(OutlineStyle style, Collection<String> limbs, boolean form, RenderLayerReach reach, RenderLayerSet output)
     {
+        this.contribute(style, limbs, form, reach, output, null);
+    }
+
+    /** @param source the id of the modifier that makes the contribution: a Form-scope part keeps it, so the body parts the same modifier reaches share its contour */
+    public void contribute(OutlineStyle style, Collection<String> limbs, boolean form, RenderLayerReach reach, RenderLayerSet output, String source)
+    {
         if (style == null || !style.isVisible())
         {
             return;
@@ -72,7 +78,7 @@ public final class OutlineTable
             }
         }
 
-        this.contributions.add(new Contribution(style, reached, form, layer, reach, output));
+        this.contributions.add(new Contribution(style, reached, form, layer, reach, output, source));
     }
 
     public boolean isEmpty()
@@ -220,7 +226,7 @@ public final class OutlineTable
 
                 if (contribution.form)
                 {
-                    parts.add(new OutlinePart(faded, null, null, true, contribution.reach, contribution.output));
+                    parts.add(new OutlinePart(faded, null, null, true, contribution.reach, contribution.output, contribution.source));
                 }
                 else
                 {
@@ -243,7 +249,7 @@ public final class OutlineTable
     }
 
     /** One modifier's style with what it reaches and the layer it went into. */
-    private record Contribution(OutlineStyle style, Set<String> limbs, boolean form, int layer, RenderLayerReach reach, RenderLayerSet output)
+    private record Contribution(OutlineStyle style, Set<String> limbs, boolean form, int layer, RenderLayerReach reach, RenderLayerSet output, String source)
     {
         /** Whether this contribution reaches a limb that a new one reaches: any pair with a Form scope does. */
         private boolean conflictsWith(boolean otherForm, Set<String> otherLimbs)

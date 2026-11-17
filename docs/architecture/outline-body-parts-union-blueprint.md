@@ -90,7 +90,7 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 | **P3 ✅ — BOBJ and mobs (P3b), not verified in game, see 4e** | One adapter each for the `OutlineGroupShells` interface (body draw, shell draw given the mask): BOBJ (`OutlineBobjHull`, `OutlineBobjMiter`, own mask) and mobs (`OutlineMob*`, bone by bone routing, `OutlineMobMask`). | A BOBJ or a mob with a part, and a mixed group (cubic base, mob part), show only the outer rim |
 | **P4 — Flat forms, items, blocks, structures: P4a ✅ read; P4b ✅ for the hulls (items, blocks, structures); P4c ✅ for billboard, extruded and framebuffer forms (see 4f); label and text left** | **P4a read-only first** (as P0): how `OutlineFlatContour`, `OutlineFlatPass` and the recorded hulls decide what is hidden, and whether they use a screen mask or the depth only; findings written here. **P4b** the adapter, or the decision that a family needs none. | P4a written; P4b per family: the rim only |
 | **P5 — Shader packs** | The shells inside the pass of the pack (bloom, emission, patched programs that read the mask): how to join the group there, or to move them after the composite as the luminous ones already are. The author checks it with Iris and the packs he uses; Claude cannot. | With a pack the rim is the same as without it, bloom kept |
-| **P6 — Visual outline** | Apply the union where P0 found the seam: a body part reached by the same modifier joins the owner's entry (same id) instead of making a new group; `captureShells` reads the union. Nothing is done if an in-game capture shows the Visual outline already unions. Also revisits decision 2 (a part with an outline of its own keeps its contour). | A Visual outline over a form with parts has no interior line |
+| **P6 ✅ — Visual outline (see 4g)** | Apply the union where P0 found the seam: a body part reached by the same modifier joins the owner's entry (same id) instead of making a new group; `captureShells` reads the union. Nothing is done if an in-game capture shows the Visual outline already unions. Also revisits decision 2 (a part with an outline of its own keeps its contour). | A Visual outline over a form with parts has no interior line |
 | **P7 — Checks and closure** | Java check for the union rule (pure part: which forms belong to a group, the merge of masks as data); the existing outline checks stay green; the options that disable it (Include body parts off must give the old per-form contours); notes in `outline-geometry-modifier-blueprint.md` and the README index; in-game checklist. | Checks pass; in-game list written |
 
 ---
@@ -189,6 +189,19 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - The program of the shells reads the silhouette where it emits: `OutlineGeometryPaint.groupMask(program)` around the three emit points (`OutlineFlatPass.draw`, the two of `OutlineMobWalls` that the flat walls and the sheets use), through `OutlineGroupShells.unionMask()`.
 - Left: **label and text** (`OutlineTextGeometry` has its own grid and emit points), the sprites of the hulls, translucent or queued flat forms (the soft queue replays after the group closed and their body would have to be registered live), and packs (P5). Those keep their own contours and their bodies are not in the union.
 - In-game checks: a billboard or an image form as a part of a model base with an outline: no contour line of the part inside the base; a framebuffer form with an outline and a body part in the scene; an extruded form; the flat form alone unchanged; the glint over the outline of a flat form.
+
+---
+
+## 4g. P6 — the Visual outline
+
+**Cause (confirmed in the shaders).** The composite draws a contour wherever a pixel has a neighbor with a **different non-zero id** (`outline_composite.fsh`: `style.x == selfId` is skipped; `outline_horizontal.fsh` compares ids). Each outline entry of a group takes an id from its view (`addGroup`). Since Include body parts is on, a body part that the modifier of its owner reaches gets a table of its own, `ModelOutlineRenderer.begin` makes a **new group** for it with new entries and new ids, and the base and the part then have a contour between them where they touch.
+
+**Change (not verified in game).**
+- Domain: `OutlinePart.source` (the id of the modifier) for the Form-scope parts, kept by `OutlineTable.contribute(..., source)` and `OutlineModifier.contributeOutline`; the limb parts have none.
+- Client: `ModelOutlineRenderer.begin`, for a nested form with entries of its own, looks in the group of its owner for the entry of the **same modifier** and takes its view and its id (`Group.entryOf`); the group does not count it again (`entry.id == 0` check). A part that has a modifier of its own has another source and keeps an entry of its own, so its contour stays (decision 2 of section 5).
+- A new line in `OutlineCheck` covers the source.
+- Not covered: the shells of an Outline (Geometry) that enter the silhouette of the Visual outline (`captureShells`) keep their own silhouette per form; a part whose modifier ids differ (a copy) keeps its own entry.
+- In-game checks: an Outline (Visual) on a form with a body part and Include body parts on: one contour around both, none where they touch; the same with a part that has an Outline of its own; limb scope unchanged; a gradient or rainbow outline across both.
 
 ---
 

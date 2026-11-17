@@ -148,6 +148,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
         for (Entry entry : entries)
         {
             entry.view = this.viewAt(views, entry.layer);
+
+            /* A body part that the modifier of its owner reaches is outlined with the entry of the owner (same id, same view): the contour is drawn between different ids, and the base
+             * and its part are one silhouette. A part that has a modifier of its own keeps an entry of its own */
+            Entry shared = nested && entry.source != null && !entry.source.isEmpty() ? previous.entryOf(entry.source) : null;
+
+            if (shared != null)
+            {
+                entry.view = shared.view;
+                entry.id = shared.id;
+            }
         }
 
         ModelInstance owner = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
@@ -221,7 +231,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             for (OutlinePart part : parts)
             {
-                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach(), part.output()));
+                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach(), part.output(), part.source()));
             }
 
             layer += 1;
@@ -836,14 +846,17 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final int layer;
         private OutlineView view;
         private int id;
+        /** The modifier that made the entry when it covers the whole form, or {@code null}: the entry of a body part that the same modifier reaches shares the id of the owner's. */
+        private final String source;
 
         /** The render layers the modifier is included in and excludes: the elements in its silhouette. */
         private final RenderLayerReach reach;
         /** The render layers its contour belongs to: the contour has the opacity of the element that is in them (the body for the layer 0 alone). */
         private final RenderLayerSet output;
 
-        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach, RenderLayerSet output)
+        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach, RenderLayerSet output, String source)
         {
+            this.source = source;
             this.reach = reach;
             this.output = output;
             this.layer = layer;
@@ -919,6 +932,20 @@ public final class ModelOutlineRenderer implements AutoCloseable
         /** The opacity of the body and of each group of shells of the form that owns the group. */
         private final ElementOpacities elements;
 
+        /** @return the entry that a modifier made for the form of this group, or {@code null} */
+        private Entry entryOf(String source)
+        {
+            for (Entry entry : this.entries)
+            {
+                if (source.equals(entry.source))
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
         private Group(List<OutlineView> views, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries, ElementOpacities elements)
         {
             this.elements = elements;
@@ -930,7 +957,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             for (Entry entry : entries)
             {
-                entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+                /* An entry that shares the id of the owner's was counted with it */
+                if (entry.id == 0)
+                {
+                    entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+                }
 
                 if (!Float.isNaN(entry.seconds))
                 {

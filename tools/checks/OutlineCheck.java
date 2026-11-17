@@ -89,6 +89,13 @@ public class OutlineCheck
 
         check(same.layerCount() == 1 && same.layers(1F).get(0).size() == 1 && same.layers(1F).get(0).get(0).only().equals(java.util.Set.of("limb/head", "limb/arm")), "the same style on different limbs is one part of one layer");
 
+        /* A Form-scope part keeps the modifier that made it: the body parts that the same modifier reaches share its contour */
+        OutlineTable sourced = new OutlineTable();
+
+        sourced.contribute(red, List.of(), true, mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach.DEFAULT, mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet.BASE, "modifier-1");
+
+        check("modifier-1".equals(sourced.layers(1F).get(0).get(0).source()) && same.layers(1F).get(0).get(0).source() == null, "a part of the form keeps the id of its modifier and the limb parts have none");
+
         /* What contributes nothing, and what hides */
         OutlineTable hidden = new OutlineTable();
 

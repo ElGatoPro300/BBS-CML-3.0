@@ -13,9 +13,15 @@ import java.util.Set;
  * @param covers whether this is the style that covers the form
  * @param reach  the render layers the modifier outlines: which elements (the body, the shells of an outline) are in its silhouette
  * @param output the render layers its contour belongs to: the effects that reach them (an alpha) act on the contour
+ * @param source the modifier that made a Form-scope part ({@code null} for the others): a body part that the same modifier reaches shares its contour with the owner (see ModelOutlineRenderer)
  */
-public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach, RenderLayerSet output)
+public record OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach, RenderLayerSet output, String source)
 {
+    public OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers, RenderLayerReach reach, RenderLayerSet output)
+    {
+        this(style, only, except, covers, reach, output, null);
+    }
+
     public OutlinePart(OutlineStyle style, Set<String> only, Set<String> except, boolean covers)
     {
         this(style, only, except, covers, RenderLayerReach.DEFAULT, RenderLayerSet.BASE);
