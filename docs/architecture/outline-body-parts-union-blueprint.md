@@ -254,3 +254,12 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - **R4 — Remove the deferral** (`OutlineGroupShells.defer` / `addBody` / `within`, `deferGroupShells`, the adapters of 4e–4h) in a commit of its own once R2–R3 are verified. The parts of the plan that are independent (the common option, the framebuffer boundary, PG, P6) stay.
 
 **What to decide before R1.** Whether the setting stays as a switch or the pre-pass replaces the deferral at once; what to do with the families that have no picking support.
+
+**R0 measured (probe, removed).** With the picking pass run in the world into a mask of its own: 0.2–0.5 ms per pass (GPU-synchronized), no GL errors, no exceptions; the silhouette of a model form and of a model form with a billboard part was the right alpha-cut union (masks inspected). Not seen yet: items, structures, blocks and labels as parts, translucent bodies, packs.
+
+**R1 implemented (not verified in game).**
+- Setting `outline_group_mask` (`BBSSettings.outlineGroupMask`, Modifiers section, **off by default**, 22 languages).
+- `FormRenderer.render`: when the setting is on and the form is the owner of a group (has parts, not picking, not a shadow pass, no frame open), it prepares a draw of its own tree with `context.maskCopy()` and a throwaway `StencilMap` and gives it to the frame as `preBody`.
+- `OutlineGroupShells.open(enabled, owner, preBody)` keeps it; `OutlineGroupShells.premask()` renders it once into a slot of `OutlineBodyMask` held by the frame (and again if the slot was taken by another group) and returns the texture. It is called once when the group opens, so a problem shows up at once; **nothing reads it yet** (R2).
+- The probe (`OutlineProbe`) is removed.
+- In-game check for R1: with the setting on, nothing changes on screen and nothing is logged as an error; the form drawn twice per frame costs about half a millisecond.

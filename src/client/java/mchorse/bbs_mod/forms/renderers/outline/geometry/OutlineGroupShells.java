@@ -39,6 +39,19 @@ public final class OutlineGroupShells
         return active != null;
     }
 
+    /**
+     * The silhouette of the whole group made before any of its forms draws: the owner drew its tree once more, flat, with the picking pass (see {@code FormRenderer}), into a mask of its own
+     * (not the shared one). Meant to replace what the forms leave for the end of the group: every form can draw as it does alone and be given this mask where it takes one. Not read by any draw yet.
+     *
+     * @return the texture of the mask of the frame that is open (or the one a draw that runs later entered), or 0 when the group has none (the setting is off, or it could not be made)
+     */
+    public static int premask()
+    {
+        Frame frame = entered != null ? entered : active;
+
+        return frame == null ? 0 : frame.premask();
+    }
+
     /** @return the frame that is open, for a draw that will run later (a queue) and has to enter it again, or {@code null} */
     public static Frame current()
     {
@@ -147,7 +160,7 @@ public final class OutlineGroupShells
      *
      * @param enabled whether the form has something to join (it has body parts, and it is not a picking or a shadow draw)
      */
-    public static Scope open(boolean enabled, Form owner)
+    public static Scope open(boolean enabled, Form owner, Runnable preBody)
     {
         if (!enabled || active != null)
         {
@@ -157,6 +170,7 @@ public final class OutlineGroupShells
         Frame frame = new Frame();
 
         frame.owner = owner;
+        frame.preBody = preBody;
 
         active = frame;
 
@@ -216,6 +230,10 @@ public final class OutlineGroupShells
     public static final class Frame
     {
         private boolean closed;
+        /** What draws the whole tree of the owner flat, or {@code null}: the mask of {@link #premask()} is made from it. */
+        private Runnable preBody;
+        private int preSlot = -1;
+        private final Object preHolder = new Object();
         /** The form that opened the frame, and its box and matrix once it drew (see {@link #anchorFor}). */
         private Form owner;
         private ColorBounds ownerBounds;
@@ -229,6 +247,21 @@ public final class OutlineGroupShells
         private final List<IntConsumer> shells = new ArrayList<>();
 
         /** The silhouette of the bodies of the frame, in a slot of its own that it keeps while the queues draw (see {@link OutlineBodyMask#render(Runnable, int, Object)}). */
+        private int premask()
+        {
+            if (this.preBody == null)
+            {
+                return 0;
+            }
+
+            if (this.preSlot < 0)
+            {
+                this.preSlot = 1 + nextSlot++ % (OutlineBodyMask.SLOTS - 1);
+            }
+
+            return OutlineBodyMask.render(this.preBody, this.preSlot, this.preHolder);
+        }
+
         private int mask()
         {
             if (!this.closed || this.bodies.isEmpty())

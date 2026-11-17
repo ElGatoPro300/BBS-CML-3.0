@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "수정자의 아이콘, 이름, ID가 있는 줄(과 변수 도움말)을 검사기 맨 아래가 아닌 맨 위에 표시합니다.",
     "bbs.config.modifiers.outline_faint_after_frame": "윤곽선(지오메트리): 프레임 이후 흐린 윤곽선",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "끔(기본값): 셰이더 팩을 쓸 때 폼이 약 6분의 1 불투명도 아래로 흐려지는 윤곽선은 폼 자체처럼 한꺼번에 사라집니다(팩의 프로그램이 그렇게 흐린 것을 버립니다). 켬: 그렇게 흐린 윤곽선을 프레임 이후 모드의 프로그램으로 그려서 0까지 흐려지지만, 팩의 빛과 블룸을 잃고 그 불투명도 바로 위보다 더 밝아 보일 수 있습니다. 셰이더 팩과 반투명 윤곽선이 있을 때만 의미가 있습니다.",
+    "bbs.config.modifiers.outline_group_mask": "윤곽선: 그룹 전체의 실루엣 (실험적)",
+    "bbs.config.modifiers.outline_group_mask-comment": "폼과 그 바디 파트를 한 번 더 평면으로 그려, 윤곽선이 잘려 나가는 기준이 되는 그룹 전체의 단일 실루엣을 만듭니다. 바디 파트 윤곽선의 새로운 방식의 기반이며, 그 자체로는 아직 아무것도 바꾸지 않습니다. 기본값은 꺼짐입니다.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "그룹을 제거하면 수정자도 삭제",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "수정자 그룹을 제거하면 확인 후 그 안의 수정자도 함께 제거됩니다(잠긴 것 포함). 끄면 수정자를 그룹 밖의 제자리에 그대로 둡니다. 그룹 제거는 실행 취소할 수 있습니다.",
     "bbs.config.modifiers.show_companion_tracks": "Companion 트랙 표시",

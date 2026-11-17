@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "把包含修改器圖示、名稱和 ID 的列（以及變數說明）顯示在檢查器頂部，而不是底部。",
     "bbs.config.modifiers.outline_faint_after_frame": "輪廓（幾何）：影格後繪製微弱輪廓",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "關閉（預設）：使用光影包時，形態透明度降到約六分之一以下，其輪廓會像形態本身一樣瞬間消失（光影包的程式會捨棄這麼弱的內容）。開啟：這種微弱輪廓會在影格之後用模組的程式繪製，因此能漸隱到 0，但會失去光影包的光照與泛光，且可能比略高於該透明度時更亮。僅在使用光影包且輪廓半透明時有影響。",
+    "bbs.config.modifiers.outline_group_mask": "輪廓：整組的剪影（實驗性）",
+    "bbs.config.modifiers.outline_group_mask-comment": "將一個 form 及其身體部件再平面繪製一次，產生整組唯一的剪影，輪廓依此剪影裁切。這是為身體部件描邊的新方式的基礎；單獨使用時暫不改變任何內容。預設關閉。",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "移除群組時刪除其修改器",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "移除修改器群組時，經確認後其中的修改器（包括已鎖定的）會一併移除。關閉後，修改器將保留在原位置，不再屬於任何群組。移除群組可以復原。",
     "bbs.config.modifiers.show_companion_tracks": "顯示 companion 軌道",

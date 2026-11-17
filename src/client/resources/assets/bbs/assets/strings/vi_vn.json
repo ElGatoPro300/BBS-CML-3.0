@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Hiển thị hàng có biểu tượng, tên và id của bộ chỉnh (và trợ giúp biến) ở đầu bảng kiểm tra thay vì ở cuối.",
     "bbs.config.modifiers.outline_faint_after_frame": "Viền (Hình học): viền mờ sau khung hình",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Tắt (mặc định): với shader pack, viền có hình mờ xuống dưới khoảng một phần sáu độ mờ đục sẽ biến mất ngay, giống như chính hình (chương trình của pack loại bỏ thứ mờ đến vậy). Bật: viền mờ đó được vẽ sau khung hình bằng chương trình của mod, nên mờ dần xuống 0, nhưng mất ánh sáng và bloom của pack và có thể trông sáng hơn so với ngay trên mức mờ đó. Chỉ có ý nghĩa với shader pack và viền bán trong suốt.",
+    "bbs.config.modifiers.outline_group_mask": "Đường viền: bóng của cả nhóm (thử nghiệm)",
+    "bbs.config.modifiers.outline_group_mask-comment": "Vẽ một form và các bộ phận cơ thể của nó thêm một lần nữa theo dạng phẳng để tạo ra một bóng duy nhất của cả nhóm mà các đường viền của chúng được cắt theo. Đây là nền tảng của cách mới để vẽ viền các bộ phận cơ thể; tự nó chưa thay đổi gì. Mặc định tắt.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Xóa nhóm sẽ xóa các modifier của nó",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Khi bạn xóa một nhóm modifier, các modifier trong nhóm cũng bị xóa theo (kể cả modifier bị khóa) sau khi xác nhận. Tắt để giữ chúng tại chỗ, ngoài mọi nhóm. Có thể hoàn tác việc xóa nhóm.",
     "bbs.config.modifiers.show_companion_tracks": "Hiện track companion",

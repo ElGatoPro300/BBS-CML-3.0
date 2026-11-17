@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Değiştiricinin simgesi, adı ve kimliğinin bulunduğu satırı (ve değişken yardımını) denetçinin altında değil üstünde gösterir.",
     "bbs.config.modifiers.outline_faint_after_frame": "Kontur (Geometri): kare sonrası zayıf konturlar",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Kapalı (varsayılan): bir shader paketiyle, formu yaklaşık altıda bir opaklığın altına soluklaşan bir kontur, formun kendisi gibi bir anda kaybolur (paketin programı bu kadar zayıf olanı atar). Açık: bu zayıf kontur karenin ardından modun programıyla çizilir, böylece 0'a kadar soluklaşır, ancak paketin ışığını ve bloom'unu kaybeder ve bu opaklığın hemen üstünden daha parlak görünebilir. Yalnızca shader paketi ve yarı saydam kontur varken önemlidir.",
+    "bbs.config.modifiers.outline_group_mask": "Kontur: tüm grubun silueti (deneysel)",
+    "bbs.config.modifiers.outline_group_mask-comment": "Bir formu ve vücut parçalarını konturlarının kesildiği tüm grubun tek bir silüetini yapmak için bir kez daha düz çizer. Vücut parçalarını konturlamanın yeni yolunun temelidir; tek başına henüz hiçbir şeyi değiştirmez. Varsayılan olarak kapalı.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Bir grubu kaldırmak değiştiricilerini siler",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Bir değiştirici grubunu kaldırdığınızda değiştiricileri de onayın ardından onunla birlikte kaldırılır (kilitli olanlar dahil). Bunun yerine onları bulundukları yerde, hiçbir grubun dışında tutmak için kapatın. Bir grubu kaldırma işlemi geri alınabilir.",
     "bbs.config.modifiers.show_companion_tracks": "Companion track'leri göster",

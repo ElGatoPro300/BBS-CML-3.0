@@ -300,6 +300,8 @@
     "bbs.config.modifiers.inspector_title_on_top-comment": "Mostra a linha com o ícone, o nome e o id do modificador (e a ajuda de variáveis) no topo do inspetor em vez de no fim.",
     "bbs.config.modifiers.outline_faint_after_frame": "Contorno (Geometria): contornos fracos após o frame",
     "bbs.config.modifiers.outline_faint_after_frame-comment": "Desativado (predefinição): com um shader pack, um contorno cuja forma esmorece abaixo de cerca de um sexto de opacidade desaparece de uma vez, como a própria forma (o programa do pack descarta o que é tão fraco). Ativado: esse contorno fraco é desenhado após o frame com o programa do mod, pelo que esmorece até 0, mas perde a luz e o bloom do pack e pode parecer mais brilhante do que logo acima dessa opacidade. Só importa com um shader pack e um contorno translúcido.",
+    "bbs.config.modifiers.outline_group_mask": "Contorno: silhueta de todo o grupo (experimental)",
+    "bbs.config.modifiers.outline_group_mask-comment": "Desenha mais uma vez, de forma plana, um form e as suas partes do corpo para fazer uma única silhueta do grupo inteiro pela qual os contornos são recortados. É a base da nova forma de contornar partes do corpo; sozinha ainda não altera nada. Desativado por predefinição.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Remover um grupo elimina os seus modificadores",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Ao remover um grupo de modificadores, os seus modificadores são removidos com ele (também os bloqueados), após uma confirmação. Desative para os manter onde estão, fora de qualquer grupo. Remover um grupo pode ser anulado.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks companion",

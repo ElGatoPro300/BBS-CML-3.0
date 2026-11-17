@@ -69,6 +69,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersShowCompanionTracks;
 	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	public static ValueBoolean modifiersShowFormTreeThumbnails;
+	public static ValueBoolean outlineGroupMask;
 	public static ValueInt outlineClipRects;
 	public static ValueInt outlineStructureFaces;
 	public static ValueInt outlineStructureBlockEntities;
@@ -672,6 +673,7 @@ public class BBSSettings {
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
+		outlineGroupMask = builder.getBoolean("outline_group_mask", false);
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
 		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);

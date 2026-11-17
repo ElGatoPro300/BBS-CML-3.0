@@ -113,8 +113,8 @@ public class FormRenderingContext
         return this;
     }
 
-    /** TEMPORARY (see OutlineProbe): a copy of the context with stacks of its own, to draw the same form again with another purpose. */
-    public FormRenderingContext probeCopy()
+    /** A copy of the context with stacks of its own, to draw the same form again with another purpose (the silhouette of a group). */
+    public FormRenderingContext maskCopy()
     {
         FormRenderingContext copy = new FormRenderingContext();
 

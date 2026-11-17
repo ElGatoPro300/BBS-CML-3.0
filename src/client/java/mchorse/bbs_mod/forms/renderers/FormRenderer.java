@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
-import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineProbe;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -24,6 +24,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -139,10 +140,21 @@ public abstract class FormRenderer <T extends Form>
 
         boolean isPicking = context.stencilMap != null;
 
-        /* TEMPORARY measurement of a picking pass of the tree as a silhouette (see OutlineProbe) */
-        if (!isPicking && !BBSRendering.isIrisShadowPass())
+        /* The silhouette of the whole group (R1, experimental): the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own. Not read by any draw yet */
+        Runnable preBody = null;
+
+        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
+            && BBSSettings.outlineGroupMask != null && BBSSettings.outlineGroupMask.get())
         {
-            OutlineProbe.maybeRun(this, this.form, context);
+            FormRenderingContext mask = context.maskCopy();
+            StencilMap map = new StencilMap();
+
+            mask.stencilMap = map;
+            preBody = () ->
+            {
+                map.setup();
+                this.render(mask);
+            };
         }
 
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
@@ -170,8 +182,13 @@ public abstract class FormRenderer <T extends Form>
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
-            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form))
+            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
+            if (preBody != null)
+            {
+                OutlineGroupShells.premask();
+            }
+
             this.render3D(context);
 
             if (isPicking)
