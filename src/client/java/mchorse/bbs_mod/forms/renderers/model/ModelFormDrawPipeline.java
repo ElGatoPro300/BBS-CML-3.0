@@ -214,7 +214,7 @@ public final class ModelFormDrawPipeline
         }
 
         /* The body goes into the silhouette of its group when the form has shells (see OutlineGroupShells): the shells of the group are hidden inside any of the bodies */
-        if (shelled && stencilMap == null && !ui && model.model instanceof Model && !VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass()
+        if (shelled && stencilMap == null && !ui && (model.model instanceof Model || model.model instanceof BOBJModel) && !VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass()
             && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen())
         {
             OutlineGroupShells.addBody(groupBody(model, newStack, overlay, shapeKeys, textures, originalMaterials));
@@ -1095,12 +1095,12 @@ public final class ModelFormDrawPipeline
     }
 
     /**
-     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic form with no shader pack and no color effect (luminous, glow and the glint over
+     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic or BOBJ form with no shader pack and no color effect (luminous, glow and the glint over
      * the shells are fine without a pack: they go in the group too), drawn live in a group that is open. Everything else keeps drawing its shells before its body.
      */
     private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
     {
-        return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && model.model instanceof Model
+        return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && (model.model instanceof Model || model.model instanceof BOBJModel)
             && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
             && !splitColor && (colorPlan.isEmpty() || !colorPlan.shaderSteps().isEmpty())
@@ -1180,8 +1180,18 @@ public final class ModelFormDrawPipeline
                     {
                         GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
 
-                        GlintModelPass.mirroringFormUv(() -> GlintModelPass.withBodyMask(mask, () -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, opacity)), GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
-                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, layers, mask)))));
+                        Runnable glintShell = () -> GlintModelPass.withBodyMask(mask, () -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, opacity)), GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, layers, mask))));
+
+                        /* The hull of a BOBJ mesh makes its own Form mapping, as the glint over its outline does before the body */
+                        if (model.model instanceof BOBJModel)
+                        {
+                            GlintModelPass.supportingFormUv(() -> GlintModelPass.withModelMask(glintShell));
+                        }
+                        else
+                        {
+                            GlintModelPass.mirroringFormUv(glintShell);
+                        }
                     }
                 }
                 finally
