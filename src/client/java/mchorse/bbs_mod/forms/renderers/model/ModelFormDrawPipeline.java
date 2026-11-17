@@ -1064,7 +1064,7 @@ public final class ModelFormDrawPipeline
         return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && model.model instanceof Model
             && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
-            && !splitColor && colorPlan.isEmpty() && glintTable == null && !shells.hasLuminous() && !shells.hasGlow()
+            && !splitColor && colorPlan.isEmpty() && glintTable == null && !shells.hasGlow()
             && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
     }
 

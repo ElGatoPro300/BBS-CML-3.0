@@ -83,6 +83,7 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 | **P1 ✅ — Group silhouette (cubic models)** | A small object owned by the outline renderer for one frame: the union mask of the bodies of the forms that share a modifier group (domain-free, client only). The body mask of a form is merged into it as the form draws; the geometry shells of every form of the group read the union instead of their own mask. Cubic models only; the group is the owner plus the body parts the modifier reaches (`LimbReach` / the `includeBodyParts` option). | The captured player with a player on its head shows only the outer rim in game; a single form is unchanged |
 | **Gate before P2** | Nothing is written until the author has tried P1 in game (the list of section 4b) and said how it looks; a fault found there (draw order, light of the flat body, shared pose) is fixed in P1 first, because every later phase builds on it. | P1 verified or corrected |
 | **P2 — Cubic models, the rest of the cases** | The cubic family finished: shells with glow, glint, luminous and color effects (those passes are deferred together and in the same order as today), the split by render layers, and translucent forms (their own body silhouette is replaced by the union; the part of the draw that goes to the soft queue and ends after the group is the difficulty, so it is read first). Replaces the old "draw order" phase: the order (all bodies, then the shells) is the rule of the frame. | A cubic form with parts and any of those effects shows only the outer rim; the cases of P1 are unchanged |
+| **PG — Gradient anchored to the owner** | Section 4c. Own phase: independent of the group of shells, touches the domain table (a flag per contribution) and `OutlineGradientPaint.row`. | A gradient runs unbroken from the base to its body parts |
 | **P3 — BOBJ and mobs** | One adapter each for the `OutlineGroupShells` interface (body draw, shell draw given the mask): BOBJ (`OutlineBobjHull`, `OutlineBobjMiter`, own mask) and mobs (`OutlineMob*`, bone by bone routing, `OutlineMobMask`). | A BOBJ or a mob with a part, and a mixed group (cubic base, mob part), show only the outer rim |
 | **P4 — Flat forms, items, blocks, structures** | **P4a read-only first** (as P0): how `OutlineFlatContour`, `OutlineFlatPass` and the recorded hulls decide what is hidden, and whether they use a screen mask or the depth only; findings written here. **P4b** the adapter, or the decision that a family needs none. | P4a written; P4b per family: the rim only |
 | **P5 — Shader packs** | The shells inside the pass of the pack (bloom, emission, patched programs that read the mask): how to join the group there, or to move them after the composite as the luminous ones already are. The author checks it with Iris and the packs he uses; Claude cannot. | With a pack the rim is the same as without it, bloom kept |
@@ -97,9 +98,29 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - **`ModelFormDrawPipeline`** (`canGroupShells`, `deferGroupShells`, the `grouped` flag in `meshDrawBody`): a draw is deferred only in the plain case: cubic model, opaque (form and shells), no shader pack, no glint, no glow or luminous layer, no color effect, no split by render layers, drawn live (not a soft replay). Then the shell color pass before the body and the shell depth pass after it are skipped, and the pair is deferred with the pose, a copy of the matrices and the shape keys of that moment (the light state of the draw is put back for each). Everything else draws as before.
 - **`OutlineGeometryTable.hasGlow()`** added for the condition.
 - Decision 2 (a part with an outline of its own keeps its contour) is **not** done in P1: every form of the frame that draws plain shells joins the union, so a part's own outline is hidden wherever any body of the group covers it. To revisit with P3 (groups and ids).
+- **Found in the first in-game test (log):** the first version also left out forms with a **luminous** outline, which is the default of the author's test form, so nothing changed; luminous is now allowed (without a pack the same pass draws it). Glow still keeps a form out (it is P2).
 - Not covered yet (they keep the old per-form behavior): translucent forms, shader packs, glint / glow / luminous / color effects on the shells, render-layer splits, BOBJ, mobs, flat forms, hulls.
 - Cost: one extra flat render of the body of each deferred form per frame.
 - **In-game checks to do:** a player with a player body part on the head and a gradient Outline (Geometry): only the outer rim; a single form with no parts unchanged; two parts side by side; a part that sticks out of the base; toggling Include body parts off; the form editor preview.
+
+---
+
+## 4c. Gradient anchored to the owner (found in the first in-game test, not done)
+
+**Symptom.** With a gradient outline, each body part starts the gradient again: the coordinate of the gradient is the height measured **from the bottom of the bounds of the model that is drawn** (`OutlineGradientPaint.row(gradient, bounds, groupToModel)`, 0 at its bottom, 1 at its top, the placement of the gradient in heights of that model). A part has its own model, its own bounds and its own space, so its gradient begins at its own feet.
+
+**Idea.** For the layers a body part gets from the modifier of the owner (Include body parts), the gradient coordinate is measured in the **space and bounds of the owner form**, so the colors continue from the base to the parts as if the whole were one model.
+
+**Shape of the change (to be confirmed by reading in the phase):**
+- A small frame-scoped object (next to `OutlineGroupShells`, opened by the same scope): the bounds of the owner model and the matrix of the owner's stack. Each part draw gives its own bounds and the matrix part → owner (`inverse(owner stack) × part stack`).
+- `OutlineGradientPaint.row` is the one place that makes the row (nine call sites: cubic, mob, flat, text, hulls): it takes the frame, if there is one for a layer that comes from the owner, replaces the bounds by the owner's (keeping the growth of the layer) and puts the matrix between the group matrix and the placement. Families get it without changes of their own.
+- The layers must say where they come from: the table needs a flag per contribution ("inherited from an ancestor's modifier"), set when the host chain has a prefix. A layer that a part's **own** modifier makes keeps its own frame (decision 2 of section 5).
+
+**To sign off before it is written:**
+1. The gradient of an inherited layer is anchored to the owner's bounds (not to the union of all bounds). *Proposed: the owner's, which is what the author asked for.*
+2. A part whose own modifier makes a layer keeps its own gradient frame. *Proposed: yes.*
+3. If the owner is not a model form (no bounds), the parts keep their own frame. *Proposed: yes.*
+4. It applies whether or not the shells are in the group (it is independent of P2–P5), so it can go first or last. *Proposed: right after P2, because it is the more visible one.*
 
 ---
 
