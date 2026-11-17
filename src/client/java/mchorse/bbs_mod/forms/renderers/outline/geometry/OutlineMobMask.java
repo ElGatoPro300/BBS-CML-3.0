@@ -105,6 +105,31 @@ final class OutlineMobMask
     }
 
     /**
+     * Draws the faces of a mesh kept on the GPU into the mask that is being made (the body of an item, a block or a structure in the silhouette of a group of forms, see
+     * {@link OutlineGroupShells}): it runs inside {@link OutlineBodyMask#render}.
+     */
+    static void drawInto(Mesh mesh, int texture, Matrix4f model)
+    {
+        ShaderProgram program = BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return;
+        }
+
+        prepare(program);
+
+        try
+        {
+            submit(program, mesh.buffer, texture, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(model));
+        }
+        finally
+        {
+            finish(program);
+        }
+    }
+
+    /**
      * Draws the faces of a part into the mask that is being made (the body of a mob in the silhouette of a group of forms, see {@link OutlineGroupShells}): it runs inside
      * {@link OutlineBodyMask#render}, which clears the mask once for every body of the group.
      */
