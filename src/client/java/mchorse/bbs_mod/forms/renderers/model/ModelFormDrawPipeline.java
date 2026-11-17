@@ -215,7 +215,7 @@ public final class ModelFormDrawPipeline
 
         /* The body goes into the silhouette of its group when the form has shells (see OutlineGroupShells): the shells of the group are hidden inside any of the bodies */
         if (shelled && stencilMap == null && !ui && (model.model instanceof Model || model.model instanceof BOBJModel) && !BBSRendering.isIrisShadowPass()
-            && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen())
+            && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask())
         {
             OutlineGroupShells.addBody(groupBody(model, newStack, overlay, shapeKeys, textures, originalMaterials));
         }
@@ -477,7 +477,7 @@ public final class ModelFormDrawPipeline
     private static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         /* A form of a group hides its shells where any body of the group is, not only its own */
-        int union = OutlineGroupShells.unionMask();
+        int union = OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : OutlineGroupShells.unionMask();
 
         if (union != 0)
         {
@@ -893,7 +893,7 @@ public final class ModelFormDrawPipeline
 
             /* A translucent body cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part): they showed through it by what it lets
              * through, more as the form got more transparent. The silhouette of the body hides them, as it does for the outline of a form with no color effect (see shellColor) */
-            if (shells != null && !shellPlain && SoftReplay.drawsShell() && (bodyOff || shellAlpha < 1F || color.a < 1F || translucentBones(model)))
+            if (shells != null && !shellPlain && SoftReplay.drawsShell() && (bodyOff || shellAlpha < 1F || color.a < 1F || translucentBones(model) || OutlineGroupShells.usesPremask()))
             {
                 firstMask[0] = bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
             }
@@ -989,7 +989,8 @@ public final class ModelFormDrawPipeline
 
                         if (!bodyOff)
                         {
-                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture);
+                            /* The depth of the shells goes only outside the silhouette of the whole group when there is one: what stands inside it belongs to the bodies */
+                            OutlineGeometryRenderer.drawDepth(model, newStack, shells, shellTexture, OutlineGroupShells.usesPremask() && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.premask() : 0);
                         }
                         else if (rim != 0 && !VanillaFormColorPass.usesPack())
                         {
@@ -1100,7 +1101,7 @@ public final class ModelFormDrawPipeline
      */
     private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
     {
-        return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && (model.model instanceof Model || model.model instanceof BOBJModel)
+        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && shells != null && !shells.isEmpty() && (model.model instanceof Model || model.model instanceof BOBJModel)
             && stencilMap == null && !BBSRendering.isIrisShadowPass() && (!VanillaFormColorPass.usesPack() || plainUnderPack(shells, colorPlan, glintTable))
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
             && !splitColor && (colorPlan.isEmpty() || !colorPlan.shaderSteps().isEmpty())
@@ -1560,7 +1561,8 @@ public final class ModelFormDrawPipeline
         /* The silhouette of the body hides the outline where the body (translucent as it is) is: the own program reads it with no shader pack, and the
          * patched program of the pack with one */
         int mask = 0;
-        int union = translucent && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.unionMask() : 0;
+        /* A form of a group with the silhouette of the whole made before draws its shells hidden by it, opaque or not (and with a pack, where the program reads it) */
+        int union = OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : translucent && !VanillaFormColorPass.usesPack() ? OutlineGroupShells.unionMask() : 0;
 
         if (union != 0)
         {

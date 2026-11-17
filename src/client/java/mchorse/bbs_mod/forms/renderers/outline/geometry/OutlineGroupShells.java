@@ -52,6 +52,14 @@ public final class OutlineGroupShells
         return frame == null ? 0 : frame.premask();
     }
 
+    /** @return whether the group the running draw belongs to has the silhouette of its whole made before it (see {@link #premask()}): its forms draw as they do alone and are given that mask */
+    public static boolean usesPremask()
+    {
+        Frame frame = entered != null ? entered : active;
+
+        return frame != null && frame.preBody != null;
+    }
+
     /** @return the frame that is open, for a draw that will run later (a queue) and has to enter it again, or {@code null} */
     public static Frame current()
     {
@@ -264,6 +272,12 @@ public final class OutlineGroupShells
 
         private int mask()
         {
+            /* With the silhouette of the whole made before, the bodies the forms registered are not needed */
+            if (this.preBody != null)
+            {
+                return this.premask();
+            }
+
             if (!this.closed || this.bodies.isEmpty())
             {
                 return 0;
@@ -290,7 +304,7 @@ public final class OutlineGroupShells
                 return;
             }
 
-            int mask = OutlineBodyMask.render(() ->
+            int mask = this.preBody != null ? this.premask() : OutlineBodyMask.render(() ->
             {
                 for (Runnable body : this.bodies)
                 {
