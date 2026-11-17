@@ -79,11 +79,10 @@ public final class ModifiersConstants
     public static final String TRACK_FOLD_PHASE = "phase";
 
     /**
-     * Default for the unfinished feature gate. Keep false until form/film UI
-     * is ready to show; flipping the setting alone must not expose unfinished
-     * panels until those panels check {@link ModifiersFeatures#isEnabled()}.
+     * Default of the feature gate: on for new users (the form / film panels check
+     * {@link ModifiersFeatures#isEnabled()}, and a user can still turn it off).
      */
-    public static final boolean FEATURE_ENABLED_DEFAULT = false;
+    public static final boolean FEATURE_ENABLED_DEFAULT = true;
 
     public static String modifierTrackFoldKey(String instanceId)
     {

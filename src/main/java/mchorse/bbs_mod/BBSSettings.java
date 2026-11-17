@@ -662,7 +662,7 @@ public class BBSSettings {
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
 		modifiersRemoveFolderDeletesModifiers = builder.getBoolean("remove_folder_deletes_modifiers", true);
-		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, false);
+		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, true);
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
@@ -674,7 +674,7 @@ public class BBSSettings {
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
 		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
-		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 64, 0, 4096);
+		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
 
 		builder.category("variables");
