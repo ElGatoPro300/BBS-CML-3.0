@@ -214,7 +214,7 @@ public final class ModelFormDrawPipeline
         }
 
         /* The body goes into the silhouette of its group when the form has shells (see OutlineGroupShells): the shells of the group are hidden inside any of the bodies */
-        if (shelled && stencilMap == null && !ui && (model.model instanceof Model || model.model instanceof BOBJModel) && !VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass()
+        if (shelled && stencilMap == null && !ui && (model.model instanceof Model || model.model instanceof BOBJModel) && !BBSRendering.isIrisShadowPass()
             && SoftOpacityPolicy.classify(color.a) != SoftClass.HIDDEN && !everyLimbHidden(model, color.a) && OutlineGroupShells.isOpen())
         {
             OutlineGroupShells.addBody(groupBody(model, newStack, overlay, shapeKeys, textures, originalMaterials));
@@ -706,7 +706,7 @@ public final class ModelFormDrawPipeline
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
             /* The shells of a form with body parts are left for the end of its group, to be drawn with the silhouette of every body of it (see OutlineGroupShells) */
-            boolean grouped = outlineTable != null && this.canGroupShells(model, shells, colorPlan, color, shellAlpha, stencilMap, splitColor, bodyOff);
+            boolean grouped = outlineTable != null && this.canGroupShells(model, shells, colorPlan, glintTable, color, shellAlpha, stencilMap, splitColor, bodyOff);
 
             if (grouped)
             {
@@ -1098,13 +1098,22 @@ public final class ModelFormDrawPipeline
      * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic or BOBJ form with no shader pack and no color effect (luminous, glow and the glint over
      * the shells are fine without a pack: they go in the group too), drawn live in a group that is open. Everything else keeps drawing its shells before its body.
      */
-    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
+    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
     {
         return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && (model.model instanceof Model || model.model instanceof BOBJModel)
-            && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
+            && stencilMap == null && !BBSRendering.isIrisShadowPass() && (!VanillaFormColorPass.usesPack() || plainUnderPack(shells, colorPlan, glintTable))
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
             && !splitColor && (colorPlan.isEmpty() || !colorPlan.shaderSteps().isEmpty())
             && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
+    }
+
+    /**
+     * Under a shader pack only the plainest shells join the group: the color of an opaque outline, with no glow, no luminous layer (the pack blooms them, and they are drawn after its frame), no glint and no color
+     * effect, whose pass and programs the pack owns. The program of the pack hides them by the silhouette of the group where it was patched to read it (see PackBodyMask) and by the depth where it was not.
+     */
+    private static boolean plainUnderPack(OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable)
+    {
+        return colorPlan.isEmpty() && glintTable == null && !shells.hasLuminous() && !shells.hasGlow();
     }
 
     /** Runs a draw of the group later, with the pose the model has now and the light state of the draw put back. */
@@ -1137,8 +1146,9 @@ public final class ModelFormDrawPipeline
         ShapeKeys frozen = keys.copy();
         Consumer<Runnable> later = groupLater(model);
 
-        return () -> later.accept(() -> withCulling(model, () ->
-            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials)));
+        /* With a shader pack the body goes through the native programs of the game, as the silhouette of a translucent body does */
+        return () -> later.accept(() -> VanillaFormColorPass.forcingNativePrograms(() -> withCulling(model, () ->
+            model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials))));
     }
 
     /** Leaves the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */

@@ -89,7 +89,7 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 | **PG ✅ — Gradient anchored to the owner** | Section 4c. Own phase: independent of the group of shells, touches the domain table (a flag per contribution) and `OutlineGradientPaint.row`. | A gradient runs unbroken from the base to its body parts |
 | **P3 ✅ — BOBJ and mobs (P3b), not verified in game, see 4e** | One adapter each for the `OutlineGroupShells` interface (body draw, shell draw given the mask): BOBJ (`OutlineBobjHull`, `OutlineBobjMiter`, own mask) and mobs (`OutlineMob*`, bone by bone routing, `OutlineMobMask`). | A BOBJ or a mob with a part, and a mixed group (cubic base, mob part), show only the outer rim |
 | **P4 — Flat forms, items, blocks, structures: P4a ✅ read; P4b ✅ for the hulls (items, blocks, structures); P4c ✅ for billboard, extruded and framebuffer forms (see 4f); label and text left** | **P4a read-only first** (as P0): how `OutlineFlatContour`, `OutlineFlatPass` and the recorded hulls decide what is hidden, and whether they use a screen mask or the depth only; findings written here. **P4b** the adapter, or the decision that a family needs none. | P4a written; P4b per family: the rim only |
-| **P5 — Shader packs** | The shells inside the pass of the pack (bloom, emission, patched programs that read the mask): how to join the group there, or to move them after the composite as the luminous ones already are. The author checks it with Iris and the packs he uses; Claude cannot. | With a pack the rim is the same as without it, bloom kept |
+| **P5 ✅ (partly, see 4h) — Shader packs** | The shells inside the pass of the pack (bloom, emission, patched programs that read the mask): how to join the group there, or to move them after the composite as the luminous ones already are. The author checks it with Iris and the packs he uses; Claude cannot. | With a pack the rim is the same as without it, bloom kept |
 | **P6 ✅ — Visual outline (see 4g)** | Apply the union where P0 found the seam: a body part reached by the same modifier joins the owner's entry (same id) instead of making a new group; `captureShells` reads the union. Nothing is done if an in-game capture shows the Visual outline already unions. Also revisits decision 2 (a part with an outline of its own keeps its contour). | A Visual outline over a form with parts has no interior line |
 | **P7 — Checks and closure** | Java check for the union rule (pure part: which forms belong to a group, the merge of masks as data); the existing outline checks stay green; the options that disable it (Include body parts off must give the old per-form contours); notes in `outline-geometry-modifier-blueprint.md` and the README index; in-game checklist. | Checks pass; in-game list written |
 
@@ -202,6 +202,20 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - A new line in `OutlineCheck` covers the source.
 - Not covered: the shells of an Outline (Geometry) that enter the silhouette of the Visual outline (`captureShells`) keep their own silhouette per form; a part whose modifier ids differ (a copy) keeps its own entry.
 - In-game checks: an Outline (Visual) on a form with a body part and Include body parts on: one contour around both, none where they touch; the same with a part that has an Outline of its own; limb scope unchanged; a gradient or rainbow outline across both.
+
+---
+
+## 4h. P5 — shader packs (the plainest case)
+
+**Reading.** Under a pack the shells go through the vanilla entity program of the pack (white texture, color on the vertices, `OutlineImmediateLayers.run`), and `OutlineLayerPaint.drawLayer` already hides them with the silhouette when the program was patched to read it (`PackBodyMask`, uniforms `bbsUseMask` / `bbsBodyMask`), so a union mask given to `drawColor` works the same as the own silhouette does for a translucent form. The shells of the group are drawn at the close of the frame, which is still inside the entity pass of the pack (the whole `FormRenderer.render` is), so they keep going through its gbuffers.
+
+**Change (not verified in game, needs Iris and the packs of the author).** `ModelFormDrawPipeline.canGroupShells` no longer excludes a pack when the shells are the plainest: opaque, no glow, no luminous layer, no glint, no color effect (`plainUnderPack`). The body registered in the silhouette is drawn with the native programs (`forcingNativePrograms`), as the silhouette of a translucent body is, and bodies are registered under a pack too (also for forms that draw their shells the old way: they hide the shells of the others where they are).
+
+**Left, as limits.**
+- Under a pack: glow, luminous layers (bloom and the draw after the frame), glint, color effects and translucent forms keep their own contours per form; the translucent branch of `shellColor` does not read the union under a pack.
+- Mobs, hulls and flat forms (`deferToGroup`, `joinsGroup`, the flat pass) stay out under a pack.
+- A pack whose program was not patched to read the silhouette hides the shells by depth only, which is what remains of the contour inside a body.
+- Checks with a pack: a form with an Outline (Geometry) and a body part, plain colors: no contour line of the base inside the part; the same with a luminous or glint outline (expected: as before); a pack that is not patched.
 
 ---
 
