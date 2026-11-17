@@ -1,6 +1,6 @@
 # Outlines across body parts — one contour for the whole
 
-> **Status:** **Plan, not signed off.** No code yet. One phase per request; mark each ✅ when it lands.
+> **Status:** **Decisions of section 5 signed off (as proposed).** **P0 ✅ (read-only; the findings are in section 2b; not yet measured in game).** One phase per request; mark each ✅ when it lands.
 > **Related:** [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (two passes, shells, nesting, OG4 layered order),
 > [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (mob / BOBJ / flat forms),
 > [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the Visual outline, mask views),
@@ -34,6 +34,33 @@ Hypotheses to confirm in P0 (they are what the plan stands on):
 
 ---
 
+## 2b. P0 findings (code read; nothing changed)
+
+**Geometry outline, opaque form (the case of the screenshot).** Order of one form (`ModelFormDrawPipeline`, `drawColor` around line 1435, `shellDepth` around 925):
+
+1. shell **color** of the form, no mask (`mask = 0` unless the form is translucent), depth-tested against what exists, **no depth write**;
+2. the **body** of the form (it covers the shell color that is not the rim);
+3. shell **depth** of the form (`drawDepth`), after the body, so a shader pack sees the rim.
+
+A body part is another model draw (`renderBodyParts` of `ModelFormRenderer`) with its own table (`OutlineGeometryModifiers.wholeTableOf` collects the ancestors' modifiers with the prefix) and the same three steps, **after** the base has finished them. Consequences:
+
+- The base's shell color that sits where the part will be (above the head, now inside the body of the part) is already in the frame, and its **depth was written in step 3**, so the body of the part, drawn later, fails the depth test there: the base shell is neither covered by the part's body nor removed. This is the interior line at the junction.
+- The part's own shell below its body sits inside the head of the base; where it is in front of the base's depth it stays visible, because no mask knows the base's body.
+- The only "inside a body" test that exists is the silhouette of **that form's own body** (`bodySilhouette` → `OutlineBodyMask.render`), made only for translucent forms and passed as `mask` to its own shells. It never contains another form's body. **H1 confirmed as the cause for the geometry outline (by reading; not by a capture).**
+
+**Visual outline.** `ModelOutlineRenderer.begin`: a nested form with no table of its own just reuses the active group; a nested form that **has** a table (the part gets one because the modifier reaches it) makes a **new `Group`** that shares the `views` of the root but has its own `Entry` objects, and each entry takes its own id (`entry.view.addGroup(...)`). Contours are made per group id, so two groups that touch give a border between them. **H2 revised:** the seam is probably the **new group per body part**, not only the shells; confirm with an in-game capture (Visual outline, Include body parts on, with and without a geometry outline). `captureShells` has the same limit as the geometry case: it returns unless `model == group.owner` and hides with the body of that model only.
+
+**Families.** Cubic model forms: confirmed above. Mob, BOBJ, flat, item / block / structure hulls: they use the same `drawColor` / `drawDepth` order or `OutlineFlatContour.captureShells` with their own hull, so they share the cause; not traced one by one (P4).
+
+**Call sites for P1/P2.** `ModelFormDrawPipeline` (shell color ~1435, deferred pack branch ~1365, depth ~944), `OutlineGeometryRenderer.drawColor` / `drawDepth`, `OutlineBodyMask.render`, `ModelOutlineRenderer.begin` / `captureShells`, and the place where the part form is drawn (`ModelFormRenderer.renderBodyParts`) to know the group of a part.
+
+**What this changes in the plan.**
+- P1 stays, with one more need: the union has to exist **before** the base's shell depth (step 3) is written, or step 3 of the base has to wait until the bodies of its parts are drawn. So P2 (explicit order) is probably not optional for the geometry outline: the shells of the group are drawn after the last body of the group.
+- P3 starts from the group/id question: a body part reached by the same modifier instance should **join the owner's entry** (same id) instead of making a new group.
+- Open point for P1: how the renderer knows, when the base draws, that parts follow (the owner form is drawn first and calls `renderBodyParts` inside its own draw; a "group scope" that opens in the base draw and closes after its parts is the natural place).
+
+---
+
 ## 3. Approach
 
 Make the "inside another body of the group" test **global to the group** instead of per form.
@@ -52,7 +79,7 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 
 | Phase | Content | Done when |
 |-------|---------|-----------|
-| **P0 — Read and measure** | No behaviour change. Trace, for a base form with one body part and an Outline (Geometry) with Include body parts on: the order of draws (base body, base shells, part body, part shells), what each mask holds, and which fragments produce the interior lines. Same trace for the Outline (Visual) with and without a geometry outline on the same form. Confirm or correct H1 and H2, and list which forms families are affected (cubic, mob, BOBJ, flat). Output: findings added to this document and the exact call sites to change. | H1 / H2 settled in writing; no code |
+| **P0 ✅ — Read and measure** | No behaviour change. Trace, for a base form with one body part and an Outline (Geometry) with Include body parts on: the order of draws (base body, base shells, part body, part shells), what each mask holds, and which fragments produce the interior lines. Same trace for the Outline (Visual) with and without a geometry outline on the same form. Confirm or correct H1 and H2, and list which forms families are affected (cubic, mob, BOBJ, flat). Output: findings added to this document and the exact call sites to change. | H1 / H2 settled in writing; no code |
 | **P1 — Group silhouette (cubic models)** | A small object owned by the outline renderer for one frame: the union mask of the bodies of the forms that share a modifier group (domain-free, client only). The body mask of a form is merged into it as the form draws; the geometry shells of every form of the group read the union instead of their own mask. Cubic models only; the group is the owner plus the body parts the modifier reaches (`LimbReach` / the `includeBodyParts` option). | The captured player with a player on its head shows only the outer rim in game; a single form is unchanged |
 | **P2 — Draw order of the group** | If P1 shows that a shell can still be drawn before the mask of a later body part exists, make the order explicit: bodies of the group first into the mask, then the shells (still before the visible body for shader packs). Keeps the OG4 order between nested layers. | No interior line depends on the order of the parts (swap the order of two body parts and compare) |
 | **P3 — Visual outline** | Apply the same union to the Visual outline wherever P0 found a seam (probably the shells that enter its silhouette, `captureShells`). Nothing is done here if P0 shows the Visual outline already unions. | A Visual outline over a form with body parts has no interior line |
@@ -61,7 +88,7 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 
 ---
 
-## 5. Decisions to sign off before P1
+## 5. Decisions (signed off as proposed)
 
 1. **Default.** The union is always on (it is what "one outline for the form" means). With Include body parts off nothing changes, because the parts have no outline.
 2. **A body part with an outline of its own.** If a body part has its own Outline modifier (a different one), it forms its own group: its contour is kept, and the contour of the outer modifier hides only where the part's body covers it. *Proposed: yes.*
