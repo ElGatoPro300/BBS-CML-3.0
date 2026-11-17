@@ -5,6 +5,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import org.joml.Matrix4f;
 
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -20,6 +22,8 @@ public final class OutlineGroupShells
     /** The group whose draw is running now, whenever it runs (a replay of the soft queue runs after the frame closed): see {@link #within}. */
     private static Frame entered;
     private static int nextSlot;
+    /** The group each form was drawn in this frame, so a draw of the form that a queue replays after the frame closed finds the box and the matrix of the owner (see {@link #anchorFor}). */
+    private static final Map<Form, Frame> FRAMES = new WeakHashMap<>();
 
     private OutlineGroupShells()
     {}
@@ -85,7 +89,8 @@ public final class OutlineGroupShells
      */
     public static OutlineGradientAnchor anchorFor(Form form, Supplier<ColorBounds> bounds, Matrix4f base)
     {
-        Frame frame = active;
+        /* A draw that a queue replays (a translucent form) runs after the frame closed: the group the form was drawn in is the one it noted then */
+        Frame frame = active != null ? active : entered != null ? entered : FRAMES.get(form);
 
         if (frame == null || frame.owner == null)
         {
@@ -106,6 +111,19 @@ public final class OutlineGroupShells
         }
 
         return new OutlineGradientAnchor(frame.ownerBounds, bounds.get(), new Matrix4f(frame.ownerBase).invert().mul(base));
+    }
+
+    /** Notes that a form is being drawn in the frame that is open (not in a picking or shadow draw), for the draws of it that a queue replays later. */
+    public static void note(Form form)
+    {
+        if (active != null)
+        {
+            FRAMES.put(form, active);
+        }
+        else
+        {
+            FRAMES.remove(form);
+        }
     }
 
     /**

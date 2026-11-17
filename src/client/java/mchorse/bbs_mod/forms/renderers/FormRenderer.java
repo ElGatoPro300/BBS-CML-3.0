@@ -186,6 +186,11 @@ public abstract class FormRenderer <T extends Form>
                 OutlineGroupShells.premask();
             }
 
+            if (!isPicking && !shadowCaster)
+            {
+                OutlineGroupShells.note(this.form);
+            }
+
             this.render3D(context);
 
             if (isPicking)
