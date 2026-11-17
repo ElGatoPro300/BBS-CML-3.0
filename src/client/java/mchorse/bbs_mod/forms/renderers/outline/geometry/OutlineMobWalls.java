@@ -372,12 +372,19 @@ final class OutlineMobWalls
             manager.enable();
         }
 
+        boolean hidden = OutlineGeometryPaint.groupMask(program);
+
         try
         {
             BufferRenderer.drawWithGlobalProgram(built);
         }
         finally
         {
+            if (hidden)
+            {
+                OutlineGeometryPaint.groupMaskOff(program);
+            }
+
             if (!luminous)
             {
                 manager.disable();
@@ -662,12 +669,19 @@ final class OutlineMobWalls
             manager.enable();
         }
 
+        boolean hidden = OutlineGeometryPaint.groupMask(program);
+
         try
         {
             BufferRenderer.drawWithGlobalProgram(built);
         }
         finally
         {
+            if (hidden)
+            {
+                OutlineGeometryPaint.groupMaskOff(program);
+            }
+
             if (!luminous)
             {
                 manager.disable();

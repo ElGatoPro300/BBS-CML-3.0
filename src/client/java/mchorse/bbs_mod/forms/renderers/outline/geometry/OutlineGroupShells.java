@@ -6,7 +6,10 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -23,6 +26,8 @@ public final class OutlineGroupShells
     private static Frame active;
     /** The group whose draw is running now, whenever it runs (a replay of the soft queue runs after the frame closed): see {@link #within}. */
     private static Frame entered;
+    /** The silhouette a deferred draw of the group runs with (see {@link #withMask}), or 0. */
+    private static int forced;
     private static int nextSlot;
 
     private OutlineGroupShells()
@@ -108,7 +113,33 @@ public final class OutlineGroupShells
      */
     public static int unionMask()
     {
-        return entered == null ? 0 : entered.mask();
+        return forced != 0 ? forced : entered == null ? 0 : entered.mask();
+    }
+
+    /** Runs a draw that was left for the end of the frame with the silhouette of the whole: {@link #unionMask()} gives it while it runs. */
+    public static void withMask(int mask, Runnable draw)
+    {
+        int previous = forced;
+
+        forced = mask;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            forced = previous;
+        }
+    }
+
+    /** The same as {@link #addBody}, once for a key (the stack of a draw that asks for its shells several times). */
+    public static void addBodyOnce(Object key, Runnable body)
+    {
+        if (active != null && active.keys.add(key))
+        {
+            active.bodies.add(body);
+        }
     }
 
     /**
@@ -193,6 +224,7 @@ public final class OutlineGroupShells
 
         /** The frame that was open when this one was isolated from it, or {@code null}. */
         private Frame outer;
+        private final Set<Object> keys = Collections.newSetFromMap(new IdentityHashMap<>());
         private final List<Runnable> bodies = new ArrayList<>();
         private final List<IntConsumer> shells = new ArrayList<>();
 

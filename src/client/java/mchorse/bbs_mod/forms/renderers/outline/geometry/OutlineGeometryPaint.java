@@ -14,6 +14,8 @@ import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import java.util.function.Supplier;
 
 /** Sets the uniforms of the shell program for the style of a layer, and tells the color the vertices of that layer carry. */
@@ -164,6 +166,33 @@ final class OutlineGeometryPaint
     static void mask(ShaderProgram program, boolean on)
     {
         setInt(program, "UseMask", on ? 1 : 0);
+    }
+
+    /**
+     * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form is drawn after the bodies of its group and discards
+     * its fragments where any of them is.
+     *
+     * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
+     */
+    static boolean groupMask(ShaderProgram program)
+    {
+        int mask = OutlineGroupShells.unionMask();
+
+        if (mask == 0 || program.getUniform("UseMask") == null)
+        {
+            return false;
+        }
+
+        RenderSystem.setShaderTexture(3, mask);
+        mask(program, true);
+
+        return true;
+    }
+
+    static void groupMaskOff(ShaderProgram program)
+    {
+        RenderSystem.setShaderTexture(3, 0);
+        mask(program, false);
     }
 
     /** The program reads no texture at all (a mob, whose shell is not textured yet). */
