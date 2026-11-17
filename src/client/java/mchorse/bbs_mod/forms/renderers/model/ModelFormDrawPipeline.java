@@ -667,11 +667,11 @@ public final class ModelFormDrawPipeline
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
             /* The shells of a form with body parts are left for the end of its group, to be drawn with the silhouette of every body of it (see OutlineGroupShells) */
-            boolean grouped = shellFirst && this.canGroupShells(model, shells, colorPlan, glintTable, color, shellAlpha, stencilMap, splitColor, bodyOff);
+            boolean grouped = shellFirst && this.canGroupShells(model, shells, colorPlan, color, shellAlpha, stencilMap, splitColor, bodyOff);
 
             if (grouped)
             {
-                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials);
+                this.deferGroupShells(model, newStack, shells, shellAlpha, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, program, glintTable, elements, modelTexture);
             }
 
             ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? draw
@@ -796,7 +796,7 @@ public final class ModelFormDrawPipeline
              * outline: drawn after the body, tested by depth, it showed the faces of the outline that sit in front of another part (under the head) */
             /* The glow of the outline goes here too, before the body, which paints over what it covers: after the body it showed the faces of the
              * outline that sit in front of another part (under the head), as the glint did */
-            if (shellFirst)
+            if (shellFirst && !grouped)
             {
                 OutlineGeometryRenderer.glow(model, newStack, shells, shellAlpha, shellTexture, program, shellMask[0] != 0 ? shellMask[0] : firstMask[0]);
             }
@@ -805,7 +805,7 @@ public final class ModelFormDrawPipeline
              * the outline is part of that draw */
             boolean shellGlint = shells != null && glintTable != null && SoftReplay.drawsShell();
 
-            if (shellGlint)
+            if (shellGlint && !grouped)
             {
                 /* Each group of shells that the same glints reach is drawn with those glints (render layers) */
                 GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
@@ -1056,20 +1056,20 @@ public final class ModelFormDrawPipeline
     }
 
     /**
-     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic form with no shader pack, no glint,
-     * no glow and no color effect, drawn live in a group that is open. Everything else keeps drawing its shells before its body.
+     * Whether the shells of this draw can be left for the end of the group of the form (see {@link OutlineGroupShells}): the plain case only, an opaque cubic form with no shader pack and no color effect (luminous, glow and the glint over
+     * the shells are fine without a pack: they go in the group too), drawn live in a group that is open. Everything else keeps drawing its shells before its body.
      */
-    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, GlintTable glintTable, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
+    private boolean canGroupShells(ModelInstance model, OutlineGeometryTable shells, ColorPassPlan colorPlan, Color color, float shellAlpha, StencilMap stencilMap, boolean splitColor, boolean bodyOff)
     {
         return OutlineGroupShells.isOpen() && shells != null && !shells.isEmpty() && model.model instanceof Model
             && stencilMap == null && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack()
             && SoftReplay.drawsLive() && SoftReplay.drawsShell() && !SoftReplay.isPostComposite() && !SoftReplay.isReplaying()
-            && !splitColor && colorPlan.isEmpty() && glintTable == null && !shells.hasGlow()
+            && !splitColor && colorPlan.isEmpty()
             && color.a >= 1F && shellAlpha >= 1F && !translucentBones(model) && !bodyOff;
     }
 
     /** Leaves the body and the shells of this draw for the end of the group: the pose, the matrices and the shape keys of now are kept, and the light state of the draw is put back for them. */
-    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    private void deferGroupShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Supplier<ShaderProgram> program, GlintTable glintTable, ColorElementPlans elements, int modelTexture)
     {
         Consumer<Runnable> pose = poseOf(model);
         MatrixStack copy = SoftFlatDraw.copyOf(stack);
@@ -1098,8 +1098,23 @@ public final class ModelFormDrawPipeline
             {
                 try
                 {
+                    /* The order of a form that draws its outline after its body: the color, the halo, the depth the glint is tested against, and the glint (it discards what the silhouette covers) */
                     OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, null, mask);
+
+                    if (shells.hasGlow())
+                    {
+                        OutlineGeometryRenderer.glow(model, copy, shells, opacity, texture, program, mask);
+                    }
+
                     OutlineGeometryRenderer.drawDepth(model, copy, shells, texture, mask);
+
+                    if (glintTable != null)
+                    {
+                        GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
+
+                        GlintModelPass.mirroringFormUv(() -> GlintModelPass.withBodyMask(mask, () -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, opacity)), GlintFamily.ENTITY, model.model, copy, modelTexture, light, (selected, tint, illumination) ->
+                            OutlineGeometryRenderer.redraw(model, copy, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PLAIN, layers, mask)))));
+                    }
                 }
                 finally
                 {
