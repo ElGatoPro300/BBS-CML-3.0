@@ -23,7 +23,10 @@ import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGeometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlint;
@@ -874,7 +877,21 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             return true;
         };
 
-        OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, copy, emit, geometry);
+        /* The silhouette of a group of forms is being made: the text goes into it as it is */
+        if (context.isPicking() && OutlineBodyMask.drawing())
+        {
+            OutlineTextGrid whole = this.silhouette(renderer, lines);
+
+            if (whole != null)
+            {
+                OutlineTextGeometry.drawIntoMask(whole, new Matrix4f(context.stack.peek().getPositionMatrix()));
+            }
+        }
+
+        /* The label is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
+        OutlineGradientAnchor anchor = root == null || context.isPicking() ? null : OutlineGroupShells.anchorFor(this.form, () -> glowBounds, root.peek().getPositionMatrix());
+
+        OutlineGradientAnchor.with(anchor, () -> OutlineTextPass.draw(this.form, formGlow, opacity, context.isPicking(), light, copy, emit, geometry));
 
         if (root == null || context.isPicking())
         {

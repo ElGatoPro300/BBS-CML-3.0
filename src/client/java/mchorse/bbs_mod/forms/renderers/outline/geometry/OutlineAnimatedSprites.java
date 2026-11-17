@@ -42,6 +42,20 @@ final class OutlineAnimatedSprites
      */
     static Union of(float[] uvXY)
     {
+        return of(uvXY, false);
+    }
+
+    /**
+     * The same for any sprite, also one that is not animated: the image of a sprite of its own, cut from the atlas, so the field of its silhouette (see {@link OutlineFlatField}) is made at the
+     * size of the sprite and not of the whole atlas (a sprite of 16 texels in an atlas of 1024 got a field of 4 pixels, which the width of its outline did not show in).
+     */
+    static Union ofAny(float[] uvXY)
+    {
+        return of(uvXY, true);
+    }
+
+    private static Union of(float[] uvXY, boolean any)
+    {
         Sprite sprite = spriteAt(uvXY);
 
         if (sprite == null)
@@ -52,7 +66,7 @@ final class OutlineAnimatedSprites
         SpriteContents contents = sprite.getContents();
         int[] frames = contents.getDistinctFrameCount().toArray();
 
-        if (frames.length < 2)
+        if (frames.length < (any ? 1 : 2))
         {
             return null;
         }
@@ -61,7 +75,8 @@ final class OutlineAnimatedSprites
 
         if (id == null)
         {
-            id = make(contents, frames);
+            /* A sprite that is not animated is cut out of the texture of the atlas on the GPU: the image of its contents is not kept once it is uploaded */
+            id = frames.length < 2 ? makeFromAtlas(sprite, contents) : make(contents, frames);
             CACHE.put(contents.getId(), id);
         }
 
@@ -167,6 +182,78 @@ final class OutlineAnimatedSprites
         finally
         {
             MemoryUtil.memFree(data);
+        }
+    }
+
+    /** @return the texture of a sprite of its own, cut out of the atlas of the blocks, or 0 when it cannot be made */
+    private static int makeFromAtlas(Sprite sprite, SpriteContents contents)
+    {
+        int width = contents.getWidth();
+        int height = contents.getHeight();
+        int atlas = MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
+
+        if (atlas <= 0 || width <= 0 || height <= 0)
+        {
+            return 0;
+        }
+
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        ByteBuffer whole = null;
+        ByteBuffer data = null;
+
+        try
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas);
+
+            int atlasWidth = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int atlasHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+
+            if (atlasWidth <= 0 || atlasHeight <= 0)
+            {
+                return 0;
+            }
+
+            whole = MemoryUtil.memAlloc(atlasWidth * atlasHeight * 4);
+            data = MemoryUtil.memAlloc(width * height * 4);
+
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, whole);
+
+            int x0 = Math.round(sprite.getMinU() * atlasWidth);
+            int y0 = Math.round(sprite.getMinV() * atlasHeight);
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int from = ((y0 + y) * atlasWidth + x0 + x) * 4;
+                    int at = (y * width + x) * 4;
+
+                    for (int channel = 0; channel < 4; channel++)
+                    {
+                        data.put(at + channel, from + channel < whole.limit() ? whole.get(from + channel) : 0);
+                    }
+                }
+            }
+
+            return OutlineSilhouette.upload(data, width, height);
+        }
+        catch (RuntimeException exception)
+        {
+            return 0;
+        }
+        finally
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+
+            if (whole != null)
+            {
+                MemoryUtil.memFree(whole);
+            }
+
+            if (data != null)
+            {
+                MemoryUtil.memFree(data);
+            }
         }
     }
 

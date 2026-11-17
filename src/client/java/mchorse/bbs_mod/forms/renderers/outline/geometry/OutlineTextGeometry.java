@@ -105,6 +105,44 @@ public final class OutlineTextGeometry
     }
 
     /**
+     * Draws the exact silhouette of the text, flat, into the silhouette of a group of forms that is being made (see {@link OutlineGroupShells}): the picking draw of a label does not reach the
+     * mask with a shader pack, and a contour of another form was drawn over the text.
+     *
+     * @param matrix the one that takes pixels of the font to the space of the draw (the stack of the text)
+     */
+    public static void drawIntoMask(OutlineTextGrid grid, Matrix4f matrix)
+    {
+        float[] rects = shapeOf(grid, 0F).rects();
+        int count = rects.length / 4;
+
+        if (count == 0)
+        {
+            return;
+        }
+
+        float[] drawn = new float[count * 6 * 3];
+        float[] uvs = new float[count * 6 * 2];
+        Vector3f position = new Vector3f();
+        int[][] corners = {{0, 1}, {0, 3}, {2, 1}, {2, 1}, {0, 3}, {2, 3}};
+
+        for (int i = 0; i < count; i++)
+        {
+            for (int c = 0; c < 6; c++)
+            {
+                matrix.transformPosition(position.set(rects[i * 4 + corners[c][0]], rects[i * 4 + corners[c][1]], 0F));
+
+                int at = (i * 6 + c) * 3;
+
+                drawn[at] = position.x;
+                drawn[at + 1] = position.y;
+                drawn[at + 2] = position.z;
+            }
+        }
+
+        OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(0, drawn, uvs, new int[count * 6], count * 6)));
+    }
+
+    /**
      * Draws a layer of the outline of a label.
      *
      * @param matrix  the one that takes pixels of the font to the space of the draw (the stack of the text)

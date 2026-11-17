@@ -1126,6 +1126,7 @@ public final class OutlineMobShells
                         for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                         {
                             OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
+
                             Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
                             float[] sheetColor = tinted;
                             float[] wallColor = tinted;

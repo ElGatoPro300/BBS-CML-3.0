@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -108,7 +109,28 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         if (picking)
         {
-            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+            /* The silhouette of a group of forms is being made: the hull of the item, or the cuboids it draws, go into it as they are */
+            boolean collected = false;
+
+            if (OutlineBodyMask.drawing())
+            {
+                OutlineItemHulls.drawIntoMask(stack, mode, world, context.stack);
+
+                if (OutlineItemHulls.usesCuboids(stack, world))
+                {
+                    try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
+                    {
+                        this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+                    }
+
+                    collected = true;
+                }
+            }
+
+            if (!collected)
+            {
+                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+            }
         }
         else
         {

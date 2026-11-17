@@ -167,10 +167,9 @@ public final class OutlineImmediateLayers
         }
         finally
         {
-            if (pack)
-            {
-                RenderSystem.setShaderTexture(0, bound);
-            }
+            /* The first texture is put back with a pack or without one: the layers of a flat form bind the silhouette of its image (a hollow one, transparent inside the image), and left bound it
+             * was the texture of what is drawn next (the body of an extruded form, which vanished) */
+            RenderSystem.setShaderTexture(0, bound);
 
             saved.restore();
 

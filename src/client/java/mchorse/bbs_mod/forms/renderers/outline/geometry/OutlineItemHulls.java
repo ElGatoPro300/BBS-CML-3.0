@@ -67,6 +67,22 @@ public final class OutlineItemHulls
         OutlineRecordedHulls.draw(form, new Key(model, mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, formOpacity, light, writeDepth, false);
     }
 
+    /** The hull (or the sprite) of the item drawn flat into the silhouette of a group of forms that is being made (see {@link OutlineRecordedHulls#drawIntoMask}). */
+    public static void drawIntoMask(ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
+    {
+        if (item.isEmpty())
+        {
+            return;
+        }
+
+        BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModel(item, world, null, 0);
+
+        if (model != null && !model.isBuiltin())
+        {
+            OutlineRecordedHulls.drawIntoMask(new Key(model, mode), () -> record(item, mode, world), true, stack);
+        }
+    }
+
     /** The hull of the item in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}). */
     public static void capture(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
     {

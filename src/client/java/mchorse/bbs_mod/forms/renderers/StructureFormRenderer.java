@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
@@ -420,8 +421,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         /* The Outline (Geometry): the cuboids the renderers of the block entities draw are collected as a mob's are (with the pose of each one: a lid that opens), and their shells are
          * drawn when all of them are drawn; the preview, picking and the shadow map are inert */
         Vec3i size = this.data.size;
-        OutlineMobShells.Scope shells = OutlineMobShells.begin(this.form, inert, tint == null ? 1F : formOpacity, matrices, light, inert ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form),
-            new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ()), inert ? null : GlintModifierPlans.tableOf(this.form));
+        ColorBounds structureBox = new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
+
+        /* The silhouette of a group of forms is being made: the cuboids the block entities draw go into it as they are (the picking draw of the game renderers does not reach the mask with a pack) */
+        OutlineMobShells.Scope shells = inert && OutlineBodyMask.drawing() ? OutlineMobShells.beginMask(this.form, matrices, light, structureBox)
+            : OutlineMobShells.begin(this.form, inert, tint == null ? 1F : formOpacity, matrices, light, inert ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form),
+                structureBox, inert ? null : GlintModifierPlans.tableOf(this.form));
 
         int max = BBSSettings.outlineStructureBlockEntities.get();
         int[] drawn = {0};
@@ -785,6 +790,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 (effect, shade, illumination) -> this.drawBlocks(shade, illumination, effect, null, context.stack, consumers, isPicking, color.active()));
 
             /* The Outline (Geometry): the hull of the surface of the structure, after its blocks */
+            /* The silhouette of a group of forms is being made: the hull of the structure goes into it as it is */
+            if (isPicking && OutlineBodyMask.drawing())
+            {
+                this.outlineHull.drawIntoMask(this.form, this.baked, context.stack);
+            }
+
             this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, formOpacity, light, true, isPicking);
 
             if (!isPicking)

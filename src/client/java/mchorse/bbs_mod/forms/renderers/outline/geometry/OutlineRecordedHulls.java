@@ -86,6 +86,9 @@ public final class OutlineRecordedHulls
         /* The union of the frames of an animated sprite (see OutlineAnimatedSprites), resolved the first time the flat sprite is drawn */
         private OutlineAnimatedSprites.Union union;
         private boolean resolved;
+        /** The image of a sprite of its own, whatever it is (see {@link OutlineAnimatedSprites#ofAny}), for the shells of the flat pass. */
+        private OutlineAnimatedSprites.Union unionAny;
+        private boolean resolvedAny;
         /* The faces of the silhouette of the form, kept on the GPU the first time it is asked for (see maskOf) */
         private OutlineMobMask.Mesh mask;
         private boolean masked;
@@ -375,7 +378,7 @@ public final class OutlineRecordedHulls
     {
         if (handle.flat != null)
         {
-            drawFlat(handle, own, glint, formPlan, stack, opacity, light);
+            drawFlat(handle, own, form, glint, formPlan, stack, opacity, light);
 
             return;
         }
@@ -429,6 +432,48 @@ public final class OutlineRecordedHulls
             if (mask != 0)
             {
                 RenderSystem.setShaderTexture(3, 0);
+            }
+        }
+    }
+
+    /**
+     * Draws the hull of a form (or the image of a sprite), flat, into the silhouette of a group that is being made (see {@link OutlineGroupShells}). The picking draw of an item, a block or a
+     * structure is not trusted for it, since with a shader pack it did not reach the mask.
+     */
+    public static void drawIntoMask(Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, MatrixStack stack)
+    {
+        drawIntoMask(entryOf(key, source, sprites), stack);
+    }
+
+    /** The same for a hull the form keeps itself (see {@link #own}). */
+    static void drawIntoMask(Handle handle, MatrixStack stack)
+    {
+        if (handle.flat != null)
+        {
+            OutlineFlatQuad flat = handle.flat;
+
+            if (!handle.resolvedAny)
+            {
+                handle.unionAny = OutlineAnimatedSprites.ofAny(flat.uvXY());
+                handle.resolvedAny = true;
+            }
+
+            OutlineAnimatedSprites.Union union = handle.unionAny;
+            MatrixStack drawStack = new MatrixStack();
+
+            drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(new Matrix4f().set(flat.plane()));
+            OutlineFlatPass.drawIntoMask(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), union != null ? union.image().id : atlas());
+
+            return;
+        }
+
+        if (handle.hull != null)
+        {
+            OutlineMobMask.Mesh mesh = maskMeshOf(handle);
+
+            if (mesh != null)
+            {
+                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), new Matrix4f(stack.peek().getPositionMatrix()));
             }
         }
     }
@@ -803,18 +848,18 @@ public final class OutlineRecordedHulls
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(Handle handle, List<OutlineGeometryLayer> own, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
+    private static void drawFlat(Handle handle, List<OutlineGeometryLayer> own, Form form, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
     {
         OutlineFlatQuad flat = handle.flat;
 
-        if (!handle.resolved)
+        if (!handle.resolvedAny)
         {
-            handle.union = OutlineAnimatedSprites.of(flat.uvXY());
-            handle.resolved = true;
+            handle.unionAny = OutlineAnimatedSprites.ofAny(flat.uvXY());
+            handle.resolvedAny = true;
         }
 
-        /* A sprite that is animated is cut from the union of its frames, not from the atlas as it is when the field is made */
-        OutlineAnimatedSprites.Union union = handle.union;
+        /* A sprite is cut from an image of its own (the union of its frames when it is animated), not from the atlas: the field of its silhouette is then made at the size of the sprite */
+        OutlineAnimatedSprites.Union union = handle.unionAny;
         OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
         float[] uv = union != null ? union.uvXY() : flat.uvXY();
 
@@ -833,13 +878,23 @@ public final class OutlineRecordedHulls
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(flat.quadXY())).shaderSteps();
 
-        OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), uv, image, true, light, opacity, false, null, null, steps, true);
+        /* The sprite is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid): the gradient of a flat
+         * outline is measured in the rectangle of the sprite, whose matrix is the one of the plane */
+        OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.peek().getPositionMatrix());
 
-        /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
-        if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
+
+        /* The sheet is made from the exact shape of the sprite with the option on or off (the option decides the walls): the field of the silhouette of the old way is made for a whole image, and a
+         * sprite of a few texels does not give the outline a width it can show */
+        OutlineFlatWalls.withSheetsOnly(() ->
         {
-            OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
-        }
+            OutlineGradientAnchor.with(anchor, () -> OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), uv, image, true, light, opacity, false, null, null, steps, true));
+
+            /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
+            if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
+            {
+                OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
+            }
+        });
     }
 
     private static Handle entryOf(Object key, Supplier<OutlineRecordedMesh> source, boolean flat)

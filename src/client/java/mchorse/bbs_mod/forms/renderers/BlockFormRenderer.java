@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -104,7 +105,23 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (picking)
         {
-            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+            /* The silhouette of a group of forms is being made: the hull of the block, or the cuboids it draws, go into it as they are */
+            if (OutlineBodyMask.drawing())
+            {
+                OutlineBlockHulls.drawIntoMask(state, context.stack);
+            }
+
+            if (OutlineBodyMask.drawing() && OutlineBlockHulls.usesCuboids(state))
+            {
+                try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, OutlineBlockHulls.CORNER))
+                {
+                    this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+                }
+            }
+            else
+            {
+                this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+            }
         }
         else
         {

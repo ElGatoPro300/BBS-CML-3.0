@@ -46,7 +46,30 @@ final class OutlineFlatWalls
     /** @return whether the layer is drawn by the exact shape: the option on and an image that is read once */
     static boolean eligible(OutlineGeometryStyle style, OutlineFlatImage texture, boolean still)
     {
-        return style.walls() && texture != null && still;
+        return (style.walls() || sheetsOnly) && texture != null && still;
+    }
+
+    /** Whether the layers drawn now are made from the exact shape even with the option off, then with the sheet only, with no walls (see {@link #withSheetsOnly}). */
+    private static boolean sheetsOnly;
+
+    /**
+     * Runs a draw of flat outlines whose layers are made from the exact shape of the image whatever the option "Walls in flat parts" says, which only decides the walls. For the sprites of the
+     * items, whose atlas the old way (a field of the silhouette of the image) cannot read at their size.
+     */
+    static void withSheetsOnly(Runnable draw)
+    {
+        boolean previous = sheetsOnly;
+
+        sheetsOnly = true;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            sheetsOnly = previous;
+        }
     }
 
     /**
@@ -92,6 +115,7 @@ final class OutlineFlatWalls
             try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
             {
                 OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, hollow);
+
                 float[] sheetColor = tinted;
                 OutlineMobWalls.Uv along = null;
 
@@ -142,7 +166,10 @@ final class OutlineFlatWalls
                     }
                 }
 
-                OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals);
+                if (style.walls())
+                {
+                    OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals);
+                }
 
                 if (along != null)
                 {

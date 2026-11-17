@@ -43,6 +43,22 @@ public final class OutlineStructureHull
         }
     }
 
+    /** The hull of the structure drawn flat into the silhouette of a group of forms that is being made. */
+    public void drawIntoMask(Form form, BakedStructure baked, MatrixStack stack)
+    {
+        if (baked == null || OutlineImmediateLayers.layersOf(form, false).isEmpty())
+        {
+            return;
+        }
+
+        this.ensure(form, baked);
+
+        if (this.handle != null)
+        {
+            OutlineRecordedHulls.drawIntoMask(this.handle, stack);
+        }
+    }
+
     /** The hull of the structure in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}). */
     public void capture(Form form, BakedStructure baked, MatrixStack stack)
     {

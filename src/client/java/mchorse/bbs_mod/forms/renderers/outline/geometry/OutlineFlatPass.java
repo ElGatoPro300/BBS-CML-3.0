@@ -391,6 +391,7 @@ public final class OutlineFlatPass
     {
         OutlineFlatField.Result silhouette = silhouetteOf(texture, quadXY, uvXY, grow, still, textured, hollow);
 
+
         if (silhouette != null)
         {
             /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
@@ -606,6 +607,12 @@ public final class OutlineFlatPass
      */
     public static void drawIntoMask(MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture)
     {
+        drawIntoMask(drawStack, quadXY, uvXY, texture == null ? 0 : texture.id);
+    }
+
+    /** The same for a texture of the game given by its GL id (0 for the whole rectangle). */
+    public static void drawIntoMask(MatrixStack drawStack, float[] quadXY, float[] uvXY, int texture)
+    {
         int[] order = {0, 2, 1, 1, 2, 3};
         float[] drawn = new float[order.length * 3];
         float[] uvs = new float[order.length * 2];
@@ -622,7 +629,7 @@ public final class OutlineFlatPass
             uvs[i * 2 + 1] = uvXY[order[i] * 2 + 1];
         }
 
-        OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(texture == null ? 0 : texture.id, drawn, uvs, new int[order.length], order.length)));
+        OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(texture, drawn, uvs, new int[order.length], order.length)));
     }
 
     /**

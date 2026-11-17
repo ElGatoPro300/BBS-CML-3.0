@@ -46,6 +46,15 @@ public final class OutlineBlockHulls
         OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, formOpacity, light, writeDepth, picking);
     }
 
+    /** The hull of the block drawn flat into the silhouette of a group of forms that is being made (a block that draws cuboids is the mob family: see {@code OutlineMobShells#beginMask}). */
+    public static void drawIntoMask(BlockState state, MatrixStack stack)
+    {
+        if (!usesCuboids(state))
+        {
+            OutlineRecordedHulls.drawIntoMask(state, () -> record(state), false, stack);
+        }
+    }
+
     /** The hull of the block in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}); a block that draws cuboids is the mob family. */
     public static void capture(Form form, BlockState state, MatrixStack stack)
     {
