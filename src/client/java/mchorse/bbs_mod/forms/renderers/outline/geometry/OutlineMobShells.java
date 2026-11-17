@@ -387,7 +387,7 @@ public final class OutlineMobShells
          */
         private boolean deferToGroup()
         {
-            if (!OutlineGroupShells.isOpen() || this.queued || this.replaying || this.opacity < 0.999F || BBSRendering.isIrisShadowPass() || VanillaFormColorPass.usesPack())
+            if (!OutlineGroupShells.isOpen() || OutlineGroupShells.usesPremask() || this.queued || this.replaying || this.opacity < 0.999F || BBSRendering.isIrisShadowPass() || VanillaFormColorPass.usesPack())
             {
                 return false;
             }
@@ -608,7 +608,7 @@ public final class OutlineMobShells
 
             /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
-            this.bodyMask = this.unionMask != 0 ? this.unionMask : this.renderMask();
+            this.bodyMask = this.unionMask != 0 ? this.unionMask : OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : this.renderMask();
             this.findFieldCuboids();
 
             try

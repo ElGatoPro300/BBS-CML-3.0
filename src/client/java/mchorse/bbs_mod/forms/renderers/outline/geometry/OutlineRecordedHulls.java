@@ -394,7 +394,7 @@ public final class OutlineRecordedHulls
      */
     private static boolean joinsGroup(Handle handle, float opacity, boolean picking, boolean bodyHidden)
     {
-        return OutlineGroupShells.isOpen() && handle.flat == null && handle.hull != null && !handle.hull.isSeeThrough() && opacity >= OPAQUE && !bodyHidden && !picking
+        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && handle.flat == null && handle.hull != null && !handle.hull.isSeeThrough() && opacity >= OPAQUE && !bodyHidden && !picking
             && !BBSRendering.isIrisShadowPass() && !VanillaFormColorPass.usesPack();
     }
 
@@ -421,7 +421,7 @@ public final class OutlineRecordedHulls
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int mask = union != 0 ? union : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
+        int mask = union != 0 ? union : OutlineGroupShells.usesPremask() ? OutlineGroupShells.premask() : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
         int atlas = atlas();

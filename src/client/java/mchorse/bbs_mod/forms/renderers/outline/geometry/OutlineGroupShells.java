@@ -134,7 +134,8 @@ public final class OutlineGroupShells
      */
     public static int unionMask()
     {
-        return forced != 0 ? forced : entered == null ? 0 : entered.mask();
+        /* With the silhouette of the whole made before, a draw that runs live (not deferred) reads it too */
+        return forced != 0 ? forced : usesPremask() ? premask() : entered == null ? 0 : entered.mask();
     }
 
     /** Runs a draw that was left for the end of the frame with the silhouette of the whole: {@link #unionMask()} gives it while it runs. */

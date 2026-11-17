@@ -271,3 +271,11 @@ Each phase is one request; stop after each and wait for the commit / in-game che
 - With the setting off nothing changed.
 - Known simplification: the silhouette is the whole tree drawn by the picking pass, so a form of the tree that has no outline also hides the shells of the others where it covers them (before, only the forms with shells registered).
 - In-game checks (setting on): a player with a billboard on the head and an Outline (Geometry): the contour of the whole, no gap between the body and its outline, the head keeps its outline; the same with glow, glint, a color effect, a translucent base; a pack with plain colors; a mob or an item as the part; a single form unchanged.
+
+**R3 implemented (not verified in game; setting `outline_group_mask` on).** The other families no longer defer anything when the group has the silhouette of the whole, and draw live as they do alone, hidden by it:
+- **Mobs:** `OutlineMobShells.Scope.deferToGroup` returns false; `drawGroup` takes `premask()` where it built the own silhouette (`renderMask`).
+- **Hulls (item, block, structure):** `joinsGroup` is false and no body is registered; `drawHandle` takes `premask()` as its mask (also for an opaque hull, which had none).
+- **Flat forms (billboard, extruded, framebuffer):** `joinsGroup` is false; the three emit points already read `OutlineGroupShells.unionMask()`, which now gives the premask for a live draw (`OutlineGeometryPaint.groupMask`); the glint is drawn where it is, inside `GlintModelPass.withBodyMask(premask)`.
+- `OutlineGroupShells.unionMask()` gives the premask when the group has one.
+- Still not covered: label and text (own emit points, as before), translucent or queued forms of these families, and what a pack does to the shells of mobs, hulls and flat forms.
+- With the setting off nothing changed. **R4 (remove the deferral: `OutlineGroupShells.defer` / `addBody` / `within`, `deferGroupShells`, `groupBody`, `deferToGroup`, `joinsGroup`, `bodyPart`) waits for the in-game verification of R2 and R3.**

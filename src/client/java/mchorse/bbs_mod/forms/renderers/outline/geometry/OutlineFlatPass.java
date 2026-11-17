@@ -219,7 +219,7 @@ public final class OutlineFlatPass
     /** Whether the shells of this draw can be left for the end of the group: opaque, drawn live (not by a replay of a queue), with no shader pack, in a group that is open. */
     private static boolean joinsGroup(float opacity)
     {
-        return OutlineGroupShells.isOpen() && opacity >= 0.999F && !BBSRendering.isIrisShadowPass() && !BBSRendering.useIrisWorldEntityShader(true)
+        return OutlineGroupShells.isOpen() && !OutlineGroupShells.usesPremask() && opacity >= 0.999F && !BBSRendering.isIrisShadowPass() && !BBSRendering.useIrisWorldEntityShader(true)
             && !BBSModClient.getSoftTransparency().getQueue().isFlushing() && !BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
     }
 
@@ -674,7 +674,17 @@ public final class OutlineFlatPass
             return;
         }
 
-        OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space);
+        Runnable live = () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space);
+
+        /* With the silhouette of the whole made before, the glint is drawn where it is and hidden by it */
+        if (OutlineGroupShells.usesPremask() && !OutlineImmediateLayers.layersOf(form, false).isEmpty())
+        {
+            GlintModelPass.withBodyMask(OutlineGroupShells.premask(), live);
+
+            return;
+        }
+
+        live.run();
     }
 
     /**
