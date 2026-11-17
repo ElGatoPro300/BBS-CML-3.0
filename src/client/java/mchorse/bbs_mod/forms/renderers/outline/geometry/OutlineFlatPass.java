@@ -204,8 +204,14 @@ public final class OutlineFlatPass
         /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */
         ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(quadXY)).shaderSteps();
 
-        drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null, steps, true);
-        restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
+        /* The form is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
+        OutlineGradientAnchor anchor = own.isEmpty() ? null : OutlineGroupShells.anchorFor(form, () -> gradientBounds(quadXY, 0F), drawStack.peek().getPositionMatrix());
+
+        OutlineGradientAnchor.with(anchor, () ->
+        {
+            drawLayers(withFormGlow(own, formPlan), drawStack, quadXY, uvXY, image, still, light, opacity, false, null, null, steps, true);
+            restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
+        });
     }
 
     /**

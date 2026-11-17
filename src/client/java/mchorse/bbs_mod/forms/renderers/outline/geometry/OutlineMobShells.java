@@ -152,6 +152,7 @@ public final class OutlineMobShells
         /* A single group of shells is the one of the whole table */
         scope.membership = table != null && table.memberships().size() == 1 ? table.memberships().get(0) : null;
         scope.bodyOpaque = bodyOpacity >= 0.999F;
+        scope.form = picking ? null : form;
         active = layers.isEmpty() ? null : scope;
 
         return scope;
@@ -195,6 +196,7 @@ public final class OutlineMobShells
         active = new Scope(previous, first.set(), first.opacity(), toForm, light, root, first.glint(), first.plan(), bounds);
         active.others = List.copyOf(passes.subList(1, passes.size()));
         active.membership = first.membership();
+        active.form = picking ? null : form;
 
         return active;
     }
@@ -296,6 +298,9 @@ public final class OutlineMobShells
         final List<OutlineMobCuboid> cuboids = new ArrayList<>();
         /** Whether the scope only collects the cuboids to draw their faces into the silhouette of a group (see {@link #beginMask}). */
         boolean maskOnly;
+        /** The form the scope draws, or {@code null} for an inert draw; and where the gradients it gets from the modifier of its owner are laid (see {@link OutlineGradientAnchor}). */
+        Form form;
+        private OutlineGradientAnchor anchor;
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
         private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
         /** The texture each layer of the game was bound to when it drew. */
@@ -387,6 +392,10 @@ public final class OutlineMobShells
 
             this.closed = true;
             active = this.previous;
+
+            /* The mob is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
+            this.anchor = this.form == null || this.maskOnly ? null
+                : OutlineGroupShells.anchorFor(this.form, () -> this.cuboids.isEmpty() ? this.mobBounds : this.bounds(0F), this.root.peek().getPositionMatrix());
 
             if (this.maskOnly)
             {
@@ -588,6 +597,11 @@ public final class OutlineMobShells
 
         /* After the body, in one pass: the color and the depth of the rim together, where the body is not in front of it */
         private void drawGroup()
+        {
+            OutlineGradientAnchor.with(this.anchor, this::drawGroupNow);
+        }
+
+        private void drawGroupNow()
         {
             /* The gradient and the Rainbow are measured over the box of all the cuboids, in the space of the form */
             this.replaying = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();

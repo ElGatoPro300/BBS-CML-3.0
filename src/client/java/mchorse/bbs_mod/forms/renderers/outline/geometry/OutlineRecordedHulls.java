@@ -365,6 +365,14 @@ public final class OutlineRecordedHulls
 
     private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
     {
+        /* The hull is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
+        OutlineGradientAnchor anchor = picking || handle.hull == null ? null : OutlineGroupShells.anchorFor(form, () -> bounds, stack.peek().getPositionMatrix());
+
+        OutlineGradientAnchor.with(anchor, () -> drawHandleNow(handle, own, form, bounds, stack, opacity, light, writeDepth, picking, formPlan, glint, bodyHidden));
+    }
+
+    private static void drawHandleNow(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
+    {
         if (handle.flat != null)
         {
             drawFlat(handle, own, glint, formPlan, stack, opacity, light);
