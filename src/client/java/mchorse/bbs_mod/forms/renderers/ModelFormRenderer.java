@@ -27,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
@@ -260,6 +261,25 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         OverlayMath.addPose(targetPose, pose);
     }
 
+    /**
+     * The actions of the form with the Action Overlays of the film replay or the animation state over them. The stack belongs to
+     * the form that owns it (the root of the tree), so a nested form gets nothing; a frame that is not armed with keys (the form
+     * editor, a live entity) gets nothing either.
+     */
+    private ActionsConfig withActionOverlays(ActionsConfig actions)
+    {
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!ModifiersFeatures.isEnabled() || !frame.isExplicit() || this.form.getParent() instanceof BodyPart)
+        {
+            return actions;
+        }
+
+        return OverlayActionsApplier.apply(
+            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance()
+        );
+    }
+
     public void resetAnimator()
     {
         this.animator = null;
@@ -269,7 +289,19 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
+
+        /* A Trail copy is drawn with the frame shifted in time: the one animator of the form keeps the config of the original */
+        if (model != null && this.animator != null && this.lastModel == model && this.form.modifierPlayback.isHeld())
+        {
+            return;
+        }
+
         ActionsConfig actionsConfig = model == null ? this.form.actions.get() : this.actionConfigs.resolve(model.actions, this.form.actions.get());
+
+        if (model != null)
+        {
+            actionsConfig = this.withActionOverlays(actionsConfig);
+        }
 
         if (model == null || this.lastModel == model)
         {

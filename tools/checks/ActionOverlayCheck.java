@@ -5,16 +5,24 @@ import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
+import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -266,6 +274,91 @@ public class ActionOverlayCheck
             && OverlayActionsTrack.valueAt(again, 11F).slots.get("walking").speed == 2F, "the loaded keys keep their marked fields");
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void keyOverlay(ModifierKeyframeMaps maps, OverlayActionsModifier modifier, float tick, ActionsOverlay value)
+    {
+        String id = modifier.instanceId.get();
+        KeyframeChannel channel = maps.getOrCreate(OverlayActionsTrack.pathOf(id, maps.getActiveBank(id)), KeyframeFactories.ACTIONS_OVERLAY);
+
+        channel.insert(tick, value);
+    }
+
+    private static ActionsOverlay speedOf(String slot, float speed)
+    {
+        ActionConfigPatch patch = new ActionConfigPatch();
+
+        patch.speed = speed;
+
+        return overlay(slot, patch);
+    }
+
+    private static ActionsConfig apply(ActionsConfig base, ModifierStack stack, ModifierKeyframeMaps maps, float tick)
+    {
+        return OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT);
+    }
+
+    private static void checkApplier()
+    {
+        ActionsConfig base = base();
+        ModifierStack stack = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        OverlayActionsModifier lower = new OverlayActionsModifier();
+        OverlayActionsModifier upper = new OverlayActionsModifier();
+
+        check(apply(base, stack, maps, 0F) == base, "a stack with no overlay returns the config below itself");
+        check(!OverlayActionsApplier.hasOverlay(stack) && !OverlayActionsApplier.hasOverlay(null), "an empty or missing stack has no overlay");
+
+        stack.addModifier(lower);
+
+        check(OverlayActionsApplier.hasOverlay(stack), "a stack with an overlay says so");
+        check(apply(base, stack, maps, 0F) == base, "an overlay with no keys changes nothing");
+        check(apply(base, stack, null, 0F) == base, "without the keys of a host (the form editor, a live entity) nothing applies");
+        check(apply(base, null, maps, 0F) == base, "without a context stack nothing applies");
+
+        keyOverlay(maps, lower, 10F, speedOf("walking", 3F));
+        check(apply(base, stack, maps, 12F).actions.get("walking").speed == 3F, "an overlay with a key changes the slot");
+        check(base.actions.get("walking").speed == 2F, "the config below is not changed");
+
+        lower.muted.set(true);
+        check(apply(base, stack, maps, 12F) == base, "a muted overlay does nothing");
+        lower.muted.set(false);
+        lower.enabled.set(false);
+        check(apply(base, stack, maps, 12F) == base, "an overlay that is switched off does nothing");
+        lower.enabled.set(true);
+
+        stack.addModifier(upper);
+        keyOverlay(maps, upper, 0F, speedOf("walking", 5F));
+
+        check(apply(base, stack, maps, 12F).actions.get("walking").speed == 5F, "of two overlays the one later in the stack wins");
+
+        ModifierStack reversed = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+
+        reversed.addModifier(upper);
+        reversed.addModifier(lower);
+
+        check(apply(base, reversed, maps, 12F).actions.get("walking").speed == 3F, "and the order of the stack decides it");
+
+        ActionsOverlay none = new ActionsOverlay();
+
+        keyOverlay(maps, upper, 20F, none);
+
+        check(apply(base, stack, maps, 25F).actions.get("walking").speed == 3F, "a key with no slot is <none>: the layer below rules again");
+        check(apply(base, stack, maps, 5F).actions.get("walking").speed == 5F, "and before that key the overlay still rules");
+
+        VariablesModifier variables = new VariablesModifier();
+        VariableRule rule = new VariableRule("rule");
+
+        rule.targetModifier.set(upper.instanceId.get());
+        rule.targetParam.set("enabled");
+        rule.mode.set(RuleMode.EVERY_N.id);
+        rule.n.set(1);
+        rule.value.set(0F);
+        variables.rules.addRule(rule);
+        stack.addModifier(variables);
+
+        check(apply(base, stack, maps, 5F).actions.get("walking").speed == 3F, "a rule on the switch of an overlay turns it off");
+    }
+
     private static void checkType()
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
@@ -299,6 +392,7 @@ public class ActionOverlayCheck
         checkData();
         checkFactory();
         checkTrack();
+        checkApplier();
         checkType();
 
         if (failures > 0)
