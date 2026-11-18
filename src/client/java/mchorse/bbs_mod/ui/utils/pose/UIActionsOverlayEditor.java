@@ -14,6 +14,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
@@ -49,21 +50,26 @@ public class UIActionsOverlayEditor extends UIElement
     private String selected = "idle";
     private boolean refreshing;
 
-    /** One field of a slot: its check, its control, and how each reads and writes the patch. */
+    /**
+     * One field of a slot: its check (none for a switch, whose one selector has the three states), its control, the element that goes in
+     * the editor, and how they read and write the patch.
+     */
     private static final class Row
     {
         private final UIToggle mark;
         private final UIElement control;
+        private final UIElement view;
         private final Function<ActionConfigPatch, Boolean> marked;
         private final BiConsumer<ActionConfigPatch, Boolean> unmark;
         private final Runnable writeFromControl;
         private final BiConsumer<ActionConfigPatch, ActionConfig> show;
 
-        private Row(UIToggle mark, UIElement control, Function<ActionConfigPatch, Boolean> marked, BiConsumer<ActionConfigPatch, Boolean> unmark,
+        private Row(UIToggle mark, UIElement control, UIElement view, Function<ActionConfigPatch, Boolean> marked, BiConsumer<ActionConfigPatch, Boolean> unmark,
             Runnable writeFromControl, BiConsumer<ActionConfigPatch, ActionConfig> show)
         {
             this.mark = mark;
             this.control = control;
+            this.view = view;
             this.marked = marked;
             this.unmark = unmark;
             this.writeFromControl = writeFromControl;
@@ -105,7 +111,7 @@ public class UIActionsOverlayEditor extends UIElement
     private void buildRows()
     {
         this.rows.add(this.nameRow());
-        this.rows.add(this.boolRow(UIKeys.FORMS_EDITORS_ACTIONS_LOOPS, (p) -> p.loop, (p, v) -> p.loop = v, (c) -> c.loop));
+        this.rows.add(this.boolRow(UIKeys.FORMS_EDITORS_ACTIONS_LOOPS, (p) -> p.loop, (p, v) -> p.loop = v));
         this.rows.add(this.numberRow(UIKeys.FORMS_EDITORS_ACTIONS_SPEED, false, -1000000D, (p) -> p.speed == null ? null : (double) p.speed,
             (p, v) -> p.speed = v == null ? null : v.floatValue(), (c) -> (double) c.speed));
         this.rows.add(this.numberRow(UIKeys.FORMS_EDITORS_ACTIONS_FADE, false, 0D, (p) -> p.fade == null ? null : (double) p.fade,
@@ -114,8 +120,8 @@ public class UIActionsOverlayEditor extends UIElement
             (p, v) -> p.tick = v == null ? null : v.intValue(), (c) -> (double) c.tick));
         this.rows.add(this.numberRow(UIKeys.ACTIONS_FADE_OUT, false, -1D, (p) -> p.fadeOut == null ? null : (double) p.fadeOut,
             (p, v) -> p.fadeOut = v == null ? null : v.floatValue(), (c) -> (double) c.fadeOut));
-        this.rows.add(this.boolRow(UIKeys.ACTIONS_SMOOTH, (p) -> p.smooth, (p, v) -> p.smooth = v, (c) -> c.smooth));
-        this.rows.add(this.boolRow(UIKeys.ACTIONS_INTERRUPTIBLE, (p) -> p.interruptible, (p, v) -> p.interruptible = v, (c) -> c.interruptible));
+        this.rows.add(this.boolRow(UIKeys.ACTIONS_SMOOTH, (p) -> p.smooth, (p, v) -> p.smooth = v));
+        this.rows.add(this.boolRow(UIKeys.ACTIONS_INTERRUPTIBLE, (p) -> p.interruptible, (p, v) -> p.interruptible = v));
         this.rows.add(this.numberRow(UIKeys.ACTIONS_PRIORITY, true, -1D, (p) -> p.priority == null ? null : (double) p.priority,
             (p, v) -> p.priority = v == null ? null : v.intValue(), (c) -> (double) c.priority));
         this.rows.add(this.textRow(UIKeys.ACTIONS_SYNC_GROUP, (p) -> p.syncGroup, (p, v) -> p.syncGroup = v, (c) -> c.syncGroup));
@@ -123,7 +129,14 @@ public class UIActionsOverlayEditor extends UIElement
 
         for (Row row : this.rows)
         {
-            this.fields.add(row.mark, row.control);
+            if (row.mark == null)
+            {
+                this.fields.add(row.view);
+            }
+            else
+            {
+                this.fields.add(row.mark, row.control);
+            }
         }
     }
 
@@ -142,7 +155,7 @@ public class UIActionsOverlayEditor extends UIElement
         Row[] self = new Row[1];
         UIToggle mark = this.markToggle(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, () -> this.toggleField(self[0]));
 
-        self[0] = new Row(mark, this.animations, (p) -> p.name != null, (p, v) -> p.name = null, () ->
+        self[0] = new Row(mark, this.animations, this.animations, (p) -> p.name != null, (p, v) -> p.name = null, () ->
         {
             ActionConfigPatch patch = this.patch();
 
@@ -173,28 +186,38 @@ public class UIActionsOverlayEditor extends UIElement
         }
     }
 
-    private Row boolRow(IKey label, Function<ActionConfigPatch, Boolean> get, BiConsumer<ActionConfigPatch, Boolean> set, Function<ActionConfig, Boolean> def)
+    /**
+     * A switch of the slot: one selector with the three states, {@code <none>} (not marked: the layer below decides and is followed when
+     * it changes), Off and On (marked: the value is set, overriding the one below even if it is equal).
+     */
+    private Row boolRow(IKey label, Function<ActionConfigPatch, Boolean> get, BiConsumer<ActionConfigPatch, Boolean> set)
     {
-        Row[] self = new Row[1];
-        UIToggle mark = this.markToggle(label, () -> this.toggleField(self[0]));
-        UIToggle control = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ENABLED, (toggle) -> this.edit(() ->
+        UICirculate control = new UICirculate((circulate) -> this.edit(() ->
         {
             ActionConfigPatch patch = this.patch();
 
-            if (patch != null && get.apply(patch) != null)
+            if (patch != null)
             {
-                set.accept(patch, toggle.getValue());
+                int state = circulate.getValue();
+
+                set.accept(patch, state == 0 ? null : state == 2);
             }
         }));
 
-        self[0] = new Row(mark, control, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () -> set.accept(this.patch(), control.getValue()), (p, c) ->
+        control.addLabel(UIKeys.GENERAL_NONE);
+        control.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_OFF);
+        control.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_ON);
+        control.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_BOOL_TOOLTIP);
+
+        UIElement view = UI.labelRow(label, control);
+
+        return new Row(null, control, view, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () ->
+        {}, (p, c) ->
         {
             Boolean value = p == null ? null : get.apply(p);
 
-            control.setValue(value != null ? value : def.apply(c));
+            control.setValue(value == null ? 0 : value ? 2 : 1);
         });
-
-        return self[0];
     }
 
     private Row numberRow(IKey label, boolean integer, double min, Function<ActionConfigPatch, Double> get, BiConsumer<ActionConfigPatch, Double> set,
@@ -219,7 +242,7 @@ public class UIActionsOverlayEditor extends UIElement
             control.integer();
         }
 
-        self[0] = new Row(mark, control, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () -> set.accept(this.patch(), control.getValue()), (p, c) ->
+        self[0] = new Row(mark, control, control, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () -> set.accept(this.patch(), control.getValue()), (p, c) ->
         {
             Double value = p == null ? null : get.apply(p);
 
@@ -243,7 +266,7 @@ public class UIActionsOverlayEditor extends UIElement
             }
         }));
 
-        self[0] = new Row(mark, control, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () -> set.accept(this.patch(), control.getText()), (p, c) ->
+        self[0] = new Row(mark, control, control, (p) -> get.apply(p) != null, (p, v) -> set.accept(p, null), () -> set.accept(this.patch(), control.getText()), (p, c) ->
         {
             String value = p == null ? null : get.apply(p);
 
@@ -344,9 +367,18 @@ public class UIActionsOverlayEditor extends UIElement
         {
             boolean marked = patch != null && row.marked.apply(patch);
 
-            row.mark.setValue(marked);
-            row.mark.setEnabled(patch != null);
-            row.control.setEnabled(marked);
+            if (row.mark == null)
+            {
+                /* A switch: its one selector is the three states, and it works while the slot is overridden */
+                row.control.setEnabled(patch != null);
+            }
+            else
+            {
+                row.mark.setValue(marked);
+                row.mark.setEnabled(patch != null);
+                row.control.setEnabled(marked);
+            }
+
             row.show.accept(patch, below);
         }
 
