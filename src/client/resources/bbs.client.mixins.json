@@ -55,6 +55,8 @@
         "WindowMixin",
         "WorldRendererMixin",
         "LanguageManagerMixin",
+        "TranslationStorageAccessor",
+        "TranslationStorageMixin",
         "LivingEntityMixin",
         "LivingEntityUpdateMixin",
         "LivingEntityItemAccessor",
