@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
@@ -40,6 +41,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -63,6 +65,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -222,7 +225,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             /* No route after the frame for the faint ones (13.38): the copies of the text, drawn by the layers of the text as the body is, keep their opacity down to 0 in the pass of the pack */
             if (alpha >= 0.999F)
             {
-                queued = BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false) && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), run);
+                queued = BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false) && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> this.faceDistanceSq(kept), run);
             }
             else
             {
@@ -263,12 +266,38 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         /* No shading: with a shader pack the label is drawn after the pack composed the frame, so the lighting and shadows of the pack do not touch it; it keeps the light of the world, as
          * without a pack, and its layers (the outline and its walls) use the program of BBS and not the one of the pack. The draw is flat, so it does not test against the depth the pack
          * captured (as the billboard) */
-        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.withRoutes(routes, null, () -> this.replay(kept, copy))))))
+        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> this.faceDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.withRoutes(routes, null, () -> this.replay(kept, copy))))))
         {
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(alpha, context.ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(kept), draw);
+        return SoftFlatDraw.tryDefer(alpha, context.ui, false, false, () -> this.faceDistanceSq(kept), draw);
+    }
+
+    /**
+     * Sort key of the text: where the look ray reaches its rectangle (the nearest point of it when it misses), in eye space and pulled a little toward the camera, as for a billboard. The
+     * origin of the label is not where the text is (it is anchored), so sorted by it the text was drawn over forms that stand in front of it.
+     */
+    private double faceDistanceSq(MatrixStack kept)
+    {
+        TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
+        int w = renderer.getWidth(StringUtils.processColoredText(this.form.text.get())) - 1;
+        int h = renderer.fontHeight - 2;
+        float x = -w * this.form.anchorX.get();
+        float y = -h * this.form.anchorY.get();
+        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(kept.peek().getPositionMatrix());
+        Vector3f p1 = eye.transformPosition(new Vector3f(x * SCALE, -y * SCALE, 0F));
+        Vector3f p2 = eye.transformPosition(new Vector3f((x + w) * SCALE, -y * SCALE, 0F));
+        Vector3f p3 = eye.transformPosition(new Vector3f(x * SCALE, -(y + h) * SCALE, 0F));
+
+        return SoftOwnerStamp.sortDistance(SoftSortKey.faceDistanceSq(
+            new double[] {p1.x, p1.y, p1.z},
+            new double[] {p2.x - p1.x, p2.y - p1.y, p2.z - p1.z},
+            new double[] {p3.x - p1.x, p3.y - p1.y, p3.z - p1.z},
+            new double[] {0D, 0D, 0D},
+            new double[] {0D, 0D, -1D},
+            0.05D
+        ));
     }
 
     /** @return a context of its own with the values the draw of the label reads, so it can be replayed after the caller moved on */

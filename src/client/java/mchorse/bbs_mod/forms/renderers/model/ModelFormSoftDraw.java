@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -331,7 +332,7 @@ public final class ModelFormSoftDraw
      *
      * @param inside whether the camera is inside the box of the limb, which then shows its faces from within
      */
-    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside)
+    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside, double radius)
     {
         private double distance()
         {
@@ -404,6 +405,20 @@ public final class ModelFormSoftDraw
         /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
         queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 1), true), () -> all.during(() -> stampReplay.runStamp(draw)));
 
+        if (trackRanges)
+        {
+            double[][] reach = new double[units.size()][];
+
+            for (int i = 0; i < reach.length; i++)
+            {
+                double near = Math.max(0D, Math.sqrt(units.get(i).distance()) - units.get(i).radius());
+
+                reach[i] = new double[] {units.get(i).distance(), near * near};
+            }
+
+            SoftOwnerStamp.record(reach);
+        }
+
         /* Several units leave depth alone, so the outline of the soft limbs waits for the stamp: with the front surfaces of the form in the
          * depth buffer only the rim of the shell shows, and what the translucent limbs show of the inside stays untouched */
         if (request.shell() != null && SoftOpacityPolicy.needsDepthStamp(units.size()))
@@ -469,7 +484,7 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside));
+                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside, 0D));
                 }
 
                 continue;
@@ -480,19 +495,35 @@ public final class ModelFormSoftDraw
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside));
+                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, bone)));
             }
             else if (frame != null)
             {
-                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside));
+                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside, 0D));
             }
             else
             {
-                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside));
+                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside, 0D));
             }
         }
 
         return units;
+    }
+
+    /** Half the diagonal of the box around the cubes of a bone, in eye space: how far its surface reaches from its center. */
+    private double radius(Matrix4f eye, Matrix4f boneMatrix, ModelGroup bone)
+    {
+        float[] box = this.geometryBox(bone);
+
+        if (box == null)
+        {
+            return 0D;
+        }
+
+        Vector3f min = this.position(eye, boneMatrix, new Vector3f(box[0], box[1], box[2]));
+        Vector3f max = this.position(eye, boneMatrix, new Vector3f(box[3], box[4], box[5]));
+
+        return min.distance(max) * 0.5D;
     }
 
     /** The eye-space position of a point given in the space of a limb, moved by the matrix of that limb. */

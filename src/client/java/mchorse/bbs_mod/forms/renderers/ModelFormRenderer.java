@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
@@ -347,6 +348,20 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     @Override
     public void renderBodyParts(FormRenderingContext context)
+    {
+        double[][] floor = SoftOwnerStamp.enter();
+
+        try
+        {
+            this.renderBodyPartsNow(context);
+        }
+        finally
+        {
+            SoftOwnerStamp.leave(floor);
+        }
+    }
+
+    private void renderBodyPartsNow(FormRenderingContext context)
     {
         if (context.skipBodyParts)
         {
