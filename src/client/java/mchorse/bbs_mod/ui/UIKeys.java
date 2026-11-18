@@ -1015,6 +1015,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_ON = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.state_on");
     public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_OFF = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.state_off");
     public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_BOOL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_ANIMATION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_FIELD_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SELF = L10n.lang("bbs.ui.forms.editors.modifiers.limb_self");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.limb_weight");

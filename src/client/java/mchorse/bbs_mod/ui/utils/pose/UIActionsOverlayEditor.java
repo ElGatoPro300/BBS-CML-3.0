@@ -149,40 +149,34 @@ public class UIActionsOverlayEditor extends UIElement
         return mark;
     }
 
-    /** The animation of the slot: the check, and the list with "none" (no animation) first, as in the editor of the actions track. */
+    /**
+     * The animation of the slot: the list, with {@code <none>} first. {@code <none>} is not marked, so the animation of the layer below
+     * (the actions track and the model) is kept and followed; choosing an animation marks it and overrides the one below. It has no check
+     * of its own, as the switches have none.
+     */
     private Row nameRow()
     {
-        Row[] self = new Row[1];
-        UIToggle mark = this.markToggle(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, () -> this.toggleField(self[0]));
+        UIElement view = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_ANIMATION_TOOLTIP), this.animations);
 
-        self[0] = new Row(mark, this.animations, this.animations, (p) -> p.name != null, (p, v) -> p.name = null, () ->
+        return new Row(null, this.animations, view, (p) -> p.name != null, (p, v) -> p.name = null, () ->
+        {}, (p, c) ->
         {
-            ActionConfigPatch patch = this.patch();
-
-            patch.name = this.animations.list.getIndex() <= 0 ? "" : this.animations.list.getCurrentFirst();
-        }, (p, c) ->
-        {
-            String name = p != null && p.name != null ? p.name : c.name;
-
-            this.animations.list.setCurrentScroll(name);
+            this.animations.list.setCurrentScroll(p != null && p.name != null ? p.name : "");
 
             if (this.animations.list.getIndex() == -1)
             {
                 this.animations.list.setIndex(0);
             }
         });
-
-        return self[0];
     }
 
     private void writeName()
     {
-        Row row = this.rows.get(0);
         ActionConfigPatch patch = this.patch();
 
-        if (patch != null && patch.name != null)
+        if (patch != null)
         {
-            row.writeFromControl.run();
+            patch.name = this.animations.list.getIndex() <= 0 ? null : this.animations.list.getCurrentFirst();
         }
     }
 

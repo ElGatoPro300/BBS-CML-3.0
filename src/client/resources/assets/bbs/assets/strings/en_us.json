@@ -1529,6 +1529,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Gust speed",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<none> keeps the animation of the base track and the model. Choosing an animation overrides it.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<none>: follows what the base track and the model decide. Off / On: sets this value, overriding the one below even if it is equal.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Tick to set this value, overriding the one below even if it is equal. Unticked, it follows what the base track and the model decide.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Override this action",

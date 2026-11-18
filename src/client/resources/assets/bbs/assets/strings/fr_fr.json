@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Vitesse des rafales",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modèle",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<rien> garde l'animation de la piste de base et du modèle. Choisir une animation la remplace.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<rien> : suit ce que décident la piste de base et le modèle. Désactivé / Activé : fixe cette valeur et écrase celle du dessous, même si elle est égale.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Cochez pour fixer cette valeur et écraser celle du dessous, même si elle est égale. Décoché, elle suit ce que décident la piste de base et le modèle.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Remplacer cette action",

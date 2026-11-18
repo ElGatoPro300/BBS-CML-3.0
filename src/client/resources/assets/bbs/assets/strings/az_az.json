@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Güc sürəti",
     "bbs.ui.forms.editors.model.pose": "Poza",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<yox> baza trekin və modelin animasiyasını saxlayır. Animasiya seçmək onu əvəz edir.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<yox>: baza trekin və modelin qərar verdiyini izləyir. Deaktiv / Aktiv: bu dəyəri təyin edir və alttakını əvəz edir, bərabər olsa belə.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Bu dəyəri təyin etmək və alttakını əvəz etmək üçün işarələyin, bərabər olsa belə. İşarələnməyibsə baza trekin və modelin qərar verdiyini izləyir.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Bu hərəkəti əvəz et",

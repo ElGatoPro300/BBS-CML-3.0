@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Prędkość porywów",
     "bbs.ui.forms.editors.model.pose": "Poza",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<brak> zachowuje animację ścieżki bazowej i modelu. Wybranie animacji ją nadpisuje.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<brak>: podąża za tym, co ustalają ścieżka bazowa i model. Wył. / Wł.: ustawia tę wartość i nadpisuje tę poniżej, nawet jeśli jest taka sama.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Zaznacz, aby ustawić tę wartość i nadpisać tę poniżej, nawet jeśli jest taka sama. Niezaznaczone podąża za tym, co ustalają ścieżka bazowa i model.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Nadpisz tę akcję",

@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "جھکڑ کی رفتار",
     "bbs.ui.forms.editors.model.pose": "پوز",
     "bbs.ui.forms.editors.model.title": "ماڈل",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<کچھ نہیں> بنیادی ٹریک اور ماڈل کی اینیمیشن برقرار رکھتا ہے۔ اینیمیشن چننے سے وہ بدل جاتی ہے۔",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<کچھ نہیں>: بنیادی ٹریک اور ماڈل جو طے کریں اسی کی پیروی کرتا ہے۔ آف / آن: یہ قدر طے کرتا ہے اور نیچے والی کو بدلتا ہے، چاہے برابر ہو۔",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "اس قدر کو طے کرنے اور نیچے والی کو بدلنے کے لیے نشان لگائیں، چاہے برابر ہو۔ نشان نہ ہو تو بنیادی ٹریک اور ماڈل جو طے کریں اسی کی پیروی کرتی ہے۔",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "اس عمل کو بدلیں",

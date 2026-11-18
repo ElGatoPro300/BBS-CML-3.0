@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "מהירות משב רוח",
     "bbs.ui.forms.editors.model.pose": "תנוחה",
     "bbs.ui.forms.editors.model.title": "דגם",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<אין> שומר על האנימציה של הרצועה הבסיסית והמודל. בחירת אנימציה עוקפת אותה.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<אין>: עוקב אחר מה שהרצועה הבסיסית והמודל קובעים. כבוי / פועל: קובע ערך זה ועוקף את הערך שמתחת, גם אם הוא זהה.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "סמנו כדי לקבוע ערך זה ולעקוף את הערך שמתחת, גם אם הוא זהה. אם לא מסומן, הוא עוקב אחר מה שהרצועה הבסיסית והמודל קובעים.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "החלף פעולה זו",

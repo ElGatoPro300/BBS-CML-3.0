@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Tốc độ gió giật",
     "bbs.ui.forms.editors.model.pose": "Tư thế",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<không> giữ hoạt ảnh của track gốc và mô hình. Chọn một hoạt ảnh sẽ ghi đè nó.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<không>: theo những gì track gốc và mô hình quyết định. Tắt / Bật: cố định giá trị này và ghi đè giá trị bên dưới, kể cả khi bằng nhau.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Đánh dấu để cố định giá trị này và ghi đè giá trị bên dưới, kể cả khi bằng nhau. Nếu không đánh dấu, nó theo những gì track gốc và mô hình quyết định.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Ghi đè hành động này",

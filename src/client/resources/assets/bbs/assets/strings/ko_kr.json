@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "돌풍 속도",
     "bbs.ui.forms.editors.model.pose": "포즈",
     "bbs.ui.forms.editors.model.title": "모델",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<없음>은 기본 트랙과 모델의 애니메이션을 유지합니다. 애니메이션을 고르면 덮어씁니다.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<없음>: 기본 트랙과 모델이 결정하는 값을 따릅니다. 꺼짐 / 켜짐: 이 값을 고정하고 아래 값을 덮어씁니다(같더라도).",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "체크하면 이 값을 고정하고 아래 값을 덮어씁니다(같더라도). 체크하지 않으면 기본 트랙과 모델이 결정하는 값을 따릅니다.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "이 액션 덮어쓰기",

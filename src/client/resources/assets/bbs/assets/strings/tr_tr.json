@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Hamle Hızı",
     "bbs.ui.forms.editors.model.pose": "Poz",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<yok> temel hattın ve modelin animasyonunu korur. Bir animasyon seçmek onu geçersiz kılar.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<yok>: temel hat ve modelin belirlediğini izler. Kapalı / Açık: bu değeri sabitler ve alttakini geçersiz kılar, eşit olsa bile.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Bu değeri sabitlemek ve alttakini geçersiz kılmak için işaretleyin, eşit olsa bile. İşaretli değilse temel hat ve modelin belirlediğini izler.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Bu eylemi geçersiz kıl",

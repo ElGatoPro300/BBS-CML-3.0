@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Széllökések sebessége",
     "bbs.ui.forms.editors.model.pose": "Póz",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "A <nincs> megtartja az alapsáv és a modell animációját. Animáció választása felülírja azt.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<nincs>: azt követi, amit az alapsáv és a modell meghatároz. Ki / Be: rögzíti ezt az értéket, és felülírja az alatta lévőt, akkor is, ha egyenlő.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Jelölje be az érték rögzítéséhez és az alatta lévő felülírásához, akkor is, ha egyenlő. Bejelöletlenül azt követi, amit az alapsáv és a modell meghatároz.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Ennek a tevékenységnek a felülírása",

@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "ความเร็วลมกระโชก",
     "bbs.ui.forms.editors.model.pose": "ท่าทาง",
     "bbs.ui.forms.editors.model.title": "โมเดล",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<ไม่มี> คงแอนิเมชันของแทร็กฐานและโมเดลไว้ การเลือกแอนิเมชันจะทับมัน",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<ไม่มี>: ตามสิ่งที่แทร็กฐานและโมเดลกำหนด ปิด / เปิด: กำหนดค่านี้และทับค่าด้านล่าง แม้จะเท่ากัน",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "ติ๊กเพื่อกำหนดค่านี้และทับค่าด้านล่าง แม้จะเท่ากัน หากไม่ติ๊ก จะตามสิ่งที่แทร็กฐานและโมเดลกำหนด",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "แทนที่การกระทำนี้",

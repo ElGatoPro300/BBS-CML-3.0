@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Böen-Geschwindigkeit",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<keine> behält die Animation von Basis-Track und Modell bei. Eine Animation zu wählen überschreibt sie.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<keine>: folgt dem, was Basis-Track und Modell bestimmen. Aus / Ein: legt diesen Wert fest und überschreibt den darunterliegenden, auch wenn er gleich ist.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Anhaken, um diesen Wert festzulegen und den darunterliegenden zu überschreiben, auch wenn er gleich ist. Ohne Haken folgt er dem, was Basis-Track und Modell bestimmen.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Diese Aktion überschreiben",

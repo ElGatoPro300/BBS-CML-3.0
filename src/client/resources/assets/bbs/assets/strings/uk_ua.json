@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Швидкість поривів",
     "bbs.ui.forms.editors.model.pose": "Поза",
     "bbs.ui.forms.editors.model.title": "Модель",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<-> зберігає анімацію базового треку й моделі. Вибір анімації перевизначає її.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<->: слідує тому, що визначають базовий трек і модель. Вимк / Увімк: задає це значення й перевизначає нижнє, навіть якщо воно таке саме.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Позначте, щоб задати це значення й перевизначити нижнє, навіть якщо воно таке саме. Без позначки воно слідує тому, що визначають базовий трек і модель.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Перевизначити цю дію",

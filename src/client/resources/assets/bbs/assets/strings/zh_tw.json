@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "陣風速度",
     "bbs.ui.forms.editors.model.pose": "姿态",
     "bbs.ui.forms.editors.model.title": "模型",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<無>保留基礎軌道和模型的動畫。選擇一個動畫則會覆蓋它。",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<無>：跟隨基礎軌道和模型的決定。關 / 開：固定此值並覆蓋下方的值，即使相同。",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "勾選後固定此值並覆蓋下方的值，即使相同。未勾選時跟隨基礎軌道和模型的決定。",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "覆蓋此動作",

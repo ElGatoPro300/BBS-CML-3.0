@@ -1529,6 +1529,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Velocidad de ráfagas",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modelo",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<nada> mantiene la animación del track base y del modelo. Elegir una animación la pisa.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<nada>: sigue lo que decidan el track base y el modelo. Desactivado / Activado: fija este valor y pisa el de abajo, aunque sea igual.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Márcalo para fijar este valor y pisar el de abajo, aunque sea igual. Sin marcar, sigue lo que decidan el track base y el modelo.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Sobrescribir esta acción",

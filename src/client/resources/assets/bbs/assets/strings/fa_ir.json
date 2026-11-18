@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "سرعت انفجار",
     "bbs.ui.forms.editors.model.pose": "حالت",
     "bbs.ui.forms.editors.model.title": "مدل",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<هیچ> انیمیشن ترک پایه و مدل را نگه می‌دارد. انتخاب یک انیمیشن آن را بازنویسی می‌کند.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<هیچ>: از آنچه ترک پایه و مدل تعیین می‌کنند پیروی می‌کند. خاموش / روشن: این مقدار را ثابت می‌کند و مقدار زیرین را بازنویسی می‌کند، حتی اگر برابر باشد.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "برای ثابت کردن این مقدار و بازنویسی مقدار زیرین تیک بزنید، حتی اگر برابر باشد. بدون تیک، از آنچه ترک پایه و مدل تعیین می‌کنند پیروی می‌کند.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "بازنویسی این کنش",

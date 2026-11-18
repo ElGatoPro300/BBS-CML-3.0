@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Velocidade de rajadas",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modelo",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<nenhum> mantém a animação do track base e do modelo. Escolher uma animação substitui-a.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<nenhum>: segue o que o track base e o modelo decidirem. Desligado / Ligado: fixa este valor e substitui o de baixo, mesmo que seja igual.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "Marque para fixar este valor e substituir o de baixo, mesmo que seja igual. Desmarcado, segue o que o track base e o modelo decidirem.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "Substituir esta ação",

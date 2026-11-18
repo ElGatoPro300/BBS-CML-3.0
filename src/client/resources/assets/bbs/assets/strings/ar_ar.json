@@ -1508,6 +1508,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "سرعة العواصف",
     "bbs.ui.forms.editors.model.pose": "الوضعية",
     "bbs.ui.forms.editors.model.title": "نموذج",
+    "bbs.ui.forms.editors.modifiers.actions_overlay.animation_tooltip": "<لا شيء> يُبقي رسوم المسار الأساسي والنموذج المتحركة. اختيار رسوم متحركة يتجاوزها.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.bool_tooltip": "<لا شيء>: يتبع ما يقرره المسار الأساسي والنموذج. إيقاف / تشغيل: يثبّت هذه القيمة ويتجاوز القيمة السفلية حتى لو كانت مساوية.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.field_tooltip": "حدّد لتثبيت هذه القيمة وتجاوز القيمة السفلية حتى لو كانت مساوية. وإن لم يُحدَّد فيتبع ما يقرره المسار الأساسي والنموذج.",
     "bbs.ui.forms.editors.modifiers.actions_overlay.override": "استبدال هذا الإجراء",
