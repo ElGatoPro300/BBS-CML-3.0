@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -197,7 +198,7 @@ public final class ModifierKeyframeSheetBuilder
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
             || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !type.hasPoseTracks()
+                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || modInstance instanceof OverlayActionsModifier)
             );
 
         /* Folded or not, the parent row is the package channel (enabled). */
@@ -250,6 +251,11 @@ public final class ModifierKeyframeSheetBuilder
         if (type != null && type.hasPoseTracks())
         {
             ModifierPoseTrackSheets.append(group, modInstance, maps, color, layout, form);
+        }
+
+        if (modInstance instanceof OverlayActionsModifier)
+        {
+            ModifierActionsTrackSheet.append(group, modInstance, maps, color, form);
         }
 
         if (modInstance instanceof VariablesModifier variablesModifier)
