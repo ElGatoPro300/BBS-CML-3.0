@@ -270,14 +270,14 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     /**
      * The actions of the form with the Action Overlays of the film replay or the animation state over them. The stack belongs to
-     * the form that owns it (the root of the tree), so a nested form gets nothing; a frame that is not armed with keys (the form
-     * editor, a live entity) gets nothing either.
+     * the form that owns it (the root of the tree for a replay, the form the state is on for a state), so a form nested in a replay
+     * gets nothing; a frame that is not armed with keys (the form editor, a live entity) gets nothing either.
      */
     private ActionsConfig withActionOverlays(ActionsConfig actions, ModelInstance model)
     {
         ModifierPlaybackFrame frame = this.form.modifierPlayback;
 
-        if (!ModifiersFeatures.isEnabled() || !frame.isExplicit() || this.form.getParent() instanceof BodyPart)
+        if (!ModifiersFeatures.isEnabled() || !frame.isExplicit() || !OverlayActionsApplier.ownsStack(frame.getContext(), this.form.getParent() instanceof BodyPart))
         {
             return actions;
         }
@@ -320,7 +320,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         ModifierPlaybackFrame frame = this.form.modifierPlayback;
 
-        if (!(this.animator instanceof Animator) || !ModifiersFeatures.isEnabled() || !frame.isExplicit() || this.form.getParent() instanceof BodyPart
+        if (!(this.animator instanceof Animator) || !ModifiersFeatures.isEnabled() || !frame.isExplicit()
+            || !OverlayActionsApplier.ownsStack(frame.getContext(), this.form.getParent() instanceof BodyPart)
             || !OverlayActionsApplier.hasOverlay(frame.getContextModifiers()))
         {
             return null;

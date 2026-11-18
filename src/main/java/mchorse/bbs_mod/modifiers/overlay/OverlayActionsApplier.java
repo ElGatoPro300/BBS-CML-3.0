@@ -39,6 +39,18 @@ public final class OverlayActionsApplier
     {
     }
 
+    /**
+     * Whether a form owns the context stack its frame was armed with, so the Action Overlays in it are about this form. The stack of a
+     * film replay belongs to the root form of the tree (a form nested as a body part is moved by it, but its actions are not), while the
+     * stack of an animation state belongs to the form the state is on, at any depth.
+     *
+     * @param nested whether the form is a body part of another form
+     */
+    public static boolean ownsStack(ModifierKeyframeContext context, boolean nested)
+    {
+        return context == ModifierKeyframeContext.ANIMATION_STATE || !nested;
+    }
+
     /** Whether a stack holds any Action Overlay at all (cheap: lets a form without one skip the rest). */
     public static boolean hasOverlay(ModifierStack stack)
     {

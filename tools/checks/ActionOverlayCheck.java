@@ -515,6 +515,14 @@ public class ActionOverlayCheck
         check(again.equals(lastRule), "the same copy at the same time gives an equal config, so its variant is not reconfigured");
     }
 
+    private static void checkOwner()
+    {
+        check(OverlayActionsApplier.ownsStack(ModifierKeyframeContext.FILM_REPLAY, false), "the root form of a replay owns its stack");
+        check(!OverlayActionsApplier.ownsStack(ModifierKeyframeContext.FILM_REPLAY, true), "a form nested in a replay does not");
+        check(OverlayActionsApplier.ownsStack(ModifierKeyframeContext.ANIMATION_STATE, false), "the form a state is on owns the stack of the state");
+        check(OverlayActionsApplier.ownsStack(ModifierKeyframeContext.ANIMATION_STATE, true), "also when it is nested: the state is its own");
+    }
+
     private static void checkType()
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
@@ -553,6 +561,7 @@ public class ActionOverlayCheck
         checkFields();
         checkRules();
         checkPerCopy();
+        checkOwner();
         checkType();
 
         if (failures > 0)
