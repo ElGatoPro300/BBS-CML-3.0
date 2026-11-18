@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
@@ -30,7 +29,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShap
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
-import mchorse.bbs_mod.ui.utils.Label;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -180,26 +178,10 @@ public class UIValueMap
 
         register(ValueLanguage.class, (value, ui) ->
         {
-            List<Label<String>> labels = BBSModClient.getL10n().getSupportedLanguageLabels();
-            UIDropdown dropdown = new UIDropdown(null);
+            UILanguageDropdown dropdown = new UILanguageDropdown(null);
 
-            for (Label<String> label : labels)
-            {
-                dropdown.addLabel(label.title);
-            }
-
-            dropdown.callback = (b) -> value.set(labels.get(b.getValue()).value);
-
-            for (int i = 0; i < labels.size(); i++)
-            {
-                if (labels.get(i).value.equals(value.get()))
-                {
-                    dropdown.setValue(i);
-
-                    break;
-                }
-            }
-
+            dropdown.callback = (b) -> value.set(dropdown.getSelectedLanguage());
+            dropdown.selectLanguage(value.get());
             dropdown.w(CONTROL_WIDTH);
 
             UIText credits = new UIText().text(UIKeys.LANGUAGE_CREDITS).updates();

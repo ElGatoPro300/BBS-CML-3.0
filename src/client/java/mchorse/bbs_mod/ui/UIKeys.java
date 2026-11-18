@@ -1186,6 +1186,10 @@ public class UIKeys
     public static final IKey KEYFRAMES_RECORD_VALUE = L10n.lang("bbs.ui.keyframes.record_value");
     public static final IKey KEYS_LIST = L10n.lang("bbs.ui.keys.list");
     public static final IKey LANGUAGE_CREDITS = L10n.lang("bbs.ui.language.credits");
+    public static final IKey LANGUAGE_TABS_AMERICAS_GLOBAL = L10n.lang("bbs.ui.language.tabs.americas_global");
+    public static final IKey LANGUAGE_TABS_ASIA = L10n.lang("bbs.ui.language.tabs.asia");
+    public static final IKey LANGUAGE_TABS_EUROPE = L10n.lang("bbs.ui.language.tabs.europe");
+    public static final IKey LANGUAGE_TABS_MIDDLE_EAST = L10n.lang("bbs.ui.language.tabs.middle_east");
     public static final IKey LANGUAGE_EDITOR_CONTEXT_COPY_KEY = L10n.lang("studio.ui.language.editor.context.copy_key");
     public static final IKey LANGUAGE_EDITOR_CONTEXT_COPY_ORIGINAL = L10n.lang("studio.ui.language.editor.context.copy_original");
     public static final IKey LANGUAGE_EDITOR_CONTEXT_MARK_COMPLETED = L10n.lang("studio.ui.language.editor.context.mark_completed");
