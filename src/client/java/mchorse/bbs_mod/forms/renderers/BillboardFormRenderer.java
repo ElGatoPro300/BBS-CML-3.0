@@ -266,8 +266,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad */
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, this.isStill(), light, pass.opacity(), ui || picking)));
-            this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
-            this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+            if (!SoftFlatDraw.hiddenBody(color.a, ui, picking))
+            {
+                this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+                this.drawGlint(glint, color.a, texture, drawStack, quadXY, uvXY, overlay, light);
+            }
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, this.isStill(), pass.opacity(), light, ui || picking)));
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, ui, picking);
         };

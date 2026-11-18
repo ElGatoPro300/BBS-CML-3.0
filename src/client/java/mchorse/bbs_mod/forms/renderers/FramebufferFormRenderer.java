@@ -598,8 +598,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             /* The Outline (Geometry): before the body, in the same draw, so a soft queue replays it with the quad. The buffer changes every frame: its field is made every time */
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, texture, false, light, pass.opacity(), ui || picking)));
-            this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
-            this.drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, overlay, light);
+            if (!SoftFlatDraw.hiddenBody(color.a, ui, picking))
+            {
+                this.drawEffects(plan, bounds, format, shader, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting);
+                this.drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, overlay, light);
+            }
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking, space)));
             this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
         };

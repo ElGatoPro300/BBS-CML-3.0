@@ -173,8 +173,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             Runnable draw = () ->
             {
                 ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking)));
-                this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
-                this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+                if (!SoftFlatDraw.hiddenBody(tint.a, ui, picking))
+                {
+                    this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
+                    this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+                }
                 ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking)));
                 this.deferLuminous(luminous, bounds, data, drawStack, tint, light, overlay, ui, picking);
             };

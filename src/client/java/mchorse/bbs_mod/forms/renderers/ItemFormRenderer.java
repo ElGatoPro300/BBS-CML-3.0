@@ -272,9 +272,13 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             /* An item the game draws with a built-in model (a shield, a trident, a banner): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
             shells = OutlineItemHulls.usesCuboids(stack, world) ? OutlineMobShells.begin(this.form, false, formOpacity, matrices, light, VanillaFormColorPass.wholePlanOf(this.form), VanillaFormColorPass.ITEM, glint == null ? null : GlintModifierPlans.tableOf(this.form)) : null;
 
-            PackColorPasses.run(plan, VanillaFormColorPass.ITEM, root, tint, light,
-                (color, illumination, hook) -> this.drawLayers(stack, mode, world, matrices, color, illumination, overlay, null, drawMode, hook),
-                (effect, color, illumination) -> this.drawLayers(stack, mode, world, matrices, color, illumination, overlay, effect, drawMode, null));
+            /* An item with no opacity draws no body (its invisible fragments would still write depth and cut what is drawn after it); the cuboids of a built-in model are collected by the draw */
+            if (shells != null || !SoftFlatDraw.hiddenBody(tint.a, false, false))
+            {
+                PackColorPasses.run(plan, VanillaFormColorPass.ITEM, root, tint, light,
+                    (color, illumination, hook) -> this.drawLayers(stack, mode, world, matrices, color, illumination, overlay, null, drawMode, hook),
+                    (effect, color, illumination) -> this.drawLayers(stack, mode, world, matrices, color, illumination, overlay, effect, drawMode, null));
+            }
 
             /* The Outline (Geometry): the shells of the cuboids of a built-in model, or the outline of the item, after it; a queued draw leaves the depth to the queue */
             if (shells != null)

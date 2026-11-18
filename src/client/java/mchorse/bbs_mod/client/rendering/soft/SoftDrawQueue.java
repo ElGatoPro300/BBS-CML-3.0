@@ -46,28 +46,15 @@ public class SoftDrawQueue
             return;
         }
 
-        SoftDrawEntry made = new SoftDrawEntry(
+        this.batch.add(spec, new SoftDrawEntry(
             new Matrix4f(RenderSystem.getProjectionMatrix()),
             new Matrix4f(RenderSystem.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
             new Vector3f(RenderSystem.shaderLightDirections[0]),
             new Vector3f(RenderSystem.shaderLightDirections[1]),
             ColorReplayView.keeping(OutlineGroupShells.bind(draw))
-        );
-
-        if (PROBE_ON && new File("soft_probe.on").exists())
-        {
-            String where = StackWalker.getInstance().walk((frames) -> frames.map((f) -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName() + ":" + f.getLineNumber()).filter((n) -> !n.startsWith("SoftDrawQueue") && !n.startsWith("SoftFlatDraw")).limit(2).collect(Collectors.joining(" < ")));
-
-            TAGS.put(made, where);
-        }
-
-        this.batch.add(spec, made);
+        ));
     }
-
-    private static final boolean PROBE_ON = true;
-    private static final Map<Object, String> TAGS = new IdentityHashMap<>();
-    private static long lastProbe;
 
     public void beginFrame()
     {
@@ -80,29 +67,7 @@ public class SoftDrawQueue
     {
         this.flushing = true;
 
-        List<SoftBatch.Entry<SoftDrawEntry>> drained = this.batch.drain();
-
-        if (!TAGS.isEmpty())
-        {
-            long now = System.nanoTime();
-
-            if (now - lastProbe > 1_500_000_000L && !drained.isEmpty())
-            {
-                lastProbe = now;
-                System.out.println("[BBS softq] ---- " + drained.size());
-
-                for (int i = 0; i < drained.size(); i++)
-                {
-                    SoftBatch.Entry<SoftDrawEntry> e = drained.get(i);
-
-                    System.out.println("[BBS softq] " + i + " rd=" + e.spec().key().renderDepth() + " d=" + String.format("%.3f", e.spec().key().distanceSq()) + " tie=" + e.spec().key().tieBreak() + " depthW=" + e.spec().depthWrite() + " depthT=" + e.spec().depthTest() + " " + TAGS.get(e.payload()));
-                }
-            }
-
-            TAGS.clear();
-        }
-
-        return drained;
+        return this.batch.drain();
     }
 
     public void endFlush()

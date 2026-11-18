@@ -264,9 +264,13 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             boolean cuboids = OutlineBlockHulls.usesCuboids(state);
             shells = cuboids ? OutlineMobShells.begin(this.form, false, formOpacity, stack, light, VanillaFormColorPass.wholePlanOf(this.form), OutlineBlockHulls.CORNER, glint == null ? null : GlintModifierPlans.tableOf(this.form)) : null;
 
-            PackColorPasses.run(plan, VanillaFormColorPass.BLOCK, root, tint, light,
-                (color, illumination, hook) -> this.drawLayers(state, stack, color, illumination, overlay, null, mode, hook),
-                (effect, color, illumination) -> this.drawLayers(state, stack, color, illumination, overlay, effect, mode, null));
+            /* A block with no opacity draws no body (its invisible fragments would still write depth and cut what is drawn after it); the cuboids of a built-in model are collected by the draw */
+            if (shells != null || !SoftFlatDraw.hiddenBody(tint.a, false, false))
+            {
+                PackColorPasses.run(plan, VanillaFormColorPass.BLOCK, root, tint, light,
+                    (color, illumination, hook) -> this.drawLayers(state, stack, color, illumination, overlay, null, mode, hook),
+                    (effect, color, illumination) -> this.drawLayers(state, stack, color, illumination, overlay, effect, mode, null));
+            }
 
             /* The Outline (Geometry): the shells of the cuboids, or the hull of the block when it drew none, after it; a queued draw leaves the depth to the queue */
             boolean collected = shells != null && shells.hasCuboids();
