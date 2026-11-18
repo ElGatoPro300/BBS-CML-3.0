@@ -1,0 +1,195 @@
+package mchorse.bbs_mod.settings.ui;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import java.util.List;
+import java.util.Map;
+
+/** UI-only sidebar groups and option subcategories; preserves existing settings.json keys. */
+public final class SettingsOrganization
+{
+    public record SidebarGroup(String id, IKey title, Icon icon, List<String> categoryIds)
+    {}
+
+    public record Subcategory(String id, IKey title, List<String> valueIds)
+    {}
+
+    public static final SidebarGroup OTHER_GROUP = new SidebarGroup("other", UIKeys.CONFIG_GROUP_OTHER, Icons.PROPERTIES, List.of());
+
+    public static final List<SidebarGroup> SIDEBAR_GROUPS = List.of(
+        new SidebarGroup("ui", UIKeys.CONFIG_GROUP_UI, Icons.GEAR,
+            List.of("appearance", "background", "scrollbars", "tutorials")),
+        new SidebarGroup("editors", UIKeys.CONFIG_GROUP_EDITORS, Icons.CAMERA,
+            List.of("editor", "gizmos", "replays", "model_blocks", "entity_selectors", "behaviors")),
+        new SidebarGroup("capture", UIKeys.CONFIG_GROUP_CAPTURE, Icons.VIDEO_CAMERA,
+            List.of("video", "recording", "audio")),
+        new SidebarGroup("rendering", UIKeys.CONFIG_GROUP_RENDERING, Icons.LIGHT,
+            List.of("chroma_sky", "multiskin", "iris_improvements", "shader_curves", "dc")),
+        new SidebarGroup("network", UIKeys.CONFIG_GROUP_NETWORK, Icons.SERVER,
+            List.of("coop", "cdn", "server", "developer"))
+    );
+
+    private static final int[] SUBCATEGORY_ACCENTS = {
+        0xFF3A86FF,
+        0xFF00C49A,
+        0xFF9932CC,
+        0xFFFF8C00
+    };
+
+    private static final Map<String, List<Subcategory>> SUBCATEGORIES = Map.ofEntries(
+        Map.entry("appearance", List.of(
+            new Subcategory("theme", UIKeys.CONFIG_SUB_THEME, List.of(
+                "language", "primary_color", "secondary_color", "colored_ui", "surface_blur",
+                "ui_animations", "click_sound"
+            )),
+            new Subcategory("workspace", UIKeys.CONFIG_SUB_WORKSPACE, List.of(
+                "ui_scale", "tooltip_style", "task_bar_position", "force_qwerty",
+                "trackpad_increments", "trackpad_scrolling", "hsv_color_picker",
+                "favorite_colors", "recent_colors"
+            )),
+            new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
+                "fov", "model_preview_mode", "apply_model_bone_filters",
+                "uniform_scale", "auto_spectator_in_editors"
+            )),
+            new Subcategory("timeline", UIKeys.CONFIG_SUB_TIMELINE, List.of(
+                "track_lines", "track_width", "track_opacity", "body_parts_collapsed",
+                "clip_auto_name", "keyframe_default_shape",
+                "keyframe_default_interpolation_enabled", "keyframe_default_interpolation",
+                "disabled_sheets"
+            ))
+        )),
+        Map.entry("gizmos", List.of(
+            new Subcategory("general", UIKeys.CONFIG_SUB_GIZMO_GENERAL, List.of(
+                "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "form_gizmo_toolbar",
+                "gizmo_default_mode", "gizmo_style", "gizmo_hide_inactive_handles",
+                "screen_clip_gizmo", "pose_pre_keyframes"
+            )),
+            new Subcategory("axes", UIKeys.CONFIG_SUB_GIZMO_AXES, List.of(
+                "axes_scale", "axes_thickness", "gizmo_opacity", "gizmo_hitbox",
+                "gizmo_plane_size", "gizmo_hover_tolerance", "gizmo_keep_screen_size",
+                "gizmo_keep_screen_size_min", "gizmo_flip_axes", "gizmo_y_axis_horizontal",
+                "gizmo_guide_length", "gizmo_guide_thickness", "gizmo_guide_opacity",
+                "stencil_highlight_color", "model_picking_color"
+            )),
+            new Subcategory("handles", UIKeys.CONFIG_SUB_GIZMO_HANDLES, List.of(
+                "gizmo_show_translate", "gizmo_show_scale", "gizmo_show_rotate",
+                "gizmo_show_view_rotate", "gizmo_show_sphere", "gizmo_full_rotation_rings",
+                "gizmo_trackball_scale", "rotate_3d_sphere_mode", "trackball_sensitivity",
+                "gizmo_translate_speed", "snap_translate", "snap_rotate", "snap_scale"
+            )),
+            new Subcategory("debug", UIKeys.CONFIG_SUB_GIZMO_DEBUG, List.of(
+                "ik_debug", "physics_debug"
+            ))
+        )),
+        Map.entry("editor", List.of(
+            new Subcategory("camera", UIKeys.CONFIG_SUB_EDITOR_CAMERA, List.of(
+                "speed", "angle_speed", "horizontal_flight", "flight_free_look",
+                "rotation_2", "orbit_movement_requires_flight", "player_follows_camera"
+            )),
+            new Subcategory("playback", UIKeys.CONFIG_SUB_EDITOR_PLAYBACK, List.of(
+                "duration", "jump", "loop", "display_time", "snap_to_markers",
+                "clip_preview", "rewind", "horizontal_clip_editor",
+                "merge_replay_properties", "onion_skin"
+            )),
+            new Subcategory("preview", UIKeys.CONFIG_SUB_EDITOR_PREVIEW, List.of(
+                "preview_size_mode", "preview_custom_width", "preview_custom_height",
+                "preview_resolution_scale", "guides_color", "rule_of_thirds",
+                "center_lines", "crosshair"
+            )),
+            new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
+                "layout", "periodic_save", "minutes_backup"
+            ))
+        )),
+        Map.entry("video", List.of(
+            new Subcategory("encoder", UIKeys.CONFIG_SUB_VIDEO_ENCODER, List.of(
+                "encoder_path", "log", "world_export_resize_window"
+            )),
+            new Subcategory("export", UIKeys.CONFIG_SUB_VIDEO_EXPORT, List.of(
+                "settings"
+            ))
+        )),
+        Map.entry("recording", List.of(
+            new Subcategory("session", UIKeys.CONFIG_SUB_RECORDING_SESSION, List.of(
+                "countdown", "camera_preview", "swipe_damage", "eating_arm_animation"
+            )),
+            new Subcategory("overlays", UIKeys.CONFIG_SUB_RECORDING_OVERLAYS, List.of(
+                "overlays", "transform_overlays", "pose_overlays"
+            ))
+        )),
+        Map.entry("replays", List.of(
+            new Subcategory("actors", UIKeys.CONFIG_SUB_REPLAYS_ACTORS, List.of(
+                "actor_pause_animations", "actor_paused_run_in_place", "actor_paused_swipe_loop",
+                "actor_damage_flash", "actor_damage_animation", "sync_death_timeline"
+            )),
+            new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
+                "replay_sprint_particles", "replay_step_sound",
+                "replay_fp_bobbing_intensity", "replay_fp_bobbing_frequency"
+            ))
+        )),
+        Map.entry("audio", List.of(
+            new Subcategory("waveform", UIKeys.CONFIG_SUB_AUDIO_WAVEFORM, List.of(
+                "waveform_density", "waveform_width", "waveform_height"
+            )),
+            new Subcategory("visibility", UIKeys.CONFIG_SUB_AUDIO_VISIBILITY, List.of(
+                "waveform_visible_preview", "waveform_visible_keyframes",
+                "waveform_filename", "waveform_time", "waveform_preview_combined"
+            ))
+        )),
+        Map.entry("cdn", List.of(
+            new Subcategory("connection", UIKeys.CONFIG_SUB_CDN_CONNECTION, List.of(
+                "url", "token"
+            )),
+            new Subcategory("sync", UIKeys.CONFIG_SUB_CDN_SYNC, List.of(
+                "download", "upload", "receive", "progress_bar", "progress_bar_always"
+            ))
+        )),
+        Map.entry("server", List.of(
+            new Subcategory("auto", UIKeys.CONFIG_SUB_SERVER_AUTO, List.of(
+                "auto_sync", "auto_sync_cooldown_sec", "asset_sync_max_mb"
+            )),
+            new Subcategory("bandwidth", UIKeys.CONFIG_SUB_SERVER_BANDWIDTH, List.of(
+                "asset_send_interval_ms", "asset_send_batch_kb", "asset_egress_kbps",
+                "asset_upload_interval_ms", "asset_upload_batch_kb", "asset_upload_kbps"
+            ))
+        ))
+    );
+
+    public static String groupIdForCategory(String categoryId)
+    {
+        if (categoryId == null)
+        {
+            return OTHER_GROUP.id();
+        }
+
+        for (SidebarGroup group : SIDEBAR_GROUPS)
+        {
+            if (group.categoryIds().contains(categoryId))
+            {
+                return group.id();
+            }
+        }
+
+        return OTHER_GROUP.id();
+    }
+
+    public static List<Subcategory> getSubcategories(String categoryId)
+    {
+        return SUBCATEGORIES.getOrDefault(categoryId, List.of());
+    }
+
+    public static int accentColor(int index, int primaryColor)
+    {
+        if (index <= 0)
+        {
+            return primaryColor;
+        }
+
+        return SUBCATEGORY_ACCENTS[index % SUBCATEGORY_ACCENTS.length];
+    }
+
+    private SettingsOrganization()
+    {}
+}
