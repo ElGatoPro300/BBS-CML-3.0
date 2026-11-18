@@ -30,6 +30,8 @@ import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -86,6 +88,13 @@ public class UIReplayList extends UIList<ReplayListEntry>
             if (film != null && this.contextFolderCategoryName != null)
             {
                 String cat = this.contextFolderCategoryName;
+
+                menu.action(Icons.COLOR, UIKeys.SCENE_REPLAYS_CONTEXT_CATEGORY_COLOR, () -> this.categories.openColorOverlay(cat));
+
+                if (this.categories.hasCustomColor(film, cat))
+                {
+                    menu.action(Icons.REFRESH, UIKeys.SCENE_REPLAYS_CONTEXT_RESET_CATEGORY_COLOR, () -> this.categories.resetColor(cat));
+                }
 
                 menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY, () -> this.categories.removeCategory(cat));
             }
@@ -467,16 +476,23 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         for (String c : categories)
         {
-            entries.add(ReplayListEntry.folder(c));
+            List<Replay> children = new ArrayList<>();
+
+            for (Replay r : all)
+            {
+                if (c.equals(Replay.normalizeCategory(r.category.get())))
+                {
+                    children.add(r);
+                }
+            }
+
+            entries.add(ReplayListEntry.folder(c, children.size()));
 
             if (!this.collapsedCategories.contains(c))
             {
-                for (Replay r : all)
+                for (Replay r : children)
                 {
-                    if (c.equals(Replay.normalizeCategory(r.category.get())))
-                    {
-                        entries.add(ReplayListEntry.replay(r, indent));
-                    }
+                    entries.add(ReplayListEntry.replay(r, indent, c));
                 }
             }
         }
@@ -1028,18 +1044,65 @@ public class UIReplayList extends UIList<ReplayListEntry>
         return context.batcher.getFont().limitToWidth(element.replay.getName(), w);
     }
 
+    private void renderFolderRow(UIContext context, ReplayListEntry element, int x, int y, boolean hover)
+    {
+        Film film = this.panel.getData();
+        String normalized = Replay.normalizeCategory(element.folderName);
+        boolean collapsed = this.collapsedCategories.contains(normalized);
+        int accent = this.categories.getColor(film, normalized);
+        int scrollbarW = this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0;
+        int w = this.area.w - scrollbarW;
+        int h = this.scroll.scrollItemSize;
+        boolean dropTarget = hover && this.isDragging() && this.exists(this.dragging) && this.list.get(this.dragging).isReplay();
+        boolean highlight = hover || dropTarget;
+
+        context.batcher.box(x, y, x + w, y + h, highlight ? 0x36000000 : 0x24000000);
+        context.batcher.gradientHBox(x, y, x + w, y + h,
+            Colors.setA(accent, highlight ? 0.34F : 0.16F),
+            Colors.setA(accent, highlight ? 0.10F : 0.03F));
+        context.batcher.box(x, y + h - 1, x + w, y + h, 0x18FFFFFF);
+        context.batcher.box(x, y, x + 2, y + h, accent | Colors.A100);
+
+        if (dropTarget)
+        {
+            context.batcher.outline(x, y, x + w, y + h, accent | Colors.A100);
+        }
+
+        Icon chevron = collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW;
+        int chevronX = x + w - chevron.w;
+        int chevronY = y + (h - chevron.h) / 2;
+
+        context.batcher.icon(chevron, highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, chevronY);
+
+        FontRenderer font = context.batcher.getFont();
+        String countText = String.valueOf(element.count);
+        int countW = font.getWidth(countText);
+        int countX = chevronX - countW - 2;
+        int textY = y + (h - font.getHeight()) / 2;
+
+        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.50F));
+
+        int labelX = x + 7;
+        String label = font.limitToWidth(element.folderName, Math.max(8, countX - labelX - 6));
+
+        context.batcher.textShadow(label, labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
+    }
+
     @Override
     protected void renderElementPart(UIContext context, ReplayListEntry element, int i, int x, int y, boolean hover, boolean selected)
     {
         if (element.isFolder())
         {
-            boolean collapsed = this.collapsedCategories.contains(Replay.normalizeCategory(element.folderName));
-
-            context.batcher.icon(collapsed ? Icons.ARROW_RIGHT : Icons.ARROW_DOWN, x, y);
-
-            super.renderElementPart(context, element, i, x + 12, y, hover, selected);
+            this.renderFolderRow(context, element, x, y, hover);
 
             return;
+        }
+
+        if (element.indent > 0 && !element.categoryName.isEmpty())
+        {
+            int guideColor = Colors.setA(this.categories.getColor(this.panel.getData(), element.categoryName), 0.35F);
+
+            context.batcher.box(x + 5, y, x + 6, y + this.scroll.scrollItemSize, guideColor);
         }
 
         x += element.indent;
