@@ -212,18 +212,56 @@ public final class ModifierRuleTargets
     /** Whether {@code paramId} is a per-limb variable of a modifier of the host on a bone the form has. */
     public static boolean isLimbTarget(List<Modifier> host, String modifierId, String paramId, Collection<String> bones)
     {
+        return isLimbTarget(host, modifierId, paramId, bones, List.of());
+    }
+
+    /**
+     * Whether {@code paramId} is a per-limb variable of a modifier of the host on a member the form has: a bone, or, for the family
+     * of an Action Overlay, an action slot of its model.
+     */
+    public static boolean isLimbTarget(List<Modifier> host, String modifierId, String paramId, Collection<String> bones, Collection<String> slots)
+    {
         for (Modifier modifier : limbModifiers(host))
         {
             if (modifier.instanceId.get().equals(modifierId))
             {
                 LimbMatch match = matchLimb(modifier, paramId);
 
+                if (match == null)
+                {
+                    return false;
+                }
+
+                if (membersOf(modifier, paramId) == ExposedVariableFamily.Members.ACTIONS)
+                {
+                    return match.id().chain().isEmpty() && slots.contains(match.id().bone());
+                }
+
                 /* A bone of a body part cannot be checked against the bones of the form */
-                return match != null && (!match.id().chain().isEmpty() || bones.contains(match.id().bone()));
+                return !match.id().chain().isEmpty() || bones.contains(match.id().bone());
             }
         }
 
         return false;
+    }
+
+    /** What the family of the per-limb variable {@code paramId} has one of; the bones when it is not a family variable. */
+    public static ExposedVariableFamily.Members membersOf(Modifier owner, String paramId)
+    {
+        IModifierType type = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+
+        if (type != null)
+        {
+            for (ExposedVariableFamily family : type.getVariableFamilies())
+            {
+                if (family.parse(paramId) != null && family.find(paramId) != null)
+                {
+                    return family.members();
+                }
+            }
+        }
+
+        return ExposedVariableFamily.Members.BONES;
     }
 
     /**

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -50,6 +51,12 @@ public class OverlayActionsModifierType implements IModifierType
     public List<String> getAnimatableParams()
     {
         return ANIMATABLE;
+    }
+
+    @Override
+    public List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return List.of(OverlayActionsVariables.SLOT);
     }
 
     /** The switch is the package row, not a child row; the track of the actions has its own sheet in the timeline phase. */

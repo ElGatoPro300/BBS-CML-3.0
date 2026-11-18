@@ -41,8 +41,14 @@ public final class RuleTargetTree
 
     public static List<RuleTargetNode> build(List<Modifier> host, List<String> bones, Picks picks)
     {
+        return build(host, bones, List.of(), picks);
+    }
+
+    /** @param slots the action slots of the form, the members of the family of an Action Overlay (the other families have the bones) */
+    public static List<RuleTargetNode> build(List<Modifier> host, List<String> bones, List<String> slots, Picks picks)
+    {
         List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(host);
-        List<Modifier> limbOwners = bones.isEmpty() ? List.of() : ModifierRuleTargets.limbModifiers(host);
+        List<Modifier> limbOwners = ModifierRuleTargets.limbModifiers(host);
         List<Modifier> bindingOwners = ModifierRuleTargets.bindingModifiers(host);
         List<RuleTargetNode> roots = new ArrayList<>();
 
@@ -63,7 +69,7 @@ public final class RuleTargetTree
 
             if (limbOwners.contains(modifier))
             {
-                RuleTargetNode limbs = limbs(modifier, bones, picks);
+                RuleTargetNode limbs = limbs(modifier, bones, slots, picks);
 
                 if (limbs != null)
                 {
@@ -86,10 +92,11 @@ public final class RuleTargetTree
     }
 
     /** The limbs of a modifier: a leaf per bone when the family has one parameter, else a group per bone with a leaf per channel. */
-    private static RuleTargetNode limbs(Modifier modifier, List<String> bones, Picks picks)
+    private static RuleTargetNode limbs(Modifier modifier, List<String> bones, List<String> slots, Picks picks)
     {
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
         List<ExposedVariable> params = new ArrayList<>();
+        boolean actions = false;
 
         if (type == null)
         {
@@ -99,20 +106,25 @@ public final class RuleTargetTree
         for (ExposedVariableFamily family : type.getVariableFamilies())
         {
             params.addAll(family.params());
+            actions |= family.members() == ExposedVariableFamily.Members.ACTIONS;
         }
 
-        if (params.isEmpty())
+        /* The family of an Action Overlay has the action slots of the form for members; the others have its bones */
+        List<String> members = actions ? slots : bones;
+        boolean ofActions = actions;
+
+        if (params.isEmpty() || members.isEmpty())
         {
             return null;
         }
 
         String base = modifier.instanceId.get() + "/limbs";
 
-        return RuleTargetNode.group(base, () -> UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS, () ->
+        return RuleTargetNode.group(base, () -> ofActions ? UIKeys.FORMS_EDITORS_MODEL_ACTIONS : UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS, () ->
         {
             List<RuleTargetNode> rows = new ArrayList<>();
 
-            for (String bone : bones)
+            for (String bone : members)
             {
                 if (params.size() == 1)
                 {

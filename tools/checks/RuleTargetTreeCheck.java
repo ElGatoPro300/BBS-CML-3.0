@@ -2,6 +2,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.instances.BindingVariableId;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsVariables;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformChannels;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifier;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -181,6 +183,39 @@ public class RuleTargetTreeCheck
         }
 
         check(found.equals(expected), "the tree holds exactly the targets that are listed (" + found.size() + " of " + expected.size() + ")");
+
+        /* The Action Overlay: its family has the action slots of the form for members, not its bones */
+        OverlayActionsModifier actions = new OverlayActionsModifier();
+        List<Modifier> actionHost = List.of(actions, variables);
+        List<String> slots = List.of("idle", "walking");
+        List<RuleTargetNode> actionRoots = RuleTargetTree.build(actionHost, bones, slots, picks);
+        RuleTargetNode slotGroup = null;
+
+        for (RuleTargetNode child : actionRoots.get(0).children())
+        {
+            if (child.isGroup())
+            {
+                slotGroup = child;
+            }
+        }
+
+        check(slotGroup != null && slotGroup.children().size() == slots.size(), "the Action Overlay lists its slots, not the bones of the form");
+        check(slotGroup != null && slotGroup.children().get(0).isGroup() && slotGroup.children().get(0).children().size() == OverlayActionsVariables.FIELDS.size(),
+            "each slot has a leaf per field (" + (slotGroup == null ? 0 : slotGroup.children().get(0).children().size()) + ")");
+
+        written.clear();
+
+        if (slotGroup != null)
+        {
+            slotGroup.children().get(1).children().get(1).pick();
+        }
+
+        check(written.size() == 1 && written.get(0).equals("limb:" + actions.instanceId.get() + ":walking:speed"), "a field writes its slot and parameter (" + written + ")");
+        check(RuleTargetTree.build(actionHost, bones, List.of(), picks).get(0).children().stream().noneMatch(RuleTargetNode::isGroup), "without slots the Action Overlay lists no group");
+        check(ModifierRuleTargets.isLimbTarget(actionHost, actions.instanceId.get(), "limb.walking.speed", bones, slots), "a field of a slot the form has is a valid target");
+        check(!ModifierRuleTargets.isLimbTarget(actionHost, actions.instanceId.get(), "limb.swipe.speed", bones, slots), "a slot the form does not have is not");
+        check(!ModifierRuleTargets.isLimbTarget(actionHost, actions.instanceId.get(), "limb.head.speed", bones, slots), "a bone is not a slot of the Action Overlay");
+        check(ModifierRuleTargets.isLimbTarget(host, trail.instanceId.get(), "limb.head.transform.translate_x", bones, slots), "the bones still are the members of the other families");
 
         if (failures > 0)
         {

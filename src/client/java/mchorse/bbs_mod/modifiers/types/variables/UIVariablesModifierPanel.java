@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.pose.ActionSlots;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -175,6 +176,12 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         return this.form == null ? List.of() : FormUtilsClient.getBones(this.form);
     }
 
+    /** Action slots of the form being edited, for the per-slot rule targets of the Action Overlay. */
+    private List<String> formSlots()
+    {
+        return this.form == null ? List.of() : ActionSlots.of(this.form);
+    }
+
     private void rebuildRules()
     {
         this.ruleRows.removeAll();
@@ -193,6 +200,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
                     this.variablesModifier,
                     this::hostModifiers,
                     this::formBones,
+                    this::formSlots,
                     this::markStructural,
                     this::relayoutInspector,
                     (direction) ->

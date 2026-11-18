@@ -14,12 +14,28 @@ import java.util.List;
  * @param titleKey       localization key of the title of the catalog section
  * @param nameKey        localization key of the display name (the generic id, e.g. {@code var.limb.<bone>.phase})
  * @param descriptionKey localization key of the one-line description
+ * @param members        what the family has one of: the limbs (bones) of the form, or the action slots of its actions. The id
+ *                       is {@code limb.<member>.<param>} either way, so the same parsing and rules serve both
  */
-public record ExposedVariableFamily(String id, List<ExposedVariable> params, String titleKey, String nameKey, String descriptionKey)
+public record ExposedVariableFamily(String id, List<ExposedVariable> params, String titleKey, String nameKey, String descriptionKey, Members members)
 {
+    /** What a family has one variable set of. */
+    public enum Members
+    {
+        BONES,
+        ACTIONS
+    }
+
     public ExposedVariableFamily
     {
         params = List.copyOf(params);
+        members = members == null ? Members.BONES : members;
+    }
+
+    /** A family of per-bone variables. */
+    public ExposedVariableFamily(String id, List<ExposedVariable> params, String titleKey, String nameKey, String descriptionKey)
+    {
+        this(id, params, titleKey, nameKey, descriptionKey, Members.BONES);
     }
 
     public List<String> paramIds()
@@ -64,6 +80,6 @@ public record ExposedVariableFamily(String id, List<ExposedVariable> params, Str
     /** A generic id of the family for the catalog, e.g. {@code limb.<bone>.phase}. */
     public String example()
     {
-        return LimbVariableId.LIMB + "<bone>." + (this.params.isEmpty() ? "" : this.params.get(0).id());
+        return LimbVariableId.LIMB + (this.members == Members.ACTIONS ? "<slot>." : "<bone>.") + (this.params.isEmpty() ? "" : this.params.get(0).id());
     }
 }

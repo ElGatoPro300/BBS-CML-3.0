@@ -50,6 +50,7 @@ public class UIVariableRuleBlock extends UIElement
     private final VariablesModifier owner;
     private final Supplier<List<Modifier>> host;
     private final Supplier<List<String>> bones;
+    private final Supplier<List<String>> slots;
     private final Runnable markUndo;
     private final Runnable relayout;
     private final IntConsumer move;
@@ -66,6 +67,7 @@ public class UIVariableRuleBlock extends UIElement
         VariablesModifier owner,
         Supplier<List<Modifier>> host,
         Supplier<List<String>> bones,
+        Supplier<List<String>> slots,
         Runnable markUndo,
         Runnable relayout,
         IntConsumer move,
@@ -81,6 +83,7 @@ public class UIVariableRuleBlock extends UIElement
         this.owner = owner;
         this.host = host;
         this.bones = bones;
+        this.slots = slots;
         this.markUndo = markUndo;
         this.relayout = relayout;
         this.move = move;
@@ -217,7 +220,7 @@ public class UIVariableRuleBlock extends UIElement
         if (limb != null)
         {
             /* A limb variable is valid while its modifier is in the host and the form still has the bone. */
-            return ModifierRuleTargets.isLimbTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get(), this.bones.get())
+            return ModifierRuleTargets.isLimbTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get(), this.bones.get(), this.slots.get())
                 ? this.describeLimb(this.find(this.rule.targetModifier.get()), limb)
                 : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
         }
@@ -323,7 +326,7 @@ public class UIVariableRuleBlock extends UIElement
     private void pickTarget(UIButton button)
     {
         UIContext context = this.getContext();
-        List<RuleTargetNode> roots = RuleTargetTree.build(this.host.get(), this.bones.get(), new RuleTargetTree.Picks()
+        List<RuleTargetNode> roots = RuleTargetTree.build(this.host.get(), this.bones.get(), this.slots.get(), new RuleTargetTree.Picks()
         {
             @Override
             public void target(ModifierRuleTargets.Target target)

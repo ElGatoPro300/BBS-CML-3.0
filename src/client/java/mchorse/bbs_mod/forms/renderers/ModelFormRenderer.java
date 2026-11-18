@@ -73,6 +73,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public final TrailPoseBake poseBake = new TrailPoseBake();
 
     private final AnimationConfigResolver actionConfigs = new AnimationConfigResolver();
+    private ModelInstance sortedFor;
+    private List<String> sortedNames;
     private ActionsConfig lastConfigs;
     private IAnimator animator;
     private ModelInstance lastModel;
@@ -266,7 +268,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
      * the form that owns it (the root of the tree), so a nested form gets nothing; a frame that is not armed with keys (the form
      * editor, a live entity) gets nothing either.
      */
-    private ActionsConfig withActionOverlays(ActionsConfig actions)
+    private ActionsConfig withActionOverlays(ActionsConfig actions, ModelInstance model)
     {
         ModifierPlaybackFrame frame = this.form.modifierPlayback;
 
@@ -276,8 +278,25 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         return OverlayActionsApplier.apply(
-            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance()
+            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
+            () -> this.sortedAnimations(model)
         );
+    }
+
+    /** The animations of the model sorted by name, the list a rule indexes (kept while the model is the same). */
+    private List<String> sortedAnimations(ModelInstance model)
+    {
+        if (this.sortedFor != model || this.sortedNames == null)
+        {
+            List<String> names = new ArrayList<>(model.animations.animations.keySet());
+
+            Collections.sort(names);
+
+            this.sortedNames = names;
+            this.sortedFor = model;
+        }
+
+        return this.sortedNames;
     }
 
     public void resetAnimator()
@@ -300,7 +319,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (model != null)
         {
-            actionsConfig = this.withActionOverlays(actionsConfig);
+            actionsConfig = this.withActionOverlays(actionsConfig, model);
         }
 
         if (model == null || this.lastModel == model)

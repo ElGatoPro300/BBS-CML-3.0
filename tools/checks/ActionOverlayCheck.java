@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsVariables;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -359,6 +361,116 @@ public class ActionOverlayCheck
         check(apply(base, stack, maps, 5F).actions.get("walking").speed == 3F, "a rule on the switch of an overlay turns it off");
     }
 
+    private static VariableRule rule(VariablesModifier variables, OverlayActionsModifier target, String param, float value)
+    {
+        VariableRule rule = new VariableRule("rule" + variables.rules.getAllTyped().size());
+
+        rule.targetModifier.set(target.instanceId.get());
+        rule.targetParam.set(param);
+        rule.mode.set(RuleMode.EVERY_N.id);
+        rule.n.set(1);
+        rule.value.set(value);
+        variables.rules.addRule(rule);
+
+        return rule;
+    }
+
+    private static ActionsConfig applyNamed(ActionsConfig base, ModifierStack stack, ModifierKeyframeMaps maps, float tick, List<String> animations)
+    {
+        return OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT, () -> animations);
+    }
+
+    private static void checkFields()
+    {
+        List<String> animations = List.of("alt", "idle", "run");
+        ActionConfig config = new ActionConfig("idle");
+
+        check(ActionOverlayMath.read(config, "animation", animations) == 2D, "the animation is read as its index plus one");
+        check(ActionOverlayMath.read(new ActionConfig("missing"), "animation", animations) == 0D, "an animation the model does not list reads as none");
+        check(Double.isNaN(ActionOverlayMath.read(config, "bones", animations)), "a field with no variable reads as NaN");
+
+        ActionOverlayMath.write(config, "animation", 3D, animations);
+        check(config.name.equals("run"), "an index writes the animation of that position");
+        ActionOverlayMath.write(config, "animation", 0D, animations);
+        check(config.name.isEmpty(), "index 0 is no animation");
+        ActionOverlayMath.write(config, "animation", 2D, animations);
+        ActionOverlayMath.write(config, "animation", 9D, animations);
+        ActionOverlayMath.write(config, "animation", -1D, animations);
+        check(config.name.equals("idle"), "an index outside the list is ignored");
+
+        ActionOverlayMath.write(config, "speed", 2.5D, animations);
+        ActionOverlayMath.write(config, "fade", -4D, animations);
+        ActionOverlayMath.write(config, "tick", 2.6D, animations);
+        ActionOverlayMath.write(config, "loop", 0.4D, animations);
+        ActionOverlayMath.write(config, "smooth", 0.5D, animations);
+        ActionOverlayMath.write(config, "priority", 3D, animations);
+
+        check(config.speed == 2.5F && config.fade == 0F && config.tick == 3 && !config.loop && config.smooth && config.priority == 3,
+            "numbers are written as they are (fade floored), a switch is on from 0.5");
+        check(OverlayActionsVariables.SLOT.parse("limb.walking.fade_out") != null && OverlayActionsVariables.SLOT.parse("limb.walking.fade_out").param().equals("fade_out")
+            && OverlayActionsVariables.SLOT.parse("limb.crouching_idle.speed").bone().equals("crouching_idle"), "the variables of a slot are parsed as limb.<slot>.<field>");
+        check(OverlayActionsVariables.SLOT.members() == ExposedVariableFamily.Members.ACTIONS
+            && OverlayActionsVariables.SLOT.example().equals("limb.<slot>.animation"), "the family has action slots for members");
+    }
+
+    private static void checkRules()
+    {
+        ActionsConfig base = base();
+        List<String> animations = List.of("alt", "idle", "run");
+        ModifierStack stack = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        OverlayActionsModifier lower = new OverlayActionsModifier();
+        OverlayActionsModifier upper = new OverlayActionsModifier();
+        VariablesModifier variables = new VariablesModifier();
+
+        stack.addModifier(lower);
+        stack.addModifier(upper);
+        stack.addModifier(variables);
+
+        check(applyNamed(base, stack, maps, 0F, animations) == base, "no key and no rule changes nothing");
+
+        VariableRule speed = rule(variables, lower, "limb.walking.speed", 7F);
+
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 7F, "a rule writes a field of a slot with no key");
+        check(base.actions.get("walking").speed == 2F, "the config below is not changed by a rule");
+
+        keyOverlay(maps, lower, 0F, speedOf("walking", 3F));
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 7F, "a rule writes on top of what the key gives");
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").fade == 8F, "and leaves the other fields of the slot");
+
+        speed.targetParam.set("limb.swipe.speed");
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("swipe").speed == 7F, "a rule on a slot the layers below do not list starts from its default");
+
+        speed.targetParam.set("limb.walking.animation");
+        speed.value.set(3F);
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").name.equals("run"), "a rule changes the animation by index");
+        speed.value.set(0F);
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").name.isEmpty(), "index 0 switches the slot off");
+        speed.value.set(9F);
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").name.equals("walk"), "an index outside the list leaves the animation");
+
+        speed.targetParam.set("limb.walking.loop");
+        speed.value.set(1F);
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").loop, "a rule turns a switch on");
+
+        speed.targetParam.set("limb.walking.speed");
+        speed.value.set(7F);
+        keyOverlay(maps, upper, 0F, speedOf("walking", 5F));
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 5F, "an overlay above wins over the rule of one below on the field it marks");
+
+        upper.enabled.set(false);
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 7F, "a switched-off overlay leaves its key out");
+        lower.enabled.set(false);
+        check(applyNamed(base, stack, maps, 0F, animations) == base, "and a switched-off overlay leaves its rules out");
+        lower.enabled.set(true);
+        upper.enabled.set(true);
+
+        speed.targetParam.set("limb.bp.walking.speed");
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 5F, "a variable that is not of the family is ignored");
+        speed.targetParam.set("limb.self.speed");
+        check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 5F, "the base of the form is not a slot");
+    }
+
     private static void checkType()
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
@@ -375,6 +487,7 @@ public class ActionOverlayCheck
         check(type.create() instanceof OverlayActionsModifier, "the type creates its modifier");
         check(type.getSupportedScopes().equals(List.of(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM)), "the type has the Form scope only");
         check(!type.supportsEnvelope() && type.getAnimatableParams().equals(List.of("enabled")), "the type has no envelope and only the switch is animatable");
+        check(type.getVariableFamilies().equals(List.of(OverlayActionsVariables.SLOT)), "the type exposes the family of its slots");
         check(type.supportsStack(ModifierStackKind.REPLAY) && type.supportsStack(ModifierStackKind.STATE), "it lives in a film replay and in an animation state");
         check(!type.supportsStack(ModifierStackKind.FORM) && !type.supportsStack(ModifierStackKind.CLIP), "it never lives in a form or in the clip workspace");
 
@@ -393,6 +506,8 @@ public class ActionOverlayCheck
         checkFactory();
         checkTrack();
         checkApplier();
+        checkFields();
+        checkRules();
         checkType();
 
         if (failures > 0)
