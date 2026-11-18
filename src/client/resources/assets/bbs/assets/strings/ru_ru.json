@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "Скорость радуги",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "Как быстро меняется радуга.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Толщина",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Включает или выключает весь оверлей действий. Пока он выключен, каждое действие определяют нижележащие слои.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Один канал кости поверх того, что даёт её дорожка: перемещение, поворот (в градусах) или размер. Правила записывают его, формулы читают.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Значения по костям",

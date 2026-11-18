@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "Tốc độ cầu vồng",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "Cầu vồng đổi màu nhanh đến mức nào.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Độ dày",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Bật hoặc tắt toàn bộ overlay hành động. Khi tắt, các lớp bên dưới quyết định từng hành động.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Một kênh của một xương, cộng lên trên những gì track của nó cho: dịch chuyển, xoay (độ) hoặc tỷ lệ. Quy tắc ghi nó, công thức đọc nó.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Giá trị theo xương",

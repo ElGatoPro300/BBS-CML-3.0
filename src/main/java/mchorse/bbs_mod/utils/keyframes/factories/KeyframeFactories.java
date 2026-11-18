@@ -34,7 +34,8 @@ public class KeyframeFactories
     public static final BlockStateKeyframeFactory BLOCK_STATE = new BlockStateKeyframeFactory();
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
     public static final ActionsConfigKeyframeFactory ACTIONS_CONFIG = new ActionsConfigKeyframeFactory();
-    public static final IKKeyframeFactory IK = new IKKeyframeFactory();
+    public static final ActionsOverlayKeyframeFactory ACTIONS_OVERLAY = new ActionsOverlayKeyframeFactory();
+    public static final IKKeyframeFactory IK =new IKKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
     public static final FramebufferResolutionKeyframeFactory FRAMEBUFFER_RESOLUTION = new FramebufferResolutionKeyframeFactory();
@@ -143,6 +144,7 @@ public class KeyframeFactories
         FACTORIES.put("block_state", BLOCK_STATE);
         FACTORIES.put("item_stack", ITEM_STACK);
         FACTORIES.put("actions_config", ACTIONS_CONFIG);
+        FACTORIES.put("actions_overlay", ACTIONS_OVERLAY);
         FACTORIES.put("shape_keys", SHAPE_KEYS);
         FACTORIES.put("particle_settings", PARTICLE_SETTINGS);
 

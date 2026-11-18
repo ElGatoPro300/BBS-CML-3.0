@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayPoseModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifierType;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
@@ -46,5 +47,6 @@ public final class BuiltInModifierTypes
         registry.register(new StepModifierType());
         registry.register(new OverlayTransformModifierType());
         registry.register(new OverlayPoseModifierType());
+        registry.register(new OverlayActionsModifierType());
     }
 }

@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "Kecepatan pelangi",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "Seberapa cepat pelangi berganti.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Ketebalan",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Menyalakan atau mematikan seluruh overlay tindakan. Selama mati, lapisan di bawahnya yang menentukan setiap tindakan.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Satu kanal sebuah tulang, di atas apa yang diberikan treknya: translasi, rotasi (derajat) atau skala. Aturan menuliskannya, rumus membacanya.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Nilai per tulang",

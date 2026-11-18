@@ -2314,6 +2314,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.texture_mix.description": "Cuánto de la textura se ve en el modo Mezclar de la textura: 0 es solo el color y 1 solo la textura.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Grosor",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width.description": "Grosor del contorno, en píxeles del modelo (se hace más fino con la distancia).",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Activa o desactiva todo el overlay de acciones. Mientras está desactivado, mandan las capas de abajo en cada acción.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Un canal de un hueso, encima de lo que da su pista: traslación, rotación (grados) o escala. Las reglas lo escriben y las fórmulas lo leen.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Valores por hueso",

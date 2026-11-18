@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "ความเร็วสายรุ้ง",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "สายรุ้งเปลี่ยนสีเร็วเพียงใด",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "ความหนา",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "เปิดหรือปิดเลเยอร์ซ้อนการกระทำทั้งหมด เมื่อปิดอยู่ เลเยอร์ด้านล่างจะเป็นตัวกำหนดการกระทำทุกอย่าง",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "หนึ่งช่องของกระดูก บวกทับสิ่งที่แทร็กของมันให้: การเคลื่อนที่ การหมุน (องศา) หรือมาตราส่วน กฎเป็นผู้เขียน สูตรเป็นผู้อ่าน",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "ค่าต่อกระดูก",

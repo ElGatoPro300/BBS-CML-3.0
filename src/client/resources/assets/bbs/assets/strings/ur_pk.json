@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "قوسِ قزح کی رفتار",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "قوسِ قزح کتنی تیزی سے بدلتی ہے۔",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "موٹائی",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "اعمال کی پوری اوورلے کو آن یا آف کرتا ہے۔ جب تک یہ آف ہے، ہر عمل کا فیصلہ نیچے کی تہیں کرتی ہیں۔",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "کسی ہڈی کا ایک چینل، اس کے ٹریک کی دی ہوئی قدر کے اوپر: منتقلی، گردش (ڈگری) یا سکیل۔ قواعد اسے لکھتے ہیں اور فارمولے پڑھتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "فی ہڈی قدریں",

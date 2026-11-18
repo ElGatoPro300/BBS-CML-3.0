@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "Szivárvány sebessége",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "Milyen gyorsan változik a szivárvány.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Vastagság",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Az egész tevékenység-réteget be- vagy kikapcsolja. Amíg ki van kapcsolva, minden tevékenységet az alatta lévő rétegek határoznak meg.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Egy csont egy csatornája, a sávja által adott érték tetejére: eltolás, forgatás (fokban) vagy méretezés. A szabályok írják, a képletek olvassák.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Csontonkénti értékek",

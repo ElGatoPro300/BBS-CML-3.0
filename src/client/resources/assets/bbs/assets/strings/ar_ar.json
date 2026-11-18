@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "سرعة قوس قزح",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "مدى سرعة تغيّر قوس قزح.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "السماكة",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "يشغّل طبقة الإجراءات كلها أو يوقفها. وما دامت متوقفة، تحدد الطبقات السفلية كل إجراء.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "قناة واحدة من عظمة، فوق ما يعطيه مسارها: إزاحة أو تدوير (بالدرجات) أو تحجيم. القواعد تكتبها والصيغ تقرؤها.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "قيم لكل عظمة",

@@ -2314,6 +2314,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.texture_mix.description": "How much of the texture shows in the Mix mode of the texture: 0 is the color only and 1 the texture only.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Thickness",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width.description": "Width of the outline, in model pixels (it gets thinner with the distance).",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Turns the whole actions overlay on or off. While it is off, the layers below decide every action.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "One channel of a bone, on top of what its track gives: translation, rotation (degrees) or scale. Rules write it, formulas read it.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Per-bone values",

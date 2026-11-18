@@ -1844,6 +1844,7 @@
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed": "Göy qurşağı sürəti",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.rainbow_speed.description": "Göy qurşağının nə qədər sürətlə dəyişdiyi.",
     "bbs.ui.forms.editors.modifiers.var.outline_geometry.width": "Qalınlıq",
+    "bbs.ui.forms.editors.modifiers.var.overlay_actions.param.description": "Hərəkətlər üst qatının hamısını yandırır və ya söndürür. Söndürülü olanda hər hərəkətə alttakı qatlar qərar verir.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.description": "Bir sümüyün bir kanalı, xəttinin verdiyinin üzərinə: yerdəyişmə, fırlanma (dərəcə) və ya miqyas. Qaydalar yazır, düsturlar oxuyur.",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.name": "var.limb.<bone>.<channel>",
     "bbs.ui.forms.editors.modifiers.var.overlay_pose.limb.title": "Sümük üzrə dəyərlər",
