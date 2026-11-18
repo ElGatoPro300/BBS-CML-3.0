@@ -65,6 +65,15 @@ public final class ModelFormWorldDraw
             return null;
         }
 
+        /**
+         * Whether the draw in progress is a copy that has an animator of its own (see {@link CopyAnimatorVariants}): {@link #getAnimator}
+         * is then that animator, and the copy solves its pose instead of reading the baked one.
+         */
+        default boolean usesCopyVariant()
+        {
+            return false;
+        }
+
         /** The pose to solve: without the modifiers after a Trail, which go on top as {@link #getResultPoseDeltas}. */
         default Pose getSolvePose()
         {
@@ -119,7 +128,9 @@ public final class ModelFormWorldDraw
 
             model.model.resetPose();
 
-            BakedPose baked = context.bakedPoses == null ? null : context.bakedPoses.get(form);
+            /* A copy with a variant of its own solves its pose: no physics (its simulation belongs to the form) and no bake */
+            boolean variant = this.host.usesCopyVariant();
+            BakedPose baked = variant || context.bakedPoses == null ? null : context.bakedPoses.get(form);
 
             if (baked != null)
             {
@@ -137,9 +148,13 @@ public final class ModelFormWorldDraw
                 animator.applyActions(context.entity, model, context.getTransition());
                 model.model.applyPose(this.host.getSolvePose());
                 ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
-                ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
 
-                TrailPoseBake bake = this.host.getPoseBake();
+                if (!variant)
+                {
+                    ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+                }
+
+                TrailPoseBake bake = variant ? null : this.host.getPoseBake();
 
                 if (bake != null)
                 {

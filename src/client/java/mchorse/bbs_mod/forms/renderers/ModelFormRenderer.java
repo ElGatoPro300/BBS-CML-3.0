@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
@@ -75,6 +76,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final AnimationConfigResolver actionConfigs = new AnimationConfigResolver();
     private ModelInstance sortedFor;
+    private final CopyAnimatorVariants copyVariants = new CopyAnimatorVariants();
+    /* The animator of the copy being drawn when it has one of its own; null for the form itself and for the copies that replay the baked pose */
+    private IAnimator drawVariant;
     private List<String> sortedNames;
     private ActionsConfig lastConfigs;
     private IAnimator animator;
@@ -306,20 +310,68 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return frame.isHeld() || frame.getInstance() != InstanceContext.ROOT;
     }
 
+    /**
+     * The animator of the copy being drawn when it needs a config of actions of its own: the Action Overlays read at the instance of the
+     * copy differ from the ones read at the root instance at the same time (a difference that comes from time alone is already in the
+     * baked pose the copy replays). {@code null} when the copy keeps the baked pose: it does not differ, the cap is reached, the model has
+     * the procedural animator, or the form is nested.
+     */
+    private IAnimator selectCopyVariant(ModelInstance model)
+    {
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!(this.animator instanceof Animator) || !ModifiersFeatures.isEnabled() || !frame.isExplicit() || this.form.getParent() instanceof BodyPart
+            || !OverlayActionsApplier.hasOverlay(frame.getContextModifiers()))
+        {
+            return null;
+        }
+
+        List<Integer> key = frame.getInstance().getPath();
+        ActionsConfig base = this.actionConfigs.resolve(model.actions, this.form.actions.get());
+        Supplier<List<String>> names = () -> this.sortedAnimations(model);
+        /* The config the original would have at this time first, then the one of the copy: its rules are the ones left prepared for the draw */
+        ActionsConfig root = OverlayActionsApplier.apply(
+            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
+        );
+        ActionsConfig own = OverlayActionsApplier.apply(
+            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
+        );
+
+        if (own.equals(root))
+        {
+            this.copyVariants.release(key);
+
+            return null;
+        }
+
+        return this.copyVariants.select(key, model, own);
+    }
+
     public void resetAnimator()
     {
         this.animator = null;
         this.lastModel = null;
+        this.drawVariant = null;
+        this.copyVariants.clear();
     }
 
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
+        boolean copy = this.isCopyFrame(this.form.modifierPlayback);
+
+        if (!copy)
+        {
+            this.drawVariant = null;
+        }
 
         /* A Trail or Array copy is drawn with the frame shifted in time (the live and preview renderers hold it, the film renderer arms the
-         * instance of the copy): the one animator of the form keeps the config of the original */
-        if (model != null && this.animator != null && this.lastModel == model && this.isCopyFrame(this.form.modifierPlayback))
+         * instance of the copy): the one animator of the form keeps the config of the original, and a copy that needs a config of its own
+         * draws with an animator of its own */
+        if (model != null && this.animator != null && this.lastModel == model && copy)
         {
+            this.drawVariant = this.selectCopyVariant(model);
+
             return;
         }
 
@@ -343,6 +395,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
+        this.copyVariants.clear();
+        this.drawVariant = null;
         this.animator = model.procedural ? new VanillaPlayerAnimator() : new Animator();
         this.animator.setup(model, actionsConfig, false);
 
@@ -544,6 +598,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         if (this.animator != null)
         {
             this.animator.update(entity);
+            this.copyVariants.tick(entity);
         }
     }
 
@@ -639,7 +694,13 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         @Override
         public IAnimator getAnimator()
         {
-            return ModelFormRenderer.this.animator;
+            return ModelFormRenderer.this.drawVariant != null ? ModelFormRenderer.this.drawVariant : ModelFormRenderer.this.animator;
+        }
+
+        @Override
+        public boolean usesCopyVariant()
+        {
+            return ModelFormRenderer.this.drawVariant != null;
         }
 
         @Override

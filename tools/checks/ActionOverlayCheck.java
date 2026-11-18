@@ -471,6 +471,50 @@ public class ActionOverlayCheck
         check(applyNamed(base, stack, maps, 0F, animations).actions.get("walking").speed == 5F, "the base of the form is not a slot");
     }
 
+    /** The decision of AO5b: a copy needs a variant only when its config read at its instance differs from the root one at the same tick. */
+    private static void checkPerCopy()
+    {
+        ActionsConfig base = base();
+        ModifierStack stack = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        OverlayActionsModifier overlay = new OverlayActionsModifier();
+        VariablesModifier variables = new VariablesModifier();
+
+        stack.addModifier(overlay);
+        stack.addModifier(variables);
+        keyOverlay(maps, overlay, 10F, speedOf("walking", 3F));
+
+        InstanceContext first = InstanceContext.builder(null, 1, 4).timeOffset(5D).build();
+        InstanceContext last = InstanceContext.builder(null, 3, 4).timeOffset(15D).build();
+
+        ActionsConfig root = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
+        ActionsConfig own = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+
+        check(root.equals(own), "a difference that comes from time alone (a key) is the same for the copy and the root: no variant");
+
+        VariableRule curve = new VariableRule("curve");
+
+        curve.targetModifier.set(overlay.instanceId.get());
+        curve.targetParam.set("limb.walking.speed");
+        curve.mode.set(RuleMode.CURVE.id);
+        curve.fromValue.set(1F);
+        curve.toValue.set(5F);
+        variables.rules.addRule(curve);
+
+        ActionsConfig rootRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
+        ActionsConfig firstRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, first);
+        ActionsConfig lastRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+
+        check(rootRule.actions.get("walking").speed == 1F, "a rule over the place of the copy gives the root the start of the curve");
+        check(!firstRule.equals(rootRule) && !lastRule.equals(rootRule), "and a copy a config of its own: it needs a variant");
+        check(lastRule.actions.get("walking").speed == 5F && firstRule.actions.get("walking").speed > 1F && firstRule.actions.get("walking").speed < 5F,
+            "each copy has the value of its place");
+
+        ActionsConfig again = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+
+        check(again.equals(lastRule), "the same copy at the same time gives an equal config, so its variant is not reconfigured");
+    }
+
     private static void checkType()
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
@@ -508,6 +552,7 @@ public class ActionOverlayCheck
         checkApplier();
         checkFields();
         checkRules();
+        checkPerCopy();
         checkType();
 
         if (failures > 0)
