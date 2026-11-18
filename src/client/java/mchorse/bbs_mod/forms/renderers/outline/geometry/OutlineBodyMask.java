@@ -19,8 +19,12 @@ import java.nio.ByteBuffer;
  */
 public final class OutlineBodyMask
 {
-    /** Slot 0 is the shared mask of a single draw; the others keep the union silhouette of a group of forms until its draws are done (see {@link OutlineGroupShells}). */
-    public static final int SLOTS = 4;
+    /**
+     * Slot 0 is the shared mask of a single draw; the others keep the union silhouette of a group of forms until its draws are done (see {@link OutlineGroupShells}), so up to
+     * {@code SLOTS - 1} groups of a frame keep theirs. A slot costs nothing until it is used (its texture is made then, at the size of the screen); a group that finds its slot taken by
+     * another one draws its mask again.
+     */
+    public static final int SLOTS = 8;
 
     private static final int[] framebuffer = new int[SLOTS];
     private static final int[] texture = new int[SLOTS];

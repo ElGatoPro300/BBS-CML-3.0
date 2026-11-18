@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
@@ -27,6 +28,12 @@ public final class OutlineGroupShells
 
     private OutlineGroupShells()
     {}
+
+    /** Starts a frame of the world: the groups of it take the slots of the masks from the first again, so a scene with few groups never makes the textures of the others. */
+    public static void beginFrame()
+    {
+        nextSlot = 0;
+    }
 
     /** @return whether a frame is open: the forms drawn now belong to the form that opened it */
     public static boolean isOpen()
@@ -148,6 +155,12 @@ public final class OutlineGroupShells
         }
 
         Frame frame = new Frame();
+
+        /* Outside of the world (a preview) nothing is queued for later, so the slots of the masks start from the first with every group */
+        if (!BBSRendering.isRenderingWorld())
+        {
+            nextSlot = 0;
+        }
 
         frame.owner = owner;
         frame.preBody = preBody;
