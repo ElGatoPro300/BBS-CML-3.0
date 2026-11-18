@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
@@ -299,6 +300,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return this.sortedNames;
     }
 
+    /** Whether the frame is the one of a copy of a generator (held, or armed with the instance of the copy) and not the one of the form itself. */
+    private boolean isCopyFrame(ModifierPlaybackFrame frame)
+    {
+        return frame.isHeld() || frame.getInstance() != InstanceContext.ROOT;
+    }
+
     public void resetAnimator()
     {
         this.animator = null;
@@ -309,8 +316,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         ModelInstance model = this.getModel();
 
-        /* A Trail copy is drawn with the frame shifted in time: the one animator of the form keeps the config of the original */
-        if (model != null && this.animator != null && this.lastModel == model && this.form.modifierPlayback.isHeld())
+        /* A Trail or Array copy is drawn with the frame shifted in time (the live and preview renderers hold it, the film renderer arms the
+         * instance of the copy): the one animator of the form keeps the config of the original */
+        if (model != null && this.animator != null && this.lastModel == model && this.isCopyFrame(this.form.modifierPlayback))
         {
             return;
         }
